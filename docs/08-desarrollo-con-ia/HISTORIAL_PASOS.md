@@ -45,6 +45,46 @@ No editar entradas viejas salvo para corregir errores de tipeo evidentes. Si una
 
 ## Entradas
 
+### 2026-05-23 — PASO_S00_06 — DONE
+
+- Responsable: Facundo Soria / Equipo B / Claude Code
+- HU afectadas: TT-10-03
+- Issue HU: pendiente
+- Estado anterior: READY
+- Estado nuevo: DONE
+- Project status anterior: Pendiente
+- Project status nuevo: Done
+- Rama/commit: chore/scaffolding
+- Archivos tocados:
+  - `FE/package.json` (dependencias agregadas via npm install)
+  - `FE/tailwind.config.js` (creado)
+  - `FE/postcss.config.js` (creado)
+  - `FE/src/styles.css` (directivas @tailwind agregadas)
+  - `FE/angular.json` (Font Awesome en styles + fileReplacements produccion)
+  - `FE/src/environments/environment.ts` (creado)
+  - `FE/src/environments/environment.prod.ts` (creado)
+  - `FE/src/app/features/{auth,home,cards,decks,shop,collection,wallet,lobby,game,leaderboard,profile,friends,news}/` (creados con .gitkeep)
+  - `FE/src/app/shared/{interceptors,guards,services}/` (creados con .gitkeep)
+- Avance real:
+  - Runtime deps instaladas: @stomp/stompjs, sockjs-client, @fortawesome/fontawesome-free, @angular/cdk@20
+  - Dev deps instaladas: @types/sockjs-client, tailwindcss@3, postcss, autoprefixer
+  - Nota: @angular/cdk instalado en v20.x (no v21) por compatibilidad con Angular 20.3.x del proyecto
+  - Tailwind CSS 3 configurado via postcss.config.js (builder esbuild de Angular 20)
+  - environment.ts (dev, rutas relativas /api y /ws para Full Docker) y environment.prod.ts creados
+  - fileReplacements configurado en angular.json para substituir environment en produccion
+  - 13 feature folders + 3 shared subdirs creados como scaffold para PASO_S01_02+
+- Checks ejecutados:
+  - `ng build --configuration production` → PASS ("Application bundle generation complete.")
+  - `grep "box-sizing" dist/FE/browser/*.css` → PASS (Tailwind base styles presentes en CSS output)
+- Evidencia de verificacion:
+  - Build de produccion exitoso en 12.597 segundos
+  - Bundle inicial: 301.22 kB (dentro del budget 1MB error)
+  - Tailwind CSS procesando correctamente (CSS variables y reset visibles en bundle)
+- Bloqueos:
+  - ninguno
+- Proxima accion:
+  - Iniciar PASO_S01_02 (Auth UI — Login + Register + Verify Email) usando MockAuthInterceptor
+
 ### 2026-05-23 — PASO_S00_05 — DONE
 
 - Responsable: Facundo Soria / Equipo A / Claude Code
