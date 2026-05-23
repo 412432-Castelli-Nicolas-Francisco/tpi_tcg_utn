@@ -93,7 +93,7 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 | PASO_S00_05 | TT-10-07 | pendiente | EPIC-10 | Si | DONE | A | 100% | Facundo Soria | chore/scaffolding | - | - |
 | PASO_S00_06 | TT-10-03 | pendiente | EPIC-10 | Si | DONE | B | 100% | Facundo Soria / Claude Code | chore/scaffolding | - | - |
 | PASO_S00_07 | TT-10-05 | pendiente | EPIC-10 | Si | DONE | C | 100% | Facundo Soria | chore/scaffolding | - | - |
-| PASO_S00_SMOKE | sin HU directa | pendiente | EPIC-10 | No | READY | ALL | 0% | - | - | - | Ejecutar GATE 0 de infraestructura |
+| PASO_S00_SMOKE | sin HU directa | pendiente | EPIC-10 | No | DONE | ALL | 100% | Facundo Soria / Claude Code | chore/scaffolding | - | - |
 | PASO_S01_01 | HU-01-01<br>HU-01-03<br>HU-01-04<br>HU-01-05 | pendiente | EPIC-01 | Si | READY | A | 0% | - | - | - | Implementar auth backend |
 | PASO_S01_02 | HU-01-01<br>HU-01-02<br>HU-01-03<br>HU-01-05 | pendiente | EPIC-01 | Si | READY | B | 0% | - | - | - | Implementar auth UI con mocks/back real |
 | PASO_S01_03 | HU-01-04 | pendiente | EPIC-01 | Si | TODO | B | 0% | - | - | Depende de PASO_S01_02 | Implementar app shell y guards |
@@ -148,6 +148,7 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 
 | Fecha | Paso | Cambio | Autor |
 |---|---|---|---|
+| 2026-05-23 | PASO_S00_SMOKE | READY → DONE (GATE 0: 11/11 checks PASS, 26 tablas, 15 migrations Flyway) | Facundo Soria / Claude Code |
 | 2026-05-23 | PASO_S00_07 | READY → DONE (Smoke test Full Docker: todos los servicios healthy, gateway/API/Swagger/MinIO OK) | Facundo Soria |
 | 2026-05-23 | PASO_S00_06 | READY → DONE (Angular setup completo: deps, Tailwind, environments, features) | Facundo Soria |
 | 2026-05-23 | PASO_S00_01 | READY → DONE (contratos API/WS y mocks definidos) | Facundo Soria |

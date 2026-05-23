@@ -129,7 +129,11 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!--    Flyway (Boot 4.x / Flyway 10+ requires both artifacts for PostgreSQL)    -->
+        <!--    Flyway (Boot 4.x requires spring-boot-flyway for auto-configuration) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-flyway</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-core</artifactId>

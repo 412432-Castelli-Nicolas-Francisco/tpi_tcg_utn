@@ -45,6 +45,48 @@ No editar entradas viejas salvo para corregir errores de tipeo evidentes. Si una
 
 ## Entradas
 
+### 2026-05-23 — PASO_S00_SMOKE — DONE
+
+- Responsable: Facundo Soria / Claude Code
+- HU afectadas: sin HU directa
+- Issue HU: pendiente
+- Estado anterior: READY
+- Estado nuevo: DONE
+- Project status anterior: Pendiente
+- Project status nuevo: Done
+- Rama/commit: chore/scaffolding
+- Archivos tocados:
+  - `BE/pom.xml` (agregado spring-boot-flyway:4.0.0 — módulo de auto-configuración requerido en Spring Boot 4.x)
+  - `BE/src/main/resources/application-dev.yml` (logging.level.org.flywaydb: DEBUG — temporal para diagnóstico)
+  - `docs/08-desarrollo-con-ia/ESTADO_PASOS.md`
+  - `docs/08-desarrollo-con-ia/HISTORIAL_PASOS.md`
+- Avance real:
+  - 11/11 checks del GATE 0 pasan
+  - Root cause encontrado: Spring Boot 4.0 extrajo Flyway auto-configuration a módulo separado `spring-boot-flyway` (no incluido por `flyway-core` solo). Resuelto agregando la dependencia al pom.xml.
+  - 26 tablas en public schema (≥22 requeridas)
+  - 15 migraciones Flyway aplicadas con éxito (V1..V15)
+  - Docker image de la API reconstruida con `--no-cache` para incluir los archivos de migración
+- Checks ejecutados:
+  - CHECK 1: postgres, redis, minio, front running → PASS
+  - CHECK 2: `pg_isready` → PASS (accepting connections)
+  - CHECK 3: `redis-cli ping` → PONG — PASS
+  - CHECK 4: `curl http://localhost:8088/` → HTTP 200 — PASS
+  - CHECK 5: `curl /actuator/health` → {"status":"UP"} — PASS
+  - CHECK 6: `curl /minio/minio/health/live` → HTTP 200 — PASS
+  - CHECK 7: 26 tablas en public schema → PASS (≥22)
+  - CHECK 8: 15 migraciones en flyway_schema_history → PASS (≥15)
+  - CHECK 9: `ng build --configuration production` → Application bundle generation complete — PASS
+  - CHECK 10: `curl /swagger-ui.html` → HTTP 302 — PASS
+  - CHECK 11: CONTRATOS_API.md, PROTOCOLO_WEBSOCKET.md, MOCKS_FRONTEND.md, GLOSARIO.md → PASS
+- Evidencia de verificacion:
+  - GATE 0 cerrado. Sprint 0 completamente validado.
+  - Flyway log: "Successfully applied 15 migrations to schema 'public', now at version v15 (execution time 00:01.460s)"
+- Bloqueos resueltos:
+  - Docker image tenía cache viejo que no incluía las migraciones → resuelto con `docker compose build --no-cache api`
+  - Spring Boot 4.0 no auto-configura Flyway sin el módulo `spring-boot-flyway` → resuelto agregando dependencia al pom.xml
+- Proxima accion:
+  - GATE 0 liberado: iniciar PASO_S01_01 (A), PASO_S01_02 (B), PASO_S02_01 (A), PASO_S02_02 (A) en paralelo
+
 ### 2026-05-23 — PASO_S00_07 — DONE
 
 - Responsable: Facundo Soria / Claude Code
