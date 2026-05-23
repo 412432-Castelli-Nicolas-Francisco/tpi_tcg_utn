@@ -90,7 +90,7 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 | PASO_S00_02 | TT-10-05 | pendiente | EPIC-10 | Si | DONE | C | 100% | Facundo Soria | a41919f/chore/scaffolding | - | - |
 | PASO_S00_03 | TT-10-05 | pendiente | EPIC-10 | Si | DONE | C | 100% | Facundo Soria | chore/scaffolding | - | - |
 | PASO_S00_04 | TT-10-05 | pendiente | EPIC-10 | Si | DONE | A | 100% | Facundo Soria | chore/scaffolding | - | - |
-| PASO_S00_05 | TT-10-07 | pendiente | EPIC-10 | Si | READY | A | 0% | - | - | - | Crear migraciones y seeds base |
+| PASO_S00_05 | TT-10-07 | pendiente | EPIC-10 | Si | DONE | A | 100% | Facundo Soria | chore/scaffolding | - | - |
 | PASO_S00_06 | TT-10-03 | pendiente | EPIC-10 | Si | READY | B | 0% | - | - | - | Crear proyecto Angular |
 | PASO_S00_07 | TT-10-05 | pendiente | EPIC-10 | Si | READY | C | 0% | - | - | - | Validar infraestructura local |
 | PASO_S00_SMOKE | sin HU directa | pendiente | EPIC-10 | No | TODO | ALL | 0% | - | - | Depende de S00 completo | Ejecutar GATE 0 de infraestructura |
@@ -150,6 +150,7 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 |---|---|---|---|
 | 2026-05-23 | PASO_S00_01 | READY → DONE (contratos API/WS y mocks definidos) | Facundo Soria |
 | 2026-05-23 | PASO_S00_02 | TODO → DONE (herramientas verificadas) | Facundo Soria |
+| 2026-05-23 | PASO_S00_05 | READY → DONE (15 migraciones Flyway + seed/cards.json creados) | Facundo Soria |
 | 2026-05-23 | PASO_S00_04 | READY → DONE (Spring Boot configurado, BUILD SUCCESS) | Facundo Soria |
 | 2026-05-23 | PASO_S00_03 | TODO → READY (deps cumplidas) | Facundo Soria |
 | 2026-05-17 | - | Creacion del tablero operativo de pasos | Codex |

@@ -45,6 +45,53 @@ No editar entradas viejas salvo para corregir errores de tipeo evidentes. Si una
 
 ## Entradas
 
+### 2026-05-23 — PASO_S00_05 — DONE
+
+- Responsable: Facundo Soria / Equipo A / Claude Code
+- HU afectadas: TT-10-07
+- Issue HU: pendiente
+- Estado anterior: READY
+- Estado nuevo: DONE
+- Project status anterior: Pendiente
+- Project status nuevo: Done
+- Rama/commit: chore/scaffolding
+- Archivos tocados:
+  - `BE/src/main/resources/db/migration/V1__users_auth.sql` (creado)
+  - `BE/src/main/resources/db/migration/V2__email_verif.sql` (creado)
+  - `BE/src/main/resources/db/migration/V3__cards.sql` (creado)
+  - `BE/src/main/resources/db/migration/V4__decks.sql` (creado)
+  - `BE/src/main/resources/db/migration/V5__booster_collection.sql` (creado)
+  - `BE/src/main/resources/db/migration/V6__payments.sql` (creado)
+  - `BE/src/main/resources/db/migration/V7__matchmaking.sql` (creado)
+  - `BE/src/main/resources/db/migration/V8__rooms.sql` (creado)
+  - `BE/src/main/resources/db/migration/V9__games.sql` (creado)
+  - `BE/src/main/resources/db/migration/V10__chat.sql` (creado)
+  - `BE/src/main/resources/db/migration/V11__views.sql` (creado)
+  - `BE/src/main/resources/db/migration/V12__seed_cards.sql` (creado)
+  - `BE/src/main/resources/db/migration/V13__seed_starter_decks.sql` (creado)
+  - `BE/src/main/resources/db/migration/V14__seed_booster_packs.sql` (creado)
+  - `BE/src/main/resources/db/migration/V15__add_final_constraints.sql` (creado)
+  - `BE/src/main/resources/seed/cards.json` (copiado de docs/05-referencia-tecnica/xy1.json)
+- Avance real:
+  - 15 archivos de migracion Flyway creados en `BE/src/main/resources/db/migration/`
+  - SCHEMA_BD.sql (V1-V16) mapeado a 15 archivos: V6.5 (wallet_transactions) fusionado en V6; V12-V16 del schema consolidados en V15__add_final_constraints.sql
+  - V12__seed_cards.sql es placeholder (SELECT 1) — las 146 cartas se cargan via CardSeedRunner en PASO_S02_02
+  - V13__seed_starter_decks.sql inserta 3 shell rows en `decks` (user_id=NULL, is_starter=TRUE); deck_cards los completa CardSeedRunner por FK dependency a cards_catalog
+  - V14__seed_booster_packs.sql inserta 3 tipos de sobres (Basic $1.99/500c, Holo $3.99/1000c, EX $7.99/2000c)
+  - V15__add_final_constraints.sql contiene ranking system, friendships, news_posts, user_oauth_accounts, purge_expired_data()
+  - seed/cards.json copiado (179 KB, 146 cartas XY1)
+- Checks ejecutados:
+  - Verificacion manual de FK ordering V1-V15 → PASS (todas las FKs satisfechas en orden)
+  - Verificacion de naming Flyway (V{N}__{snake_case}.sql, doble guion bajo) → PASS
+  - `ls BE/src/main/resources/db/migration/ | wc -l` → 15 archivos
+- Evidencia de verificacion:
+  - 15 migraciones creadas, dependencias FK verificadas manualmente
+  - Pendiente: verificacion con `./mvnw spring-boot:run` (requiere postgres running)
+- Bloqueos:
+  - ninguno
+- Proxima accion:
+  - Iniciar PASO_S02_02 (CardSeedRunner) para cargar las 146 cartas desde seed/cards.json y completar deck_cards de los starter decks
+
 ### 2026-05-23 03:25 — PASO_S00_04 — DONE
 
 - Responsable: Facundo Soria / Equipo A / Claude Code
