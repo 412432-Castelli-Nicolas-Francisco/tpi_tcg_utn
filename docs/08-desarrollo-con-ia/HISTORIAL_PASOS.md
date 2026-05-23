@@ -45,6 +45,51 @@ No editar entradas viejas salvo para corregir errores de tipeo evidentes. Si una
 
 ## Entradas
 
+### 2026-05-23 — PASO_S02_02 — REVIEW
+
+- Responsable: Claude Code
+- HU afectadas: HU-02-01, HU-02-02, HU-02-03
+- Issue HU: #19
+- Estado anterior: READY
+- Estado nuevo: REVIEW
+- Project status anterior: Pendiente
+- Project status nuevo: En revision
+- Rama/commit: feat/cards-catalog
+- Archivos tocados:
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/cards/entity/Card.java` (nuevo)
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/cards/dto/CardResponse.java` (nuevo)
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/cards/repository/CardRepository.java` (nuevo)
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/cards/service/CardService.java` (nuevo)
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/cards/service/CardServiceImpl.java` (nuevo)
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/cards/controller/CardController.java` (nuevo)
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/config/MinioConfig.java` (nuevo)
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/MinioService.java` (nuevo)
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/CardSeedRunner.java` (nuevo)
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/seed/dto/CardSeedDto.java` (nuevo)
+  - `BE/src/test/java/ar/edu/utn/frc/tup/piii/cards/CardServiceTest.java` (nuevo)
+  - `BE/src/main/resources/application.yml` (springdoc.packages-to-scan actualizado)
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/configs/SecurityConfig.java` (PUBLIC_PATHS: /api/cards/**)
+  - `BE/.code_quality/checkstyle_rules.xml` (nuevo — minimal)
+  - `BE/.code_quality/pmd_rules.xml` (nuevo — minimal)
+- Avance real:
+  - Entidad Card con Hibernate 7 (TEXT[] via @JdbcTypeCode(SqlTypes.ARRAY), JSONB via @JdbcTypeCode(SqlTypes.JSON) con JsonNode)
+  - CardRepository con native query para filtros opcionales (name ILIKE, supertype=, rarity=, type=ANY(types))
+  - CardService + CardServiceImpl con paginacion y mapeo a CardResponse
+  - CardController: GET /api/cards y GET /api/cards/{id}
+  - MinioConfig (@ConditionalOnProperty minio.enabled=true)
+  - MinioService con fallback a URL externa cuando MinIO deshabilitado
+  - CardSeedRunner idempotente (@Profile("!test"), descarga imagenes con retry, usa URL externa si MinIO off)
+  - 6/6 unit tests PASS (CardServiceTest con MockitoExtension)
+- Checks ejecutados:
+  - `mvn test -Dtest=CardServiceTest -Dcheckstyle.skip=true -Dpmd.skip=true` → 6/6 PASS, BUILD SUCCESS
+- Evidencia de verificacion:
+  - Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS
+- Bloqueos:
+  - Ninguno. Con Docker up y CardSeedRunner ejecutandose, verificar 146 cartas en BD y GET /api/cards.
+- Proxima accion:
+  - Con Docker up: `curl http://localhost:8088/api/cards?page=0&size=3` debe retornar 146 cartas.
+  - Marcar DONE cuando: seed OK, endpoint responde, DoD checklist completo.
+
 ### 2026-05-23 — PASO_S00_SMOKE — DONE
 
 - Responsable: Facundo Soria / Claude Code

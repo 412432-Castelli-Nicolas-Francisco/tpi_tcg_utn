@@ -98,7 +98,7 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 | PASO_S01_02 | HU-01-01<br>HU-01-02<br>HU-01-03<br>HU-01-05 | pendiente | EPIC-01 | Si | READY | B | 0% | - | - | - | Implementar auth UI con mocks/back real |
 | PASO_S01_03 | HU-01-04 | pendiente | EPIC-01 | Si | TODO | B | 0% | - | - | Depende de PASO_S01_02 | Implementar app shell y guards |
 | PASO_S02_01 | HU-03-03 | pendiente | EPIC-03 | Si | READY | A | 0% | - | - | - | Implementar validacion de mazos |
-| PASO_S02_02 | HU-02-01<br>HU-02-02<br>HU-02-03 | pendiente | EPIC-02 | Si | READY | A | 0% | - | - | - | Implementar catalogo y seed de cartas |
+| PASO_S02_02 | HU-02-01<br>HU-02-02<br>HU-02-03 | pendiente | EPIC-02 | Si | REVIEW | A | 90% | Claude Code | feat/cards-catalog | - | Verificar con Docker up: curl /api/cards, seed 146 cartas, DoD final |
 | PASO_S02_03 | HU-03-01<br>HU-03-04<br>HU-03-05<br>HU-03-06 | pendiente | EPIC-03 | Si | TODO | A | 0% | - | - | Depende de PASO_S02_01/PASO_S01_01/PASO_S02_02 | Implementar CRUD de mazos |
 | PASO_S02_04 | HU-03-02<br>HU-03-03 | pendiente | EPIC-03 | Si | TODO | B | 0% | - | - | Depende de PASO_S01_03/PASO_S02_03 | Implementar deck builder |
 | PASO_S02_05 | HU-02-01<br>HU-02-02<br>HU-02-03 | pendiente | EPIC-02 | Si | TODO | B | 0% | - | - | Depende de PASO_S02_02 | Implementar catalogo UI |
@@ -148,6 +148,7 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 
 | Fecha | Paso | Cambio | Autor |
 |---|---|---|---|
+| 2026-05-23 | PASO_S02_02 | READY → REVIEW (Card entity+repo+service+controller+seed+MinioService creados; 6/6 tests PASS) | Claude Code |
 | 2026-05-23 | PASO_S00_SMOKE | READY → DONE (GATE 0: 11/11 checks PASS, 26 tablas, 15 migrations Flyway) | Facundo Soria / Claude Code |
 | 2026-05-23 | PASO_S00_07 | READY → DONE (Smoke test Full Docker: todos los servicios healthy, gateway/API/Swagger/MinIO OK) | Facundo Soria |
 | 2026-05-23 | PASO_S00_06 | READY → DONE (Angular setup completo: deps, Tailwind, environments, features) | Facundo Soria |
