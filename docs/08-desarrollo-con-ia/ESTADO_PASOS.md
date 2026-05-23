@@ -86,19 +86,19 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 
 | Paso | HU | Issue HU | Epica | Requerido para Done | Estado | Equipo | Avance | Responsable | Ultimo commit/rama | Bloqueos | Proxima accion |
 | --- | --- | --- | --- | --- | --- | --- | ---: | --- | --- | --- | --- |
-| PASO_S00_01 | TT-10-01<br>TT-10-02<br>TT-10-03 | pendiente | EPIC-10 | Si | READY | ALL | 0% | - | - | - | Iniciar contratos API/WS y mocks base |
-| PASO_S00_02 | TT-10-05 | pendiente | EPIC-10 | Si | TODO | C | 0% | - | - | Depende de PASO_S00_01 | Validar herramientas locales |
-| PASO_S00_03 | TT-10-05 | pendiente | EPIC-10 | Si | TODO | C | 0% | - | - | Depende de PASO_S00_02 | Configurar Docker Compose y gateway |
-| PASO_S00_04 | TT-10-05 | pendiente | EPIC-10 | Si | TODO | A | 0% | - | - | Depende de PASO_S00_03 | Crear proyecto Spring Boot |
-| PASO_S00_05 | TT-10-07 | pendiente | EPIC-10 | Si | TODO | A | 0% | - | - | Depende de PASO_S00_04 | Crear migraciones y seeds base |
-| PASO_S00_06 | TT-10-03 | pendiente | EPIC-10 | Si | TODO | B | 0% | - | - | Depende de PASO_S00_03 | Crear proyecto Angular |
-| PASO_S00_07 | TT-10-05 | pendiente | EPIC-10 | Si | TODO | C | 0% | - | - | Depende de PASO_S00_03 | Validar infraestructura local |
-| PASO_S00_SMOKE | sin HU directa | pendiente | EPIC-10 | No | TODO | ALL | 0% | - | - | Depende de S00 completo | Ejecutar GATE 0 de infraestructura |
-| PASO_S01_01 | HU-01-01<br>HU-01-03<br>HU-01-04<br>HU-01-05 | pendiente | EPIC-01 | Si | TODO | A | 0% | - | - | Depende de PASO_S00_04/PASO_S00_05 | Implementar auth backend |
-| PASO_S01_02 | HU-01-01<br>HU-01-02<br>HU-01-03<br>HU-01-05 | pendiente | EPIC-01 | Si | TODO | B | 0% | - | - | Depende de PASO_S00_06 | Implementar auth UI con mocks/back real |
+| PASO_S00_01 | TT-10-01<br>TT-10-02<br>TT-10-03 | pendiente | EPIC-10 | Si | DONE | ALL | 100% | Facundo Soria | a41919f/chore/scaffolding | - | - |
+| PASO_S00_02 | TT-10-05 | pendiente | EPIC-10 | Si | DONE | C | 100% | Facundo Soria | a41919f/chore/scaffolding | - | - |
+| PASO_S00_03 | TT-10-05 | pendiente | EPIC-10 | Si | DONE | C | 100% | Facundo Soria | chore/scaffolding | - | - |
+| PASO_S00_04 | TT-10-05 | pendiente | EPIC-10 | Si | DONE | A | 100% | Facundo Soria | chore/scaffolding | - | - |
+| PASO_S00_05 | TT-10-07 | pendiente | EPIC-10 | Si | DONE | A | 100% | Facundo Soria | chore/scaffolding | - | - |
+| PASO_S00_06 | TT-10-03 | pendiente | EPIC-10 | Si | DONE | B | 100% | Facundo Soria / Claude Code | chore/scaffolding | - | - |
+| PASO_S00_07 | TT-10-05 | pendiente | EPIC-10 | Si | DONE | C | 100% | Facundo Soria | chore/scaffolding | - | - |
+| PASO_S00_SMOKE | sin HU directa | pendiente | EPIC-10 | No | DONE | ALL | 100% | Facundo Soria / Claude Code | chore/scaffolding | - | - |
+| PASO_S01_01 | HU-01-01<br>HU-01-03<br>HU-01-04<br>HU-01-05 | pendiente | EPIC-01 | Si | READY | A | 0% | - | - | - | Implementar auth backend |
+| PASO_S01_02 | HU-01-01<br>HU-01-02<br>HU-01-03<br>HU-01-05 | pendiente | EPIC-01 | Si | READY | B | 0% | - | - | - | Implementar auth UI con mocks/back real |
 | PASO_S01_03 | HU-01-04 | pendiente | EPIC-01 | Si | TODO | B | 0% | - | - | Depende de PASO_S01_02 | Implementar app shell y guards |
-| PASO_S02_01 | HU-03-03 | pendiente | EPIC-03 | Si | TODO | A | 0% | - | - | Depende de PASO_S00_05 | Implementar validacion de mazos |
-| PASO_S02_02 | HU-02-01<br>HU-02-02<br>HU-02-03 | pendiente | EPIC-02 | Si | TODO | A | 0% | - | - | Depende de PASO_S00_05 | Implementar catalogo y seed de cartas |
+| PASO_S02_01 | HU-03-03 | pendiente | EPIC-03 | Si | READY | A | 0% | - | - | - | Implementar validacion de mazos |
+| PASO_S02_02 | HU-02-01<br>HU-02-02<br>HU-02-03 | pendiente | EPIC-02 | Si | READY | A | 0% | - | - | - | Implementar catalogo y seed de cartas |
 | PASO_S02_03 | HU-03-01<br>HU-03-04<br>HU-03-05<br>HU-03-06 | pendiente | EPIC-03 | Si | TODO | A | 0% | - | - | Depende de PASO_S02_01/PASO_S01_01/PASO_S02_02 | Implementar CRUD de mazos |
 | PASO_S02_04 | HU-03-02<br>HU-03-03 | pendiente | EPIC-03 | Si | TODO | B | 0% | - | - | Depende de PASO_S01_03/PASO_S02_03 | Implementar deck builder |
 | PASO_S02_05 | HU-02-01<br>HU-02-02<br>HU-02-03 | pendiente | EPIC-02 | Si | TODO | B | 0% | - | - | Depende de PASO_S02_02 | Implementar catalogo UI |
@@ -148,4 +148,12 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 
 | Fecha | Paso | Cambio | Autor |
 |---|---|---|---|
+| 2026-05-23 | PASO_S00_SMOKE | READY → DONE (GATE 0: 11/11 checks PASS, 26 tablas, 15 migrations Flyway) | Facundo Soria / Claude Code |
+| 2026-05-23 | PASO_S00_07 | READY → DONE (Smoke test Full Docker: todos los servicios healthy, gateway/API/Swagger/MinIO OK) | Facundo Soria |
+| 2026-05-23 | PASO_S00_06 | READY → DONE (Angular setup completo: deps, Tailwind, environments, features) | Facundo Soria |
+| 2026-05-23 | PASO_S00_01 | READY → DONE (contratos API/WS y mocks definidos) | Facundo Soria |
+| 2026-05-23 | PASO_S00_02 | TODO → DONE (herramientas verificadas) | Facundo Soria |
+| 2026-05-23 | PASO_S00_05 | READY → DONE (15 migraciones Flyway + seed/cards.json creados) | Facundo Soria |
+| 2026-05-23 | PASO_S00_04 | READY → DONE (Spring Boot configurado, BUILD SUCCESS) | Facundo Soria |
+| 2026-05-23 | PASO_S00_03 | TODO → READY (deps cumplidas) | Facundo Soria |
 | 2026-05-17 | - | Creacion del tablero operativo de pasos | Codex |

@@ -61,8 +61,8 @@ services:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/actuator/health"]
       interval: 30s
       timeout: 10s
-      start_period: 60s
-      retries: 5
+      start_period: 300s
+      retries: 10
     networks:
       - codemon_net
 
@@ -166,7 +166,7 @@ services:
       - codemon_net
 
   minio_setup:
-    image: minio/mc:RELEASE.2024-09-16T17-22-28Z
+    image: minio/mc:latest
     container_name: codemon_minio_setup
     depends_on:
       minio:
