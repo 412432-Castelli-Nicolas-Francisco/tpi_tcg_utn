@@ -45,6 +45,99 @@ No editar entradas viejas salvo para corregir errores de tipeo evidentes. Si una
 
 ## Entradas
 
+### 2026-05-23 14:00 — PASO_S00_03 — DONE
+
+- Responsable: Facundo Soria / Equipo C / Claude Code
+- HU afectadas: TT-10-05
+- Issue HU: pendiente
+- Estado anterior: READY
+- Estado nuevo: DONE
+- Project status anterior: Pendiente
+- Project status nuevo: Done
+- Rama/commit: chore/scaffolding
+- Archivos tocados:
+  - `.env` (generado desde .env.example — no commiteado)
+  - `docker-compose.yml` (minio/mc tag → latest; api start_period → 300s)
+  - `FE/Dockerfile` (dist path: front/browser → FE)
+  - `infra/monitoring/grafana/provisioning/dashboards/.gitkeep` (directorio faltante)
+- Avance real:
+  - Stack completo levantado: postgres, redis, minio, api, front
+  - minio_setup ejecutado con exito (bucket codemon-cards creado, anonymous download)
+  - Gateway Nginx en localhost:8088 enruta /api, /ws, /actuator, /swagger-ui, /minio
+- Checks ejecutados:
+  - `curl -fs http://localhost:8088/` → PASS (Gateway OK)
+  - `curl -s http://localhost:8088/actuator/health | grep '"status":"UP"'` → PASS (API OK)
+  - `docker exec codemon_postgres pg_isready -U codemon_user` → PASS
+  - `docker exec codemon_redis redis-cli ping` → PASS (PONG)
+  - `docker exec codemon_redis redis-cli CONFIG GET appendonly` → PASS (yes)
+  - `curl -fs http://localhost:8088/minio/minio/health/live` → PASS (MinIO via gateway OK)
+  - `docker compose ps` → todos healthy
+- Evidencia de verificacion:
+  - 6 checks PASS, 0 FAIL
+  - Spring Boot tarda ~246s en iniciar en Docker Desktop/macOS (normal para entorno virtualizado)
+- Bloqueos:
+  - `minio/mc:RELEASE.2024-09-16T17-22-28Z` no existe en Docker Hub → corregido a `minio/mc:latest`
+  - FE/Dockerfile referenciaba `dist/front/browser`; output real es `dist/FE` → corregido
+  - Spring Boot demora >60s en arrancar en Docker Desktop → `start_period` aumentado a 300s
+- Proxima accion:
+  - Iniciar PASO_S00_04 (Crear proyecto Spring Boot — Equipo A)
+
+### 2026-05-23 12:00 — PASO_S00_02 — DONE
+
+- Responsable: Facundo Soria / Equipo C / Claude Code
+- HU afectadas: TT-10-05
+- Issue HU: pendiente
+- Estado anterior: TODO
+- Estado nuevo: DONE
+- Project status anterior: Backlog
+- Project status nuevo: Done
+- Rama/commit: a41919f / chore/scaffolding
+- Archivos tocados:
+  - `docs/08-desarrollo-con-ia/ESTADO_PASOS.md`
+  - `docs/08-desarrollo-con-ia/HISTORIAL_PASOS.md`
+- Avance real:
+  - Herramientas verificadas en macOS (Darwin 22.6.0): Java 21.0.10, Maven 3.9.15, Node 20.20.2, Docker 28.5.1, Angular CLI 21.2.12
+  - Node 20 instalado via nvm (antes v24.14.1); seteado como alias default
+  - Angular CLI 21 reinstalado en contexto Node 20
+  - JAVA_HOME apunta a Microsoft OpenJDK 21 (via /usr/libexec/java_home -v 21); warning de JAVA_HOME en Maven resuelto agregando flag `-v 21` al .zshrc (pendiente aplicar manualmente — ver nota al pie)
+- Checks ejecutados:
+  - `java -version` → PASS (openjdk version "21.0.10")
+  - `JAVA_HOME=$(/usr/libexec/java_home -v 21) mvn -version` → PASS (Apache Maven 3.9.15)
+  - `node -v` → PASS (v20.20.2)
+  - `docker --version` → PASS (Docker version 28.5.1)
+  - `ng version` → PASS (Angular CLI: 21.2.12)
+- Evidencia de verificacion:
+  - Todos los checks PASS. Herramientas listas para PASO_S00_03.
+- Bloqueos:
+  - .zshrc usa `/usr/libexec/java_home` sin `-v 21`; el usuario debe aplicar manualmente: cambiar linea 119 de ~/.zshrc a `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` y luego `source ~/.zshrc`
+- Proxima accion:
+  - Iniciar PASO_S00_03 (configurar Docker Compose y gateway)
+
+### 2026-05-23 11:55 — PASO_S00_01 — DONE
+
+- Responsable: Facundo Soria / ALL
+- HU afectadas: TT-10-01, TT-10-02, TT-10-03
+- Issue HU: pendiente
+- Estado anterior: READY
+- Estado nuevo: DONE
+- Project status anterior: Pendiente
+- Project status nuevo: Done
+- Rama/commit: a41919f / chore/scaffolding
+- Archivos tocados:
+  - `docs/05-referencia-tecnica/CONTRATOS_API.md`
+  - `docs/05-referencia-tecnica/MOCKS_FRONTEND.md`
+  - `docs/05-referencia-tecnica/PROTOCOLO_WEBSOCKET.md`
+- Avance real:
+  - Contratos REST (CONTRATOS_API.md), mocks de frontend (MOCKS_FRONTEND.md) y protocolo WebSocket (PROTOCOLO_WEBSOCKET.md) definidos y registrados en el branch
+- Checks ejecutados:
+  - Archivos declarados en outputs existen en el repo → PASS
+- Evidencia de verificacion:
+  - Archivos presentes como cambios staged en chore/scaffolding
+- Bloqueos:
+  - ninguno
+- Proxima accion:
+  - PASO_S00_02 marcado DONE; PASO_S00_03 pasa a READY
+
 ### 2026-05-20 15:45 — PASO_S11_08 — DONE
 
 - Responsable: Codex / Equipo C / Agente

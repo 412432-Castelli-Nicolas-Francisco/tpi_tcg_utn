@@ -86,13 +86,13 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 
 | Paso | HU | Issue HU | Epica | Requerido para Done | Estado | Equipo | Avance | Responsable | Ultimo commit/rama | Bloqueos | Proxima accion |
 | --- | --- | --- | --- | --- | --- | --- | ---: | --- | --- | --- | --- |
-| PASO_S00_01 | TT-10-01<br>TT-10-02<br>TT-10-03 | pendiente | EPIC-10 | Si | READY | ALL | 0% | - | - | - | Iniciar contratos API/WS y mocks base |
-| PASO_S00_02 | TT-10-05 | pendiente | EPIC-10 | Si | TODO | C | 0% | - | - | Depende de PASO_S00_01 | Validar herramientas locales |
-| PASO_S00_03 | TT-10-05 | pendiente | EPIC-10 | Si | TODO | C | 0% | - | - | Depende de PASO_S00_02 | Configurar Docker Compose y gateway |
-| PASO_S00_04 | TT-10-05 | pendiente | EPIC-10 | Si | TODO | A | 0% | - | - | Depende de PASO_S00_03 | Crear proyecto Spring Boot |
+| PASO_S00_01 | TT-10-01<br>TT-10-02<br>TT-10-03 | pendiente | EPIC-10 | Si | DONE | ALL | 100% | Facundo Soria | a41919f/chore/scaffolding | - | - |
+| PASO_S00_02 | TT-10-05 | pendiente | EPIC-10 | Si | DONE | C | 100% | Facundo Soria | a41919f/chore/scaffolding | - | - |
+| PASO_S00_03 | TT-10-05 | pendiente | EPIC-10 | Si | DONE | C | 100% | Facundo Soria | chore/scaffolding | - | - |
+| PASO_S00_04 | TT-10-05 | pendiente | EPIC-10 | Si | READY | A | 0% | - | - | - | Crear proyecto Spring Boot |
 | PASO_S00_05 | TT-10-07 | pendiente | EPIC-10 | Si | TODO | A | 0% | - | - | Depende de PASO_S00_04 | Crear migraciones y seeds base |
-| PASO_S00_06 | TT-10-03 | pendiente | EPIC-10 | Si | TODO | B | 0% | - | - | Depende de PASO_S00_03 | Crear proyecto Angular |
-| PASO_S00_07 | TT-10-05 | pendiente | EPIC-10 | Si | TODO | C | 0% | - | - | Depende de PASO_S00_03 | Validar infraestructura local |
+| PASO_S00_06 | TT-10-03 | pendiente | EPIC-10 | Si | READY | B | 0% | - | - | - | Crear proyecto Angular |
+| PASO_S00_07 | TT-10-05 | pendiente | EPIC-10 | Si | READY | C | 0% | - | - | - | Validar infraestructura local |
 | PASO_S00_SMOKE | sin HU directa | pendiente | EPIC-10 | No | TODO | ALL | 0% | - | - | Depende de S00 completo | Ejecutar GATE 0 de infraestructura |
 | PASO_S01_01 | HU-01-01<br>HU-01-03<br>HU-01-04<br>HU-01-05 | pendiente | EPIC-01 | Si | TODO | A | 0% | - | - | Depende de PASO_S00_04/PASO_S00_05 | Implementar auth backend |
 | PASO_S01_02 | HU-01-01<br>HU-01-02<br>HU-01-03<br>HU-01-05 | pendiente | EPIC-01 | Si | TODO | B | 0% | - | - | Depende de PASO_S00_06 | Implementar auth UI con mocks/back real |
@@ -148,4 +148,7 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 
 | Fecha | Paso | Cambio | Autor |
 |---|---|---|---|
+| 2026-05-23 | PASO_S00_01 | READY → DONE (contratos API/WS y mocks definidos) | Facundo Soria |
+| 2026-05-23 | PASO_S00_02 | TODO → DONE (herramientas verificadas) | Facundo Soria |
+| 2026-05-23 | PASO_S00_03 | TODO → READY (deps cumplidas) | Facundo Soria |
 | 2026-05-17 | - | Creacion del tablero operativo de pasos | Codex |

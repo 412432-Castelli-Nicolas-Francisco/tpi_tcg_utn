@@ -111,7 +111,7 @@ export const MOCKS: Record<string, { status?: number; body: any }> = {
 
   'POST /api/auth/register': {
     status: 201,
-    body: { message: 'Registro exitoso. Revisá tu email para verificar tu cuenta.', userId: 4 }
+    body: { message: 'Account registered. Check your email to verify your account.', userId: 4 }
   },
 
   'POST /api/auth/refresh': {
@@ -122,7 +122,7 @@ export const MOCKS: Record<string, { status?: number; body: any }> = {
   },
 
   'POST /api/auth/logout': {
-    body: { message: 'Sesión cerrada correctamente.' }
+    body: { message: 'Session closed successfully.' }
   },
 
   'GET /api/auth/me': {
@@ -141,11 +141,11 @@ export const MOCKS: Record<string, { status?: number; body: any }> = {
   },
 
   'POST /api/auth/verify-email': {
-    body: { message: 'Email verificado correctamente.' }
+    body: { message: 'Email verified successfully.' }
   },
 
   'POST /api/auth/resend-verification': {
-    body: { message: 'Código reenviado. Revisá tu email.' }
+    body: { message: 'Verification code resent. Check your email.' }
   },
 
   // ─── CARDS ─────────────────────────────────────────────
@@ -408,13 +408,13 @@ export const MOCKS: Record<string, { status?: number; body: any }> = {
   'GET /api/news': {
     body: {
       content: [
-        { id: 1, title: 'Nuevas cartas del set XY2 disponibles pronto',
-          content: 'A partir del próximo viernes podrán encontrar las cartas del set XY2...',
+        { id: 1, title: 'XY2 Set cards coming soon',
+          content: 'Starting next Friday you will be able to find cards from the XY2 set...',
           category: 'UPDATE',
           author: { id: 1, username: 'admin' },
           publishedAt: '2025-01-20T12:00:00Z' },
-        { id: 2, title: 'Torneo de Año Nuevo — Inscripciones abiertas',
-          content: 'Este fin de semana se realizará el torneo de Año Nuevo...',
+        { id: 2, title: 'New Year Tournament — Registrations open',
+          content: 'This weekend the New Year Tournament will take place...',
           category: 'EVENT',
           author: { id: 1, username: 'admin' },
           publishedAt: '2025-01-18T09:00:00Z' }
@@ -425,8 +425,8 @@ export const MOCKS: Record<string, { status?: number; body: any }> = {
 
   'GET /api/news/:id': {
     body: {
-      id: 1, title: 'Nuevas cartas del set XY2 disponibles pronto',
-      content: 'A partir del próximo viernes...',
+      id: 1, title: 'XY2 Set cards coming soon',
+      content: 'Starting next Friday...',
       category: 'UPDATE',
       author: { id: 1, username: 'admin' },
       publishedAt: '2025-01-20T12:00:00Z'
@@ -511,7 +511,7 @@ export const environment = {
 // Agregar temporalmente en mocks.data.ts:
 'POST /api/auth/login': {
   status: 401,
-  body: { error: 'INVALID_CREDENTIALS', message: 'Usuario o contraseña incorrectos' }
+  body: { error: 'INVALID_CREDENTIALS', message: 'Invalid username or password' }
 },
 ```
 

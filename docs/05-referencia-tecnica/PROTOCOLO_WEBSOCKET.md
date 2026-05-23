@@ -7,7 +7,7 @@
 ## Conexión
 
 ```typescript
-// Configuración del cliente STOMP en Angular
+// STOMP client setup in Angular
 const client = new Client({
   brokerURL: 'ws://localhost:8088/ws',
   connectHeaders: {
@@ -15,13 +15,13 @@ const client = new Client({
   }
 });
 
-// Suscripción al canal de la partida
+// Subscribe to the game channel
 client.subscribe(`/topic/game/${gameId}`, (message) => {
   const event = JSON.parse(message.body) as GameEvent;
   handleEvent(event);
 });
 
-// Suscripción al canal privado del jugador
+// Subscribe to the player's private channel
 client.subscribe(`/user/queue/game/${gameId}`, (message) => {
   const event = JSON.parse(message.body) as GameEvent;
   handlePrivateEvent(event);
@@ -35,7 +35,7 @@ El frontend envía acciones al servidor vía:
 client.publish({
   destination: `/app/game/${gameId}/action`,
   body: JSON.stringify({
-    type: 'PLAY_BASIC_POKEMON',  // valor del enum ActionType (ver GLOSARIO sección 4)
+    type: 'PLAY_BASIC_POKEMON',  // value from ActionType enum (see GLOSSARY section 4)
     playerId: 1,
     cardId: 'xy1-11',
     extra: { zone: 'ACTIVE' }
@@ -570,24 +570,24 @@ type GameEventType =
 
 ```typescript
 type PlayerActionType =
-  | 'CONFIRM_DRAW'                // Confirmar el robo automático del inicio del turno
-  | 'PLACE_ACTIVE'                // Colocar Pokémon activo durante setup
-  | 'PLACE_BENCH'                 // Colocar Pokémon en banca durante setup
-  | 'CONFIRM_SETUP'               // Confirmar el setup completo
-  | 'PLAY_BASIC_POKEMON'          // Jugar Pokémon básico desde mano (durante main phase)
-  | 'EVOLVE_POKEMON'              // Evolucionar un Pokémon en juego
-  | 'ATTACH_ENERGY'               // Adjuntar energía (1 por turno)
-  | 'PLAY_ITEM'                   // Jugar carta Trainer tipo Item
-  | 'PLAY_SUPPORTER'              // Jugar carta Trainer tipo Supporter (1 por turno)
-  | 'PLAY_STADIUM'                // Jugar carta Trainer tipo Stadium
-  | 'PLAY_TOOL'                   // Adherir Pokémon Tool a un Pokémon en juego
-  | 'RETREAT'                     // Retirar Pokémon activo
-  | 'USE_ABILITY'                 // Usar habilidad activada de Pokémon
-  | 'DECLARE_ATTACK'              // Declarar ataque (termina la fase principal)
-  | 'TAKE_PRIZE'                  // Tomar carta de premio tras KO del rival
-  | 'REPLACE_ACTIVE_AFTER_KO'     // Reemplazar Pokémon activo tras KO (alinea con SEC-02 de GAME_ENGINE_DETALLES y A-2 del análisis)
-  | 'END_TURN'                    // Terminar turno sin atacar
-  | 'CONCEDE';                    // Conceder partida (ver R-CONCEDE-01 en 07-edge-cases.md)
+  | 'CONFIRM_DRAW'                // Confirm the automatic draw at the start of the turn
+  | 'PLACE_ACTIVE'                // Place active Pokémon during setup
+  | 'PLACE_BENCH'                 // Place Pokémon on bench during setup
+  | 'CONFIRM_SETUP'               // Confirm full setup complete
+  | 'PLAY_BASIC_POKEMON'          // Play basic Pokémon from hand (during main phase)
+  | 'EVOLVE_POKEMON'              // Evolve a Pokémon in play
+  | 'ATTACH_ENERGY'               // Attach energy card (1 per turn)
+  | 'PLAY_ITEM'                   // Play Trainer card of type Item
+  | 'PLAY_SUPPORTER'              // Play Trainer card of type Supporter (1 per turn)
+  | 'PLAY_STADIUM'                // Play Trainer card of type Stadium
+  | 'PLAY_TOOL'                   // Attach Pokémon Tool to a Pokémon in play
+  | 'RETREAT'                     // Retreat active Pokémon
+  | 'USE_ABILITY'                 // Use activated Pokémon ability
+  | 'DECLARE_ATTACK'              // Declare attack (ends main phase)
+  | 'TAKE_PRIZE'                  // Take prize card after opponent's KO
+  | 'REPLACE_ACTIVE_AFTER_KO'     // Replace active Pokémon after KO (aligns with SEC-02 in GAME_ENGINE_DETALLES and A-2 analysis)
+  | 'END_TURN'                    // End turn without attacking
+  | 'CONCEDE';                    // Concede the game (see R-CONCEDE-01 in 07-edge-cases.md)
 ```
 
 ### REPLACE_ACTIVE_AFTER_KO (acción del cliente)
