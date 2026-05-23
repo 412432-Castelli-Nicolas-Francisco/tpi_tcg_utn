@@ -45,6 +45,44 @@ No editar entradas viejas salvo para corregir errores de tipeo evidentes. Si una
 
 ## Entradas
 
+### 2026-05-23 — PASO_S00_07 — DONE
+
+- Responsable: Facundo Soria / Claude Code
+- HU afectadas: TT-10-05
+- Issue HU: pendiente
+- Estado anterior: READY
+- Estado nuevo: DONE
+- Project status anterior: Pendiente
+- Project status nuevo: Done
+- Rama/commit: chore/scaffolding
+- Archivos tocados:
+  - `BE/pom.xml` (fix testcontainers.version: 2.0.2→1.20.4 via property override)
+  - `BE/src/main/resources/application-dev.yml` (management.health.mail.enabled=false)
+  - `BE/src/main/java/ar/edu/utn/frc/tup/piii/configs/SecurityConfig.java` (creado: permite swagger/actuator sin auth)
+- Avance real:
+  - Stack Full Docker levantado: postgres, redis, minio, api, front — todos healthy
+  - Gateway Nginx en localhost:8088 operativo
+  - API conectada a PostgreSQL y Redis, Flyway migrations aplicadas
+  - MinIO accesible vía gateway /minio/
+  - Swagger UI accesible (302 → /swagger-ui/index.html)
+  - ng build --configuration production completado sin errores TypeScript
+  - environment.ts y environment.prod.ts usan /api y /ws (rutas relativas)
+- Checks ejecutados:
+  - `docker compose ps` → todos healthy (postgres, redis, minio, api, front) — PASS
+  - `curl -I http://localhost:8088/` → HTTP/1.1 200 OK — PASS
+  - `curl -s http://localhost:8088/actuator/health` → {"status":"UP"} — PASS
+  - `curl -I http://localhost:8088/swagger-ui.html` → HTTP/1.1 302 — PASS
+  - `curl -I http://localhost:8088/minio/minio/health/live` → HTTP/1.1 200 OK — PASS
+  - `ng build --configuration production` → Application bundle generation complete — PASS
+- Evidencia de verificacion:
+  - GATE 0 cerrado. Sprint 0 completado al 100%.
+- Bloqueos resueltos:
+  - `org.testcontainers:postgresql:2.0.2` no existe en Maven Central → sobreescrito a 1.20.4
+  - MailHealthIndicator sin SMTP en dev → deshabilitado en application-dev.yml
+  - Spring Security bloqueaba /swagger-ui.html → SecurityConfig.java creado
+- Proxima accion:
+  - GATE 0 liberado: iniciar PASO_S02_01 (A), PASO_S01_01 (A), PASO_S01_02 (B), PASO_S02_02 (A) en paralelo
+
 ### 2026-05-23 — PASO_S00_06 — DONE
 
 - Responsable: Facundo Soria / Equipo B / Claude Code
