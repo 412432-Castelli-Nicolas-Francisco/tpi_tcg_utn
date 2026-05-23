@@ -7,8 +7,8 @@
 ## URL base
 
 ```
-Desarrollo:  http://localhost:8088/api
-Producción:  http://localhost/api  (via Nginx)
+Development:  http://localhost:8088/api
+Production:   http://localhost/api  (via Nginx)
 ```
 
 ## Autenticación
@@ -28,16 +28,16 @@ Authorization: Bearer <accessToken>
 **Request:**
 ```json
 {
-  "username": "string (3-20 chars, solo letras/números/_)",
-  "email": "string (email válido)",
-  "password": "string (mín 8 chars, al menos 1 mayúscula y 1 número)"
+  "username": "string (3-20 chars, letters/numbers/_ only)",
+  "email": "string (valid email)",
+  "password": "string (min 8 chars, at least 1 uppercase and 1 number)"
 }
 ```
 
 **Response 201:**
 ```json
 {
-  "message": "Registro exitoso. Revisá tu email para verificar tu cuenta.",
+  "message": "Account registered. Check your email to verify your account.",
   "userId": 1
 }
 ```
@@ -116,7 +116,7 @@ Authorization: Bearer <accessToken>
 
 **Response 200:**
 ```json
-{ "message": "Sesión cerrada correctamente." }
+{ "message": "Session closed successfully." }
 ```
 
 ---
@@ -154,7 +154,7 @@ Authorization: Bearer <accessToken>
 
 **Response 200:**
 ```json
-{ "message": "Email verificado correctamente." }
+{ "message": "Email verified successfully." }
 ```
 
 **Errores:** `400 INVALID_CODE`, `400 CODE_EXPIRED`, `429 TOO_MANY_ATTEMPTS`
@@ -173,7 +173,7 @@ Authorization: Bearer <accessToken>
 
 **Response 200:**
 ```json
-{ "message": "Código reenviado. Revisá tu email." }
+{ "message": "Verification code resent. Check your email." }
 ```
 
 **Errores:** `400 ALREADY_VERIFIED`, `404 USER_NOT_FOUND`, `429 RATE_LIMITED`
@@ -331,8 +331,8 @@ Authorization: Bearer <accessToken>
 {
   "valid": false,
   "errors": [
-    "El mazo debe contener exactamente 60 cartas (tiene 58)",
-    "La carta 'Charizard-EX' supera el máximo de 4 copias (tiene 5)"
+    "Deck must contain exactly 60 cards (has 58)",
+    "Card 'Charizard-EX' exceeds the maximum of 4 copies (has 5)"
   ]
 }
 ```
