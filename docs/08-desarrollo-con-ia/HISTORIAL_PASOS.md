@@ -45,6 +45,40 @@ No editar entradas viejas salvo para corregir errores de tipeo evidentes. Si una
 
 ## Entradas
 
+### 2026-05-23 03:25 — PASO_S00_04 — DONE
+
+- Responsable: Facundo Soria / Equipo A / Claude Code
+- HU afectadas: TT-10-05
+- Issue HU: pendiente
+- Estado anterior: READY
+- Estado nuevo: DONE
+- Project status anterior: Pendiente
+- Project status nuevo: Done
+- Rama/commit: chore/scaffolding
+- Archivos tocados:
+  - `BE/src/main/resources/application.properties` (eliminado)
+  - `BE/src/main/resources/application.yml` (creado)
+  - `BE/src/main/resources/application-dev.yml` (creado)
+  - `BE/src/main/resources/application-prod.yml` (creado)
+  - `BE/pom.xml` (dependencias + JaCoCo)
+- Avance real:
+  - `application.properties` reemplazado por `application.yml` con todas las variables de entorno del proyecto
+  - Dependencias agregadas: Security, OAuth2, Redis, WebSocket, Spring Integration Redis, Mail, PostgreSQL, Flyway (core + database-postgresql), JWT (jjwt 0.12.3), MinIO 8.5.10, Prometheus/Micrometer, Testcontainers, spring-boot-testcontainers
+  - H2 movido de scope `runtime` a `test`
+  - Plugin JaCoCo 0.8.13 agregado con goals prepare-agent + report
+  - `codemon.minio.enabled: false` en application-dev.yml (guard para startup sin MinIO)
+  - `server.forward-headers-strategy: native` en application.yml y application-prod.yml
+- Checks ejecutados:
+  - `JAVA_HOME=$(/usr/libexec/java_home) mvn clean compile` → BUILD SUCCESS (27.895s)
+- Evidencia de verificacion:
+  - 1 check PASS, 0 FAIL
+  - Compilacion exitosa con 5 fuentes Java (Application, PingController, MappersConfig, SpringDocConfig, ErrorApi)
+  - Correcciones aplicadas: testcontainers:postgresql requiere version explicita 2.0.2 (no gestionada por BOM en este contexto Maven); jacoco-maven-plugin requiere version 0.8.13 explicita
+- Bloqueos:
+  - ninguno
+- Proxima accion:
+  - Iniciar PASO_S00_05 (Crear migraciones Flyway — Equipo A)
+
 ### 2026-05-23 14:00 — PASO_S00_03 — DONE
 
 - Responsable: Facundo Soria / Equipo C / Claude Code

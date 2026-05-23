@@ -1,0 +1,11 @@
+spring:
+  jpa:
+    show-sql: false
+
+codemon:
+  minio:
+    enabled: false
+
+logging:
+  level:
+    ar.edu.utn.frc.tup.piii: DEBUG
