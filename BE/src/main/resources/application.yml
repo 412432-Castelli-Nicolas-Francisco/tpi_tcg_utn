@@ -1,0 +1,84 @@
+server:
+  port: 8080
+  forward-headers-strategy: native
+
+spring:
+  application:
+    name: codemon-api
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:codemon_db}
+    username: ${DB_USER:codemon_user}
+    password: ${DB_PASSWORD:codemon_pass}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  flyway:
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  mail:
+    host: ${EMAIL_SMTP_HOST:localhost}
+    port: ${EMAIL_SMTP_PORT:587}
+    username: ${EMAIL_USERNAME:}
+    password: ${EMAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+  packages-to-scan: ar.edu.utn.frc.tup.piii.controllers
+  show-actuator: true
+
+app:
+  name: codemon-api
+  desc: Codemon TCG API
+  version: 0.0.1-SNAPSHOT
+  url: http://localhost:8080
+  dev-name: Codemon Team
+  dev-email: codemon@utn.edu.ar
+
+codemon:
+  jwt:
+    secret: ${JWT_SECRET:dev_secret_cambiar_en_prod_min32chars}
+    expiry-ms: ${JWT_EXPIRY_MS:900000}
+    refresh-expiry-ms: ${REFRESH_TOKEN_EXPIRY_MS:604800000}
+  minio:
+    endpoint: http://${MINIO_HOST:localhost}:${MINIO_PORT:9000}
+    access-key: ${MINIO_USER:codemon}
+    secret-key: ${MINIO_PASSWORD:codemon123}
+    bucket: ${MINIO_BUCKET:codemon-cards}
+    public-url: ${MINIO_PUBLIC_URL:http://localhost:9001}
+    enabled: false
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8088}
+  mercadopago:
+    access-token: ${MP_ACCESS_TOKEN:}
+    sandbox: ${MP_SANDBOX:true}
