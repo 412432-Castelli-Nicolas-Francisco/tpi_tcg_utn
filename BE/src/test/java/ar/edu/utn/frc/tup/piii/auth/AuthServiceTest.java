@@ -86,7 +86,7 @@ class AuthServiceTest {
     void login_success_with_email() {
         // Given
         injectRefreshExpiry();
-        LoginRequest request = new LoginRequest("ash@test.com", "Test123!");
+        LoginRequest request = new LoginRequest("ash@test.com", "Test123!", true);
         User user = buildUser();
         when(userRepository.findByEmail("ash@test.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Test123!", "hashed")).thenReturn(true);
@@ -108,7 +108,7 @@ class AuthServiceTest {
     void login_success_with_username() {
         // Given
         injectRefreshExpiry();
-        LoginRequest request = new LoginRequest("ash", "Test123!");
+        LoginRequest request = new LoginRequest("ash", "Test123!", false);
         User user = buildUser();
         when(userRepository.findByUsername("ash")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Test123!", "hashed")).thenReturn(true);
@@ -128,7 +128,7 @@ class AuthServiceTest {
     @Test
     void login_wrong_password_throws_badCredentials() {
         // Given
-        LoginRequest request = new LoginRequest("ash@test.com", "wrong");
+        LoginRequest request = new LoginRequest("ash@test.com", "wrong", false);
         User user = buildUser();
         when(userRepository.findByEmail("ash@test.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);

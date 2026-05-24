@@ -10,10 +10,10 @@ import java.util.List;
  * @param id             canonical card ID, e.g. "xy1-1"
  * @param name           display name
  * @param number         set number
- * @param supertype      Pokémon / Trainer / Energy
+ * @param supertype      Pokemon / Trainer / Energy
  * @param subtypes       subtypes array
  * @param rarity         rarity string
- * @param hp             hit points (null for non-Pokémon)
+ * @param hp             hit points (null for non-Pokemon)
  * @param types          energy types array
  * @param evolvesFrom    pre-evolution name (null if Basic)
  * @param imageSmallUrl  small image URL (MinIO or external)

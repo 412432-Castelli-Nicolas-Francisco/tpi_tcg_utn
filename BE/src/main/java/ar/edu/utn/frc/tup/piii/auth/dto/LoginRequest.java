@@ -7,5 +7,7 @@ public record LoginRequest(
         String usernameOrEmail,
 
         @NotBlank
-        String password
+        String password,
+
+        boolean rememberMe
 ) {}
