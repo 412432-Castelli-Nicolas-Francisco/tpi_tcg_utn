@@ -50,7 +50,7 @@ public class DeckValidationService {
                 && subtypes.stream().anyMatch(s -> "Basic".equalsIgnoreCase(s));
             boolean isSpecialEnergy = "Energy".equalsIgnoreCase(supertype)
                 && subtypes.stream().anyMatch(s -> "Special".equalsIgnoreCase(s));
-            boolean isPokemon = "Pokemon".equalsIgnoreCase(supertype) || "Pokemon".equalsIgnoreCase(supertype);
+            boolean isPokemon = "Pokémon".equalsIgnoreCase(supertype) || "Pokemon".equalsIgnoreCase(supertype);
             boolean isBasicPokemon = isPokemon
                 && subtypes.stream().anyMatch(s -> "Basic".equalsIgnoreCase(s))
                 && subtypes.stream().noneMatch(s -> "Restored".equalsIgnoreCase(s));

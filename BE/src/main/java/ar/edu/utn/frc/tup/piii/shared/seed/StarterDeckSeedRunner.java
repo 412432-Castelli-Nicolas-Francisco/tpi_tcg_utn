@@ -58,7 +58,7 @@ public class StarterDeckSeedRunner implements CommandLineRunner {
         String typeFilter = resolveTypeFilter(starter.getName());
 
         List<Card> pokemon = cardRepository.findAll().stream()
-            .filter(c -> "Pokemon".equalsIgnoreCase(c.getSupertype()) || "Pokemon".equalsIgnoreCase(c.getSupertype()))
+            .filter(c -> "Pokémon".equalsIgnoreCase(c.getSupertype()) || "Pokemon".equalsIgnoreCase(c.getSupertype()))
             .filter(c -> c.getSubtypes() != null && c.getSubtypes().stream().anyMatch("Basic"::equalsIgnoreCase))
             .filter(c -> typeFilter == null || (c.getTypes() != null && c.getTypes().stream().anyMatch(typeFilter::equalsIgnoreCase)))
             .limit(POKEMON_COUNT)

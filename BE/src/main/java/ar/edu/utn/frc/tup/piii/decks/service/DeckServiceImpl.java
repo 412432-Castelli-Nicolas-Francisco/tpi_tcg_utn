@@ -128,8 +128,8 @@ public class DeckServiceImpl implements DeckService {
     @Override
     public ValidationResponse validateDeck(Long deckId, Long userId) {
         log.debug("validateDeck deckId={} userId={}", deckId, userId);
-        requireDeckReadAccess(deckId, userId);
-        List<DeckCard> deckCards = deckCardRepository.findByDeckId(deckId);
+        Deck deck = requireDeckReadAccess(deckId, userId);
+        List<DeckCard> deckCards = deckCardRepository.findByDeckId(deck.getId());
         Map<String, Card> cardMap = loadCardMap(deckCards);
         return deckValidationService.validate(deckCards, cardMap);
     }
