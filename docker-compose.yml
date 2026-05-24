@@ -61,8 +61,8 @@ services:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/actuator/health"]
       interval: 30s
       timeout: 10s
-      start_period: 60s
-      retries: 5
+      start_period: 300s
+      retries: 10
     networks:
       - codemon_net
 
@@ -144,7 +144,7 @@ services:
   # ─────────────────────────────────────────
 
   minio:
-    image: minio/minio:RELEASE.2024-09-22T00-33-43Z
+    image: francobrizzio/minio:RELEASE.2025-09-07T16-13-09Z
     container_name: codemon_minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -166,7 +166,7 @@ services:
       - codemon_net
 
   minio_setup:
-    image: minio/mc:RELEASE.2024-09-16T17-22-28Z
+    image: francobrizzio/minio-mc:RELEASE.2025-08-13T08-35-41Z
     container_name: codemon_minio_setup
     depends_on:
       minio:
