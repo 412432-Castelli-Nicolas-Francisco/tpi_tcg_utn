@@ -71,7 +71,7 @@ Cuando un archivo `.md` describa una funcionalidad, el texto explicativo queda e
 
 ```
 Stack y versiones:
-- Java 21 con Spring Boot 3.3.x
+- Java 21 con Spring Boot 4.0.0
 - Angular 21+ con TypeScript strict + Tailwind CSS 3 (utility-first)
 
 Estilo de código (backend):

@@ -1,0 +1,11 @@
+server:
+  forward-headers-strategy: native
+
+codemon:
+  minio:
+    enabled: true
+
+logging:
+  level:
+    root: WARN
+    ar.edu.utn.frc.tup.piii: WARN
