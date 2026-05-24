@@ -117,7 +117,7 @@ class DeckServiceTest {
             .thenReturn(new ValidationResponse(false, List.of("DECK_SIZE_INVALID: deck must have exactly 60 cards (current: 10)")));
 
         // When
-        ValidationResponse result = deckService.validateDeck(deckId);
+        ValidationResponse result = deckService.validateDeck(deckId, 1L);
 
         // Then
         assertThat(result.valid()).isFalse();
@@ -148,6 +148,22 @@ class DeckServiceTest {
         // Then
         assertThat(result.id()).isEqualTo(99L);
         assertThat(result.isStarter()).isFalse();
+    }
+
+    @Test
+    void validateDeck_deckBelongsToAnotherUser_throwsForbidden() {
+        // Given
+        Long deckId = 5L;
+        Long ownerUserId = 1L;
+        Long requestingUserId = 2L;
+        Deck deck = stubDeck(deckId, ownerUserId, "Owner's Deck", false, false);
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+
+        // When / Then
+        assertThatThrownBy(() -> deckService.validateDeck(deckId, requestingUserId))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN));
     }
 
     @Test
