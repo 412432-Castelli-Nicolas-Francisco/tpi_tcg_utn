@@ -1,9 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
-import { delay } from 'rxjs/operators';
+import { delay, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { Card } from '../models/card.models';
+
+interface CardPage {
+  content: Card[];
+  totalElements: number;
+  totalPages: number;
+}
 
 export const MOCK_CARDS: Card[] = [
   {
@@ -434,6 +440,8 @@ export class CardService {
     if (environment.useMocks) {
       return of([...MOCK_CARDS]).pipe(delay(environment.mockDelayMs));
     }
-    return this.http.get<Card[]>(this.apiUrl);
+    return this.http
+      .get<CardPage>(`${this.apiUrl}?size=500`)
+      .pipe(map(page => page.content));
   }
 }

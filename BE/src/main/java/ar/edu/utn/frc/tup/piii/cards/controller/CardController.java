@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CardController {
 
     private static final int DEFAULT_PAGE_SIZE = 20;
+    private static final int MAX_PAGE_SIZE = 500;
 
     private final CardService cardService;
 
@@ -40,7 +41,7 @@ public class CardController {
      * @param rarity    exact rarity filter, e.g. "Rare Holo EX"
      * @param type      energy type filter, e.g. "Fire"
      * @param page      zero-based page index (default 0)
-     * @param size      page size (default 20)
+     * @param size      page size (default 20, max 500)
      * @return paginated card response
      */
     @Operation(summary = "List cards with optional filters and pagination")
@@ -58,7 +59,7 @@ public class CardController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
-        int safeSize = Math.min(size, DEFAULT_PAGE_SIZE * 5);
+        int safeSize = Math.min(size, MAX_PAGE_SIZE);
         Pageable pageable = PageRequest.of(page, safeSize, Sort.by("name").ascending());
         return cardService.findAll(name, supertype, rarity, type, pageable);
     }
