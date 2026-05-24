@@ -9,6 +9,7 @@ outputs: []
 ---
 
 # PASO 0.1 — Instalar herramientas
+Estado actual: Done!
 **Grupo legacy:** 0 — Infraestructura | **Equipo:** C | **Dificultad:** 🟢 | **Tiempo:** 30 min
 
 ## Navegación

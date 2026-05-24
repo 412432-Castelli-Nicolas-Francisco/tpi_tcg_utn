@@ -14,6 +14,7 @@ outputs:
 ---
 
 # PASO 0.5 — Crear proyecto Angular
+Estado actual: Done!
 **Grupo legacy:** 0 — Infraestructura | **Equipo:** B | **Dificultad:** 🟢 | **Tiempo:** 30 min
 
 ## Navegación
