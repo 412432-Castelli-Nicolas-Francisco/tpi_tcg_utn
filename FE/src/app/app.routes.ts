@@ -11,6 +11,10 @@ export const routes: Routes = [
     loadChildren: () => import('./features/decks/decks.routes').then(m => m.decksRoutes)
   },
   {
+    path: 'collection',
+    loadChildren: () => import('./features/collection/collection.routes').then(m => m.collectionRoutes)
+  },
+  {
     path: '**',
     redirectTo: ''
   }
