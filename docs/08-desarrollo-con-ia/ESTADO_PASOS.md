@@ -95,8 +95,8 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 | PASO_S00_07 | TT-10-05 | pendiente | EPIC-10 | Si | DONE | C | 100% | Facundo Soria | chore/scaffolding | - | - |
 | PASO_S00_SMOKE | sin HU directa | pendiente | EPIC-10 | No | DONE | ALL | 100% | Facundo Soria / Claude Code | chore/scaffolding | - | - |
 | PASO_S01_01 | HU-01-01<br>HU-01-03<br>HU-01-04<br>HU-01-05 | pendiente | EPIC-01 | Si | READY | A | 0% | - | - | - | Implementar auth backend |
-| PASO_S01_02 | HU-01-01<br>HU-01-02<br>HU-01-03<br>HU-01-05 | pendiente | EPIC-01 | Si | READY | B | 0% | - | - | - | Implementar auth UI con mocks/back real |
-| PASO_S01_03 | HU-01-04 | pendiente | EPIC-01 | Si | TODO | B | 0% | - | - | Depende de PASO_S01_02 | Implementar app shell y guards |
+| PASO_S01_02 | HU-01-01<br>HU-01-02<br>HU-01-03<br>HU-01-05 | pendiente | EPIC-01 | Si | REVIEW | B | 100% | Claude Code | feat/auth-ui | - | tsc PASS, BUILD SUCCESS, 21/21 tests PASS — DoD manual pendiente |
+| PASO_S01_03 | HU-01-04 | pendiente | EPIC-01 | Si | READY | B | 0% | - | - | - | Implementar app shell y guards |
 | PASO_S02_01 | HU-03-03 | pendiente | EPIC-03 | Si | READY | A | 0% | - | - | - | Implementar validacion de mazos |
 | PASO_S02_02 | HU-02-01<br>HU-02-02<br>HU-02-03 | pendiente | EPIC-02 | Si | REVIEW | A | 90% | Claude Code | feat/cards-catalog | - | Verificar con Docker up: curl /api/cards, seed 146 cartas, DoD final |
 | PASO_S02_03 | HU-03-01<br>HU-03-04<br>HU-03-05<br>HU-03-06 | pendiente | EPIC-03 | Si | REVIEW | A | 95% | Claude Code | feature/#24-deck-crud | - | Verificar con Docker up: curl /api/decks/starters, DoD final |
@@ -148,6 +148,7 @@ Cuando esta seccion se actualice, agregar tambien una entrada en [HISTORIAL_PASO
 
 | Fecha | Paso | Cambio | Autor |
 |---|---|---|---|
+| 2026-05-24 | PASO_S01_02 | READY → REVIEW (Auth UI: LoginComponent, RegisterComponent, VerifyEmailComponent, AuthService, JwtInterceptor, MockAuthInterceptor, auth.models; tsc PASS, BUILD SUCCESS, 21/21 tests PASS) | Claude Code |
 | 2026-05-23 | PASO_S02_03 | TODO → REVIEW (Deck CRUD: entity/repo/service/controller/DTOs/DeckValidationService/JwtAuthFilter/StarterSeedRunner; 5/5 tests PASS) | Claude Code |
 | 2026-05-23 | PASO_S02_02 | READY → REVIEW (Card entity+repo+service+controller+seed+MinioService creados; 6/6 tests PASS) | Claude Code |
 | 2026-05-23 | PASO_S00_SMOKE | READY → DONE (GATE 0: 11/11 checks PASS, 26 tablas, 15 migrations Flyway) | Facundo Soria / Claude Code |

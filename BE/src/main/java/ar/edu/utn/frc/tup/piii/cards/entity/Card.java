@@ -37,7 +37,7 @@ public class Card {
     @Column(nullable = false)
     private String number;
 
-    /** Pokémon, Trainer, or Energy. */
+    /** Pokemon, Trainer, or Energy. */
     @Column(nullable = false)
     private String supertype;
 

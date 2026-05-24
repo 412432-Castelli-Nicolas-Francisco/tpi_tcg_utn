@@ -36,7 +36,7 @@ public class CardController {
      * Returns a paginated and optionally filtered list of cards.
      *
      * @param name      partial name search (case-insensitive)
-     * @param supertype exact supertype filter, e.g. "Pokémon"
+     * @param supertype exact supertype filter, e.g. "Pokemon"
      * @param rarity    exact rarity filter, e.g. "Rare Holo EX"
      * @param type      energy type filter, e.g. "Fire"
      * @param page      zero-based page index (default 0)
@@ -50,7 +50,7 @@ public class CardController {
     @GetMapping
     public Page<CardResponse> getCards(
             @Parameter(description = "Partial name search") @RequestParam(required = false) String name,
-            @Parameter(description = "Exact supertype: Pokémon, Trainer, Energy")
+            @Parameter(description = "Exact supertype: Pokemon, Trainer, Energy")
             @RequestParam(required = false) String supertype,
             @Parameter(description = "Exact rarity") @RequestParam(required = false) String rarity,
             @Parameter(description = "Energy type in types[] array, e.g. Fire")

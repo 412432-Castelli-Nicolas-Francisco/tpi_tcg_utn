@@ -4,7 +4,21 @@ import { PokedexPage } from './features/pokedex/pages/pokedex-page/pokedex-page'
 export const routes: Routes = [
   {
     path: '',
-    component: PokedexPage
+    component: PokedexPage,
+  },
+  {
+    path: 'auth/login',
+    loadComponent: () =>
+      import('./features/auth/pages/login/login.component').then(
+        (m) => m.LoginComponent
+      ),
+  },
+  {
+    path: 'auth/verify-email',
+    loadComponent: () =>
+      import(
+        './features/auth/pages/verify-email/verify-email.component'
+      ).then((m) => m.VerifyEmailComponent),
   },
   {
     path: 'decks',
@@ -16,6 +30,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: ''
-  }
+    redirectTo: '',
+  },
 ];

@@ -52,7 +52,7 @@ public class AuthService {
         userRepository.save(user);
         log.info("Registered new user: {}", user.getUsername());
 
-        return buildAuthResponse(user);
+        return buildAuthResponse(user, true);
     }
 
     @Transactional
@@ -64,7 +64,7 @@ public class AuthService {
         }
 
         log.info("User logged in: {}", user.getUsername());
-        return buildAuthResponse(user);
+        return buildAuthResponse(user, request.rememberMe());
     }
 
     @Transactional
@@ -104,13 +104,15 @@ public class AuthService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + usernameOrEmail));
     }
 
-    private AuthResponse buildAuthResponse(User user) {
+    private static final long SHORT_SESSION_MS = 30 * 60 * 1000L;
+
+    private AuthResponse buildAuthResponse(User user, boolean rememberMe) {
         String accessToken = jwtTokenProvider.generateAccessToken(user);
         String rawRefreshToken = jwtTokenProvider.generateRefreshToken();
         String tokenHash = hashToken(rawRefreshToken);
 
-        LocalDateTime expiresAt = LocalDateTime.now()
-                .plusSeconds(refreshExpiryMs / 1000);
+        long durationMs = rememberMe ? refreshExpiryMs : SHORT_SESSION_MS;
+        LocalDateTime expiresAt = LocalDateTime.now().plusSeconds(durationMs / 1000);
 
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
