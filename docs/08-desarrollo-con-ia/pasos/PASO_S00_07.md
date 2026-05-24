@@ -9,6 +9,7 @@ outputs: []
 ---
 
 # PASO 0.6 — Smoke test (Full Docker)
+Estado actual: Done!
 **Grupo legacy:** 0 — Infraestructura | **Sprint:** S0 | **Equipo:** ALL | **Dificultad:** 🟢 | **Tiempo:** 15 min
 
 ## Navegación

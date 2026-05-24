@@ -15,6 +15,7 @@ outputs:
 ---
 
 # PASO 0.0 — Definición de Contratos de API y Protocolo WebSocket
+Estado actual: Done!
 **Grupo legacy:** 0 — Infraestructura | **Sprint:** S0 | **Dificultad:** 🟡 | **Tiempo:** 3–4 h
 **Equipo:** TODOS (liderado por Equipo A, con input obligatorio de B y C)
 

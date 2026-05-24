@@ -26,6 +26,7 @@ outputs:
 ---
 
 # PASO 1B.1 — Auth UI (Login + Register + Verify Email)
+Estado actual: Done!
 **Grupo legacy:** 1B — Frontend Core | **Equipo:** B | **Dificultad:** 🟡 | **Tiempo:** 4–5 h
 
 ## Navegación
