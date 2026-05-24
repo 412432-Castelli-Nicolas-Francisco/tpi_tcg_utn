@@ -19,7 +19,8 @@ RUN npm run build -- --configuration production
 FROM nginx:1.27-alpine
 
 # Copiar el build de Angular al directorio de Nginx
-COPY --from=builder /app/dist/FE /usr/share/nginx/html
+# Angular 17+ genera los archivos en dist/FE/browser/ (no en dist/FE/ directamente)
+COPY --from=builder /app/dist/FE/browser /usr/share/nginx/html
 
 # Copiar configuración de Nginx
 COPY nginx.conf /etc/nginx/conf.d/default.conf
