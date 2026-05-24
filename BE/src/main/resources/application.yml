@@ -54,7 +54,10 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
     disable-swagger-default-url: true
-  packages-to-scan: ar.edu.utn.frc.tup.piii.controllers,ar.edu.utn.frc.tup.piii.cards.controller
+  packages-to-scan: >
+    ar.edu.utn.frc.tup.piii.controllers,
+    ar.edu.utn.frc.tup.piii.cards.controller,
+    ar.edu.utn.frc.tup.piii.auth.controller
   show-actuator: true
 
 app:
