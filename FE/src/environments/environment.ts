@@ -2,6 +2,6 @@ export const environment = {
   production: false,
   apiUrl: '/api',
   wsUrl: '/ws',
-  useMocks: false,
+  useMocks: true,
   mockDelayMs: 200
 };
