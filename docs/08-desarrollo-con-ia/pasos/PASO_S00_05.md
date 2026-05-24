@@ -27,6 +27,7 @@ outputs:
 ---
 
 # PASO 0.4 — Crear migraciones Flyway
+Estado actual: Done!
 **Grupo legacy:** 0 — Infraestructura | **Equipo:** A | **Dificultad:** 🟡 | **Tiempo:** 2–3 h
 
 ## Navegación

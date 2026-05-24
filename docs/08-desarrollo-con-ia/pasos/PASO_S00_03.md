@@ -11,6 +11,7 @@ outputs: []
 ---
 
 # PASO 0.2 — Levantar servicios Docker
+Estado actual: Done!
 **Grupo legacy:** 0 — Infraestructura | **Equipo:** C | **Dificultad:** 🟢 | **Tiempo:** 15 min
 
 ## Navegación

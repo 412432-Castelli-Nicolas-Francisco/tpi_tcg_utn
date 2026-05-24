@@ -1,0 +1,113 @@
+<div class="auth-bg">
+  <div class="auth-card">
+
+    <!-- Logo -->
+    <div class="logo-area">
+      <div class="logo-emblem">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+          <circle cx="32" cy="32" r="30" stroke="#c9a227" stroke-width="1.5" opacity="0.6"/>
+          <path d="M2 32 Q2 2 32 2 Q62 2 62 32 Z" fill="url(#topGradV)" opacity="0.7"/>
+          <path d="M2 32 Q2 62 32 62 Q62 62 62 32 Z" fill="url(#botGradV)" opacity="0.5"/>
+          <line x1="2" y1="32" x2="62" y2="32" stroke="#c9a227" stroke-width="1" opacity="0.6"/>
+          <circle cx="32" cy="32" r="9" fill="#0a0a0f" stroke="#c9a227" stroke-width="1.5"/>
+          <circle cx="32" cy="32" r="5" fill="url(#centerGradV)" opacity="0.9"/>
+          <circle cx="32" cy="32" r="2" fill="#e8c547" opacity="0.8"/>
+          <defs>
+            <radialGradient id="topGradV" cx="50%" cy="0%" r="80%">
+              <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.8"/>
+              <stop offset="100%" stop-color="#c9a227" stop-opacity="0.2"/>
+            </radialGradient>
+            <radialGradient id="botGradV" cx="50%" cy="100%" r="80%">
+              <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.5"/>
+              <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.1"/>
+            </radialGradient>
+            <radialGradient id="centerGradV" cx="30%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#e8c547"/>
+              <stop offset="100%" stop-color="#8a6e1a"/>
+            </radialGradient>
+          </defs>
+        </svg>
+      </div>
+      <h1 class="logo-title">VERIFY EMAIL</h1>
+      <p class="logo-subtitle">Enter the 6-digit code sent to your email</p>
+    </div>
+
+    <!-- Form -->
+    <form [formGroup]="verifyForm" (ngSubmit)="onSubmit()" novalidate class="form-fields">
+
+      <!-- Code input -->
+      <div class="field-group">
+        <label class="field-label" for="code">Verification code</label>
+        <div class="field-wrapper">
+          <span class="field-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </span>
+          <input
+            id="code"
+            type="text"
+            formControlName="code"
+            class="field-input code-input"
+            [class.field-input--error]="codeCtrl.invalid && codeCtrl.touched"
+            placeholder="000000"
+            maxlength="6"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+          />
+        </div>
+        @if (codeCtrl.errors?.['required'] && codeCtrl.touched) {
+          <span class="error-msg">⚠ Code is required.</span>
+        } @else if (codeCtrl.errors?.['pattern'] && codeCtrl.touched) {
+          <span class="error-msg">⚠ Code must be 6 digits.</span>
+        }
+      </div>
+
+      <!-- API Error -->
+      @if (errorMessage()) {
+        <div class="api-error" role="alert">⚠ {{ errorMessage() }}</div>
+      }
+
+      <!-- Success message -->
+      @if (successMessage()) {
+        <div class="api-success" role="status">✓ {{ successMessage() }}</div>
+      }
+
+      <!-- Submit -->
+      <button type="submit" class="submit-btn" [disabled]="isLoading()">
+        <span class="btn-inner">
+          @if (isLoading()) {
+            <span class="spinner"></span>
+            Verifying…
+          } @else {
+            ✓ VERIFY EMAIL
+          }
+        </span>
+      </button>
+
+      <!-- Resend -->
+      <div class="resend-area">
+        <span class="resend-text">Didn't receive the code?</span>
+        <button
+          type="button"
+          class="resend-btn"
+          [disabled]="resendCountdown() > 0 || isResending()"
+          (click)="resendCode()"
+        >
+          @if (isResending()) {
+            Resending…
+          } @else if (resendCountdown() > 0) {
+            Resend in {{ resendCountdown() }}s
+          } @else {
+            Resend code
+          }
+        </button>
+      </div>
+    </form>
+
+    <!-- Footer -->
+    <p class="card-footer">
+      <a routerLink="/auth/login" class="footer-link">← Back to login</a>
+    </p>
+  </div>
+</div>

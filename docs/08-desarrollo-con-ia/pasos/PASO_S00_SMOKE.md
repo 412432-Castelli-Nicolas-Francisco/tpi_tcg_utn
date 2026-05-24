@@ -11,6 +11,7 @@ outputs: []
 ---
 
 # PASO S0.SMOKE — Validación integral del Sprint 0 (GATE 0)
+Estado actual: Done!
 **Grupo legacy:** 0 | **Sprint:** S0 | **Equipo:** TODOS | **Dificultad:** 🟢 | **Tiempo:** 15 min
 
 ## Navegación

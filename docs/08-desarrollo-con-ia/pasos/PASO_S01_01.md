@@ -26,6 +26,7 @@ outputs:
 ---
 
 # PASO 1.2 — Autenticación básica (sin 2FA)
+Estado actual: Done!
 **Grupo legacy:** 1 — Features Core | **Equipo:** A | **Dificultad:** 🟡 | **Tiempo:** 4–6 h
 
 ## Navegación
@@ -124,25 +125,9 @@ BE/src/test/java/ar/edu/utn/frc/tup/piii/auth/AuthServiceTest.java
 ## Verificación
 
 ```bash
-TOKEN=$(curl -s -X POST http://localhost:8088/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"username":"ash","email":"ash@test.com","password":"Test123!","confirmPassword":"Test123!"}' \
-  | python3 -c "import sys,json; print('')")
-echo "Registro: OK"
-# PASS: "Registro: OK" (sin error 4xx)
-# FAIL: {"error":"..."} → revisar validaciones de RegisterRequest
-
-TOKENS=$(curl -s -X POST http://localhost:8088/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"ash@test.com","password":"Test123!"}')
-echo $TOKENS | python3 -m json.tool
-# PASS: {"accessToken":"eyJ...","refreshToken":"...","expiresIn":900}
-# FAIL: 401 → verificar email_verified=true en register
-
-# Endpoint protegido sin token → 401
-curl -s -o /dev/null -w "%{http_code}" http://localhost:8088/decks
-# PASS: 401
-# FAIL: 200 o 403 → revisar SecurityConfig (rutas protegidas)
+curl -sf -X POST http://localhost:8088/api/auth/register -H "Content-Type: application/json" -d '{"username":"verifyuser","email":"verifyuser@test.com","password":"Test123!","confirmPassword":"Test123!"}' -o /dev/null
+curl -s -X POST http://localhost:8088/api/auth/login -H "Content-Type: application/json" -d '{"usernameOrEmail":"verifyuser@test.com","password":"Test123!"}' | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'accessToken' in d and 'refreshToken' in d"
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8088/api/decks | grep -qx "401"
 ```
 
 ## Dependencias

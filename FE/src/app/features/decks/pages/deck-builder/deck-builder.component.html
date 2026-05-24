@@ -1,0 +1,186 @@
+<div class="deck-builder">
+
+  <!-- LEFT: Card pool -->
+  <div class="builder-pane">
+    <div class="builder-pane-head">
+      <span class="builder-pane-title">Cartas disponibles</span>
+      <input
+        class="builder-search"
+        type="text"
+        placeholder="Buscar carta..."
+        [value]="searchTerm()"
+        (input)="onSearchInput($event)"
+      />
+    </div>
+
+    <!-- Type filter chips -->
+    <div class="builder-filters">
+      @for (chip of typeChips; track chip.value) {
+        <button
+          class="filter-chip"
+          [class.on]="selectedType() === chip.value"
+          (click)="selectedType.set(chip.value)"
+          type="button"
+        >{{ chip.label }}</button>
+      }
+    </div>
+
+    <!-- Cards grid -->
+    @if (isLoadingCards()) {
+      <div class="builder-loading">
+        <div class="spinner"></div>
+        <span>Cargando cartas...</span>
+      </div>
+    } @else {
+      <div class="builder-cards-grid">
+        @for (card of filteredCards(); track card.id) {
+          <div class="pool-card" (click)="onCardDropFromPool(card)" [title]="card.name">
+            <div class="pool-card-img">
+              <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" />
+              @if (getCardQtyInDeck(card.id) > 0) {
+                <span class="pool-card-qty">×{{ getCardQtyInDeck(card.id) }}</span>
+              }
+            </div>
+            <div class="pool-card-name">{{ card.name }}</div>
+          </div>
+        } @empty {
+          <div class="builder-empty">No hay cartas con esos filtros.</div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- RIGHT: Deck -->
+  <div class="deck-pane" (dragover)="onDropOverDeck($event)" (drop)="onDropInDeck($event)">
+
+    <!-- Deck name -->
+    <div class="deck-name-row">
+      <input
+        class="deck-name-input"
+        type="text"
+        [value]="deckName()"
+        (input)="onNameInput($event)"
+        placeholder="Nombre del mazo..."
+      />
+    </div>
+
+    <!-- Progress bar -->
+    <div class="deck-progress-wrap">
+      <div class="deck-progress-bar">
+        <div
+          class="deck-progress-fill"
+          [class.full]="totalCards() === 60"
+          [class.over]="totalCards() > 60"
+          [style.width.%]="progressWidth()"
+        ></div>
+      </div>
+      <div class="deck-progress-info">
+        <span class="deck-count" [class.valid]="totalCards() === 60">
+          {{ totalCards() }} / 60
+        </span>
+        <span class="deck-msg">{{ validationMessage() }}</span>
+      </div>
+    </div>
+
+    <!-- Type distribution -->
+    @if (totalCards() > 0) {
+      <div class="type-dist">
+        @if (pokemonCards().length) {
+          <div class="dist-bar poke" [style.flex]="pokemonCards().length" title="Pokémon · {{ pokemonCards().length }}">
+            <span>🔥 {{ pokemonTotal() }}</span>
+          </div>
+        }
+        @if (trainerCards().length) {
+          <div class="dist-bar trainer" [style.flex]="trainerCards().length" title="Entrenadores · {{ trainerCards().length }}">
+            <span>🎓 {{ trainerTotal() }}</span>
+          </div>
+        }
+        @if (energyCards().length) {
+          <div class="dist-bar energy" [style.flex]="energyCards().length" title="Energía · {{ energyCards().length }}">
+            <span>⚡ {{ energyTotal() }}</span>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Deck cards -->
+    <div class="deck-cards-list">
+      @if (isLoadingDeck()) {
+        <div class="builder-loading"><div class="spinner"></div></div>
+      } @else if (deckCards().length === 0) {
+        <div class="deck-empty">
+          <span>🃏</span>
+          <p>Añadí cartas desde el panel izquierdo o arrastralas acá</p>
+        </div>
+      } @else {
+        <!-- Pokémon -->
+        @if (pokemonCards().length > 0) {
+          <div class="deck-section-label">Pokémon · {{ pokemonTotal() }}</div>
+          @for (dc of pokemonCards(); track dc.card.id) {
+            <div class="deck-card-row">
+              <img class="deck-card-thumb" [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
+              <span class="deck-card-name">{{ dc.card.name }}</span>
+              <div class="deck-card-qty-ctrl">
+                <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
+                <span class="qty-val">{{ dc.quantity }}</span>
+                <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
+              </div>
+            </div>
+          }
+        }
+
+        <!-- Trainer -->
+        @if (trainerCards().length > 0) {
+          <div class="deck-section-label">Entrenadores · {{ trainerTotal() }}</div>
+          @for (dc of trainerCards(); track dc.card.id) {
+            <div class="deck-card-row">
+              <img class="deck-card-thumb" [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
+              <span class="deck-card-name">{{ dc.card.name }}</span>
+              <div class="deck-card-qty-ctrl">
+                <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
+                <span class="qty-val">{{ dc.quantity }}</span>
+                <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
+              </div>
+            </div>
+          }
+        }
+
+        <!-- Energy -->
+        @if (energyCards().length > 0) {
+          <div class="deck-section-label">Energía · {{ energyTotal() }}</div>
+          @for (dc of energyCards(); track dc.card.id) {
+            <div class="deck-card-row">
+              <img class="deck-card-thumb" [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
+              <span class="deck-card-name">{{ dc.card.name }}</span>
+              <div class="deck-card-qty-ctrl">
+                <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
+                <span class="qty-val">{{ dc.quantity }}</span>
+                <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
+              </div>
+            </div>
+          }
+        }
+      }
+    </div>
+
+    <!-- Actions -->
+    <div class="deck-actions">
+      <button
+        class="btn-save"
+        type="button"
+        [disabled]="!isValid()"
+        (click)="onSaveDeck()"
+      >Guardar mazo</button>
+      <button
+        class="btn-cancel"
+        type="button"
+        (click)="onCancel()"
+      >Cancelar</button>
+    </div>
+
+    @if (saveError()) {
+      <div class="save-error">{{ saveError() }}</div>
+    }
+  </div>
+
+</div>

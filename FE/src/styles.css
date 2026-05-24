@@ -2,4 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
-/* You can add global styles to this file, and also import other style files */
+/* ── Global CSS variables ────────────────────────────────────────────────── */
+:root {
+  --bg-deep: #0a0a0f;
+  --bg-card: #0f0f1a;
+  --gold: #c9a227;
+  --gold-light: #e8c547;
+  --gold-dim: #8a6e1a;
+  --text-primary: #f0e8d0;
+  --text-secondary: #8a8090;
+  --text-dim: #4a4456;
+  --border: rgba(201, 162, 39, 0.2);
+  --border-hover: rgba(201, 162, 39, 0.5);
+  --error: #f43f5e;
+}
+
+/* ── Base reset ──────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--bg-deep);
+  font-family: 'Nunito', sans-serif;
+  color: var(--text-primary);
+}
