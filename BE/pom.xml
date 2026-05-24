@@ -73,18 +73,7 @@
             <version>1.18.30</version>
         </dependency>
 
-<<<<<<< HEAD
-        <!--    H2 Data Base dependency (test only)    -->
-=======
-        <!--    PostgreSQL driver (producción y desarrollo local)    -->
-        <dependency>
-            <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-
-        <!--    H2 Data Base — solo para tests unitarios    -->
->>>>>>> b6a0d01 (Fix(bd):h2topogrestsql)
+        <!--    H2 — solo tests unitarios    -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
