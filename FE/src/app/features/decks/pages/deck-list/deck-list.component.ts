@@ -90,11 +90,11 @@ export class DeckListComponent implements OnInit {
   }
 
   onCreateDeck() {
-    this.router.navigate(['/decks/builder']);
+    this.router.navigate(['/launcher/decks/builder']);
   }
 
   onEditDeck(deck: DeckListItem) {
-    this.router.navigate(['/decks/builder', deck.id]);
+    this.router.navigate(['/launcher/decks/builder', deck.id]);
   }
 
   onDeleteDeck(deck: DeckListItem) {

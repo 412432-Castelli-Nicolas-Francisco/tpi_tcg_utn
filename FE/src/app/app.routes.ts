@@ -1,13 +1,23 @@
 import { Routes } from '@angular/router';
-import { PokedexPage } from './features/pokedex/pages/pokedex-page/pokedex-page';
+
+import { authGuard } from './core/guards/auth.guard';
+import { MainLayoutComponent } from './core/layouts/main-layout/main-layout.component';
 
 export const routes: Routes = [
   {
     path: '',
-    component: PokedexPage,
+    redirectTo: '/launcher/play',
+    pathMatch: 'full',
   },
   {
     path: 'auth/login',
+    loadComponent: () =>
+      import('./features/auth/pages/login/login.component').then(
+        (m) => m.LoginComponent
+      ),
+  },
+  {
+    path: 'auth/register',
     loadComponent: () =>
       import('./features/auth/pages/login/login.component').then(
         (m) => m.LoginComponent
@@ -21,15 +31,60 @@ export const routes: Routes = [
       ).then((m) => m.VerifyEmailComponent),
   },
   {
-    path: 'decks',
-    loadChildren: () => import('./features/decks/decks.routes').then(m => m.decksRoutes)
-  },
-  {
-    path: 'collection',
-    loadChildren: () => import('./features/collection/collection.routes').then(m => m.collectionRoutes)
+    path: 'launcher',
+    component: MainLayoutComponent,
+    canActivate: [authGuard],
+    children: [
+      { path: '', redirectTo: 'play', pathMatch: 'full' },
+      {
+        path: 'play',
+        loadComponent: () =>
+          import('./features/home/pages/play/play.component').then((m) => m.PlayComponent),
+      },
+      {
+        path: 'cards',
+        loadComponent: () =>
+          import('./features/pokedex/pages/cards/cards.component').then((m) => m.CardsComponent),
+      },
+      {
+        path: 'decks',
+        loadChildren: () => import('./features/decks/decks.routes').then((m) => m.decksRoutes),
+      },
+      {
+        path: 'collection',
+        loadChildren: () =>
+          import('./features/collection/collection.routes').then((m) => m.collectionRoutes),
+      },
+      {
+        path: 'shop',
+        loadComponent: () =>
+          import('./features/shop/pages/shop/shop.component').then((m) => m.ShopComponent),
+      },
+      {
+        path: 'leaderboard',
+        loadComponent: () =>
+          import('./features/leaderboard/pages/leaderboard/leaderboard.component').then(
+            (m) => m.LeaderboardComponent
+          ),
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/profile/pages/settings/settings.component').then(
+            (m) => m.SettingsComponent
+          ),
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/profile/pages/profile/profile.component').then(
+            (m) => m.ProfileComponent
+          ),
+      },
+    ],
   },
   {
     path: '**',
-    redirectTo: '',
+    redirectTo: '/launcher/play',
   },
 ];

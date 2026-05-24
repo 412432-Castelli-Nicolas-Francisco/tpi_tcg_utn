@@ -228,14 +228,14 @@ export class DeckBuilderComponent implements OnInit {
       : this.deckService.createDeck(payload);
 
     observable.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.router.navigate(['/decks']),
+      next: () => this.router.navigate(['/launcher/decks']),
       error: () => this.saveError.set('Failed to save deck. Please try again.')
     });
   }
 
   onCancel() {
     if (confirm('Discard changes?')) {
-      this.router.navigate(['/decks']);
+      this.router.navigate(['/launcher/decks']);
     }
   }
 

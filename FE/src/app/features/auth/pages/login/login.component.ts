@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -19,7 +18,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { loginAnimations } from './login.animations';
@@ -53,6 +52,9 @@ export function calcPasswordStrength(password: string): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: loginAnimations,
   imports: [ReactiveFormsModule],
+  host: {
+    '(window:resize)': 'onResize()',
+  },
 })
 export class LoginComponent implements OnInit, OnDestroy {
   @ViewChild('bgCanvas', { static: true })
@@ -61,7 +63,9 @@ export class LoginComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly canvasService = inject(BackgroundCanvasService);
+  private returnUrl = '/launcher/play';
 
   // ── Forms ────────────────────────────────────────────────────────────────
   readonly loginForm = this.fb.group({
@@ -103,6 +107,10 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   // ── Lifecycle ────────────────────────────────────────────────────────────
   ngOnInit(): void {
+    this.returnUrl = this.route.snapshot.queryParams['returnUrl'] ?? '/launcher/play';
+    if (this.router.url.startsWith('/auth/register')) {
+      this.activeTab.set('register');
+    }
     this.canvasService.init(this.canvasRef.nativeElement);
   }
 
@@ -110,7 +118,6 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.canvasService.destroy();
   }
 
-  @HostListener('window:resize')
   onResize(): void {
     this.canvasService.onResize();
   }
@@ -155,7 +162,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       next: () => {
         this.isLoading.set(false);
         this.showSuccess.set(true);
-        setTimeout(() => this.router.navigate(['/launcher']), 1500);
+        setTimeout(() => this.router.navigateByUrl(this.returnUrl), 1500);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
@@ -181,7 +188,7 @@ export class LoginComponent implements OnInit, OnDestroy {
         // register() saves tokens via handleAuthResponse tap in AuthService.
         this.isLoading.set(false);
         this.showSuccess.set(true);
-        setTimeout(() => this.router.navigate(['/launcher']), 1500);
+        setTimeout(() => this.router.navigateByUrl(this.returnUrl), 1500);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);

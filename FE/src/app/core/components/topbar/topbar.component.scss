@@ -1,0 +1,111 @@
+:host {
+  @apply relative z-20 block;
+}
+
+.topbar {
+  @apply flex h-14 shrink-0 items-center gap-4 border-b border-[var(--border)] bg-[rgba(10,10,15,0.72)] px-6 backdrop-blur-xl;
+}
+
+.topbar-title {
+  @apply m-0 bg-gradient-to-br from-white via-[var(--gold-light)] to-[var(--gold)] bg-clip-text font-serif text-sm font-black uppercase tracking-[0.06em] text-transparent;
+}
+
+.topbar-spacer {
+  @apply flex-1;
+}
+
+.coin-counter {
+  @apply flex items-center gap-1.5 rounded-full border border-[rgba(201,162,39,0.25)] bg-[rgba(201,162,39,0.07)] py-1.5 pl-2.5 pr-1.5;
+}
+
+.coin-icon {
+  @apply flex h-5 w-5 text-[var(--gold)] drop-shadow-[0_0_4px_rgba(201,162,39,0.5)];
+}
+
+.coin-icon svg,
+.notification-btn svg,
+.trainer-dropdown svg,
+.chevron {
+  @apply h-full w-full fill-none stroke-current stroke-2;
+}
+
+.coin-amount {
+  @apply min-w-[52px] font-serif text-[13px] font-bold tracking-[0.04em] text-[var(--gold-light)];
+}
+
+.coin-add {
+  @apply flex h-[22px] w-[22px] items-center justify-center rounded-full border border-[rgba(201,162,39,0.4)] bg-[rgba(201,162,39,0.12)] text-sm font-bold leading-none text-[var(--gold)] transition-colors hover:border-[var(--gold)] hover:bg-[rgba(201,162,39,0.25)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)];
+}
+
+.notification-btn {
+  @apply relative flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--border)] bg-white/[0.03] text-[var(--text-secondary)] opacity-70;
+}
+
+.notification-btn svg {
+  @apply h-[18px] w-[18px];
+}
+
+.notification-badge {
+  @apply absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-[var(--bg-deep)] bg-rose-500 px-1 text-[10px] font-bold leading-none text-white;
+}
+
+.trainer-menu-wrap {
+  @apply relative;
+}
+
+.trainer-chip {
+  @apply flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-white/[0.04] py-1.5 pl-1.5 pr-3 text-left transition-colors hover:border-[var(--border-hover)] hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)];
+}
+
+.trainer-avatar {
+  @apply flex h-8 w-8 items-center justify-center rounded-full border border-[var(--gold-dim)] bg-gradient-to-br from-[rgba(201,162,39,0.3)] to-[rgba(124,58,237,0.3)] text-xs font-bold text-[var(--text-primary)];
+}
+
+.trainer-info {
+  @apply hidden flex-col gap-px sm:flex;
+}
+
+.trainer-name {
+  @apply max-w-32 truncate font-serif text-[11px] font-bold text-[var(--text-primary)];
+}
+
+.trainer-rank {
+  @apply text-[10px] text-[var(--gold-dim)];
+}
+
+.chevron {
+  @apply h-4 w-4 text-[var(--text-secondary)];
+}
+
+.trainer-dropdown {
+  @apply absolute right-0 top-[calc(100%+8px)] z-50 min-w-44 rounded-xl border border-[var(--border)] bg-[rgba(13,13,22,0.97)] p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-xl;
+  animation: fadeUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.menu-item {
+  @apply flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-white/[0.05] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)];
+}
+
+.menu-item svg {
+  @apply h-4 w-4;
+}
+
+.menu-item.danger {
+  @apply cursor-pointer hover:bg-rose-500/10 hover:text-rose-400;
+}
+
+.dropdown-sep {
+  @apply my-1 h-px bg-[var(--border)];
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -129,7 +129,7 @@ describe('LoginComponent', () => {
   it('onSubmit_login_navega_a_launcher_en_exito', fakeAsync(() => {
     // Given
     authServiceSpy.login.and.returnValue(of(MOCK_AUTH_RESPONSE));
-    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    spyOn(router, 'navigateByUrl').and.returnValue(Promise.resolve(true));
     component.activeTab.set('login');
     component.loginForm.setValue({ usernameOrEmail: 'user', password: 'password123', rememberMe: false });
 
@@ -139,7 +139,7 @@ describe('LoginComponent', () => {
 
     // Then
     expect(component.showSuccess()).toBeTrue();
-    expect(router.navigate).toHaveBeenCalledWith(['/launcher']);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/launcher/play');
   }));
 
   // ── Register — form inválido ──────────────────────────────────────────────
@@ -189,7 +189,7 @@ describe('LoginComponent', () => {
   it('onSubmit_register_navega_a_launcher_en_exito', fakeAsync(() => {
     // Given
     authServiceSpy.register.and.returnValue(of(MOCK_REGISTER_RESPONSE));
-    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    spyOn(router, 'navigateByUrl').and.returnValue(Promise.resolve(true));
     component.activeTab.set('register');
     component.registerForm.setValue({
       username: 'ash', email: 'ash@pokemon.com',
@@ -202,7 +202,7 @@ describe('LoginComponent', () => {
 
     // Then
     expect(component.showSuccess()).toBeTrue();
-    expect(router.navigate).toHaveBeenCalledWith(['/launcher']);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/launcher/play');
   }));
 
   // ── passwordStrength computed ─────────────────────────────────────────────
