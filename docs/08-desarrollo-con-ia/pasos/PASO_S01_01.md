@@ -26,6 +26,7 @@ outputs:
 ---
 
 # PASO 1.2 — Autenticación básica (sin 2FA)
+Estado actual: Done!
 **Grupo legacy:** 1 — Features Core | **Equipo:** A | **Dificultad:** 🟡 | **Tiempo:** 4–6 h
 
 ## Navegación

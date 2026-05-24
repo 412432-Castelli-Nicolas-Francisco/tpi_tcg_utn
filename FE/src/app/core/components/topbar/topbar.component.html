@@ -1,0 +1,65 @@
+<header class="topbar">
+  <h1 class="topbar-title">{{ currentSection() }}</h1>
+
+  <div class="topbar-spacer"></div>
+
+  <div class="coin-counter" aria-label="Coins">
+    <span class="coin-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+        <circle cx="12" cy="12" r="4" />
+      </svg>
+    </span>
+    <span class="coin-amount">{{ coins }}</span>
+    <button type="button" class="coin-add" aria-label="Add coins">+</button>
+  </div>
+
+  <button type="button" class="notification-btn" disabled aria-label="Notifications">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2Z" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </svg>
+    <span class="notification-badge">3</span>
+  </button>
+
+  <div class="trainer-menu-wrap" (click)="keepUserMenuOpen($event)">
+    <button type="button" class="trainer-chip" aria-haspopup="menu" [attr.aria-expanded]="showUserMenu()" (click)="toggleUserMenu($event)">
+      <span class="trainer-avatar">{{ userInitials() }}</span>
+      <span class="trainer-info">
+        <span class="trainer-name">{{ displayName() }}</span>
+        <span class="trainer-rank">Rookie</span>
+      </span>
+      <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+
+    @if (showUserMenu()) {
+      <div class="trainer-dropdown" role="menu">
+        <a class="menu-item" routerLink="/launcher/profile" role="menuitem" (click)="showUserMenu.set(false)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          Profile
+        </a>
+        <a class="menu-item" routerLink="/launcher/settings" role="menuitem" (click)="showUserMenu.set(false)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z" />
+            <path d="m19 13.5 1.5 1.2-2 3.5-1.8-.7a7.8 7.8 0 0 1-2 1.1L14.4 21h-4.8l-.3-2.4a7.8 7.8 0 0 1-2-1.1l-1.8.7-2-3.5L5 13.5a7.5 7.5 0 0 1 0-2.3L3.5 10l2-3.5 1.8.7a7.8 7.8 0 0 1 2-1.1L9.6 4h4.8l.3 2.1a7.8 7.8 0 0 1 2 1.1l1.8-.7 2 3.5-1.5 1.2a7.5 7.5 0 0 1 0 2.3Z" />
+          </svg>
+          Settings
+        </a>
+        <div class="dropdown-sep"></div>
+        <button type="button" class="menu-item danger" role="menuitem" (click)="logout()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 17l5-5-5-5" />
+            <path d="M15 12H3" />
+            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+          </svg>
+          Sign Out
+        </button>
+      </div>
+    }
+  </div>
+</header>

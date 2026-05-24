@@ -1,0 +1,57 @@
+:host {
+  @apply relative z-20 block w-[72px] shrink-0;
+}
+
+.sidebar {
+  @apply flex h-screen w-[72px] flex-col items-center gap-1 border-r border-[var(--border)] bg-[rgba(10,10,15,0.86)] px-0 py-4 backdrop-blur-xl;
+}
+
+.sidebar-logo {
+  @apply mb-3 flex h-10 w-10 items-center justify-center text-[var(--gold)] drop-shadow-[0_0_8px_rgba(201,162,39,0.55)] transition-colors hover:text-[var(--gold-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--gold)];
+}
+
+.sidebar-logo svg,
+.nav-icon svg {
+  @apply h-full w-full;
+}
+
+.sidebar-divider {
+  @apply my-2 h-px w-8 bg-[var(--border)];
+}
+
+.nav-list,
+.sidebar-bottom {
+  @apply flex flex-col items-center gap-1;
+}
+
+.sidebar-bottom {
+  @apply mt-auto;
+}
+
+.nav-btn {
+  @apply relative flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-xl border-0 bg-transparent text-[var(--text-dim)] transition-colors hover:bg-white/[0.04] hover:text-[var(--text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)];
+}
+
+.nav-btn.active {
+  @apply bg-[rgba(201,162,39,0.1)] text-[var(--gold)];
+}
+
+.nav-btn.active::before {
+  @apply absolute -left-px top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r bg-[var(--gold)] content-[''];
+}
+
+.nav-icon {
+  @apply h-5 w-5;
+}
+
+.nav-icon svg {
+  @apply fill-none stroke-current stroke-2;
+}
+
+.nav-label {
+  @apply max-w-[44px] truncate text-center font-serif text-[7px] uppercase leading-none tracking-[0.05em];
+}
+
+.logout-btn {
+  @apply cursor-pointer hover:bg-rose-500/10 hover:text-rose-400;
+}

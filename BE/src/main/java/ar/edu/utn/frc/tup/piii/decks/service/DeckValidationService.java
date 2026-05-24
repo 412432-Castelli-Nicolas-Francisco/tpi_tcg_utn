@@ -50,13 +50,13 @@ public class DeckValidationService {
                 && subtypes.stream().anyMatch(s -> "Basic".equalsIgnoreCase(s));
             boolean isSpecialEnergy = "Energy".equalsIgnoreCase(supertype)
                 && subtypes.stream().anyMatch(s -> "Special".equalsIgnoreCase(s));
-            boolean isPokemon = "Pokémon".equalsIgnoreCase(supertype) || "Pokemon".equalsIgnoreCase(supertype);
+            boolean isPokemon = "Pokemon".equalsIgnoreCase(supertype) || "Pokemon".equalsIgnoreCase(supertype);
             boolean isBasicPokemon = isPokemon
                 && subtypes.stream().anyMatch(s -> "Basic".equalsIgnoreCase(s))
                 && subtypes.stream().noneMatch(s -> "Restored".equalsIgnoreCase(s));
             boolean isAceSpec = subtypes.stream().anyMatch(s -> "ACE SPEC".equalsIgnoreCase(s));
 
-            // R-DECK-02: track Basic Pokémon
+            // R-DECK-02: track Basic Pokemon
             if (isBasicPokemon) {
                 hasBasicPokemon = true;
             }
@@ -79,7 +79,7 @@ public class DeckValidationService {
 
         // R-DECK-02
         if (!hasBasicPokemon) {
-            errors.add("NO_BASIC_POKEMON: deck must contain at least 1 Basic Pokémon");
+            errors.add("NO_BASIC_POKEMON: deck must contain at least 1 Basic Pokemon");
         }
 
         // R-DECK-03 / R-DECK-06: max 4 copies per card name

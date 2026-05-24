@@ -14,6 +14,7 @@ outputs:
 ---
 
 # PASO 0.3 — Crear proyecto Spring Boot
+Estado actual: Done!
 **Grupo legacy:** 0 — Infraestructura | **Equipo:** A | **Dificultad:** 🟢 | **Tiempo:** 1–2 h
 
 ## Navegación

@@ -16,6 +16,7 @@ outputs:
 ---
 
 # PASO 1B.2 — App Shell + Navegación + Guards
+Estado actual: Done!
 **Grupo legacy:** 1B — Frontend Core | **Equipo:** B | **Dificultad:** 🟡 | **Tiempo:** 2–3 h
 
 ## Navegación

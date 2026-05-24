@@ -100,6 +100,17 @@ export class DeckBuilderComponent implements OnInit {
     this.deckCards().filter(dc => dc.card.supertype === 'Energy')
   );
 
+  pokemonTotal = computed(() => this.pokemonCards().reduce((s, dc) => s + dc.quantity, 0));
+  trainerTotal = computed(() => this.trainerCards().reduce((s, dc) => s + dc.quantity, 0));
+  energyTotal  = computed(() => this.energyCards().reduce((s, dc) => s + dc.quantity, 0));
+
+  readonly typeChips = [
+    { label: 'Todos', value: 'ALL' },
+    { label: 'Pokémon', value: 'Pokémon' },
+    { label: 'Entrenador', value: 'Trainer' },
+    { label: 'Energía', value: 'Energy' },
+  ];
+
   ngOnInit() {
     this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: cards => {
@@ -228,15 +239,19 @@ export class DeckBuilderComponent implements OnInit {
       : this.deckService.createDeck(payload);
 
     observable.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.router.navigate(['/decks']),
+      next: () => this.router.navigate(['/launcher/decks']),
       error: () => this.saveError.set('Failed to save deck. Please try again.')
     });
   }
 
   onCancel() {
-    if (confirm('Discard changes?')) {
-      this.router.navigate(['/decks']);
+    if (confirm('¿Descartar cambios?')) {
+      this.router.navigate(['/launcher/decks']);
     }
+  }
+
+  getCardQtyInDeck(cardId: string): number {
+    return this.deckCards().find(dc => dc.card.id === cardId)?.quantity ?? 0;
   }
 
   private hasBasicPokemon(): boolean {
