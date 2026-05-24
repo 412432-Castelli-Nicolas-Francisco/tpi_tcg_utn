@@ -1,1 +1,12 @@
-<router-outlet></router-outlet>
+<div class="min-h-screen bg-gray-50">
+  <header class="bg-white shadow-sm border-b border-gray-200">
+    <nav class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-6">
+      <a routerLink="/" class="text-xl font-bold text-gray-900">Codemon TCG</a>
+      <a routerLink="/decks" class="text-sm font-medium text-gray-600 hover:text-gray-900">Decks</a>
+    </nav>
+  </header>
+
+  <main>
+    <router-outlet></router-outlet>
+  </main>
+</div>
