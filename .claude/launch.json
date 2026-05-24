@@ -7,6 +7,13 @@
       "runtimeArgs": ["start", "--", "--port", "4201"],
       "cwd": "/Users/facundosoria/Dev/Utn/Programacion-3/Proyecto_Pokemon/tpi-pokemon-2w2-08/FE",
       "port": 4201
+    },
+    {
+      "name": "UI-Docs",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "7788"],
+      "cwd": "/Users/facundosoria/Dev/Utn/Programacion-3/Proyecto_Pokemon/tpi-pokemon-2w2-08/docs/04-diseno-ui",
+      "port": 7788
     }
   ]
 }
