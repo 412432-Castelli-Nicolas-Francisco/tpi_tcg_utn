@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.0.0</version>
+        <version>3.3.6</version>
         <relativePath/>
     </parent>
     <groupId>ar.edu.utn.frc.tup.piii</groupId>
@@ -18,7 +18,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <java.version>21</java.version>
         <checkstyle-maven-plugin.version>3.3.0</checkstyle-maven-plugin.version>
-        <springdoc-openapi.version>2.2.0</springdoc-openapi.version>
+        <springdoc-openapi.version>2.3.0</springdoc-openapi.version>
         <modelmapper.version>3.1.1</modelmapper.version>
         <maven-pmd-plugin.version>3.21.0</maven-pmd-plugin.version>
         <pmdVersion>7.0.0-rc3</pmdVersion>
@@ -48,12 +48,7 @@
             <artifactId>spring-boot-test-autoconfigure</artifactId>
             <scope>test</scope>
         </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-webmvc-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
+<dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
@@ -68,7 +63,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>2.8.0</version>
+            <version>${springdoc-openapi.version}</version>
         </dependency>
 
         <!--    Lombok    -->
@@ -78,7 +73,7 @@
             <version>1.18.30</version>
         </dependency>
 
-        <!--    H2 Data Base dependency (test only)    -->
+        <!--    H2 — solo tests unitarios    -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
