@@ -1,0 +1,141 @@
+<div class="play-page">
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-poke" aria-hidden="true">
+      <svg width="280" height="320" viewBox="0 0 280 320" fill="none">
+        <ellipse cx="140" cy="190" rx="55" ry="75" fill="rgba(201,162,39,0.07)"/>
+        <ellipse cx="140" cy="80" rx="42" ry="42" fill="rgba(201,162,39,0.07)"/>
+        <path d="M100 160 Q50 100 30 60 Q60 40 100 120" fill="rgba(201,162,39,0.05)"/>
+        <path d="M180 160 Q230 100 250 60 Q220 40 180 120" fill="rgba(201,162,39,0.05)"/>
+        <path d="M155 250 Q190 280 200 260 Q185 245 165 255" fill="rgba(244,63,94,0.06)"/>
+        <circle cx="140" cy="160" r="120" stroke="rgba(201,162,39,0.04)" stroke-width="1" fill="none"/>
+        <circle cx="140" cy="160" r="90" stroke="rgba(201,162,39,0.06)" stroke-width="1" fill="none"/>
+      </svg>
+    </div>
+    <div class="hero-content">
+      <div class="hero-eyebrow">Temporada 4 — Sombras del Tiempo</div>
+      <div class="hero-title">¡A JUGAR!</div>
+      <div class="hero-sub">Construye tu mazo, desafía entrenadores y conviértete en el mejor de Puchamon TCG.</div>
+      <div class="hero-actions">
+        <button class="play-btn" type="button" aria-label="Jugar ahora">
+          <span class="play-btn-inner">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            JUGAR AHORA
+          </span>
+        </button>
+        <div class="update-badge">v2.4.1 — <span>Nueva expansión disponible</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel grid -->
+  <div class="panel-grid">
+    <!-- Left column -->
+    <div class="panel-left">
+      <!-- Stats -->
+      <div class="stats-row">
+        @for (stat of stats; track stat.label) {
+          <div class="stat-card">
+            <div class="stat-icon" aria-hidden="true">{{ stat.icon }}</div>
+            <div class="stat-value">{{ stat.value }}</div>
+            <div class="stat-label">{{ stat.label }}</div>
+          </div>
+        }
+      </div>
+
+      <!-- Noticias -->
+      <div class="panel-card">
+        <div class="section-head">
+          <div class="section-title">Noticias</div>
+          <button type="button" class="section-link">Ver todas →</button>
+        </div>
+        <div class="news-grid">
+          @for (news of newsData; track news.title) {
+            <div class="news-card">
+              <div class="news-card-img" [style.background]="news.bg">
+                <div class="news-card-emoji" aria-hidden="true">{{ news.emoji }}</div>
+              </div>
+              <div class="news-card-body">
+                <span class="news-tag" [class]="'news-tag ' + news.tagClass">{{ news.tag }}</span>
+                <div class="news-card-title">{{ news.title }}</div>
+                <div class="news-card-date">{{ news.date }}</div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Colección preview -->
+      <div class="panel-card">
+        <div class="section-head">
+          <div class="section-title">Mi Colección</div>
+          <button type="button" class="section-link" routerLink="/launcher/collection">Ver todo →</button>
+        </div>
+        <div class="card-row">
+          @for (card of collectionPreview; track card.name) {
+            <div class="mini-card" [title]="card.name">
+              <div class="mini-card-inner" [style.background]="card.color">
+                <span aria-hidden="true">{{ card.emoji }}</span>
+                <div class="mini-card-rarity" [style.background]="card.rarity"></div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div class="panel-right">
+      <!-- Rankings -->
+      <div class="panel-card">
+        <div class="section-head">
+          <div class="section-title">Ranking Global</div>
+          <button type="button" class="section-link" routerLink="/launcher/leaderboard">Ver más →</button>
+        </div>
+        <div class="rank-list">
+          @for (player of rankData; track player.name; let i = $index) {
+            <div class="rank-item">
+              <span class="rank-num" [class]="'rank-num rank-' + (i < 3 ? i + 1 : 'other')">{{ i + 1 }}</span>
+              <div class="rank-avatar" [style.background]="player.avatarBg" aria-hidden="true">{{ player.emoji }}</div>
+              <div class="rank-info">
+                <div class="rank-name">{{ player.name }}</div>
+                <div class="rank-pts">{{ player.pts }}</div>
+              </div>
+              <span class="rank-badge" [style.background]="player.badgeColor + '22'" [style.color]="player.badgeColor">
+                {{ player.badge }}
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Amigos -->
+      <div class="panel-card">
+        <div class="section-head">
+          <div class="section-title">Amigos</div>
+          <button type="button" class="section-link">Ver todos →</button>
+        </div>
+        <div class="friends-list">
+          @for (friend of friendsData; track friend.name) {
+            <div class="friend-item">
+              <div class="friend-avatar">
+                <span aria-hidden="true">{{ friend.emoji }}</span>
+                <span class="online-dot" [class]="'online-dot dot-' + friend.dot" aria-hidden="true"></span>
+              </div>
+              <div class="friend-info">
+                <div class="friend-name">{{ friend.name }}</div>
+                <div class="friend-status">{{ friend.status }}</div>
+              </div>
+              @if (friend.dot !== 'offline') {
+                <button type="button" class="friend-btn">Desafiar</button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

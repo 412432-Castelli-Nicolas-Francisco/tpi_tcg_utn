@@ -20,7 +20,7 @@ public interface DeckService {
 
     void deleteDeck(Long deckId, Long userId);
 
-    ValidationResponse validateDeck(Long deckId);
+    ValidationResponse validateDeck(Long deckId, Long userId);
 
     Boolean toggleFavorite(Long deckId, Long userId);
 

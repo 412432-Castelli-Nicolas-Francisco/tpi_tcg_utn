@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.decks.controller;
 
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.decks.dto.DeckCreateRequest;
 import ar.edu.utn.frc.tup.piii.decks.dto.DeckDetailResponse;
 import ar.edu.utn.frc.tup.piii.decks.dto.DeckResponse;
@@ -10,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,15 +33,15 @@ public class DeckController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("isAuthenticated()")
-    public DeckResponse createDeck(@AuthenticationPrincipal UserDetails principal,
+    public DeckResponse createDeck(@AuthenticationPrincipal User user,
                                    @RequestBody DeckCreateRequest request) {
-        return deckService.createDeck(extractUserId(principal), request);
+        return deckService.createDeck(user.getId(), request);
     }
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public List<DeckResponse> getDecksByUser(@AuthenticationPrincipal UserDetails principal) {
-        return deckService.getDecksByUser(extractUserId(principal));
+    public List<DeckResponse> getDecksByUser(@AuthenticationPrincipal User user) {
+        return deckService.getDecksByUser(user.getId());
     }
 
     @GetMapping("/starters")
@@ -52,48 +52,45 @@ public class DeckController {
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public DeckDetailResponse getDeckById(@PathVariable Long id,
-                                          @AuthenticationPrincipal UserDetails principal) {
-        return deckService.getDeckById(id, extractUserId(principal));
+                                          @AuthenticationPrincipal User user) {
+        return deckService.getDeckById(id, user.getId());
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public DeckDetailResponse updateDeck(@PathVariable Long id,
-                                         @AuthenticationPrincipal UserDetails principal,
+                                         @AuthenticationPrincipal User user,
                                          @RequestBody DeckUpdateRequest request) {
-        return deckService.updateDeck(id, extractUserId(principal), request);
+        return deckService.updateDeck(id, user.getId(), request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("isAuthenticated()")
     public void deleteDeck(@PathVariable Long id,
-                           @AuthenticationPrincipal UserDetails principal) {
-        deckService.deleteDeck(id, extractUserId(principal));
+                           @AuthenticationPrincipal User user) {
+        deckService.deleteDeck(id, user.getId());
     }
 
     @PostMapping("/{id}/validate")
     @PreAuthorize("isAuthenticated()")
-    public ValidationResponse validateDeck(@PathVariable Long id) {
-        return deckService.validateDeck(id);
+    public ValidationResponse validateDeck(@PathVariable Long id,
+                                           @AuthenticationPrincipal User user) {
+        return deckService.validateDeck(id, user.getId());
     }
 
     @PutMapping("/{id}/favorite")
     @PreAuthorize("isAuthenticated()")
     public Boolean toggleFavorite(@PathVariable Long id,
-                                  @AuthenticationPrincipal UserDetails principal) {
-        return deckService.toggleFavorite(id, extractUserId(principal));
+                                  @AuthenticationPrincipal User user) {
+        return deckService.toggleFavorite(id, user.getId());
     }
 
     @PostMapping("/{id}/copy")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("isAuthenticated()")
     public DeckResponse copyStarter(@PathVariable Long id,
-                                    @AuthenticationPrincipal UserDetails principal) {
-        return deckService.copyStarter(id, extractUserId(principal));
-    }
-
-    private Long extractUserId(UserDetails principal) {
-        return Long.parseLong(principal.getUsername());
+                                    @AuthenticationPrincipal User user) {
+        return deckService.copyStarter(id, user.getId());
     }
 }

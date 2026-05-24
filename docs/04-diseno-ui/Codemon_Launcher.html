@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Codemon — Launcher</title>
+  <title>Puchamon — Launcher</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet" />
@@ -159,7 +159,7 @@
       z-index: 100;
       animation: fadeUp 0.2s cubic-bezier(0.22,1,0.36,1) both;
     }
-    .menu-item {
+    .dropdown-item {
       display: flex; align-items: center; gap: 10px;
       padding: 9px 12px; border-radius: 8px;
       font-family: 'Nunito', sans-serif; font-size: 13px;
@@ -167,8 +167,8 @@
       transition: all 0.15s; border: none; background: none; width: 100%;
       text-align: left;
     }
-    .menu-item:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
-    .menu-item.danger:hover { background: rgba(244,63,94,0.1); color: #f43f5e; }
+    .dropdown-item:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+    .dropdown-item.danger:hover { background: rgba(244,63,94,0.1); color: #f43f5e; }
     .dropdown-sep { height: 1px; background: var(--border); margin: 4px 0; }
 
     .trainer-avatar {
@@ -347,7 +347,7 @@
     }
     .update-badge span { color: var(--gold); font-weight: 700; }
 
-    /* Hero decorative Pokemon silhouettes */
+    /* Hero decorative pokémon silhouettes */
     .hero-poke {
       position: absolute;
       right: 5%;
@@ -722,7 +722,1294 @@
     }
     .shop-buy-btn:hover { filter: brightness(1.1); }
 
-    /* Tweak panel inline styles */
+    /* ── Pack Opening Overlay ───────────────────────────── */
+    .pack-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: radial-gradient(ellipse at center, rgba(10,5,20,0.92) 0%, rgba(0,0,0,0.98) 70%);
+      backdrop-filter: blur(20px);
+      display: flex; align-items: center; justify-content: center;
+      animation: packOverlayIn 0.4s ease both;
+      overflow: hidden;
+    }
+    @keyframes packOverlayIn { from {opacity:0;} to {opacity:1;} }
+
+    /* Cosmic bg layer for opening */
+    .pack-cosmos { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+    .pack-cosmos::before, .pack-cosmos::after {
+      content:''; position:absolute; inset:-50%;
+      background:
+        radial-gradient(ellipse 60% 40% at 30% 40%, rgba(124,58,237,0.15) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 70% 60%, rgba(201,162,39,0.1) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 50% 30%, rgba(14,165,233,0.08) 0%, transparent 60%);
+      animation: cosmosRotate 30s linear infinite;
+    }
+    .pack-cosmos::after { animation-direction:reverse; animation-duration:50s; opacity:0.5; }
+    @keyframes cosmosRotate { from {transform:rotate(0deg);} to {transform:rotate(360deg);} }
+
+    /* Close button */
+    .pack-close {
+      position:absolute; top:20px; right:20px; z-index:10;
+      width:40px; height:40px; border-radius:50%;
+      border:1px solid rgba(255,255,255,0.15);
+      background: rgba(0,0,0,0.5);
+      color: rgba(255,255,255,0.7); cursor:pointer;
+      font-size:18px; display:flex; align-items:center; justify-content:center;
+      transition:all 0.2s;
+      backdrop-filter: blur(8px);
+    }
+    .pack-close:hover { border-color: rgba(244,63,94,0.5); color:#f43f5e; background:rgba(244,63,94,0.1); }
+
+    /* ── Pack itself ── */
+    .pack-stage { position:relative; display:flex; flex-direction:column; align-items:center; gap:32px; z-index:5; }
+
+    .pack-title-eyebrow {
+      font-family:'Cinzel', serif; font-size:11px; font-weight:600;
+      letter-spacing:0.4em; color: var(--gold-dim);
+      text-transform:uppercase;
+      animation: fadeUp 0.6s 0.2s both;
+    }
+    .pack-title-main {
+      font-family:'Cinzel Decorative', serif; font-size:36px; font-weight:900;
+      background: linear-gradient(135deg, #fff 0%, var(--gold-light) 50%, var(--gold) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      filter: drop-shadow(0 4px 20px rgba(201,162,39,0.4));
+      letter-spacing:0.04em;
+      animation: fadeUp 0.6s 0.3s both;
+    }
+
+    /* The pack envelope */
+    .pack-3d {
+      position:relative;
+      width:240px; height:340px;
+      cursor: pointer;
+      animation: packIdle 4s ease-in-out infinite, packEntrance 0.8s cubic-bezier(0.34,1.56,0.64,1) both;
+      transform-style: preserve-3d;
+      transition: transform 0.3s ease;
+    }
+    @keyframes packIdle {
+      0%,100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-12px) rotate(2deg); }
+    }
+    @keyframes packEntrance {
+      from { opacity:0; transform: translateY(60px) scale(0.7); }
+      to { opacity:1; transform: translateY(0) scale(1); }
+    }
+    .pack-3d:hover { animation: packHover 0.4s ease both; }
+    @keyframes packHover {
+      to { transform: translateY(-20px) rotate(0deg) scale(1.05); }
+    }
+
+    .pack-3d.tearing { animation: packTear 1.5s cubic-bezier(0.4,0,0.2,1) both; pointer-events:none; }
+    @keyframes packTear {
+      0% { transform: scale(1) rotate(0deg); }
+      20% { transform: scale(1.1) rotate(-3deg); filter: brightness(1.3) drop-shadow(0 0 40px var(--rarity-color, #c9a227)); }
+      40% { transform: scale(1.15) rotate(3deg); filter: brightness(1.6) drop-shadow(0 0 80px var(--rarity-color, #c9a227)); }
+      60% { transform: scale(1.2) rotate(-2deg); filter: brightness(2) drop-shadow(0 0 120px var(--rarity-color, #c9a227)); }
+      100% { transform: scale(2.5); opacity:0; filter: brightness(3); }
+    }
+
+    .pack-front {
+      position:absolute; inset:0;
+      border-radius: 16px;
+      background: linear-gradient(165deg, var(--pack-c1,#1a1530) 0%, var(--pack-c2,#0a0816) 100%);
+      border: 2px solid var(--pack-border, rgba(201,162,39,0.4));
+      box-shadow:
+        0 30px 80px rgba(0,0,0,0.6),
+        0 0 60px var(--pack-glow, rgba(201,162,39,0.2)),
+        inset 0 2px 0 rgba(255,255,255,0.1);
+      overflow:hidden;
+      display:flex; flex-direction:column;
+    }
+
+    /* Holo shimmer on pack */
+    .pack-front::before {
+      content:'';
+      position:absolute; inset:0;
+      background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.15) 45%, rgba(201,162,39,0.2) 50%, rgba(255,255,255,0.15) 55%, transparent 70%);
+      background-size: 200% auto;
+      animation: packShimmer 3s ease-in-out infinite;
+      pointer-events:none;
+    }
+    @keyframes packShimmer {
+      0%,100% { background-position: -100% center; }
+      50% { background-position: 200% center; }
+    }
+
+    /* Conic holo border */
+    .pack-front::after {
+      content:''; position:absolute; inset:-2px; border-radius:18px;
+      background: conic-gradient(from var(--holo-angle,0deg),
+        transparent 0%, var(--pack-glow,#c9a227) 25%, transparent 50%,
+        var(--pack-glow,#c9a227) 75%, transparent 100%);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      padding:2px;
+      animation: holoSpin 6s linear infinite;
+      opacity:0.6;
+      pointer-events:none;
+    }
+
+    /* Pack header */
+    .pack-header {
+      padding: 24px 20px 12px;
+      text-align:center;
+      position:relative; z-index:1;
+    }
+    .pack-brand {
+      font-family:'Cinzel', serif; font-size:9px; font-weight:600;
+      letter-spacing:0.3em; color: rgba(255,255,255,0.5);
+      text-transform:uppercase; margin-bottom:6px;
+    }
+    .pack-name-big {
+      font-family:'Cinzel Decorative', serif; font-size:18px; font-weight:900;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+      line-height:1;
+    }
+
+    /* Pack art */
+    .pack-art {
+      flex:1; display:flex; align-items:center; justify-content:center;
+      font-size: 100px;
+      filter: drop-shadow(0 0 30px var(--pack-glow, rgba(201,162,39,0.4)));
+      position:relative; z-index:1;
+      animation: packArtFloat 3s ease-in-out infinite;
+    }
+    @keyframes packArtFloat {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    /* Pack footer with seal */
+    .pack-footer {
+      padding: 12px 20px 24px;
+      text-align:center;
+      position:relative; z-index:1;
+    }
+    .pack-seal {
+      display:inline-flex; align-items:center; gap:6px;
+      padding: 4px 12px;
+      border: 1px solid rgba(201,162,39,0.4);
+      border-radius:999px;
+      font-family:'Cinzel', serif; font-size:8px;
+      letter-spacing:0.2em; color: var(--gold);
+      text-transform:uppercase;
+      background: rgba(0,0,0,0.3);
+    }
+
+    /* Pack instruction */
+    .pack-cta {
+      font-family:'Cinzel', serif; font-size:12px; font-weight:600;
+      letter-spacing:0.25em; color: var(--text-secondary);
+      text-transform:uppercase;
+      animation: ctaPulse 1.6s ease-in-out infinite, fadeUp 0.6s 0.5s both;
+      cursor:pointer;
+    }
+    @keyframes ctaPulse {
+      0%,100% { opacity:0.6; }
+      50% { opacity:1; color: var(--gold-light); }
+    }
+
+    /* ── Light burst when tearing ── */
+    .pack-burst {
+      position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+      width:0; height:0; pointer-events:none; z-index:6;
+    }
+    .pack-burst.active::before,
+    .pack-burst.active::after {
+      content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+      border-radius:50%;
+      animation: lightBurst 1.5s ease-out both;
+    }
+    .pack-burst.active::before {
+      width:600px; height:600px;
+      background: radial-gradient(circle, var(--rarity-color,#c9a227) 0%, transparent 70%);
+      opacity:0;
+    }
+    .pack-burst.active::after {
+      width:800px; height:800px;
+      background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, transparent 60%);
+      opacity:0;
+    }
+    @keyframes lightBurst {
+      0% { transform:translate(-50%,-50%) scale(0); opacity:0; }
+      40% { transform:translate(-50%,-50%) scale(0.8); opacity:1; }
+      100% { transform:translate(-50%,-50%) scale(1.5); opacity:0; }
+    }
+
+    /* ── Cards Reveal ── */
+    .cards-reveal-stage {
+      position:relative;
+      display:flex; flex-direction:column; align-items:center; gap:24px;
+      animation: fadeIn 0.5s ease both;
+      width: 100%;
+      max-width: 1100px;
+      padding: 0 40px;
+    }
+
+    .reveal-counter {
+      font-family:'Cinzel', serif; font-size:11px; letter-spacing:0.3em;
+      color: var(--text-secondary); text-transform:uppercase;
+    }
+    .reveal-counter span { color: var(--gold-light); font-weight:700; }
+
+    .reveal-card-stack {
+      position:relative;
+      width: 260px; height: 380px;
+      perspective: 1200px;
+    }
+
+    /* Mini deck behind */
+    .reveal-pending-card {
+      position:absolute; inset:0;
+      border-radius:14px;
+      background: linear-gradient(135deg, #1a1c2e, #0a0a14);
+      border: 1px solid rgba(201,162,39,0.2);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+      transition: transform 0.4s cubic-bezier(0.22,1,0.36,1);
+    }
+
+    .reveal-card-3d {
+      position:absolute; inset:0;
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.34,1.56,0.64,1);
+      cursor: pointer;
+    }
+    .reveal-card-3d.flipped { transform: rotateY(180deg); }
+
+    .reveal-face, .reveal-back {
+      position:absolute; inset:0;
+      border-radius:14px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow:hidden;
+    }
+
+    /* Card back (hidden side, shown initially) */
+    .reveal-back {
+      background: linear-gradient(135deg, #1a1c2e, #0a0a14);
+      border: 2px solid rgba(201,162,39,0.3);
+      display:flex; align-items:center; justify-content:center;
+      box-shadow:
+        0 20px 50px rgba(0,0,0,0.7),
+        0 0 30px rgba(201,162,39,0.1),
+        inset 0 1px 0 rgba(255,255,255,0.05);
+      animation: cardBackFloat 3s ease-in-out infinite;
+    }
+    @keyframes cardBackFloat {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .reveal-back::before {
+      content:''; position:absolute; inset:6px;
+      border:1px solid rgba(201,162,39,0.2);
+      border-radius:10px;
+    }
+    .reveal-back-pb {
+      width:140px; height:140px;
+      filter: drop-shadow(0 0 20px rgba(201,162,39,0.4));
+      animation: backLogoSpin 8s linear infinite;
+    }
+    @keyframes backLogoSpin { to { transform: rotate(360deg); } }
+    .reveal-back-pb circle, .reveal-back-pb path { transition: all 0.3s; }
+
+    /* Card front (revealed) */
+    .reveal-face {
+      transform: rotateY(180deg);
+      display:flex; flex-direction:column;
+      padding: 14px;
+      gap:8px;
+      background: linear-gradient(165deg, var(--card-bg-1, #1a1c2e), var(--card-bg-2, #0a0a14));
+      border: 2px solid var(--rarity-color, var(--gold));
+      box-shadow:
+        0 30px 60px rgba(0,0,0,0.6),
+        0 0 40px var(--rarity-glow, rgba(201,162,39,0.4));
+    }
+
+    /* Rarity-specific effects */
+    .reveal-face.rarity-common { --rarity-color: #6b7280; --rarity-glow: rgba(107,114,128,0.3); }
+    .reveal-face.rarity-uncommon { --rarity-color: #10b981; --rarity-glow: rgba(16,185,129,0.4); }
+    .reveal-face.rarity-rare { --rarity-color: #0ea5e9; --rarity-glow: rgba(14,165,233,0.5); }
+    .reveal-face.rarity-epic { --rarity-color: #a855f7; --rarity-glow: rgba(168,85,247,0.6); }
+    .reveal-face.rarity-holo { --rarity-color: #c9a227; --rarity-glow: rgba(201,162,39,0.6); }
+    .reveal-face.rarity-legendary { --rarity-color: #f59e0b; --rarity-glow: rgba(245,158,11,0.7); }
+
+    /* Holo shimmer for rare+ */
+    .reveal-face.has-shimmer::before {
+      content:''; position:absolute; inset:0;
+      background: linear-gradient(115deg,
+        transparent 30%,
+        rgba(255,255,255,0.2) 45%,
+        var(--rarity-color, #c9a227) 50%,
+        rgba(255,255,255,0.2) 55%,
+        transparent 70%);
+      background-size: 200% auto;
+      animation: cardShimmer 3s linear infinite;
+      pointer-events:none;
+      mix-blend-mode: overlay;
+    }
+    @keyframes cardShimmer {
+      0% { background-position: -100% center; }
+      100% { background-position: 200% center; }
+    }
+
+    /* Legendary rainbow border */
+    .reveal-face.rarity-legendary::after {
+      content:''; position:absolute; inset:-2px; border-radius:16px;
+      background: conic-gradient(from var(--holo-angle,0deg),
+        #ff0080, #ff8c00, #ffd700, #00ff00, #00ffff, #0080ff, #8000ff, #ff0080);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      padding:2px;
+      animation: holoSpin 3s linear infinite;
+      pointer-events:none;
+    }
+
+    .reveal-face .reveal-card-header {
+      display:flex; justify-content:space-between; align-items:flex-start;
+    }
+    .reveal-card-name {
+      font-family:'Cinzel', serif; font-size:14px; font-weight:700;
+      color: var(--text-primary);
+      max-width: 60%;
+      line-height:1.2;
+    }
+    .reveal-card-hp {
+      font-family:'Cinzel', serif; font-size:14px; font-weight:700;
+      color: #10b981;
+    }
+    .reveal-card-art {
+      flex:1; display:flex; align-items:center; justify-content:center;
+      font-size:90px;
+      filter: drop-shadow(0 0 24px var(--rarity-color, rgba(201,162,39,0.3)));
+      position:relative;
+      animation: cardArtFloat 2.5s ease-in-out infinite;
+    }
+    @keyframes cardArtFloat {
+      0%,100% { transform: scale(1) translateY(0); }
+      50% { transform: scale(1.05) translateY(-4px); }
+    }
+    .reveal-card-type {
+      position:absolute; bottom:8px; right:8px;
+      width:28px; height:28px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:16px;
+      background: rgba(0,0,0,0.5);
+      border:1px solid var(--rarity-color);
+    }
+    .reveal-card-info {
+      display:flex; justify-content:space-between; align-items:center;
+      padding-top:6px; border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .reveal-card-rarity {
+      font-family:'Cinzel', serif; font-size:9px; font-weight:700;
+      letter-spacing:0.2em; text-transform:uppercase;
+      color: var(--rarity-color);
+    }
+    .reveal-card-set {
+      font-family:'Cinzel', serif; font-size:9px;
+      color: var(--text-dim);
+    }
+
+    /* Rarity reveal burst */
+    .rarity-burst {
+      position:absolute; inset:-100px;
+      pointer-events:none;
+      display:flex; align-items:center; justify-content:center;
+      animation: rarityBurst 1.2s ease-out both;
+    }
+    @keyframes rarityBurst {
+      0% { opacity:0; transform: scale(0); }
+      30% { opacity:1; transform: scale(1.2); }
+      100% { opacity:0; transform: scale(1.8); }
+    }
+    .rarity-burst::before {
+      content:''; position:absolute; inset:0;
+      background: radial-gradient(circle, var(--rarity-color,#c9a227) 0%, transparent 60%);
+      border-radius:50%;
+      opacity:0.5;
+    }
+
+    /* Particles for legendary */
+    @keyframes legendaryParticle {
+      0% { opacity:0; transform: translate(0,0) scale(0); }
+      40% { opacity:1; transform: translate(var(--tx),var(--ty)) scale(1); }
+      100% { opacity:0; transform: translate(calc(var(--tx) * 1.5),calc(var(--ty) * 1.5)) scale(0.5); }
+    }
+    .legendary-particle {
+      position:absolute; width:6px; height:6px; border-radius:50%;
+      pointer-events:none;
+      animation: legendaryParticle 1.5s ease-out both;
+    }
+
+    /* Pending cards stack */
+    .pending-stack {
+      display:flex; align-items:center; gap:8px;
+      margin-top: 8px;
+    }
+    .pending-pip {
+      width:8px; height:12px; border-radius:2px;
+      background: rgba(255,255,255,0.1);
+      transition: all 0.3s;
+    }
+    .pending-pip.revealed { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+    .pending-pip.current { background: var(--gold-light); animation: pulseGlow 1s ease-in-out infinite; --gc:var(--gold); width:10px; height:14px; }
+
+    /* Tap hint */
+    .tap-hint {
+      font-family:'Cinzel', serif; font-size:11px; letter-spacing:0.3em;
+      color: var(--text-secondary); text-transform:uppercase;
+      animation: ctaPulse 1.4s ease-in-out infinite;
+    }
+
+    /* ── Summary screen ── */
+    .summary-stage {
+      display:flex; flex-direction:column; align-items:center; gap:28px;
+      width:100%; max-width: 1100px; padding: 40px;
+      animation: fadeIn 0.5s ease both;
+    }
+    .summary-title {
+      font-family:'Cinzel Decorative', serif; font-size:28px; font-weight:900;
+      background: linear-gradient(135deg, #fff, var(--gold-light), var(--gold));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+      filter: drop-shadow(0 4px 20px rgba(201,162,39,0.4));
+    }
+    .summary-grid {
+      display:grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap:14px;
+      width:100%;
+    }
+    .summary-grid.ten { grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(2, 1fr); }
+
+    .summary-card {
+      aspect-ratio: 2/3;
+      border-radius:12px;
+      padding:8px;
+      display:flex; flex-direction:column;
+      gap:4px;
+      border: 1.5px solid var(--rarity-color);
+      background: linear-gradient(165deg, #1a1c2e, #0a0a14);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.5), 0 0 20px var(--rarity-glow);
+      cursor: default;
+      transition: all 0.25s;
+      animation: summaryCardIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+      position:relative;
+      overflow: hidden;
+    }
+    .summary-card:hover { transform: translateY(-6px) scale(1.04); }
+    @keyframes summaryCardIn {
+      from { opacity:0; transform: translateY(20px) scale(0.85); }
+      to { opacity:1; transform: translateY(0) scale(1); }
+    }
+    .summary-card.has-shimmer::before {
+      content:''; position:absolute; inset:0;
+      background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.2) 50%, transparent 70%);
+      background-size: 200% auto;
+      animation: cardShimmer 3s linear infinite;
+      pointer-events:none;
+      mix-blend-mode: overlay;
+    }
+    .summary-card .summary-art {
+      flex:1; display:flex; align-items:center; justify-content:center;
+      font-size:42px;
+    }
+    .summary-card .summary-name {
+      font-family:'Cinzel', serif; font-size:9px; font-weight:700;
+      text-align:center; color: var(--text-primary);
+    }
+    .summary-card .summary-rarity {
+      font-family:'Cinzel', serif; font-size:7px; font-weight:700;
+      letter-spacing:0.15em; text-transform:uppercase;
+      text-align:center; color: var(--rarity-color);
+    }
+    .new-badge {
+      position:absolute; top:6px; right:6px;
+      font-size:7px; font-family:'Cinzel', serif; letter-spacing:0.1em;
+      padding: 2px 6px; border-radius:999px;
+      background: linear-gradient(135deg, #c9a227, #e8c547); color:#0a0a0f;
+      font-weight:700;
+    }
+
+    .summary-actions { display:flex; gap:12px; }
+    .summary-btn {
+      padding: 12px 28px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      font-family:'Cinzel', serif; font-size:11px; font-weight:700;
+      letter-spacing:0.15em; color: var(--text-secondary);
+      cursor:pointer; transition: all 0.2s;
+      text-transform: uppercase;
+    }
+    .summary-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+    .summary-btn.primary {
+      background: linear-gradient(135deg, #b8891f 0%, #c9a227 40%, #e8c547 70%, #c9a227 100%);
+      background-size: 200% auto;
+      border: none; color: #0a0a0f;
+      box-shadow: 0 4px 18px rgba(201,162,39,0.3);
+    }
+    .summary-btn.primary:hover { background-position: right center; transform: translateY(-2px); }
+
+    /* Shop pricing variants */
+    .shop-buy-btn { transition: all 0.2s; }
+    .shop-buy-btn:active { transform: scale(0.97); }
+
+    /* ── Decks ─────────────────────────────────────── */
+    .decks-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+    .deck-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+    }
+    .deck-card:hover { border-color: var(--border-hover); transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+
+    .deck-card-banner {
+      height: 90px;
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px;
+      overflow: hidden;
+      filter: drop-shadow(0 0 12px rgba(0,0,0,0.5));
+    }
+    .deck-card-banner::after {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.55) 100%);
+    }
+
+    .deck-card-body { padding: 14px; position: relative; z-index: 1; }
+    .deck-card-name {
+      font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700;
+      color: var(--text-primary); margin-bottom: 4px;
+    }
+    .deck-card-meta { font-size: 10px; color: var(--text-dim); margin-bottom: 10px; }
+    .deck-card-meta span { color: var(--gold-dim); font-family: 'Cinzel', serif; letter-spacing: 0.05em; }
+
+    .deck-card-types { display: flex; gap: 5px; margin-bottom: 12px; }
+    .deck-type-chip {
+      font-size: 11px; width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+    }
+
+    .deck-progress {
+      height: 4px; background: rgba(255,255,255,0.05);
+      border-radius: 999px; overflow: hidden; margin-bottom: 12px;
+    }
+    .deck-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold-light));
+      transition: width 0.3s;
+    }
+
+    .deck-card-actions { display: flex; gap: 8px; }
+    .deck-action-btn {
+      flex: 1; padding: 8px;
+      border: 1px solid var(--border); border-radius: 8px;
+      background: rgba(255,255,255,0.03);
+      font-family: 'Cinzel', serif; font-size: 9px; font-weight: 700;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--text-secondary); cursor: pointer;
+      transition: all 0.2s;
+    }
+    .deck-action-btn:hover { border-color: var(--gold-dim); color: var(--gold-light); }
+    .deck-action-btn.primary {
+      background: linear-gradient(135deg, var(--gold-dim), var(--gold));
+      border: none; color: #0a0a0f;
+    }
+    .deck-action-btn.primary:hover { filter: brightness(1.1); }
+
+    .new-deck-card {
+      background: rgba(201,162,39,0.03);
+      border: 1.5px dashed rgba(201,162,39,0.3);
+      border-radius: 16px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 240px; gap: 12px;
+      cursor: pointer; transition: all 0.2s;
+      color: var(--gold-dim);
+    }
+    .new-deck-card:hover {
+      background: rgba(201,162,39,0.07);
+      border-color: var(--gold);
+      color: var(--gold-light);
+    }
+    .new-deck-icon {
+      width: 52px; height: 52px; border-radius: 50%;
+      border: 1.5px dashed currentColor;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+    }
+    .new-deck-label {
+      font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.2em; text-transform: uppercase;
+    }
+
+    /* ── Deck Builder ── */
+    .deck-builder {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 20px;
+      height: calc(100vh - 180px);
+      min-height: 480px;
+    }
+
+    .builder-pane {
+      background: rgba(10,10,15,0.55);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+
+    .builder-pane-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+      flex-shrink: 0;
+    }
+    .builder-pane-title {
+      font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .builder-search {
+      margin-left: auto; flex: 1; max-width: 240px;
+      padding: 7px 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Nunito', sans-serif; font-size: 12px;
+      color: var(--text-primary); outline: none;
+      transition: border-color 0.2s;
+    }
+    .builder-search:focus { border-color: var(--gold-dim); }
+    .builder-search::placeholder { color: var(--text-dim); }
+
+    .builder-filters {
+      display: flex; gap: 6px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .builder-filters::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      font-family: 'Cinzel', serif; font-size: 9px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--text-dim); cursor: pointer;
+      white-space: nowrap; transition: all 0.15s;
+    }
+    .filter-chip:hover { color: var(--text-secondary); }
+    .filter-chip.on {
+      background: rgba(201,162,39,0.12);
+      border-color: var(--gold-dim);
+      color: var(--gold-light);
+    }
+
+    .builder-body {
+      flex: 1; overflow-y: auto;
+      padding: 14px;
+    }
+    .builder-body::-webkit-scrollbar { width: 4px; }
+    .builder-body::-webkit-scrollbar-thumb { background: rgba(201,162,39,0.2); border-radius: 2px; }
+
+    .builder-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+    }
+
+    .builder-card {
+      border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border);
+      position: relative;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--bg-card);
+    }
+    .builder-card:hover { border-color: var(--gold-dim); transform: translateY(-3px); box-shadow: 0 8px 16px rgba(0,0,0,0.4); }
+    .builder-card.depleted { opacity: 0.35; cursor: not-allowed; }
+    .builder-card.depleted:hover { transform: none; border-color: var(--border); box-shadow: none; }
+
+    .builder-card-face {
+      aspect-ratio: 2/3;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 6px; font-size: 30px;
+      position: relative;
+    }
+
+    .builder-card-count {
+      position: absolute;
+      top: 6px; left: 6px;
+      background: rgba(0,0,0,0.75);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold-light);
+      font-family: 'Cinzel', serif; font-size: 9px; font-weight: 700;
+      padding: 2px 7px; border-radius: 999px;
+      letter-spacing: 0.05em;
+    }
+    .builder-card-count.in-deck { background: rgba(16,185,129,0.2); border-color: #10b981; color: #34d399; }
+
+    .builder-card-rarity-dot {
+      position: absolute;
+      top: 6px; right: 6px;
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    .builder-card-name {
+      font-family: 'Cinzel', serif; font-size: 10px;
+      text-align: center; padding: 6px 4px;
+      color: var(--text-secondary);
+      background: rgba(0,0,0,0.5);
+      border-top: 1px solid var(--border);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Right pane: current deck */
+    .deck-stats-bar {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .deck-name-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 18px; font-weight: 900;
+      color: var(--gold-light);
+      outline: none;
+      margin-bottom: 10px;
+      padding: 0;
+    }
+    .deck-name-input:focus { color: #fff; }
+
+    .deck-count-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .deck-count {
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+    .deck-count strong {
+      font-size: 22px;
+      color: var(--gold-light);
+      font-weight: 700;
+      margin-right: 4px;
+      font-family: 'Cinzel', serif;
+    }
+    .deck-count.full strong { color: #10b981; }
+    .deck-count.over strong { color: #f43f5e; }
+    .deck-format {
+      font-family: 'Cinzel', serif; font-size: 9px;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      padding: 3px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-secondary);
+    }
+
+    .deck-types-distribution {
+      display: flex; gap: 4px;
+      margin-bottom: 6px;
+    }
+    .dist-bar {
+      flex: 1;
+      height: 4px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .dist-bar.has {
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    .deck-slots {
+      flex: 1; overflow-y: auto;
+      padding: 6px;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .deck-slots::-webkit-scrollbar { width: 4px; }
+    .deck-slots::-webkit-scrollbar-thumb { background: rgba(201,162,39,0.2); border-radius: 2px; }
+
+    .deck-slot {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 10px; border-radius: 8px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid transparent;
+      transition: all 0.15s;
+    }
+    .deck-slot:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: var(--border);
+    }
+
+    .slot-icon {
+      width: 30px; height: 30px;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .slot-info { flex: 1; min-width: 0; }
+    .slot-name {
+      font-family: 'Cinzel', serif; font-size: 11px;
+      color: var(--text-primary); font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .slot-type { font-size: 9px; color: var(--text-dim); }
+
+    .slot-qty { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .qty-btn {
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 14px; font-weight: 700; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .qty-btn:hover:not(:disabled) { border-color: var(--gold-dim); color: var(--gold); }
+    .qty-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .qty-num {
+      font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700;
+      color: var(--gold-light);
+      min-width: 18px; text-align: center;
+    }
+
+    .deck-empty {
+      text-align: center; padding: 50px 20px;
+      color: var(--text-dim);
+    }
+    .deck-empty-icon { font-size: 38px; margin-bottom: 14px; opacity: 0.4; }
+    .deck-empty-text {
+      font-family: 'Cinzel', serif; font-size: 10px;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      line-height: 1.6;
+    }
+
+    .builder-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex; gap: 8px;
+      flex-shrink: 0;
+    }
+    .builder-save-btn {
+      flex: 1; padding: 11px;
+      border: none; border-radius: 10px;
+      background: linear-gradient(135deg, #b8891f, #c9a227, #e8c547, #c9a227);
+      background-size: 200% auto;
+      font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: #0a0a0f; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .builder-save-btn:hover { background-position: right center; }
+    .builder-save-btn:disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.5); }
+    .builder-cancel-btn {
+      padding: 11px 18px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      font-family: 'Cinzel', serif; font-size: 10px; font-weight: 700;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--text-secondary); cursor: pointer;
+      transition: all 0.2s;
+    }
+    .builder-cancel-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+    /* Deck Builder header back-button */
+    .builder-back-btn {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text-secondary);
+      cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .builder-back-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+    /* ── Card Spotlight (detalle de carta de colección) ── */
+    .card-spotlight-overlay {
+      position: fixed; inset: 0; z-index: 950;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at center, var(--rarity-bg, rgba(201,162,39,0.15)) 0%, rgba(0,0,0,0.94) 75%);
+      backdrop-filter: blur(24px);
+      animation: spotIn 0.35s ease both;
+      overflow: hidden;
+      perspective: 1500px;
+    }
+    @keyframes spotIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Rarity-tinted aura behind the card */
+    .card-spotlight-overlay::before {
+      content: ''; position: absolute; inset: -20%;
+      background: radial-gradient(ellipse 40% 50% at 50% 50%, var(--rarity-bg, transparent) 0%, transparent 60%);
+      animation: spotAura 6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes spotAura {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.15); opacity: 1; }
+    }
+
+    /* Cosmic dust for high rarities */
+    .card-spotlight-overlay.has-cosmos::after {
+      content:''; position:absolute; inset:-50%;
+      background:
+        radial-gradient(ellipse 30% 40% at 25% 35%, var(--rarity-bg) 0%, transparent 60%),
+        radial-gradient(ellipse 35% 35% at 75% 60%, var(--rarity-bg) 0%, transparent 60%);
+      animation: cosmosRotate 40s linear infinite;
+      pointer-events:none;
+      opacity: 0.6;
+    }
+
+    .card-spotlight-stage {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; gap: 26px;
+      z-index: 2;
+      animation: spotStageIn 0.5s 0.15s ease both;
+    }
+    @keyframes spotStageIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .spot-eyebrow {
+      font-family: 'Cinzel', serif; font-size: 10px; font-weight: 600;
+      letter-spacing: 0.4em; text-transform: uppercase;
+      color: var(--rarity-color, var(--gold-dim));
+    }
+
+    .spotlight-card {
+      position: relative;
+      width: 320px; height: 460px;
+      border-radius: 18px;
+      display: flex; flex-direction: column;
+      padding: 18px; gap: 10px;
+      background: linear-gradient(165deg, #1a1c2e, #0a0a14);
+      border: 2.5px solid var(--rarity-color);
+      box-shadow:
+        0 50px 100px rgba(0,0,0,0.85),
+        0 0 100px var(--rarity-glow),
+        inset 0 1px 0 rgba(255,255,255,0.06);
+      cursor: pointer;
+      transform-style: preserve-3d;
+      animation: spotCardIn 0.7s cubic-bezier(0.34,1.56,0.64,1) both;
+      transition: transform 0.18s ease-out, box-shadow 0.3s;
+      will-change: transform;
+    }
+
+    @keyframes spotCardIn {
+      0% { opacity: 0; transform: perspective(1000px) translateY(80px) scale(0.6) rotateY(-30deg); }
+      60% { opacity: 1; }
+      100% { opacity: 1; transform: perspective(1000px) translateY(0) scale(1) rotateY(0); }
+    }
+
+    /* Holo shimmer that follows mouse via --mx/--my */
+    .spotlight-card.has-shimmer::before {
+      content:''; position: absolute; inset: 0;
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.35) 0%, transparent 35%),
+        linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.18) 45%, var(--rarity-color) 50%, rgba(255,255,255,0.18) 55%, transparent 70%);
+      background-size: 100% 100%, 200% auto;
+      animation: cardShimmer 3s linear infinite;
+      pointer-events: none;
+      mix-blend-mode: overlay;
+    }
+
+    /* Legendary rainbow border */
+    .spotlight-card.rarity-legendary::after {
+      content: ''; position: absolute; inset: -2.5px; border-radius: 20px;
+      background: conic-gradient(from var(--holo-angle, 0deg),
+        #ff0080, #ff8c00, #ffd700, #00ff00, #00ffff, #0080ff, #8000ff, #ff0080);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      -webkit-mask-composite: xor;
+      padding: 2.5px;
+      animation: holoSpin 3s linear infinite;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .spot-card-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      transform: translateZ(20px);
+    }
+    .spot-card-name {
+      font-family: 'Cinzel', serif; font-size: 18px; font-weight: 700;
+      color: var(--text-primary);
+      max-width: 65%; line-height: 1.2;
+    }
+    .spot-card-hp {
+      font-family: 'Cinzel', serif; font-size: 18px; font-weight: 700;
+      color: #10b981;
+    }
+    .spot-card-art {
+      flex: 1;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 140px;
+      filter: drop-shadow(0 0 36px var(--rarity-color));
+      position: relative;
+      border-radius: 12px;
+      animation: cardArtFloat 2.8s ease-in-out infinite;
+      transform: translateZ(36px);
+    }
+    .spot-card-type-badge {
+      position: absolute; bottom: 12px; right: 12px;
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      background: rgba(0,0,0,0.6);
+      border: 1.5px solid var(--rarity-color);
+    }
+    .spot-card-info {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);
+      transform: translateZ(20px);
+    }
+    .spot-card-rarity {
+      font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--rarity-color);
+    }
+    .spot-card-set {
+      font-family: 'Cinzel', serif; font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .spotlight-meta {
+      display: flex; align-items: center; gap: 16px;
+      font-family: 'Cinzel', serif; font-size: 11px;
+      letter-spacing: 0.15em; color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+    .spotlight-meta-item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.03);
+    }
+    .spotlight-meta-item strong {
+      color: var(--rarity-color);
+      font-size: 13px; font-weight: 700;
+    }
+
+    .spotlight-caption {
+      font-family: 'Cinzel', serif; font-size: 10px;
+      letter-spacing: 0.3em; text-transform: uppercase;
+      color: var(--text-dim);
+      animation: ctaPulse 1.6s ease-in-out infinite;
+    }
+
+    .spotlight-close {
+      position: absolute; top: 24px; right: 24px;
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(0,0,0,0.55);
+      color: rgba(255,255,255,0.75);
+      cursor: pointer; font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    .spotlight-close:hover { border-color: rgba(244,63,94,0.5); color: #f43f5e; background: rgba(244,63,94,0.1); }
+
+    /* Rarity-specific aura colors */
+    .spotlight-bg-common    { --rarity-bg: rgba(107,114,128,0.15); }
+    .spotlight-bg-uncommon  { --rarity-bg: rgba(16,185,129,0.20); }
+    .spotlight-bg-rare      { --rarity-bg: rgba(14,165,233,0.22); }
+    .spotlight-bg-epic      { --rarity-bg: rgba(168,85,247,0.25); }
+    .spotlight-bg-holo      { --rarity-bg: rgba(201,162,39,0.28); }
+    .spotlight-bg-legendary { --rarity-bg: rgba(245,158,11,0.32); }
+
+    /* Light rays for legendary/holo */
+    .spot-rays {
+      position: absolute; top: 50%; left: 50%;
+      width: 800px; height: 800px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 0;
+      animation: rayRotate 20s linear infinite;
+      opacity: 0.4;
+    }
+    @keyframes rayRotate { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+    .spot-rays::before {
+      content: ''; position: absolute; inset: 0;
+      background: conic-gradient(from 0deg,
+        transparent 0deg, var(--rarity-color) 12deg, transparent 24deg,
+        transparent 60deg, var(--rarity-color) 72deg, transparent 84deg,
+        transparent 120deg, var(--rarity-color) 132deg, transparent 144deg,
+        transparent 180deg, var(--rarity-color) 192deg, transparent 204deg,
+        transparent 240deg, var(--rarity-color) 252deg, transparent 264deg,
+        transparent 300deg, var(--rarity-color) 312deg, transparent 324deg);
+      mask: radial-gradient(circle, transparent 30%, #000 35%, #000 70%, transparent 80%);
+      filter: blur(1px);
+    }
+
+    /* Floating sparkle particles */
+    @keyframes spotParticleFloat {
+      0% { opacity: 0; transform: translate(-50%, -50%) translate(0,0) scale(0); }
+      15% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) scale(1); }
+    }
+    .spot-particle {
+      position: absolute; top: 50%; left: 50%;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1;
+      animation: spotParticleFloat 3.5s ease-out infinite;
+    }
+
+    /* collection card cursor hint */
+    .coll-card { cursor: pointer; }
+    .mini-card { cursor: pointer; }
+
+    /* ── Cartas no descubiertas (colección) ── */
+    .coll-card.locked {
+      filter: grayscale(1) brightness(0.4);
+      cursor: pointer;
+      position: relative;
+      border-color: rgba(255,255,255,0.06);
+    }
+    .coll-card.locked:hover {
+      filter: grayscale(1) brightness(0.55);
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.12);
+    }
+    .coll-card.locked .coll-card-face span {
+      filter: blur(2px) opacity(0.4);
+    }
+    .coll-card.locked .coll-card-face::after {
+      content: '?';
+      position: absolute;
+      inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 56px; font-weight: 900;
+      color: rgba(255,255,255,0.5);
+      text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    }
+    .coll-card.locked .coll-card-name {
+      color: rgba(255,255,255,0.3);
+    }
+
+    .coll-card-badge {
+      position: absolute;
+      top: 6px; right: 6px;
+      font-family: 'Cinzel', serif;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.7);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold-light);
+      letter-spacing: 0.05em;
+      z-index: 2;
+    }
+
+    .coll-card-rarity-dot {
+      position: absolute;
+      top: 6px; left: 6px;
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      z-index: 2;
+      box-shadow: 0 0 4px currentColor;
+    }
+
+    /* Header con stats de colección */
+    .collection-header {
+      display: flex; align-items: center; gap: 20px;
+      margin-bottom: 20px;
+      padding: 16px 20px;
+      background: rgba(10,10,15,0.5);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .coll-header-stat { display: flex; flex-direction: column; gap: 2px; }
+    .coll-header-stat-label {
+      font-family: 'Cinzel', serif; font-size: 9px;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .coll-header-stat-value {
+      font-family: 'Cinzel', serif; font-size: 20px; font-weight: 700;
+      color: var(--gold-light);
+    }
+    .coll-header-progress {
+      flex: 1;
+      height: 6px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .coll-header-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold-light));
+      transition: width 0.4s;
+    }
+
+    .collection-filters {
+      display: flex; gap: 6px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Spotlight cuando la carta NO se posee */
+    .spotlight-card.locked-card {
+      background: linear-gradient(165deg, #1a1c2e, #050509);
+      border-color: rgba(255,255,255,0.1) !important;
+      box-shadow: 0 50px 100px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.04) !important;
+    }
+    .spotlight-card.locked-card .spot-card-art {
+      filter: grayscale(1) brightness(0.35) blur(2px);
+    }
+    .spotlight-card.locked-card .spot-card-art::after {
+      content: '?';
+      position: absolute;
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 200px; font-weight: 900;
+      color: rgba(255,255,255,0.5);
+      filter: none;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.8);
+    }
+    .spotlight-card.locked-card .spot-card-name,
+    .spotlight-card.locked-card .spot-card-hp {
+      color: rgba(255,255,255,0.25);
+      filter: blur(3px);
+    }
+    .spotlight-card.locked-card .spot-card-type-badge {
+      opacity: 0.3; filter: grayscale(1);
+    }
+
     .twk-panel{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:280px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;transform:scale(var(--dc-inv-zoom,1));transform-origin:bottom right;background:rgba(250,249,247,.78);color:#29261b;-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border:.5px solid rgba(255,255,255,.6);border-radius:14px;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 40px rgba(0,0,0,.18);font:11.5px/1.4 ui-sans-serif,system-ui,-apple-system,sans-serif;overflow:hidden}
     .twk-hd{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 10px 14px;cursor:move;user-select:none}
     .twk-hd b{font-size:12px;font-weight:600;letter-spacing:.01em}
@@ -837,7 +2124,7 @@
 </script>
 
 <script type="text/babel">
-const { useState, useEffect, useRef, useCallback } = React;
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
 
 // ── Tweaks ────────────────────────────────────────────────────────────────
 function useTweaks(defaults) {
@@ -894,6 +2181,7 @@ const Ico = ({d,s=18}) => <svg width={s} height={s} viewBox="0 0 24 24" fill="no
 const IcoPlay = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>;
 const IcoHome = () => <Ico d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10"/>;
 const IcoCards = () => <Ico d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>;
+const IcoDecks = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="12" height="16" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/><path d="M7 12h8 M7 16h6"/></svg>;
 const IcoShop = () => <Ico d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z M3 6h18 M16 10a4 4 0 0 1-8 0"/>;
 const IcoRank = () => <Ico d="M18 20V10 M12 20V4 M6 20v-6"/>;
 const IcoFriends = () => <Ico d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M23 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"/>;
@@ -917,21 +2205,69 @@ const PBLogo = ({size=40}) => (
 
 // ── Card mini face ────────────────────────────────────────────────────────
 const cardData = [
-  { emoji:'🔥', name:'Charizard', color:'rgba(244,63,94,0.25)', rarity:'#ffd700', type:'Fuego' },
-  { emoji:'💧', name:'Blastoise', color:'rgba(14,165,233,0.25)', rarity:'#c0c0c0', type:'Agua' },
-  { emoji:'🌿', name:'Venusaur', color:'rgba(16,185,129,0.25)', rarity:'#10b981', type:'Planta' },
-  { emoji:'⚡', name:'Pikachu', color:'rgba(234,179,8,0.25)', rarity:'#ffd700', type:'Electric' },
-  { emoji:'🌙', name:'Gengar', color:'rgba(124,58,237,0.25)', rarity:'#7c3aed', type:'Veneno' },
-  { emoji:'🧊', name:'Mewtwo', color:'rgba(99,102,241,0.25)', rarity:'#ffd700', type:'Psychic' },
-  { emoji:'🌊', name:'Gyarados', color:'rgba(14,165,233,0.3)', rarity:'#c0c0c0', type:'Agua' },
-  { emoji:'💥', name:'Arcanine', color:'rgba(251,146,60,0.25)', rarity:'#cd7f32', type:'Fuego' },
+  { emoji:'🔥', name:'Charizard', color:'rgba(244,63,94,0.25)', rarity:'#ffd700', type:'Fuego', count: 3, rarityKey:'legendary' },
+  { emoji:'💧', name:'Blastoise', color:'rgba(14,165,233,0.25)', rarity:'#c0c0c0', type:'Agua', count: 4, rarityKey:'holo' },
+  { emoji:'🌿', name:'Venusaur', color:'rgba(16,185,129,0.25)', rarity:'#10b981', type:'Planta', count: 4, rarityKey:'epic' },
+  { emoji:'⚡', name:'Pikachu', color:'rgba(234,179,8,0.25)', rarity:'#ffd700', type:'Eléctrico', count: 6, rarityKey:'holo' },
+  { emoji:'🌙', name:'Gengar', color:'rgba(124,58,237,0.25)', rarity:'#7c3aed', type:'Veneno', count: 2, rarityKey:'epic' },
+  { emoji:'🧊', name:'Mewtwo', color:'rgba(99,102,241,0.25)', rarity:'#ffd700', type:'Psíquico', count: 1, rarityKey:'legendary' },
+  { emoji:'🌊', name:'Gyarados', color:'rgba(14,165,233,0.3)', rarity:'#c0c0c0', type:'Agua', count: 3, rarityKey:'rare' },
+  { emoji:'💥', name:'Arcanine', color:'rgba(251,146,60,0.25)', rarity:'#cd7f32', type:'Fuego', count: 4, rarityKey:'rare' },
+  { emoji:'🦊', name:'Eevee', color:'rgba(168,162,158,0.25)', rarity:'#a8a29e', type:'Normal', count: 8, rarityKey:'common' },
+  { emoji:'🐉', name:'Dragonite', color:'rgba(251,146,60,0.25)', rarity:'#fb923c', type:'Dragón', count: 2, rarityKey:'epic' },
+  { emoji:'❄️', name:'Articuno', color:'rgba(125,211,252,0.25)', rarity:'#7dd3fc', type:'Hielo', count: 2, rarityKey:'epic' },
+  { emoji:'💪', name:'Machamp', color:'rgba(245,158,11,0.25)', rarity:'#f59e0b', type:'Lucha', count: 4, rarityKey:'uncommon' },
+  { emoji:'🦕', name:'Lapras', color:'rgba(14,165,233,0.2)', rarity:'#0ea5e9', type:'Agua', count: 3, rarityKey:'rare' },
+  { emoji:'😴', name:'Snorlax', color:'rgba(120,113,108,0.25)', rarity:'#78716c', type:'Normal', count: 5, rarityKey:'uncommon' },
+  // ─── No descubiertas ────────────────────────────────────────
+  { emoji:'⚡', name:'Zapdos', color:'rgba(234,179,8,0.25)', rarity:'#ffd700', type:'Eléctrico', count: 0, rarityKey:'legendary' },
+  { emoji:'🦅', name:'Moltres', color:'rgba(244,63,94,0.25)', rarity:'#ffd700', type:'Fuego', count: 0, rarityKey:'legendary' },
+  { emoji:'🥊', name:'Lucario', color:'rgba(99,102,241,0.2)', rarity:'#6366f1', type:'Lucha', count: 0, rarityKey:'epic' },
+  { emoji:'🔮', name:'Alakazam', color:'rgba(217,119,6,0.2)', rarity:'#d97706', type:'Psíquico', count: 0, rarityKey:'epic' },
+  { emoji:'👻', name:'Ditto', color:'rgba(168,85,247,0.2)', rarity:'#a855f7', type:'Normal', count: 0, rarityKey:'rare' },
+  { emoji:'🎈', name:'Jigglypuff', color:'rgba(244,114,182,0.25)', rarity:'#f472b6', type:'Normal', count: 0, rarityKey:'uncommon' },
+  { emoji:'🌟', name:'Mew', color:'rgba(244,114,182,0.3)', rarity:'#ffd700', type:'Psíquico', count: 0, rarityKey:'legendary' },
+  { emoji:'🐲', name:'Rayquaza', color:'rgba(16,185,129,0.3)', rarity:'#ffd700', type:'Dragón', count: 0, rarityKey:'legendary' },
+  { emoji:'🪐', name:'Lugia', color:'rgba(125,211,252,0.25)', rarity:'#ffd700', type:'Psíquico', count: 0, rarityKey:'legendary' },
+  { emoji:'💎', name:'Suicune', color:'rgba(14,165,233,0.25)', rarity:'#0ea5e9', type:'Agua', count: 0, rarityKey:'holo' },
+  { emoji:'🌳', name:'Sceptile', color:'rgba(16,185,129,0.2)', rarity:'#10b981', type:'Planta', count: 0, rarityKey:'rare' },
+  { emoji:'🦎', name:'Zoroark', color:'rgba(67,56,202,0.2)', rarity:'#4338ca', type:'Veneno', count: 0, rarityKey:'epic' },
+];
+
+// Color por tipo (para el constructor de mazos)
+const TYPE_COLORS = {
+  'Fuego':'#f43f5e', 'Agua':'#0ea5e9', 'Planta':'#10b981', 'Eléctrico':'#eab308',
+  'Veneno':'#a855f7', 'Psíquico':'#6366f1', 'Normal':'#a8a29e', 'Dragón':'#fb923c',
+  'Hielo':'#7dd3fc', 'Lucha':'#f59e0b', 'Fantasma':'#7c3aed',
+};
+
+// Mazos guardados por defecto
+const defaultDecks = [
+  {
+    id: 'd1', name: 'Tormenta Eléctrica', emoji: '⚡',
+    bg: 'linear-gradient(135deg, rgba(234,179,8,0.4), rgba(245,158,11,0.15))',
+    color: '#eab308', format: 'Estándar', wins: 12, losses: 4,
+    cards: { 'Pikachu': 4, 'Eevee': 3, 'Snorlax': 2, 'Machamp': 2 },
+  },
+  {
+    id: 'd2', name: 'Llamas del Sur', emoji: '🔥',
+    bg: 'linear-gradient(135deg, rgba(244,63,94,0.4), rgba(251,146,60,0.15))',
+    color: '#f43f5e', format: 'Estándar', wins: 8, losses: 6,
+    cards: { 'Charizard': 2, 'Arcanine': 4, 'Dragonite': 1, 'Eevee': 2 },
+  },
+  {
+    id: 'd3', name: 'Mareas Profundas', emoji: '💧',
+    bg: 'linear-gradient(135deg, rgba(14,165,233,0.4), rgba(125,211,252,0.15))',
+    color: '#0ea5e9', format: 'Sin restricciones', wins: 15, losses: 3,
+    cards: { 'Blastoise': 3, 'Gyarados': 2, 'Lapras': 3, 'Articuno': 2 },
+  },
 ];
 
 const newsData = [
-  { tag:'Event', tagClass:'tag-event', title:'Regional Tournament — May 2026', date:'2 hours ago', emoji:'🏆', bg:'rgba(244,63,94,0.08)' },
-  { tag:'Update', tagClass:'tag-update', title:'New Expansion: Shadows of Time', date:'1 day ago', emoji:'🃏', bg:'rgba(201,162,39,0.08)' },
-  { tag:'New', tagClass:'tag-new', title:'EX cards available in the shop', date:'3 days ago', emoji:'⭐', bg:'rgba(16,185,129,0.08)' },
-  { tag:'Meta', tagClass:'tag-meta', title:'Top 10 decks right now', date:'1 week ago', emoji:'📊', bg:'rgba(14,165,233,0.08)' },
+  { tag:'Evento', tagClass:'tag-event', title:'Torneo Regional — Mayo 2026', date:'Hace 2 horas', emoji:'🏆', bg:'rgba(244,63,94,0.08)' },
+  { tag:'Actualización', tagClass:'tag-update', title:'Nueva expansión: Sombras del Tiempo', date:'Hace 1 día', emoji:'🃏', bg:'rgba(201,162,39,0.08)' },
+  { tag:'Nuevo', tagClass:'tag-new', title:'Cartas Ex disponibles en la tienda', date:'Hace 3 días', emoji:'⭐', bg:'rgba(16,185,129,0.08)' },
+  { tag:'Meta', tagClass:'tag-meta', title:'Top 10 mazos del momento', date:'Hace 1 semana', emoji:'📊', bg:'rgba(14,165,233,0.08)' },
 ];
 
 const rankData = [
@@ -939,30 +2275,773 @@ const rankData = [
   { name:'MistyWave', pts:'11,230 pts', badge:'Experto', badgeColor:'#c0c0c0', bg:'rgba(192,192,192,0.1)', emoji:'💧' },
   { name:'BrockStone', pts:'10,780 pts', badge:'Experto', badgeColor:'#cd7f32', bg:'rgba(205,127,50,0.1)', emoji:'🪨' },
   { name:'GaryOak_', pts:'9,900 pts', badge:'Avanzado', badgeColor:'#10b981', bg:'rgba(16,185,129,0.08)', emoji:'🏅' },
-  { name:'Codemon_Fan', pts:'8,640 pts', badge:'Avanzado', badgeColor:'#10b981', bg:'rgba(16,185,129,0.08)', emoji:'🎴' },
+  { name:'Puchamon_Fan', pts:'8,640 pts', badge:'Avanzado', badgeColor:'#10b981', bg:'rgba(16,185,129,0.08)', emoji:'🎴' },
 ];
 
 const friendsData = [
-  { name:'MistyWave', status:'Playing Tournament', dot:'online', emoji:'💧' },
+  { name:'MistyWave', status:'Jugando Torneo', dot:'online', emoji:'💧' },
   { name:'GaryOak_', status:'En la tienda', dot:'online', emoji:'🌿' },
-  { name:'TrainerRed', status:'5 min ago', dot:'away', emoji:'🔥' },
+  { name:'TrainerRed', status:'Hace 5 min', dot:'away', emoji:'🔥' },
   { name:'ProfOak', status:'Desconectado', dot:'offline', emoji:'📚' },
 ];
 
 const shopData = [
-  { name:'Pack Legendario', price:'500', emoji:'🎴', bg:'rgba(201,162,39,0.12)', hot:true },
-  { name:'Pack Oscuro', price:'300', emoji:'🌙', bg:'rgba(124,58,237,0.12)', hot:false },
-  { name:'Pack Marino', price:'250', emoji:'🌊', bg:'rgba(14,165,233,0.12)', hot:false },
-  { name:'Pack Fuego', price:'250', emoji:'🔥', bg:'rgba(244,63,94,0.12)', hot:false },
-  { name:'Avatar Especial', price:'800', emoji:'👑', bg:'rgba(201,162,39,0.15)', hot:true },
-  { name:'Tablero Premium', price:'1200', emoji:'🏆', bg:'rgba(16,185,129,0.1)', hot:false },
+  {
+    id:'legend', name:'Pack Legendario', price:'500', emoji:'🎴', bg:'rgba(201,162,39,0.12)', hot:true,
+    cardCount: 10, themeColor:'#c9a227',
+    packColors:{c1:'#3a2a08',c2:'#1a0f00',border:'rgba(201,162,39,0.7)',glow:'rgba(201,162,39,0.5)'},
+    description: '10 cartas · 1 legendaria garantizada',
+    rarityWeights:{ common:30, uncommon:30, rare:20, epic:12, holo:6, legendary:2, guaranteed:'legendary' }
+  },
+  {
+    id:'dark', name:'Pack Oscuro', price:'300', emoji:'🌙', bg:'rgba(124,58,237,0.12)', hot:false,
+    cardCount: 5, themeColor:'#7c3aed',
+    packColors:{c1:'#1f1438',c2:'#0a0316',border:'rgba(168,85,247,0.6)',glow:'rgba(168,85,247,0.4)'},
+    description: '5 cartas · +chance de épicas',
+    rarityWeights:{ common:35, uncommon:25, rare:20, epic:15, holo:4, legendary:1 }
+  },
+  {
+    id:'water', name:'Pack Marino', price:'250', emoji:'🌊', bg:'rgba(14,165,233,0.12)', hot:false,
+    cardCount: 5, themeColor:'#0ea5e9',
+    packColors:{c1:'#0a2540',c2:'#020a18',border:'rgba(14,165,233,0.6)',glow:'rgba(14,165,233,0.4)'},
+    description: '5 cartas temáticas tipo Agua',
+    rarityWeights:{ common:50, uncommon:30, rare:15, epic:4, holo:1, legendary:0 }
+  },
+  {
+    id:'fire', name:'Pack Fuego', price:'250', emoji:'🔥', bg:'rgba(244,63,94,0.12)', hot:false,
+    cardCount: 5, themeColor:'#f43f5e',
+    packColors:{c1:'#3a0f1a',c2:'#1a0408',border:'rgba(244,63,94,0.6)',glow:'rgba(244,63,94,0.4)'},
+    description: '5 cartas temáticas tipo Fuego',
+    rarityWeights:{ common:50, uncommon:30, rare:15, epic:4, holo:1, legendary:0 }
+  },
+  {
+    id:'basic', name:'Pack Básico', price:'100', emoji:'📦', bg:'rgba(107,114,128,0.15)', hot:false,
+    cardCount: 5, themeColor:'#9ca3af',
+    packColors:{c1:'#1a1f2a',c2:'#0a0d14',border:'rgba(156,163,175,0.5)',glow:'rgba(156,163,175,0.3)'},
+    description: '5 cartas, mayoría comunes',
+    rarityWeights:{ common:65, uncommon:25, rare:8, epic:2, holo:0, legendary:0 }
+  },
+  {
+    id:'premium', name:'Pack Premium', price:'400', emoji:'⭐', bg:'rgba(201,162,39,0.15)', hot:true,
+    cardCount: 5, themeColor:'#e8c547',
+    packColors:{c1:'#2a1f08',c2:'#0f0b00',border:'rgba(232,197,71,0.7)',glow:'rgba(232,197,71,0.5)'},
+    description: '5 cartas · +chance de raras+',
+    rarityWeights:{ common:20, uncommon:30, rare:30, epic:15, holo:4, legendary:1 }
+  },
 ];
+
+const POKEMON_POOL = [
+  { name:'Pikachu', emoji:'⚡', type:'Eléctrico', typeIcon:'⚡' },
+  { name:'Charizard', emoji:'🔥', type:'Fuego', typeIcon:'🔥' },
+  { name:'Blastoise', emoji:'💧', type:'Agua', typeIcon:'💧' },
+  { name:'Venusaur', emoji:'🌿', type:'Planta', typeIcon:'🌿' },
+  { name:'Mewtwo', emoji:'🌙', type:'Psíquico', typeIcon:'🔮' },
+  { name:'Gengar', emoji:'👻', type:'Fantasma', typeIcon:'👻' },
+  { name:'Gyarados', emoji:'🌊', type:'Agua', typeIcon:'💧' },
+  { name:'Arcanine', emoji:'💥', type:'Fuego', typeIcon:'🔥' },
+  { name:'Lucario', emoji:'🥊', type:'Lucha', typeIcon:'👊' },
+  { name:'Eevee', emoji:'🦊', type:'Normal', typeIcon:'⭐' },
+  { name:'Snorlax', emoji:'😴', type:'Normal', typeIcon:'⭐' },
+  { name:'Dragonite', emoji:'🐉', type:'Dragón', typeIcon:'🐲' },
+  { name:'Alakazam', emoji:'🔮', type:'Psíquico', typeIcon:'🔮' },
+  { name:'Machamp', emoji:'💪', type:'Lucha', typeIcon:'👊' },
+  { name:'Lapras', emoji:'🦕', type:'Agua', typeIcon:'💧' },
+  { name:'Articuno', emoji:'❄️', type:'Hielo', typeIcon:'❄️' },
+  { name:'Zapdos', emoji:'⚡', type:'Eléctrico', typeIcon:'⚡' },
+  { name:'Moltres', emoji:'🦅', type:'Fuego', typeIcon:'🔥' },
+];
+
+const RARITY_LABELS = {
+  common: 'Común',
+  uncommon: 'Poco común',
+  rare: 'Rara',
+  epic: 'Épica',
+  holo: 'Holográfica',
+  legendary: 'Legendaria',
+};
+
+function rollRarity(weights) {
+  const total = (weights.common||0)+(weights.uncommon||0)+(weights.rare||0)+(weights.epic||0)+(weights.holo||0)+(weights.legendary||0);
+  let n = Math.random() * total;
+  for (const r of ['common','uncommon','rare','epic','holo','legendary']) {
+    n -= (weights[r] || 0);
+    if (n <= 0) return r;
+  }
+  return 'common';
+}
+
+function generatePackCards(pack) {
+  const cards = [];
+  for (let i = 0; i < pack.cardCount; i++) {
+    const rarity = rollRarity(pack.rarityWeights);
+    const poke = POKEMON_POOL[Math.floor(Math.random()*POKEMON_POOL.length)];
+    cards.push({
+      id: `card-${Date.now()}-${i}`,
+      name: poke.name,
+      emoji: poke.emoji,
+      type: poke.type,
+      typeIcon: poke.typeIcon,
+      rarity,
+      hp: rarity === 'legendary' ? 220 : rarity === 'holo' ? 180 : rarity === 'epic' ? 140 : rarity === 'rare' ? 110 : rarity === 'uncommon' ? 80 : 60,
+      isNew: Math.random() > 0.4,
+    });
+  }
+  // Apply guarantee
+  if (pack.rarityWeights.guaranteed && !cards.some(c => c.rarity === pack.rarityWeights.guaranteed)) {
+    const idx = cards.length - 1;
+    cards[idx].rarity = pack.rarityWeights.guaranteed;
+    cards[idx].hp = 220;
+  }
+  return cards;
+}
 
 const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "accentColor": "#c9a227",
   "bgDensity": "normal",
   "showNews": true
 }/*EDITMODE-END*/;
+
+// ── Pack Opening ──────────────────────────────────────────────────────
+function PackOpening({ pack, onClose }) {
+  const [phase, setPhase] = useState('intro');
+  const [cards] = useState(() => generatePackCards(pack));
+  const [revealedCount, setRevealedCount] = useState(0);
+  const [currentFlipped, setCurrentFlipped] = useState(false);
+  const [showBurst, setShowBurst] = useState(false);
+  const [legendaryParticles, setLegendaryParticles] = useState([]);
+
+  const currentCard = cards[revealedCount];
+  const isLastCard = revealedCount === cards.length - 1;
+
+  const openPack = () => {
+    setPhase('opening');
+    setShowBurst(true);
+    setTimeout(() => { setPhase('reveal'); setShowBurst(false); }, 1500);
+  };
+
+  const flipCurrent = () => {
+    if (currentFlipped) {
+      if (isLastCard) { setTimeout(() => setPhase('summary'), 400); }
+      else { setCurrentFlipped(false); setRevealedCount(c => c + 1); }
+    } else {
+      setCurrentFlipped(true);
+      if (currentCard.rarity === 'legendary' || currentCard.rarity === 'holo') {
+        const parts = [];
+        const colors = currentCard.rarity === 'legendary'
+          ? ['#ff0080','#ffd700','#00ff80','#00d4ff','#a855f7']
+          : ['#c9a227','#e8c547','#fde68a'];
+        for (let i = 0; i < (currentCard.rarity === 'legendary' ? 30 : 16); i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 80 + Math.random() * 180;
+          parts.push({
+            id: i + Date.now(),
+            tx: Math.cos(angle) * dist,
+            ty: Math.sin(angle) * dist,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            delay: Math.random() * 0.2,
+            size: 4 + Math.random() * 6,
+          });
+        }
+        setLegendaryParticles(parts);
+        setTimeout(() => setLegendaryParticles([]), 1500);
+      }
+    }
+  };
+
+  const rarityColorMap = {
+    common:'#6b7280', uncommon:'#10b981', rare:'#0ea5e9',
+    epic:'#a855f7', holo:'#c9a227', legendary:'#f59e0b'
+  };
+  const rarityGlowMap = {
+    common:'rgba(107,114,128,0.3)', uncommon:'rgba(16,185,129,0.4)',
+    rare:'rgba(14,165,233,0.5)', epic:'rgba(168,85,247,0.6)',
+    holo:'rgba(201,162,39,0.6)', legendary:'rgba(245,158,11,0.8)'
+  };
+
+  return (
+    <div className="pack-overlay" onClick={(e) => { if (e.target.classList.contains('pack-overlay') && phase === 'summary') onClose(); }}>
+      <div className="pack-cosmos"></div>
+      <button className="pack-close" onClick={onClose}>✕</button>
+
+      {phase === 'intro' && (
+        <div className="pack-stage" onClick={openPack}>
+          <div className="pack-title-eyebrow">Sobre nuevo</div>
+          <div className="pack-title-main">{pack.name}</div>
+          <div className="pack-3d" style={{
+            '--pack-c1': pack.packColors.c1, '--pack-c2': pack.packColors.c2,
+            '--pack-border': pack.packColors.border, '--pack-glow': pack.packColors.glow,
+          }}>
+            <div className="pack-front">
+              <div className="pack-header">
+                <div className="pack-brand">Puchamon TCG</div>
+                <div className="pack-name-big">{pack.name}</div>
+              </div>
+              <div className="pack-art">{pack.emoji}</div>
+              <div className="pack-footer">
+                <div className="pack-seal">⭐ {pack.cardCount} Cartas</div>
+              </div>
+            </div>
+          </div>
+          <div className="pack-cta">⟶ Click para abrir ⟵</div>
+        </div>
+      )}
+
+      {phase === 'opening' && (
+        <div className="pack-stage">
+          <div className="pack-3d tearing" style={{
+            '--pack-c1': pack.packColors.c1, '--pack-c2': pack.packColors.c2,
+            '--pack-border': pack.packColors.border, '--pack-glow': pack.packColors.glow,
+            '--rarity-color': pack.themeColor,
+          }}>
+            <div className="pack-front">
+              <div className="pack-header">
+                <div className="pack-brand">Puchamon TCG</div>
+                <div className="pack-name-big">{pack.name}</div>
+              </div>
+              <div className="pack-art">{pack.emoji}</div>
+              <div className="pack-footer">
+                <div className="pack-seal">⭐ {pack.cardCount} Cartas</div>
+              </div>
+            </div>
+          </div>
+          <div className={`pack-burst${showBurst?' active':''}`} style={{'--rarity-color': pack.themeColor}}></div>
+        </div>
+      )}
+
+      {phase === 'reveal' && currentCard && (
+        <div className="cards-reveal-stage">
+          <div className="reveal-counter">
+            Carta <span>{revealedCount + 1}</span> de <span>{cards.length}</span>
+          </div>
+
+          <div className="reveal-card-stack">
+            {cards.slice(revealedCount + 1, revealedCount + 4).map((_, i) => (
+              <div key={`p-${i}`} className="reveal-pending-card" style={{
+                transform: `translateY(${(i+1) * 4}px) translateX(${(i+1) * 2}px) rotate(${(i+1) * 1.5}deg)`,
+                zIndex: -i, opacity: 0.6 - i * 0.15,
+              }}></div>
+            ))}
+
+            <div className={`reveal-card-3d${currentFlipped?' flipped':''}`} onClick={flipCurrent}>
+              <div className="reveal-back">
+                <svg className="reveal-back-pb" viewBox="0 0 64 64" fill="none">
+                  <circle cx="32" cy="32" r="30" stroke="#c9a227" strokeWidth="1.5" opacity="0.6"/>
+                  <path d="M2 32 Q2 2 32 2 Q62 2 62 32 Z" fill="rgba(244,63,94,0.4)"/>
+                  <path d="M2 32 Q2 62 32 62 Q62 62 62 32 Z" fill="rgba(14,165,233,0.3)"/>
+                  <line x1="2" y1="32" x2="62" y2="32" stroke="#c9a227" strokeWidth="1" opacity="0.7"/>
+                  <circle cx="32" cy="32" r="10" fill="#0a0a0f" stroke="#c9a227" strokeWidth="1.5"/>
+                  <circle cx="32" cy="32" r="5" fill="#e8c547"/>
+                  <circle cx="32" cy="32" r="2" fill="#fff" opacity="0.8"/>
+                </svg>
+              </div>
+
+              <div className={`reveal-face rarity-${currentCard.rarity}${['rare','epic','holo','legendary'].includes(currentCard.rarity)?' has-shimmer':''}`}>
+                <div className="reveal-card-header">
+                  <div className="reveal-card-name">{currentCard.name}</div>
+                  <div className="reveal-card-hp">❤ {currentCard.hp}</div>
+                </div>
+                <div className="reveal-card-art">
+                  {currentCard.emoji}
+                  <div className="reveal-card-type">{currentCard.typeIcon}</div>
+                </div>
+                <div className="reveal-card-info">
+                  <div className="reveal-card-rarity">★ {RARITY_LABELS[currentCard.rarity]}</div>
+                  <div className="reveal-card-set">Set 1 / 151</div>
+                </div>
+              </div>
+            </div>
+
+            {legendaryParticles.map(p => (
+              <div key={p.id} className="legendary-particle" style={{
+                background: p.color, width: p.size, height: p.size,
+                left:'50%', top:'50%',
+                '--tx': p.tx + 'px', '--ty': p.ty + 'px',
+                animationDelay: p.delay + 's',
+                boxShadow: `0 0 ${p.size}px ${p.color}`,
+              }}></div>
+            ))}
+
+            {currentFlipped && ['epic','holo','legendary'].includes(currentCard.rarity) && (
+              <div className="rarity-burst" style={{'--rarity-color': rarityColorMap[currentCard.rarity]}}></div>
+            )}
+          </div>
+
+          <div className="pending-stack">
+            {cards.map((c, i) => (
+              <div key={i} className={`pending-pip${i < revealedCount ? ' revealed' : i === revealedCount ? ' current' : ''}`}></div>
+            ))}
+          </div>
+
+          <div className="tap-hint">
+            {currentFlipped
+              ? (isLastCard ? 'Click para ver resumen' : 'Click para siguiente carta')
+              : 'Click para revelar'}
+          </div>
+        </div>
+      )}
+
+      {phase === 'summary' && (
+        <div className="summary-stage">
+          <div className="summary-title">¡{pack.name} abierto!</div>
+          <div className={`summary-grid${pack.cardCount === 10 ? ' ten' : ''}`}>
+            {cards.map((c, i) => (
+              <div key={c.id} className={`summary-card${['rare','epic','holo','legendary'].includes(c.rarity)?' has-shimmer':''}`} style={{
+                '--rarity-color': rarityColorMap[c.rarity],
+                '--rarity-glow': rarityGlowMap[c.rarity],
+                animationDelay: `${i * 0.08}s`,
+              }}>
+                {c.isNew && <span className="new-badge">NUEVO</span>}
+                <div className="summary-art">{c.emoji}</div>
+                <div className="summary-name">{c.name}</div>
+                <div className="summary-rarity">{RARITY_LABELS[c.rarity]}</div>
+              </div>
+            ))}
+          </div>
+          <div className="summary-actions">
+            <button className="summary-btn" onClick={onClose}>Cerrar</button>
+            <button className="summary-btn primary" onClick={() => { setPhase('intro'); setRevealedCount(0); setCurrentFlipped(false); }}>
+              🎴 Abrir otro
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Collection View ──────────────────────────────────────────────────────
+function CollectionView({ onCardClick }) {
+  const [filter, setFilter] = useState('all'); // all | owned | locked | <type>
+  const ownedCount = cardData.filter(c => c.count > 0).length;
+  const totalCount = cardData.length;
+  const totalCopies = cardData.reduce((a, c) => a + c.count, 0);
+  const percent = Math.round((ownedCount / totalCount) * 100);
+
+  const allTypes = [...new Set(cardData.map(c => c.type))];
+
+  const filtered = cardData.filter(c => {
+    if (filter === 'all') return true;
+    if (filter === 'owned') return c.count > 0;
+    if (filter === 'locked') return c.count === 0;
+    return c.type === filter;
+  });
+
+  return (
+    <div>
+      <div className="collection-header">
+        <div className="coll-header-stat">
+          <span className="coll-header-stat-label">Descubiertas</span>
+          <span className="coll-header-stat-value">{ownedCount}/{totalCount}</span>
+        </div>
+        <div className="coll-header-stat">
+          <span className="coll-header-stat-label">Total cartas</span>
+          <span className="coll-header-stat-value">{totalCopies}</span>
+        </div>
+        <div style={{ flex: 1, display:'flex', flexDirection:'column', gap: 6 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', fontFamily:'Cinzel, serif', fontSize: 10, color:'var(--text-secondary)', letterSpacing:'0.15em', textTransform:'uppercase' }}>
+            <span>Progreso Pokédex</span>
+            <span style={{ color: 'var(--gold-light)' }}>{percent}%</span>
+          </div>
+          <div className="coll-header-progress">
+            <div className="coll-header-progress-bar" style={{ width: percent + '%' }}></div>
+          </div>
+        </div>
+      </div>
+
+      <div className="collection-filters">
+        <button className={`filter-chip${filter==='all'?' on':''}`} onClick={() => setFilter('all')}>Todas ({totalCount})</button>
+        <button className={`filter-chip${filter==='owned'?' on':''}`} onClick={() => setFilter('owned')}>Descubiertas ({ownedCount})</button>
+        <button className={`filter-chip${filter==='locked'?' on':''}`} onClick={() => setFilter('locked')}>Sin descubrir ({totalCount - ownedCount})</button>
+        {allTypes.map(t => (
+          <button key={t} className={`filter-chip${filter===t?' on':''}`} onClick={() => setFilter(t)}>{t}</button>
+        ))}
+      </div>
+
+      <div className="collection-grid">
+        {filtered.map((c, i) => {
+          const locked = c.count === 0;
+          return (
+            <div
+              key={c.name + i}
+              className={`coll-card${locked ? ' locked' : ''}`}
+              onClick={() => onCardClick(c)}
+              title={locked ? 'No descubierta' : `${c.name} · ×${c.count}`}
+            >
+              <div className="coll-card-face" style={{ background: c.color, position: 'relative' }}>
+                {!locked && (
+                  <span className="coll-card-rarity-dot" style={{ background: c.rarity, color: c.rarity }}></span>
+                )}
+                {!locked && c.count > 0 && (
+                  <span className="coll-card-badge">×{c.count}</span>
+                )}
+                <span>{c.emoji}</span>
+                <span style={{ fontSize: 9, fontFamily: 'Cinzel,serif', color: 'rgba(240,232,208,0.6)', letterSpacing: '0.1em' }}>
+                  {locked ? '???' : c.type}
+                </span>
+              </div>
+              <div className="coll-card-name">{locked ? '???' : c.name}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Deck Builder ─────────────────────────────────────────────────────────
+const DECK_TARGET = 30; // tamaño objetivo del mazo
+const MAX_COPIES = 4;
+
+function DeckBuilder({ deck, decks, setDecks, onClose }) {
+  const [name, setName] = useState(deck.name || 'Nuevo mazo');
+  const [cardsInDeck, setCardsInDeck] = useState(deck.cards || {}); // { cardName: qty }
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('Todos');
+
+  const total = Object.values(cardsInDeck).reduce((a,b) => a+b, 0);
+  const isFull = total === DECK_TARGET;
+  const isOver = total > DECK_TARGET;
+
+  // distribución de tipos
+  const typeDist = {};
+  Object.entries(cardsInDeck).forEach(([cardName, qty]) => {
+    const c = cardData.find(cd => cd.name === cardName);
+    if (c) typeDist[c.type] = (typeDist[c.type] || 0) + qty;
+  });
+
+  const types = ['Todos', ...new Set(cardData.filter(c => c.count > 0).map(c => c.type))];
+
+  const filteredCards = cardData.filter(c => {
+    if (c.count <= 0) return false;
+    if (typeFilter !== 'Todos' && c.type !== typeFilter) return false;
+    if (query && !c.name.toLowerCase().includes(query.toLowerCase())) return false;
+    return true;
+  });
+
+  const addCard = (cardName) => {
+    const card = cardData.find(c => c.name === cardName);
+    const current = cardsInDeck[cardName] || 0;
+    const cap = Math.min(card.count, MAX_COPIES);
+    if (current >= cap) return;
+    if (total >= DECK_TARGET) return;
+    setCardsInDeck({ ...cardsInDeck, [cardName]: current + 1 });
+  };
+
+  const removeCard = (cardName) => {
+    const current = cardsInDeck[cardName] || 0;
+    if (current <= 0) return;
+    const next = { ...cardsInDeck };
+    if (current - 1 <= 0) delete next[cardName];
+    else next[cardName] = current - 1;
+    setCardsInDeck(next);
+  };
+
+  const save = () => {
+    const sample = Object.keys(cardsInDeck)[0];
+    const sampleCard = sample ? cardData.find(c => c.name === sample) : null;
+    const updated = {
+      ...deck,
+      name,
+      cards: cardsInDeck,
+      emoji: sampleCard?.emoji || deck.emoji || '🎴',
+      color: sampleCard ? TYPE_COLORS[sampleCard.type] || deck.color : deck.color || '#c9a227',
+      bg: sampleCard
+        ? `linear-gradient(135deg, ${(TYPE_COLORS[sampleCard.type] || '#c9a227')}55, ${(TYPE_COLORS[sampleCard.type] || '#c9a227')}11)`
+        : deck.bg,
+    };
+    if (decks.find(d => d.id === deck.id)) {
+      setDecks(decks.map(d => d.id === deck.id ? updated : d));
+    } else {
+      setDecks([...decks, updated]);
+    }
+    onClose();
+  };
+
+  return (
+    <div className="deck-builder">
+      {/* LEFT: available cards */}
+      <div className="builder-pane">
+        <div className="builder-pane-head">
+          <span className="builder-pane-title">Cartas disponibles</span>
+          <input
+            className="builder-search"
+            placeholder="Buscar carta..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <div className="builder-filters">
+          {types.map(t => (
+            <button
+              key={t}
+              className={`filter-chip${typeFilter === t ? ' on' : ''}`}
+              onClick={() => setTypeFilter(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <div className="builder-body">
+          {filteredCards.length === 0 ? (
+            <div className="deck-empty">
+              <div className="deck-empty-icon">🔍</div>
+              <div className="deck-empty-text">Sin resultados</div>
+            </div>
+          ) : (
+            <div className="builder-cards-grid">
+              {filteredCards.map(c => {
+                const inDeck = cardsInDeck[c.name] || 0;
+                const cap = Math.min(c.count, MAX_COPIES);
+                const available = c.count - inDeck;
+                const depleted = available <= 0 || total >= DECK_TARGET || inDeck >= MAX_COPIES;
+                return (
+                  <div
+                    key={c.name}
+                    className={`builder-card${depleted ? ' depleted' : ''}`}
+                    onClick={() => !depleted && addCard(c.name)}
+                    title={depleted
+                      ? (inDeck >= MAX_COPIES ? `Máximo ${MAX_COPIES} copias` : total >= DECK_TARGET ? 'Mazo completo' : 'Sin copias disponibles')
+                      : `Añadir ${c.name}`}
+                  >
+                    <div className="builder-card-face" style={{ background: c.color }}>
+                      <span className={`builder-card-count${inDeck > 0 ? ' in-deck' : ''}`}>
+                        {inDeck > 0 ? `${inDeck}/${cap}` : `×${c.count}`}
+                      </span>
+                      <span className="builder-card-rarity-dot" style={{ background: c.rarity, color: c.rarity }}></span>
+                      <span>{c.emoji}</span>
+                      <span style={{ fontSize: 9, fontFamily: 'Cinzel,serif', color: 'rgba(240,232,208,0.6)', letterSpacing: '0.05em' }}>{c.type}</span>
+                    </div>
+                    <div className="builder-card-name">{c.name}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* RIGHT: current deck */}
+      <div className="builder-pane">
+        <div className="deck-stats-bar">
+          <input
+            className="deck-name-input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Nombre del mazo"
+          />
+          <div className="deck-count-row">
+            <div className={`deck-count${isFull ? ' full' : isOver ? ' over' : ''}`}>
+              <strong>{total}</strong>/ {DECK_TARGET} CARTAS
+            </div>
+            <div className="deck-format">{deck.format || 'Estándar'}</div>
+          </div>
+          <div className="deck-types-distribution" title="Distribución por tipo">
+            {Object.keys(TYPE_COLORS).map(t => {
+              const v = typeDist[t] || 0;
+              const pct = total > 0 ? (v / total) * 100 : 0;
+              return (
+                <div
+                  key={t}
+                  className={`dist-bar${v > 0 ? ' has' : ''}`}
+                  style={{
+                    flex: v > 0 ? v : 0.3,
+                    background: v > 0 ? TYPE_COLORS[t] : 'rgba(255,255,255,0.05)',
+                    color: TYPE_COLORS[t],
+                    opacity: v > 0 ? 0.85 : 0.4,
+                  }}
+                  title={v > 0 ? `${t}: ${v} (${pct.toFixed(0)}%)` : t}
+                ></div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="deck-slots">
+          {Object.keys(cardsInDeck).length === 0 ? (
+            <div className="deck-empty">
+              <div className="deck-empty-icon">🎴</div>
+              <div className="deck-empty-text">Tu mazo está vacío<br/>Añade cartas desde la izquierda</div>
+            </div>
+          ) : (
+            Object.entries(cardsInDeck)
+              .map(([cardName, qty]) => {
+                const c = cardData.find(cd => cd.name === cardName);
+                if (!c) return null;
+                const cap = Math.min(c.count, MAX_COPIES);
+                return (
+                  <div key={cardName} className="deck-slot">
+                    <div className="slot-icon" style={{ background: c.color, borderColor: TYPE_COLORS[c.type] + '55' }}>
+                      {c.emoji}
+                    </div>
+                    <div className="slot-info">
+                      <div className="slot-name">{c.name}</div>
+                      <div className="slot-type" style={{ color: TYPE_COLORS[c.type] }}>{c.type}</div>
+                    </div>
+                    <div className="slot-qty">
+                      <button className="qty-btn" onClick={() => removeCard(cardName)}>−</button>
+                      <span className="qty-num">{qty}</span>
+                      <button
+                        className="qty-btn"
+                        onClick={() => addCard(cardName)}
+                        disabled={qty >= cap || total >= DECK_TARGET}
+                      >+</button>
+                    </div>
+                  </div>
+                );
+              })
+          )}
+        </div>
+
+        <div className="builder-footer">
+          <button className="builder-cancel-btn" onClick={onClose}>Cancelar</button>
+          <button
+            className="builder-save-btn"
+            onClick={save}
+            disabled={total === 0 || !name.trim()}
+          >
+            Guardar mazo
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Card Spotlight (detalle animado de carta) ─────────────────────────
+const RARITY_COLOR_MAP = {
+  common: '#6b7280', uncommon: '#10b981', rare: '#0ea5e9',
+  epic: '#a855f7', holo: '#c9a227', legendary: '#f59e0b',
+};
+const RARITY_GLOW_MAP = {
+  common: 'rgba(107,114,128,0.3)', uncommon: 'rgba(16,185,129,0.45)',
+  rare: 'rgba(14,165,233,0.55)', epic: 'rgba(168,85,247,0.65)',
+  holo: 'rgba(201,162,39,0.7)', legendary: 'rgba(245,158,11,0.85)',
+};
+const RARITY_HP_MAP = { common: 60, uncommon: 80, rare: 110, epic: 140, holo: 180, legendary: 220 };
+
+function CardSpotlight({ card, onClose }) {
+  const cardRef = useRef(null);
+  const locked = card.count === 0;
+  const rarityKey = card.rarityKey || 'common';
+  const hasShimmer = !locked && ['rare','epic','holo','legendary'].includes(rarityKey);
+  const hasCosmos = !locked && ['epic','holo','legendary'].includes(rarityKey);
+
+  // ESC para cerrar
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [onClose]);
+
+  // Mouse-tilt 3D
+  const handleMove = (e) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const rotX = (py - 0.5) * -16;
+    const rotY = (px - 0.5) * 18;
+    el.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+    el.style.setProperty('--mx', (px * 100) + '%');
+    el.style.setProperty('--my', (py * 100) + '%');
+  };
+  const handleLeave = () => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';
+    el.style.setProperty('--mx', '50%');
+    el.style.setProperty('--my', '50%');
+  };
+
+  // Partículas para holo/legendary
+  const particles = useMemo(() => {
+    if (locked || !['holo','legendary'].includes(rarityKey)) return [];
+    const count = rarityKey === 'legendary' ? 40 : 22;
+    const colors = rarityKey === 'legendary'
+      ? ['#ff0080','#ffd700','#00ff80','#00d4ff','#a855f7','#ff8c00']
+      : ['#c9a227','#e8c547','#fde68a','#fff'];
+    return Array.from({ length: count }, (_, i) => {
+      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+      const dist = 200 + Math.random() * 240;
+      return {
+        id: i,
+        tx: Math.cos(angle) * dist + 'px',
+        ty: Math.sin(angle) * dist + 'px',
+        color: colors[Math.floor(Math.random() * colors.length)],
+        size: 3 + Math.random() * 6,
+        delay: ((i / count) * 3.5).toFixed(2) + 's',
+      };
+    });
+  }, [rarityKey, card.name]);
+
+  const hp = RARITY_HP_MAP[rarityKey];
+
+  return (
+    <div
+      className={`card-spotlight-overlay${locked ? '' : ' spotlight-bg-' + rarityKey}${hasCosmos ? ' has-cosmos' : ''}`}
+      style={{
+        '--rarity-color': locked ? 'rgba(255,255,255,0.2)' : RARITY_COLOR_MAP[rarityKey],
+        '--rarity-glow': locked ? 'rgba(0,0,0,0.6)' : RARITY_GLOW_MAP[rarityKey],
+        '--rarity-bg': locked ? 'rgba(40,40,50,0.4)' : undefined,
+      }}
+      onClick={onClose}
+    >
+      <button className="spotlight-close" onClick={onClose} aria-label="Cerrar">✕</button>
+
+      {hasCosmos && <div className="spot-rays"></div>}
+
+      <div className="card-spotlight-stage" onClick={(e) => e.stopPropagation()}>
+        <div className="spot-eyebrow" style={{ color: locked ? 'rgba(255,255,255,0.35)' : undefined }}>
+          {locked ? '◆ No descubierta' : '★ ' + RARITY_LABELS[rarityKey]}
+        </div>
+
+        <div
+          ref={cardRef}
+          className={`spotlight-card rarity-${rarityKey}${hasShimmer ? ' has-shimmer' : ''}${locked ? ' locked-card' : ''}`}
+          onMouseMove={locked ? undefined : handleMove}
+          onMouseLeave={locked ? undefined : handleLeave}
+        >
+          <div className="spot-card-header">
+            <div className="spot-card-name">{locked ? '???' : card.name}</div>
+            <div className="spot-card-hp">❤ {locked ? '???' : hp}</div>
+          </div>
+          <div className="spot-card-art" style={{ background: card.color }}>
+            <span>{card.emoji}</span>
+            {!locked && <div className="spot-card-type-badge">{card.emoji}</div>}
+          </div>
+          <div className="spot-card-info">
+            <div className="spot-card-rarity">★ {locked ? '???' : RARITY_LABELS[rarityKey]}</div>
+            <div className="spot-card-set">Set 1 / 151</div>
+          </div>
+        </div>
+
+        {particles.map(p => (
+          <div key={p.id} className="spot-particle" style={{
+            background: p.color,
+            width: p.size, height: p.size,
+            '--tx': p.tx, '--ty': p.ty,
+            animationDelay: p.delay,
+            boxShadow: `0 0 ${p.size * 2.5}px ${p.color}`,
+          }}></div>
+        ))}
+
+        <div className="spotlight-meta">
+          <div className="spotlight-meta-item">
+            Tipo · <strong>{locked ? '???' : card.type}</strong>
+          </div>
+          <div className="spotlight-meta-item">
+            Copias · <strong>{locked ? '0' : '×' + card.count}</strong>
+          </div>
+        </div>
+
+        <div className="spotlight-caption">
+          {locked ? 'Abre packs para descubrirla · Esc para cerrar' : 'Mueve el cursor para inclinar · Esc para cerrar'}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ── App ───────────────────────────────────────────────────────────────────
 function App() {
@@ -971,8 +3050,12 @@ function App() {
   const [openPanel, setOpenPanel] = useState(null);
   const [playPulse, setPlayPulse] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openingPack, setOpeningPack] = useState(null);
+  const [decks, setDecks] = useState(defaultDecks);
+  const [editingDeck, setEditingDeck] = useState(null); // {id, name, cards, color, emoji, format}
+  const [spotlightCard, setSpotlightCard] = useState(null);
 
-  // Close menu when clicking outside
+  // Cerrar menú al hacer click fuera
   useEffect(() => {
     if (!menuOpen) return;
     const handler = (e) => {
@@ -988,20 +3071,21 @@ function App() {
 
   const navItems = [
     { id:'home', label:'Inicio', icon:<IcoHome /> },
-    { id:'collection', label:'Cards', icon:<IcoCards /> },
-    { id:'shop', label:'Shop', icon:<IcoShop /> },
+    { id:'decks', label:'Mazos', icon:<IcoDecks /> },
+    { id:'collection', label:'Cartas', icon:<IcoCards /> },
+    { id:'shop', label:'Tienda', icon:<IcoShop /> },
     { id:'rankings', label:'Ranking', icon:<IcoRank /> },
-    { id:'friends', label:'Friends', icon:<IcoFriends /> },
-    { id:'news', label:'News', icon:<IcoNews /> },
+    { id:'friends', label:'Amigos', icon:<IcoFriends /> },
+    { id:'news', label:'Noticias', icon:<IcoNews /> },
   ];
 
   const bottomNav = [
-    { id:'profile', label:'Profile', icon:<IcoProfile /> },
+    { id:'profile', label:'Perfil', icon:<IcoProfile /> },
     { id:'settings', label:'Config', icon:<IcoSettings /> },
   ];
 
   const handleNav = id => {
-    if (['collection','shop','rankings','friends','settings','profile','news'].includes(id)) {
+    if (['decks','collection','shop','rankings','friends','settings','profile','news'].includes(id)) {
       setOpenPanel(id);
     } else {
       setActiveNav(id);
@@ -1036,7 +3120,7 @@ function App() {
       <div className="main">
         {/* Topbar */}
         <header className="topbar">
-          <div className="topbar-title">CODEMON TCG</div>
+          <div className="topbar-title">PUCHAMON TCG</div>
           <div className="topbar-sep"></div>
           <div className="coin-counter">
             <div className="coin-icon">
@@ -1052,7 +3136,7 @@ function App() {
               </svg>
             </div>
             <span className="coin-amount">12,450</span>
-            <button className="coin-add" title="Buy coins">+</button>
+            <button className="coin-add" title="Comprar monedas">+</button>
           </div>
 
           <button className="topbar-notif" onClick={() => {}}>
@@ -1069,18 +3153,18 @@ function App() {
             </div>
             {menuOpen && (
               <div className="trainer-dropdown">
-                <button className="menu-item" onClick={() => { setMenuOpen(false); setOpenPanel('profile'); }}>
+                <button className="dropdown-item" onClick={() => { setMenuOpen(false); setOpenPanel('profile'); }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-                  My Profile
+                  Mi Perfil
                 </button>
-                <button className="menu-item" onClick={() => { setMenuOpen(false); setOpenPanel('settings'); }}>
+                <button className="dropdown-item" onClick={() => { setMenuOpen(false); setOpenPanel('settings'); }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                  Settings
+                  Configuración
                 </button>
                 <div className="dropdown-sep"></div>
-                <button className="menu-item danger" onClick={() => { setMenuOpen(false); window.location.href = 'Codemon Login.html'; }}>
+                <button className="dropdown-item danger" onClick={() => { setMenuOpen(false); window.location.href = 'Puchamon Login.html'; }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                  Log out
+                  Cerrar sesión
                 </button>
               </div>
             )}
@@ -1092,7 +3176,7 @@ function App() {
           {/* HERO */}
           <div className="hero">
             <div className="hero-bg"></div>
-            {/* Big hero Pokemon silhouette */}
+            {/* Big hero pokémon silhouette */}
             <div className="hero-poke">
               <svg width="280" height="320" viewBox="0 0 280 320" fill="none">
                 {/* Charizard-like silhouette */}
@@ -1108,13 +3192,13 @@ function App() {
             </div>
             <div className="hero-content">
               <div className="hero-eyebrow">Temporada 4 — Sombras del Tiempo</div>
-              <div className="hero-title">LET'S PLAY!</div>
-              <div className="hero-sub">Build your deck, challenge trainers, and become the best in Codemon TCG.</div>
+              <div className="hero-title">¡A JUGAR!</div>
+              <div className="hero-sub">Construye tu mazo, desafía entrenadores y conviértete en el mejor de Puchamon TCG.</div>
               <div className="hero-actions">
-                <button className="play-btn" onClick={() => window.location.href = 'Codemon Game Lobby.html'}>
+                <button className="play-btn" onClick={() => window.location.href = 'Puchamon Game Lobby.html'}>
                   <div className="play-btn-inner"><IcoPlay /> JUGAR AHORA</div>
                 </button>
-                <div className="update-badge">v2.4.1 — <span>New expansion available</span></div>
+                <div className="update-badge">v2.4.1 — <span>Nueva expansión disponible</span></div>
               </div>
             </div>
           </div>
@@ -1128,7 +3212,7 @@ function App() {
                   <div className="stat-card">
                     <div className="stat-icon">🎴</div>
                     <div className="stat-value">247</div>
-                    <div className="stat-label">Cards in collection</div>
+                    <div className="stat-label">Cartas en colección</div>
                   </div>
                   <div className="stat-card">
                     <div className="stat-icon">🏆</div>
@@ -1138,16 +3222,16 @@ function App() {
                   <div className="stat-card">
                     <div className="stat-icon">⭐</div>
                     <div className="stat-value">#12</div>
-                    <div className="stat-label">Ranking position</div>
+                    <div className="stat-label">Posición en ranking</div>
                   </div>
                 </div>
               </div>
 
-              {/* News */}
+              {/* Noticias */}
               {tweaks.showNews && (
                 <div className="panel-card">
                   <div className="section-head">
-                    <div className="section-title">News</div>
+                    <div className="section-title">Noticias</div>
                     <button className="section-link" onClick={() => setOpenPanel('news')}>Ver todas →</button>
                   </div>
                   <div className="news-grid">
@@ -1167,15 +3251,65 @@ function App() {
                 </div>
               )}
 
-              {/* Collection preview */}
+              {/* Mazos preview */}
               <div className="panel-card">
                 <div className="section-head">
-                  <div className="section-title">My Collection</div>
+                  <div className="section-title">Mis Mazos</div>
+                  <button className="section-link" onClick={() => setOpenPanel('decks')}>Ver todos →</button>
+                </div>
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))', gap:10 }}>
+                  {decks.slice(0,3).map(d => {
+                    const total = Object.values(d.cards).reduce((a,b) => a+b, 0);
+                    return (
+                      <div
+                        key={d.id}
+                        className="deck-card"
+                        onClick={() => { setOpenPanel('decks'); setEditingDeck({ ...d }); }}
+                        style={{ cursor:'pointer' }}
+                      >
+                        <div className="deck-card-banner" style={{ background: d.bg, height: 60, fontSize: 28 }}>
+                          <span>{d.emoji}</span>
+                        </div>
+                        <div className="deck-card-body" style={{ padding: 10 }}>
+                          <div className="deck-card-name" style={{ fontSize: 12, marginBottom: 6 }}>{d.name}</div>
+                          <div className="deck-progress" style={{ marginBottom: 4 }}>
+                            <div className="deck-progress-bar" style={{ width: `${Math.min(100, (total/DECK_TARGET)*100)}%` }}></div>
+                          </div>
+                          <div className="deck-card-meta" style={{ marginBottom: 0 }}>
+                            <span>{total}/{DECK_TARGET}</span> · {d.wins}V—{d.losses}D
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div
+                    className="new-deck-card"
+                    style={{ minHeight: 140 }}
+                    onClick={() => {
+                      setOpenPanel('decks');
+                      setEditingDeck({
+                        id: 'd-' + Date.now(),
+                        name: 'Nuevo mazo', cards: {}, emoji: '🎴',
+                        color:'#c9a227', format:'Estándar', wins: 0, losses: 0,
+                        bg: 'linear-gradient(135deg, rgba(201,162,39,0.3), rgba(201,162,39,0.05))',
+                      });
+                    }}
+                  >
+                    <div className="new-deck-icon" style={{ width: 36, height: 36, fontSize: 20 }}>+</div>
+                    <div className="new-deck-label" style={{ fontSize: 9 }}>Nuevo mazo</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Colección preview */}
+              <div className="panel-card">
+                <div className="section-head">
+                  <div className="section-title">Mi Colección</div>
                   <button className="section-link" onClick={() => setOpenPanel('collection')}>Ver todo →</button>
                 </div>
                 <div className="card-row">
-                  {cardData.map((c, i) => (
-                    <div key={i} className="mini-card">
+                  {cardData.filter(c => c.count > 0).slice(0, 10).map((c, i) => (
+                    <div key={i} className="mini-card" onClick={() => setSpotlightCard(c)}>
                       <div className="mini-card-inner" style={{ background: c.color }}>
                         <span style={{ fontSize: 22 }}>{c.emoji}</span>
                         <div className="mini-card-rarity" style={{ background: c.rarity }}></div>
@@ -1192,7 +3326,7 @@ function App() {
               <div className="panel-card">
                 <div className="section-head">
                   <div className="section-title">Ranking Global</div>
-                  <button className="section-link" onClick={() => setOpenPanel('rankings')}>See more →</button>
+                  <button className="section-link" onClick={() => setOpenPanel('rankings')}>Ver más →</button>
                 </div>
                 <div className="rank-list">
                   {rankData.map((r, i) => (
@@ -1216,7 +3350,7 @@ function App() {
               {/* Friends */}
               <div className="panel-card">
                 <div className="section-head">
-                  <div className="section-title">Friends</div>
+                  <div className="section-title">Amigos</div>
                   <button className="section-link" onClick={() => setOpenPanel('friends')}>Ver todos →</button>
                 </div>
                 <div className="friends-list">
@@ -1246,29 +3380,99 @@ function App() {
           <div className="full-panel-head">
             <PBLogo size={32} />
             <div className="full-panel-title">
-              {openPanel==='collection' && 'My Collection'}
-              {openPanel==='shop' && 'Shop'}
+              {openPanel==='collection' && 'Mi Colección'}
+              {openPanel==='decks' && (editingDeck ? 'Editor de Mazo' : 'Mis Mazos')}
+              {openPanel==='shop' && 'Tienda'}
               {openPanel==='rankings' && 'Ranking Global'}
-              {openPanel==='friends' && 'Friends'}
-              {openPanel==='news' && 'News'}
-              {openPanel==='settings' && 'Settings'}
-              {openPanel==='profile' && 'My Profile'}
+              {openPanel==='friends' && 'Amigos'}
+              {openPanel==='news' && 'Noticias'}
+              {openPanel==='settings' && 'Configuración'}
+              {openPanel==='profile' && 'Mi Perfil'}
             </div>
-            <button className="close-panel-btn" onClick={() => setOpenPanel(null)}>✕</button>
+            <button className="close-panel-btn" onClick={() => { setOpenPanel(null); setEditingDeck(null); }}>✕</button>
           </div>
 
-          {openPanel === 'collection' && (
-            <div className="collection-grid">
-              {[...cardData, ...cardData, ...cardData].map((c, i) => (
-                <div key={i} className="coll-card">
-                  <div className="coll-card-face" style={{ background: c.color }}>
-                    <span>{c.emoji}</span>
-                    <span style={{ fontSize:9, fontFamily:'Cinzel,serif', color:'rgba(240,232,208,0.6)', letterSpacing:'0.1em' }}>{c.type}</span>
+          {openPanel === 'decks' && !editingDeck && (
+            <div className="decks-list">
+              <div
+                className="new-deck-card"
+                onClick={() => setEditingDeck({
+                  id: 'd-' + Date.now(),
+                  name: 'Nuevo mazo',
+                  cards: {},
+                  emoji: '🎴',
+                  color: '#c9a227',
+                  format: 'Estándar',
+                  wins: 0, losses: 0,
+                  bg: 'linear-gradient(135deg, rgba(201,162,39,0.3), rgba(201,162,39,0.05))',
+                })}
+              >
+                <div className="new-deck-icon">+</div>
+                <div className="new-deck-label">Crear nuevo mazo</div>
+              </div>
+              {decks.map(d => {
+                const total = Object.values(d.cards).reduce((a,b) => a+b, 0);
+                const types = [...new Set(Object.keys(d.cards).map(n => cardData.find(c => c.name === n)?.type).filter(Boolean))];
+                const winRate = (d.wins + d.losses) > 0 ? Math.round((d.wins / (d.wins + d.losses)) * 100) : 0;
+                return (
+                  <div key={d.id} className="deck-card">
+                    <div className="deck-card-banner" style={{ background: d.bg }}>
+                      <span>{d.emoji}</span>
+                    </div>
+                    <div className="deck-card-body">
+                      <div className="deck-card-name">{d.name}</div>
+                      <div className="deck-card-meta">
+                        <span>{d.format}</span> · {d.wins}V — {d.losses}D ({winRate}%)
+                      </div>
+                      <div className="deck-card-types">
+                        {types.slice(0, 5).map(t => (
+                          <div
+                            key={t}
+                            className="deck-type-chip"
+                            style={{ color: TYPE_COLORS[t], borderColor: (TYPE_COLORS[t] || '#888') + '55' }}
+                            title={t}
+                          >
+                            {cardData.find(c => c.type === t)?.emoji}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="deck-progress">
+                        <div
+                          className="deck-progress-bar"
+                          style={{ width: `${Math.min(100, (total / DECK_TARGET) * 100)}%` }}
+                        ></div>
+                      </div>
+                      <div className="deck-card-meta" style={{ marginTop: -6, marginBottom: 12 }}>
+                        <span>{total}/{DECK_TARGET}</span> cartas
+                      </div>
+                      <div className="deck-card-actions">
+                        <button
+                          className="deck-action-btn"
+                          onClick={(e) => { e.stopPropagation(); setEditingDeck({ ...d }); }}
+                        >Editar</button>
+                        <button
+                          className="deck-action-btn primary"
+                          onClick={(e) => { e.stopPropagation(); alert('Mazo "' + d.name + '" listo para jugar.'); }}
+                        >Jugar</button>
+                      </div>
+                    </div>
                   </div>
-                  <div className="coll-card-name">{c.name}</div>
-                </div>
-              ))}
+                );
+              })}
             </div>
+          )}
+
+          {openPanel === 'decks' && editingDeck && (
+            <DeckBuilder
+              deck={editingDeck}
+              decks={decks}
+              setDecks={setDecks}
+              onClose={() => setEditingDeck(null)}
+            />
+          )}
+
+          {openPanel === 'collection' && (
+            <CollectionView onCardClick={setSpotlightCard} />
           )}
 
           {openPanel === 'shop' && (
@@ -1282,7 +3486,7 @@ function App() {
                   <div className="shop-item-body">
                     <div className="shop-item-name">{s.name}</div>
                     <div className="shop-item-price">⭐ {s.price}</div>
-                    <button className="shop-buy-btn">COMPRAR</button>
+                    <button className="shop-buy-btn" onClick={() => setOpeningPack(s)}>COMPRAR</button>
                   </div>
                 </div>
               ))}
@@ -1348,7 +3552,7 @@ function App() {
                 <div style={{ fontSize:12, color:'var(--text-secondary)' }}>Miembro desde Enero 2024</div>
               </div>
               <div className="stats-row" style={{ width:'100%', maxWidth:500 }}>
-                <div className="stat-card"><div className="stat-icon">🎴</div><div className="stat-value">247</div><div className="stat-label">Cards</div></div>
+                <div className="stat-card"><div className="stat-icon">🎴</div><div className="stat-value">247</div><div className="stat-label">Cartas</div></div>
                 <div className="stat-card"><div className="stat-icon">🏆</div><div className="stat-value">156</div><div className="stat-label">Victorias</div></div>
                 <div className="stat-card"><div className="stat-icon">⭐</div><div className="stat-value">Oro</div><div className="stat-label">Rango</div></div>
               </div>
@@ -1359,11 +3563,11 @@ function App() {
             <div className="settings-grid">
               {[
                 { label:'Sonido', on:true },
-                { label:'Music', on:true },
+                { label:'Música', on:true },
                 { label:'Notificaciones', on:false },
                 { label:'Animaciones', on:true },
                 { label:'Modo oscuro', on:true },
-                { label:'Automatic tournament', on:false },
+                { label:'Torneo automático', on:false },
               ].map((s, i) => (
                 <div key={i} className="setting-item">
                   <div className="setting-label">{s.label}</div>
@@ -1374,6 +3578,10 @@ function App() {
           )}
         </div>
       )}
+
+      {openingPack && <PackOpening pack={openingPack} onClose={() => setOpeningPack(null)} />}
+
+      {spotlightCard && <CardSpotlight card={spotlightCard} onClose={() => setSpotlightCard(null)} />}
 
       <TweaksPanel title="Tweaks">
         <TwkSection title="Colores">
