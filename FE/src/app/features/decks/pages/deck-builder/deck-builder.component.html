@@ -1,9 +1,10 @@
 <div class="deck-builder">
 
-  <!-- LEFT: Card pool -->
+  <!-- LEFT: Card pool (hidden in read-only mode) -->
+  @if (!isReadOnly()) {
   <div class="builder-pane">
     <div class="builder-pane-head">
-      <span class="builder-pane-title">Cartas disponibles</span>
+      <span class="builder-pane-title">Mi colección</span>
       <input
         class="builder-search"
         type="text"
@@ -35,7 +36,12 @@
       <div class="builder-body">
         <div class="builder-cards-grid">
           @for (card of filteredCards(); track card.id) {
-            <div class="builder-card" (click)="onCardDropFromPool(card)" [title]="card.name">
+            <div
+              class="builder-card"
+              [class.exhausted]="getAvailableToAdd(card.id) === 0"
+              (click)="onCardDropFromPool(card)"
+              [title]="card.name"
+            >
               <div class="builder-card-face">
                 <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" />
                 @if (getCardQtyInDeck(card.id) > 0) {
@@ -43,6 +49,9 @@
                 }
               </div>
               <div class="builder-card-name">{{ card.name }}</div>
+              <div class="builder-card-owned">
+                {{ getAvailableToAdd(card.id) }}/{{ getOwnedQty(card.id) }} disponibles
+              </div>
             </div>
           } @empty {
             <div class="builder-empty">No hay cartas con esos filtros.</div>
@@ -51,9 +60,14 @@
       </div>
     }
   </div>
+  }
 
   <!-- RIGHT: Deck -->
   <div class="builder-pane deck-pane" (dragover)="onDropOverDeck($event)" (drop)="onDropInDeck($event)">
+
+    @if (isReadOnly()) {
+      <div class="readonly-banner">Mazo inicial — solo lectura</div>
+    }
 
     <!-- Stats bar: name, count, progress, type dist -->
     <div class="deck-stats-bar">
@@ -63,6 +77,8 @@
         [value]="deckName()"
         (input)="onNameInput($event)"
         placeholder="Nombre del mazo..."
+        [disabled]="isReadOnly()"
+        [class.readonly]="isReadOnly()"
       />
 
       <div class="deck-count-row">
@@ -131,9 +147,13 @@
                 <div class="slot-type">{{ dc.card.supertype }}</div>
               </div>
               <div class="slot-qty">
-                <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
+                @if (!isReadOnly()) {
+                  <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
+                }
                 <span class="qty-num">{{ dc.quantity }}</span>
-                <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
+                @if (!isReadOnly()) {
+                  <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
+                }
               </div>
             </div>
           }
@@ -152,9 +172,13 @@
                 <div class="slot-type">{{ dc.card.supertype }}</div>
               </div>
               <div class="slot-qty">
-                <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
+                @if (!isReadOnly()) {
+                  <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
+                }
                 <span class="qty-num">{{ dc.quantity }}</span>
-                <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
+                @if (!isReadOnly()) {
+                  <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
+                }
               </div>
             </div>
           }
@@ -173,9 +197,13 @@
                 <div class="slot-type">{{ dc.card.supertype }}</div>
               </div>
               <div class="slot-qty">
-                <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
+                @if (!isReadOnly()) {
+                  <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
+                }
                 <span class="qty-num">{{ dc.quantity }}</span>
-                <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
+                @if (!isReadOnly()) {
+                  <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
+                }
               </div>
             </div>
           }
@@ -185,17 +213,17 @@
 
     <!-- Footer -->
     <div class="builder-footer">
-      <button
-        class="builder-cancel-btn"
-        type="button"
-        (click)="onCancel()"
-      >Cancelar</button>
-      <button
-        class="builder-save-btn"
-        type="button"
-        [disabled]="!isValid()"
-        (click)="onSaveDeck()"
-      >Guardar mazo</button>
+      @if (isReadOnly()) {
+        <button class="builder-cancel-btn" type="button" (click)="onCancel()">Cerrar</button>
+      } @else {
+        <button class="builder-cancel-btn" type="button" (click)="onCancel()">Cancelar</button>
+        <button
+          class="builder-save-btn"
+          type="button"
+          [disabled]="!isValid()"
+          (click)="onSaveDeck()"
+        >Guardar mazo</button>
+      }
     </div>
 
     @if (saveError()) {
