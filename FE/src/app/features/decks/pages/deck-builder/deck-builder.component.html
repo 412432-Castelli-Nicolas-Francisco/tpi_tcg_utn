@@ -32,7 +32,12 @@
         <span>Cargando cartas...</span>
       </div>
     } @else {
-      <div class="builder-cards-grid">
+      <div class="builder-cards-grid"
+           cdkDropList
+           id="card-pool-list"
+           [cdkDropListData]="filteredCards()"
+           [cdkDropListConnectedTo]="['deck-drop-list']"
+           [cdkDropListSortingDisabled]="true">
         @for (card of filteredCards(); track card.id) {
           <app-card-item
             [card]="card"
@@ -49,7 +54,9 @@
   <!-- RIGHT: Deck -->
   <div class="deck-pane"
        cdkDropList
+       id="deck-drop-list"
        [cdkDropListData]="deckDropData()"
+       [cdkDropListConnectedTo]="['card-pool-list']"
        [cdkDropListSortingDisabled]="true"
        (cdkDropListDropped)="onDeckDrop($event)">
 

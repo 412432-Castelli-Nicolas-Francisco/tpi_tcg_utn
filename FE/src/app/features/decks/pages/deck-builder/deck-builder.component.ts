@@ -43,7 +43,7 @@ export class DeckBuilderComponent implements OnInit {
   private autoSaveTimer?: ReturnType<typeof setTimeout>;
 
   // Shadow array for CDK drag-drop (deck pane only)
-  deckDropData = signal<any[]>([]);
+  deckDropData = signal<DeckCardEntry[]>([]);
 
   // Filters
   searchTerm = signal('');
@@ -231,12 +231,11 @@ export class DeckBuilderComponent implements OnInit {
     this.addCard(card);
   }
 
-  onDeckDrop(event: CdkDragDrop<any[], any[]>) {
+  onDeckDrop(event: CdkDragDrop<DeckCardEntry[], Card[] | DeckCardEntry[], Card | DeckCardEntry>) {
     const data = event.item.data;
-    // Drag items outside any cdkDropList have previousContainer === container;
-    // we accept any drop that carries a Card without quantity (from the pool).
-    if (data && !data.quantity) {
-      this.addCard(data as Card);
+
+    if (this.isCard(data)) {
+      this.addCard(data);
     }
     this.deckDropData.set([...this.deckCards()]);
   }
@@ -332,5 +331,9 @@ export class DeckBuilderComponent implements OnInit {
 
   private isBasicEnergy(card: Card): boolean {
     return card.supertype === 'Energy' && card.subtypes.includes('Basic');
+  }
+
+  private isCard(data: Card | DeckCardEntry | null | undefined): data is Card {
+    return !!data && 'id' in data && !('quantity' in data);
   }
 }
