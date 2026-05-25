@@ -76,6 +76,7 @@ services:
       - "8088:80"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+      - "minio:host-gateway" #<----------------
     depends_on:
       - api
     healthcheck:
