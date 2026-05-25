@@ -1,42 +1,27 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
 import { CollectionStatsComponent } from './collection-stats.component';
-import { CollectionService } from '../../../../shared/services/collection.service';
+import { CardService, MOCK_CARDS } from '../../../../shared/services/card.service';
 import { of } from 'rxjs';
-import { CollectionStats } from '../../../../shared/models/collection.models';
 
 describe('CollectionStatsComponent', () => {
-  const mockStats: CollectionStats = {
-    totalUniqueCards: 45,
-    totalCardsInSet: 146,
-    completionPercentage: 30.8,
-    totalCardsWithQuantity: 87,
-    rarityDistribution: [
-      { rarity: 'Common', count: 40, percentage: 45.9 },
-      { rarity: 'Uncommon', count: 30, percentage: 34.5 },
-      { rarity: 'Rare', count: 12, percentage: 13.8 },
-      { rarity: 'Ultra Rare', count: 5, percentage: 5.7 }
-    ],
-    typeDistribution: [
-      { supertype: 'Pokémon', count: 50, percentage: 57.5 },
-      { supertype: 'Trainer', count: 22, percentage: 25.3 },
-      { supertype: 'Energy', count: 15, percentage: 17.2 }
-    ],
-    recentlyObtained: []
+  const ownedCount = 19;
+  const totalCopies = 42;
+  const percent = Math.round((ownedCount / MOCK_CARDS.length) * 100);
+  const mockCardService = {
+    getAllCards: jasmine.createSpy('getAllCards').and.returnValue(of(MOCK_CARDS))
   };
 
   beforeEach(async () => {
+    mockCardService.getAllCards.calls.reset();
+    mockCardService.getAllCards.and.returnValue(of(MOCK_CARDS));
+
     await TestBed.configureTestingModule({
       imports: [CollectionStatsComponent],
       providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
         {
-          provide: CollectionService,
-          useValue: {
-            getCollectionStats: () => of(mockStats)
-          }
+          provide: CardService,
+          useValue: mockCardService
         }
       ]
     }).compileComponents();
@@ -50,6 +35,7 @@ describe('CollectionStatsComponent', () => {
 
   it('should display collection stats after loading', () => {
     const fixture = TestBed.createComponent(CollectionStatsComponent);
+    const component = fixture.componentInstance;
     fixture.detectChanges();
 
     // When
@@ -57,13 +43,20 @@ describe('CollectionStatsComponent', () => {
 
     // Then
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('My Collection');
-    expect(compiled.textContent).toContain('30.8%');
-    expect(compiled.textContent).toContain('45');
-    expect(compiled.textContent).toContain('87');
+    expect(mockCardService.getAllCards).toHaveBeenCalled();
+    expect(component.ownedCount()).toBe(ownedCount);
+    expect(component.total()).toBe(MOCK_CARDS.length);
+    expect(component.totalCopies()).toBe(totalCopies);
+    expect(component.percent()).toBe(percent);
+    expect(compiled.textContent).toContain('Descubiertas');
+    expect(compiled.textContent).toContain(`${ownedCount}/${MOCK_CARDS.length}`);
+    expect(compiled.textContent).toContain('Total copias');
+    expect(compiled.textContent).toContain(`${totalCopies}`);
+    expect(compiled.textContent).toContain('Progreso Pokédex');
+    expect(compiled.textContent).toContain(`${percent}%`);
   });
 
-  it('should render rarity distribution', () => {
+  it('should render filter chips', () => {
     const fixture = TestBed.createComponent(CollectionStatsComponent);
     fixture.detectChanges();
 
@@ -72,20 +65,26 @@ describe('CollectionStatsComponent', () => {
 
     // Then
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Common');
-    expect(compiled.textContent).toContain('Ultra Rare');
+    expect(compiled.textContent).toContain(`Todas (${MOCK_CARDS.length})`);
+    expect(compiled.textContent).toContain(`Descubiertas (${ownedCount})`);
+    expect(compiled.textContent).toContain(`Sin descubrir (${MOCK_CARDS.length - ownedCount})`);
+    expect(compiled.textContent).toContain('Grass');
+    expect(compiled.textContent).toContain('Fire');
   });
 
-  it('should render type distribution', () => {
+  it('should render collection cards and support owned filter', () => {
     const fixture = TestBed.createComponent(CollectionStatsComponent);
+    const component = fixture.componentInstance;
     fixture.detectChanges();
 
     // When
+    component.activeFilter.set('owned');
     fixture.detectChanges();
 
     // Then
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Pokémon');
-    expect(compiled.textContent).toContain('Trainer');
+    const cards = fixture.debugElement.queryAll(By.css('.coll-card'));
+    expect(component.filtered().length).toBe(ownedCount);
+    expect(cards.length).toBe(ownedCount);
+    expect(fixture.nativeElement.textContent).toContain(MOCK_CARDS[0].name);
   });
 });

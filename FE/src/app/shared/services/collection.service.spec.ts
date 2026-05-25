@@ -2,11 +2,19 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { CollectionService } from './collection.service';
+import { environment } from '../../../environments/environment';
 
 describe('CollectionService', () => {
   let service: CollectionService;
+  let originalUseMocks: boolean;
+  let originalMockDelayMs: number;
 
   beforeEach(() => {
+    originalUseMocks = environment.useMocks;
+    originalMockDelayMs = environment.mockDelayMs;
+    environment.useMocks = true;
+    environment.mockDelayMs = 0;
+
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -15,6 +23,11 @@ describe('CollectionService', () => {
       ]
     });
     service = TestBed.inject(CollectionService);
+  });
+
+  afterEach(() => {
+    environment.useMocks = originalUseMocks;
+    environment.mockDelayMs = originalMockDelayMs;
   });
 
   it('should be created', () => {
