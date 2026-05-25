@@ -55,7 +55,9 @@ public class CardServiceImpl implements CardService {
             card.getAttacks(),
             card.getWeaknesses(),
             card.getResistances(),
-            card.getAbilities()
+            card.getAbilities(),
+            card.getRetreatCost(),
+            card.getConvertedRetreatCost()
         );
     }
 }
