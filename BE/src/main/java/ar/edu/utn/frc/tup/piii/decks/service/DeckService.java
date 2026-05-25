@@ -28,5 +28,5 @@ public interface DeckService {
 
     DeckResponse copyStarter(Long starterId, Long userId);
 
-    void createDefaultStarterDeckForUser(Long userId);
+    void assignStarterDecksToUser(Long userId);
 }

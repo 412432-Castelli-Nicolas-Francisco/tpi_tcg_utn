@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -214,35 +213,33 @@ public class DeckServiceImpl implements DeckService {
 
     @Override
     @Transactional
-    public void createDefaultStarterDeckForUser(Long userId) {
+    public void assignStarterDecksToUser(Long userId) {
         List<Deck> starters = deckRepository.findByIsStarterTrue();
         if (starters.isEmpty()) {
             throw new IllegalStateException("No starter decks available");
         }
-        Deck starter = starters.stream()
-            .min(Comparator.comparingLong(Deck::getId))
-            .orElseThrow(() -> new IllegalStateException("No starter decks available"));
+        for (Deck starter : starters) {
+            Deck copy = Deck.builder()
+                .userId(userId)
+                .name("Starter Deck - " + starter.getName())
+                .description(starter.getDescription())
+                .isFavorite(false)
+                .isStarter(false)
+                .build();
+            copy = deckRepository.save(copy);
 
-        Deck copy = Deck.builder()
-            .userId(userId)
-            .name("Starter Deck - " + starter.getName())
-            .description(starter.getDescription())
-            .isFavorite(true)
-            .isStarter(false)
-            .build();
-        copy = deckRepository.save(copy);
-
-        List<DeckCard> starterCards = deckCardRepository.findByDeckId(starter.getId());
-        final Long copyId = copy.getId();
-        List<DeckCard> copiedCards = starterCards.stream()
-            .map(sc -> DeckCard.builder()
-                .deckId(copyId)
-                .cardId(sc.getCardId())
-                .quantity(sc.getQuantity())
-                .build())
-            .toList();
-        deckCardRepository.saveAll(copiedCards);
-        log.debug("createDefaultStarterDeckForUser userId={} starterName={}", userId, starter.getName());
+            List<DeckCard> starterCards = deckCardRepository.findByDeckId(starter.getId());
+            final Long copyId = copy.getId();
+            List<DeckCard> copiedCards = starterCards.stream()
+                .map(sc -> DeckCard.builder()
+                    .deckId(copyId)
+                    .cardId(sc.getCardId())
+                    .quantity(sc.getQuantity())
+                    .build())
+                .toList();
+            deckCardRepository.saveAll(copiedCards);
+            log.debug("assignStarterDecksToUser userId={} starterName={}", userId, starter.getName());
+        }
     }
 
     // --- helpers ---

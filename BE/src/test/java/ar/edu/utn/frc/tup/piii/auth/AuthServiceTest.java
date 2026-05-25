@@ -86,7 +86,7 @@ class AuthServiceTest {
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
         assertTrue(userCaptor.getValue().isEmailVerified(), "emailVerified should be true in Sprint 1");
-        verify(deckService).createDefaultStarterDeckForUser(1L);
+        verify(deckService).assignStarterDecksToUser(1L);
     }
 
     @Test
@@ -215,7 +215,7 @@ class AuthServiceTest {
             return u;
         });
         doThrow(new IllegalStateException("No starter decks available"))
-            .when(deckService).createDefaultStarterDeckForUser(1L);
+            .when(deckService).assignStarterDecksToUser(1L);
 
         // When / Then
         assertThatThrownBy(() -> authService.register(request))

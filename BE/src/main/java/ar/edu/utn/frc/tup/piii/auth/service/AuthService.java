@@ -53,7 +53,7 @@ public class AuthService {
                 .build();
         userRepository.save(user);
         log.info("Registered new user: {}", user.getUsername());
-        deckService.createDefaultStarterDeckForUser(user.getId());
+        deckService.assignStarterDecksToUser(user.getId());
 
         return buildAuthResponse(user, true);
     }
