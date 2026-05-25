@@ -211,6 +211,37 @@ public class DeckServiceImpl implements DeckService {
         return toDeckResponse(copy, total, validation);
     }
 
+    @Override
+    @Transactional
+    public void assignStarterDecksToUser(Long userId) {
+        List<Deck> starters = deckRepository.findByIsStarterTrue();
+        if (starters.isEmpty()) {
+            throw new IllegalStateException("No starter decks available");
+        }
+        for (Deck starter : starters) {
+            Deck copy = Deck.builder()
+                .userId(userId)
+                .name("Starter Deck - " + starter.getName())
+                .description(starter.getDescription())
+                .isFavorite(false)
+                .isStarter(false)
+                .build();
+            copy = deckRepository.save(copy);
+
+            List<DeckCard> starterCards = deckCardRepository.findByDeckId(starter.getId());
+            final Long copyId = copy.getId();
+            List<DeckCard> copiedCards = starterCards.stream()
+                .map(sc -> DeckCard.builder()
+                    .deckId(copyId)
+                    .cardId(sc.getCardId())
+                    .quantity(sc.getQuantity())
+                    .build())
+                .toList();
+            deckCardRepository.saveAll(copiedCards);
+            log.debug("assignStarterDecksToUser userId={} starterName={}", userId, starter.getName());
+        }
+    }
+
     // --- helpers ---
 
     private Deck requireDeckExists(Long deckId) {
