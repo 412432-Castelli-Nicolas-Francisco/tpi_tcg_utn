@@ -142,7 +142,14 @@ export class DeckBuilderComponent implements OnInit {
         this.isLoadingCards.set(false);
       },
       error: () => {
-        this.isLoadingCards.set(false);
+        // Fallback: cargar todas las cartas si la colección no está disponible
+        this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: cards => {
+            this.availableCards.set(cards);
+            this.isLoadingCards.set(false);
+          },
+          error: () => this.isLoadingCards.set(false)
+        });
       }
     });
   }
@@ -151,47 +158,38 @@ export class DeckBuilderComponent implements OnInit {
     this.isLoadingCards.set(true);
     this.isLoadingDeck.set(true);
 
-    if (readonly) {
-      forkJoin({
-        cards: this.cardService.getAllCards(),
-        deck: this.deckService.getDeckById(id)
-      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: ({ cards, deck }) => {
+    forkJoin({
+      cards: this.cardService.getAllCards(),
+      deck: this.deckService.getDeckById(id)
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ cards, deck }) => {
+        if (!readonly) {
+          // Para edición: intentar cargar la colección para los límites de cantidad
+          this.collectionService.getMyCollection().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next: items => {
+              const map = new Map<string, number>();
+              items.forEach(i => map.set(i.card.id, i.quantity));
+              this.ownedQtyMap.set(map);
+              // Pool = solo las cartas que tengo en la colección
+              const collectionCards = items.map(i => i.card);
+              this.availableCards.set(collectionCards.length > 0 ? collectionCards : cards);
+            },
+            error: () => this.availableCards.set(cards)
+          });
+        } else {
           this.availableCards.set(cards);
-          this.deckName.set(deck.name);
-          this.deckDescription.set(deck.description ?? '');
-          this.deckCards.set(this.hydrateDeckCards(deck.cards, cards));
-          this.isLoadingCards.set(false);
-          this.isLoadingDeck.set(false);
-        },
-        error: () => {
-          this.isLoadingCards.set(false);
-          this.isLoadingDeck.set(false);
         }
-      });
-    } else {
-      forkJoin({
-        items: this.collectionService.getMyCollection(),
-        deck: this.deckService.getDeckById(id)
-      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: ({ items, deck }) => {
-          const cards = items.map(i => i.card);
-          const map = new Map<string, number>();
-          items.forEach(i => map.set(i.card.id, i.quantity));
-          this.availableCards.set(cards);
-          this.ownedQtyMap.set(map);
-          this.deckName.set(deck.name);
-          this.deckDescription.set(deck.description ?? '');
-          this.deckCards.set(this.hydrateDeckCards(deck.cards, cards));
-          this.isLoadingCards.set(false);
-          this.isLoadingDeck.set(false);
-        },
-        error: () => {
-          this.isLoadingCards.set(false);
-          this.isLoadingDeck.set(false);
-        }
-      });
-    }
+        this.deckName.set(deck.name);
+        this.deckDescription.set(deck.description ?? '');
+        this.deckCards.set(this.hydrateDeckCards(deck.cards, cards));
+        this.isLoadingCards.set(false);
+        this.isLoadingDeck.set(false);
+      },
+      error: () => {
+        this.isLoadingCards.set(false);
+        this.isLoadingDeck.set(false);
+      }
+    });
   }
 
   private hydrateDeckCards(entries: DeckCardApiEntry[], cards: Card[]): DeckCardEntry[] {
