@@ -110,6 +110,7 @@ public class DeckServiceImpl implements DeckService {
         deck = deckRepository.save(deck);
 
         deckCardRepository.deleteByDeckId(deckId);
+        deckCardRepository.flush();
 
         List<DeckCard> newCards = List.of();
         if (request.cards() != null) {
@@ -269,6 +270,7 @@ public class DeckServiceImpl implements DeckService {
         return new DeckDetailResponse(
             deck.getId(),
             deck.getName(),
+            deck.getDescription(),
             total,
             deck.isFavorite(),
             deck.isStarter(),
