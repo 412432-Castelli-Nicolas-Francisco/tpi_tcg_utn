@@ -9,15 +9,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CardItemComponent } from '../../../../shared/components/card-item/card-item.component';
+import { forkJoin } from 'rxjs';
 import { CardService } from '../../../../shared/services/card.service';
 import { DeckService } from '../../../../shared/services/deck.service';
-import { Card, DeckCardEntry } from '../../../../shared/models/card.models';
+import { Card, DeckCardApiEntry, DeckCardEntry } from '../../../../shared/models/card.models';
 
 @Component({
   selector: 'app-deck-builder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent],
+  imports: [],
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
@@ -112,6 +112,19 @@ export class DeckBuilderComponent implements OnInit {
   ];
 
   ngOnInit() {
+    const idParam = this.route.snapshot.params['id'];
+    if (idParam) {
+      const id = Number(idParam);
+      this.deckId.set(id);
+      this.loadCardsAndDeck(id);
+      return;
+    }
+
+    this.loadCards();
+  }
+
+  private loadCards() {
+    this.isLoadingCards.set(true);
     this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: cards => {
         this.availableCards.set(cards);
@@ -121,27 +134,34 @@ export class DeckBuilderComponent implements OnInit {
         this.isLoadingCards.set(false);
       }
     });
-
-    const idParam = this.route.snapshot.params['id'];
-    if (idParam) {
-      const id = Number(idParam);
-      this.deckId.set(id);
-      this.loadDeck(id);
-    }
   }
 
-  private loadDeck(id: number) {
+  private loadCardsAndDeck(id: number) {
+    this.isLoadingCards.set(true);
     this.isLoadingDeck.set(true);
-    this.deckService.getDeckById(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: deck => {
+    forkJoin({
+      cards: this.cardService.getAllCards(),
+      deck: this.deckService.getDeckById(id)
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ cards, deck }) => {
+        this.availableCards.set(cards);
         this.deckName.set(deck.name);
-        this.deckDescription.set(deck.description);
-        this.deckCards.set([...deck.cards]);
+        this.deckDescription.set(deck.description ?? '');
+        this.deckCards.set(this.hydrateDeckCards(deck.cards, cards));
+        this.isLoadingCards.set(false);
         this.isLoadingDeck.set(false);
       },
       error: () => {
+        this.isLoadingCards.set(false);
         this.isLoadingDeck.set(false);
       }
+    });
+  }
+
+  private hydrateDeckCards(entries: DeckCardApiEntry[], cards: Card[]): DeckCardEntry[] {
+    return entries.flatMap(entry => {
+      const card = cards.find(item => item.id === entry.cardId);
+      return card ? [{ card, quantity: entry.quantity }] : [];
     });
   }
 

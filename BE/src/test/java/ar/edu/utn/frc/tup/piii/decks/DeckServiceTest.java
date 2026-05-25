@@ -3,7 +3,9 @@ package ar.edu.utn.frc.tup.piii.decks;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
 import ar.edu.utn.frc.tup.piii.decks.dto.DeckCreateRequest;
+import ar.edu.utn.frc.tup.piii.decks.dto.DeckDetailResponse;
 import ar.edu.utn.frc.tup.piii.decks.dto.DeckResponse;
+import ar.edu.utn.frc.tup.piii.decks.dto.DeckUpdateRequest;
 import ar.edu.utn.frc.tup.piii.decks.dto.ValidationResponse;
 import ar.edu.utn.frc.tup.piii.decks.entity.Deck;
 import ar.edu.utn.frc.tup.piii.decks.entity.DeckCard;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -29,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -138,6 +142,86 @@ class DeckServiceTest {
             .isInstanceOf(ResponseStatusException.class)
             .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void getDeckById_existingDeck_returnsDescriptionAndCards() {
+        // Given
+        Long deckId = 5L;
+        Long userId = 1L;
+        Deck deck = stubDeck(deckId, userId, "Fire Blaze", false, false);
+        deck.setDescription("Aggressive deck");
+        List<DeckCard> deckCards = List.of(
+            DeckCard.builder().deckId(deckId).cardId("xy1-11").quantity(4).build()
+        );
+        Card card = Card.builder().id("xy1-11").name("Charizard-EX").rarity("Ultra Rare")
+            .supertype("Pokémon").subtypes(List.of("Basic", "EX")).build();
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+        when(deckCardRepository.findByDeckId(deckId)).thenReturn(deckCards);
+        when(cardRepository.findAllById(anyList())).thenReturn(List.of(card));
+        when(deckValidationService.validate(anyList(), anyMap()))
+            .thenReturn(new ValidationResponse(false, List.of("DECK_SIZE_INVALID")));
+
+        // When
+        DeckDetailResponse result = deckService.getDeckById(deckId, userId);
+
+        // Then
+        assertThat(result.description()).isEqualTo("Aggressive deck");
+        assertThat(result.cards())
+            .extracting(DeckDetailResponse.DeckCardDetail::cardId,
+                DeckDetailResponse.DeckCardDetail::name,
+                DeckDetailResponse.DeckCardDetail::quantity,
+                DeckDetailResponse.DeckCardDetail::rarity)
+            .containsExactly(org.assertj.core.groups.Tuple.tuple("xy1-11", "Charizard-EX", 4, "Ultra Rare"));
+    }
+
+    @Test
+    void updateDeck_existingDeck_updatesSameDeckAndReplacesCards() {
+        // Given
+        Long deckId = 5L;
+        Long userId = 1L;
+        Deck deck = stubDeck(deckId, userId, "Old Name", false, false);
+        deck.setDescription("Old description");
+        DeckUpdateRequest request = new DeckUpdateRequest(
+            "Updated Name",
+            "Updated description",
+            List.of(
+                new DeckUpdateRequest.CardEntry("xy1-11", 4),
+                new DeckUpdateRequest.CardEntry("xy1-96", 56)
+            )
+        );
+        Card pokemon = Card.builder().id("xy1-11").name("Charizard-EX").rarity("Ultra Rare")
+            .supertype("Pokémon").subtypes(List.of("Basic", "EX")).build();
+        Card energy = Card.builder().id("xy1-96").name("Fire Energy").rarity("Common")
+            .supertype("Energy").subtypes(List.of("Basic")).build();
+
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+        when(deckRepository.save(any())).thenReturn(deck);
+        when(cardRepository.findAllById(anyList())).thenReturn(List.of(pokemon, energy));
+        when(deckValidationService.validate(anyList(), anyMap()))
+            .thenReturn(new ValidationResponse(true, List.of()));
+
+        // When
+        DeckDetailResponse result = deckService.updateDeck(deckId, userId, request);
+
+        // Then
+        InOrder order = inOrder(deckCardRepository);
+        order.verify(deckCardRepository).deleteByDeckId(deckId);
+        order.verify(deckCardRepository).flush();
+        order.verify(deckCardRepository).saveAll(anyList());
+
+        ArgumentCaptor<List<DeckCard>> cardsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(deckCardRepository).saveAll(cardsCaptor.capture());
+        assertThat(cardsCaptor.getValue())
+            .extracting(DeckCard::getDeckId, DeckCard::getCardId, DeckCard::getQuantity)
+            .containsExactly(
+                org.assertj.core.groups.Tuple.tuple(deckId, "xy1-11", 4),
+                org.assertj.core.groups.Tuple.tuple(deckId, "xy1-96", 56)
+            );
+        assertThat(result.id()).isEqualTo(deckId);
+        assertThat(result.name()).isEqualTo("Updated Name");
+        assertThat(result.description()).isEqualTo("Updated description");
+        assertThat(result.cardCount()).isEqualTo(60);
     }
 
     @Test

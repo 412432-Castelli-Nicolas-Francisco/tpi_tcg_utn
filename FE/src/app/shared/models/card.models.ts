@@ -46,6 +46,13 @@ export interface DeckCardEntry {
   quantity: number;
 }
 
+export interface DeckCardApiEntry {
+  cardId: string;
+  name: string;
+  quantity: number;
+  rarity: string | null;
+}
+
 export interface DeckListItem {
   id: number;
   name: string;
@@ -68,6 +75,18 @@ export interface Deck {
   validationErrors: string[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface DeckDetailResponse {
+  id: number;
+  name: string;
+  description?: string | null;
+  cardCount: number;
+  isFavorite: boolean;
+  isStarter: boolean;
+  isValid: boolean;
+  errors: string[];
+  cards: DeckCardApiEntry[];
 }
 
 export interface DeckPayload {
