@@ -34,15 +34,11 @@
     } @else {
       <div class="builder-cards-grid">
         @for (card of filteredCards(); track card.id) {
-          <div class="pool-card" (click)="onCardDropFromPool(card)" [title]="card.name">
-            <div class="pool-card-img">
-              <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" />
-              @if (getCardQtyInDeck(card.id) > 0) {
-                <span class="pool-card-qty">×{{ getCardQtyInDeck(card.id) }}</span>
-              }
-            </div>
-            <div class="pool-card-name">{{ card.name }}</div>
-          </div>
+          <app-card-item
+            [card]="card"
+            [draggable]="true"
+            (cardClick)="onCardDropFromPool(card)">
+          </app-card-item>
         } @empty {
           <div class="builder-empty">No hay cartas con esos filtros.</div>
         }
@@ -51,7 +47,11 @@
   </div>
 
   <!-- RIGHT: Deck -->
-  <div class="deck-pane" (dragover)="onDropOverDeck($event)" (drop)="onDropInDeck($event)">
+  <div class="deck-pane"
+       cdkDropList
+       [cdkDropListData]="deckDropData()"
+       [cdkDropListSortingDisabled]="true"
+       (cdkDropListDropped)="onDeckDrop($event)">
 
     <!-- Deck name -->
     <div class="deck-name-row">
@@ -117,7 +117,7 @@
         @if (pokemonCards().length > 0) {
           <div class="deck-section-label">Pokémon · {{ pokemonTotal() }}</div>
           @for (dc of pokemonCards(); track dc.card.id) {
-            <div class="deck-card-row">
+            <div class="deck-card-row" cdkDrag [cdkDragData]="dc" (cdkDragEnded)="onDeckRowDragEnd($event, dc)">
               <img class="deck-card-thumb" [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
               <span class="deck-card-name">{{ dc.card.name }}</span>
               <div class="deck-card-qty-ctrl">
@@ -133,7 +133,7 @@
         @if (trainerCards().length > 0) {
           <div class="deck-section-label">Entrenadores · {{ trainerTotal() }}</div>
           @for (dc of trainerCards(); track dc.card.id) {
-            <div class="deck-card-row">
+            <div class="deck-card-row" cdkDrag [cdkDragData]="dc" (cdkDragEnded)="onDeckRowDragEnd($event, dc)">
               <img class="deck-card-thumb" [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
               <span class="deck-card-name">{{ dc.card.name }}</span>
               <div class="deck-card-qty-ctrl">
@@ -149,7 +149,7 @@
         @if (energyCards().length > 0) {
           <div class="deck-section-label">Energía · {{ energyTotal() }}</div>
           @for (dc of energyCards(); track dc.card.id) {
-            <div class="deck-card-row">
+            <div class="deck-card-row" cdkDrag [cdkDragData]="dc" (cdkDragEnded)="onDeckRowDragEnd($event, dc)">
               <img class="deck-card-thumb" [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
               <span class="deck-card-name">{{ dc.card.name }}</span>
               <div class="deck-card-qty-ctrl">
@@ -165,6 +165,12 @@
 
     <!-- Actions -->
     <div class="deck-actions">
+      @switch (saveStatus()) {
+        @case ('saving') { <span class="save-status saving">Saving...</span> }
+        @case ('saved') { <span class="save-status saved">Saved</span> }
+        @case ('error') { <span class="save-status error">Save failed</span> }
+        @default { <span class="save-status idle"></span> }
+      }
       <button
         class="btn-save"
         type="button"

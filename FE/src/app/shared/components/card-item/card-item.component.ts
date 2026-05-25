@@ -1,17 +1,19 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
+import { CdkDrag } from '@angular/cdk/drag-drop';
 import { Card } from '../../models/card.models';
 
 @Component({
   selector: 'app-card-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage],
+  imports: [NgOptimizedImage, CdkDrag],
   template: `
     <div
       class="card-item rounded-lg border border-gray-200 bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow cursor-pointer select-none"
       [class.draggable]="draggable()"
-      [attr.draggable]="draggable() ? 'true' : null"
-      (dragstart)="onDragStart($event)"
+      cdkDrag
+      [cdkDragData]="card()"
+      [cdkDragDisabled]="!draggable()"
       (click)="onClick()"
     >
       <img
@@ -31,6 +33,7 @@ import { Card } from '../../models/card.models';
     .draggable {
       cursor: grab;
     }
+    .cdk-drag-dragging.draggable,
     .draggable:active {
       cursor: grabbing;
     }
@@ -40,11 +43,6 @@ export class CardItemComponent {
   card = input.required<Card>();
   draggable = input(false);
   cardClick = output<Card>();
-
-  onDragStart(event: DragEvent) {
-    event.dataTransfer!.effectAllowed = 'copy';
-    event.dataTransfer!.setData('cardId', this.card().id);
-  }
 
   onClick() {
     this.cardClick.emit(this.card());

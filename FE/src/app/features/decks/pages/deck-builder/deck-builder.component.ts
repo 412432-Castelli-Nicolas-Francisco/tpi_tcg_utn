@@ -3,12 +3,14 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   OnInit,
   signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { CdkDrag, CdkDragDrop, CdkDragEnd, CdkDropList } from '@angular/cdk/drag-drop';
 import { CardItemComponent } from '../../../../shared/components/card-item/card-item.component';
 import { CardService } from '../../../../shared/services/card.service';
 import { DeckService } from '../../../../shared/services/deck.service';
@@ -17,7 +19,7 @@ import { Card, DeckCardEntry } from '../../../../shared/models/card.models';
 @Component({
   selector: 'app-deck-builder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent],
+  imports: [CardItemComponent, CdkDropList, CdkDrag],
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
@@ -37,6 +39,11 @@ export class DeckBuilderComponent implements OnInit {
   isLoadingCards = signal(true);
   isLoadingDeck = signal(false);
   saveError = signal<string | null>(null);
+  saveStatus = signal<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  private autoSaveTimer?: ReturnType<typeof setTimeout>;
+
+  // Shadow array for CDK drag-drop (deck pane only)
+  deckDropData = signal<any[]>([]);
 
   // Filters
   searchTerm = signal('');
@@ -111,6 +118,36 @@ export class DeckBuilderComponent implements OnInit {
     { label: 'Energía', value: 'Energy' },
   ];
 
+  constructor() {
+    // Sync deckDropData with deckCards for CDK drag-drop
+    effect(() => {
+      this.deckDropData.set([...this.deckCards()]);
+    });
+
+    effect((onCleanup) => {
+      const id = this.deckId();
+      const name = this.deckName();
+      const description = this.deckDescription();
+      const cards = this.deckCards();
+
+      if (!id) {
+        this.saveStatus.set('idle');
+        return;
+      }
+
+      this.saveStatus.set('idle');
+      clearTimeout(this.autoSaveTimer);
+
+      this.autoSaveTimer = setTimeout(() => {
+        this.autoSave(id, name, description, cards);
+      }, 1000);
+
+      onCleanup(() => {
+        clearTimeout(this.autoSaveTimer);
+      });
+    });
+  }
+
   ngOnInit() {
     this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: cards => {
@@ -145,6 +182,26 @@ export class DeckBuilderComponent implements OnInit {
     });
   }
 
+  private autoSave(id: number, name: string, description: string, cards: DeckCardEntry[]) {
+    this.saveStatus.set('saving');
+
+    const payload = {
+      name: name.trim(),
+      description,
+      cards: cards.map(dc => ({
+        cardId: dc.card.id,
+        quantity: dc.quantity
+      }))
+    };
+
+    this.deckService.updateDeck(id, payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.saveStatus.set('saved'),
+        error: () => this.saveStatus.set('error')
+      });
+  }
+
   onSearchInput(event: Event) {
     const value = (event.target as HTMLInputElement).value;
     this.searchTerm.set(value);
@@ -174,21 +231,27 @@ export class DeckBuilderComponent implements OnInit {
     this.addCard(card);
   }
 
-  onDropOverDeck(event: DragEvent) {
-    event.preventDefault();
-    if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = 'copy';
+  onDeckDrop(event: CdkDragDrop<any[], any[]>) {
+    const data = event.item.data;
+    // Drag items outside any cdkDropList have previousContainer === container;
+    // we accept any drop that carries a Card without quantity (from the pool).
+    if (data && !data.quantity) {
+      this.addCard(data as Card);
     }
+    this.deckDropData.set([...this.deckCards()]);
   }
 
-  onDropInDeck(event: DragEvent) {
-    event.preventDefault();
-    const cardId = event.dataTransfer?.getData('cardId');
-    if (!cardId) return;
-    const card = this.availableCards().find(c => c.id === cardId);
-    if (card) {
-      this.addCard(card);
+  onDeckRowDragEnd(event: CdkDragEnd, deckCard: DeckCardEntry) {
+    const deckPane = document.querySelector('.deck-pane');
+    if (!deckPane) return;
+
+    const rect = deckPane.getBoundingClientRect();
+    const { x, y } = event.dropPoint;
+
+    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+      this.onCardRemove(deckCard);
     }
+    this.deckDropData.set([...this.deckCards()]);
   }
 
   private addCard(card: Card) {
