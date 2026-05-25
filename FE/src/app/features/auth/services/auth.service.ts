@@ -11,9 +11,6 @@ import {
   VerifyEmailRequest,
 } from '../models/auth.models';
 
-// Note: backend JWT payload only contains sub (userId).
-// currentUser$ will be null until a /api/auth/me endpoint is available (future PASO).
-
 export const ACCESS_TOKEN_KEY = 'codemon_access_token';
 export const REFRESH_TOKEN_KEY = 'codemon_refresh_token';
 
@@ -29,26 +26,10 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
 
-  private readonly currentUserSubject = new BehaviorSubject<User | null>(
-    this.loadUserFromToken()
-  );
+  private readonly currentUserSubject = new BehaviorSubject<User | null>(null);
 
   readonly currentUser$: Observable<User | null> =
     this.currentUserSubject.asObservable();
-
-  private loadUserFromToken(): User | null {
-    try {
-      const token = localStorage.getItem(ACCESS_TOKEN_KEY);
-      if (!token) return null;
-      const parts = token.split('.');
-      if (parts.length < 2) return null;
-      const payload = JSON.parse(atob(parts[1]));
-      if (payload.exp * 1000 < Date.now()) return null;
-      return (payload.user as User) ?? null;
-    } catch {
-      return null;
-    }
-  }
 
   isAuthenticated(): boolean {
     try {
@@ -61,6 +42,14 @@ export class AuthService {
     } catch {
       return false;
     }
+  }
+
+  getMe(): Observable<User> {
+    return this.http.get<User>(`${environment.apiUrl}/users/me`);
+  }
+
+  setCurrentUser(user: User | null): void {
+    this.currentUserSubject.next(user);
   }
 
   login(request: LoginRequest): Observable<AuthResponse> {
@@ -122,8 +111,9 @@ export class AuthService {
   private handleAuthResponse(response: AuthResponse | RegisterResponse): void {
     localStorage.setItem(ACCESS_TOKEN_KEY, response.accessToken);
     localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
-    // Backend JWT only carries sub (userId) — no full User object.
-    // currentUser$ will be populated when /api/auth/me is implemented.
-    this.currentUserSubject.next(null);
+    this.getMe().subscribe({
+      next: (user) => this.currentUserSubject.next(user),
+      error: () => this.currentUserSubject.next(null),
+    });
   }
 }

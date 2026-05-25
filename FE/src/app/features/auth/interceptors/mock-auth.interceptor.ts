@@ -127,6 +127,12 @@ export const mockAuthInterceptor: HttpInterceptorFn = (
       ).pipe(delay(environment.mockDelayMs));
     }
 
+    case 'GET /api/users/me': {
+      return of(
+        new HttpResponse({ status: 200, body: MOCK_USER })
+      ).pipe(delay(environment.mockDelayMs));
+    }
+
     default:
       return next(req);
   }
