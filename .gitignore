@@ -6,6 +6,7 @@ Thumbs.db
 # ── Variables de entorno — NUNCA commitear ────────────────────
 .env
 *.env.local
+tunnel.sh
 
 # ── Certificados TLS — NUNCA commitear claves privadas ─────────
 infra/certs/

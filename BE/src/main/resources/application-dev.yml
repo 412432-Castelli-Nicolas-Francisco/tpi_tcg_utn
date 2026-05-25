@@ -9,7 +9,7 @@ management:
 
 codemon:
   minio:
-    enabled: false
+    enabled: true
 
 logging:
   level:
