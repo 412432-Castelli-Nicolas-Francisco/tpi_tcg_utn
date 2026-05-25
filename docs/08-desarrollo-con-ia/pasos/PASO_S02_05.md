@@ -9,8 +9,8 @@ context_files:
   - CARTAS_E_IMAGENES.md
   - MOCKS_FRONTEND.md
 outputs:
-  - FE/src/app/pages/cards/card-catalog/card-catalog.component.ts
-  - FE/src/app/pages/cards/card-detail/card-detail.component.ts
+  - FE/src/app/features/pokedex/pages/cards/cards.component.ts
+  - FE/src/app/features/pokedex/pages/cards/card-detail/card-detail.component.ts
   - FE/src/app/shared/pipes/card-filter.pipe.ts
   # card.service.ts se crea en PASO_S02_04 — este PASO lo reutiliza, no lo recrea
 ---
@@ -526,6 +526,17 @@ updateDisplayedCards() {
 - [ ] Click en carta abre modal con detalles
 - [ ] Modal se cierra con X, ESC, o click afuera
 - [ ] Loading skeleton aparece mientras carga
+
+## Verificación automatizada
+
+```bash
+# Compilación TypeScript sin errores
+cd FE && npx tsc --noEmit
+# Pipe existe en shared
+test -f FE/src/app/shared/pipes/card-filter.pipe.ts
+# CardDetailComponent existe
+test -f FE/src/app/features/pokedex/pages/cards/card-detail/card-detail.component.ts
+```
 
 ---
 

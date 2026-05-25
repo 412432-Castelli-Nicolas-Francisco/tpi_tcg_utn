@@ -213,7 +213,9 @@ Authorization: Bearer <accessToken>
       ],
       "weaknesses": [{ "type": "Fire", "value": "×2" }],
       "resistances": [],
-      "abilities": []
+      "abilities": [],
+      "retreatCost": ["Colorless", "Colorless"],
+      "convertedRetreatCost": 2
     }
   ],
   "totalElements": 146,

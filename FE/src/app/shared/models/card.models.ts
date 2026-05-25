@@ -35,6 +35,8 @@ export interface Card {
   weaknesses?: Weakness[];
   resistances?: Resistance[];
   abilities?: Ability[];
+  retreatCost?: string[];
+  convertedRetreatCost?: number;
   imageSmallUrl: string;
   imageLargeUrl: string;
 }
