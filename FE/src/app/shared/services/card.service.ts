@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { delay, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { Card } from '../models/card.models';
@@ -443,5 +444,20 @@ export class CardService {
     return this.http
       .get<CardPage>(`${this.apiUrl}?size=500`)
       .pipe(map(page => page.content));
+  }
+
+  getCardById(id: string): Observable<Card> {
+    if (environment.useMocks) {
+      const card = MOCK_CARDS.find(item => item.id === id);
+      if (!card) {
+        return throwError(() => new HttpErrorResponse({
+          status: 404,
+          statusText: 'Not Found',
+          error: { message: 'CARD_NOT_FOUND' },
+        })).pipe(delay(environment.mockDelayMs));
+      }
+      return of({ ...card }).pipe(delay(environment.mockDelayMs));
+    }
+    return this.http.get<Card>(`${this.apiUrl}/${id}`);
   }
 }

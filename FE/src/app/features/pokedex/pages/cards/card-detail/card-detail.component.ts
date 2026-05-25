@@ -1,14 +1,21 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   EventEmitter,
   HostListener,
   Input,
+  OnChanges,
   Output,
+  SimpleChanges,
   inject,
+  signal,
 } from '@angular/core';
-import { Card } from '../../../../../shared/models/card.models';
+import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Card, Weakness, Resistance } from '../../../../../shared/models/card.models';
+import { CardService } from '../../../../../shared/services/card.service';
 
 const RARITY_COLORS: Record<string, string> = {
   common: '#9ca3af',
@@ -27,19 +34,21 @@ const RARITY_GLOWS: Record<string, string> = {
   legendary: 'rgba(245,158,11,0.7)',
 };
 const RARITY_LABELS: Record<string, string> = {
-  common: 'Comun',
-  uncommon: 'Poco Comun',
-  rare: 'Rara',
-  epic: 'Epica',
-  holo: 'Holo Rara',
-  legendary: 'Legendaria',
+  common: 'Common',
+  uncommon: 'Uncommon',
+  rare: 'Rare',
+  epic: 'Epic',
+  holo: 'Holo Rare',
+  legendary: 'Legendary',
 };
 
 @Component({
   selector: 'app-card-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @let rk = rarityKey(card);
+    @let cardValue = card();
+    @let rk = cardValue ? rarityKey(cardValue) : 'common';
+
     <div
       class="card-spotlight-overlay"
       [class]="'card-spotlight-overlay spotlight-bg-' + rk + (hasCosmos(rk) ? ' has-cosmos' : '')"
@@ -48,55 +57,161 @@ const RARITY_LABELS: Record<string, string> = {
       (click)="close.emit()"
       role="dialog"
       aria-modal="true"
-      [attr.aria-label]="card.name"
+      [attr.aria-label]="cardValue ? cardValue.name + ' details' : 'Card details'"
     >
-      <button class="spotlight-close" (click)="close.emit()" aria-label="Cerrar">x</button>
+      <button class="spotlight-close" (click)="closePanel($event)" aria-label="Close">x</button>
       @if (hasCosmos(rk)) {
         <div class="spot-rays"></div>
       }
 
-      <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
-        <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
-
-        <div
-          class="spotlight-card"
-          [class]="'spotlight-card rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
-          (mousemove)="onTiltMove($event)"
-          (mouseleave)="onTiltLeave($event)"
-        >
-          <div class="spot-card-header">
-            <div class="spot-card-name">{{ card.name }}</div>
-            @if (card.hp) {
-              <div class="spot-card-hp">HP {{ card.hp }}</div>
-            }
-          </div>
-          <div class="spot-card-art">
-            <img [src]="card.imageLargeUrl" [alt]="card.name" class="spot-card-img" />
-          </div>
-          <div class="spot-card-info">
-            <div class="spot-card-rarity">* {{ rarityLabel(rk) }}</div>
-            <div class="spot-card-set">{{ card.supertype }}</div>
-          </div>
+      @if (isLoading()) {
+        <div class="spotlight-state" (click)="$event.stopPropagation()">
+          <div class="spinner"></div>
+          <span>Loading card details...</span>
         </div>
-
-        <div class="spotlight-meta">
-          @if (card.types?.length) {
-            <div class="spotlight-meta-item">
-              Tipo · <strong>{{ card.types![0] }}</strong>
-            </div>
-          }
-          <div class="spotlight-meta-item">
-            Rareza · <strong>{{ card.rarity }}</strong>
-          </div>
-          @if (card.retreatCost?.length) {
-            <div class="spotlight-meta-item">
-              Retreat · <strong>{{ card.convertedRetreatCost }}</strong>
-            </div>
-          }
+      } @else if (error()) {
+        <div class="spotlight-state spotlight-error" (click)="$event.stopPropagation()">
+          <strong>{{ error() }}</strong>
+          <span>Close this panel and try another card.</span>
         </div>
+      } @else if (cardValue) {
+        <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
+          <div class="spotlight-card-column">
+            <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
 
-        <div class="spotlight-caption">Mueve el cursor para inclinar · Esc para cerrar</div>
-      </div>
+            <div
+              class="spotlight-card"
+              [class]="'spotlight-card rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
+              (mousemove)="onTiltMove($event)"
+              (mouseleave)="onTiltLeave($event)"
+            >
+              <div class="spot-card-header">
+                <div class="spot-card-name">{{ cardValue.name }}</div>
+                @if (cardValue.hp) {
+                  <div class="spot-card-hp">HP {{ cardValue.hp }}</div>
+                }
+              </div>
+              <div class="spot-card-art">
+                <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name" class="spot-card-img" />
+              </div>
+              <div class="spot-card-info">
+                <div class="spot-card-rarity">* {{ rarityLabel(rk) }}</div>
+                <div class="spot-card-set">{{ cardValue.supertype }}</div>
+              </div>
+            </div>
+
+            <div class="spotlight-caption">Move cursor to tilt · Esc to close</div>
+          </div>
+
+          <aside class="spotlight-details-panel">
+            <div class="detail-panel-header">
+              <div>
+                <span class="detail-id">{{ cardValue.id }}</span>
+                <h2>{{ cardValue.name }}</h2>
+              </div>
+              <span class="rarity-badge">{{ rarityLabel(rk) }}</span>
+            </div>
+
+            <div class="detail-meta-grid">
+              <div class="detail-meta-item">
+                <span>Supertype</span>
+                <strong>{{ cardValue.supertype }}</strong>
+              </div>
+              <div class="detail-meta-item">
+                <span>Types</span>
+                <strong>{{ formatList(cardValue.types) }}</strong>
+              </div>
+              <div class="detail-meta-item">
+                <span>Subtypes</span>
+                <strong>{{ formatList(cardValue.subtypes) }}</strong>
+              </div>
+              <div class="detail-meta-item">
+                <span>Evolves From</span>
+                <strong>{{ cardValue.evolvesFrom || 'None' }}</strong>
+              </div>
+              <div class="detail-meta-item">
+                <span>Retreat Cost</span>
+                <strong>{{ formatList(cardValue.retreatCost) }}</strong>
+              </div>
+              <div class="detail-meta-item">
+                <span>Converted Retreat Cost</span>
+                <strong>{{ cardValue.convertedRetreatCost ?? 'None' }}</strong>
+              </div>
+            </div>
+
+            <section class="detail-section">
+              <h3>Attacks</h3>
+              @if (cardValue.attacks?.length) {
+                <div class="attack-list">
+                  @for (attack of cardValue.attacks; track attack.name) {
+                    <article class="attack-item">
+                      <div class="attack-header">
+                        <strong>{{ attack.name }}</strong>
+                        @if (attack.damage) {
+                          <span>{{ attack.damage }}</span>
+                        }
+                      </div>
+                      <div class="attack-cost">{{ formatList(attack.cost) }}</div>
+                      @if (attack.text) {
+                        <p>{{ attack.text }}</p>
+                      }
+                    </article>
+                  }
+                </div>
+              } @else {
+                <p class="detail-empty">None</p>
+              }
+            </section>
+
+            <section class="detail-section">
+              <h3>Abilities</h3>
+              @if (cardValue.abilities?.length) {
+                <div class="ability-list">
+                  @for (ability of cardValue.abilities; track ability.name) {
+                    <article class="ability-item">
+                      <strong>{{ ability.name }}</strong>
+                      <span>{{ ability.type }}</span>
+                      <p>{{ ability.text }}</p>
+                    </article>
+                  }
+                </div>
+              } @else {
+                <p class="detail-empty">None</p>
+              }
+            </section>
+
+            <div class="detail-matchups">
+              <section class="detail-section compact">
+                <h3>Weaknesses</h3>
+                @if (cardValue.weaknesses?.length) {
+                  @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
+                    <div class="matchup-row">
+                      <span>{{ weakness.type }}</span>
+                      <strong>{{ weakness.value }}</strong>
+                    </div>
+                  }
+                } @else {
+                  <p class="detail-empty">None</p>
+                }
+              </section>
+
+              <section class="detail-section compact">
+                <h3>Resistances</h3>
+                @if (cardValue.resistances?.length) {
+                  @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
+                    <div class="matchup-row">
+                      <span>{{ resistance.type }}</span>
+                      <strong>{{ resistance.value }}</strong>
+                    </div>
+                  }
+                } @else {
+                  <p class="detail-empty">None</p>
+                }
+              </section>
+            </div>
+          </aside>
+        </div>
+      }
     </div>
   `,
   styles: `
@@ -107,6 +222,7 @@ const RARITY_LABELS: Record<string, string> = {
     .card-spotlight-overlay {
       position: fixed; inset: 0; z-index: 950;
       display: flex; align-items: center; justify-content: center;
+      padding: 28px;
       background: radial-gradient(ellipse at center, var(--rarity-bg, rgba(201,162,39,0.15)) 0%, rgba(0,0,0,0.94) 75%);
       backdrop-filter: blur(24px);
       animation: spotIn 0.35s ease both;
@@ -138,11 +254,24 @@ const RARITY_LABELS: Record<string, string> = {
 
     .card-spotlight-stage {
       position: relative;
-      display: flex; flex-direction: column; align-items: center; gap: 26px;
+      display: grid;
+      grid-template-columns: minmax(260px, 340px) minmax(360px, 520px);
+      align-items: center;
+      gap: 34px;
       z-index: 2;
+      width: min(100%, 960px);
+      max-height: calc(100vh - 56px);
       animation: spotStageIn 0.5s 0.15s ease both;
     }
     @keyframes spotStageIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .spotlight-card-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      min-width: 0;
+    }
 
     .spot-eyebrow {
       font-family: 'Cinzel', serif; font-size: 10px; font-weight: 600;
@@ -152,7 +281,7 @@ const RARITY_LABELS: Record<string, string> = {
 
     .spotlight-card {
       position: relative;
-      width: 260px; height: 380px;
+      width: min(300px, 74vw); height: min(440px, 108vw);
       border-radius: 18px;
       display: flex; flex-direction: column;
       padding: 12px; gap: 8px;
@@ -239,22 +368,185 @@ const RARITY_LABELS: Record<string, string> = {
       color: rgba(240,232,208,0.4);
     }
 
-    .spotlight-meta {
-      display: flex; align-items: center; gap: 10px;
-      font-family: 'Cinzel', serif; font-size: 10px;
-      letter-spacing: 0.1em; color: rgba(240,232,208,0.55);
+    .spotlight-details-panel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-height: calc(100vh - 96px);
+      overflow: auto;
+      padding: 22px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-left: 2px solid var(--rarity-color);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.025)),
+        rgba(5,7,14,0.78);
+      box-shadow:
+        0 40px 80px rgba(0,0,0,0.55),
+        0 0 48px rgba(0,0,0,0.32),
+        inset 0 1px 0 rgba(255,255,255,0.06);
+      backdrop-filter: blur(14px);
+    }
+
+    .spotlight-details-panel::-webkit-scrollbar {
+      width: 4px;
+    }
+    .spotlight-details-panel::-webkit-scrollbar-thumb {
+      background: var(--rarity-color);
+      border-radius: 999px;
+    }
+
+    .detail-panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.09);
+    }
+    .detail-panel-header h2 {
+      margin: 3px 0 0;
+      color: #f0e8d0;
+      font-family: 'Cinzel', serif;
+      font-size: 22px;
+      line-height: 1.15;
+    }
+    .detail-id {
+      color: rgba(240,232,208,0.42);
+      font-size: 11px;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
     }
-    .spotlight-meta-item {
-      display: flex; align-items: center; gap: 6px;
-      padding: 5px 12px;
-      border: 1px solid rgba(255,255,255,0.1);
+    .rarity-badge {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border: 1px solid color-mix(in srgb, var(--rarity-color), white 18%);
       border-radius: 999px;
+      background: color-mix(in srgb, var(--rarity-color), transparent 84%);
+      color: var(--rarity-color);
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .detail-meta-item {
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.035);
+    }
+    .detail-meta-item span {
+      display: block;
+      margin-bottom: 4px;
+      color: rgba(240,232,208,0.42);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .detail-meta-item strong {
+      color: rgba(240,232,208,0.86);
+      font-size: 13px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .detail-section {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .detail-section h3 {
+      margin: 0;
+      color: var(--rarity-color);
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .attack-list,
+    .ability-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .attack-item,
+    .ability-item {
+      padding: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.2);
+    }
+    .attack-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .attack-header strong,
+    .ability-item strong {
+      color: #f0e8d0;
+      font-size: 14px;
+    }
+    .attack-header span {
+      color: var(--rarity-color);
+      font-family: 'Cinzel', serif;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .attack-cost,
+    .ability-item span {
+      margin-top: 4px;
+      color: rgba(240,232,208,0.5);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .attack-item p,
+    .ability-item p {
+      margin: 8px 0 0;
+      color: rgba(240,232,208,0.68);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .detail-matchups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .detail-section.compact {
+      padding: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
       background: rgba(255,255,255,0.03);
     }
-    .spotlight-meta-item strong {
+    .matchup-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: rgba(240,232,208,0.7);
+      font-size: 13px;
+    }
+    .matchup-row strong {
       color: var(--rarity-color);
-      font-size: 12px; font-weight: 700;
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+    }
+    .detail-empty {
+      margin: 0;
+      color: rgba(240,232,208,0.38);
+      font-size: 13px;
     }
 
     .spotlight-caption {
@@ -262,6 +554,7 @@ const RARITY_LABELS: Record<string, string> = {
       letter-spacing: 0.25em; text-transform: uppercase;
       color: rgba(240,232,208,0.3);
       animation: ctaPulse 1.6s ease-in-out infinite;
+      text-align: center;
     }
     @keyframes ctaPulse { 0%,100%{opacity:.4} 50%{opacity:1} }
 
@@ -278,6 +571,42 @@ const RARITY_LABELS: Record<string, string> = {
       backdrop-filter: blur(8px);
     }
     .spotlight-close:hover { border-color: rgba(244,63,94,0.5); color: #f43f5e; background: rgba(244,63,94,0.1); }
+
+    .spotlight-state {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      min-width: min(420px, calc(100vw - 48px));
+      min-height: 220px;
+      padding: 26px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      background: rgba(5,7,14,0.78);
+      color: rgba(240,232,208,0.68);
+      backdrop-filter: blur(14px);
+      text-align: center;
+    }
+    .spotlight-error strong {
+      color: #f43f5e;
+      font-family: 'Cinzel', serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid rgba(201,162,39,0.2);
+      border-top-color: rgba(201,162,39,0.8);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
 
     .spotlight-bg-common    { --rarity-bg: rgba(107,114,128,0.15); }
     .spotlight-bg-uncommon  { --rarity-bg: rgba(16,185,129,0.20); }
@@ -298,17 +627,88 @@ const RARITY_LABELS: Record<string, string> = {
       animation: raysRotate 30s linear infinite;
     }
     @keyframes raysRotate { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+    @media (max-width: 820px) {
+      .card-spotlight-overlay {
+        align-items: flex-start;
+        justify-content: center;
+        padding: 72px 16px 20px;
+        overflow-y: auto;
+      }
+
+      .card-spotlight-stage {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+        width: 100%;
+        max-height: none;
+      }
+
+      .spotlight-details-panel {
+        max-height: none;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .detail-meta-grid,
+      .detail-matchups {
+        grid-template-columns: 1fr;
+      }
+
+      .detail-panel-header {
+        flex-direction: column;
+      }
+
+      .spotlight-card {
+        width: min(250px, 78vw);
+        height: min(368px, 115vw);
+      }
+    }
   `,
 })
-export class CardDetailComponent {
+export class CardDetailComponent implements OnChanges {
+  private readonly cardService = inject(CardService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly elRef = inject(ElementRef);
 
-  @Input() card!: Card;
+  @Input({ required: true }) cardId!: string;
   @Output() close = new EventEmitter<void>();
+
+  card = signal<Card | null>(null);
+  isLoading = signal(false);
+  error = signal('');
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['cardId'] && this.cardId) {
+      this.loadCard(this.cardId);
+    }
+  }
 
   @HostListener('document:keydown.escape')
   onEscapeKey() {
     this.close.emit();
+  }
+
+  closePanel(event: Event) {
+    event.stopPropagation();
+    this.close.emit();
+  }
+
+  loadCard(cardId: string) {
+    this.isLoading.set(true);
+    this.error.set('');
+    this.card.set(null);
+
+    this.cardService.getCardById(cardId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: card => {
+        this.card.set(card);
+        this.isLoading.set(false);
+      },
+      error: error => {
+        this.error.set(this.errorMessage(error));
+        this.isLoading.set(false);
+      },
+    });
   }
 
   rarityKey(card: Card): string {
@@ -321,24 +721,18 @@ export class CardDetailComponent {
     return 'common';
   }
 
-  rarityColor(rk: string): string {
-    return RARITY_COLORS[rk] ?? RARITY_COLORS['common'];
+  rarityColor(rk: string): string { return RARITY_COLORS[rk] ?? RARITY_COLORS['common']; }
+  rarityGlow(rk: string): string  { return RARITY_GLOWS[rk]  ?? RARITY_GLOWS['common']; }
+  rarityLabel(rk: string): string { return RARITY_LABELS[rk] ?? 'Common'; }
+  hasShimmer(rk: string): boolean { return ['rare','epic','holo','legendary'].includes(rk); }
+  hasCosmos(rk: string): boolean  { return ['epic','holo','legendary'].includes(rk); }
+
+  formatList(values?: string[]): string {
+    return values?.length ? values.join(', ') : 'None';
   }
 
-  rarityGlow(rk: string): string {
-    return RARITY_GLOWS[rk] ?? RARITY_GLOWS['common'];
-  }
-
-  rarityLabel(rk: string): string {
-    return RARITY_LABELS[rk] ?? 'Comun';
-  }
-
-  hasShimmer(rk: string): boolean {
-    return ['rare', 'epic', 'holo', 'legendary'].includes(rk);
-  }
-
-  hasCosmos(rk: string): boolean {
-    return ['epic', 'holo', 'legendary'].includes(rk);
+  matchupKey(matchup: Weakness | Resistance): string {
+    return `${matchup.type}:${matchup.value}`;
   }
 
   onTiltMove(event: MouseEvent) {
@@ -347,17 +741,23 @@ export class CardDetailComponent {
     const px = (event.clientX - rect.left) / rect.width;
     const py = (event.clientY - rect.top) / rect.height;
     el.style.transform = `perspective(1000px) rotateX(${(py - 0.5) * -16}deg) rotateY(${(px - 0.5) * 18}deg)`;
-    el.style.setProperty('--mx', px * 100 + '%');
-    el.style.setProperty('--my', py * 100 + '%');
+    el.style.setProperty('--mx', (px * 100) + '%');
+    el.style.setProperty('--my', (py * 100) + '%');
   }
 
   onTiltLeave(event?: MouseEvent) {
-    const el = event
-      ? (event.currentTarget as HTMLElement)
+    const el = event ? (event.currentTarget as HTMLElement)
       : this.elRef.nativeElement.querySelector('.spotlight-card');
     if (!el) return;
     el.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';
     el.style.setProperty('--mx', '50%');
     el.style.setProperty('--my', '50%');
+  }
+
+  private errorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse && error.status === 404) {
+      return 'Card not found';
+    }
+    return 'Unable to load card details';
   }
 }

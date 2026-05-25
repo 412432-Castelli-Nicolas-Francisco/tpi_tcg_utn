@@ -11,23 +11,19 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CardItemComponent } from '../../../../shared/components/card-item/card-item.component';
 import { CardService } from '../../../../shared/services/card.service';
 import { Card } from '../../../../shared/models/card.models';
-import { CardFilterPipe } from '../../../../shared/pipes/card-filter.pipe';
 import { CardDetailComponent } from './card-detail/card-detail.component';
-
-const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-cards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent, CardDetailComponent, CardFilterPipe],
+  imports: [CardItemComponent, CardDetailComponent],
   template: `
     <div class="cards-page">
       <!-- Header -->
       <div class="cards-header">
         <div class="cards-header-content">
-          @let filteredCount = (allCards() | cardFilter: searchTerm(): selectedType(): selectedRarity()).length;
           <h1 class="cards-title">Catálogo de Cartas</h1>
-          <span class="cards-count">{{ filteredCount }} cartas</span>
+          <span class="cards-count">{{ filteredCards().length }} cartas</span>
         </div>
 
         <!-- Filters -->
@@ -68,29 +64,15 @@ const PAGE_SIZE = 20;
         </div>
       } @else {
         <div class="cards-grid">
-          @for (card of pagedCards(); track card.id) {
+          @for (card of filteredCards(); track card.id) {
             <app-card-item [card]="card" (cardClick)="openSpotlight($event)" />
           }
-        </div>
-
-        <div class="cards-pagination" aria-label="Paginacion de cartas">
-          <button class="pagination-btn" (click)="previousPage()" [disabled]="currentPage() === 1">
-            Anterior
-          </button>
-          <span class="pagination-info">Pagina {{ currentPage() }} de {{ totalPages() }}</span>
-          <button
-            class="pagination-btn"
-            (click)="nextPage()"
-            [disabled]="currentPage() === totalPages()"
-          >
-            Siguiente
-          </button>
         </div>
       }
     </div>
 
-    @if (spotlightCard()) {
-      <app-card-detail [card]="spotlightCard()!" (close)="closeSpotlight()" />
+    @if (spotlightCardId()) {
+      <app-card-detail [cardId]="spotlightCardId()!" (close)="closeSpotlight()" />
     }
   `,
   styles: `
@@ -191,44 +173,6 @@ const PAGE_SIZE = 20;
       border-radius: 9999px;
     }
 
-    .cards-pagination {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 0 24px 24px;
-      flex-shrink: 0;
-    }
-
-    .pagination-btn {
-      min-width: 104px;
-      padding: 8px 14px;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 8px;
-      color: var(--text-primary);
-      font-size: 0.875rem;
-      cursor: pointer;
-      transition: border-color 0.2s, background 0.2s, opacity 0.2s;
-    }
-
-    .pagination-btn:not(:disabled):hover {
-      border-color: rgba(201,162,39,0.5);
-      background: rgba(201,162,39,0.08);
-    }
-
-    .pagination-btn:disabled {
-      cursor: not-allowed;
-      opacity: 0.45;
-    }
-
-    .pagination-info {
-      min-width: 112px;
-      text-align: center;
-      color: rgba(255,255,255,0.55);
-      font-size: 0.85rem;
-    }
-
     .cards-loading {
       display: flex;
       flex-direction: column;
@@ -265,37 +209,31 @@ const PAGE_SIZE = 20;
     .empty-icon {
       font-size: 3rem;
     }
-
   `,
 })
 export class CardsComponent implements OnInit {
   private readonly cardService = inject(CardService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly cardFilterPipe = new CardFilterPipe();
 
   allCards = signal<Card[]>([]);
   isLoading = signal(true);
   searchTerm = signal('');
   selectedType = signal('ALL');
   selectedRarity = signal('ALL');
-  currentPage = signal(1);
-  spotlightCard = signal<Card | null>(null);
+  spotlightCardId = signal<string | null>(null);
 
   filteredCards = computed(() => {
-    return this.cardFilterPipe.transform(
-      this.allCards(),
-      this.searchTerm(),
-      this.selectedType(),
-      this.selectedRarity(),
-    );
-  });
+    const term = this.searchTerm().toLowerCase();
+    const type = this.selectedType();
+    const rarity = this.selectedRarity();
 
-  pagedCards = computed(() => {
-    const start = (this.currentPage() - 1) * PAGE_SIZE;
-    return this.filteredCards().slice(start, start + PAGE_SIZE);
+    return this.allCards().filter(card => {
+      if (term && !card.name.toLowerCase().includes(term)) return false;
+      if (type !== 'ALL' && card.supertype !== type) return false;
+      if (rarity !== 'ALL' && card.rarity !== rarity) return false;
+      return true;
+    });
   });
-
-  totalPages = computed(() => Math.max(1, Math.ceil(this.filteredCards().length / PAGE_SIZE)));
 
   ngOnInit() {
     this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -304,34 +242,11 @@ export class CardsComponent implements OnInit {
     });
   }
 
-  closeSpotlight() {
-    this.spotlightCard.set(null);
-  }
+  closeSpotlight() { this.spotlightCardId.set(null); }
 
-  openSpotlight(card: Card) {
-    this.spotlightCard.set(card);
-  }
+  openSpotlight(card: Card) { this.spotlightCardId.set(card.id); }
 
-  previousPage() {
-    if (this.currentPage() > 1) this.currentPage.update(page => page - 1);
-  }
-
-  nextPage() {
-    if (this.currentPage() < this.totalPages()) this.currentPage.update(page => page + 1);
-  }
-
-  onSearch(event: Event) {
-    this.searchTerm.set((event.target as HTMLInputElement).value);
-    this.currentPage.set(1);
-  }
-
-  onTypeChange(event: Event) {
-    this.selectedType.set((event.target as HTMLSelectElement).value);
-    this.currentPage.set(1);
-  }
-
-  onRarityChange(event: Event) {
-    this.selectedRarity.set((event.target as HTMLSelectElement).value);
-    this.currentPage.set(1);
-  }
+  onSearch(event: Event) { this.searchTerm.set((event.target as HTMLInputElement).value); }
+  onTypeChange(event: Event) { this.selectedType.set((event.target as HTMLSelectElement).value); }
+  onRarityChange(event: Event) { this.selectedRarity.set((event.target as HTMLSelectElement).value); }
 }
