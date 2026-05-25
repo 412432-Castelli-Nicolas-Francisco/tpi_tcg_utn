@@ -7,6 +7,7 @@ import ar.edu.utn.frc.tup.piii.auth.entity.RefreshToken;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +28,7 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
+    private final DeckService deckService;
 
     @Value("${codemon.jwt.refresh-expiry-ms}")
     private long refreshExpiryMs;
@@ -51,6 +53,7 @@ public class AuthService {
                 .build();
         userRepository.save(user);
         log.info("Registered new user: {}", user.getUsername());
+        deckService.createDefaultStarterDeckForUser(user.getId());
 
         return buildAuthResponse(user, true);
     }

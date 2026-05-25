@@ -305,6 +305,41 @@ class DeckServiceTest {
                 .isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
+    @Test
+    void createDefaultStarterDeckForUser_withStarters_copiesLowestIdStarterForUser() {
+        // Given
+        Deck starter = stubDeck(10L, null, "Grass Starter Deck", false, true);
+        DeckCard sc = DeckCard.builder().deckId(10L).cardId("xy1-1").quantity(4).build();
+        Deck saved = stubDeck(20L, 1L, "Starter Deck - Grass Starter Deck", true, false);
+
+        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of(starter));
+        when(deckCardRepository.findByDeckId(10L)).thenReturn(List.of(sc));
+        when(deckRepository.save(any(Deck.class))).thenReturn(saved);
+        when(deckCardRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // When
+        deckService.createDefaultStarterDeckForUser(1L);
+
+        // Then
+        ArgumentCaptor<Deck> deckCaptor = ArgumentCaptor.forClass(Deck.class);
+        verify(deckRepository).save(deckCaptor.capture());
+        assertThat(deckCaptor.getValue().isStarter()).isFalse();
+        assertThat(deckCaptor.getValue().isFavorite()).isTrue();
+        assertThat(deckCaptor.getValue().getUserId()).isEqualTo(1L);
+        verify(deckCardRepository).saveAll(any());
+    }
+
+    @Test
+    void createDefaultStarterDeckForUser_withoutStarters_throwsIllegalStateException() {
+        // Given
+        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of());
+
+        // When / Then
+        assertThatThrownBy(() -> deckService.createDefaultStarterDeckForUser(1L))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("No starter decks available");
+    }
+
     private Deck stubDeck(Long id, Long userId, String name, boolean isFavorite, boolean isStarter) {
         return Deck.builder()
             .id(id)
