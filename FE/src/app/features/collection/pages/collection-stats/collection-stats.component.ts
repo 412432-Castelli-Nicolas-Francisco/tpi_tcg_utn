@@ -2,24 +2,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  HostListener,
   computed,
   inject,
   signal,
   OnInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CardService, MOCK_CARDS } from '../../../../shared/services/card.service';
+import { forkJoin } from 'rxjs';
+import { CardService } from '../../../../shared/services/card.service';
+import { CollectionService } from '../../../../shared/services/collection.service';
 import { Card } from '../../../../shared/models/card.models';
-
-const MOCK_OWNED: Record<string, number> = {
-  'xy1-1': 2, 'xy1-2': 1, 'xy1-11': 3, 'xy1-12': 0,
-  'xy1-21': 1, 'xy1-22': 0, 'xy1-31': 2, 'xy1-40': 4,
-  'xy1-41': 0, 'xy1-42': 1, 'xy1-50': 2, 'xy1-60': 0,
-  'xy1-70': 1, 'xy1-80': 3, 'xy1-90': 2, 'xy1-91': 0,
-  'xy1-92': 1, 'xy1-93': 2, 'xy1-96': 4, 'xy1-97': 4,
-  'xy1-98': 3, 'xy1-99': 2, 'xy1-100': 1, 'xy1-101': 3,
-};
+import { CollectionStats, CollectionItem } from '../../../../shared/models/collection.models';
 
 const RARITY_DOT: Record<string, string> = {
   'Common': '#9ca3af', 'Uncommon': '#10b981',
@@ -31,66 +24,87 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 @Component({
   selector: 'app-collection-stats',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'closeSpotlight()',
+  },
   template: `
     <div class="collection-page">
 
       <!-- Header stats -->
       <div class="collection-header">
         <div class="coll-header-stat">
-          <span class="coll-header-stat-label">Descubiertas</span>
-          <span class="coll-header-stat-value">{{ ownedCount() }}/{{ total() }}</span>
+          <span class="coll-header-stat-label">Owned</span>
+          <span class="coll-header-stat-value">{{ stats()?.totalUniqueCards ?? 0 }}/{{ stats()?.totalCardsInSet ?? 146 }}</span>
         </div>
         <div class="coll-header-stat">
-          <span class="coll-header-stat-label">Total copias</span>
-          <span class="coll-header-stat-value">{{ totalCopies() }}</span>
+          <span class="coll-header-stat-label">Total Copies</span>
+          <span class="coll-header-stat-value">{{ stats()?.totalCardsWithQuantity ?? 0 }}</span>
         </div>
         <div class="coll-progress-wrap">
           <div class="coll-progress-labels">
-            <span>Progreso Pokédex</span>
-            <span class="coll-pct">{{ percent() }}%</span>
+            <span>Collection Progress</span>
+            <span class="coll-pct">{{ stats()?.completionPercentage ?? 0 }}%</span>
           </div>
           <div class="coll-header-progress">
-            <div class="coll-header-progress-bar" [style.width.%]="percent()"></div>
+            <div class="coll-header-progress-bar" [style.width.%]="stats()?.completionPercentage ?? 0"></div>
           </div>
+          @if (missingByRarityEntries().length > 0) {
+            <div class="coll-missing-wrap">
+              <span class="coll-missing-label">Missing by rarity:</span>
+              @for (entry of missingByRarityEntries(); track entry.rarity) {
+                <span class="coll-missing-badge">{{ entry.rarity }} ({{ entry.missing }})</span>
+              }
+            </div>
+          }
         </div>
       </div>
 
       <!-- Filter chips -->
       <div class="collection-filters">
         <button class="filter-chip" [class.on]="activeFilter() === 'all'" (click)="activeFilter.set('all')">
-          Todas ({{ total() }})
+          All ({{ total() }})
         </button>
         <button class="filter-chip" [class.on]="activeFilter() === 'owned'" (click)="activeFilter.set('owned')">
-          Descubiertas ({{ ownedCount() }})
+          Owned ({{ ownedCount() }})
         </button>
         <button class="filter-chip" [class.on]="activeFilter() === 'locked'" (click)="activeFilter.set('locked')">
-          Sin descubrir ({{ total() - ownedCount() }})
+          Locked ({{ total() - ownedCount() }})
         </button>
-        @for (t of typeKeys; track t) {
+        @for (t of typeKeys(); track t) {
           <button class="filter-chip" [class.on]="activeFilter() === t" (click)="activeFilter.set(t)">{{ t }}</button>
         }
       </div>
 
+      <!-- Loading -->
+      @if (isLoading()) {
+        <div class="collection-loading">
+          <div class="spinner"></div>
+          <span>Loading collection...</span>
+        </div>
+      }
+
       <!-- Card grid -->
-      <div class="collection-grid">
-        @for (item of filtered(); track item.card.id) {
-          <div
-            class="coll-card"
-            [class.locked]="item.count === 0"
-            (click)="openSpotlight(item)"
-            [title]="item.count === 0 ? 'No descubierta' : item.card.name + ' ×' + item.count"
-          >
-            <div class="coll-card-face">
-              @if (item.count > 0) {
-                <span class="coll-card-rarity-dot" [style.background]="rarityDot(item.card)"></span>
-                <span class="coll-card-badge">×{{ item.count }}</span>
-              }
-              <img [src]="item.card.imageSmallUrl" [alt]="item.card.name" loading="lazy" />
+      @if (!isLoading()) {
+        <div class="collection-grid">
+          @for (item of filtered(); track item.card.id) {
+            <div
+              class="coll-card"
+              [class.locked]="item.count === 0"
+              (click)="openSpotlight(item)"
+              [title]="item.count === 0 ? 'Undiscovered' : item.card.name + ' ×' + item.count"
+            >
+              <div class="coll-card-face">
+                @if (item.count > 0) {
+                  <span class="coll-card-rarity-dot" [style.background]="rarityDot(item.card)"></span>
+                  <span class="coll-card-badge">×{{ item.count }}</span>
+                }
+                <img [src]="item.card.imageSmallUrl" [alt]="item.card.name" loading="lazy" />
+              </div>
+              <div class="coll-card-name">{{ item.count === 0 ? '???' : item.card.name }}</div>
             </div>
-            <div class="coll-card-name">{{ item.count === 0 ? '???' : item.card.name }}</div>
-          </div>
-        }
-      </div>
+          }
+        </div>
+      }
 
       <!-- Spotlight overlay -->
       @if (spotlightItem()) {
@@ -101,14 +115,14 @@ interface CollCard { card: Card; count: number; typeKey: string; }
           [class]="'card-spotlight-overlay spotlight-bg-' + rk + (hasCosmos(rk) ? ' has-cosmos' : '')"
           [style.--rarity-color]="rarityColor(rk)"
           [style.--rarity-glow]="rarityGlow(rk)"
-          (click)="spotlightItem.set(null)"
+          (click)="closeSpotlight()"
         >
-          <button class="spotlight-close" (click)="spotlightItem.set(null)">✕</button>
+          <button class="spotlight-close" (click)="closeSpotlight()" aria-label="Close">✕</button>
           @if (hasCosmos(rk)) { <div class="spot-rays"></div> }
 
           <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
             <div class="spot-eyebrow">
-              {{ item.count === 0 ? '◆ No descubierta' : '★ ' + rarityLabel(rk) }}
+              {{ item.count === 0 ? '◆ Undiscovered' : '★ ' + rarityLabel(rk) }}
             </div>
 
             <div
@@ -134,14 +148,14 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 
             <div class="spotlight-meta">
               @if (item.card.types?.length && item.count > 0) {
-                <div class="spotlight-meta-item">Tipo · <strong>{{ item.card.types![0] }}</strong></div>
+                <div class="spotlight-meta-item">Type · <strong>{{ item.card.types![0] }}</strong></div>
               }
               <div class="spotlight-meta-item">
-                Copias · <strong>{{ item.count === 0 ? '0' : '×' + item.count }}</strong>
+                Copies · <strong>{{ item.count === 0 ? '0' : '×' + item.count }}</strong>
               </div>
             </div>
             <div class="spotlight-caption">
-              {{ item.count === 0 ? 'Abrí packs para descubrirla · Esc para cerrar' : 'Mueve el cursor para inclinar · Esc para cerrar' }}
+              {{ item.count === 0 ? 'Open packs to discover · Esc to close' : 'Move cursor to tilt · Esc to close' }}
             </div>
           </div>
         </div>
@@ -161,10 +175,18 @@ interface CollCard { card: Card; count: number; typeKey: string; }
     .coll-header-progress { height:6px; background:rgba(255,255,255,0.05); border-radius:999px; overflow:hidden; }
     .coll-header-progress-bar { height:100%; background:linear-gradient(90deg,#8a6e1a,#e8c547); transition:width 0.4s; }
 
+    .coll-missing-wrap { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px; }
+    .coll-missing-label { font-family:'Cinzel',serif; font-size:8px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(240,232,208,0.35); }
+    .coll-missing-badge { padding:2px 8px; border:1px solid rgba(255,255,255,0.08); border-radius:999px; background:rgba(255,255,255,0.03); font-family:'Cinzel',serif; font-size:8px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(240,232,208,0.5); }
+
     .collection-filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; flex-shrink:0; }
     .filter-chip { padding:4px 12px; border:1px solid rgba(255,255,255,0.1); border-radius:999px; background:rgba(255,255,255,0.03); font-family:'Cinzel',serif; font-size:9px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:rgba(240,232,208,0.5); cursor:pointer; transition:all 0.2s; }
     .filter-chip:hover { border-color:rgba(201,162,39,0.35); color:rgba(201,162,39,0.8); }
     .filter-chip.on { border-color:rgba(201,162,39,0.6); background:rgba(201,162,39,0.12); color:#c9a227; }
+
+    .collection-loading { display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; gap:16px; color:rgba(255,255,255,0.5); }
+    .spinner { width:40px; height:40px; border:3px solid rgba(201,162,39,0.2); border-top-color:rgba(201,162,39,0.8); border-radius:50%; animation:spin 0.8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
 
     .collection-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:12px; overflow-y:auto; flex:1; align-content:start; }
     .collection-grid::-webkit-scrollbar { width:3px; }
@@ -224,20 +246,28 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 })
 export class CollectionStatsComponent implements OnInit {
   private readonly cardService = inject(CardService);
+  private readonly collectionService = inject(CollectionService);
   private readonly destroyRef = inject(DestroyRef);
 
-  allCards    = signal<CollCard[]>([]);
+  stats = signal<CollectionStats | null>(null);
+  allCards = signal<CollCard[]>([]);
   activeFilter = signal('all');
   spotlightItem = signal<CollCard | null>(null);
+  isLoading = signal(true);
 
-  readonly typeKeys: string[] = [...new Set(
-    MOCK_CARDS.flatMap(c => c.types?.length ? c.types : [c.supertype])
-  )];
+  typeKeys = computed(() => [...new Set(this.allCards().map(c => c.typeKey))]);
 
   ownedCount  = computed(() => this.allCards().filter(i => i.count > 0).length);
   total       = computed(() => this.allCards().length);
   totalCopies = computed(() => this.allCards().reduce((s, i) => s + i.count, 0));
   percent     = computed(() => this.total() ? Math.round((this.ownedCount() / this.total()) * 100) : 0);
+
+  missingByRarityEntries = computed(() => {
+    const missing = this.stats()?.missingByRarity ?? {};
+    return Object.entries(missing)
+      .map(([rarity, count]) => ({ rarity, missing: count }))
+      .sort((a, b) => b.missing - a.missing);
+  });
 
   filtered = computed(() => {
     const f = this.activeFilter();
@@ -250,19 +280,36 @@ export class CollectionStatsComponent implements OnInit {
   });
 
   ngOnInit() {
-    this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: cards => {
-        this.allCards.set(cards.map(card => ({
+    forkJoin({
+      stats: this.collectionService.getCollectionStats(),
+      myCollection: this.collectionService.getMyCollection(),
+      allCards: this.cardService.getCards({ size: 500 }),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ stats, myCollection, allCards }) => {
+        this.stats.set(stats);
+
+        const ownedMap = new Map<string, number>();
+        for (const item of myCollection) {
+          ownedMap.set(item.card.id, item.quantity);
+        }
+
+        const all = allCards.content.map(card => ({
           card,
-          count: MOCK_OWNED[card.id] ?? 0,
+          count: ownedMap.get(card.id) ?? 0,
           typeKey: card.types?.[0] ?? card.supertype,
-        })));
+        }));
+
+        this.allCards.set(all);
+
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
       },
     });
   }
 
-  @HostListener('document:keydown.escape')
-  onEsc() { this.spotlightItem.set(null); }
+  closeSpotlight() { this.spotlightItem.set(null); }
 
   openSpotlight(item: CollCard) { this.spotlightItem.set(item); }
 
@@ -274,12 +321,22 @@ export class CollectionStatsComponent implements OnInit {
     if (r.includes('uncommon')) return 'uncommon';
     return 'common';
   }
-  rarityColor(rk: string) { return ({common:'#9ca3af',uncommon:'#10b981',rare:'#0ea5e9',epic:'#a855f7',holo:'#c9a227',legendary:'#f59e0b'} as any)[rk]??'#9ca3af'; }
-  rarityGlow(rk: string)  { return ({common:'rgba(156,163,175,0.3)',uncommon:'rgba(16,185,129,0.4)',rare:'rgba(14,165,233,0.45)',epic:'rgba(168,85,247,0.5)',holo:'rgba(201,162,39,0.55)',legendary:'rgba(245,158,11,0.7)'} as any)[rk]??'rgba(156,163,175,0.3)'; }
-  rarityLabel(rk: string) { return ({common:'Común',uncommon:'Poco Común',rare:'Rara',epic:'Épica',holo:'Holo Rara',legendary:'Legendaria'} as any)[rk]??'Común'; }
-  rarityDot(card: Card)   { return RARITY_DOT[card.rarity] ?? '#9ca3af'; }
-  hasShimmer(rk: string)  { return ['rare','epic','holo','legendary'].includes(rk); }
-  hasCosmos(rk: string)   { return ['epic','holo','legendary'].includes(rk); }
+
+  rarityColor(rk: string): string {
+    return ({ common: '#9ca3af', uncommon: '#10b981', rare: '#0ea5e9', epic: '#a855f7', holo: '#c9a227', legendary: '#f59e0b' } as Record<string, string>)[rk] ?? '#9ca3af';
+  }
+
+  rarityGlow(rk: string): string {
+    return ({ common: 'rgba(156,163,175,0.3)', uncommon: 'rgba(16,185,129,0.4)', rare: 'rgba(14,165,233,0.45)', epic: 'rgba(168,85,247,0.5)', holo: 'rgba(201,162,39,0.55)', legendary: 'rgba(245,158,11,0.7)' } as Record<string, string>)[rk] ?? 'rgba(156,163,175,0.3)';
+  }
+
+  rarityLabel(rk: string): string {
+    return ({ common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', holo: 'Holo Rare', legendary: 'Legendary' } as Record<string, string>)[rk] ?? 'Common';
+  }
+
+  rarityDot(card: Card): string { return RARITY_DOT[card.rarity] ?? '#9ca3af'; }
+  hasShimmer(rk: string): boolean { return ['rare','epic','holo','legendary'].includes(rk); }
+  hasCosmos(rk: string): boolean  { return ['epic','holo','legendary'].includes(rk); }
 
   onTiltMove(event: MouseEvent) {
     const el = event.currentTarget as HTMLElement;
@@ -290,6 +347,7 @@ export class CollectionStatsComponent implements OnInit {
     el.style.setProperty('--mx', (px*100)+'%');
     el.style.setProperty('--my', (py*100)+'%');
   }
+
   onTiltLeave(event: MouseEvent) {
     const el = event.currentTarget as HTMLElement;
     el.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';

@@ -26,4 +26,16 @@ export interface CollectionStats {
   rarityDistribution: CollectionRarityStat[];
   typeDistribution: CollectionTypeStat[];
   recentlyObtained: CollectionItem[];
+  missingByRarity: Record<string, number>;
+}
+
+export interface CollectionStatsResponse {
+  uniqueCards: number;
+  totalCards: number;
+  commonCount: number;
+  uncommonCount: number;
+  rareCount: number;
+  ultraRareCount: number;
+  secretRareCount: number;
+  completionPercentage: number;
 }

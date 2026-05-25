@@ -1,43 +1,58 @@
-# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+# ── Sistema operativo ─────────────────────────────────────────
+.DS_Store
+**/.DS_Store
+Thumbs.db
 
-# Compiled output
-/dist
-/tmp
-/out-tsc
-/bazel-out
+# ── Variables de entorno — NUNCA commitear ────────────────────
+.env
+*.env.local
+tunnel.sh
 
-# Node
-/node_modules
-npm-debug.log
+# ── Certificados TLS — NUNCA commitear claves privadas ─────────
+infra/certs/
+front/certs/
+*.key
+*.pem
+
+# ── Java / Maven ──────────────────────────────────────────────
+target/
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
+
+# ── Spring Boot ───────────────────────────────────────────────
+spring-*.log
+logs/
+*.log
+
+# ── Angular / Node ────────────────────────────────────────────
+node_modules/
+dist/
+.angular/
+.browserslistrc
+npm-debug.log*
 yarn-error.log
 
-# IDEs and editors
+# ── Testing ───────────────────────────────────────────────────
+/api/target/site/
+/front/coverage/
+/front/test-results/
+playwright-report/
+playwright/.cache/
+
+# ── Docker ────────────────────────────────────────────────────
+.docker-data/
+
+# ── IDEs ──────────────────────────────────────────────────────
 .idea/
-.project
-.classpath
-.c9/
-*.launch
-.settings/
-*.sublime-workspace
+*.iml
+.vscode/
+.claude/
+*.swp
+*~
 
-# Visual Studio Code
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-.history/*
-
-# Miscellaneous
-/.angular/cache
-.sass-cache/
-/connect.lock
-/coverage
-/libpeerconnection.log
-testem.log
-/typings
-__screenshots__/
-
-# System files
-.DS_Store
-Thumbs.db
+# ── PDFs generados del handoff ────────────────────────────────
+docs/09-handoff/*.pdf

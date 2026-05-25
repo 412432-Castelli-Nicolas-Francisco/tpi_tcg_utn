@@ -1,75 +1,83 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
-import { delay } from 'rxjs/operators';
+import { delay, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { CollectionStats, CollectionItem } from '../models/collection.models';
-import { MOCK_CARDS } from './card.service';
-
-const MOCK_COLLECTION_ITEMS: CollectionItem[] = [
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-1')!, quantity: 1, obtainedAt: '2025-05-20T10:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-11')!, quantity: 2, obtainedAt: '2025-05-20T10:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-21')!, quantity: 1, obtainedAt: '2025-05-21T14:30:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-31')!, quantity: 3, obtainedAt: '2025-05-21T14:30:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-40')!, quantity: 4, obtainedAt: '2025-05-18T09:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-42')!, quantity: 2, obtainedAt: '2025-05-22T16:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-50')!, quantity: 3, obtainedAt: '2025-05-19T11:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-60')!, quantity: 2, obtainedAt: '2025-05-19T11:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-70')!, quantity: 4, obtainedAt: '2025-05-18T09:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-80')!, quantity: 3, obtainedAt: '2025-05-17T08:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-90')!, quantity: 2, obtainedAt: '2025-05-22T16:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-91')!, quantity: 3, obtainedAt: '2025-05-21T14:30:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-96')!, quantity: 14, obtainedAt: '2025-05-15T10:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-97')!, quantity: 10, obtainedAt: '2025-05-15T10:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-98')!, quantity: 8, obtainedAt: '2025-05-16T12:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-99')!, quantity: 12, obtainedAt: '2025-05-16T12:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-100')!, quantity: 6, obtainedAt: '2025-05-17T08:00:00Z' },
-  { card: MOCK_CARDS.find(c => c.id === 'xy1-101')!, quantity: 5, obtainedAt: '2025-05-20T10:00:00Z' }
-];
+import {
+  CollectionStats,
+  CollectionStatsResponse,
+  CollectionItem,
+} from '../models/collection.models';
 
 const TOTAL_CARDS_IN_SET = 146;
 
-function buildMockStats(): CollectionStats {
-  const items = MOCK_COLLECTION_ITEMS;
-  const totalUnique = items.length;
-  const totalWithQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
-  const completion = Math.round((totalUnique / TOTAL_CARDS_IN_SET) * 100 * 100) / 100;
+const MOCK_STATS_RESPONSE: CollectionStatsResponse = {
+  uniqueCards: 38,
+  totalCards: 87,
+  commonCount: 15,
+  uncommonCount: 10,
+  rareCount: 8,
+  ultraRareCount: 5,
+  secretRareCount: 0,
+  completionPercentage: 26.03,
+};
 
-  const rarityMap = new Map<string, number>();
-  const typeMap = new Map<string, number>();
+function mapResponseToCollectionStats(
+  response: CollectionStatsResponse,
+  recentlyObtained: CollectionItem[] = []
+): CollectionStats {
+  const totalByRarity: Record<string, number> = {
+    Common: 40,
+    Uncommon: 30,
+    Rare: 35,
+    'Ultra Rare': 25,
+    'Rare Holo': 10,
+    'Rare Holo EX': 4,
+    'Secret Rare': 2,
+  };
 
-  for (const item of items) {
-    const rarity = item.card.rarity || 'Unknown';
-    rarityMap.set(rarity, (rarityMap.get(rarity) || 0) + item.quantity);
+  const rarityDistribution = [
+    { rarity: 'Common', count: response.commonCount, percentage: 0 },
+    { rarity: 'Uncommon', count: response.uncommonCount, percentage: 0 },
+    { rarity: 'Rare', count: response.rareCount, percentage: 0 },
+    { rarity: 'Ultra Rare', count: response.ultraRareCount, percentage: 0 },
+    { rarity: 'Secret Rare', count: response.secretRareCount, percentage: 0 },
+  ]
+    .map(item => ({
+      ...item,
+      percentage:
+        response.totalCards > 0
+          ? Math.round((item.count / response.totalCards) * 100 * 10) / 10
+          : 0,
+    }))
+    .filter(item => item.count > 0 || totalByRarity[item.rarity] > 0);
 
-    const supertype = item.card.supertype || 'Unknown';
-    typeMap.set(supertype, (typeMap.get(supertype) || 0) + item.quantity);
+  const missingByRarity: Record<string, number> = {};
+  const counts: Record<string, number> = {
+    Common: response.commonCount,
+    Uncommon: response.uncommonCount,
+    Rare: response.rareCount,
+    'Ultra Rare': response.ultraRareCount,
+    'Secret Rare': response.secretRareCount,
+  };
+
+  for (const [rarity, total] of Object.entries(totalByRarity)) {
+    const owned = counts[rarity] || 0;
+    const missing = total - owned;
+    if (missing > 0) {
+      missingByRarity[rarity] = missing;
+    }
   }
 
-  const rarityDistribution = Array.from(rarityMap.entries()).map(([rarity, count]) => ({
-    rarity,
-    count,
-    percentage: Math.round((count / totalWithQuantity) * 100 * 10) / 10
-  }));
-
-  const typeDistribution = Array.from(typeMap.entries()).map(([supertype, count]) => ({
-    supertype,
-    count,
-    percentage: Math.round((count / totalWithQuantity) * 100 * 10) / 10
-  }));
-
-  const recentlyObtained = [...items]
-    .sort((a, b) => new Date(b.obtainedAt).getTime() - new Date(a.obtainedAt).getTime())
-    .slice(0, 6);
-
   return {
-    totalUniqueCards: totalUnique,
+    totalUniqueCards: response.uniqueCards,
     totalCardsInSet: TOTAL_CARDS_IN_SET,
-    completionPercentage: completion,
-    totalCardsWithQuantity: totalWithQuantity,
+    completionPercentage: response.completionPercentage,
+    totalCardsWithQuantity: response.totalCards,
     rarityDistribution,
-    typeDistribution,
-    recentlyObtained
+    typeDistribution: [],
+    recentlyObtained,
+    missingByRarity,
   };
 }
 
@@ -80,15 +88,24 @@ export class CollectionService {
 
   getCollectionStats(): Observable<CollectionStats> {
     if (environment.useMocks) {
-      return of(buildMockStats()).pipe(delay(environment.mockDelayMs));
+      return of(mapResponseToCollectionStats(MOCK_STATS_RESPONSE)).pipe(
+        delay(environment.mockDelayMs)
+      );
     }
-    return this.http.get<CollectionStats>(`${this.apiUrl}/stats`);
+    return this.http
+      .get<CollectionStatsResponse>(`${this.apiUrl}/stats`)
+      .pipe(
+        map(response => mapResponseToCollectionStats(response)),
+        delay(environment.mockDelayMs)
+      );
   }
 
   getMyCollection(): Observable<CollectionItem[]> {
     if (environment.useMocks) {
-      return of([...MOCK_COLLECTION_ITEMS]).pipe(delay(environment.mockDelayMs));
+      return of([]).pipe(delay(environment.mockDelayMs));
     }
-    return this.http.get<CollectionItem[]>(this.apiUrl);
+    let params = new HttpParams();
+    params = params.set('size', '500');
+    return this.http.get<CollectionItem[]>(this.apiUrl, { params });
   }
 }

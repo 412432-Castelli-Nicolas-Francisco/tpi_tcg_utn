@@ -10,14 +10,28 @@ Aplica a todos los pasos, todos los bloques, cualquier agente de IA.
 
 ```
 Flujo para cada paso:
-1. Cargás CONVENCIONES.md, GLOSARIO.md, ESTADO_PASOS.md e HISTORIAL_PASOS.md — una vez por sesión
-2. Cargás el archivo PASO_X.Y.md del paso a implementar
-3. Cargás los archivos de referencia que indica el PASO (reglas, schema, etc.)
-4. Ejecutás el prompt del PASO respetando los CONTRATOS declarados
-5. Verificás con `./verify_paso.sh PASO_X_Y` (sección "Verificación automatizada")
-6. Repasás el "Definition of Done" del PASO antes de marcarlo terminado
-7. Actualizás ESTADO_PASOS.md e HISTORIAL_PASOS.md antes de cerrar la sesión
+1. Cargás CONVENCIONES.md y GLOSARIO.md — una vez por sesión
+2. Cargás únicamente el archivo PASO_X.Y.md del paso indicado a implementar
+3. En ese mismo archivo PASO_X.Y.md, agregás o actualizás la leyenda: Estado actual: in progress
+4. Cargás los archivos de referencia que indica el PASO (reglas, schema, etc.)
+5. Ejecutás el prompt del PASO respetando los CONTRATOS declarados
+6. Verificás con `./verify_paso.sh PASO_X_Y` (sección "Verificación automatizada")
+7. Repasás el "Definition of Done" del PASO antes de marcarlo terminado
+8. Al terminar, cambiás en ese mismo archivo PASO_X.Y.md la leyenda a: Estado actual: Done!
 ```
+
+### Trazabilidad de pasos y Gitflow
+
+Los archivos globales de trazabilidad de esta carpeta quedaron obsoletos para el flujo de implementación:
+
+- `ESTADO_PASOS.md`
+- `HISTORIAL_PASOS.md`
+- `TRAZABILIDAD_PASOS_HU.md`
+- `TRAZABILIDAD_PASOS_HU.yml`
+
+No deben borrarse, porque conservan referencia histórica, pero el agente de IA no debe cargarlos, usarlos como fuente de verdad ni modificarlos durante la implementación de pasos.
+
+Cada dev toma un solo paso por vez. Para evitar conflictos de merge en Gitflow, el estado operativo del trabajo se registra únicamente dentro del archivo del paso indicado (`PASO_X.Y.md`). Si un paso ya contiene `Estado actual: in progress`, otro dev o agente no debe tomar ese mismo paso hasta que quede liberado o coordinado manualmente.
 
 ---
 
@@ -71,7 +85,7 @@ Cuando un archivo `.md` describa una funcionalidad, el texto explicativo queda e
 
 ```
 Stack y versiones:
-- Java 21 con Spring Boot 4.0.0
+- Java 21 con Spring Boot 3.3.x
 - Angular 21+ con TypeScript strict + Tailwind CSS 3 (utility-first)
 
 Estilo de código (backend):

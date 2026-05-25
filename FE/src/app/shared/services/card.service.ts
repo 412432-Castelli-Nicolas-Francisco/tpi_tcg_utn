@@ -1,15 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { delay, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { Card } from '../models/card.models';
-
-interface CardPage {
-  content: Card[];
-  totalElements: number;
-  totalPages: number;
-}
+import { Card, CardPage } from '../models/card.models';
 
 export const MOCK_CARDS: Card[] = [
   {
@@ -431,6 +425,14 @@ export const MOCK_CARDS: Card[] = [
   }
 ];
 
+export interface GetCardsParams {
+  page?: number;
+  size?: number;
+  name?: string;
+  supertype?: string;
+  rarity?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CardService {
   private readonly http = inject(HttpClient);
@@ -443,5 +445,43 @@ export class CardService {
     return this.http
       .get<CardPage>(`${this.apiUrl}?size=500`)
       .pipe(map(page => page.content));
+  }
+
+  getCards(params: GetCardsParams): Observable<CardPage> {
+    if (environment.useMocks) {
+      const all = [...MOCK_CARDS];
+      const page = params.page ?? 0;
+      const size = params.size ?? 20;
+      let filtered = all;
+
+      if (params.name) {
+        const term = params.name.toLowerCase();
+        filtered = filtered.filter(c => c.name.toLowerCase().includes(term));
+      }
+      if (params.supertype) {
+        filtered = filtered.filter(c => c.supertype === params.supertype);
+      }
+      if (params.rarity) {
+        filtered = filtered.filter(c => c.rarity === params.rarity);
+      }
+
+      const totalElements = filtered.length;
+      const totalPages = Math.ceil(totalElements / size) || 1;
+      const start = page * size;
+      const content = filtered.slice(start, start + size);
+
+      return of({ content, totalElements, totalPages, number: page, size }).pipe(
+        delay(environment.mockDelayMs)
+      );
+    }
+
+    let httpParams = new HttpParams();
+    if (params.page !== undefined) httpParams = httpParams.set('page', params.page.toString());
+    if (params.size !== undefined) httpParams = httpParams.set('size', params.size.toString());
+    if (params.name) httpParams = httpParams.set('name', params.name);
+    if (params.supertype) httpParams = httpParams.set('supertype', params.supertype);
+    if (params.rarity) httpParams = httpParams.set('rarity', params.rarity);
+
+    return this.http.get<CardPage>(this.apiUrl, { params: httpParams });
   }
 }

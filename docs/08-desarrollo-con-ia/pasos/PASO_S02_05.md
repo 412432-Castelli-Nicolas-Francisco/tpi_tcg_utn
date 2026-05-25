@@ -2,6 +2,7 @@
 id: PASO_S02_05
 equipo: B
 bloque: 2
+estado_actual: Done!
 dep: [PASO_S02_04, PASO_S02_02]
 siguiente: PASO_S02_SMOKE
 context_files:

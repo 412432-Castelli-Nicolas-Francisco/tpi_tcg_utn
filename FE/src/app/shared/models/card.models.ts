@@ -39,6 +39,14 @@ export interface Card {
   imageLargeUrl: string;
 }
 
+export interface CardPage {
+  content: Card[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+}
+
 export interface DeckCardEntry {
   card: Card;
   quantity: number;

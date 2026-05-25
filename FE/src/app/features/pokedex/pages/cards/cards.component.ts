@@ -4,15 +4,16 @@ import {
   computed,
   DestroyRef,
   ElementRef,
-  HostListener,
+  effect,
   inject,
   OnInit,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { CardItemComponent } from '../../../../shared/components/card-item/card-item.component';
 import { CardService } from '../../../../shared/services/card.service';
-import { Card } from '../../../../shared/models/card.models';
+import { Card, CardPage } from '../../../../shared/models/card.models';
 
 const RARITY_COLORS: Record<string, string> = {
   common: '#9ca3af', uncommon: '#10b981', rare: '#0ea5e9',
@@ -24,44 +25,47 @@ const RARITY_GLOWS: Record<string, string> = {
   holo: 'rgba(201,162,39,0.55)', legendary: 'rgba(245,158,11,0.7)',
 };
 const RARITY_LABELS: Record<string, string> = {
-  common: 'Común', uncommon: 'Poco Común', rare: 'Rara',
-  epic: 'Épica', holo: 'Holo Rara', legendary: 'Legendaria',
+  common: 'Common', uncommon: 'Uncommon', rare: 'Rare',
+  epic: 'Epic', holo: 'Holo Rare', legendary: 'Legendary',
 };
 
 @Component({
   selector: 'app-cards',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CardItemComponent],
+  host: {
+    '(document:keydown.escape)': 'closeSpotlight()',
+  },
   template: `
     <div class="cards-page">
       <!-- Header -->
       <div class="cards-header">
         <div class="cards-header-content">
-          <h1 class="cards-title">Catálogo de Cartas</h1>
-          <span class="cards-count">{{ filteredCards().length }} cartas</span>
+          <h1 class="cards-title">Card Catalog</h1>
+          <span class="cards-count">{{ totalElements() }} cards</span>
         </div>
 
         <!-- Filters -->
         <div class="cards-filters">
           <input
             type="text"
-            placeholder="Buscar carta..."
-            [value]="searchTerm()"
-            (input)="onSearch($event)"
+            placeholder="Search cards..."
+            [value]="searchTermRaw()"
+            (input)="onSearchInput($event)"
             class="filter-input"
           />
           <select [value]="selectedType()" (change)="onTypeChange($event)" class="filter-select">
-            <option value="ALL">Todos los tipos</option>
+            <option value="ALL">All Types</option>
             <option value="Pokémon">Pokémon</option>
-            <option value="Trainer">Entrenador</option>
-            <option value="Energy">Energía</option>
+            <option value="Trainer">Trainer</option>
+            <option value="Energy">Energy</option>
           </select>
           <select [value]="selectedRarity()" (change)="onRarityChange($event)" class="filter-select">
-            <option value="ALL">Todas las rarezas</option>
-            <option value="Common">Común</option>
-            <option value="Uncommon">Poco común</option>
-            <option value="Rare">Rara</option>
-            <option value="Ultra Rare">Ultra Rara</option>
+            <option value="ALL">All Rarities</option>
+            <option value="Common">Common</option>
+            <option value="Uncommon">Uncommon</option>
+            <option value="Rare">Rare</option>
+            <option value="Ultra Rare">Ultra Rare</option>
           </select>
         </div>
       </div>
@@ -70,18 +74,43 @@ const RARITY_LABELS: Record<string, string> = {
       @if (isLoading()) {
         <div class="cards-loading">
           <div class="spinner"></div>
-          <span>Cargando cartas...</span>
+          <span>Loading cards...</span>
         </div>
-      } @else if (filteredCards().length === 0) {
+      } @else if (cards().length === 0) {
         <div class="cards-empty">
           <span class="empty-icon">🔍</span>
-          <p>No se encontraron cartas con esos filtros.</p>
+          <p>No cards found matching your filters.</p>
         </div>
       } @else {
         <div class="cards-grid">
-          @for (card of filteredCards(); track card.id) {
+          @for (card of cards(); track card.id) {
             <app-card-item [card]="card" (cardClick)="openSpotlight($event)" />
           }
+        </div>
+      }
+
+      <!-- Pagination -->
+      @if (totalPages() > 1 && !isLoading()) {
+        <div class="cards-pagination">
+          <button
+            class="pagination-btn"
+            [class.disabled]="!hasPrevious()"
+            [disabled]="!hasPrevious()"
+            (click)="previousPage()"
+          >
+            Previous
+          </button>
+          <span class="pagination-info">
+            Page {{ displayPageNumber() }} of {{ totalPages() }}
+          </span>
+          <button
+            class="pagination-btn"
+            [class.disabled]="!hasNext()"
+            [disabled]="!hasNext()"
+            (click)="nextPage()"
+          >
+            Next
+          </button>
         </div>
       }
     </div>
@@ -97,7 +126,7 @@ const RARITY_LABELS: Record<string, string> = {
         [style.--rarity-glow]="rarityGlow(rk)"
         (click)="closeSpotlight()"
       >
-        <button class="spotlight-close" (click)="closeSpotlight()" aria-label="Cerrar">✕</button>
+        <button class="spotlight-close" (click)="closeSpotlight()" aria-label="Close">✕</button>
         @if (hasCosmos(rk)) { <div class="spot-rays"></div> }
 
         <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
@@ -126,15 +155,15 @@ const RARITY_LABELS: Record<string, string> = {
           <div class="spotlight-meta">
             @if (card.types?.length) {
               <div class="spotlight-meta-item">
-                Tipo · <strong>{{ card.types![0] }}</strong>
+                Type · <strong>{{ card.types![0] }}</strong>
               </div>
             }
             <div class="spotlight-meta-item">
-              Rareza · <strong>{{ card.rarity }}</strong>
+              Rarity · <strong>{{ card.rarity }}</strong>
             </div>
           </div>
 
-          <div class="spotlight-caption">Mueve el cursor para inclinar · Esc para cerrar</div>
+          <div class="spotlight-caption">Move cursor to tilt · Esc to close</div>
         </div>
       </div>
     }
@@ -272,6 +301,44 @@ const RARITY_LABELS: Record<string, string> = {
 
     .empty-icon {
       font-size: 3rem;
+    }
+
+    /* Pagination */
+    .cards-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 12px 24px 24px;
+      flex-shrink: 0;
+    }
+
+    .pagination-btn {
+      padding: 8px 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .pagination-btn:hover:not(.disabled) {
+      border-color: rgba(201,162,39,0.5);
+      background: rgba(201,162,39,0.1);
+    }
+
+    .pagination-btn.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .pagination-info {
+      font-size: 0.875rem;
+      color: rgba(255,255,255,0.6);
+      min-width: 120px;
+      text-align: center;
     }
 
     /* ── Card Spotlight Overlay ── */
@@ -475,35 +542,96 @@ export class CardsComponent implements OnInit {
   private readonly cardService = inject(CardService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly elRef = inject(ElementRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
-  allCards = signal<Card[]>([]);
-  isLoading = signal(true);
+  cardsPage = signal<CardPage | null>(null);
+  currentPage = signal(0);
+  pageSize = signal(20);
   searchTerm = signal('');
+  searchTermRaw = signal('');
   selectedType = signal('ALL');
   selectedRarity = signal('ALL');
+  isLoading = signal(true);
   spotlightCard = signal<Card | null>(null);
 
-  filteredCards = computed(() => {
-    const term = this.searchTerm().toLowerCase();
-    const type = this.selectedType();
-    const rarity = this.selectedRarity();
+  cards = computed(() => this.cardsPage()?.content ?? []);
+  totalElements = computed(() => this.cardsPage()?.totalElements ?? 0);
+  totalPages = computed(() => this.cardsPage()?.totalPages ?? 0);
+  hasPrevious = computed(() => this.currentPage() > 0);
+  hasNext = computed(() => this.currentPage() < this.totalPages() - 1);
+  displayPageNumber = computed(() => this.currentPage() + 1);
 
-    return this.allCards().filter(card => {
-      if (term && !card.name.toLowerCase().includes(term)) return false;
-      if (type !== 'ALL' && card.supertype !== type) return false;
-      if (rarity !== 'ALL' && card.rarity !== rarity) return false;
-      return true;
-    });
-  });
+  private loadSubscription: Subscription | null = null;
+  private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit() {
-    this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: cards => { this.allCards.set(cards); this.isLoading.set(false); },
-      error: () => { this.isLoading.set(false); },
+    const params = this.route.snapshot.queryParams;
+    const page = parseInt(params['page'], 10);
+    if (!isNaN(page) && page >= 0) {
+      this.currentPage.set(page);
+    }
+    if (params['name']) {
+      this.searchTerm.set(params['name']);
+      this.searchTermRaw.set(params['name']);
+    }
+    if (params['supertype']) {
+      this.selectedType.set(params['supertype']);
+    }
+    if (params['rarity']) {
+      this.selectedRarity.set(params['rarity']);
+    }
+
+    this.loadCards();
+  }
+
+  private loadCards(): void {
+    this.isLoading.set(true);
+    this.loadSubscription?.unsubscribe();
+
+    this.loadSubscription = this.cardService.getCards({
+      page: this.currentPage(),
+      size: this.pageSize(),
+      name: this.searchTerm() || undefined,
+      supertype: this.selectedType() !== 'ALL' ? this.selectedType() : undefined,
+      rarity: this.selectedRarity() !== 'ALL' ? this.selectedRarity() : undefined,
+    }).subscribe({
+      next: (page) => {
+        this.cardsPage.set(page);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.cardsPage.set(null);
+        this.isLoading.set(false);
+      },
     });
   }
 
-  @HostListener('document:keydown.escape')
+  private updateUrl(): void {
+    const queryParams: Record<string, string | number> = { page: this.currentPage() };
+    if (this.searchTerm()) queryParams['name'] = this.searchTerm();
+    if (this.selectedType() !== 'ALL') queryParams['supertype'] = this.selectedType();
+    if (this.selectedRarity() !== 'ALL') queryParams['rarity'] = this.selectedRarity();
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      replaceUrl: true,
+    });
+  }
+
+  nextPage(): void {
+    this.currentPage.update(p => p + 1);
+    this.updateUrl();
+    this.loadCards();
+  }
+
+  previousPage(): void {
+    this.currentPage.update(p => Math.max(0, p - 1));
+    this.updateUrl();
+    this.loadCards();
+  }
+
   closeSpotlight() { this.spotlightCard.set(null); }
 
   openSpotlight(card: Card) { this.spotlightCard.set(card); }
@@ -520,7 +648,7 @@ export class CardsComponent implements OnInit {
 
   rarityColor(rk: string): string { return RARITY_COLORS[rk] ?? RARITY_COLORS['common']; }
   rarityGlow(rk: string): string  { return RARITY_GLOWS[rk]  ?? RARITY_GLOWS['common']; }
-  rarityLabel(rk: string): string { return RARITY_LABELS[rk] ?? 'Común'; }
+  rarityLabel(rk: string): string { return RARITY_LABELS[rk] ?? 'Common'; }
   hasShimmer(rk: string): boolean { return ['rare','epic','holo','legendary'].includes(rk); }
   hasCosmos(rk: string): boolean  { return ['epic','holo','legendary'].includes(rk); }
 
@@ -543,7 +671,34 @@ export class CardsComponent implements OnInit {
     el.style.setProperty('--my', '50%');
   }
 
-  onSearch(event: Event) { this.searchTerm.set((event.target as HTMLInputElement).value); }
-  onTypeChange(event: Event) { this.selectedType.set((event.target as HTMLSelectElement).value); }
-  onRarityChange(event: Event) { this.selectedRarity.set((event.target as HTMLSelectElement).value); }
+  onSearchInput(event: Event) {
+    const value = (event.target as HTMLInputElement).value;
+    this.searchTermRaw.set(value);
+
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+    }
+
+    this.searchDebounceTimer = setTimeout(() => {
+      this.searchTerm.set(value);
+      this.currentPage.set(0);
+      this.updateUrl();
+      this.loadCards();
+      this.searchDebounceTimer = null;
+    }, 300);
+  }
+
+  onTypeChange(event: Event) {
+    this.selectedType.set((event.target as HTMLSelectElement).value);
+    this.currentPage.set(0);
+    this.updateUrl();
+    this.loadCards();
+  }
+
+  onRarityChange(event: Event) {
+    this.selectedRarity.set((event.target as HTMLSelectElement).value);
+    this.currentPage.set(0);
+    this.updateUrl();
+    this.loadCards();
+  }
 }
