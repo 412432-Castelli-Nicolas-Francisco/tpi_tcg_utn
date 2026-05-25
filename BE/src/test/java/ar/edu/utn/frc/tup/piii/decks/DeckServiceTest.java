@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.decks.service.DeckServiceImpl;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckValidationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -28,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,7 +54,7 @@ class DeckServiceTest {
     void createDeck_validRequest_returnsDeckResponse() {
         // Given
         Long userId = 1L;
-        DeckCreateRequest request = new DeckCreateRequest("My Deck", null);
+        DeckCreateRequest request = new DeckCreateRequest("My Deck", null, null);
         Deck saved = stubDeck(10L, userId, "My Deck", false, false);
         when(deckRepository.save(any())).thenReturn(saved);
         when(deckValidationService.validate(anyList(), anyMap()))
@@ -69,6 +71,44 @@ class DeckServiceTest {
     }
 
     @Test
+    void createDeck_withCards_savesDeckCardsAndReturnsTotal() {
+        // Given
+        Long userId = 1L;
+        DeckCreateRequest request = new DeckCreateRequest(
+            "My Deck",
+            "Built from builder",
+            List.of(
+                new DeckCreateRequest.CardEntry("xy1-1", 4),
+                new DeckCreateRequest.CardEntry("xy1-96", 56)
+            )
+        );
+        Deck saved = stubDeck(10L, userId, "My Deck", false, false);
+        Card pokemon = Card.builder().id("xy1-1").name("Bulbasaur").supertype("Pokémon")
+            .subtypes(List.of("Basic")).build();
+        Card energy = Card.builder().id("xy1-96").name("Grass Energy").supertype("Energy")
+            .subtypes(List.of("Basic")).build();
+        when(deckRepository.save(any())).thenReturn(saved);
+        when(cardRepository.findAllById(anyList())).thenReturn(List.of(pokemon, energy));
+        when(deckValidationService.validate(anyList(), anyMap()))
+            .thenReturn(new ValidationResponse(true, List.of()));
+
+        // When
+        DeckResponse result = deckService.createDeck(userId, request);
+
+        // Then
+        ArgumentCaptor<List<DeckCard>> cardsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(deckCardRepository).saveAll(cardsCaptor.capture());
+        assertThat(cardsCaptor.getValue())
+            .extracting(DeckCard::getDeckId, DeckCard::getCardId, DeckCard::getQuantity)
+            .containsExactly(
+                org.assertj.core.groups.Tuple.tuple(10L, "xy1-1", 4),
+                org.assertj.core.groups.Tuple.tuple(10L, "xy1-96", 56)
+            );
+        assertThat(result.cardCount()).isEqualTo(60);
+        assertThat(result.isValid()).isTrue();
+    }
+
+    @Test
     void createDeck_userHas20Decks_throwsUnprocessableEntity() {
         // Given
         Long userId = 1L;
@@ -78,7 +118,7 @@ class DeckServiceTest {
         when(deckRepository.findByUserId(userId)).thenReturn(existing);
 
         // When / Then
-        assertThatThrownBy(() -> deckService.createDeck(userId, new DeckCreateRequest("One more", null)))
+        assertThatThrownBy(() -> deckService.createDeck(userId, new DeckCreateRequest("One more", null, null)))
             .isInstanceOf(ResponseStatusException.class)
             .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                 .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));

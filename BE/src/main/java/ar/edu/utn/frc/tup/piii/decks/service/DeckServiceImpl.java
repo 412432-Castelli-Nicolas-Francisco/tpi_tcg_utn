@@ -52,8 +52,24 @@ public class DeckServiceImpl implements DeckService {
             .isStarter(false)
             .build();
         deck = deckRepository.save(deck);
-        ValidationResponse validation = deckValidationService.validate(List.of(), Map.of());
-        return toDeckResponse(deck, 0, validation);
+
+        List<DeckCard> newCards = List.of();
+        if (request.cards() != null && !request.cards().isEmpty()) {
+            final Long savedDeckId = deck.getId();
+            newCards = request.cards().stream()
+                .map(e -> DeckCard.builder()
+                    .deckId(savedDeckId)
+                    .cardId(e.cardId())
+                    .quantity(e.quantity())
+                    .build())
+                .toList();
+            deckCardRepository.saveAll(newCards);
+        }
+
+        int total = newCards.stream().mapToInt(DeckCard::getQuantity).sum();
+        Map<String, Card> cardMap = loadCardMap(newCards);
+        ValidationResponse validation = deckValidationService.validate(newCards, cardMap);
+        return toDeckResponse(deck, total, validation);
     }
 
     @Override
