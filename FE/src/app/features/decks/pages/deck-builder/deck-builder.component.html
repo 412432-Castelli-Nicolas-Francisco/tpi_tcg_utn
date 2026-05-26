@@ -39,7 +39,8 @@
              id="card-pool"
              [cdkDropListSortingDisabled]="true"
              [cdkDropListConnectedTo]="['deck-all']"
-             [cdkDropListData]="filteredCards()">
+             [cdkDropListData]="filteredCards()"
+             (cdkDropListDropped)="onDropInPool($event)">
           @for (card of filteredCards(); track card.id) {
             <div
               class="builder-card"

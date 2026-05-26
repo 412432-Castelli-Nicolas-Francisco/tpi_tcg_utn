@@ -241,6 +241,13 @@ export class DeckBuilderComponent implements OnInit {
     }
   }
 
+  onDropInPool(event: CdkDragDrop<Card[], DeckCardEntry[]>) {
+    if (this.isReadOnly()) return;
+    if (event.previousContainer.id === 'deck-all') {
+      this.onCardRemove(event.item.data as DeckCardEntry);
+    }
+  }
+
   sectionLabel(supertype: string): string {
     const totals: Record<string, number> = {
       'Pokémon': this.pokemonTotal(),
