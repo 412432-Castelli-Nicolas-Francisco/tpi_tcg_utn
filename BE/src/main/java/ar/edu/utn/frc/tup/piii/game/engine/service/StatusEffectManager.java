@@ -19,6 +19,7 @@ import java.util.Set;
 public class StatusEffectManager {
 
     private static final String STATUS_APPLIED = "STATUS_APPLIED";
+    private static final String STATUS_BLOCKED = "STATUS_BLOCKED";
     private static final String STATUS_REMOVED = "STATUS_REMOVED";
     private static final String BETWEEN_TURNS_DAMAGE = "BETWEEN_TURNS_DAMAGE";
     private static final String COIN_FLIP = "COIN_FLIP";
@@ -64,6 +65,7 @@ public class StatusEffectManager {
         }
 
         if (statusCtx.isBlocked()) {
+            publishStatusBlocked(ctx, target, condition, statusCtx);
             return;
         }
 
@@ -176,6 +178,28 @@ public class StatusEffectManager {
             .build());
     }
 
+    private void publishStatusBlocked(
+        GameContext ctx,
+        InPlayPokemon target,
+        StatusCondition condition,
+        ApplyStatusContext statusCtx
+    ) {
+        if (ctx == null) {
+            return;
+        }
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType(STATUS_BLOCKED)
+            .gameId(ctx.getGameId())
+            .payload(Map.of(
+                "targetPokemonId", target.getInstanceId(),
+                "targetPokemonName", safeName(target),
+                "attemptedStatus", condition.name(),
+                "blockingAbilityName", safeValue(statusCtx.getBlockingAbilityName()),
+                "blockingCardId", safeValue(statusCtx.getBlockingCardId())
+            ))
+            .build());
+    }
+
     private void publishStatusRemoved(
         GameContext ctx,
         Long playerId,
@@ -235,5 +259,9 @@ public class StatusEffectManager {
 
     private String safeName(InPlayPokemon pokemon) {
         return pokemon.getName() == null ? "" : pokemon.getName();
+    }
+
+    private String safeValue(String value) {
+        return value == null ? "" : value;
     }
 }
