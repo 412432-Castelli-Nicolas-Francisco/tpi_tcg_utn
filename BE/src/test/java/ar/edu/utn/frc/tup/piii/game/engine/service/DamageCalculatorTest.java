@@ -3,9 +3,9 @@ package ar.edu.utn.frc.tup.piii.game.engine.service;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
-import ar.edu.utn.frc.tup.piii.game.engine.cards.context.DamageCalculationContext;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.DamageType;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
@@ -100,6 +100,8 @@ class DamageCalculatorTest {
         int result = calculator.calculate(baseRequest(defender)
             .attack(attack)
             .direct(true)
+            .baseDamage(30)
+            .currentDamage(30)
             .build());
 
         assertThat(result).isEqualTo(30);
@@ -113,12 +115,15 @@ class DamageCalculatorTest {
 
         AttackDefinition attack = AttackDefinition.builder()
             .name("Needle")
-            .damage("20")
+            .baseDamage(20)
+            .damageType(DamageType.FIXED)
             .text("Put 3 damage counters on your opponent's Active Pokemon.")
             .build();
 
         int result = calculator.calculate(baseRequest(defender)
             .attack(attack)
+            .direct(true)
+            .currentDamage(20)
             .build());
 
         assertThat(result).isEqualTo(20);
@@ -149,8 +154,8 @@ class DamageCalculatorTest {
             }
 
             @Override
-            public void onBeforeDamageApplied(DamageCalculationContext damageCtx, GameContext ctx) {
-                damageCtx.reduceDamage(20);
+            public void onBeforeDamageApplied(AttackRequest request, GameContext ctx) {
+                request.setCurrentDamage(Math.max(0, request.getCurrentDamage() - 20));
             }
         };
         DamageCalculator calculator = calculator(List.of(reductionHandler));
@@ -158,9 +163,9 @@ class DamageCalculatorTest {
         defender.setWeaknesses(List.of(new WeaknessRule("Fire", 2)));
         defender.setResistances(List.of(new WeaknessRule("Fire", -20)));
 
-        int result = calculator.calculate(request("60", 30, false, defender));
+        int result = calculator.calculate(request("60+", 20, false, defender));
 
-        assertThat(result).isEqualTo(140);
+        assertThat(result).isEqualTo(120);
     }
 
     @Test
@@ -239,10 +244,13 @@ class DamageCalculatorTest {
     }
 
     private AttackDefinition attack(String damage) {
+        int base = Integer.parseInt(damage.replaceAll("[^0-9]", ""));
+        DamageType damageType = damage.endsWith("+") ? DamageType.PLUS : DamageType.FIXED;
         return AttackDefinition.builder()
             .name("Ember")
             .damage(damage)
-            .baseDamage(0)
+            .baseDamage(base)
+            .damageType(damageType)
             .text("")
             .build();
     }

@@ -17,6 +17,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
+import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 
@@ -28,12 +30,12 @@ import java.util.Objects;
 public class MainPhaseState extends AbstractEmptyState {
 
     private static final int MAX_BENCH_SIZE = 5;
-    private static final String DOUBLE_COLORLESS_ENERGY_ID = "xy1-130";
-    private static final String COLORLESS = "Colorless";
 
     private final CardMapper cardMapper;
     private final CardHandlerRegistry handlerRegistry;
     private final StatusEffectManager statusEffectManager;
+    private final AttackPipeline attackPipeline;
+    private final EnergyRequirementValidator energyRequirementValidator;
 
     public MainPhaseState() {
         this(new CardMapper(), new CardHandlerRegistry(List.of()));
@@ -48,9 +50,20 @@ public class MainPhaseState extends AbstractEmptyState {
         CardHandlerRegistry handlerRegistry,
         StatusEffectManager statusEffectManager
     ) {
+        this(cardMapper, handlerRegistry, statusEffectManager, new AttackPipeline(handlerRegistry, null, null));
+    }
+
+    public MainPhaseState(
+        CardMapper cardMapper,
+        CardHandlerRegistry handlerRegistry,
+        StatusEffectManager statusEffectManager,
+        AttackPipeline attackPipeline
+    ) {
         this.cardMapper = Objects.requireNonNull(cardMapper);
         this.handlerRegistry = Objects.requireNonNull(handlerRegistry);
         this.statusEffectManager = Objects.requireNonNull(statusEffectManager);
+        this.attackPipeline = Objects.requireNonNull(attackPipeline);
+        this.energyRequirementValidator = new EnergyRequirementValidator();
     }
 
     @Override
@@ -235,16 +248,7 @@ public class MainPhaseState extends AbstractEmptyState {
 
         pb.getHand().remove(cardId);
 
-        boolean isDoubleColorless = DOUBLE_COLORLESS_ENERGY_ID.equals(cardId)
-            || (energyCard.getName() != null && energyCard.getName().contains("Double Colorless"));
-
-        if (isDoubleColorless) {
-            target.getAttachedEnergies().add(COLORLESS);
-            target.getAttachedEnergies().add(COLORLESS);
-        } else {
-            String energyType = resolveEnergyType(energyCard);
-            target.getAttachedEnergies().add(energyType);
-        }
+        target.getAttachedEnergies().add(cardId);
 
         ctx.setEnergyAttachedThisTurn(true);
 
@@ -456,7 +460,11 @@ public class MainPhaseState extends AbstractEmptyState {
 
         int retreatCost = active.getRetreatCost();
         List<String> energies = active.getAttachedEnergies();
-        if (energies.size() < retreatCost) {
+        List<String> colorlessCost = new ArrayList<>();
+        for (int i = 0; i < retreatCost; i++) {
+            colorlessCost.add(EnergyRequirementValidator.COLORLESS);
+        }
+        if (!energyRequirementValidator.canAfford(colorlessCost, energies, ctx.getCardLookup())) {
             fail(ctx, "Insufficient energy to retreat (cost=" + retreatCost + ")");
             return;
         }
@@ -467,8 +475,10 @@ public class MainPhaseState extends AbstractEmptyState {
             h.onBeforeRetreat(retreatCtx, ctx);
         }
 
-        for (int i = 0; i < retreatCost; i++) {
+        int paidUnits = 0;
+        while (paidUnits < retreatCost && !energies.isEmpty()) {
             String removed = energies.remove(energies.size() - 1);
+            paidUnits += energyRequirementValidator.providedUnits(removed, ctx.getCardLookup());
             pb.getDiscardPile().add(removed);
         }
 
@@ -524,8 +534,10 @@ public class MainPhaseState extends AbstractEmptyState {
             h.onBeforeAttackDeclared(attackCtx, ctx);
         }
 
-        ctx.transitionTo(new AttackPhaseState());
-        ctx.setLastResult(GameActionResult.success(List.of()));
+        ctx.transitionTo(new AttackPhaseState(action, attackPipeline, handlerRegistry, statusEffectManager));
+        if (ctx.getLastResult() == null) {
+            ctx.setLastResult(GameActionResult.success(List.of()));
+        }
     }
 
     private void handleEndTurn(GameContext ctx, GameAction action) {
@@ -674,13 +686,6 @@ public class MainPhaseState extends AbstractEmptyState {
     private boolean hasSubtype(Card card, String subtype) {
         return card.getSubtypes() != null
             && card.getSubtypes().stream().anyMatch(s -> subtype.equalsIgnoreCase(s));
-    }
-
-    private String resolveEnergyType(Card card) {
-        if (card.getTypes() != null && !card.getTypes().isEmpty()) {
-            return card.getTypes().get(0);
-        }
-        return COLORLESS;
     }
 
     private PlayerBoard safeGetBoard(GameContext ctx, Long playerId) {

@@ -52,10 +52,12 @@ public class EndPhaseState extends AbstractEmptyState {
 
         propagateEndTurn(context);
         statusEffectManager.processBetweenTurns(context);
-        if (context.isFinished()) {
+        if (context.isFinished() || context.isAwaitingReplacement()) {
             return;
         }
 
+        context.setFirstTurn(false);
+        context.setFirstTurnAttackBlocked(false);
         if (context.getCurrentTurnPlayerId() != null) {
             context.setCurrentTurnPlayerId(context.getOpponentId(context.getCurrentTurnPlayerId()));
         }
