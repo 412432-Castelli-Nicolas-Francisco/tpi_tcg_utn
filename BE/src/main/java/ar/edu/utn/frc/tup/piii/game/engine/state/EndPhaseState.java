@@ -79,14 +79,15 @@ public class EndPhaseState extends AbstractEmptyState {
             ? registry.getActiveHandlers(context.getBoard())
             : registry.getActiveHandlersOrdered(context.getBoard(), context.getCurrentTurnPlayerId());
 
-        for (PlayerBoard board : List.of(context.getBoard().getPlayer1Board(), context.getBoard().getPlayer2Board())) {
-            if (board == null || board.getActive() == null) {
-                continue;
-            }
-            EndTurnContext endTurnContext = new EndTurnContext(board.getActive(), board.getUserId());
-            for (CardHandler handler : handlers) {
-                handler.onEndTurn(endTurnContext, context);
-            }
+        PlayerBoard endingBoard = context.getCurrentTurnPlayerId() == null
+            ? null
+            : context.getPlayerBoard(context.getCurrentTurnPlayerId());
+        if (endingBoard == null || endingBoard.getActive() == null) {
+            return;
+        }
+        EndTurnContext endTurnContext = new EndTurnContext(endingBoard.getActive(), endingBoard.getUserId());
+        for (CardHandler handler : handlers) {
+            handler.onEndTurn(endTurnContext, context);
         }
     }
 

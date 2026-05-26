@@ -2,6 +2,34 @@ package ar.edu.utn.frc.tup.piii.configs;
 
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashBusterSwingHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashKingsShieldHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ArbokGastroAcidHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.BeedrillFlashNeedleHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.BisharpMetalWallopHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.BunnelbyDigHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ChesnaughtSpikyShieldHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.DiggersbyDigHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.DugtrioRockTumbleHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.FurfrouFurCoatHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.GreninjaMistSlashHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.InkayPunctureHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.KakunaHardenHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.KrookodileBotherHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.LunatoneMoonblastHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.MalamarPunctureHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.QuilladinScrunchHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.RhyperiorRockWreckerHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ScolipedePoisonRingHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.SimisageTormentHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.SlurpuffSweetVeilHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.TrevenantForestsCurseHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.VoltorbDestinyBurstHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.WigglytuffHocusPinkusHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.XerneasPromoXBlastHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.XerneasXBlastHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.YveltalDarknessBladeHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ZoroarkCornerHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -11,7 +39,40 @@ import java.util.List;
 public class GameEngineConfig {
 
     @Bean
-    public CardHandlerRegistry cardHandlerRegistry(List<CardHandler> allHandlers) {
-        return new CardHandlerRegistry(allHandlers);
+    public CardHandlerRegistry cardHandlerRegistry() {
+        return new CardHandlerRegistry(xy1Handlers());
+    }
+
+    private List<CardHandler> xy1Handlers() {
+        return List.of(
+            new GreninjaMistSlashHandler(),
+            new RhyperiorRockWreckerHandler(),
+            new DugtrioRockTumbleHandler(),
+            new InkayPunctureHandler(),
+            new MalamarPunctureHandler(),
+            new AegislashBusterSwingHandler(),
+            new KakunaHardenHandler(),
+            new QuilladinScrunchHandler(),
+            new AegislashKingsShieldHandler(),
+            new BunnelbyDigHandler(),
+            new DiggersbyDigHandler(),
+            new LunatoneMoonblastHandler(),
+            new WigglytuffHocusPinkusHandler(),
+            new ZoroarkCornerHandler(),
+            new ScolipedePoisonRingHandler(),
+            new YveltalDarknessBladeHandler(),
+            new XerneasXBlastHandler(),
+            new XerneasPromoXBlastHandler(),
+            new BisharpMetalWallopHandler(),
+            new TrevenantForestsCurseHandler(),
+            new KrookodileBotherHandler(),
+            new ArbokGastroAcidHandler(),
+            new SimisageTormentHandler(),
+            new SlurpuffSweetVeilHandler(),
+            new FurfrouFurCoatHandler(),
+            new ChesnaughtSpikyShieldHandler(),
+            new VoltorbDestinyBurstHandler(),
+            new BeedrillFlashNeedleHandler()
+        );
     }
 }
