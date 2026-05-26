@@ -39,7 +39,8 @@
              id="card-pool"
              [cdkDropListSortingDisabled]="true"
              [cdkDropListConnectedTo]="['deck-all']"
-             [cdkDropListData]="filteredCards()">
+             [cdkDropListData]="filteredCards()"
+             (cdkDropListDropped)="onDropInPool($event)">
           @for (card of filteredCards(); track card.id) {
             <div
               class="builder-card"
@@ -48,6 +49,7 @@
               [cdkDragDisabled]="getAvailableToAdd(card.id) === 0"
               [class.exhausted]="getAvailableToAdd(card.id) === 0"
               (click)="onCardDropFromPool(card)"
+              (pointerdown)="onCardPointerDown($event)"
               [title]="card.name"
             >
               <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" />
@@ -155,7 +157,7 @@
           }
           <div class="deck-slot" cdkDrag [cdkDragData]="dc" [cdkDragDisabled]="isReadOnly()">
             <div *cdkDragPlaceholder class="drag-placeholder deck-slot-placeholder"></div>
-            <div class="slot-drag-handle" cdkDragHandle>⠿</div>
+            <div class="slot-drag-handle">⠿</div>
             <div class="slot-icon">
               <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
             </div>
