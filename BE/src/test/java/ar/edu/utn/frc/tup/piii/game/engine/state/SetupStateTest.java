@@ -364,6 +364,7 @@ class SetupStateTest {
             .player1Id(PLAYER_1)
             .player2Id(PLAYER_2)
             .suddenDeath(suddenDeath)
+            .randomizer(new DeterministicRandomizer(CoinResult.HEADS))
             .board(GameBoard.builder()
                 .player1Board(player1)
                 .player2Board(player2)

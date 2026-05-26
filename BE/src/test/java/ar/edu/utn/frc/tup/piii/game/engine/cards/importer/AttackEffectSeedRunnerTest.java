@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
 import ar.edu.utn.frc.tup.piii.game.persistence.AttackEffectRepository;
 import ar.edu.utn.frc.tup.piii.game.persistence.entity.AttackEffect;
+import ar.edu.utn.frc.tup.piii.shared.seed.AttackEffectSeedRunner;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -26,7 +27,7 @@ class AttackEffectSeedRunnerTest {
         AttackEffectSeedRunner runner = new AttackEffectSeedRunner(
             cardRepository,
             attackEffectRepository,
-            new AttackEffectParser(new ObjectMapper())
+            new ObjectMapper()
         );
         when(attackEffectRepository.count()).thenReturn(1L);
 
@@ -47,7 +48,7 @@ class AttackEffectSeedRunnerTest {
         AttackEffectSeedRunner runner = new AttackEffectSeedRunner(
             cardRepository,
             attackEffectRepository,
-            new AttackEffectParser(objectMapper)
+            objectMapper
         );
         Card card = Card.builder()
             .id("xy1-2")

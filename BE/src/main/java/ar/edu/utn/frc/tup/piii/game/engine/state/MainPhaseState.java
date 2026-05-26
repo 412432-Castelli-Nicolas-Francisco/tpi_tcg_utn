@@ -1,9 +1,685 @@
 package ar.edu.utn.frc.tup.piii.game.engine.state;
 
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.UseAbilityContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.AttackValidationContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlayItemContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlaySupporterContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.RetreatContext;
+import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
 public class MainPhaseState extends AbstractEmptyState {
+
+    private static final int MAX_BENCH_SIZE = 5;
+    private static final String DOUBLE_COLORLESS_ENERGY_ID = "xy1-130";
+    private static final String COLORLESS = "Colorless";
+
+    private final CardMapper cardMapper;
+    private final CardHandlerRegistry handlerRegistry;
+
+    public MainPhaseState() {
+        this(new CardMapper(), new CardHandlerRegistry(List.of()));
+    }
+
+    public MainPhaseState(CardMapper cardMapper, CardHandlerRegistry handlerRegistry) {
+        this.cardMapper = Objects.requireNonNull(cardMapper);
+        this.handlerRegistry = Objects.requireNonNull(handlerRegistry);
+    }
 
     @Override
     public String getName() {
         return "MAIN_PHASE";
+    }
+
+    @Override
+    public void handleAction(GameContext ctx, GameAction action) {
+        if (ctx.getCurrentTurnPlayerId() == null) {
+            ctx.setLastResult(GameActionResult.failure("Action is not supported in " + getName()));
+            return;
+        }
+        if (!ctx.getCurrentTurnPlayerId().equals(action.playerId())) {
+            ctx.setLastResult(GameActionResult.failure("Not your turn"));
+            return;
+        }
+        try {
+            switch (action.type()) {
+                case PLAY_BASIC_POKEMON -> handlePlayBasicPokemon(ctx, action);
+                case EVOLVE_POKEMON -> handleEvolvePokemon(ctx, action);
+                case ATTACH_ENERGY -> handleAttachEnergy(ctx, action);
+                case PLAY_ITEM -> handlePlayItem(ctx, action);
+                case PLAY_SUPPORTER -> handlePlaySupporter(ctx, action);
+                case PLAY_STADIUM -> handlePlayStadium(ctx, action);
+                case PLAY_TOOL -> handlePlayTool(ctx, action);
+                case RETREAT -> handleRetreat(ctx, action);
+                case USE_ABILITY -> handleUseAbility(ctx, action);
+                case DECLARE_ATTACK -> handleDeclareAttack(ctx, action);
+                case END_TURN -> handleEndTurn(ctx, action);
+                default -> ctx.setLastResult(GameActionResult.failure(
+                    "Action not supported in MAIN_PHASE: " + action.type()));
+            }
+        } catch (GameActionBlockedException e) {
+            ctx.setLastResult(GameActionResult.failure(e.getMessage()));
+        }
+    }
+
+    private void handlePlayBasicPokemon(GameContext ctx, GameAction action) {
+        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());
+        String cardId = action.cardId();
+
+        if (!pb.getHand().contains(cardId)) {
+            fail(ctx, "Card not in hand: " + cardId);
+            return;
+        }
+        if (pb.getBench().size() >= MAX_BENCH_SIZE) {
+            fail(ctx, "Bench is full");
+            return;
+        }
+        Card card = ctx.getCardLookup().get(cardId);
+        if (card == null) {
+            fail(ctx, "Card not found in lookup: " + cardId);
+            return;
+        }
+        if (!isBasicPokemon(card)) {
+            fail(ctx, "Card is not a Basic Pokemon: " + cardId);
+            return;
+        }
+
+        pb.getHand().remove(cardId);
+        InPlayPokemon inPlay = cardMapper.toInPlay(card);
+        inPlay.setTurnsInPlay(0);
+        pb.getBench().add(inPlay);
+
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("POKEMON_PLAYED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of("playerId", action.playerId(), "cardId", cardId,
+                "pokemonName", inPlay.getName(), "zone", "BENCH"))
+            .build());
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void handleEvolvePokemon(GameContext ctx, GameAction action) {
+        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());
+        String cardId = action.cardId();
+        String targetId = action.targetPokemonId();
+
+        if (!pb.getHand().contains(cardId)) {
+            fail(ctx, "Card not in hand: " + cardId);
+            return;
+        }
+        Card evolutionCard = ctx.getCardLookup().get(cardId);
+        if (evolutionCard == null) {
+            fail(ctx, "Card not found in lookup: " + cardId);
+            return;
+        }
+        if (!isEvolutionPokemon(evolutionCard)) {
+            fail(ctx, "Card is not an evolution Pokemon: " + cardId);
+            return;
+        }
+
+        InPlayPokemon target = findPokemonByInstanceId(pb, targetId);
+        if (target == null) {
+            fail(ctx, "Target Pokemon not in play: " + targetId);
+            return;
+        }
+        if (target.getTurnsInPlay() < 1) {
+            fail(ctx, "Pokemon must be in play for at least 1 turn before evolving");
+            return;
+        }
+        if (target.isEvolvedThisTurn()) {
+            fail(ctx, "Pokemon already evolved this turn");
+            return;
+        }
+        String evolvesFrom = evolutionCard.getEvolvesFrom();
+        if (evolvesFrom == null || !evolvesFrom.equalsIgnoreCase(target.getName())) {
+            fail(ctx, "Cannot evolve " + target.getName() + " with " + evolutionCard.getName());
+            return;
+        }
+
+        pb.getHand().remove(cardId);
+
+        InPlayPokemon evolved = cardMapper.toInPlay(evolutionCard);
+        evolved.setInstanceId(target.getInstanceId());
+        evolved.setTurnsInPlay(target.getTurnsInPlay());
+        evolved.setAttachedEnergies(new ArrayList<>(target.getAttachedEnergies()));
+        evolved.setAttachedTool(target.getAttachedTool());
+        evolved.setDamage(target.getDamage());
+        evolved.setCurrentHp(Math.max(0, evolved.getMaxHp() - target.getDamage()));
+        evolved.setEvolvedThisTurn(true);
+        evolved.getStatusConditions().clear();
+
+        boolean statusRemoved = !target.getStatusConditions().isEmpty();
+
+        replaceInPlay(pb, target, evolved);
+
+        pb.getDiscardPile().add(target.getCardId());
+
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("POKEMON_EVOLVED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of("playerId", action.playerId(), "fromCardId", target.getCardId(),
+                "toCardId", cardId, "pokemonName", evolved.getName()))
+            .build());
+
+        if (statusRemoved) {
+            ctx.enqueueEvent(GameEvent.builder()
+                .eventType("STATUS_REMOVED")
+                .gameId(ctx.getGameId())
+                .payload(Map.of("playerId", action.playerId(), "pokemonName", evolved.getName(),
+                    "reason", "EVOLUTION"))
+                .build());
+        }
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+
+        if (evolved.isMega()) {
+            ctx.transitionTo(new EndPhaseState());
+        }
+    }
+
+    private void handleAttachEnergy(GameContext ctx, GameAction action) {
+        if (ctx.isEnergyAttachedThisTurn()) {
+            fail(ctx, "Already attached energy this turn");
+            return;
+        }
+        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());
+        String cardId = action.cardId();
+
+        if (!pb.getHand().contains(cardId)) {
+            fail(ctx, "Card not in hand: " + cardId);
+            return;
+        }
+        Card energyCard = ctx.getCardLookup().get(cardId);
+        if (energyCard == null) {
+            fail(ctx, "Card not found in lookup: " + cardId);
+            return;
+        }
+
+        String targetId = action.targetPokemonId();
+        InPlayPokemon target = findPokemonByInstanceId(pb, targetId);
+        if (target == null) {
+            target = findPokemonByInstanceIdOrActive(pb, targetId);
+        }
+        if (target == null) {
+            fail(ctx, "Target Pokemon not in play: " + targetId);
+            return;
+        }
+
+        pb.getHand().remove(cardId);
+
+        boolean isDoubleColorless = DOUBLE_COLORLESS_ENERGY_ID.equals(cardId)
+            || (energyCard.getName() != null && energyCard.getName().contains("Double Colorless"));
+
+        if (isDoubleColorless) {
+            target.getAttachedEnergies().add(COLORLESS);
+            target.getAttachedEnergies().add(COLORLESS);
+        } else {
+            String energyType = resolveEnergyType(energyCard);
+            target.getAttachedEnergies().add(energyType);
+        }
+
+        ctx.setEnergyAttachedThisTurn(true);
+
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("ENERGY_ATTACHED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of("playerId", action.playerId(), "cardId", cardId,
+                "targetInstanceId", target.getInstanceId()))
+            .build());
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void handlePlayItem(GameContext ctx, GameAction action) {
+        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());
+        String cardId = action.cardId();
+
+        if (!pb.getHand().contains(cardId)) {
+            fail(ctx, "Card not in hand: " + cardId);
+            return;
+        }
+        Card card = ctx.getCardLookup().get(cardId);
+        if (card == null) {
+            fail(ctx, "Card not found in lookup: " + cardId);
+            return;
+        }
+        if (!isItem(card)) {
+            fail(ctx, "Card is not an Item: " + cardId);
+            return;
+        }
+
+        PlayItemContext itemCtx = new PlayItemContext(pb, card);
+        List<CardHandler> handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());
+        for (CardHandler h : handlers) {
+            h.onBeforePlayItem(itemCtx, ctx);
+        }
+
+        pb.getHand().remove(cardId);
+        applyItemEffect(ctx, pb, card, action);
+        pb.getDiscardPile().add(cardId);
+
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("TRAINER_PLAYED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of("playerId", action.playerId(), "cardId", cardId,
+                "trainerType", "ITEM"))
+            .build());
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void handlePlaySupporter(GameContext ctx, GameAction action) {
+        if (ctx.isSupporterPlayedThisTurn()) {
+            fail(ctx, "Already played a Supporter this turn");
+            return;
+        }
+        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());
+        String cardId = action.cardId();
+
+        if (!pb.getHand().contains(cardId)) {
+            fail(ctx, "Card not in hand: " + cardId);
+            return;
+        }
+        Card card = ctx.getCardLookup().get(cardId);
+        if (card == null) {
+            fail(ctx, "Card not found in lookup: " + cardId);
+            return;
+        }
+        if (!isSupporter(card)) {
+            fail(ctx, "Card is not a Supporter: " + cardId);
+            return;
+        }
+
+        PlaySupporterContext suppCtx = new PlaySupporterContext(pb, card);
+        List<CardHandler> handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());
+        for (CardHandler h : handlers) {
+            h.onBeforePlaySupporter(suppCtx, ctx);
+        }
+
+        pb.getHand().remove(cardId);
+        applySupporterEffect(ctx, pb, card, action);
+        pb.getDiscardPile().add(cardId);
+        ctx.setSupporterPlayedThisTurn(true);
+
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("TRAINER_PLAYED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of("playerId", action.playerId(), "cardId", cardId,
+                "trainerType", "SUPPORTER"))
+            .build());
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void handlePlayStadium(GameContext ctx, GameAction action) {
+        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());
+        String cardId = action.cardId();
+
+        if (!pb.getHand().contains(cardId)) {
+            fail(ctx, "Card not in hand: " + cardId);
+            return;
+        }
+        Card card = ctx.getCardLookup().get(cardId);
+        if (card == null) {
+            fail(ctx, "Card not found in lookup: " + cardId);
+            return;
+        }
+        if (!isStadium(card)) {
+            fail(ctx, "Card is not a Stadium: " + cardId);
+            return;
+        }
+        if (cardId.equals(ctx.getBoard().getActiveStadiumCardId())) {
+            fail(ctx, "Stadium already in play: " + card.getName());
+            return;
+        }
+        String currentStadiumCardId = ctx.getBoard().getActiveStadiumCardId();
+        if (currentStadiumCardId != null) {
+            Long currentOwnerId = ctx.getBoard().getActiveStadiumOwnerId();
+            if (currentOwnerId != null) {
+                PlayerBoard prevOwnerBoard = safeGetBoard(ctx, currentOwnerId);
+                if (prevOwnerBoard != null) {
+                    prevOwnerBoard.getDiscardPile().add(currentStadiumCardId);
+                }
+            }
+        }
+
+        pb.getHand().remove(cardId);
+        ctx.getBoard().setActiveStadiumCardId(cardId);
+        ctx.getBoard().setActiveStadiumOwnerId(action.playerId());
+
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("TRAINER_PLAYED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of("playerId", action.playerId(), "cardId", cardId,
+                "trainerType", "STADIUM"))
+            .build());
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void handlePlayTool(GameContext ctx, GameAction action) {
+        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());
+        String cardId = action.cardId();
+        String targetId = action.targetPokemonId();
+
+        if (!pb.getHand().contains(cardId)) {
+            fail(ctx, "Card not in hand: " + cardId);
+            return;
+        }
+        Card card = ctx.getCardLookup().get(cardId);
+        if (card == null) {
+            fail(ctx, "Card not found in lookup: " + cardId);
+            return;
+        }
+        if (!isTool(card)) {
+            fail(ctx, "Card is not a Pokemon Tool: " + cardId);
+            return;
+        }
+
+        InPlayPokemon target = findPokemonByInstanceId(pb, targetId);
+        if (target == null) {
+            fail(ctx, "Target Pokemon not in play: " + targetId);
+            return;
+        }
+        if (target.getAttachedTool() != null) {
+            fail(ctx, "Pokemon already has a Tool attached");
+            return;
+        }
+
+        pb.getHand().remove(cardId);
+        target.setAttachedTool(cardId);
+
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("TRAINER_PLAYED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of("playerId", action.playerId(), "cardId", cardId,
+                "trainerType", "TOOL", "targetInstanceId", target.getInstanceId()))
+            .build());
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void handleRetreat(GameContext ctx, GameAction action) {
+        if (ctx.isRetreatedThisTurn()) {
+            fail(ctx, "Already retreated this turn");
+            return;
+        }
+        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());
+        InPlayPokemon active = pb.getActive();
+        if (active == null) {
+            fail(ctx, "No active Pokemon");
+            return;
+        }
+        if (active.getStatusConditions().contains(StatusCondition.ASLEEP)) {
+            fail(ctx, "Active Pokemon is Asleep and cannot retreat");
+            return;
+        }
+        if (active.getStatusConditions().contains(StatusCondition.PARALYZED)) {
+            fail(ctx, "Active Pokemon is Paralyzed and cannot retreat");
+            return;
+        }
+
+        String replacementId = action.targetPokemonId();
+        InPlayPokemon replacement = findBenchPokemonByInstanceId(pb, replacementId);
+        if (replacement == null) {
+            fail(ctx, "Replacement Pokemon not on bench: " + replacementId);
+            return;
+        }
+
+        int retreatCost = active.getRetreatCost();
+        List<String> energies = active.getAttachedEnergies();
+        if (energies.size() < retreatCost) {
+            fail(ctx, "Insufficient energy to retreat (cost=" + retreatCost + ")");
+            return;
+        }
+
+        RetreatContext retreatCtx = new RetreatContext(pb, active, replacementId);
+        List<CardHandler> handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());
+        for (CardHandler h : handlers) {
+            h.onBeforeRetreat(retreatCtx, ctx);
+        }
+
+        for (int i = 0; i < retreatCost; i++) {
+            String removed = energies.remove(energies.size() - 1);
+            pb.getDiscardPile().add(removed);
+        }
+
+        pb.getBench().remove(replacement);
+        pb.setActive(replacement);
+        pb.getBench().add(active);
+        active.getStatusConditions().clear();
+
+        ctx.setRetreatedThisTurn(true);
+
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("RETREAT")
+            .gameId(ctx.getGameId())
+            .payload(Map.of("playerId", action.playerId(),
+                "retreatedInstanceId", active.getInstanceId(),
+                "newActiveInstanceId", replacement.getInstanceId()))
+            .build());
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void handleUseAbility(GameContext ctx, GameAction action) {
+        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());
+        String abilityName = action.attackName() != null ? action.attackName() : "";
+
+        InPlayPokemon targetPokemon = findPokemonByInstanceIdOrActive(pb, action.targetPokemonId());
+        UseAbilityContext abilityCtx = new UseAbilityContext(abilityName, targetPokemon);
+        List<CardHandler> handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());
+        for (CardHandler h : handlers) {
+            h.onBeforeUseAbility(abilityCtx, ctx);
+        }
+
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("ABILITY_USED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of("playerId", action.playerId(), "abilityName", abilityName))
+            .build());
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void handleDeclareAttack(GameContext ctx, GameAction action) {
+        if (ctx.isFirstTurnAttackBlocked()) {
+            fail(ctx, "Cannot attack on the first turn");
+            return;
+        }
+        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());
+        String attackName = action.attackName() != null ? action.attackName() : "";
+
+        AttackValidationContext attackCtx = new AttackValidationContext(pb, attackName);
+        List<CardHandler> handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());
+        for (CardHandler h : handlers) {
+            h.onBeforeAttackDeclared(attackCtx, ctx);
+        }
+
+        ctx.transitionTo(new AttackPhaseState());
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void handleEndTurn(GameContext ctx, GameAction action) {
+        ctx.transitionTo(new EndPhaseState());
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void applyItemEffect(GameContext ctx, PlayerBoard pb, Card card, GameAction action) {
+        String name = card.getName();
+        if (name == null) return;
+        if (name.equalsIgnoreCase("Potion")) {
+            applyPotion(pb, action.targetPokemonId(), 30);
+        } else if (name.equalsIgnoreCase("Super Potion")) {
+            applyPotion(pb, action.targetPokemonId(), 60);
+        } else if (name.equalsIgnoreCase("Switch")) {
+            applySwitch(ctx, pb, action.targetPokemonId());
+        }
+    }
+
+    private void applyPotion(PlayerBoard pb, String targetId, int healAmount) {
+        InPlayPokemon target = findPokemonByInstanceId(pb, targetId);
+        if (target == null) return;
+        int healed = Math.min(target.getDamage(), healAmount);
+        target.setDamage(target.getDamage() - healed);
+        target.setCurrentHp(Math.min(target.getMaxHp(), target.getCurrentHp() + healed));
+    }
+
+    private void applySwitch(GameContext ctx, PlayerBoard pb, String replacementId) {
+        InPlayPokemon replacement = findBenchPokemonByInstanceId(pb, replacementId);
+        if (replacement == null || pb.getActive() == null) return;
+        InPlayPokemon old = pb.getActive();
+        pb.getBench().remove(replacement);
+        pb.setActive(replacement);
+        pb.getBench().add(old);
+        old.getStatusConditions().clear();
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("STATUS_REMOVED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of("pokemonName", old.getName(), "reason", "SWITCH"))
+            .build());
+    }
+
+    private void applySupporterEffect(GameContext ctx, PlayerBoard pb, Card card, GameAction action) {
+        String name = card.getName();
+        if (name == null) return;
+        if (name.equalsIgnoreCase("Professor Sycamore") || name.equalsIgnoreCase("Professor Juniper")) {
+            applyProfessorSycamore(ctx, pb, action.playerId());
+        } else if (name.equalsIgnoreCase("Shauna")) {
+            applyShauna(ctx, pb, action.playerId());
+        }
+    }
+
+    private void applyProfessorSycamore(GameContext ctx, PlayerBoard pb, Long playerId) {
+        List<String> discarded = new ArrayList<>(pb.getHand());
+        pb.getDiscardPile().addAll(discarded);
+        pb.getHand().clear();
+        drawCards(pb, 7);
+    }
+
+    private void applyShauna(GameContext ctx, PlayerBoard pb, Long playerId) {
+        pb.getDeck().addAll(pb.getHand());
+        pb.getHand().clear();
+        java.util.Collections.shuffle(pb.getDeck());
+        drawCards(pb, 5);
+    }
+
+    private void drawCards(PlayerBoard pb, int count) {
+        int drawn = Math.min(count, pb.getDeck().size());
+        for (int i = 0; i < drawn; i++) {
+            pb.getHand().add(pb.getDeck().remove(0));
+        }
+    }
+
+    private InPlayPokemon findPokemonByInstanceId(PlayerBoard pb, String instanceId) {
+        if (instanceId == null) return null;
+        if (pb.getActive() != null && instanceId.equals(pb.getActive().getInstanceId())) {
+            return pb.getActive();
+        }
+        return pb.getBench().stream()
+            .filter(p -> instanceId.equals(p.getInstanceId()))
+            .findFirst().orElse(null);
+    }
+
+    private InPlayPokemon findPokemonByInstanceIdOrActive(PlayerBoard pb, String instanceId) {
+        if (instanceId == null && pb.getActive() != null) return pb.getActive();
+        return findPokemonByInstanceId(pb, instanceId);
+    }
+
+    private InPlayPokemon findBenchPokemonByInstanceId(PlayerBoard pb, String instanceId) {
+        if (instanceId == null) return null;
+        return pb.getBench().stream()
+            .filter(p -> instanceId.equals(p.getInstanceId()))
+            .findFirst().orElse(null);
+    }
+
+    private void replaceInPlay(PlayerBoard pb, InPlayPokemon old, InPlayPokemon evolved) {
+        if (pb.getActive() != null && pb.getActive().getInstanceId().equals(old.getInstanceId())) {
+            pb.setActive(evolved);
+        } else {
+            int idx = -1;
+            for (int i = 0; i < pb.getBench().size(); i++) {
+                if (pb.getBench().get(i).getInstanceId().equals(old.getInstanceId())) {
+                    idx = i;
+                    break;
+                }
+            }
+            if (idx >= 0) {
+                pb.getBench().set(idx, evolved);
+            }
+        }
+    }
+
+    private boolean isBasicPokemon(Card card) {
+        return isPokemon(card) && hasSubtype(card, "Basic") && !hasSubtype(card, "Restored");
+    }
+
+    private boolean isEvolutionPokemon(Card card) {
+        return isPokemon(card) && !hasSubtype(card, "Basic");
+    }
+
+    private boolean isPokemon(Card card) {
+        String st = card.getSupertype();
+        return "Pokémon".equalsIgnoreCase(st) || "Pokemon".equalsIgnoreCase(st);
+    }
+
+    private boolean isItem(Card card) {
+        return isTrainer(card) && hasSubtype(card, "Item");
+    }
+
+    private boolean isSupporter(Card card) {
+        return isTrainer(card) && hasSubtype(card, "Supporter");
+    }
+
+    private boolean isStadium(Card card) {
+        return isTrainer(card) && hasSubtype(card, "Stadium");
+    }
+
+    private boolean isTool(Card card) {
+        return isTrainer(card) && hasSubtype(card, "Pokemon Tool");
+    }
+
+    private boolean isTrainer(Card card) {
+        return "Trainer".equalsIgnoreCase(card.getSupertype());
+    }
+
+    private boolean hasSubtype(Card card, String subtype) {
+        return card.getSubtypes() != null
+            && card.getSubtypes().stream().anyMatch(s -> subtype.equalsIgnoreCase(s));
+    }
+
+    private String resolveEnergyType(Card card) {
+        if (card.getTypes() != null && !card.getTypes().isEmpty()) {
+            return card.getTypes().get(0);
+        }
+        return COLORLESS;
+    }
+
+    private PlayerBoard safeGetBoard(GameContext ctx, Long playerId) {
+        try {
+            return ctx.getPlayerBoard(playerId);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private void fail(GameContext ctx, String message) {
+        ctx.setLastResult(GameActionResult.failure(message));
     }
 }

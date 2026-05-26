@@ -2,13 +2,11 @@ package ar.edu.utn.frc.tup.piii.game.engine.model;
 
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import com.fasterxml.jackson.databind.JsonNode;
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-@Component
 public class CardMapper {
 
     public InPlayPokemon toInPlay(Card card) {
