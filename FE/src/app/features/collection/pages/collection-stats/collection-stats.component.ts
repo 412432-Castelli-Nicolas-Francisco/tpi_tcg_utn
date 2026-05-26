@@ -9,17 +9,10 @@ import {
   OnInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CardService, MOCK_CARDS } from '../../../../shared/services/card.service';
+import { forkJoin } from 'rxjs';
+import { CardService } from '../../../../shared/services/card.service';
+import { CollectionService } from '../../../../shared/services/collection.service';
 import { Card } from '../../../../shared/models/card.models';
-
-const MOCK_OWNED: Record<string, number> = {
-  'xy1-1': 2, 'xy1-2': 1, 'xy1-11': 3, 'xy1-12': 0,
-  'xy1-21': 1, 'xy1-22': 0, 'xy1-31': 2, 'xy1-40': 4,
-  'xy1-41': 0, 'xy1-42': 1, 'xy1-50': 2, 'xy1-60': 0,
-  'xy1-70': 1, 'xy1-80': 3, 'xy1-90': 2, 'xy1-91': 0,
-  'xy1-92': 1, 'xy1-93': 2, 'xy1-96': 4, 'xy1-97': 4,
-  'xy1-98': 3, 'xy1-99': 2, 'xy1-100': 1, 'xy1-101': 3,
-};
 
 const RARITY_DOT: Record<string, string> = {
   'Common': '#9ca3af', 'Uncommon': '#10b981',
@@ -224,15 +217,14 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 })
 export class CollectionStatsComponent implements OnInit {
   private readonly cardService = inject(CardService);
+  private readonly collectionService = inject(CollectionService);
   private readonly destroyRef = inject(DestroyRef);
 
   allCards    = signal<CollCard[]>([]);
   activeFilter = signal('all');
   spotlightItem = signal<CollCard | null>(null);
 
-  readonly typeKeys: string[] = [...new Set(
-    MOCK_CARDS.flatMap(c => c.types?.length ? c.types : [c.supertype])
-  )];
+  typeKeys: string[] = [];
 
   ownedCount  = computed(() => this.allCards().filter(i => i.count > 0).length);
   total       = computed(() => this.allCards().length);
@@ -250,11 +242,16 @@ export class CollectionStatsComponent implements OnInit {
   });
 
   ngOnInit() {
-    this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: cards => {
+    forkJoin({
+      cards: this.cardService.getAllCards(),
+      items: this.collectionService.getMyCollection()
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ cards, items }) => {
+        const ownedMap = new Map<string, number>(items.map(i => [i.card.id, i.quantity]));
+        this.typeKeys = [...new Set(cards.flatMap(c => c.types?.length ? c.types : [c.supertype]))];
         this.allCards.set(cards.map(card => ({
           card,
-          count: MOCK_OWNED[card.id] ?? 0,
+          count: ownedMap.get(card.id) ?? 0,
           typeKey: card.types?.[0] ?? card.supertype,
         })));
       },

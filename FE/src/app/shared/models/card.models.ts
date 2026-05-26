@@ -28,7 +28,7 @@ export interface Card {
   supertype: 'Pokémon' | 'Trainer' | 'Energy';
   subtypes: string[];
   rarity: string;
-  hp?: number;
+  hp?: string | number;
   types?: string[];
   evolvesFrom?: string;
   attacks?: Attack[];

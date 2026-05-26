@@ -14,8 +14,37 @@
   @apply flex-1;
 }
 
+.coin-counter-wrap {
+  @apply relative;
+}
+
 .coin-counter {
   @apply flex items-center gap-1.5 rounded-full border border-[rgba(201,162,39,0.25)] bg-[rgba(201,162,39,0.07)] py-1.5 pl-2.5 pr-1.5;
+}
+
+.coins-modal {
+  @apply absolute right-0 top-[calc(100%+8px)] z-50 min-w-48 rounded-xl border border-[rgba(201,162,39,0.2)] bg-[rgba(13,13,22,0.97)] p-2 shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-xl flex flex-col gap-1.5;
+  animation: fadeUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.coins-modal-title {
+  @apply px-2 pb-1 font-serif text-[10px] font-bold uppercase tracking-[0.2em] text-[rgba(240,232,208,0.4)];
+}
+
+.coins-option {
+  @apply flex w-full items-center justify-between gap-3 rounded-lg border border-[rgba(201,162,39,0.15)] bg-transparent px-3 py-2.5 text-left transition-all cursor-pointer hover:border-[rgba(201,162,39,0.4)] hover:bg-[rgba(201,162,39,0.08)] disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.coins-option.featured {
+  @apply border-[rgba(201,162,39,0.35)] bg-[rgba(201,162,39,0.06)];
+}
+
+.coins-option-amount {
+  @apply font-serif text-[13px] font-bold text-[var(--gold)];
+}
+
+.coins-option-label {
+  @apply text-[11px] text-[var(--text-secondary)];
 }
 
 .coin-icon {
