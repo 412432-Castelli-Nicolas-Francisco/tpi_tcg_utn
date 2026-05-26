@@ -39,6 +39,10 @@ public class GameContext {
     private Map<String, Integer> paralyzedOnTurn = new HashMap<>();
 
     private boolean suddenDeath;
+    private boolean finished;
+    private Long winnerId;
+    private Long loserId;
+    private String endReason;
 
     @Builder.Default
     private List<GameEvent> pendingEvents = new ArrayList<>();
