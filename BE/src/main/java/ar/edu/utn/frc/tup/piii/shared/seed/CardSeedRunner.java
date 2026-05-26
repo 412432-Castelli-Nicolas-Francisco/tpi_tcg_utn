@@ -77,21 +77,12 @@ public class CardSeedRunner implements CommandLineRunner {
         String smallUrl = resolveImageUrl(dto, restTemplate, true);
         String largeUrl = resolveImageUrl(dto, restTemplate, false);
 
-        Integer hp = null;
-        if (dto.hp() != null && !dto.hp().isBlank()) {
-            try {
-                hp = Integer.parseInt(dto.hp().replaceAll("[^0-9]", ""));
-            } catch (NumberFormatException ex) {
-                log.debug("Could not parse hp '{}' for card {}", dto.hp(), dto.id());
-            }
-        }
-
         return Card.builder()
             .id(dto.id())
             .name(dto.name())
             .supertype(dto.supertype())
             .subtypes(dto.subtypes())
-            .hp(hp)
+            .hp(dto.hp())
             .types(dto.types())
             .evolvesFrom(dto.evolvesFrom())
             .evolvesTo(dto.evolvesTo())

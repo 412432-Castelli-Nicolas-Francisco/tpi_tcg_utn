@@ -17,7 +17,7 @@
       </div>
 
       @for (deck of decks(); track deck.id) {
-        <div class="deck-card" (click)="onEditDeck(deck)">
+        <div class="deck-card" (click)="onOpenDeck(deck)">
           <div class="deck-card-banner" [style]="getDeckBannerStyle(deck.id)">🎴</div>
           <div class="deck-card-body">
             <div class="deck-card-name">{{ deck.name }}</div>
@@ -28,8 +28,12 @@
               <div class="deck-progress-bar" [style.width]="(deck.cardCount / 60 * 100) + '%'"></div>
             </div>
             <div class="deck-card-actions">
-              <button class="deck-action-btn" (click)="onDeleteDeck(deck); $event.stopPropagation()">Eliminar</button>
-              <button class="deck-action-btn primary" (click)="onEditDeck(deck); $event.stopPropagation()">Editar</button>
+              @if (!deck.isStarter) {
+                <button class="deck-action-btn" (click)="onDeleteDeck(deck); $event.stopPropagation()">Eliminar</button>
+                <button class="deck-action-btn primary" (click)="onEditDeck(deck); $event.stopPropagation()">Editar</button>
+              } @else {
+                <button class="deck-action-btn primary" (click)="onViewDeck(deck); $event.stopPropagation()">Ver</button>
+              }
             </div>
           </div>
         </div>
