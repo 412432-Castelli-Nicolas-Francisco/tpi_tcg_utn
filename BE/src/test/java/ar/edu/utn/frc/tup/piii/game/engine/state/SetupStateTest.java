@@ -1,0 +1,450 @@
+package ar.edu.utn.frc.tup.piii.game.engine.state;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.shared.util.DeterministicRandomizer;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class SetupStateTest {
+
+    private static final Long GAME_ID = 100L;
+    private static final Long PLAYER_1 = 1L;
+    private static final Long PLAYER_2 = 2L;
+
+    @Test
+    void setup_waits_for_player_choices_before_starting_game() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of("p2-basic")),
+            false
+        );
+
+        // When
+        enterSetup(context, CoinResult.HEADS);
+
+        // Then
+        assertThat(context.getCurrentState().getName()).isEqualTo("SETUP");
+        assertThat(context.getPlayerBoard(PLAYER_1).getActive()).isNull();
+        assertThat(context.getPlayerBoard(PLAYER_1).getPrizesCount()).isZero();
+    }
+
+    @Test
+    void setup_happy_path_places_prizes_after_confirming_both_players() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic", "p1-bench-basic")),
+            deck("p2", List.of("p2-basic")),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+
+        // When
+        act(context, PLAYER_1, ActionType.PLACE_ACTIVE, "p1-basic");
+        act(context, PLAYER_1, ActionType.PLACE_BENCH, "p1-bench-basic");
+        act(context, PLAYER_2, ActionType.PLACE_ACTIVE, "p2-basic");
+        act(context, PLAYER_1, ActionType.CONFIRM_SETUP, null);
+        act(context, PLAYER_2, ActionType.CONFIRM_SETUP, null);
+
+        // Then
+        PlayerBoard player1 = context.getPlayerBoard(PLAYER_1);
+        PlayerBoard player2 = context.getPlayerBoard(PLAYER_2);
+        assertThat(context.getCurrentState().getName()).isEqualTo("DRAW_PHASE");
+        assertThat(player1.getPrizesCount()).isEqualTo(6);
+        assertThat(player2.getPrizesCount()).isEqualTo(6);
+        assertThat(player1.getDeck()).hasSize(47);
+        assertThat(player1.getHand()).hasSize(5);
+        assertThat(context.getPendingEvents()).extracting(GameEvent::getEventType)
+            .contains("PRIZES_SET", "COIN_FLIP", "GAME_START");
+    }
+
+    @Test
+    void setup_uses_one_prize_in_sudden_death() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of("p2-basic")),
+            true
+        );
+        enterSetup(context, CoinResult.HEADS);
+
+        // When
+        act(context, PLAYER_1, ActionType.PLACE_ACTIVE, "p1-basic");
+        act(context, PLAYER_2, ActionType.PLACE_ACTIVE, "p2-basic");
+        act(context, PLAYER_1, ActionType.CONFIRM_SETUP, null);
+        act(context, PLAYER_2, ActionType.CONFIRM_SETUP, null);
+
+        // Then
+        assertThat(context.getPlayerBoard(PLAYER_1).getPrizesCount()).isEqualTo(1);
+        assertThat(context.getPlayerBoard(PLAYER_2).getPrizesCount()).isEqualTo(1);
+        assertThat(context.getPendingEvents())
+            .filteredOn(event -> "PRIZES_SET".equals(event.getEventType()))
+            .allSatisfy(event -> assertThat(event.getPayload()).containsEntry("count", 1));
+    }
+
+    @Test
+    void basic_detection_accepts_basic_ex() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic-ex")),
+            deck("p2", List.of("p2-basic")),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+
+        // When
+        act(context, PLAYER_1, ActionType.PLACE_ACTIVE, "p1-basic-ex");
+
+        // Then
+        assertThat(context.getLastResult().success()).isTrue();
+        assertThat(context.getPlayerBoard(PLAYER_1).getActive().getCardId()).isEqualTo("p1-basic-ex");
+    }
+
+    @Test
+    void basic_detection_rejects_restored_stage1_and_mega_without_basic() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-restored", "p1-stage1", "p1-stage2", "p1-mega", "p1-basic")),
+            deck("p2", List.of("p2-basic")),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+
+        // When / Then
+        for (String cardId : List.of("p1-restored", "p1-stage1", "p1-stage2", "p1-mega")) {
+            act(context, PLAYER_1, ActionType.PLACE_ACTIVE, cardId);
+            assertThat(context.getLastResult().success()).isFalse();
+            assertThat(context.getPlayerBoard(PLAYER_1).getActive()).isNull();
+        }
+    }
+
+    @Test
+    void mulligan_case_a_both_without_basic_restarts_without_counts() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of(
+                "p1-trainer-a1", "p1-trainer-a2", "p1-trainer-a3", "p1-trainer-a4",
+                "p1-trainer-a5", "p1-trainer-a6", "p1-trainer-a7", "p1-basic"
+            )),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+
+        // When
+        enterSetup(context, CoinResult.HEADS);
+
+        // Then
+        assertThat(context.getMulliganCounts()).isEmpty();
+        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).contains("p1-basic");
+        assertThat(context.getPlayerBoard(PLAYER_2).getHand()).contains("p2-basic");
+        assertThat(context.getPendingEvents()).extracting(GameEvent::getEventType)
+            .doesNotContain("MULLIGAN");
+    }
+
+    @Test
+    void mulligan_case_b_one_mulligan_draws_no_extra_cards() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+
+        // When
+        enterSetup(context, CoinResult.HEADS);
+
+        // Then
+        assertThat(context.getMulliganCounts()).containsEntry(PLAYER_2, 1);
+        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).hasSize(7);
+        assertThat(lastMulliganEvent(context).getPayload()).containsEntry("extraCardsDrawn", 0);
+    }
+
+    @Test
+    void mulligan_case_b_two_mulligans_draws_one_extra_card() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic", "p1-trainer-extra")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7",
+                "p2-trainer-b1", "p2-trainer-b2", "p2-trainer-b3", "p2-trainer-b4",
+                "p2-trainer-b5", "p2-trainer-b6", "p2-trainer-b7", "p2-basic"
+            )),
+            false
+        );
+
+        // When
+        enterSetup(context, CoinResult.HEADS);
+
+        // Then
+        assertThat(context.getMulliganCounts()).containsEntry(PLAYER_2, 2);
+        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).hasSize(8);
+        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).contains("p1-trainer-extra");
+        assertThat(lastMulliganEvent(context).getPayload()).containsEntry("extraCardsDrawn", 1);
+    }
+
+    @Test
+    void extra_mulligan_basic_card_can_be_benched_but_is_not_forced() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic", "p1-extra-basic")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7",
+                "p2-trainer-b1", "p2-trainer-b2", "p2-trainer-b3", "p2-trainer-b4",
+                "p2-trainer-b5", "p2-trainer-b6", "p2-trainer-b7", "p2-basic"
+            )),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+
+        // When / Then
+        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).contains("p1-extra-basic");
+        assertThat(context.getPlayerBoard(PLAYER_1).getBench()).isEmpty();
+
+        act(context, PLAYER_1, ActionType.PLACE_ACTIVE, "p1-basic");
+        act(context, PLAYER_1, ActionType.PLACE_BENCH, "p1-extra-basic");
+
+        assertThat(context.getLastResult().success()).isTrue();
+        assertThat(context.getPlayerBoard(PLAYER_1).getBench()).hasSize(1);
+    }
+
+    @Test
+    void setup_deck_consistency_counts_in_play_cards() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic", "p1-bench-basic")),
+            deck("p2", List.of("p2-basic")),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+
+        // When
+        act(context, PLAYER_1, ActionType.PLACE_ACTIVE, "p1-basic");
+        act(context, PLAYER_1, ActionType.PLACE_BENCH, "p1-bench-basic");
+        act(context, PLAYER_2, ActionType.PLACE_ACTIVE, "p2-basic");
+        act(context, PLAYER_1, ActionType.CONFIRM_SETUP, null);
+        act(context, PLAYER_2, ActionType.CONFIRM_SETUP, null);
+
+        // Then
+        assertZoneTotal(context.getPlayerBoard(PLAYER_1));
+        assertZoneTotal(context.getPlayerBoard(PLAYER_2));
+    }
+
+    @Test
+    void card_drawn_events_are_private() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of("p2-basic")),
+            false
+        );
+
+        // When
+        enterSetup(context, CoinResult.HEADS);
+
+        // Then
+        assertThat(context.getPendingEvents())
+            .filteredOn(event -> "CARD_DRAWN".equals(event.getEventType()))
+            .hasSize(14)
+            .allSatisfy(event -> {
+                assertThat(event.isPrivate()).isTrue();
+                assertThat(event.getPrivateTargetUserId()).isEqualTo(event.getPayload().get("playerId"));
+            });
+    }
+
+    @Test
+    void game_start_coin_flip_sets_first_turn_player() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of("p2-basic")),
+            false
+        );
+        enterSetup(context, CoinResult.TAILS);
+
+        // When
+        act(context, PLAYER_1, ActionType.PLACE_ACTIVE, "p1-basic");
+        act(context, PLAYER_2, ActionType.PLACE_ACTIVE, "p2-basic");
+        act(context, PLAYER_1, ActionType.CONFIRM_SETUP, null);
+        act(context, PLAYER_2, ActionType.CONFIRM_SETUP, null);
+
+        // Then
+        assertThat(context.getCurrentTurnPlayerId()).isEqualTo(PLAYER_2);
+        assertThat(context.getTurnNumber()).isZero();
+        assertThat(context.isFirstTurn()).isTrue();
+        assertThat(context.isFirstTurnAttackBlocked()).isTrue();
+        assertThat(context.getPendingEvents())
+            .filteredOn(event -> "COIN_FLIP".equals(event.getEventType()))
+            .singleElement()
+            .satisfies(event -> assertThat(event.getPayload()).containsEntry("result", "TAILS"));
+    }
+
+    @Test
+    void invalid_setup_actions_return_failure_without_mutating_board() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of("p2-basic")),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+        List<String> originalHand = new ArrayList<>(context.getPlayerBoard(PLAYER_1).getHand());
+
+        // When
+        act(context, PLAYER_1, ActionType.END_TURN, null);
+
+        // Then
+        assertThat(context.getLastResult().success()).isFalse();
+        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).isEqualTo(originalHand);
+        assertThat(context.getPlayerBoard(PLAYER_1).getActive()).isNull();
+    }
+
+    @Test
+    void victory_checker_sudden_death_still_transitions_to_setup() {
+        // Given
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of("p2-basic")),
+            false
+        );
+        context.getPlayerBoard(PLAYER_1).setActive(null);
+        context.getPlayerBoard(PLAYER_2).setActive(null);
+
+        // When
+        new VictoryConditionChecker().checkAllConditions(context);
+
+        // Then
+        assertThat(context.isSuddenDeath()).isTrue();
+        assertThat(context.getCurrentState().getName()).isEqualTo("SETUP");
+        assertThat(context.getPendingEvents()).extracting(GameEvent::getEventType)
+            .contains("SUDDEN_DEATH_START");
+    }
+
+    private void enterSetup(GameContext context, CoinResult result) {
+        context.transitionTo(new SetupState(new DeterministicRandomizer(result), new CardMapper()));
+    }
+
+    private void act(GameContext context, Long playerId, ActionType type, String cardId) {
+        context.handleAction(new GameAction(type, playerId, cardId, null, null, null));
+    }
+
+    private GameContext context(List<String> player1Deck, List<String> player2Deck, boolean suddenDeath) {
+        PlayerBoard player1 = PlayerBoard.builder()
+            .userId(PLAYER_1)
+            .deck(new ArrayList<>(player1Deck))
+            .build();
+        PlayerBoard player2 = PlayerBoard.builder()
+            .userId(PLAYER_2)
+            .deck(new ArrayList<>(player2Deck))
+            .build();
+        GameContext context = GameContext.builder()
+            .gameId(GAME_ID)
+            .player1Id(PLAYER_1)
+            .player2Id(PLAYER_2)
+            .suddenDeath(suddenDeath)
+            .board(GameBoard.builder()
+                .player1Board(player1)
+                .player2Board(player2)
+                .build())
+            .build();
+        context.setCardLookup(cardLookupFor(player1Deck, player2Deck));
+        return context;
+    }
+
+    private List<String> deck(String prefix, List<String> topCards) {
+        List<String> result = new ArrayList<>(topCards);
+        int fillerIndex = 0;
+        while (result.size() < 60) {
+            String cardId = prefix + "-filler-" + fillerIndex++;
+            if (!result.contains(cardId)) {
+                result.add(cardId);
+            }
+        }
+        return result;
+    }
+
+    private Map<String, Card> cardLookupFor(List<String> player1Deck, List<String> player2Deck) {
+        Map<String, Card> lookup = new HashMap<>();
+        player1Deck.forEach(cardId -> lookup.put(cardId, cardFor(cardId)));
+        player2Deck.forEach(cardId -> lookup.put(cardId, cardFor(cardId)));
+        return lookup;
+    }
+
+    private Card cardFor(String cardId) {
+        if (cardId.contains("basic-ex")) {
+            return pokemon(cardId, List.of("Basic", "EX"));
+        }
+        if (cardId.contains("extra-basic") || cardId.endsWith("-basic") || cardId.contains("bench-basic")) {
+            return pokemon(cardId, List.of("Basic"));
+        }
+        if (cardId.contains("restored")) {
+            return pokemon(cardId, List.of("Restored"));
+        }
+        if (cardId.contains("stage1")) {
+            return pokemon(cardId, List.of("Stage 1"));
+        }
+        if (cardId.contains("stage2")) {
+            return pokemon(cardId, List.of("Stage 2"));
+        }
+        if (cardId.contains("mega")) {
+            return pokemon(cardId, List.of("MEGA", "EX"));
+        }
+        return Card.builder()
+            .id(cardId)
+            .name(cardId)
+            .number(cardId)
+            .supertype("Trainer")
+            .subtypes(List.of("Item"))
+            .build();
+    }
+
+    private Card pokemon(String cardId, List<String> subtypes) {
+        return Card.builder()
+            .id(cardId)
+            .name(cardId)
+            .number(cardId)
+            .supertype("Pokémon")
+            .subtypes(subtypes)
+            .hp("60")
+            .build();
+    }
+
+    private GameEvent lastMulliganEvent(GameContext context) {
+        return context.getPendingEvents().stream()
+            .filter(event -> "MULLIGAN".equals(event.getEventType()))
+            .reduce((first, second) -> second)
+            .orElseThrow();
+    }
+
+    private void assertZoneTotal(PlayerBoard board) {
+        int activeCount = board.getActive() == null ? 0 : 1;
+        int total = board.getDeck().size()
+            + board.getHand().size()
+            + board.getPrizes().size()
+            + activeCount
+            + board.getBench().size();
+        assertThat(total).isEqualTo(60);
+    }
+}
