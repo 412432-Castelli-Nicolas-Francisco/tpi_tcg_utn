@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { ShopService } from '../../../../shared/services/shop.service';
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { Card } from '../../../../shared/models/card.models';
@@ -439,7 +439,7 @@ export class ShopComponent implements OnInit {
   packs    = signal<BoosterPack[]>([]);
   loading  = signal(true);
   opening  = signal(false);
-  balance  = signal<number | null>(null);
+  readonly balance = computed(() => this.shopService.balance());
   errorMsg = signal('');
 
   openingPack  = signal<BoosterPack | null>(null);
@@ -459,7 +459,7 @@ export class ShopComponent implements OnInit {
       next: p => { this.packs.set(p); this.loading.set(false); },
       error: () => { this.loading.set(false); this.errorMsg.set('No se pudieron cargar los packs.'); },
     });
-    this.shopService.getBalance().subscribe({ next: b => this.balance.set(b), error: () => {} });
+    this.shopService.getBalance().subscribe({ error: () => {} });
   }
 
   getTheme(pack: BoosterPack, index: number): ReturnType<typeof inferTheme> {
@@ -476,7 +476,6 @@ export class ShopComponent implements OnInit {
 
     this.shopService.openPack(pack.id).subscribe({
       next: result => {
-        this.balance.set(result.newBalance);
         this.openingPack.set(pack);
         this.openingTheme.set(inferTheme(pack, index));
         this.phase.set('intro');
