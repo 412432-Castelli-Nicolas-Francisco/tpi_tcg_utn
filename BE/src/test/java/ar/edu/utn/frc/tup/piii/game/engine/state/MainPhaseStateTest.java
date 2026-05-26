@@ -11,8 +11,10 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlayItemContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlaySupporterContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.RetreatContext;
 import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.DamageType;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.Marker;
@@ -267,7 +269,7 @@ class MainPhaseStateTest {
 
         assertThat(ctx.getLastResult().success()).isTrue();
         assertThat(ctx.isEnergyAttachedThisTurn()).isTrue();
-        assertThat(active.getAttachedEnergies()).contains("Fire");
+        assertThat(active.getAttachedEnergies()).contains("xy1-e1");
     }
 
     @Test
@@ -303,8 +305,7 @@ class MainPhaseStateTest {
             ActionType.ATTACH_ENERGY, P1, "xy1-130", active.getInstanceId(), null, null));
 
         assertThat(ctx.getLastResult().success()).isTrue();
-        assertThat(active.getAttachedEnergies()).hasSize(2);
-        assertThat(active.getAttachedEnergies()).containsOnly("Colorless");
+        assertThat(active.getAttachedEnergies()).containsExactly("xy1-130");
     }
 
     @Test
@@ -532,14 +533,25 @@ class MainPhaseStateTest {
     }
 
     @Test
-    void declare_attack_transitions_to_attack_phase() {
+    void declare_attack_resolves_and_advances_turn() {
         ctx.setFirstTurnAttackBlocked(false);
+        InPlayPokemon attacker = inPlay("xy1-attacker", "Attacker");
+        attacker.getAttacks().add(AttackDefinition.builder()
+            .name("Tackle")
+            .cost(List.of())
+            .baseDamage(10)
+            .damageType(DamageType.FIXED)
+            .build());
+        pb1.setActive(attacker);
+        pb2.setActive(inPlay("xy1-defender", "Defender"));
 
         state.handleAction(ctx, new GameAction(
             ActionType.DECLARE_ATTACK, P1, null, null, "Tackle", null));
 
         assertThat(ctx.getLastResult().success()).isTrue();
-        assertThat(ctx.getCurrentState().getName()).isEqualTo("ATTACK_PHASE");
+        assertThat(pb2.getActive().getDamage()).isEqualTo(10);
+        assertThat(ctx.getCurrentTurnPlayerId()).isEqualTo(P2);
+        assertThat(ctx.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
     }
 
     @Test

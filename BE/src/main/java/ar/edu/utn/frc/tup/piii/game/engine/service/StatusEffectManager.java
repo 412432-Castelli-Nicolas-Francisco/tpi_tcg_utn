@@ -22,8 +22,6 @@ public class StatusEffectManager {
     private static final String STATUS_REMOVED = "STATUS_REMOVED";
     private static final String BETWEEN_TURNS_DAMAGE = "BETWEEN_TURNS_DAMAGE";
     private static final String COIN_FLIP = "COIN_FLIP";
-    private static final String POKEMON_KO = "POKEMON_KO";
-    private static final String PRIZE_TAKEN = "PRIZE_TAKEN";
 
     private static final Set<StatusCondition> MUTUALLY_EXCLUSIVE = Set.of(
         StatusCondition.ASLEEP,
@@ -34,6 +32,7 @@ public class StatusEffectManager {
     private final RandomizerPort randomizer;
     private final CardHandlerRegistry registry;
     private final VictoryConditionChecker victoryConditionChecker;
+    private final KnockOutResolver knockOutResolver;
 
     public StatusEffectManager(RandomizerPort randomizer, CardHandlerRegistry registry) {
         this(randomizer, registry, new VictoryConditionChecker());
@@ -50,6 +49,7 @@ public class StatusEffectManager {
             victoryConditionChecker,
             "victoryConditionChecker is required"
         );
+        this.knockOutResolver = new KnockOutResolver(this.victoryConditionChecker, this.registry);
     }
 
     public void applyStatus(InPlayPokemon target, StatusCondition condition, GameContext ctx) {
@@ -138,65 +138,17 @@ public class StatusEffectManager {
     private void processConditionKnockOuts(GameContext ctx) {
         PlayerBoard player1 = ctx.getBoard().getPlayer1Board();
         PlayerBoard player2 = ctx.getBoard().getPlayer2Board();
-        processConditionKnockOut(ctx, player1, player2);
+        processConditionKnockOut(ctx, player1);
         if (!ctx.isFinished()) {
-            processConditionKnockOut(ctx, player2, player1);
+            processConditionKnockOut(ctx, player2);
         }
     }
 
-    private void processConditionKnockOut(GameContext ctx, PlayerBoard ownerBoard, PlayerBoard prizeTakerBoard) {
-        if (ownerBoard == null || prizeTakerBoard == null || ownerBoard.getActive() == null) {
+    private void processConditionKnockOut(GameContext ctx, PlayerBoard ownerBoard) {
+        if (ownerBoard == null || ownerBoard.getActive() == null) {
             return;
         }
-
-        InPlayPokemon knockedOut = ownerBoard.getActive();
-        if (knockedOut.getCurrentHp() > 0) {
-            return;
-        }
-
-        int prizesToTake = knockedOut.isEx() || knockedOut.isMega() ? 2 : 1;
-        ownerBoard.setActive(null);
-        discardKnockedOutPokemon(ownerBoard, knockedOut);
-        publishPokemonKnockedOut(ctx, ownerBoard.getUserId(), knockedOut, prizesToTake);
-
-        int taken = takePrizes(prizeTakerBoard, prizesToTake);
-        if (taken > 0) {
-            publishPrizeTaken(ctx, prizeTakerBoard.getUserId(), taken, prizeTakerBoard.getPrizesCount());
-        }
-
-        victoryConditionChecker.checkPrizesWon(ctx, prizeTakerBoard.getUserId());
-        if (ctx.isFinished()) {
-            return;
-        }
-
-        if (ownerBoard.getBench().isEmpty()) {
-            victoryConditionChecker.checkNoPokemon(ctx, ownerBoard.getUserId());
-            return;
-        }
-
-        ctx.setAwaitingReplacement(true);
-        ctx.setAwaitingReplacementPlayerId(ownerBoard.getUserId());
-    }
-
-    private void discardKnockedOutPokemon(PlayerBoard ownerBoard, InPlayPokemon knockedOut) {
-        if (knockedOut.getCardId() != null) {
-            ownerBoard.getDiscardPile().add(knockedOut.getCardId());
-        }
-        if (knockedOut.getAttachedTool() != null) {
-            ownerBoard.getDiscardPile().add(knockedOut.getAttachedTool());
-        }
-    }
-
-    private int takePrizes(PlayerBoard prizeTakerBoard, int prizesToTake) {
-        int taken = 0;
-        while (taken < prizesToTake && prizeTakerBoard.getPrizesCount() > 0) {
-            if (!prizeTakerBoard.getPrizes().isEmpty()) {
-                prizeTakerBoard.getHand().add(prizeTakerBoard.getPrizes().remove(0));
-            }
-            prizeTakerBoard.setPrizesCount(prizeTakerBoard.getPrizesCount() - 1);
-            taken++;
-        }
-        return taken;
+        knockOutResolver.resolveIfKnockedOut(ctx, ownerBoard.getActive(), null);
     }
 
     private void removeStatus(
@@ -281,41 +233,7 @@ public class StatusEffectManager {
             .build());
     }
 
-    private void publishPokemonKnockedOut(
-        GameContext ctx,
-        Long ownerId,
-        InPlayPokemon knockedOut,
-        int prizesToTake
-    ) {
-        ctx.enqueueEvent(GameEvent.builder()
-            .eventType(POKEMON_KO)
-            .gameId(ctx.getGameId())
-            .payload(Map.of(
-                "pokemonId", safeValue(knockedOut.getCardId()),
-                "targetInstanceId", knockedOut.getInstanceId(),
-                "ownerId", ownerId,
-                "prizesToTake", prizesToTake
-            ))
-            .build());
-    }
-
-    private void publishPrizeTaken(GameContext ctx, Long playerId, int count, int prizesRemaining) {
-        ctx.enqueueEvent(GameEvent.builder()
-            .eventType(PRIZE_TAKEN)
-            .gameId(ctx.getGameId())
-            .payload(Map.of(
-                "playerId", playerId,
-                "count", count,
-                "prizesRemaining", prizesRemaining
-            ))
-            .build());
-    }
-
     private String safeName(InPlayPokemon pokemon) {
         return pokemon.getName() == null ? "" : pokemon.getName();
-    }
-
-    private String safeValue(String value) {
-        return value == null ? "" : value;
     }
 }
