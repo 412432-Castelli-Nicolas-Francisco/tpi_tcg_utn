@@ -248,6 +248,16 @@ export class DeckBuilderComponent implements OnInit {
     }
   }
 
+  onCardPointerDown(event: PointerEvent): void {
+    const el = event.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const grid = el.closest<HTMLElement>('.builder-cards-grid');
+    if (grid) {
+      grid.style.setProperty('--drag-card-width', `${rect.width}px`);
+      grid.style.setProperty('--drag-card-height', `${rect.height}px`);
+    }
+  }
+
   sectionLabel(supertype: string): string {
     const totals: Record<string, number> = {
       'Pokémon': this.pokemonTotal(),
