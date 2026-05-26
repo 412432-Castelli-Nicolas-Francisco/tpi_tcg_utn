@@ -34,14 +34,24 @@
       </div>
     } @else {
       <div class="builder-body">
-        <div class="builder-cards-grid">
+        <div class="builder-cards-grid"
+             cdkDropList
+             id="card-pool"
+             [cdkDropListSortingDisabled]="true"
+             [cdkDropListConnectedTo]="['deck-all']"
+             [cdkDropListData]="filteredCards()">
           @for (card of filteredCards(); track card.id) {
             <div
               class="builder-card"
+              cdkDrag
+              [cdkDragData]="card"
+              [cdkDragDisabled]="getAvailableToAdd(card.id) === 0"
               [class.exhausted]="getAvailableToAdd(card.id) === 0"
               (click)="onCardDropFromPool(card)"
               [title]="card.name"
             >
+              <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" />
+              <div *cdkDragPlaceholder class="drag-placeholder"></div>
               <div class="builder-card-face">
                 <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" />
                 @if (getCardQtyInDeck(card.id) > 0) {
@@ -63,7 +73,7 @@
   }
 
   <!-- RIGHT: Deck -->
-  <div class="builder-pane deck-pane" (dragover)="onDropOverDeck($event)" (drop)="onDropInDeck($event)">
+  <div class="builder-pane deck-pane">
 
     @if (isReadOnly()) {
       <div class="readonly-banner">Mazo inicial — solo lectura</div>
@@ -125,88 +135,44 @@
     </div>
 
     <!-- Deck slots -->
-    <div class="deck-slots">
+    <div class="deck-slots"
+         cdkDropList
+         id="deck-all"
+         [cdkDropListData]="deckCards()"
+         [cdkDropListConnectedTo]="['card-pool']"
+         (cdkDropListDropped)="onDropInDeck($event)">
       @if (isLoadingDeck()) {
         <div class="builder-loading"><div class="spinner"></div></div>
       } @else if (deckCards().length === 0) {
         <div class="deck-empty">
           <span>🃏</span>
-          <p>Añadí cartas desde el panel izquierdo o arrastralas acá</p>
+          <p>Arrastrá o hacé click en cartas del panel izquierdo</p>
         </div>
       } @else {
-        <!-- Pokémon -->
-        @if (pokemonCards().length > 0) {
-          <div class="deck-section-label">Pokémon · {{ pokemonTotal() }}</div>
-          @for (dc of pokemonCards(); track dc.card.id) {
-            <div class="deck-slot">
-              <div class="slot-icon">
-                <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
-              </div>
-              <div class="slot-info">
-                <div class="slot-name">{{ dc.card.name }}</div>
-                <div class="slot-type">{{ dc.card.supertype }}</div>
-              </div>
-              <div class="slot-qty">
-                @if (!isReadOnly()) {
-                  <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
-                }
-                <span class="qty-num">{{ dc.quantity }}</span>
-                @if (!isReadOnly()) {
-                  <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
-                }
-              </div>
-            </div>
+        @for (dc of deckCards(); track dc.card.id; let i = $index) {
+          @if (i === 0 || deckCards()[i - 1].card.supertype !== dc.card.supertype) {
+            <div class="deck-section-label">{{ sectionLabel(dc.card.supertype) }}</div>
           }
-        }
-
-        <!-- Trainer -->
-        @if (trainerCards().length > 0) {
-          <div class="deck-section-label">Entrenadores · {{ trainerTotal() }}</div>
-          @for (dc of trainerCards(); track dc.card.id) {
-            <div class="deck-slot">
-              <div class="slot-icon">
-                <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
-              </div>
-              <div class="slot-info">
-                <div class="slot-name">{{ dc.card.name }}</div>
-                <div class="slot-type">{{ dc.card.supertype }}</div>
-              </div>
-              <div class="slot-qty">
-                @if (!isReadOnly()) {
-                  <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
-                }
-                <span class="qty-num">{{ dc.quantity }}</span>
-                @if (!isReadOnly()) {
-                  <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
-                }
-              </div>
+          <div class="deck-slot" cdkDrag [cdkDragData]="dc" [cdkDragDisabled]="isReadOnly()">
+            <div *cdkDragPlaceholder class="drag-placeholder deck-slot-placeholder"></div>
+            <div class="slot-drag-handle" cdkDragHandle>⠿</div>
+            <div class="slot-icon">
+              <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
             </div>
-          }
-        }
-
-        <!-- Energy -->
-        @if (energyCards().length > 0) {
-          <div class="deck-section-label">Energía · {{ energyTotal() }}</div>
-          @for (dc of energyCards(); track dc.card.id) {
-            <div class="deck-slot">
-              <div class="slot-icon">
-                <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
-              </div>
-              <div class="slot-info">
-                <div class="slot-name">{{ dc.card.name }}</div>
-                <div class="slot-type">{{ dc.card.supertype }}</div>
-              </div>
-              <div class="slot-qty">
-                @if (!isReadOnly()) {
-                  <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
-                }
-                <span class="qty-num">{{ dc.quantity }}</span>
-                @if (!isReadOnly()) {
-                  <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
-                }
-              </div>
+            <div class="slot-info">
+              <div class="slot-name">{{ dc.card.name }}</div>
+              <div class="slot-type">{{ dc.card.supertype }}</div>
             </div>
-          }
+            <div class="slot-qty">
+              @if (!isReadOnly()) {
+                <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
+              }
+              <span class="qty-num">{{ dc.quantity }}</span>
+              @if (!isReadOnly()) {
+                <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
+              }
+            </div>
+          </div>
         }
       }
     </div>

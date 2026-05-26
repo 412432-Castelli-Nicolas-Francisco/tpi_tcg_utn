@@ -32,7 +32,7 @@ public record CardResponse(
         String supertype,
         List<String> subtypes,
         String rarity,
-        Integer hp,
+        String hp,
         List<String> types,
         String evolvesFrom,
         String imageSmallUrl,

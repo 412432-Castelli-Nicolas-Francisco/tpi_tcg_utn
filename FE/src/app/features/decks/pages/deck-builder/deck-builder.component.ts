@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { CardService } from '../../../../shared/services/card.service';
 import { CollectionService } from '../../../../shared/services/collection.service';
 import { DeckService } from '../../../../shared/services/deck.service';
@@ -18,7 +19,7 @@ import { Card, DeckCardApiEntry, DeckCardEntry } from '../../../../shared/models
 @Component({
   selector: 'app-deck-builder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [],
+  imports: [DragDropModule],
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
@@ -229,22 +230,29 @@ export class DeckBuilderComponent implements OnInit {
     this.addCard(card);
   }
 
-  onDropOverDeck(event: DragEvent) {
-    event.preventDefault();
-    if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = 'copy';
+  onDropInDeck(event: CdkDragDrop<DeckCardEntry[]>) {
+    if (this.isReadOnly()) return;
+    if (event.previousContainer.id === 'card-pool') {
+      this.addCard(event.item.data as Card);
+    } else if (event.previousContainer === event.container) {
+      const arr = [...this.deckCards()];
+      moveItemInArray(arr, event.previousIndex, event.currentIndex);
+      this.deckCards.set(arr);
     }
   }
 
-  onDropInDeck(event: DragEvent) {
-    event.preventDefault();
-    if (this.isReadOnly()) return;
-    const cardId = event.dataTransfer?.getData('cardId');
-    if (!cardId) return;
-    const card = this.availableCards().find(c => c.id === cardId);
-    if (card) {
-      this.addCard(card);
-    }
+  sectionLabel(supertype: string): string {
+    const totals: Record<string, number> = {
+      'Pokémon': this.pokemonTotal(),
+      'Trainer': this.trainerTotal(),
+      'Energy':  this.energyTotal(),
+    };
+    const names: Record<string, string> = {
+      'Pokémon': 'Pokémon',
+      'Trainer': 'Entrenadores',
+      'Energy':  'Energía',
+    };
+    return `${names[supertype] ?? supertype} · ${totals[supertype] ?? 0}`;
   }
 
   private addCard(card: Card) {

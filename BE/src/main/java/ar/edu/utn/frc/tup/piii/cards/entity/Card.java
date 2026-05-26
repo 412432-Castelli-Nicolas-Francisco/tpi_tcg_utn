@@ -48,7 +48,7 @@ public class Card {
     private String rarity;
 
     /** Null for Trainer and Energy cards. */
-    private Integer hp;
+    private String hp;
 
     @Column(columnDefinition = "text[]")
     @JdbcTypeCode(SqlTypes.ARRAY)
