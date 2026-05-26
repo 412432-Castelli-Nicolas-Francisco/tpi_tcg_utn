@@ -1,92 +1,73 @@
-import { ChangeDetectionStrategy, Component, HostListener, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { ShopService } from '../../../../shared/services/shop.service';
+import { BoosterPack } from '../../../../shared/models/shop.models';
+import { Card } from '../../../../shared/models/card.models';
 
-interface Pack {
-  id: string; name: string; price: string; emoji: string;
-  bg: string; hot: boolean; cardCount: number; themeColor: string;
+interface PackDisplay {
+  id: number; name: string; priceCoins: number; cardsPerPack: number;
+  emoji: string; bg: string; hot: boolean; themeColor: string;
   packColors: { c1: string; c2: string; border: string; glow: string };
   description: string;
-  rarityWeights: Record<string, number>;
-  guaranteed?: string;
 }
 
 interface RevealedCard {
   id: string; name: string; emoji: string; type: string; typeIcon: string;
-  rarity: string; hp: number; isNew: boolean;
+  rarity: string; hp: string | number; isNew: boolean; imageUrl: string;
 }
 
-const SHOP_DATA: Pack[] = [
-  { id:'legend', name:'Pack Legendario', price:'500', emoji:'🎴', bg:'rgba(201,162,39,0.12)', hot:true, cardCount:10, themeColor:'#c9a227',
-    packColors:{c1:'#3a2a08',c2:'#1a0f00',border:'rgba(201,162,39,0.7)',glow:'rgba(201,162,39,0.5)'},
-    description:'10 cartas · 1 legendaria garantizada',
-    rarityWeights:{common:30,uncommon:30,rare:20,epic:12,holo:6,legendary:2}, guaranteed:'legendary' },
-  { id:'dark', name:'Pack Oscuro', price:'300', emoji:'🌙', bg:'rgba(124,58,237,0.12)', hot:false, cardCount:5, themeColor:'#7c3aed',
-    packColors:{c1:'#1f1438',c2:'#0a0316',border:'rgba(168,85,247,0.6)',glow:'rgba(168,85,247,0.4)'},
-    description:'5 cartas · +chance de épicas',
-    rarityWeights:{common:35,uncommon:25,rare:20,epic:15,holo:4,legendary:1} },
-  { id:'water', name:'Pack Marino', price:'250', emoji:'🌊', bg:'rgba(14,165,233,0.12)', hot:false, cardCount:5, themeColor:'#0ea5e9',
-    packColors:{c1:'#0a2540',c2:'#020a18',border:'rgba(14,165,233,0.6)',glow:'rgba(14,165,233,0.4)'},
-    description:'5 cartas temáticas tipo Agua',
-    rarityWeights:{common:50,uncommon:30,rare:15,epic:4,holo:1,legendary:0} },
-  { id:'fire', name:'Pack Fuego', price:'250', emoji:'🔥', bg:'rgba(244,63,94,0.12)', hot:false, cardCount:5, themeColor:'#f43f5e',
-    packColors:{c1:'#3a0f1a',c2:'#1a0408',border:'rgba(244,63,94,0.6)',glow:'rgba(244,63,94,0.4)'},
-    description:'5 cartas temáticas tipo Fuego',
-    rarityWeights:{common:50,uncommon:30,rare:15,epic:4,holo:1,legendary:0} },
-  { id:'basic', name:'Pack Básico', price:'100', emoji:'📦', bg:'rgba(107,114,128,0.15)', hot:false, cardCount:5, themeColor:'#9ca3af',
-    packColors:{c1:'#1a1f2a',c2:'#0a0d14',border:'rgba(156,163,175,0.5)',glow:'rgba(156,163,175,0.3)'},
-    description:'5 cartas, mayoría comunes',
-    rarityWeights:{common:65,uncommon:25,rare:8,epic:2,holo:0,legendary:0} },
-  { id:'premium', name:'Pack Premium', price:'400', emoji:'⭐', bg:'rgba(201,162,39,0.15)', hot:true, cardCount:5, themeColor:'#e8c547',
-    packColors:{c1:'#2a1f08',c2:'#0f0b00',border:'rgba(232,197,71,0.7)',glow:'rgba(232,197,71,0.5)'},
-    description:'5 cartas · +chance de raras+',
-    rarityWeights:{common:20,uncommon:30,rare:30,epic:15,holo:4,legendary:1} },
-];
+const RARITY_LABELS: Record<string, string> = {
+  common: 'Común', uncommon: 'Poco común', rare: 'Rara',
+  epic: 'Épica', holo: 'Holográfica', legendary: 'Legendaria',
+  'Common': 'Común', 'Uncommon': 'Poco común', 'Rare': 'Rara',
+  'Rare Holo': 'Holográfica', 'Rare Holo EX': 'Holo EX', 'Rare Ultra': 'Ultra Rara',
+};
 
-const POKEMON_POOL = [
-  {name:'Pikachu',emoji:'⚡',type:'Eléctrico',typeIcon:'⚡'},
-  {name:'Charizard',emoji:'🔥',type:'Fuego',typeIcon:'🔥'},
-  {name:'Blastoise',emoji:'💧',type:'Agua',typeIcon:'💧'},
-  {name:'Venusaur',emoji:'🌿',type:'Planta',typeIcon:'🌿'},
-  {name:'Mewtwo',emoji:'🌙',type:'Psíquico',typeIcon:'🔮'},
-  {name:'Gengar',emoji:'👻',type:'Fantasma',typeIcon:'👻'},
-  {name:'Gyarados',emoji:'🌊',type:'Agua',typeIcon:'💧'},
-  {name:'Arcanine',emoji:'💥',type:'Fuego',typeIcon:'🔥'},
-  {name:'Lucario',emoji:'🥊',type:'Lucha',typeIcon:'👊'},
-  {name:'Eevee',emoji:'🦊',type:'Normal',typeIcon:'⭐'},
-  {name:'Snorlax',emoji:'😴',type:'Normal',typeIcon:'⭐'},
-  {name:'Dragonite',emoji:'🐉',type:'Dragón',typeIcon:'🐲'},
-  {name:'Alakazam',emoji:'🔮',type:'Psíquico',typeIcon:'🔮'},
-  {name:'Machamp',emoji:'💪',type:'Lucha',typeIcon:'👊'},
-  {name:'Lapras',emoji:'🦕',type:'Agua',typeIcon:'💧'},
-  {name:'Articuno',emoji:'❄️',type:'Hielo',typeIcon:'❄️'},
-  {name:'Zapdos',emoji:'⚡',type:'Eléctrico',typeIcon:'⚡'},
-  {name:'Moltres',emoji:'🦅',type:'Fuego',typeIcon:'🔥'},
-];
+const RARITY_COLORS: Record<string, string> = {
+  common: '#6b7280', uncommon: '#10b981', rare: '#0ea5e9',
+  epic: '#a855f7', holo: '#c9a227', legendary: '#f59e0b',
+  'Common': '#6b7280', 'Uncommon': '#10b981', 'Rare': '#0ea5e9',
+  'Rare Holo': '#c9a227', 'Rare Holo EX': '#f59e0b', 'Rare Ultra': '#a855f7',
+};
 
-const RARITY_LABELS: Record<string,string> = {common:'Común',uncommon:'Poco común',rare:'Rara',epic:'Épica',holo:'Holográfica',legendary:'Legendaria'};
-const RARITY_COLORS: Record<string,string> = {common:'#6b7280',uncommon:'#10b981',rare:'#0ea5e9',epic:'#a855f7',holo:'#c9a227',legendary:'#f59e0b'};
-const RARITY_GLOWS:  Record<string,string> = {common:'rgba(107,114,128,0.3)',uncommon:'rgba(16,185,129,0.4)',rare:'rgba(14,165,233,0.5)',epic:'rgba(168,85,247,0.6)',holo:'rgba(201,162,39,0.6)',legendary:'rgba(245,158,11,0.8)'};
+const RARITY_GLOWS: Record<string, string> = {
+  common: 'rgba(107,114,128,0.3)', uncommon: 'rgba(16,185,129,0.4)', rare: 'rgba(14,165,233,0.5)',
+  epic: 'rgba(168,85,247,0.6)', holo: 'rgba(201,162,39,0.6)', legendary: 'rgba(245,158,11,0.8)',
+  'Common': 'rgba(107,114,128,0.3)', 'Uncommon': 'rgba(16,185,129,0.4)', 'Rare': 'rgba(14,165,233,0.5)',
+  'Rare Holo': 'rgba(201,162,39,0.6)', 'Rare Holo EX': 'rgba(245,158,11,0.8)', 'Rare Ultra': 'rgba(168,85,247,0.6)',
+};
 
-function rollRarity(w: Record<string,number>): string {
-  const order = ['common','uncommon','rare','epic','holo','legendary'];
-  const total = order.reduce((s,k) => s + (w[k]||0), 0);
-  let n = Math.random() * total;
-  for (const r of order) { n -= (w[r]||0); if (n <= 0) return r; }
-  return 'common';
+const HIGH_RARITIES = new Set(['rare', 'epic', 'holo', 'legendary', 'Rare', 'Rare Holo', 'Rare Holo EX', 'Rare Ultra']);
+const EPIC_RARITIES = new Set(['epic', 'holo', 'legendary', 'Rare Holo', 'Rare Holo EX', 'Rare Ultra']);
+
+const PACK_THEMES: Record<number, Partial<PackDisplay>> = {};
+
+function inferTheme(pack: BoosterPack, index: number): PackDisplay {
+  const themes = [
+    { emoji: '🎴', bg: 'rgba(201,162,39,0.12)', hot: true, themeColor: '#c9a227', packColors: { c1: '#3a2a08', c2: '#1a0f00', border: 'rgba(201,162,39,0.7)', glow: 'rgba(201,162,39,0.5)' } },
+    { emoji: '⭐', bg: 'rgba(201,162,39,0.15)', hot: true, themeColor: '#e8c547', packColors: { c1: '#2a1f08', c2: '#0f0b00', border: 'rgba(232,197,71,0.7)', glow: 'rgba(232,197,71,0.5)' } },
+    { emoji: '🌟', bg: 'rgba(124,58,237,0.12)', hot: false, themeColor: '#7c3aed', packColors: { c1: '#1f1438', c2: '#0a0316', border: 'rgba(168,85,247,0.6)', glow: 'rgba(168,85,247,0.4)' } },
+  ];
+  const t = themes[index % themes.length];
+  return { id: pack.id, name: pack.name, priceCoins: pack.priceCoins, cardsPerPack: pack.cardsPerPack, description: pack.description, ...t };
 }
 
-function generateCards(pack: Pack): RevealedCard[] {
-  const cards: RevealedCard[] = [];
-  for (let i = 0; i < pack.cardCount; i++) {
-    const rarity = rollRarity(pack.rarityWeights);
-    const poke = POKEMON_POOL[Math.floor(Math.random() * POKEMON_POOL.length)];
-    const hp = rarity==='legendary'?220:rarity==='holo'?180:rarity==='epic'?140:rarity==='rare'?110:rarity==='uncommon'?80:60;
-    cards.push({ id:`c-${Date.now()}-${i}`, name:poke.name, emoji:poke.emoji, type:poke.type, typeIcon:poke.typeIcon, rarity, hp, isNew:Math.random()>0.4 });
-  }
-  if (pack.guaranteed && !cards.some(c => c.rarity === pack.guaranteed)) {
-    cards[cards.length-1].rarity = pack.guaranteed;
-    cards[cards.length-1].hp = 220;
-  }
-  return cards;
+function typeIcon(types: string[] | undefined): string {
+  const map: Record<string, string> = { Fire: '🔥', Water: '💧', Grass: '🌿', Lightning: '⚡', Psychic: '🔮', Fighting: '👊', Darkness: '🌙', Metal: '⚙️', Dragon: '🐲', Colorless: '⭐', Fairy: '🌸' };
+  return map[types?.[0] ?? ''] ?? '🃏';
+}
+
+function cardToRevealed(card: Card): RevealedCard {
+  return {
+    id: card.id,
+    name: card.name,
+    emoji: typeIcon(card.types),
+    type: card.types?.[0] ?? card.supertype,
+    typeIcon: typeIcon(card.types),
+    rarity: card.rarity ?? 'Common',
+    hp: card.hp ?? 0,
+    isNew: true,
+    imageUrl: card.imageSmallUrl ?? '',
+  };
 }
 
 @Component({
@@ -95,38 +76,62 @@ function generateCards(pack: Pack): RevealedCard[] {
   template: `
     <div class="shop-page">
       <div class="shop-header">
-        <div class="shop-title">Tienda</div>
-        <div class="shop-sub">Abrí packs y expandí tu colección</div>
-      </div>
-
-      <div class="shop-grid">
-        @for (pack of shopData; track pack.id) {
-          <div class="shop-item" [style.border-color]="pack.packColors.border.replace('0.7','0.25').replace('0.6','0.2').replace('0.5','0.18')">
-            <div class="shop-item-img" [style.background]="pack.bg">
-              <span class="shop-item-emoji">{{ pack.emoji }}</span>
-              @if (pack.hot) { <span class="hot-badge">🔥 HOT</span> }
-            </div>
-            <div class="shop-item-body">
-              <div class="shop-item-name">{{ pack.name }}</div>
-              <div class="shop-item-desc">{{ pack.description }}</div>
-              <div class="shop-item-price">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                  <defs><radialGradient id="coin-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
-                  <circle cx="12" cy="12" r="10" fill="url(#coin-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
-                  <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
-                </svg>
-                {{ pack.price }}
-              </div>
-              <button class="shop-buy-btn" (click)="openPack(pack)" type="button">Comprar</button>
-            </div>
+        <div>
+          <div class="shop-title">Tienda</div>
+          <div class="shop-sub">Abrí packs y expandí tu colección</div>
+        </div>
+        @if (balance() !== null) {
+          <div class="shop-balance">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <defs><radialGradient id="b-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
+              <circle cx="12" cy="12" r="10" fill="url(#b-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+              <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
+            </svg>
+            {{ balance() }}
           </div>
         }
       </div>
+
+      @if (loading()) {
+        <div class="loading-msg">Cargando packs…</div>
+      } @else {
+        <div class="shop-grid">
+          @for (pack of packs(); track pack.id; let i = $index) {
+            @let theme = getTheme(pack, i);
+            <div class="shop-item" [style.border-color]="theme.packColors.border.replace('0.7','0.25').replace('0.6','0.2').replace('0.5','0.18')">
+              <div class="shop-item-img" [style.background]="theme.bg">
+                <span class="shop-item-emoji">{{ theme.emoji }}</span>
+                @if (theme.hot) { <span class="hot-badge">🔥 HOT</span> }
+              </div>
+              <div class="shop-item-body">
+                <div class="shop-item-name">{{ pack.name }}</div>
+                <div class="shop-item-desc">{{ pack.description || (pack.cardsPerPack + ' cartas por pack') }}</div>
+                <div class="shop-item-price">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                    <defs><radialGradient id="coin-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
+                    <circle cx="12" cy="12" r="10" fill="url(#coin-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+                    <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
+                  </svg>
+                  {{ pack.priceCoins }}
+                </div>
+                <button class="shop-buy-btn" (click)="openPack(pack, i)" [disabled]="opening()" type="button">
+                  {{ opening() ? 'Abriendo…' : 'Comprar' }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (errorMsg()) {
+        <div class="error-msg">{{ errorMsg() }}</div>
+      }
     </div>
 
     <!-- Pack Opening Overlay -->
     @if (openingPack()) {
       @let pack = openingPack()!;
+      @let theme = openingTheme()!;
       <div class="pack-overlay" (click)="onOverlayClick($event)">
         <div class="pack-cosmos"></div>
         <button class="pack-close" (click)="closePack()" type="button">✕</button>
@@ -137,19 +142,19 @@ function generateCards(pack: Pack): RevealedCard[] {
             <div class="pack-title-eyebrow">Sobre nuevo</div>
             <div class="pack-title-main">{{ pack.name }}</div>
             <div class="pack-3d"
-              [style.--pack-c1]="pack.packColors.c1"
-              [style.--pack-c2]="pack.packColors.c2"
-              [style.--pack-border]="pack.packColors.border"
-              [style.--pack-glow]="pack.packColors.glow"
+              [style.--pack-c1]="theme.packColors.c1"
+              [style.--pack-c2]="theme.packColors.c2"
+              [style.--pack-border]="theme.packColors.border"
+              [style.--pack-glow]="theme.packColors.glow"
             >
               <div class="pack-front">
                 <div class="pack-header">
                   <div class="pack-brand">Codemon TCG</div>
                   <div class="pack-name-big">{{ pack.name }}</div>
                 </div>
-                <div class="pack-art">{{ pack.emoji }}</div>
+                <div class="pack-art">{{ theme.emoji }}</div>
                 <div class="pack-footer">
-                  <div class="pack-seal">⭐ {{ pack.cardCount }} Cartas</div>
+                  <div class="pack-seal">⭐ {{ pack.cardsPerPack }} Cartas</div>
                 </div>
               </div>
             </div>
@@ -161,24 +166,24 @@ function generateCards(pack: Pack): RevealedCard[] {
         @if (phase() === 'opening') {
           <div class="pack-stage">
             <div class="pack-3d tearing"
-              [style.--pack-c1]="pack.packColors.c1"
-              [style.--pack-c2]="pack.packColors.c2"
-              [style.--pack-border]="pack.packColors.border"
-              [style.--pack-glow]="pack.packColors.glow"
-              [style.--rarity-color]="pack.themeColor"
+              [style.--pack-c1]="theme.packColors.c1"
+              [style.--pack-c2]="theme.packColors.c2"
+              [style.--pack-border]="theme.packColors.border"
+              [style.--pack-glow]="theme.packColors.glow"
+              [style.--rarity-color]="theme.themeColor"
             >
               <div class="pack-front">
                 <div class="pack-header">
                   <div class="pack-brand">Codemon TCG</div>
                   <div class="pack-name-big">{{ pack.name }}</div>
                 </div>
-                <div class="pack-art">{{ pack.emoji }}</div>
+                <div class="pack-art">{{ theme.emoji }}</div>
                 <div class="pack-footer">
-                  <div class="pack-seal">⭐ {{ pack.cardCount }} Cartas</div>
+                  <div class="pack-seal">⭐ {{ pack.cardsPerPack }} Cartas</div>
                 </div>
               </div>
             </div>
-            <div class="pack-burst active" [style.--rarity-color]="pack.themeColor"></div>
+            <div class="pack-burst active" [style.--rarity-color]="theme.themeColor"></div>
           </div>
         }
 
@@ -212,19 +217,25 @@ function generateCards(pack: Pack): RevealedCard[] {
                   </svg>
                 </div>
                 <div class="reveal-face"
-                  [class]="'reveal-face rarity-'+card.rarity+(isHighRarity(card.rarity)?' has-shimmer':'')"
+                  [class]="'reveal-face rarity-'+toNormalizedRarity(card.rarity)+(isHighRarity(card.rarity)?' has-shimmer':'')"
+                  [style.--rarity-color]="rarityColor(card.rarity)"
+                  [style.--rarity-glow]="rarityGlow(card.rarity)"
                 >
                   <div class="reveal-card-header">
                     <div class="reveal-card-name">{{ card.name }}</div>
-                    <div class="reveal-card-hp">❤ {{ card.hp }}</div>
+                    <div class="reveal-card-hp">❤ {{ card.hp || '—' }}</div>
                   </div>
                   <div class="reveal-card-art">
-                    {{ card.emoji }}
+                    @if (card.imageUrl) {
+                      <img [src]="card.imageUrl" [alt]="card.name" class="reveal-card-img" />
+                    } @else {
+                      {{ card.emoji }}
+                    }
                     <div class="reveal-card-type">{{ card.typeIcon }}</div>
                   </div>
                   <div class="reveal-card-info">
                     <div class="reveal-card-rarity">★ {{ rarityLabel(card.rarity) }}</div>
-                    <div class="reveal-card-set">Set 1 / 151</div>
+                    <div class="reveal-card-set">{{ card.id }}</div>
                   </div>
                 </div>
               </div>
@@ -266,7 +277,13 @@ function generateCards(pack: Pack): RevealedCard[] {
                   [style.animation-delay]="(i*0.08)+'s'"
                 >
                   @if (c.isNew) { <span class="new-badge">NUEVO</span> }
-                  <div class="summary-art">{{ c.emoji }}</div>
+                  <div class="summary-art">
+                    @if (c.imageUrl) {
+                      <img [src]="c.imageUrl" [alt]="c.name" class="summary-card-img" />
+                    } @else {
+                      {{ c.emoji }}
+                    }
+                  </div>
                   <div class="summary-name">{{ c.name }}</div>
                   <div class="summary-rarity">{{ rarityLabel(c.rarity) }}</div>
                 </div>
@@ -274,7 +291,7 @@ function generateCards(pack: Pack): RevealedCard[] {
             </div>
             <div class="summary-actions">
               <button class="summary-btn" (click)="closePack()" type="button">Cerrar</button>
-              <button class="summary-btn primary" (click)="resetPack()" type="button">🎴 Abrir otro</button>
+              <button class="summary-btn primary" (click)="closePack()" type="button">🎴 Ir a colección</button>
             </div>
           </div>
         }
@@ -282,13 +299,15 @@ function generateCards(pack: Pack): RevealedCard[] {
     }
   `,
   styles: `
-    /* ── Shop ── */
     .shop-page { display:flex; flex-direction:column; height:100%; overflow-y:auto; padding:20px 24px 24px; }
     .shop-page::-webkit-scrollbar { width:3px; }
     .shop-page::-webkit-scrollbar-thumb { background:rgba(201,162,39,0.2); border-radius:99px; }
-    .shop-header { margin-bottom:22px; }
+    .shop-header { margin-bottom:22px; display:flex; align-items:center; justify-content:space-between; }
     .shop-title { font-family:'Cinzel Decorative',serif; font-size:22px; font-weight:900; background:linear-gradient(135deg,#fff,#e8c547,#c9a227); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
     .shop-sub { font-size:12px; color:rgba(240,232,208,0.4); margin-top:4px; }
+    .shop-balance { display:flex; align-items:center; gap:6px; font-family:'Cinzel',serif; font-size:15px; font-weight:700; color:#c9a227; background:rgba(201,162,39,0.08); border:1px solid rgba(201,162,39,0.2); border-radius:999px; padding:6px 14px; }
+    .loading-msg { color:rgba(240,232,208,0.5); font-family:'Cinzel',serif; font-size:13px; padding:40px 0; text-align:center; }
+    .error-msg { color:#f43f5e; font-size:12px; margin-top:12px; text-align:center; }
 
     .shop-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:16px; }
     .shop-item { background:rgba(22,22,34,0.8); border:1px solid rgba(201,162,39,0.15); border-radius:14px; overflow:hidden; cursor:pointer; transition:all 0.25s; }
@@ -301,9 +320,10 @@ function generateCards(pack: Pack): RevealedCard[] {
     .shop-item-desc { font-size:10px; color:rgba(240,232,208,0.4); margin-bottom:8px; }
     .shop-item-price { display:flex; align-items:center; gap:6px; font-family:'Cinzel',serif; font-size:13px; font-weight:700; color:#c9a227; margin-bottom:8px; }
     .shop-buy-btn { width:100%; padding:7px; border:none; border-radius:8px; background:linear-gradient(135deg,#8a6e1a,#c9a227); font-family:'Cinzel',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; color:#0a0a0f; cursor:pointer; transition:all 0.2s; }
-    .shop-buy-btn:hover { filter:brightness(1.15); }
+    .shop-buy-btn:hover:not(:disabled) { filter:brightness(1.15); }
+    .shop-buy-btn:disabled { opacity:0.5; cursor:not-allowed; }
 
-    /* ── Pack Overlay ── */
+    /* Pack Overlay */
     .pack-overlay { position:fixed; inset:0; z-index:1000; background:radial-gradient(ellipse at center,rgba(10,5,20,0.92) 0%,rgba(0,0,0,0.98) 70%); backdrop-filter:blur(20px); display:flex; align-items:center; justify-content:center; animation:packOverlayIn 0.4s ease both; overflow:hidden; }
     @keyframes packOverlayIn { from{opacity:0} to{opacity:1} }
     .pack-cosmos { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
@@ -313,7 +333,6 @@ function generateCards(pack: Pack): RevealedCard[] {
     .pack-close { position:absolute; top:20px; right:20px; z-index:10; width:40px; height:40px; border-radius:50%; border:1px solid rgba(255,255,255,0.15); background:rgba(0,0,0,0.5); color:rgba(255,255,255,0.7); cursor:pointer; font-size:18px; display:flex; align-items:center; justify-content:center; transition:all 0.2s; backdrop-filter:blur(8px); }
     .pack-close:hover { border-color:rgba(244,63,94,0.5); color:#f43f5e; background:rgba(244,63,94,0.1); }
 
-    /* Pack visual */
     .pack-stage { position:relative; display:flex; flex-direction:column; align-items:center; gap:32px; z-index:5; }
     .pack-title-eyebrow { font-family:'Cinzel',serif; font-size:11px; font-weight:600; letter-spacing:0.4em; color:rgba(201,162,39,0.6); text-transform:uppercase; animation:fadeUp 0.6s 0.2s both; }
     .pack-title-main { font-family:'Cinzel Decorative',serif; font-size:36px; font-weight:900; background:linear-gradient(135deg,#fff,#e8c547,#c9a227); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; filter:drop-shadow(0 4px 20px rgba(201,162,39,0.4)); animation:fadeUp 0.6s 0.3s both; }
@@ -364,22 +383,15 @@ function generateCards(pack: Pack): RevealedCard[] {
     @keyframes backLogoSpin { to{transform:rotate(360deg)} }
 
     .reveal-face { transform:rotateY(180deg); display:flex; flex-direction:column; padding:14px; gap:8px; background:linear-gradient(165deg,#1a1c2e,#0a0a14); border:2px solid var(--rarity-color,#c9a227); box-shadow:0 30px 60px rgba(0,0,0,0.6),0 0 40px var(--rarity-glow,rgba(201,162,39,0.4)); }
-    .reveal-face.rarity-common  { --rarity-color:#6b7280; --rarity-glow:rgba(107,114,128,0.3); }
-    .reveal-face.rarity-uncommon{ --rarity-color:#10b981; --rarity-glow:rgba(16,185,129,0.4); }
-    .reveal-face.rarity-rare    { --rarity-color:#0ea5e9; --rarity-glow:rgba(14,165,233,0.5); }
-    .reveal-face.rarity-epic    { --rarity-color:#a855f7; --rarity-glow:rgba(168,85,247,0.6); }
-    .reveal-face.rarity-holo    { --rarity-color:#c9a227; --rarity-glow:rgba(201,162,39,0.6); }
-    .reveal-face.rarity-legendary{ --rarity-color:#f59e0b; --rarity-glow:rgba(245,158,11,0.7); }
     .reveal-face.has-shimmer::before { content:''; position:absolute; inset:0; background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,0.2) 45%,var(--rarity-color,#c9a227) 50%,rgba(255,255,255,0.2) 55%,transparent 70%); background-size:200% auto; animation:shimmer 3s linear infinite; pointer-events:none; mix-blend-mode:overlay; }
     @keyframes shimmer { 0%{background-position:-100% center} 100%{background-position:200% center} }
-    .reveal-face.rarity-legendary::after { content:''; position:absolute; inset:-2px; border-radius:16px; background:conic-gradient(from var(--ha,0deg),#ff0080,#ff8c00,#ffd700,#00ff00,#00ffff,#0080ff,#8000ff,#ff0080); mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); mask-composite:exclude; padding:2px; animation:holoSpin 3s linear infinite; pointer-events:none; }
-    @keyframes holoSpin { to{--ha:360deg} }
 
     .reveal-card-header { display:flex; justify-content:space-between; align-items:flex-start; }
     .reveal-card-name { font-family:'Cinzel',serif; font-size:14px; font-weight:700; color:#f0e8d0; max-width:60%; line-height:1.2; }
     .reveal-card-hp { font-family:'Cinzel',serif; font-size:14px; font-weight:700; color:#10b981; }
     .reveal-card-art { flex:1; display:flex; align-items:center; justify-content:center; font-size:90px; filter:drop-shadow(0 0 24px var(--rarity-color,rgba(201,162,39,0.3))); position:relative; animation:cardArtFloat 2.5s ease-in-out infinite; }
     @keyframes cardArtFloat { 0%,100%{transform:scale(1) translateY(0)} 50%{transform:scale(1.05) translateY(-4px)} }
+    .reveal-card-img { max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; }
     .reveal-card-type { position:absolute; bottom:8px; right:8px; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; background:rgba(0,0,0,0.5); border:1px solid var(--rarity-color); }
     .reveal-card-info { display:flex; justify-content:space-between; align-items:center; padding-top:6px; border-top:1px solid rgba(255,255,255,0.08); }
     .reveal-card-rarity { font-family:'Cinzel',serif; font-size:9px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:var(--rarity-color); }
@@ -409,7 +421,8 @@ function generateCards(pack: Pack): RevealedCard[] {
     .summary-card:hover { transform:translateY(-6px) scale(1.04); }
     @keyframes summaryCardIn { from{opacity:0;transform:translateY(20px) scale(0.85)} to{opacity:1;transform:translateY(0) scale(1)} }
     .summary-card.has-shimmer::before { content:''; position:absolute; inset:0; background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,0.2) 50%,transparent 70%); background-size:200% auto; animation:shimmer 3s linear infinite; pointer-events:none; mix-blend-mode:overlay; }
-    .summary-art { flex:1; display:flex; align-items:center; justify-content:center; font-size:42px; }
+    .summary-art { flex:1; display:flex; align-items:center; justify-content:center; font-size:42px; overflow:hidden; }
+    .summary-card-img { max-width:100%; max-height:100%; object-fit:contain; border-radius:4px; }
     .summary-name { font-family:'Cinzel',serif; font-size:9px; font-weight:700; text-align:center; color:#f0e8d0; }
     .summary-rarity { font-family:'Cinzel',serif; font-size:7px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; text-align:center; color:var(--rarity-color); }
     .new-badge { position:absolute; top:6px; right:6px; font-size:7px; font-family:'Cinzel',serif; letter-spacing:0.1em; padding:2px 6px; border-radius:999px; background:linear-gradient(135deg,#c9a227,#e8c547); color:#0a0a0f; font-weight:700; }
@@ -420,27 +433,65 @@ function generateCards(pack: Pack): RevealedCard[] {
     .summary-btn.primary:hover { background-position:right center; }
   `,
 })
-export class ShopComponent {
-  readonly shopData = SHOP_DATA;
+export class ShopComponent implements OnInit {
+  private readonly shopService = inject(ShopService);
 
-  openingPack  = signal<Pack | null>(null);
-  phase        = signal<'intro'|'opening'|'reveal'|'summary'>('intro');
+  packs    = signal<BoosterPack[]>([]);
+  loading  = signal(true);
+  opening  = signal(false);
+  balance  = signal<number | null>(null);
+  errorMsg = signal('');
+
+  openingPack  = signal<BoosterPack | null>(null);
+  openingTheme = signal<ReturnType<typeof inferTheme> | null>(null);
+  phase        = signal<'intro' | 'opening' | 'reveal' | 'summary'>('intro');
   cards        = signal<RevealedCard[]>([]);
   revealedCount = signal(0);
   flipped      = signal(false);
-  particles    = signal<{id:number;tx:string;ty:string;color:string;size:number;delay:number}[]>([]);
+  particles    = signal<{ id: number; tx: string; ty: string; color: string; size: number; delay: number }[]>([]);
 
-  currentCard = () => this.cards()[this.revealedCount()];
-  isLast      = () => this.revealedCount() === this.cards().length - 1;
+  currentCard  = () => this.cards()[this.revealedCount()];
+  isLast       = () => this.revealedCount() === this.cards().length - 1;
   pendingCards = () => this.cards().slice(this.revealedCount() + 1, this.revealedCount() + 4);
 
-  openPack(pack: Pack) {
-    this.openingPack.set(pack);
-    this.phase.set('intro');
-    this.cards.set(generateCards(pack));
-    this.revealedCount.set(0);
-    this.flipped.set(false);
-    this.particles.set([]);
+  ngOnInit() {
+    this.shopService.getPacks().subscribe({
+      next: p => { this.packs.set(p); this.loading.set(false); },
+      error: () => { this.loading.set(false); this.errorMsg.set('No se pudieron cargar los packs.'); },
+    });
+    this.shopService.getBalance().subscribe({ next: b => this.balance.set(b), error: () => {} });
+  }
+
+  getTheme(pack: BoosterPack, index: number): ReturnType<typeof inferTheme> {
+    if (!PACK_THEMES[pack.id]) {
+      PACK_THEMES[pack.id] = inferTheme(pack, index);
+    }
+    return PACK_THEMES[pack.id] as ReturnType<typeof inferTheme>;
+  }
+
+  openPack(pack: BoosterPack, index: number) {
+    if (this.opening()) return;
+    this.opening.set(true);
+    this.errorMsg.set('');
+
+    this.shopService.openPack(pack.id).subscribe({
+      next: result => {
+        this.balance.set(result.newBalance);
+        this.openingPack.set(pack);
+        this.openingTheme.set(inferTheme(pack, index));
+        this.phase.set('intro');
+        this.cards.set(result.cards.map(cardToRevealed));
+        this.revealedCount.set(0);
+        this.flipped.set(false);
+        this.particles.set([]);
+        // opening stays true while overlay is shown — reset in closePack()
+      },
+      error: (err) => {
+        this.opening.set(false);
+        const msg = err?.error?.message ?? err?.message ?? 'Error al abrir el pack';
+        this.errorMsg.set(msg);
+      },
+    });
   }
 
   startOpening() {
@@ -455,28 +506,22 @@ export class ShopComponent {
     } else {
       this.flipped.set(true);
       const card = this.currentCard();
-      if (card && ['legendary','holo'].includes(card.rarity)) {
-        const colors = card.rarity === 'legendary'
-          ? ['#ff0080','#ffd700','#00ff80','#00d4ff','#a855f7']
-          : ['#c9a227','#e8c547','#fde68a'];
-        const count = card.rarity === 'legendary' ? 30 : 16;
-        this.particles.set(Array.from({length:count},(_,i) => {
-          const angle = Math.random()*Math.PI*2;
-          const dist  = 80+Math.random()*180;
-          return { id:i+Date.now(), tx:Math.cos(angle)*dist+'px', ty:Math.sin(angle)*dist+'px',
-            color:colors[Math.floor(Math.random()*colors.length)], size:4+Math.random()*6, delay:Math.random()*0.2 };
+      if (card && EPIC_RARITIES.has(card.rarity)) {
+        const colors = ['Rare Holo EX', 'Rare Ultra', 'legendary'].includes(card.rarity)
+          ? ['#ff0080', '#ffd700', '#00ff80', '#00d4ff', '#a855f7']
+          : ['#c9a227', '#e8c547', '#fde68a'];
+        const count = ['Rare Holo EX', 'Rare Ultra', 'legendary'].includes(card.rarity) ? 30 : 16;
+        this.particles.set(Array.from({ length: count }, (_, i) => {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 80 + Math.random() * 180;
+          return { id: i + Date.now(), tx: Math.cos(angle) * dist + 'px', ty: Math.sin(angle) * dist + 'px', color: colors[Math.floor(Math.random() * colors.length)], size: 4 + Math.random() * 6, delay: Math.random() * 0.2 };
         }));
         setTimeout(() => this.particles.set([]), 1500);
       }
     }
   }
 
-  closePack()  { this.openingPack.set(null); }
-
-  resetPack() {
-    const p = this.openingPack();
-    if (p) { this.openPack(p); }
-  }
+  closePack() { this.openingPack.set(null); this.opening.set(false); }
 
   onOverlayClick(e: MouseEvent) {
     if ((e.target as HTMLElement).classList.contains('pack-overlay') && this.phase() === 'summary') {
@@ -487,9 +532,13 @@ export class ShopComponent {
   @HostListener('document:keydown.escape')
   onEsc() { if (this.openingPack()) this.closePack(); }
 
+  toNormalizedRarity(r: string): string {
+    const map: Record<string, string> = { 'Common': 'common', 'Uncommon': 'uncommon', 'Rare': 'rare', 'Rare Holo': 'holo', 'Rare Holo EX': 'legendary', 'Rare Ultra': 'epic' };
+    return map[r] ?? r.toLowerCase().replace(/\s+/g, '-');
+  }
   rarityLabel(r: string) { return RARITY_LABELS[r] ?? r; }
   rarityColor(r: string) { return RARITY_COLORS[r] ?? '#9ca3af'; }
-  rarityGlow(r: string)  { return RARITY_GLOWS[r]  ?? 'rgba(156,163,175,0.3)'; }
-  isHighRarity(r: string) { return ['rare','epic','holo','legendary'].includes(r); }
-  isEpicRarity(r: string) { return ['epic','holo','legendary'].includes(r); }
+  rarityGlow(r: string) { return RARITY_GLOWS[r] ?? 'rgba(156,163,175,0.3)'; }
+  isHighRarity(r: string) { return HIGH_RARITIES.has(r); }
+  isEpicRarity(r: string) { return EPIC_RARITIES.has(r); }
 }

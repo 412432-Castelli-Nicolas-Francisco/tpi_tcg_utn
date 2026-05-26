@@ -101,6 +101,9 @@ public class DeckServiceImpl implements DeckService {
     public DeckDetailResponse updateDeck(Long deckId, Long userId, DeckUpdateRequest request) {
         log.debug("updateDeck deckId={} userId={}", deckId, userId);
         Deck deck = requireDeckOwnership(deckId, userId);
+        if (deck.isStarter()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CANNOT_MODIFY_STARTER_DECK");
+        }
         if (request.name() != null) {
             deck.setName(request.name());
         }
@@ -224,7 +227,7 @@ public class DeckServiceImpl implements DeckService {
                 .name("Starter Deck - " + starter.getName())
                 .description(starter.getDescription())
                 .isFavorite(false)
-                .isStarter(false)
+                .isStarter(true)
                 .build();
             copy = deckRepository.save(copy);
 

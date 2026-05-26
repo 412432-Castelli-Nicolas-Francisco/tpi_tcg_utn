@@ -49,11 +49,25 @@ export class DeckListComponent implements OnInit {
   }
 
   onEditDeck(deck: DeckListItem) {
+    if (deck.isStarter) return;
     this.router.navigate(['/launcher/decks/builder', deck.id]);
   }
 
+  onViewDeck(deck: DeckListItem) {
+    this.router.navigate(['/launcher/decks/builder', deck.id], { queryParams: { readonly: 'true' } });
+  }
+
+  onOpenDeck(deck: DeckListItem) {
+    if (deck.isStarter) {
+      this.onViewDeck(deck);
+    } else {
+      this.onEditDeck(deck);
+    }
+  }
+
   onDeleteDeck(deck: DeckListItem) {
-    if (confirm(`Delete "${deck.name}"?`)) {
+    if (deck.isStarter) return;
+    if (confirm(`¿Eliminar "${deck.name}"?`)) {
       this.deckService.deleteDeck(deck.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: () => {
           this.decks.set(this.decks().filter(d => d.id !== deck.id));
