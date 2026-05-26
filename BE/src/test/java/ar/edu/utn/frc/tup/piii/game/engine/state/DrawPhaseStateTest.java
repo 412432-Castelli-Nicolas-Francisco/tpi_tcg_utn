@@ -1,0 +1,243 @@
+package ar.edu.utn.frc.tup.piii.game.engine.state;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class DrawPhaseStateTest {
+
+    private static final Long GAME_ID = 200L;
+    private static final Long PLAYER_1 = 1L;
+    private static final Long PLAYER_2 = 2L;
+
+    @Test
+    void draw_phase_increments_turn_and_resets_turn_flags() {
+        // Given
+        GameContext context = context(List.of("p1-card-1", "p1-card-2"), List.of("p2-card-1"));
+        context.setTurnNumber(4);
+        context.setEnergyAttachedThisTurn(true);
+        context.setSupporterPlayedThisTurn(true);
+        context.setRetreatedThisTurn(true);
+
+        // When
+        enterDrawPhase(context);
+
+        // Then
+        assertThat(context.getTurnNumber()).isEqualTo(5);
+        assertThat(context.isEnergyAttachedThisTurn()).isFalse();
+        assertThat(context.isSupporterPlayedThisTurn()).isFalse();
+        assertThat(context.isRetreatedThisTurn()).isFalse();
+    }
+
+    @Test
+    void turn_start_event_is_public_and_before_card_drawn() {
+        // Given
+        GameContext context = context(List.of("p1-card-1", "p1-card-2"), List.of("p2-card-1"));
+
+        // When
+        enterDrawPhase(context);
+
+        // Then
+        List<GameEvent> events = context.getPendingEvents();
+        assertThat(events).extracting(GameEvent::getEventType)
+            .containsSubsequence("TURN_START", "CARD_DRAWN");
+        GameEvent turnStart = events.get(0);
+        assertThat(turnStart.getEventType()).isEqualTo("TURN_START");
+        assertThat(turnStart.isPrivate()).isFalse();
+        assertThat(turnStart.getPrivateTargetUserId()).isNull();
+        assertThat(turnStart.getPayload())
+            .containsEntry("playerId", PLAYER_1)
+            .containsEntry("turnNumber", 1);
+    }
+
+    @Test
+    void draw_reduces_deck_by_one_and_adds_card_to_hand() {
+        // Given
+        GameContext context = context(List.of("p1-card-1", "p1-card-2"), List.of("p2-card-1"));
+        PlayerBoard player1 = context.getPlayerBoard(PLAYER_1);
+
+        // When
+        enterDrawPhase(context);
+
+        // Then
+        assertThat(player1.getDeck()).containsExactly("p1-card-2");
+        assertThat(player1.getHand()).containsExactly("p1-card-1");
+    }
+
+    @Test
+    void card_drawn_event_is_private_to_owner_with_deck_remaining() {
+        // Given
+        GameContext context = context(List.of("p1-card-1", "p1-card-2"), List.of("p2-card-1"));
+
+        // When
+        enterDrawPhase(context);
+
+        // Then
+        GameEvent cardDrawn = event(context, "CARD_DRAWN");
+        assertThat(cardDrawn.isPrivate()).isTrue();
+        assertThat(cardDrawn.getPrivateTargetUserId()).isEqualTo(PLAYER_1);
+        assertThat(cardDrawn.getPayload())
+            .containsEntry("playerId", PLAYER_1)
+            .containsEntry("cardId", "p1-card-1")
+            .containsEntry("deckRemaining", 1);
+    }
+
+    @Test
+    void empty_deck_before_draw_declares_current_player_loser_without_removing_card() {
+        // Given
+        GameContext context = context(List.of(), List.of("p2-card-1"));
+
+        // When
+        enterDrawPhase(context);
+
+        // Then
+        assertThat(context.isFinished()).isTrue();
+        assertThat(context.getWinnerId()).isEqualTo(PLAYER_2);
+        assertThat(context.getLoserId()).isEqualTo(PLAYER_1);
+        assertThat(context.getEndReason()).isEqualTo("DECK_EMPTY");
+        assertThat(context.getPlayerBoard(PLAYER_1).getDeck()).isEmpty();
+        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).isEmpty();
+        assertThat(context.getCurrentState().getName()).isEqualTo("DRAW_PHASE");
+        assertThat(context.getPendingEvents()).extracting(GameEvent::getEventType)
+            .contains("TURN_START", "GAME_OVER")
+            .doesNotContain("CARD_DRAWN");
+    }
+
+    @Test
+    void one_card_deck_becomes_empty_after_draw_without_deck_empty_loss() {
+        // Given
+        GameContext context = context(List.of("p1-last-card"), List.of("p2-card-1"));
+
+        // When
+        enterDrawPhase(context);
+
+        // Then
+        assertThat(context.isFinished()).isFalse();
+        assertThat(context.getEndReason()).isNull();
+        assertThat(context.getPlayerBoard(PLAYER_1).getDeck()).isEmpty();
+        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).containsExactly("p1-last-card");
+        assertThat(context.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
+    }
+
+    @Test
+    void turns_in_play_increment_only_for_active_player_pokemon() {
+        // Given
+        GameContext context = context(List.of("p1-card-1"), List.of("p2-card-1"));
+        InPlayPokemon player1Active = activePokemon("p1-active", 2, true);
+        InPlayPokemon player1Bench = activePokemon("p1-bench", 0, true);
+        InPlayPokemon player2Active = activePokemon("p2-active", 7, true);
+        InPlayPokemon player2Bench = activePokemon("p2-bench", 3, true);
+        context.getPlayerBoard(PLAYER_1).setActive(player1Active);
+        context.getPlayerBoard(PLAYER_1).setBench(new ArrayList<>(List.of(player1Bench)));
+        context.getPlayerBoard(PLAYER_2).setActive(player2Active);
+        context.getPlayerBoard(PLAYER_2).setBench(new ArrayList<>(List.of(player2Bench)));
+
+        // When
+        enterDrawPhase(context);
+
+        // Then
+        assertThat(player1Active.getTurnsInPlay()).isEqualTo(3);
+        assertThat(player1Bench.getTurnsInPlay()).isEqualTo(1);
+        assertThat(player2Active.getTurnsInPlay()).isEqualTo(7);
+        assertThat(player2Bench.getTurnsInPlay()).isEqualTo(3);
+    }
+
+    @Test
+    void evolved_this_turn_resets_for_active_player_pokemon() {
+        // Given
+        GameContext context = context(List.of("p1-card-1"), List.of("p2-card-1"));
+        InPlayPokemon player1Active = activePokemon("p1-active", 1, true);
+        InPlayPokemon player1Bench = activePokemon("p1-bench", 1, true);
+        InPlayPokemon player2Active = activePokemon("p2-active", 1, true);
+        context.getPlayerBoard(PLAYER_1).setActive(player1Active);
+        context.getPlayerBoard(PLAYER_1).setBench(new ArrayList<>(List.of(player1Bench)));
+        context.getPlayerBoard(PLAYER_2).setActive(player2Active);
+
+        // When
+        enterDrawPhase(context);
+
+        // Then
+        assertThat(player1Active.isEvolvedThisTurn()).isFalse();
+        assertThat(player1Bench.isEvolvedThisTurn()).isFalse();
+        assertThat(player2Active.isEvolvedThisTurn()).isTrue();
+    }
+
+    @Test
+    void first_turn_keeps_attack_blocked() {
+        // Given
+        GameContext context = context(List.of("p1-card-1"), List.of("p2-card-1"));
+        context.setFirstTurn(true);
+        context.setFirstTurnAttackBlocked(false);
+
+        // When
+        enterDrawPhase(context);
+
+        // Then
+        assertThat(context.isFirstTurnAttackBlocked()).isTrue();
+    }
+
+    @Test
+    void successful_draw_transitions_to_main_phase() {
+        // Given
+        GameContext context = context(List.of("p1-card-1"), List.of("p2-card-1"));
+
+        // When
+        enterDrawPhase(context);
+
+        // Then
+        assertThat(context.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
+        assertThat(context.getLastResult().success()).isTrue();
+    }
+
+    private void enterDrawPhase(GameContext context) {
+        DrawPhaseState state = new DrawPhaseState();
+        context.setCurrentState(state);
+        state.onEnter(context);
+    }
+
+    private GameContext context(List<String> player1Deck, List<String> player2Deck) {
+        PlayerBoard player1 = PlayerBoard.builder()
+            .userId(PLAYER_1)
+            .deck(new ArrayList<>(player1Deck))
+            .hand(new ArrayList<>())
+            .build();
+        PlayerBoard player2 = PlayerBoard.builder()
+            .userId(PLAYER_2)
+            .deck(new ArrayList<>(player2Deck))
+            .hand(new ArrayList<>())
+            .build();
+        return GameContext.builder()
+            .gameId(GAME_ID)
+            .player1Id(PLAYER_1)
+            .player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1)
+            .board(GameBoard.builder()
+                .player1Board(player1)
+                .player2Board(player2)
+                .build())
+            .build();
+    }
+
+    private InPlayPokemon activePokemon(String cardId, int turnsInPlay, boolean evolvedThisTurn) {
+        return InPlayPokemon.builder()
+            .cardId(cardId)
+            .turnsInPlay(turnsInPlay)
+            .evolvedThisTurn(evolvedThisTurn)
+            .build();
+    }
+
+    private GameEvent event(GameContext context, String eventType) {
+        return context.getPendingEvents().stream()
+            .filter(event -> eventType.equals(event.getEventType()))
+            .findFirst()
+            .orElseThrow();
+    }
+}

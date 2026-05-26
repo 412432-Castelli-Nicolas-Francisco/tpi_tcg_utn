@@ -64,13 +64,13 @@ class SetupStateTest {
         // Then
         PlayerBoard player1 = context.getPlayerBoard(PLAYER_1);
         PlayerBoard player2 = context.getPlayerBoard(PLAYER_2);
-        assertThat(context.getCurrentState().getName()).isEqualTo("DRAW_PHASE");
+        assertThat(context.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
         assertThat(player1.getPrizesCount()).isEqualTo(6);
         assertThat(player2.getPrizesCount()).isEqualTo(6);
-        assertThat(player1.getDeck()).hasSize(47);
-        assertThat(player1.getHand()).hasSize(5);
+        assertThat(player1.getDeck()).hasSize(46);
+        assertThat(player1.getHand()).hasSize(6);
         assertThat(context.getPendingEvents()).extracting(GameEvent::getEventType)
-            .contains("PRIZES_SET", "COIN_FLIP", "GAME_START");
+            .contains("PRIZES_SET", "COIN_FLIP", "GAME_START", "TURN_START", "CARD_DRAWN");
     }
 
     @Test
@@ -292,7 +292,7 @@ class SetupStateTest {
 
         // Then
         assertThat(context.getCurrentTurnPlayerId()).isEqualTo(PLAYER_2);
-        assertThat(context.getTurnNumber()).isZero();
+        assertThat(context.getTurnNumber()).isEqualTo(1);
         assertThat(context.isFirstTurn()).isTrue();
         assertThat(context.isFirstTurnAttackBlocked()).isTrue();
         assertThat(context.getPendingEvents())
