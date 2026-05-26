@@ -3,7 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { Deck, DeckListItem, DeckPayload, ValidationResult } from '../models/card.models';
+import {
+  Deck,
+  DeckDetailResponse,
+  DeckListItem,
+  DeckPayload,
+  ValidationResult
+} from '../models/card.models';
 import { MOCK_CARDS } from './card.service';
 
 const MOCK_DECKS: DeckListItem[] = [
@@ -103,12 +109,13 @@ export class DeckService {
     return this.http.get<DeckListItem[]>(this.apiUrl);
   }
 
-  getDeckById(id: number): Observable<Deck> {
+  getDeckById(id: number): Observable<DeckDetailResponse> {
     if (environment.useMocks) {
       const deck = fullMockDecks.get(id);
-      return of(deck ? { ...deck } : this.buildEmptyDeck()).pipe(delay(environment.mockDelayMs));
+      const response = this.toDeckDetailResponse(deck ? { ...deck } : this.buildEmptyDeck());
+      return of(response).pipe(delay(environment.mockDelayMs));
     }
-    return this.http.get<Deck>(`${this.apiUrl}/${id}`);
+    return this.http.get<DeckDetailResponse>(`${this.apiUrl}/${id}`);
   }
 
   createDeck(payload: DeckPayload): Observable<Deck> {
@@ -228,6 +235,25 @@ export class DeckService {
       validationErrors: ['Deck is empty'],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
+    };
+  }
+
+  private toDeckDetailResponse(deck: Deck): DeckDetailResponse {
+    return {
+      id: deck.id,
+      name: deck.name,
+      description: deck.description,
+      cardCount: deck.cards.reduce((sum, entry) => sum + entry.quantity, 0),
+      isFavorite: deck.isFavorite,
+      isStarter: deck.isStarter,
+      isValid: deck.isValid,
+      errors: deck.validationErrors,
+      cards: deck.cards.map(entry => ({
+        cardId: entry.card.id,
+        name: entry.card.name,
+        quantity: entry.quantity,
+        rarity: entry.card.rarity
+      }))
     };
   }
 }

@@ -28,13 +28,15 @@ export interface Card {
   supertype: 'Pokémon' | 'Trainer' | 'Energy';
   subtypes: string[];
   rarity: string;
-  hp?: number;
+  hp?: string | number;
   types?: string[];
   evolvesFrom?: string;
   attacks?: Attack[];
   weaknesses?: Weakness[];
   resistances?: Resistance[];
   abilities?: Ability[];
+  retreatCost?: string[];
+  convertedRetreatCost?: number;
   imageSmallUrl: string;
   imageLargeUrl: string;
 }
@@ -42,6 +44,13 @@ export interface Card {
 export interface DeckCardEntry {
   card: Card;
   quantity: number;
+}
+
+export interface DeckCardApiEntry {
+  cardId: string;
+  name: string;
+  quantity: number;
+  rarity: string | null;
 }
 
 export interface DeckListItem {
@@ -66,6 +75,18 @@ export interface Deck {
   validationErrors: string[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface DeckDetailResponse {
+  id: number;
+  name: string;
+  description?: string | null;
+  cardCount: number;
+  isFavorite: boolean;
+  isStarter: boolean;
+  isValid: boolean;
+  errors: string[];
+  cards: DeckCardApiEntry[];
 }
 
 export interface DeckPayload {

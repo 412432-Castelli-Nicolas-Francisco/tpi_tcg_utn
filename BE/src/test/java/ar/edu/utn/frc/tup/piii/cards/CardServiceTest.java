@@ -122,6 +122,29 @@ class CardServiceTest {
                 .isEqualTo(HttpStatus.NOT_FOUND));
     }
 
+    @Test
+    void findById_pokemonCard_returnsRetreatCostFields() {
+        // Given
+        List<String> retreat = List.of("Colorless", "Colorless");
+        Card card = Card.builder()
+            .id("xy1-1")
+            .name("Venusaur-EX")
+            .number("1")
+            .supertype("Pokémon")
+            .rarity("Rare Holo EX")
+            .retreatCost(retreat)
+            .convertedRetreatCost(retreat.size())
+            .build();
+        when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(card));
+
+        // When
+        CardResponse result = cardService.findById("xy1-1");
+
+        // Then
+        assertThat(result.retreatCost()).isNotNull().hasSize(2);
+        assertThat(result.convertedRetreatCost()).isEqualTo(result.retreatCost().size());
+    }
+
     private Card mockCard(String id, String name, String supertype, String rarity) {
         return Card.builder()
             .id(id)

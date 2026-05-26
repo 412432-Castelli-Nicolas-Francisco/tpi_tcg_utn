@@ -52,8 +52,24 @@ public class DeckServiceImpl implements DeckService {
             .isStarter(false)
             .build();
         deck = deckRepository.save(deck);
-        ValidationResponse validation = deckValidationService.validate(List.of(), Map.of());
-        return toDeckResponse(deck, 0, validation);
+
+        List<DeckCard> newCards = List.of();
+        if (request.cards() != null && !request.cards().isEmpty()) {
+            final Long savedDeckId = deck.getId();
+            newCards = request.cards().stream()
+                .map(e -> DeckCard.builder()
+                    .deckId(savedDeckId)
+                    .cardId(e.cardId())
+                    .quantity(e.quantity())
+                    .build())
+                .toList();
+            deckCardRepository.saveAll(newCards);
+        }
+
+        int total = newCards.stream().mapToInt(DeckCard::getQuantity).sum();
+        Map<String, Card> cardMap = loadCardMap(newCards);
+        ValidationResponse validation = deckValidationService.validate(newCards, cardMap);
+        return toDeckResponse(deck, total, validation);
     }
 
     @Override
@@ -85,6 +101,9 @@ public class DeckServiceImpl implements DeckService {
     public DeckDetailResponse updateDeck(Long deckId, Long userId, DeckUpdateRequest request) {
         log.debug("updateDeck deckId={} userId={}", deckId, userId);
         Deck deck = requireDeckOwnership(deckId, userId);
+        if (deck.isStarter()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CANNOT_MODIFY_STARTER_DECK");
+        }
         if (request.name() != null) {
             deck.setName(request.name());
         }
@@ -94,6 +113,7 @@ public class DeckServiceImpl implements DeckService {
         deck = deckRepository.save(deck);
 
         deckCardRepository.deleteByDeckId(deckId);
+        deckCardRepository.flush();
 
         List<DeckCard> newCards = List.of();
         if (request.cards() != null) {
@@ -126,10 +146,10 @@ public class DeckServiceImpl implements DeckService {
     }
 
     @Override
-    public ValidationResponse validateDeck(Long deckId) {
-        log.debug("validateDeck deckId={}", deckId);
-        requireDeckExists(deckId);
-        List<DeckCard> deckCards = deckCardRepository.findByDeckId(deckId);
+    public ValidationResponse validateDeck(Long deckId, Long userId) {
+        log.debug("validateDeck deckId={} userId={}", deckId, userId);
+        Deck deck = requireDeckReadAccess(deckId, userId);
+        List<DeckCard> deckCards = deckCardRepository.findByDeckId(deck.getId());
         Map<String, Card> cardMap = loadCardMap(deckCards);
         return deckValidationService.validate(deckCards, cardMap);
     }
@@ -194,6 +214,37 @@ public class DeckServiceImpl implements DeckService {
         return toDeckResponse(copy, total, validation);
     }
 
+    @Override
+    @Transactional
+    public void assignStarterDecksToUser(Long userId) {
+        List<Deck> starters = deckRepository.findByIsStarterTrue();
+        if (starters.isEmpty()) {
+            throw new IllegalStateException("No starter decks available");
+        }
+        for (Deck starter : starters) {
+            Deck copy = Deck.builder()
+                .userId(userId)
+                .name("Starter Deck - " + starter.getName())
+                .description(starter.getDescription())
+                .isFavorite(false)
+                .isStarter(true)
+                .build();
+            copy = deckRepository.save(copy);
+
+            List<DeckCard> starterCards = deckCardRepository.findByDeckId(starter.getId());
+            final Long copyId = copy.getId();
+            List<DeckCard> copiedCards = starterCards.stream()
+                .map(sc -> DeckCard.builder()
+                    .deckId(copyId)
+                    .cardId(sc.getCardId())
+                    .quantity(sc.getQuantity())
+                    .build())
+                .toList();
+            deckCardRepository.saveAll(copiedCards);
+            log.debug("assignStarterDecksToUser userId={} starterName={}", userId, starter.getName());
+        }
+    }
+
     // --- helpers ---
 
     private Deck requireDeckExists(Long deckId) {
@@ -253,6 +304,7 @@ public class DeckServiceImpl implements DeckService {
         return new DeckDetailResponse(
             deck.getId(),
             deck.getName(),
+            deck.getDescription(),
             total,
             deck.isFavorite(),
             deck.isStarter(),

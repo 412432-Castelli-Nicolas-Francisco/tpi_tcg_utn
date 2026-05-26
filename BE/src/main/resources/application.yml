@@ -78,8 +78,8 @@ codemon:
     access-key: ${MINIO_USER:codemon}
     secret-key: ${MINIO_PASSWORD:codemon123}
     bucket: ${MINIO_BUCKET:codemon-cards}
-    public-url: ${MINIO_PUBLIC_URL:http://localhost:9001}
-    enabled: false
+    public-url: ${MINIO_PUBLIC_URL:http://localhost:8088/minio}
+    enabled: true
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8088}
   mercadopago:

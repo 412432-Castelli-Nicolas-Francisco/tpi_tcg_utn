@@ -1,0 +1,207 @@
+package ar.edu.utn.frc.tup.piii.shop.service;
+
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.cards.entity.UserCollection;
+import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
+import ar.edu.utn.frc.tup.piii.cards.repository.UserCollectionRepository;
+import ar.edu.utn.frc.tup.piii.shop.dto.BoosterPackResponse;
+import ar.edu.utn.frc.tup.piii.shop.dto.PackOpenResult;
+import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPack;
+import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPackCard;
+import ar.edu.utn.frc.tup.piii.shop.entity.UserBoosterPack;
+import ar.edu.utn.frc.tup.piii.shop.entity.WalletTransaction;
+import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackCardRepository;
+import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackRepository;
+import ar.edu.utn.frc.tup.piii.shop.repository.UserBoosterPackRepository;
+import ar.edu.utn.frc.tup.piii.shop.repository.WalletTransactionRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class ShopServiceImpl implements ShopService {
+
+    private static final Set<Long> ALLOWED_COIN_AMOUNTS = Set.of(500L, 1000L, 2000L);
+
+    private final BoosterPackRepository boosterPackRepository;
+    private final BoosterPackCardRepository boosterPackCardRepository;
+    private final UserBoosterPackRepository userBoosterPackRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
+    private final UserRepository userRepository;
+    private final UserCollectionRepository userCollectionRepository;
+    private final CardRepository cardRepository;
+
+    @Override
+    public List<BoosterPackResponse> getPacks() {
+        return boosterPackRepository.findAll().stream()
+                .map(p -> new BoosterPackResponse(p.getId(), p.getName(), p.getDescription(), p.getPriceCoins(), p.getCardsPerPack()))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public PackOpenResult openPack(Long packId, Long userId) {
+        BoosterPack pack = boosterPackRepository.findById(packId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pack not found: " + packId));
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId));
+
+        if (user.getVirtualCurrencyBalance() < pack.getPriceCoins()) {
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "Insufficient coins");
+        }
+
+        long newBalance = user.getVirtualCurrencyBalance() - pack.getPriceCoins();
+        user.setVirtualCurrencyBalance(newBalance);
+        userRepository.save(user);
+
+        walletTransactionRepository.save(WalletTransaction.builder()
+                .userId(userId)
+                .delta(-pack.getPriceCoins())
+                .reason("PACK_PURCHASE")
+                .refTable("booster_packs")
+                .refId(packId)
+                .balanceAfter(newBalance)
+                .description("Opened pack: " + pack.getName())
+                .build());
+
+        List<CardResponse> selectedCards = selectCards(pack);
+
+        upsertCollection(userId, selectedCards);
+
+        userBoosterPackRepository.save(UserBoosterPack.builder()
+                .userId(userId)
+                .boosterPackId(packId)
+                .obtainedAt(LocalDateTime.now())
+                .openedAt(LocalDateTime.now())
+                .obtainedFrom("PURCHASE")
+                .build());
+
+        log.info("User {} opened pack {} — {} cards, new balance {}", userId, packId, selectedCards.size(), newBalance);
+        return new PackOpenResult(selectedCards, newBalance);
+    }
+
+    @Override
+    @Transactional
+    public long addFreeCoins(Long userId, long amount) {
+        if (!ALLOWED_COIN_AMOUNTS.contains(amount)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "amount must be 500, 1000 or 2000");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId));
+
+        long newBalance = user.getVirtualCurrencyBalance() + amount;
+        user.setVirtualCurrencyBalance(newBalance);
+        userRepository.save(user);
+
+        walletTransactionRepository.save(WalletTransaction.builder()
+                .userId(userId)
+                .delta(amount)
+                .reason("PROMO")
+                .balanceAfter(newBalance)
+                .description("Free coins promo: +" + amount)
+                .build());
+
+        return newBalance;
+    }
+
+    @Override
+    public long getBalance(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId))
+                .getVirtualCurrencyBalance();
+    }
+
+    private List<CardResponse> selectCards(BoosterPack pack) {
+        JsonNode dist = pack.getRarityDistribution();
+        List<CardResponse> result = new ArrayList<>();
+
+        Iterator<Map.Entry<String, JsonNode>> fields = dist.fields();
+        while (fields.hasNext()) {
+            Map.Entry<String, JsonNode> entry = fields.next();
+            String rarity = entry.getKey();
+            int count = entry.getValue().asInt(0);
+            if (count == 0) continue;
+
+            List<BoosterPackCard> pool = boosterPackCardRepository.findByBoosterPackIdAndRarity(pack.getId(), rarity);
+            if (pool.isEmpty()) continue;
+
+            Collections.shuffle(pool);
+            for (int i = 0; i < Math.min(count, pool.size()); i++) {
+                cardRepository.findById(pool.get(i).getCardId())
+                        .map(this::toCardResponse)
+                        .ifPresent(result::add);
+            }
+        }
+
+        if (result.isEmpty()) {
+            List<BoosterPackCard> all = boosterPackCardRepository.findAll().stream()
+                    .filter(bpc -> bpc.getBoosterPackId().equals(pack.getId()))
+                    .toList();
+            Collections.shuffle(new ArrayList<>(all));
+            all.stream().limit(pack.getCardsPerPack())
+                    .forEach(bpc -> cardRepository.findById(bpc.getCardId())
+                            .map(this::toCardResponse)
+                            .ifPresent(result::add));
+        }
+
+        return result;
+    }
+
+    private void upsertCollection(Long userId, List<CardResponse> cards) {
+        List<UserCollection> existing = userCollectionRepository.findByUserId(userId);
+        for (CardResponse card : cards) {
+            existing.stream()
+                    .filter(uc -> uc.getCardId().equals(card.id()))
+                    .findFirst()
+                    .ifPresentOrElse(
+                            uc -> { uc.setQuantity(uc.getQuantity() + 1); userCollectionRepository.save(uc); },
+                            () -> userCollectionRepository.save(UserCollection.builder()
+                                    .userId(userId)
+                                    .cardId(card.id())
+                                    .quantity(1)
+                                    .build())
+                    );
+        }
+    }
+
+    private CardResponse toCardResponse(Card card) {
+        return new CardResponse(
+                card.getId(),
+                card.getName(),
+                card.getNumber(),
+                card.getSupertype(),
+                card.getSubtypes(),
+                card.getRarity(),
+                card.getHp(),
+                card.getTypes(),
+                card.getEvolvesFrom(),
+                card.getImageSmallUrl(),
+                card.getImageLargeUrl(),
+                card.getAttacks(),
+                card.getWeaknesses(),
+                card.getResistances(),
+                card.getAbilities(),
+                card.getRetreatCost(),
+                card.getConvertedRetreatCost()
+        );
+    }
+}

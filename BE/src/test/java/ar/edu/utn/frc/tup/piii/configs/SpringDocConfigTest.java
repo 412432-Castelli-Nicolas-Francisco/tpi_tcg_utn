@@ -1,46 +1,46 @@
 package ar.edu.utn.frc.tup.piii.configs;
 
-import org.junit.jupiter.api.BeforeEach;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.core.jackson.ModelResolver;
+import io.swagger.v3.oas.models.OpenAPI;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
+import org.springframework.test.util.ReflectionTestUtils;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-
-@SpringBootTest
 public class SpringDocConfigTest {
 
-    @Autowired
-    private WebApplicationContext webApplicationContext;
+    @Test
+    void openApi_containsConfiguredInfoAndServer() {
+        // Given
+        SpringDocConfig config = new SpringDocConfig();
+        ReflectionTestUtils.setField(config, "url", "http://localhost:8080");
+        ReflectionTestUtils.setField(config, "devName", "Codemon Team");
+        ReflectionTestUtils.setField(config, "devEmail", "codemon@utn.edu.ar");
 
-    private MockMvc mockMvc;
+        // When
+        OpenAPI openAPI = config.openApi("codemon-api", "Codemon TCG API", "0.0.1-SNAPSHOT");
 
-    @BeforeEach
-    void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        // Then
+        assertThat(openAPI.getInfo().getTitle()).isEqualTo("codemon-api");
+        assertThat(openAPI.getInfo().getDescription()).isEqualTo("Codemon TCG API");
+        assertThat(openAPI.getInfo().getVersion()).isEqualTo("0.0.1-SNAPSHOT");
+        assertThat(openAPI.getInfo().getContact().getName()).isEqualTo("Codemon Team");
+        assertThat(openAPI.getInfo().getContact().getEmail()).isEqualTo("codemon@utn.edu.ar");
+        assertThat(openAPI.getServers()).singleElement()
+            .satisfies(server -> assertThat(server.getUrl()).isEqualTo("http://localhost:8080"));
     }
 
     @Test
-    void getDocumentation() throws Exception {
-        String responseBody = this.mockMvc.perform(get("/v3/api-docs"))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType("application/json"))
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
+    void modelResolver_usesProvidedObjectMapper() {
+        // Given
+        SpringDocConfig config = new SpringDocConfig();
+        ObjectMapper objectMapper = new ObjectMapper();
 
-        Path specs = Paths.get("docs/api_doc");
-        Files.createDirectories(specs);
-        Files.writeString(specs.resolve("swagger.json"), responseBody);
+        // When
+        ModelResolver resolver = config.modelResolver(objectMapper);
+
+        // Then
+        assertThat(resolver).isNotNull();
     }
 }

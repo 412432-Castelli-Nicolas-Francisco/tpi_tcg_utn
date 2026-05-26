@@ -5,6 +5,7 @@ import java.util.List;
 public record DeckDetailResponse(
     Long id,
     String name,
+    String description,
     int cardCount,
     boolean isFavorite,
     boolean isStarter,

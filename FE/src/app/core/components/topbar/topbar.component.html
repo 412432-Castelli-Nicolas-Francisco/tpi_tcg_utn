@@ -3,15 +3,35 @@
 
   <div class="topbar-spacer"></div>
 
-  <div class="coin-counter" aria-label="Coins">
-    <span class="coin-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="8" />
-        <circle cx="12" cy="12" r="4" />
-      </svg>
-    </span>
-    <span class="coin-amount">{{ coins }}</span>
-    <button type="button" class="coin-add" aria-label="Add coins">+</button>
+  <div class="coin-counter-wrap" (click)="$event.stopPropagation()">
+    <div class="coin-counter" aria-label="Coins">
+      <span class="coin-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="4" />
+        </svg>
+      </span>
+      <span class="coin-amount">{{ coins() }}</span>
+      <button type="button" class="coin-add" aria-label="Add coins" (click)="toggleCoinsModal($event)">+</button>
+    </div>
+
+    @if (showCoinsModal()) {
+      <div class="coins-modal">
+        <div class="coins-modal-title">Obtener coins</div>
+        <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(500)">
+          <span class="coins-option-amount">+500</span>
+          <span class="coins-option-label">Pack básico</span>
+        </button>
+        <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(1000)">
+          <span class="coins-option-amount">+1000</span>
+          <span class="coins-option-label">Recompensa diaria</span>
+        </button>
+        <button type="button" class="coins-option featured" [disabled]="addingCoins()" (click)="addCoins(2000)">
+          <span class="coins-option-amount">+2000</span>
+          <span class="coins-option-label">Bono especial</span>
+        </button>
+      </div>
+    }
   </div>
 
   <button type="button" class="notification-btn" disabled aria-label="Notifications">

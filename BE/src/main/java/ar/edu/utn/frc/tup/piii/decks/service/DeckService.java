@@ -20,11 +20,13 @@ public interface DeckService {
 
     void deleteDeck(Long deckId, Long userId);
 
-    ValidationResponse validateDeck(Long deckId);
+    ValidationResponse validateDeck(Long deckId, Long userId);
 
     Boolean toggleFavorite(Long deckId, Long userId);
 
     List<DeckResponse> getStarters();
 
     DeckResponse copyStarter(Long starterId, Long userId);
+
+    void assignStarterDecksToUser(Long userId);
 }

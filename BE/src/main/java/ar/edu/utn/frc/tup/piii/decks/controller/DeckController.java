@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.decks.dto.DeckResponse;
 import ar.edu.utn.frc.tup.piii.decks.dto.DeckUpdateRequest;
 import ar.edu.utn.frc.tup.piii.decks.dto.ValidationResponse;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -74,8 +75,9 @@ public class DeckController {
 
     @PostMapping("/{id}/validate")
     @PreAuthorize("isAuthenticated()")
-    public ValidationResponse validateDeck(@PathVariable Long id) {
-        return deckService.validateDeck(id);
+    public ValidationResponse validateDeck(@PathVariable Long id,
+                                           @AuthenticationPrincipal UserDetails principal) {
+        return deckService.validateDeck(id, extractUserId(principal));
     }
 
     @PutMapping("/{id}/favorite")
@@ -94,6 +96,9 @@ public class DeckController {
     }
 
     private Long extractUserId(UserDetails principal) {
+        if (principal instanceof User user) {
+            return user.getId();
+        }
         return Long.parseLong(principal.getUsername());
     }
 }

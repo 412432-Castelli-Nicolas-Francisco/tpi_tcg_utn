@@ -9,6 +9,7 @@ import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.JwtTokenProvider;
+import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -26,8 +27,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -45,6 +48,9 @@ class AuthServiceTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private DeckService deckService;
 
     @InjectMocks
     private AuthService authService;
@@ -80,6 +86,7 @@ class AuthServiceTest {
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
         assertTrue(userCaptor.getValue().isEmailVerified(), "emailVerified should be true in Sprint 1");
+        verify(deckService).assignStarterDecksToUser(1L);
     }
 
     @Test
@@ -192,6 +199,27 @@ class AuthServiceTest {
 
         // When / Then
         assertThrows(BadCredentialsException.class, () -> authService.refresh("revoked-uuid"));
+    }
+
+    @Test
+    void register_deckCreationFails_propagatesException() {
+        // Given
+        injectRefreshExpiry();
+        RegisterRequest request = new RegisterRequest("ash", "ash@test.com", "Test123!", "Test123!");
+        when(userRepository.existsByEmail(any())).thenReturn(false);
+        when(userRepository.existsByUsername(any())).thenReturn(false);
+        when(passwordEncoder.encode(any())).thenReturn("hashed");
+        when(userRepository.save(any())).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            ReflectionTestUtils.setField(u, "id", 1L);
+            return u;
+        });
+        doThrow(new IllegalStateException("No starter decks available"))
+            .when(deckService).assignStarterDecksToUser(1L);
+
+        // When / Then
+        assertThatThrownBy(() -> authService.register(request))
+            .isInstanceOf(IllegalStateException.class);
     }
 
     private User buildUser() {
