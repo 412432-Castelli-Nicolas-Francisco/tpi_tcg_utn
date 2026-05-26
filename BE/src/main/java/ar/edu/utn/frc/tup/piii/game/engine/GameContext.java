@@ -1,0 +1,101 @@
+package ar.edu.utn.frc.tup.piii.game.engine;
+
+import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class GameContext {
+
+    private Long gameId;
+    private GameState currentState;
+    private GameBoard board;
+    private Long player1Id;
+    private Long player2Id;
+    private String matchType;
+    private Long currentTurnPlayerId;
+    private int turnNumber;
+    private boolean firstTurn;
+    private boolean firstTurnAttackBlocked;
+    private boolean energyAttachedThisTurn;
+    private boolean supporterPlayedThisTurn;
+    private boolean retreatedThisTurn;
+    private boolean awaitingReplacement;
+    private Long awaitingReplacementPlayerId;
+
+    @Builder.Default
+    private Map<String, Integer> paralyzedOnTurn = new HashMap<>();
+
+    private boolean suddenDeath;
+
+    @Builder.Default
+    private List<GameEvent> pendingEvents = new ArrayList<>();
+
+    private GameActionResult lastResult;
+
+    public void transitionTo(GameState newState) {
+        if (currentState != null) {
+            currentState.onExit(this);
+        }
+        this.currentState = newState;
+        newState.onEnter(this);
+    }
+
+    public void handleAction(GameAction action) {
+        if (currentState == null) {
+            this.lastResult = GameActionResult.failure("No active state");
+            return;
+        }
+        currentState.handleAction(this, action);
+    }
+
+    public void enqueueEvent(GameEvent event) {
+        pendingEvents.add(event);
+    }
+
+    public void publishEvent(GameEvent event) {
+        enqueueEvent(event);
+    }
+
+    public List<GameEvent> drainEvents() {
+        List<GameEvent> drained = new ArrayList<>(pendingEvents);
+        pendingEvents.clear();
+        return drained;
+    }
+
+    public Long getOpponentId(Long playerId) {
+        if (playerId != null && playerId.equals(player1Id)) {
+            return player2Id;
+        }
+        if (playerId != null && playerId.equals(player2Id)) {
+            return player1Id;
+        }
+        throw new IllegalArgumentException("Player is not part of this game");
+    }
+
+    public PlayerBoard getPlayerBoard(Long playerId) {
+        return board.getBoard(playerId);
+    }
+
+    public PlayerBoard getOpponentBoard(Long playerId) {
+        return board.getOpponentBoard(playerId);
+    }
+
+    public void resetTurnFlags() {
+        energyAttachedThisTurn = false;
+        supporterPlayedThisTurn = false;
+        retreatedThisTurn = false;
+    }
+}

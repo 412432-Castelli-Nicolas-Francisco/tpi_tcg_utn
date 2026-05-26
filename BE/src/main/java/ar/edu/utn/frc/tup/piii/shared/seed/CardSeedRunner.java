@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
@@ -23,6 +24,7 @@ import java.util.List;
  * Excluded from the "test" profile to avoid hitting the DB in unit/integration tests.
  */
 @Component
+@Order(1)
 @Profile("!test")
 @Slf4j
 @RequiredArgsConstructor
@@ -77,21 +79,12 @@ public class CardSeedRunner implements CommandLineRunner {
         String smallUrl = resolveImageUrl(dto, restTemplate, true);
         String largeUrl = resolveImageUrl(dto, restTemplate, false);
 
-        Integer hp = null;
-        if (dto.hp() != null && !dto.hp().isBlank()) {
-            try {
-                hp = Integer.parseInt(dto.hp().replaceAll("[^0-9]", ""));
-            } catch (NumberFormatException ex) {
-                log.debug("Could not parse hp '{}' for card {}", dto.hp(), dto.id());
-            }
-        }
-
         return Card.builder()
             .id(dto.id())
             .name(dto.name())
             .supertype(dto.supertype())
             .subtypes(dto.subtypes())
-            .hp(hp)
+            .hp(dto.hp())
             .types(dto.types())
             .evolvesFrom(dto.evolvesFrom())
             .evolvesTo(dto.evolvesTo())
