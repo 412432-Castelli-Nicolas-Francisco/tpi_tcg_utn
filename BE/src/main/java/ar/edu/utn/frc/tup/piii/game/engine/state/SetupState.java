@@ -11,7 +11,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
-import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,10 +34,6 @@ public class SetupState extends AbstractEmptyState {
 
     private final RandomizerPort randomizer;
     private final CardMapper cardMapper;
-
-    public SetupState() {
-        this(new SecureRandomizer(), new CardMapper());
-    }
 
     public SetupState(RandomizerPort randomizer, CardMapper cardMapper) {
         this.randomizer = Objects.requireNonNull(randomizer, "randomizer is required");

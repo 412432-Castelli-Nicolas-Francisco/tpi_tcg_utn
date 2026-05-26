@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.game.engine;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,6 +24,7 @@ import java.util.Set;
 public class GameContext {
 
     private Long gameId;
+    private RandomizerPort randomizer;
     private GameState currentState;
     private GameBoard board;
     private Long player1Id;

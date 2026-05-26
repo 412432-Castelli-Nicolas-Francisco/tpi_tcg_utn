@@ -43,6 +43,9 @@ public class GameBoard {
         List<String> cardIds = new ArrayList<>();
         addCardsInPlay(cardIds, player1Board);
         addCardsInPlay(cardIds, player2Board);
+        if (activeStadiumCardId != null) {
+            cardIds.add(activeStadiumCardId);
+        }
         return cardIds;
     }
 
@@ -50,8 +53,11 @@ public class GameBoard {
         if (board == null) {
             return;
         }
-        board.getAllPokemonInPlay().stream()
-            .map(InPlayPokemon::getCardId)
-            .forEach(cardIds::add);
+        for (InPlayPokemon pokemon : board.getAllPokemonInPlay()) {
+            cardIds.add(pokemon.getCardId());
+            if (pokemon.getAttachedTool() != null) {
+                cardIds.add(pokemon.getAttachedTool());
+            }
+        }
     }
 }

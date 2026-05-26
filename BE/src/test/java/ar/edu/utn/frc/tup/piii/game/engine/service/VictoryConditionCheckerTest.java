@@ -3,9 +3,11 @@ package ar.edu.utn.frc.tup.piii.game.engine.service;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.shared.util.DeterministicRandomizer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -239,6 +241,7 @@ class VictoryConditionCheckerTest {
             .gameId(GAME_ID)
             .player1Id(PLAYER_1)
             .player2Id(PLAYER_2)
+            .randomizer(new DeterministicRandomizer(CoinResult.HEADS))
             .board(GameBoard.builder()
                 .player1Board(player1Board)
                 .player2Board(player2Board)

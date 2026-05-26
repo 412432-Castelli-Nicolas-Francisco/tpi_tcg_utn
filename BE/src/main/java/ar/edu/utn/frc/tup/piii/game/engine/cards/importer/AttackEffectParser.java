@@ -3,7 +3,6 @@ package ar.edu.utn.frc.tup.piii.game.engine.cards.importer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.springframework.stereotype.Component;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -12,7 +11,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@Component
 public class AttackEffectParser {
 
     private static final Pattern DAMAGE_AMOUNT = Pattern.compile("(\\d+)\\s+damage");

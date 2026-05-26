@@ -2,12 +2,14 @@ package ar.edu.utn.frc.tup.piii.game.engine.service;
 
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.state.SetupState;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class VictoryConditionChecker {
 
@@ -118,7 +120,10 @@ public class VictoryConditionChecker {
             .payload(Map.of())
             .build());
 
-        context.transitionTo(new SetupState());
+        context.transitionTo(new SetupState(
+            Objects.requireNonNull(context.getRandomizer(), "GameContext.randomizer must be set"),
+            new CardMapper()
+        ));
     }
 
     private void declareLoser(GameContext context, Long loserId, String reason) {
