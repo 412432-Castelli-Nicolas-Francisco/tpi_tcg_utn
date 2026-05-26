@@ -97,6 +97,7 @@ public class CardMapper {
                 .name(node.path("name").asText(""))
                 .cost(parseCost(node.path("cost")))
                 .convertedEnergyCost(node.path("convertedEnergyCost").asInt(0))
+                .damage(node.path("damage").asText(""))
                 .baseDamage(formula.base())
                 .damageType(formula.type())
                 .text(node.path("text").asText(""))

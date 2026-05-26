@@ -17,6 +17,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,14 +33,24 @@ public class MainPhaseState extends AbstractEmptyState {
 
     private final CardMapper cardMapper;
     private final CardHandlerRegistry handlerRegistry;
+    private final StatusEffectManager statusEffectManager;
 
     public MainPhaseState() {
         this(new CardMapper(), new CardHandlerRegistry(List.of()));
     }
 
     public MainPhaseState(CardMapper cardMapper, CardHandlerRegistry handlerRegistry) {
+        this(cardMapper, handlerRegistry, new StatusEffectManager(new SecureRandomizer(), handlerRegistry));
+    }
+
+    public MainPhaseState(
+        CardMapper cardMapper,
+        CardHandlerRegistry handlerRegistry,
+        StatusEffectManager statusEffectManager
+    ) {
         this.cardMapper = Objects.requireNonNull(cardMapper);
         this.handlerRegistry = Objects.requireNonNull(handlerRegistry);
+        this.statusEffectManager = Objects.requireNonNull(statusEffectManager);
     }
 
     @Override
@@ -189,7 +201,7 @@ public class MainPhaseState extends AbstractEmptyState {
         ctx.setLastResult(GameActionResult.success(List.of()));
 
         if (evolved.isMega()) {
-            ctx.transitionTo(new EndPhaseState());
+            ctx.transitionTo(new EndPhaseState(statusEffectManager, handlerRegistry));
         }
     }
 
@@ -517,8 +529,8 @@ public class MainPhaseState extends AbstractEmptyState {
     }
 
     private void handleEndTurn(GameContext ctx, GameAction action) {
-        ctx.transitionTo(new EndPhaseState());
         ctx.setLastResult(GameActionResult.success(List.of()));
+        ctx.transitionTo(new EndPhaseState(statusEffectManager, handlerRegistry));
     }
 
     private void applyItemEffect(GameContext ctx, PlayerBoard pb, Card card, GameAction action) {
