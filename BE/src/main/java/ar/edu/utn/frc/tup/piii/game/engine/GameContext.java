@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.game.engine;
 
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
@@ -10,8 +11,10 @@ import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Data
 @Builder
@@ -43,6 +46,18 @@ public class GameContext {
     private Long winnerId;
     private Long loserId;
     private String endReason;
+
+    @Builder.Default
+    private Map<String, Card> cardLookup = new HashMap<>();
+
+    @Builder.Default
+    private Set<Long> setupConfirmedPlayerIds = new HashSet<>();
+
+    @Builder.Default
+    private Map<Long, Integer> mulliganCounts = new HashMap<>();
+
+    @Builder.Default
+    private Map<Long, Boolean> prizesPlacedByPlayerId = new HashMap<>();
 
     @Builder.Default
     private List<GameEvent> pendingEvents = new ArrayList<>();

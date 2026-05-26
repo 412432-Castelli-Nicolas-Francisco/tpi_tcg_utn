@@ -13,7 +13,6 @@ public class VictoryConditionChecker {
 
     private static final String GAME_OVER = "GAME_OVER";
     private static final String SUDDEN_DEATH_START = "SUDDEN_DEATH_START";
-    private static final String PRIZES_SET = "PRIZES_SET";
     private static final String PRIZES = "PRIZES";
     private static final String DECK_EMPTY = "DECK_EMPTY";
     private static final String NO_POKEMON = "NO_POKEMON";
@@ -119,8 +118,6 @@ public class VictoryConditionChecker {
             .payload(Map.of())
             .build());
 
-        setSuddenDeathPrizeCount(context, context.getPlayer1Id());
-        setSuddenDeathPrizeCount(context, context.getPlayer2Id());
         context.transitionTo(new SetupState());
     }
 
@@ -153,13 +150,4 @@ public class VictoryConditionChecker {
         return board.getActive() == null && board.getBench().isEmpty();
     }
 
-    private void setSuddenDeathPrizeCount(GameContext context, Long playerId) {
-        PlayerBoard board = context.getPlayerBoard(playerId);
-        board.setPrizesCount(1);
-        context.enqueueEvent(GameEvent.builder()
-            .eventType(PRIZES_SET)
-            .gameId(context.getGameId())
-            .payload(Map.of("playerId", playerId, "count", 1))
-            .build());
-    }
 }
