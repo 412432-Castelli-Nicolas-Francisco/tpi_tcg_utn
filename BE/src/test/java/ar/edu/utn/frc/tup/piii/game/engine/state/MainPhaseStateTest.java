@@ -12,12 +12,14 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlaySupporterContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.RetreatContext;
 import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.Marker;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.shared.util.DeterministicRandomizer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -42,8 +44,16 @@ class MainPhaseStateTest {
 
     @BeforeEach
     void setUp() {
-        pb1 = PlayerBoard.builder().userId(P1).build();
-        pb2 = PlayerBoard.builder().userId(P2).build();
+        pb1 = PlayerBoard.builder()
+            .userId(P1)
+            .deck(new ArrayList<>(List.of("p1-card")))
+            .prizesCount(1)
+            .build();
+        pb2 = PlayerBoard.builder()
+            .userId(P2)
+            .deck(new ArrayList<>(List.of("p2-draw")))
+            .prizesCount(1)
+            .build();
 
         GameBoard board = GameBoard.builder()
             .player1Board(pb1)
@@ -55,6 +65,7 @@ class MainPhaseStateTest {
             .player1Id(P1)
             .player2Id(P2)
             .currentTurnPlayerId(P1)
+            .randomizer(new DeterministicRandomizer(CoinResult.HEADS))
             .board(board)
             .build();
 
@@ -220,7 +231,7 @@ class MainPhaseStateTest {
     }
 
     @Test
-    void mega_evolution_transitions_to_end_phase() {
+    void mega_evolution_advances_to_next_turn_after_end_phase() {
         Card charizardEx = basicPokemon("xy1-ex", "Charizard-EX");
         charizardEx = Card.builder().id("xy1-ex").name("Charizard-EX").supertype("Pokemon")
             .subtypes(List.of("Basic", "EX")).hp("180").build();
@@ -231,13 +242,15 @@ class MainPhaseStateTest {
         InPlayPokemon activeCharizard = inPlay("xy1-ex", "Charizard-EX");
         activeCharizard.setTurnsInPlay(2);
         pb1.setActive(activeCharizard);
+        pb2.setActive(inPlay("xy1-opponent", "Squirtle"));
         pb1.getHand().add("xy1-mega");
 
         state.handleAction(ctx, new GameAction(
             ActionType.EVOLVE_POKEMON, P1, "xy1-mega", activeCharizard.getInstanceId(), null, null));
 
         assertThat(ctx.getLastResult().success()).isTrue();
-        assertThat(ctx.getCurrentState().getName()).isEqualTo("END_PHASE");
+        assertThat(ctx.getCurrentTurnPlayerId()).isEqualTo(P2);
+        assertThat(ctx.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
     }
 
     @Test
@@ -530,11 +543,27 @@ class MainPhaseStateTest {
     }
 
     @Test
-    void end_turn_transitions_to_end_phase() {
+    void end_turn_advances_to_next_turn_after_end_phase() {
+        pb1.setActive(inPlay("xy1-active", "Pikachu"));
+        pb2.setActive(inPlay("xy1-opponent", "Squirtle"));
+
         state.handleAction(ctx, action(ActionType.END_TURN, P1, null, null));
 
         assertThat(ctx.getLastResult().success()).isTrue();
-        assertThat(ctx.getCurrentState().getName()).isEqualTo("END_PHASE");
+        assertThat(ctx.getCurrentTurnPlayerId()).isEqualTo(P2);
+        assertThat(ctx.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
+    }
+
+    @Test
+    void end_turn_does_not_overwrite_failure_from_next_draw_phase() {
+        pb1.setActive(inPlay("xy1-active", "Pikachu"));
+        pb2.setActive(inPlay("xy1-opponent", "Squirtle"));
+        pb2.setHand(null);
+
+        state.handleAction(ctx, action(ActionType.END_TURN, P1, null, null));
+
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).isEqualTo("Active player hand is required");
     }
 
     @Test

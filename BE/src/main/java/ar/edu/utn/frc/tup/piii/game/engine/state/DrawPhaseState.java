@@ -3,8 +3,11 @@ package ar.edu.utn.frc.tup.piii.game.engine.state;
 import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
 
 import java.util.List;
@@ -17,16 +20,31 @@ public class DrawPhaseState extends AbstractEmptyState {
     private static final String CARD_DRAWN = "CARD_DRAWN";
 
     private final VictoryConditionChecker victoryConditionChecker;
+    private final CardMapper cardMapper;
+    private final CardHandlerRegistry handlerRegistry;
+    private final StatusEffectManager statusEffectManager;
 
     public DrawPhaseState() {
-        this(new VictoryConditionChecker());
+        this(new VictoryConditionChecker(), new CardMapper(), null, null);
     }
 
     public DrawPhaseState(VictoryConditionChecker victoryConditionChecker) {
+        this(victoryConditionChecker, new CardMapper(), null, null);
+    }
+
+    public DrawPhaseState(
+        VictoryConditionChecker victoryConditionChecker,
+        CardMapper cardMapper,
+        CardHandlerRegistry handlerRegistry,
+        StatusEffectManager statusEffectManager
+    ) {
         this.victoryConditionChecker = Objects.requireNonNull(
             victoryConditionChecker,
             "victoryConditionChecker is required"
         );
+        this.cardMapper = Objects.requireNonNull(cardMapper, "cardMapper is required");
+        this.handlerRegistry = handlerRegistry;
+        this.statusEffectManager = statusEffectManager;
     }
 
     @Override
@@ -56,7 +74,11 @@ public class DrawPhaseState extends AbstractEmptyState {
 
         publishCardDrawn(context, activePlayerId, cardId, activePlayerBoard.getDeck().size());
         context.setLastResult(GameActionResult.success(List.of()));
-        context.transitionTo(new MainPhaseState());
+        if (handlerRegistry == null || statusEffectManager == null) {
+            context.transitionTo(new MainPhaseState());
+            return;
+        }
+        context.transitionTo(new MainPhaseState(cardMapper, handlerRegistry, statusEffectManager));
     }
 
     @Override

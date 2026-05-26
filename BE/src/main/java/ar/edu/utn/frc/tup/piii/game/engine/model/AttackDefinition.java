@@ -20,6 +20,7 @@ public class AttackDefinition {
     private List<String> cost = new ArrayList<>();
 
     private int convertedEnergyCost;
+    private String damage;
     private int baseDamage;
     private DamageType damageType;
     private String text;
