@@ -8,9 +8,7 @@ import { provideRouter } from '@angular/router';
 import { Router } from '@angular/router';
 
 import { AuthService, ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from './auth.service';
-import { AuthResponse } from '../models/auth.models';
-
-// Note: AuthResponse no longer contains user — backend returns { accessToken, refreshToken, expiresIn }
+import { AuthResponse, User } from '../models/auth.models';
 
 function buildMockToken(expOffset = 3600): string {
   const payload = btoa(
@@ -19,6 +17,22 @@ function buildMockToken(expOffset = 3600): string {
   return `eyJhbGciOiJIUzI1NiJ9.${payload}.sig`;
 }
 
+const MOCK_USER: User = {
+  id: 1,
+  username: 'hernan',
+  email: 'hernan@codemon.com',
+  emailVerified: true,
+  virtualCurrencyBalance: 500,
+  skillRating: 1000,
+  wins: 0,
+  losses: 0,
+};
+
+const MOCK_AUTH_RESPONSE: AuthResponse = {
+  accessToken: buildMockToken(),
+  refreshToken: 'refresh-token-123',
+  expiresIn: 900000,
+};
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -47,38 +61,120 @@ describe('AuthService', () => {
     localStorage.clear();
   });
 
-  // ── AuthService.login_persiste_token_en_localStorage ─────────────────────
+  // ── login_persiste_token_en_localStorage ─────────────────────────────────
 
   it('login_persiste_token_en_localStorage', fakeAsync(() => {
     // Given
-    const mockResponse: AuthResponse = {
-      accessToken: buildMockToken(),
-      refreshToken: 'refresh-token-123',
-      expiresIn: 900000,
-    };
+    const loginCredentials = { usernameOrEmail: 'hernan', password: 'pass1234', rememberMe: false };
 
     // When
     let result: AuthResponse | undefined;
-    service.login({ usernameOrEmail: 'hernan', password: 'pass1234', rememberMe: false }).subscribe((r) => {
-      result = r;
-    });
+    service.login(loginCredentials).subscribe((r) => { result = r; });
 
-    const req = httpMock.expectOne('/api/auth/login');
-    req.flush(mockResponse);
+    httpMock.expectOne('/api/auth/login').flush(MOCK_AUTH_RESPONSE);
+    httpMock.expectOne('/api/users/me').flush(MOCK_USER);
     tick();
 
     // Then
     expect(localStorage.getItem(ACCESS_TOKEN_KEY)).not.toBeNull();
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-token-123');
-    expect(result).toEqual(mockResponse);
+    expect(result).toEqual(MOCK_AUTH_RESPONSE);
   }));
 
-  // ── AuthService.isAuthenticated_falso_con_token_expirado ──────────────────
+  // ── login_popula_currentUser_con_datos_del_servidor ──────────────────────
+
+  it('login_popula_currentUser_con_datos_del_servidor', fakeAsync(() => {
+    // Given
+    let currentUser: User | null | undefined;
+    service.currentUser$.subscribe((u) => { currentUser = u; });
+
+    // When
+    service.login({ usernameOrEmail: 'hernan', password: 'pass1234', rememberMe: false }).subscribe();
+
+    httpMock.expectOne('/api/auth/login').flush(MOCK_AUTH_RESPONSE);
+    httpMock.expectOne('/api/users/me').flush(MOCK_USER);
+    tick();
+
+    // Then
+    expect(currentUser?.username).toBe('hernan');
+    expect(currentUser?.id).toBe(1);
+  }));
+
+  // ── register_popula_currentUser_con_datos_del_servidor ───────────────────
+
+  it('register_popula_currentUser_con_datos_del_servidor', fakeAsync(() => {
+    // Given
+    const registerBody = {
+      message: 'User registered successfully',
+      accessToken: buildMockToken(),
+      refreshToken: 'refresh-register-456',
+      expiresIn: 900000,
+    };
+    let currentUser: User | null | undefined;
+    service.currentUser$.subscribe((u) => { currentUser = u; });
+
+    // When
+    service.register({
+      username: 'hernan',
+      email: 'hernan@codemon.com',
+      password: 'pass1234',
+      confirmPassword: 'pass1234',
+    }).subscribe();
+
+    httpMock.expectOne('/api/auth/register').flush(registerBody, { status: 201, statusText: 'Created' });
+    httpMock.expectOne('/api/users/me').flush(MOCK_USER);
+    tick();
+
+    // Then
+    expect(currentUser?.username).toBe('hernan');
+  }));
+
+  // ── login_mantiene_sesion_si_getMe_falla ─────────────────────────────────
+
+  it('login_mantiene_sesion_si_getMe_falla', fakeAsync(() => {
+    // Given
+    let emittedError = false;
+    let result: AuthResponse | undefined;
+    service.login({ usernameOrEmail: 'hernan', password: 'pass1234', rememberMe: false }).subscribe({
+      next: (r) => { result = r; },
+      error: () => { emittedError = true; },
+    });
+
+    // When
+    httpMock.expectOne('/api/auth/login').flush(MOCK_AUTH_RESPONSE);
+    httpMock.expectOne('/api/users/me').flush({ error: 'Internal Server Error' }, { status: 500, statusText: 'Internal Server Error' });
+    tick();
+
+    // Then — login completa exitosamente a pesar del error en getMe
+    expect(emittedError).toBeFalse();
+    expect(result).toEqual(MOCK_AUTH_RESPONSE);
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).not.toBeNull();
+  }));
+
+  // ── getMe_hace_GET_a_users_me ────────────────────────────────────────────
+
+  it('getMe_hace_GET_a_users_me', fakeAsync(() => {
+    // Given
+    localStorage.setItem(ACCESS_TOKEN_KEY, buildMockToken());
+    let result: User | undefined;
+
+    // When
+    service.getMe().subscribe((u) => { result = u; });
+
+    const req = httpMock.expectOne('/api/users/me');
+    expect(req.request.method).toBe('GET');
+    req.flush(MOCK_USER);
+    tick();
+
+    // Then
+    expect(result?.username).toBe('hernan');
+  }));
+
+  // ── isAuthenticated_falso_con_token_expirado ──────────────────────────────
 
   it('isAuthenticated_falso_con_token_expirado', () => {
     // Given: token with exp in the past
-    const expiredToken = buildMockToken(-100);
-    localStorage.setItem(ACCESS_TOKEN_KEY, expiredToken);
+    localStorage.setItem(ACCESS_TOKEN_KEY, buildMockToken(-100));
 
     // When / Then
     expect(service.isAuthenticated()).toBeFalse();
@@ -92,7 +188,7 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBeTrue();
   });
 
-  // ── AuthService.logout_limpia_localStorage_y_navega ──────────────────────
+  // ── logout_limpia_localStorage_y_navega ──────────────────────────────────
 
   it('logout_limpia_localStorage_y_navega', fakeAsync(() => {
     // Given
@@ -103,7 +199,6 @@ describe('AuthService', () => {
     // When
     service.logout();
 
-    // Flush the fire-and-forget POST /api/auth/logout request
     const req = httpMock.expectOne('/api/auth/logout');
     expect(req.request.method).toBe('POST');
     req.flush(null);

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   AuthResponse,
@@ -55,14 +55,38 @@ export class AuthService {
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${environment.apiUrl}/auth/login`, request)
-      .pipe(tap((response) => this.handleAuthResponse(response)));
+      .pipe(
+        tap((r) => {
+          localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
+          localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
+        }),
+        switchMap((r) =>
+          this.getMe().pipe(
+            tap((user) => this.currentUserSubject.next(user)),
+            catchError(() => of(null)),
+            map(() => r)
+          )
+        )
+      );
   }
 
   // Backend POST /api/auth/register returns tokens (auto-login after register).
   register(request: RegisterRequest): Observable<RegisterResponse> {
     return this.http
       .post<RegisterResponse>(`${environment.apiUrl}/auth/register`, request)
-      .pipe(tap((response) => this.handleAuthResponse(response)));
+      .pipe(
+        tap((r) => {
+          localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
+          localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
+        }),
+        switchMap((r) =>
+          this.getMe().pipe(
+            tap((user) => this.currentUserSubject.next(user)),
+            catchError(() => of(null)),
+            map(() => r)
+          )
+        )
+      );
   }
 
   refresh(): Observable<AuthResponse> {
@@ -106,14 +130,5 @@ export class AuthService {
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     this.currentUserSubject.next(null);
     this.router.navigate(['/auth/login']);
-  }
-
-  private handleAuthResponse(response: AuthResponse | RegisterResponse): void {
-    localStorage.setItem(ACCESS_TOKEN_KEY, response.accessToken);
-    localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
-    this.getMe().subscribe({
-      next: (user) => this.currentUserSubject.next(user),
-      error: () => this.currentUserSubject.next(null),
-    });
   }
 }
