@@ -10,19 +10,22 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { CardService } from '../../../../shared/services/card.service';
+import { CollectionService } from '../../../../shared/services/collection.service';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { Card, DeckCardApiEntry, DeckCardEntry } from '../../../../shared/models/card.models';
 
 @Component({
   selector: 'app-deck-builder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [],
+  imports: [DragDropModule],
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
 export class DeckBuilderComponent implements OnInit {
   private readonly cardService = inject(CardService);
+  private readonly collectionService = inject(CollectionService);
   private readonly deckService = inject(DeckService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -34,9 +37,11 @@ export class DeckBuilderComponent implements OnInit {
   deckDescription = signal('');
   deckCards = signal<DeckCardEntry[]>([]);
   availableCards = signal<Card[]>([]);
+  ownedQtyMap = signal<Map<string, number>>(new Map());
   isLoadingCards = signal(true);
   isLoadingDeck = signal(false);
   saveError = signal<string | null>(null);
+  isReadOnly = signal(false);
 
   // Filters
   searchTerm = signal('');
@@ -112,39 +117,69 @@ export class DeckBuilderComponent implements OnInit {
   ];
 
   ngOnInit() {
+    const readonly = this.route.snapshot.queryParams['readonly'] === 'true';
+    this.isReadOnly.set(readonly);
+
     const idParam = this.route.snapshot.params['id'];
     if (idParam) {
       const id = Number(idParam);
       this.deckId.set(id);
-      this.loadCardsAndDeck(id);
+      this.loadCardsAndDeck(id, readonly);
       return;
     }
 
-    this.loadCards();
+    this.loadCollectionCards();
   }
 
-  private loadCards() {
+  private loadCollectionCards() {
     this.isLoadingCards.set(true);
-    this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: cards => {
+    this.collectionService.getMyCollection().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: items => {
+        const cards = items.map(i => i.card);
+        const map = new Map<string, number>();
+        items.forEach(i => map.set(i.card.id, i.quantity));
         this.availableCards.set(cards);
+        this.ownedQtyMap.set(map);
         this.isLoadingCards.set(false);
       },
       error: () => {
-        this.isLoadingCards.set(false);
+        // Fallback: cargar todas las cartas si la colección no está disponible
+        this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: cards => {
+            this.availableCards.set(cards);
+            this.isLoadingCards.set(false);
+          },
+          error: () => this.isLoadingCards.set(false)
+        });
       }
     });
   }
 
-  private loadCardsAndDeck(id: number) {
+  private loadCardsAndDeck(id: number, readonly: boolean) {
     this.isLoadingCards.set(true);
     this.isLoadingDeck.set(true);
+
     forkJoin({
       cards: this.cardService.getAllCards(),
       deck: this.deckService.getDeckById(id)
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ cards, deck }) => {
-        this.availableCards.set(cards);
+        if (!readonly) {
+          // Para edición: intentar cargar la colección para los límites de cantidad
+          this.collectionService.getMyCollection().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next: items => {
+              const map = new Map<string, number>();
+              items.forEach(i => map.set(i.card.id, i.quantity));
+              this.ownedQtyMap.set(map);
+              // Pool = solo las cartas que tengo en la colección
+              const collectionCards = items.map(i => i.card);
+              this.availableCards.set(collectionCards.length > 0 ? collectionCards : cards);
+            },
+            error: () => this.availableCards.set(cards)
+          });
+        } else {
+          this.availableCards.set(cards);
+        }
         this.deckName.set(deck.name);
         this.deckDescription.set(deck.description ?? '');
         this.deckCards.set(this.hydrateDeckCards(deck.cards, cards));
@@ -191,29 +226,59 @@ export class DeckBuilderComponent implements OnInit {
   }
 
   onCardDropFromPool(card: Card) {
+    if (this.isReadOnly()) return;
     this.addCard(card);
   }
 
-  onDropOverDeck(event: DragEvent) {
-    event.preventDefault();
-    if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = 'copy';
+  onDropInDeck(event: CdkDragDrop<DeckCardEntry[]>) {
+    if (this.isReadOnly()) return;
+    if (event.previousContainer.id === 'card-pool') {
+      this.addCard(event.item.data as Card);
+    } else if (event.previousContainer === event.container) {
+      const arr = [...this.deckCards()];
+      moveItemInArray(arr, event.previousIndex, event.currentIndex);
+      this.deckCards.set(arr);
     }
   }
 
-  onDropInDeck(event: DragEvent) {
-    event.preventDefault();
-    const cardId = event.dataTransfer?.getData('cardId');
-    if (!cardId) return;
-    const card = this.availableCards().find(c => c.id === cardId);
-    if (card) {
-      this.addCard(card);
+  onDropInPool(event: CdkDragDrop<Card[], DeckCardEntry[]>) {
+    if (this.isReadOnly()) return;
+    if (event.previousContainer.id === 'deck-all') {
+      this.onCardRemove(event.item.data as DeckCardEntry);
     }
+  }
+
+  onCardPointerDown(event: PointerEvent): void {
+    const el = event.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const grid = el.closest<HTMLElement>('.builder-cards-grid');
+    if (grid) {
+      grid.style.setProperty('--drag-card-width', `${rect.width}px`);
+      grid.style.setProperty('--drag-card-height', `${rect.height}px`);
+    }
+  }
+
+  sectionLabel(supertype: string): string {
+    const totals: Record<string, number> = {
+      'Pokémon': this.pokemonTotal(),
+      'Trainer': this.trainerTotal(),
+      'Energy':  this.energyTotal(),
+    };
+    const names: Record<string, string> = {
+      'Pokémon': 'Pokémon',
+      'Trainer': 'Entrenadores',
+      'Energy':  'Energía',
+    };
+    return `${names[supertype] ?? supertype} · ${totals[supertype] ?? 0}`;
   }
 
   private addCard(card: Card) {
     const current = this.deckCards();
     const existing = current.find(dc => dc.card.id === card.id);
+    const currentQty = existing?.quantity ?? 0;
+
+    const owned = this.ownedQtyMap().get(card.id) ?? 0;
+    if (currentQty >= owned) return;
 
     if (existing) {
       if (!this.isBasicEnergy(card) && existing.quantity >= 4) {
@@ -229,6 +294,7 @@ export class DeckBuilderComponent implements OnInit {
   }
 
   onCardRemove(deckCard: DeckCardEntry) {
+    if (this.isReadOnly()) return;
     const current = this.deckCards();
     if (deckCard.quantity > 1) {
       const updated = current.map(dc =>
@@ -238,6 +304,16 @@ export class DeckBuilderComponent implements OnInit {
     } else {
       this.deckCards.set(current.filter(dc => dc.card.id !== deckCard.card.id));
     }
+  }
+
+  getOwnedQty(cardId: string): number {
+    return this.ownedQtyMap().get(cardId) ?? 0;
+  }
+
+  getAvailableToAdd(cardId: string): number {
+    const owned = this.getOwnedQty(cardId);
+    const inDeck = this.getCardQtyInDeck(cardId);
+    return Math.max(0, owned - inDeck);
   }
 
   onSaveDeck() {
@@ -265,6 +341,10 @@ export class DeckBuilderComponent implements OnInit {
   }
 
   onCancel() {
+    if (this.isReadOnly()) {
+      this.router.navigate(['/launcher/decks']);
+      return;
+    }
     if (confirm('¿Descartar cambios?')) {
       this.router.navigate(['/launcher/decks']);
     }

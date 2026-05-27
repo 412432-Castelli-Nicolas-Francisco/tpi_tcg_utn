@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 
 import { AuthService } from '../../../features/auth/services/auth.service';
+import { ShopService } from '../../../shared/services/shop.service';
 
 const SECTION_TITLES: Record<string, string> = {
   play: 'Play',
@@ -26,13 +27,16 @@ const SECTION_TITLES: Record<string, string> = {
     '(document:click)': 'onDocumentClick()',
   },
 })
-export class TopbarComponent {
+export class TopbarComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly shopService = inject(ShopService);
 
   readonly showUserMenu = signal(false);
+  readonly showCoinsModal = signal(false);
   readonly currentUser = toSignal(this.authService.currentUser$, { initialValue: null });
-  readonly coins = 1250;
+  readonly coins = computed(() => this.shopService.balance());
+  readonly addingCoins = signal(false);
   readonly currentSection = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -52,6 +56,10 @@ export class TopbarComponent {
       .join('') || 'T'
   );
 
+  ngOnInit(): void {
+    this.shopService.getBalance().subscribe({ error: () => {} });
+  }
+
   toggleUserMenu(event: MouseEvent): void {
     event.stopPropagation();
     this.showUserMenu.update((value) => !value);
@@ -61,8 +69,23 @@ export class TopbarComponent {
     event.stopPropagation();
   }
 
+  toggleCoinsModal(event: MouseEvent): void {
+    event.stopPropagation();
+    this.showCoinsModal.update(v => !v);
+  }
+
+  addCoins(amount: number): void {
+    if (this.addingCoins()) return;
+    this.addingCoins.set(true);
+    this.shopService.addFreeCoins(amount).subscribe({
+      next: () => { this.addingCoins.set(false); this.showCoinsModal.set(false); },
+      error: () => this.addingCoins.set(false),
+    });
+  }
+
   onDocumentClick(): void {
     this.showUserMenu.set(false);
+    this.showCoinsModal.set(false);
   }
 
   logout(): void {

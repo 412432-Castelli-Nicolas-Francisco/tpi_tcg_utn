@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   AuthResponse,
@@ -10,9 +10,6 @@ import {
   User,
   VerifyEmailRequest,
 } from '../models/auth.models';
-
-// Note: backend JWT payload only contains sub (userId).
-// currentUser$ will be null until a /api/auth/me endpoint is available (future PASO).
 
 export const ACCESS_TOKEN_KEY = 'codemon_access_token';
 export const REFRESH_TOKEN_KEY = 'codemon_refresh_token';
@@ -29,26 +26,10 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
 
-  private readonly currentUserSubject = new BehaviorSubject<User | null>(
-    this.loadUserFromToken()
-  );
+  private readonly currentUserSubject = new BehaviorSubject<User | null>(null);
 
   readonly currentUser$: Observable<User | null> =
     this.currentUserSubject.asObservable();
-
-  private loadUserFromToken(): User | null {
-    try {
-      const token = localStorage.getItem(ACCESS_TOKEN_KEY);
-      if (!token) return null;
-      const parts = token.split('.');
-      if (parts.length < 2) return null;
-      const payload = JSON.parse(atob(parts[1]));
-      if (payload.exp * 1000 < Date.now()) return null;
-      return (payload.user as User) ?? null;
-    } catch {
-      return null;
-    }
-  }
 
   isAuthenticated(): boolean {
     try {
@@ -63,17 +44,49 @@ export class AuthService {
     }
   }
 
+  getMe(): Observable<User> {
+    return this.http.get<User>(`${environment.apiUrl}/users/me`);
+  }
+
+  setCurrentUser(user: User | null): void {
+    this.currentUserSubject.next(user);
+  }
+
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${environment.apiUrl}/auth/login`, request)
-      .pipe(tap((response) => this.handleAuthResponse(response)));
+      .pipe(
+        tap((r) => {
+          localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
+          localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
+        }),
+        switchMap((r) =>
+          this.getMe().pipe(
+            tap((user) => this.currentUserSubject.next(user)),
+            catchError(() => of(null)),
+            map(() => r)
+          )
+        )
+      );
   }
 
   // Backend POST /api/auth/register returns tokens (auto-login after register).
   register(request: RegisterRequest): Observable<RegisterResponse> {
     return this.http
       .post<RegisterResponse>(`${environment.apiUrl}/auth/register`, request)
-      .pipe(tap((response) => this.handleAuthResponse(response)));
+      .pipe(
+        tap((r) => {
+          localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
+          localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
+        }),
+        switchMap((r) =>
+          this.getMe().pipe(
+            tap((user) => this.currentUserSubject.next(user)),
+            catchError(() => of(null)),
+            map(() => r)
+          )
+        )
+      );
   }
 
   refresh(): Observable<AuthResponse> {
@@ -117,13 +130,5 @@ export class AuthService {
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     this.currentUserSubject.next(null);
     this.router.navigate(['/auth/login']);
-  }
-
-  private handleAuthResponse(response: AuthResponse | RegisterResponse): void {
-    localStorage.setItem(ACCESS_TOKEN_KEY, response.accessToken);
-    localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
-    // Backend JWT only carries sub (userId) — no full User object.
-    // currentUser$ will be populated when /api/auth/me is implemented.
-    this.currentUserSubject.next(null);
   }
 }
