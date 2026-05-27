@@ -3,7 +3,7 @@ id: PASO_S05_01A
 equipo: A
 bloque: 5
 dep: [PASO_S05_01]
-siguiente: PASO_S05_02
+siguiente: PASO_S05_02A
 context_files:
   - GAME_ENGINE_DETALLES_PARTE2.md
   - PLAN_MOTOR_JUEGO_3.md
@@ -68,3 +68,18 @@ marcadores M-02/M-03 antes del procesamiento entre turnos.
   - `strict_order_poison_burn_sleep_paralyzed`
 - `PASO_S05_01.md` y este archivo quedan con `Estado actual: Done!` al cerrar.
 - No se modifica `ESTADO_PASOS.md`.
+
+## Verificación automatizada
+
+```bash
+cd BE && ./mvnw test -Dtest=EndPhaseStateTest,StatusEffectManagerTest,CardHandlersXY1Test
+cd BE && ./mvnw test
+```
+
+## Definition of Done
+
+- [x] `EndPhaseState` propaga `onEndTurn` antes de condiciones y cambio de jugador.
+- [x] `StatusEffectManager` conserva el orden interno POISONED -> BURNED -> ASLEEP -> PARALYZED -> KOs.
+- [x] Eventos `BETWEEN_TURNS_DAMAGE` y `STATUS_REMOVED` incluyen los datos requeridos.
+- [x] Tests focalizados y suite completa pasan.
+- [x] `./scripts/verify_paso.sh PASO_S05_01A` retorna exit 0.
