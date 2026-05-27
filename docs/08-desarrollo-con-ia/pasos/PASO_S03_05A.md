@@ -156,7 +156,7 @@ cd BE && JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Hom
       `game.engine.cards`.
 - [x] Todos los contextos de propagacion existen en
       `game.engine.cards.context`, incluyendo `RetreatContext`.
-- [x] `GameActionBlockedException` existe en `game.engine.exception`.
+- [x] `GameActionBlockedException` existe en `shared.exception`.
 - [x] `GameBoard.getAllCardsInPlay()` incluye Stadium activo y Tools adjuntas.
 - [x] Acciones bloqueadas por handler no mutan estado.
 - [x] Strings runtime en ingles, sin TODO/FIXME.

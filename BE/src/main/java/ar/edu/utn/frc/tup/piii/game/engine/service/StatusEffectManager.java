@@ -11,7 +11,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
