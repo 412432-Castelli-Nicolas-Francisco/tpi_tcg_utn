@@ -17,6 +17,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.InkayPunctureHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.KakunaHardenHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.KrookodileBotherHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.LunatoneMoonblastHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.MalamarMentalPanicHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.MalamarPunctureHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.QuilladinScrunchHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.RhyperiorRockWreckerHandler;
@@ -50,6 +51,7 @@ public class GameEngineConfig {
             new DugtrioRockTumbleHandler(),
             new InkayPunctureHandler(),
             new MalamarPunctureHandler(),
+            new MalamarMentalPanicHandler(),
             new AegislashBusterSwingHandler(),
             new KakunaHardenHandler(),
             new QuilladinScrunchHandler(),

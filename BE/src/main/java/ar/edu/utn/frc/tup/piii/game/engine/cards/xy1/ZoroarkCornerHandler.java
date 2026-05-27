@@ -35,6 +35,6 @@ public class ZoroarkCornerHandler extends Xy1CardHandler {
 
     @Override
     public void onEndTurn(EndTurnContext endCtx, GameContext ctx) {
-        clearNextOpponentTurnMarker(endCtx, ctx, EFFECT, CLEAR);
+        clearNextOpponentTurnMarkerFromEndingBoard(endCtx, ctx, EFFECT, CLEAR);
     }
 }

@@ -10,16 +10,17 @@ import java.util.stream.Collectors;
 
 public class CardHandlerRegistry {
 
-    private final Map<String, CardHandler> handlersByCardId;
+    private final Map<String, List<CardHandler>> handlersByCardId;
 
     public CardHandlerRegistry(List<CardHandler> allHandlers) {
         this.handlersByCardId = allHandlers.stream()
             .filter(h -> h.getCardId() != null && !h.getCardId().isBlank())
-            .collect(Collectors.toMap(CardHandler::getCardId, h -> h, (a, b) -> a));
+            .collect(Collectors.groupingBy(CardHandler::getCardId));
     }
 
     public CardHandler getHandler(String cardId) {
-        return handlersByCardId.getOrDefault(cardId, NoOpCardHandler.INSTANCE);
+        List<CardHandler> handlers = handlersByCardId.get(cardId);
+        return handlers == null || handlers.isEmpty() ? NoOpCardHandler.INSTANCE : handlers.get(0);
     }
 
     /**
@@ -29,7 +30,7 @@ public class CardHandlerRegistry {
      */
     public List<CardHandler> getActiveHandlers(GameBoard board) {
         return board.getAllCardsInPlay().stream()
-            .map(this::getHandler)
+            .flatMap(cardId -> getHandlers(cardId).stream())
             .filter(h -> !(h instanceof NoOpCardHandler))
             .collect(Collectors.toList());
     }
@@ -52,9 +53,13 @@ public class CardHandlerRegistry {
             orderedIds.add(board.getActiveStadiumCardId());
         }
         return orderedIds.stream()
-            .map(this::getHandler)
+            .flatMap(cardId -> getHandlers(cardId).stream())
             .filter(h -> !(h instanceof NoOpCardHandler))
             .collect(Collectors.toList());
+    }
+
+    private List<CardHandler> getHandlers(String cardId) {
+        return handlersByCardId.getOrDefault(cardId, List.of(NoOpCardHandler.INSTANCE));
     }
 
     private void collectCardIds(PlayerBoard pb, List<String> out) {

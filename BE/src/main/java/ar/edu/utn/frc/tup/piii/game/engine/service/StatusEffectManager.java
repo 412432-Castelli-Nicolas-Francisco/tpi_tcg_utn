@@ -114,6 +114,8 @@ public class StatusEffectManager {
             if (result == CoinResult.TAILS) {
                 active.applyDamage(active.getBurnDamage());
                 publishBetweenTurnsDamage(ctx, board.getUserId(), active, StatusCondition.BURNED, active.getBurnDamage());
+            } else {
+                publishBetweenTurnsDamage(ctx, board.getUserId(), active, StatusCondition.BURNED, 0);
             }
         }
 
@@ -121,13 +123,13 @@ public class StatusEffectManager {
             CoinResult result = randomizer.flipCoin();
             publishCoinFlip(ctx, board.getUserId(), active, StatusCondition.ASLEEP, result);
             if (result == CoinResult.HEADS) {
-                removeStatus(ctx, board.getUserId(), active, StatusCondition.ASLEEP);
+                removeStatus(ctx, board.getUserId(), active, StatusCondition.ASLEEP, "WOKE_UP");
             }
         }
 
         if (active.getStatusConditions().contains(StatusCondition.PARALYZED)
             && paralyzedOnCurrentTurn(ctx, active)) {
-            removeStatus(ctx, board.getUserId(), active, StatusCondition.PARALYZED);
+            removeStatus(ctx, board.getUserId(), active, StatusCondition.PARALYZED, "PARALYSIS_EXPIRED");
             ctx.getParalyzedOnTurn().remove(active.getInstanceId());
         }
     }
@@ -157,10 +159,11 @@ public class StatusEffectManager {
         GameContext ctx,
         Long playerId,
         InPlayPokemon pokemon,
-        StatusCondition condition
+        StatusCondition condition,
+        String reason
     ) {
         pokemon.getStatusConditions().remove(condition);
-        publishStatusRemoved(ctx, playerId, pokemon, condition);
+        publishStatusRemoved(ctx, playerId, pokemon, condition, reason);
     }
 
     private void publishStatusApplied(GameContext ctx, InPlayPokemon target, StatusCondition condition) {
@@ -204,7 +207,8 @@ public class StatusEffectManager {
         GameContext ctx,
         Long playerId,
         InPlayPokemon pokemon,
-        StatusCondition condition
+        StatusCondition condition,
+        String reason
     ) {
         ctx.enqueueEvent(GameEvent.builder()
             .eventType(STATUS_REMOVED)
@@ -213,7 +217,8 @@ public class StatusEffectManager {
                 "playerId", playerId,
                 "targetInstanceId", pokemon.getInstanceId(),
                 "pokemonName", safeName(pokemon),
-                "condition", condition.name()
+                "condition", condition.name(),
+                "reason", reason
             ))
             .build());
     }

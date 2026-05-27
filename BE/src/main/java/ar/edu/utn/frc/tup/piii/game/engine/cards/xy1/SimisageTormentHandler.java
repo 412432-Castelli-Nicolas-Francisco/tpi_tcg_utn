@@ -44,12 +44,9 @@ public class SimisageTormentHandler extends Xy1CardHandler {
             return;
         }
         endingBoard.getMarker().removeMarker(CLEAR, getCardId());
-        PlayerBoard owner = opponentOf(ctx, endingBoard);
-        if (owner != null) {
-            owner.getAllPokemonInPlay()
-                .forEach(pokemon -> pokemon.getMarker().getMarkers()
-                    .removeIf(marker -> marker.name().startsWith(EFFECT_PREFIX)
-                        && getCardId().equals(marker.sourceCardId())));
-        }
+        endingBoard.getAllPokemonInPlay()
+            .forEach(pokemon -> pokemon.getMarker().getMarkers()
+                .removeIf(marker -> marker.name().startsWith(EFFECT_PREFIX)
+                    && getCardId().equals(marker.sourceCardId())));
     }
 }
