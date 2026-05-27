@@ -1,0 +1,179 @@
+package ar.edu.utn.frc.tup.piii.game.service;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
+import ar.edu.utn.frc.tup.piii.decks.entity.Deck;
+import ar.edu.utn.frc.tup.piii.decks.entity.DeckCard;
+import ar.edu.utn.frc.tup.piii.decks.repository.DeckCardRepository;
+import ar.edu.utn.frc.tup.piii.decks.repository.DeckRepository;
+import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
+import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
+import ar.edu.utn.frc.tup.piii.game.entity.Game;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class GameCreationServiceTest {
+
+    @Mock private DeckRepository deckRepository;
+    @Mock private DeckCardRepository deckCardRepository;
+    @Mock private CardRepository cardRepository;
+    @Mock private GameRepository gameRepository;
+    @Mock private GameEngine gameEngine;
+
+    @InjectMocks
+    private GameCreationServiceImpl service;
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
+
+    private Deck humanDeck(Long id, Long userId) {
+        return Deck.builder().id(id).userId(userId).name("Human").isStarter(false).build();
+    }
+
+    private Deck starterDeck(Long id, String name) {
+        return Deck.builder().id(id).userId(null).name(name).isStarter(true).build();
+    }
+
+    private Card card(String id) {
+        return Card.builder().id(id).name(id).number("1").supertype("Pokemon").build();
+    }
+
+    private void stubDeckExpansion(Long deckId, String cardId, int qty) {
+        when(deckCardRepository.findByDeckId(deckId))
+            .thenReturn(List.of(DeckCard.builder().deckId(deckId).cardId(cardId).quantity(qty).build()));
+        when(cardRepository.findAllById(List.of(cardId))).thenReturn(List.of(card(cardId)));
+    }
+
+    // -------------------------------------------------------------------------
+    // Tests
+    // -------------------------------------------------------------------------
+
+    @Test
+    void createGame_pve_persistsGameAndInitializesEngine() {
+        Long userId = 42L;
+        when(deckRepository.findById(10L)).thenReturn(Optional.of(humanDeck(10L, userId)));
+        stubDeckExpansion(10L, "xy1-1", 2);
+
+        Deck starter = starterDeck(99L, "Grass Starter");
+        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of(starter));
+        when(deckCardRepository.findByDeckId(99L))
+            .thenReturn(List.of(DeckCard.builder().deckId(99L).cardId("xy1-2").quantity(1).build()));
+        when(cardRepository.findAllById(List.of("xy1-2"))).thenReturn(List.of(card("xy1-2")));
+
+        when(gameRepository.save(any(Game.class)))
+            .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(7L); return g; });
+
+        CreateGameResponse response = service.createGame(userId,
+            new CreateGameRequest(10L, "PVE", "EASY"));
+
+        assertThat(response.gameId()).isEqualTo(7L);
+        assertThat(response.status()).isEqualTo("ACTIVE");
+
+        ArgumentCaptor<Game> gameCaptor = ArgumentCaptor.forClass(Game.class);
+        verify(gameRepository).save(gameCaptor.capture());
+        Game saved = gameCaptor.getValue();
+        assertThat(saved.getMatchType()).isEqualTo("PVE");
+        assertThat(saved.getPlayer1Id()).isEqualTo(userId);
+        assertThat(saved.getPlayer1DeckId()).isEqualTo(10L);
+        assertThat(saved.getPlayer2Id()).isEqualTo(GameCreationService.BOT_USER_ID);
+        assertThat(saved.getPlayer2DeckId()).isEqualTo(99L);
+        assertThat(saved.getStatus()).isEqualTo("ACTIVE");
+        assertThat(saved.getBotDifficulty()).isEqualTo("EASY");
+
+        // Engine must be invoked AFTER the game row is persisted
+        verify(gameEngine).initializeGame(eq(7L), eq(userId),
+            eq(GameCreationService.BOT_USER_ID), eq("PVE"), any(), any());
+    }
+
+    @Test
+    void createGame_queue_throws501() {
+        assertThatThrownBy(() -> service.createGame(42L,
+                new CreateGameRequest(10L, "QUEUE", null)))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_IMPLEMENTED));
+
+        verify(gameRepository, never()).save(any());
+        verify(gameEngine, never()).initializeGame(anyLong(), anyLong(), anyLong(), anyString(), any(), any());
+    }
+
+    @Test
+    void createGame_deckNotFound_throws404() {
+        when(deckRepository.findById(404L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.createGame(42L,
+                new CreateGameRequest(404L, "PVE", "EASY")))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+
+        verify(gameRepository, never()).save(any());
+    }
+
+    @Test
+    void createGame_pve_botDeckSelectedFromStarters() {
+        when(deckRepository.findById(10L)).thenReturn(Optional.of(humanDeck(10L, 42L)));
+
+        Deck grass = starterDeck(91L, "Grass");
+        Deck fire = starterDeck(92L, "Fire");
+        Deck water = starterDeck(93L, "Water");
+        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of(grass, fire, water));
+
+        // Same DeckCard list regardless of deck id — keeps stubs minimal
+        when(deckCardRepository.findByDeckId(anyLong()))
+            .thenReturn(List.of(DeckCard.builder().cardId("xy1-1").quantity(1).build()));
+        when(cardRepository.findAllById(List.of("xy1-1"))).thenReturn(List.of(card("xy1-1")));
+
+        when(gameRepository.save(any(Game.class)))
+            .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(1L); return g; });
+
+        service.createGame(42L, new CreateGameRequest(10L, "PVE", "EASY"));
+
+        ArgumentCaptor<Game> captor = ArgumentCaptor.forClass(Game.class);
+        verify(gameRepository).save(captor.capture());
+        assertThat(captor.getValue().getPlayer2DeckId()).isIn(91L, 92L, 93L);
+    }
+
+    @Test
+    void createGame_noStarters_throws503() {
+        when(deckRepository.findById(10L)).thenReturn(Optional.of(humanDeck(10L, 42L)));
+        stubDeckExpansion(10L, "xy1-1", 1);
+        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.createGame(42L,
+                new CreateGameRequest(10L, "PVE", "EASY")))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+    }
+
+    @Test
+    void createGame_deckBelongsToAnotherUser_throws403() {
+        when(deckRepository.findById(10L)).thenReturn(Optional.of(humanDeck(10L, 99L)));
+
+        assertThatThrownBy(() -> service.createGame(42L,
+                new CreateGameRequest(10L, "PVE", "EASY")))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+}

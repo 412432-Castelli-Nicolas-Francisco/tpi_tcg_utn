@@ -18,6 +18,21 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(NotYourTurnException.class)
+    public ResponseEntity<ErrorApi> handleNotYourTurn(NotYourTurnException ex) {
+        return buildError(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidActionException.class)
+    public ResponseEntity<ErrorApi> handleInvalidAction(InvalidActionException ex) {
+        return buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(GameActionBlockedException.class)
+    public ResponseEntity<ErrorApi> handleGameActionBlocked(GameActionBlockedException ex) {
+        return buildError(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
     @ExceptionHandler(UsernameNotFoundException.class)
     public ResponseEntity<ErrorApi> handleUserNotFound(UsernameNotFoundException ex) {
         return buildError(HttpStatus.NOT_FOUND, ex.getMessage());

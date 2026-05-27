@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.configs;
 
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.service.GameSnapshotService;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashBusterSwingHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashKingsShieldHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ArbokGastroAcidHandler;
@@ -42,6 +43,11 @@ public class GameEngineConfig {
     @Bean
     public CardHandlerRegistry cardHandlerRegistry() {
         return new CardHandlerRegistry(xy1Handlers());
+    }
+
+    @Bean
+    public GameSnapshotService gameSnapshotService() {
+        return new GameSnapshotService();
     }
 
     private List<CardHandler> xy1Handlers() {
