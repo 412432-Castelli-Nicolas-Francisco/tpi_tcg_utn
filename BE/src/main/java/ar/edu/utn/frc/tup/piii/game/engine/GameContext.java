@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -24,8 +25,15 @@ import java.util.Set;
 public class GameContext {
 
     private Long gameId;
+
+    @JsonIgnore
     private RandomizerPort randomizer;
+
+    @JsonIgnore
     private GameState currentState;
+
+    /** State name persisted in snapshot for reconstruction after load. Updated by transitionTo(). */
+    private String currentStateName;
     private GameBoard board;
     private Long player1Id;
     private Long player2Id;
@@ -71,6 +79,7 @@ public class GameContext {
             currentState.onExit(this);
         }
         this.currentState = newState;
+        this.currentStateName = newState != null ? newState.getName() : null;
         newState.onEnter(this);
     }
 
