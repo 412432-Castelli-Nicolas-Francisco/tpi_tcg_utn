@@ -117,6 +117,21 @@ abstract class Xy1CardHandler implements CardHandler {
         }
     }
 
+    protected void clearNextOpponentTurnMarkerFromEndingBoard(
+        EndTurnContext endCtx,
+        GameContext ctx,
+        String effectMarker,
+        String clearMarker
+    ) {
+        PlayerBoard endingBoard = boardForEndTurn(endCtx, ctx);
+        if (endingBoard == null || !endingBoard.getMarker().hasMarker(clearMarker, getCardId())) {
+            return;
+        }
+        endingBoard.getMarker().removeMarker(clearMarker, getCardId());
+        endingBoard.getAllPokemonInPlay()
+            .forEach(pokemon -> pokemon.getMarker().removeMarker(effectMarker, getCardId()));
+    }
+
     protected void addNextOwnTurnMarker(
         PlayerBoard owner,
         InPlayPokemon target,

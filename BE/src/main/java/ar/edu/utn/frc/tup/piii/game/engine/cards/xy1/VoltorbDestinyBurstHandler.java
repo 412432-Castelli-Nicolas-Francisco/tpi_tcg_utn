@@ -4,8 +4,10 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.KnockOutContext;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 
 import java.util.Map;
+import java.util.Objects;
 
 public class VoltorbDestinyBurstHandler extends Xy1CardHandler {
 
@@ -17,12 +19,20 @@ public class VoltorbDestinyBurstHandler extends Xy1CardHandler {
     @Override
     public void onKnockedOut(KnockOutContext knockOutCtx, GameContext ctx) {
         if (!hasCard(knockOutCtx.getKnockedOut(), getCardId())
+            || !isActiveVoltorb(ctx, knockOutCtx)
             || knockOutCtx.getAttacker() == null
             || flipCoin(ctx, "Destiny Burst") != CoinResult.HEADS) {
             return;
         }
         knockOutCtx.getAttacker().applyDamage(50);
         publishDamage(ctx, knockOutCtx);
+    }
+
+    private boolean isActiveVoltorb(GameContext ctx, KnockOutContext knockOutCtx) {
+        PlayerBoard owner = findOwnerOfPokemon(ctx, knockOutCtx.getKnockedOut());
+        return owner != null
+            && owner.getActive() != null
+            && Objects.equals(owner.getActive().getInstanceId(), knockOutCtx.getKnockedOut().getInstanceId());
     }
 
     private void publishDamage(GameContext ctx, KnockOutContext knockOutCtx) {

@@ -1055,7 +1055,7 @@ ALTER TABLE games
 - [ ] F6-01 DrawPhaseState
 - [ ] F6-02 MainPhaseState
 - [ ] F6-03 AttackPhaseState
-- [ ] F6-04 EndPhaseState (orden fijo)
+- [x] F6-04 EndPhaseState (orden fijo)
 
 ### Fase 7 — Observer y persistencia
 - [ ] F7-01 GameEventPublisher + 3 listeners

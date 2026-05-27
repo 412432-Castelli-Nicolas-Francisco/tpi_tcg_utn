@@ -20,6 +20,8 @@ outputs:
 # PASO 2.7 — EndPhaseState (paso entre turnos)
 **Grupo legacy:** 2 — Motor de Juego | **Equipo:** A | **Dificultad:** 🟡 | **Tiempo:** 3–4 h
 
+**Estado actual:** Done!
+
 ## Navegación
 ← **Anterior:** [PASO_S04_02](PASO_S04_02.md) — AttackPipeline con 9 handlers
 → **Siguiente:** [PASO_S05_02](PASO_S05_02.md) — Bot EASY (agente de PVE)

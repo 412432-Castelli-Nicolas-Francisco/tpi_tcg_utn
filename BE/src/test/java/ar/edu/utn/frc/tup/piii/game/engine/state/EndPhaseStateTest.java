@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine.state;
 
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.EndTurnContext;
@@ -79,14 +80,214 @@ class EndPhaseStateTest {
         assertThat(context.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
     }
 
+    @Test
+    void burn_heads_no_damage_burned_condition_remains() {
+        // Given
+        InPlayPokemon active = pokemon("burned");
+        active.getStatusConditions().add(StatusCondition.BURNED);
+        GameContext context = context(active, List.of("p2-draw"));
+
+        // When
+        enterEndPhase(context, CoinResult.HEADS);
+
+        // Then
+        assertThat(active.getDamage()).isZero();
+        assertThat(active.getStatusConditions()).contains(StatusCondition.BURNED);
+        assertThat(events(context, "BETWEEN_TURNS_DAMAGE"))
+            .anySatisfy(event -> {
+                assertThat(event.getPayload()).containsEntry("source", "BURNED");
+                assertThat(event.getPayload()).containsEntry("amount", 0);
+            });
+    }
+
+    @Test
+    void burn_tails_20_damage_burned_condition_remains() {
+        // Given
+        InPlayPokemon active = pokemon("burned");
+        active.getStatusConditions().add(StatusCondition.BURNED);
+        GameContext context = context(active, List.of("p2-draw"));
+
+        // When
+        enterEndPhase(context, CoinResult.TAILS);
+
+        // Then
+        assertThat(active.getDamage()).isEqualTo(20);
+        assertThat(active.getStatusConditions()).contains(StatusCondition.BURNED);
+        assertThat(events(context, "BETWEEN_TURNS_DAMAGE"))
+            .anySatisfy(event -> {
+                assertThat(event.getPayload()).containsEntry("source", "BURNED");
+                assertThat(event.getPayload()).containsEntry("amount", 20);
+            });
+    }
+
+    @Test
+    void asleep_heads_removes_condition() {
+        // Given
+        InPlayPokemon active = pokemon("asleep");
+        active.getStatusConditions().add(StatusCondition.ASLEEP);
+        GameContext context = context(active, List.of("p2-draw"));
+
+        // When
+        enterEndPhase(context, CoinResult.HEADS);
+
+        // Then
+        assertThat(active.getStatusConditions()).doesNotContain(StatusCondition.ASLEEP);
+        assertThat(events(context, "STATUS_REMOVED"))
+            .anySatisfy(event -> {
+                assertThat(event.getPayload()).containsEntry("condition", "ASLEEP");
+                assertThat(event.getPayload()).containsEntry("reason", "WOKE_UP");
+            });
+    }
+
+    @Test
+    void asleep_tails_condition_stays() {
+        // Given
+        InPlayPokemon active = pokemon("asleep");
+        active.getStatusConditions().add(StatusCondition.ASLEEP);
+        GameContext context = context(active, List.of("p2-draw"));
+
+        // When
+        enterEndPhase(context, CoinResult.TAILS);
+
+        // Then
+        assertThat(active.getStatusConditions()).contains(StatusCondition.ASLEEP);
+        assertThat(events(context, "STATUS_REMOVED")).isEmpty();
+    }
+
+    @Test
+    void paralyzed_cured_at_end_of_own_turn() {
+        // Given
+        InPlayPokemon active = pokemon("paralyzed");
+        active.getStatusConditions().add(StatusCondition.PARALYZED);
+        GameContext context = context(active, List.of("p2-draw"));
+        context.getParalyzedOnTurn().put(active.getInstanceId(), context.getTurnNumber());
+
+        // When
+        enterEndPhase(context, CoinResult.HEADS);
+
+        // Then
+        assertThat(active.getStatusConditions()).doesNotContain(StatusCondition.PARALYZED);
+        assertThat(context.getParalyzedOnTurn()).doesNotContainKey(active.getInstanceId());
+        assertThat(events(context, "STATUS_REMOVED"))
+            .anySatisfy(event -> {
+                assertThat(event.getPayload()).containsEntry("condition", "PARALYZED");
+                assertThat(event.getPayload()).containsEntry("reason", "PARALYSIS_EXPIRED");
+            });
+    }
+
+    @Test
+    void paralyzed_not_cured_in_opponents_end_phase() {
+        // Given
+        InPlayPokemon active = pokemon("paralyzed");
+        active.getStatusConditions().add(StatusCondition.PARALYZED);
+        GameContext context = context(active, List.of("p2-draw"));
+        context.getParalyzedOnTurn().put(active.getInstanceId(), context.getTurnNumber() - 1);
+
+        // When
+        enterEndPhase(context, CoinResult.HEADS);
+
+        // Then
+        assertThat(active.getStatusConditions()).contains(StatusCondition.PARALYZED);
+        assertThat(context.getParalyzedOnTurn()).containsEntry(active.getInstanceId(), 2);
+        assertThat(events(context, "STATUS_REMOVED")).isEmpty();
+    }
+
+    @Test
+    void poison_ko_between_turns_takes_prize_and_checks_victory() {
+        // Given
+        InPlayPokemon active = pokemon("poisoned");
+        active.setDamage(90);
+        active.setCurrentHp(10);
+        active.getStatusConditions().add(StatusCondition.POISONED);
+        GameContext context = context(active, List.of("p2-draw"));
+        PlayerBoard opponent = context.getPlayerBoard(PLAYER_2);
+        opponent.setPrizes(new ArrayList<>(List.of("last-prize")));
+        opponent.setPrizesCount(1);
+
+        // When
+        enterEndPhase(context, CoinResult.HEADS);
+
+        // Then
+        assertThat(context.getPlayerBoard(PLAYER_1).getActive()).isNull();
+        assertThat(context.getPlayerBoard(PLAYER_1).getDiscardPile()).contains("poisoned-card");
+        assertThat(opponent.getHand()).contains("last-prize");
+        assertThat(opponent.getPrizesCount()).isZero();
+        assertThat(context.isFinished()).isTrue();
+        assertThat(context.getWinnerId()).isEqualTo(PLAYER_2);
+        assertThat(context.getCurrentTurnPlayerId()).isEqualTo(PLAYER_1);
+    }
+
+    @Test
+    void both_players_conditions_processed_independently() {
+        // Given
+        InPlayPokemon player1Active = pokemon("player-one-poisoned");
+        InPlayPokemon player2Active = pokemon("player-two-poisoned");
+        player1Active.getStatusConditions().add(StatusCondition.POISONED);
+        player2Active.getStatusConditions().add(StatusCondition.POISONED);
+        GameContext context = context(player1Active, player2Active, List.of("p2-draw"));
+
+        // When
+        enterEndPhase(context, CoinResult.HEADS);
+
+        // Then
+        assertThat(player1Active.getDamage()).isEqualTo(10);
+        assertThat(player2Active.getDamage()).isEqualTo(10);
+        assertThat(events(context, "BETWEEN_TURNS_DAMAGE"))
+            .extracting(event -> event.getPayload().get("targetInstanceId"))
+            .contains(player1Active.getInstanceId(), player2Active.getInstanceId());
+    }
+
+    @Test
+    void strict_order_poison_burn_sleep_paralyzed() {
+        // Given
+        InPlayPokemon active = pokemon("conditioned");
+        active.getStatusConditions().add(StatusCondition.POISONED);
+        active.getStatusConditions().add(StatusCondition.BURNED);
+        active.getStatusConditions().add(StatusCondition.ASLEEP);
+        active.getStatusConditions().add(StatusCondition.PARALYZED);
+        GameContext context = context(active, List.of("p2-draw"));
+        context.getParalyzedOnTurn().put(active.getInstanceId(), context.getTurnNumber());
+
+        // When
+        enterEndPhase(context, CoinResult.TAILS, CoinResult.HEADS);
+
+        // Then
+        List<String> orderedEffects = context.getPendingEvents().stream()
+            .filter(event -> isConditionEventFor(event, active))
+            .map(this::effectKey)
+            .toList();
+        assertThat(orderedEffects).containsSubsequence(
+            "BETWEEN_TURNS_DAMAGE:POISONED",
+            "COIN_FLIP:BURNED",
+            "BETWEEN_TURNS_DAMAGE:BURNED",
+            "COIN_FLIP:ASLEEP",
+            "STATUS_REMOVED:ASLEEP",
+            "STATUS_REMOVED:PARALYZED"
+        );
+    }
+
     private StatusEffectManager statusManager() {
+        return statusManager(CoinResult.HEADS);
+    }
+
+    private StatusEffectManager statusManager(CoinResult... results) {
         return new StatusEffectManager(
-            new DeterministicRandomizer(CoinResult.HEADS),
+            new DeterministicRandomizer(results),
             new CardHandlerRegistry(List.of())
         );
     }
 
+    private void enterEndPhase(GameContext context, CoinResult... results) {
+        CardHandlerRegistry registry = new CardHandlerRegistry(List.of());
+        new EndPhaseState(new StatusEffectManager(new DeterministicRandomizer(results), registry), registry)
+            .onEnter(context);
+    }
+
     private GameContext context(InPlayPokemon player1Active, List<String> player2Deck) {
+        return context(player1Active, pokemon("opponent"), player2Deck);
+    }
+
+    private GameContext context(InPlayPokemon player1Active, InPlayPokemon player2Active, List<String> player2Deck) {
         PlayerBoard player1 = PlayerBoard.builder()
             .userId(PLAYER_1)
             .active(player1Active)
@@ -95,7 +296,7 @@ class EndPhaseStateTest {
             .build();
         PlayerBoard player2 = PlayerBoard.builder()
             .userId(PLAYER_2)
-            .active(pokemon("opponent"))
+            .active(player2Active)
             .deck(new ArrayList<>(player2Deck))
             .hand(new ArrayList<>())
             .prizesCount(1)
@@ -112,6 +313,25 @@ class EndPhaseStateTest {
                 .player2Board(player2)
                 .build())
             .build();
+    }
+
+    private List<GameEvent> events(GameContext context, String eventType) {
+        return context.getPendingEvents().stream()
+            .filter(event -> eventType.equals(event.getEventType()))
+            .toList();
+    }
+
+    private boolean isConditionEventFor(GameEvent event, InPlayPokemon pokemon) {
+        return pokemon.getInstanceId().equals(event.getPayload().get("targetInstanceId"))
+            && ("BETWEEN_TURNS_DAMAGE".equals(event.getEventType())
+            || "COIN_FLIP".equals(event.getEventType())
+            || "STATUS_REMOVED".equals(event.getEventType()));
+    }
+
+    private String effectKey(GameEvent event) {
+        Object source = event.getPayload().get("source");
+        Object condition = event.getPayload().get("condition");
+        return event.getEventType() + ":" + (source == null ? condition : source);
     }
 
     private InPlayPokemon pokemon(String id) {

@@ -272,6 +272,21 @@ class CardHandlersXY1Test {
     }
 
     @Test
+    void voltorb_destiny_burst_does_not_trigger_from_bench() {
+        VoltorbDestinyBurstHandler handler = new VoltorbDestinyBurstHandler();
+        InPlayPokemon active = pokemon("active");
+        InPlayPokemon benchedVoltorb = pokemon("xy1-44");
+        InPlayPokemon attacker = pokemon("attacker");
+        GameContext ctx = context(active, attacker, CoinResult.HEADS);
+        ctx.getPlayerBoard(PLAYER_1).getBench().add(benchedVoltorb);
+
+        handler.onKnockedOut(new KnockOutContext(benchedVoltorb, attacker, ctx), ctx);
+
+        assertThat(attacker.getDamage()).isZero();
+        assertThat(ctx.getPendingEvents()).noneMatch(event -> "DAMAGE_DEALT".equals(event.getEventType()));
+    }
+
+    @Test
     void beedrill_flash_needle_sets_times_damage_and_protection_on_three_heads() {
         BeedrillFlashNeedleHandler handler = new BeedrillFlashNeedleHandler();
         InPlayPokemon beedrill = pokemon("xy1-5");
@@ -305,12 +320,112 @@ class CardHandlersXY1Test {
     }
 
     @Test
+    void end_phase_cleans_defender_next_opponent_markers_on_defender_turn() {
+        InPlayPokemon attacker = pokemon("xy1-73");
+        InPlayPokemon defender = pokemon("defender");
+        GameContext ctx = context(attacker, defender);
+        ZoroarkCornerHandler handler = new ZoroarkCornerHandler();
+        handler.onAfterDamageApplied(request(ctx, attacker, defender, attack("Corner", 30, DamageType.FIXED)), ctx);
+
+        CardHandlerRegistry registry = new CardHandlerRegistry(List.of(handler));
+        new EndPhaseState(new StatusEffectManager(new DeterministicRandomizer(), registry), registry).onEnter(ctx);
+
+        assertThat(defender.getMarker().hasMarker("ZOROARK_CORNER", "xy1-73")).isTrue();
+
+        new EndPhaseState(new StatusEffectManager(new DeterministicRandomizer(), registry), registry).onEnter(ctx);
+
+        assertThat(defender.getMarker().hasMarker("ZOROARK_CORNER", "xy1-73")).isFalse();
+    }
+
+    @Test
+    void end_phase_cleans_all_defender_targeted_next_opponent_markers() {
+        InPlayPokemon attacker = pokemon("attacker");
+        InPlayPokemon defender = pokemon("defender");
+        defender.setAttacks(new ArrayList<>(List.of(attack("Blocked Strike", 20, DamageType.FIXED))));
+        GameContext ctx = context(attacker, defender);
+        ScolipedePoisonRingHandler scolipede = new ScolipedePoisonRingHandler();
+        WigglytuffHocusPinkusHandler wigglytuff = new WigglytuffHocusPinkusHandler();
+        LunatoneMoonblastHandler lunatone = new LunatoneMoonblastHandler();
+        SimisageTormentHandler simisage = new SimisageTormentHandler();
+
+        scolipede.onAfterDamageApplied(
+            request(ctx, withCard(attacker, "xy1-53"), defender, attack("Poison Ring", 70, DamageType.FIXED)), ctx);
+        wigglytuff.onAfterDamageApplied(
+            request(ctx, withCard(attacker, "xy1-89"), defender, attack("Hocus Pinkus", 60, DamageType.FIXED)), ctx);
+        lunatone.onAfterDamageApplied(
+            request(ctx, withCard(attacker, "xy1-63"), defender, attack("Moonblast", 20, DamageType.FIXED)), ctx);
+        simisage.onAfterDamageApplied(
+            request(ctx, withCard(attacker, "xy1-11"), defender, attack("Torment", 20, DamageType.FIXED)), ctx);
+
+        scolipede.onEndTurn(new EndTurnContext(attacker, PLAYER_1), ctx);
+        wigglytuff.onEndTurn(new EndTurnContext(attacker, PLAYER_1), ctx);
+        lunatone.onEndTurn(new EndTurnContext(attacker, PLAYER_1), ctx);
+        simisage.onEndTurn(new EndTurnContext(attacker, PLAYER_1), ctx);
+
+        assertThat(defender.getMarker().hasMarker("SCOLIPEDE_POISON_RING", "xy1-53")).isTrue();
+        assertThat(defender.getMarker().hasMarker("WIGGLYTUFF_HOCUS_PINKUS", "xy1-89")).isTrue();
+        assertThat(defender.getMarker().hasMarker("LUNATONE_MOONBLAST", "xy1-63")).isTrue();
+        assertThat(defender.getMarker().hasMarker("SIMISAGE_TORMENT:Blocked Strike", "xy1-11")).isTrue();
+
+        scolipede.onEndTurn(new EndTurnContext(defender, PLAYER_2), ctx);
+        wigglytuff.onEndTurn(new EndTurnContext(defender, PLAYER_2), ctx);
+        lunatone.onEndTurn(new EndTurnContext(defender, PLAYER_2), ctx);
+        simisage.onEndTurn(new EndTurnContext(defender, PLAYER_2), ctx);
+
+        assertThat(defender.getMarker().hasMarker("SCOLIPEDE_POISON_RING", "xy1-53")).isFalse();
+        assertThat(defender.getMarker().hasMarker("WIGGLYTUFF_HOCUS_PINKUS", "xy1-89")).isFalse();
+        assertThat(defender.getMarker().hasMarker("LUNATONE_MOONBLAST", "xy1-63")).isFalse();
+        assertThat(defender.getMarker().hasMarker("SIMISAGE_TORMENT:Blocked Strike", "xy1-11")).isFalse();
+    }
+
+    @Test
+    void malamar_mental_panic_flips_when_defender_attacks_next_turn() {
+        MalamarMentalPanicHandler handler = new MalamarMentalPanicHandler();
+        InPlayPokemon malamar = pokemon("xy1-77");
+        InPlayPokemon defender = pokemon("defender");
+        GameContext tailsCtx = context(malamar, defender, CoinResult.TAILS);
+        handler.onAfterDamageApplied(
+            request(tailsCtx, malamar, defender, attack("Mental Panic", 30, DamageType.FIXED)), tailsCtx);
+
+        assertThatThrownBy(() -> handler.onBeforeAttackDeclared(
+            new AttackValidationContext(tailsCtx.getPlayerBoard(PLAYER_2), "Strike"), tailsCtx))
+            .isInstanceOf(GameActionBlockedException.class);
+
+        InPlayPokemon headsMalamar = pokemon("xy1-77");
+        GameContext headsCtx = context(headsMalamar, pokemon("defender"), CoinResult.HEADS);
+        handler.onAfterDamageApplied(
+            request(headsCtx, headsMalamar, headsCtx.getPlayerBoard(PLAYER_2).getActive(),
+                attack("Mental Panic", 30, DamageType.FIXED)), headsCtx);
+
+        assertThatCode(() -> handler.onBeforeAttackDeclared(
+            new AttackValidationContext(headsCtx.getPlayerBoard(PLAYER_2), "Strike"), headsCtx))
+            .doesNotThrowAnyException();
+    }
+
+    @Test
+    void registry_returns_all_handlers_for_same_card_in_active_handlers() {
+        CardHandlerRegistry registry = new CardHandlerRegistry(List.of(
+            new MalamarPunctureHandler(),
+            new MalamarMentalPanicHandler()
+        ));
+        InPlayPokemon malamar = pokemon("xy1-77");
+        GameContext ctx = context(malamar, pokemon("defender"));
+
+        assertThat(registry.getActiveHandlers(ctx.getBoard()))
+            .extracting(CardHandler::getClass)
+            .contains(MalamarPunctureHandler.class, MalamarMentalPanicHandler.class);
+    }
+
+    @Test
     void game_engine_config_registers_xy1_pojo_handlers() {
         CardHandlerRegistry registry = new GameEngineConfig().cardHandlerRegistry();
 
         assertThat(registry.getHandler("xy1-41")).isInstanceOf(GreninjaMistSlashHandler.class);
         assertThat(registry.getHandler("xy1-95")).isInstanceOf(SlurpuffSweetVeilHandler.class);
         assertThat(registry.getHandler("xy1-146")).isInstanceOf(XerneasPromoXBlastHandler.class);
+        assertThat(registry.getActiveHandlers(context(pokemon("xy1-77"), pokemon("defender")).getBoard()))
+            .extracting(CardHandler::getClass)
+            .contains(MalamarPunctureHandler.class, MalamarMentalPanicHandler.class);
         assertThat(registry.getHandler("missing")).isInstanceOf(NoOpCardHandler.class);
     }
 
@@ -379,6 +494,11 @@ class CardHandlersXY1Test {
             .maxHp(160)
             .currentHp(160)
             .build();
+    }
+
+    private InPlayPokemon withCard(InPlayPokemon pokemon, String cardId) {
+        pokemon.setCardId(cardId);
+        return pokemon;
     }
 
     private record IgnoreCase(
