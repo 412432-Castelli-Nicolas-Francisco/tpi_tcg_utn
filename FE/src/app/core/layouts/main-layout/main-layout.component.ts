@@ -17,7 +17,7 @@ import { LauncherCanvasService } from '../../services/launcher-canvas.service';
   selector: 'app-main-layout',
   imports: [RouterOutlet, SidebarComponent, TopbarComponent],
   templateUrl: './main-layout.component.html',
-  styleUrl: './main-layout.component.scss',
+  styleUrl: './main-layout.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MainLayoutComponent implements OnInit, OnDestroy {
