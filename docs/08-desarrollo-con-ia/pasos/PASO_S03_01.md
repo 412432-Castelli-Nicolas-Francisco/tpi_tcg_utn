@@ -31,6 +31,7 @@ outputs:
 
 # PASO 2.0 — GameContext y State Machine
 **Grupo legacy:** 2 — Motor de Juego | **Equipo:** A | **Dificultad:** 🟡 | **Tiempo:** 2–3 h
+**Estado actual:** Done!
 
 ## Navegación
 ← **Anterior:** [PASO_S02_03](PASO_S02_03.md) — Deck Builder CRUD completado
@@ -249,6 +250,32 @@ void gameContext_transitions_call_state_methods() {
 # PASS: "BUILD SUCCESS" — todas las clases existen y compilan sin error
 # FAIL: cualquier error de compilación → revisar dependencias entre clases del engine
 ```
+
+## Definition of Done
+
+- [x] Outputs del motor existen y compilan.
+- [x] `GameContext` delega acciones al estado actual y maneja transiciones `onExit`/`onEnter`.
+- [x] `Marker` se inicializa siempre y se serializa en snapshots/eventos JSON; no usa `@Transient` ni `@JsonIgnore`.
+- [x] `InPlayPokemon` usa `instanceId` UUID como identidad de juego.
+- [x] `GameEvent` serializa el contrato canónico `eventType`, `gameId`, `timestamp`, `payload`, `private`, `privateTargetUserId`.
+- [x] `ActionType` incluye acciones legacy y `CONCEDE`.
+- [x] `GameState` queda en paquete canónico `ar.edu.utn.frc.tup.piii.game.engine.state` por precedencia de `GLOSARIO.md` y `PLAN_MOTOR_JUEGO_3.md`.
+- [x] Tests unitarios de `GameContext`, `Marker`, eventos y modelos pasan.
+- [x] `./scripts/verify_paso.sh PASO_S03_01` retorna exit 0.
+
+## Evidencia de cierre
+
+- `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ./mvnw test` -> PASS, 54 tests.
+- `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ./scripts/verify_paso.sh PASO_S03_01` -> PASS.
+- Búsqueda `TODO|FIXME|MOCK_CARDS` sin hallazgos nuevos en runtime del motor.
+- API real reconstruida y validada después del subpaso `PASO_S03_00`.
+
+## Entrega al siguiente paso
+
+- `PASO_S03_02` puede usar `GameContext`, `GameBoard`, `PlayerBoard`, `InPlayPokemon`, `Marker`, `GameEvent` y `ActionType` en paquetes canónicos.
+- Los estados concretos existen en `game.engine.state` y devuelven errores descriptivos para acciones no implementadas.
+- `GameEngine` existe como facade Spring `@Service`; `GameContext` queda como POJO puro.
+- No se implementó lógica de victoria, setup completo, turnos, combate ni UI; eso queda para los pasos siguientes.
 
 ## Dependencias
 PASO_S00_05 (tabla games en BD), PASO_S02_01 (DeckValidationService se usa en SetupState).

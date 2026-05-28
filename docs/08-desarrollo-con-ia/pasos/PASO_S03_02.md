@@ -16,6 +16,7 @@ outputs:
 
 # PASO 2.1 — VictoryConditionChecker
 **Grupo legacy:** 2 — Motor de Juego | **Equipo:** A | **Dificultad:** 🟡 | **Tiempo:** 2–3 h
+**Estado actual:** Done!
 
 ## Navegación
 ← **Anterior:** [PASO_S03_01](PASO_S03_01.md) — GameContext y State Machine (esqueleto del motor)
@@ -174,3 +175,10 @@ BE/src/test/java/ar/edu/utn/frc/tup/piii/game/VictoryConditionCheckerTest.java
 
 ## Dependencias
 PASO_S03_01 (GameContext), PASO_S03_04 (DrawPhaseState lo llama para R-WIN-02), PASO_S04_02 (CheckKnockoutHandler lo llama para R-WIN-01 y R-WIN-03).
+
+## Evidencia de cierre
+
+- Implementado mediante subpaso `PASO_S03_02A` para respetar `PLAN_MOTOR_JUEGO_3.md` sin reescribir el paso legacy.
+- `VictoryConditionChecker` quedó en el paquete canónico `game.engine.service`.
+- `./scripts/verify_paso.sh PASO_S03_02A` -> PASS, 2 checks.
+- `cd BE && JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ./mvnw test` -> PASS, 61 tests.

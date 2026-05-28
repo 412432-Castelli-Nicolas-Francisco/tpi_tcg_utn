@@ -23,6 +23,8 @@ outputs:
 # PASO 2.9 — GameEngine completo (Facade + WebSocket)
 **Grupo legacy:** 2 — Motor de Juego | **Equipo:** A | **Dificultad:** 🟡 | **Tiempo:** 3–5 h
 
+**Estado actual:** Done! — superseded by [PASO_S05_03A](PASO_S05_03A.md). Este archivo legacy se conserva por referencia histórica; la implementación efectiva está documentada en S05_03A, que resolvió tres inconsistencias respecto a `PLAN_MOTOR_JUEGO_3.md` y `CONVENCIONES.md`.
+
 ## Navegación
 ← **Anterior:** [PASO_S05_02](PASO_S05_02.md) — Bot EASY integrado
 → **Siguiente (GATE 2 desbloqueado — paralelo):** [PASO_S07_01](PASO_S07_01.md) (C) · [PASO_S05_04](PASO_S05_04.md) (B)

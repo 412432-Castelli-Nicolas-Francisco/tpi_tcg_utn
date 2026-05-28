@@ -47,7 +47,7 @@ public class Card {
 
     private String rarity;
 
-    /** Null for Trainer and Energy cards. */
+    /** Raw JSON value. Null for Trainer and Energy cards. */
     private String hp;
 
     @Column(columnDefinition = "text[]")

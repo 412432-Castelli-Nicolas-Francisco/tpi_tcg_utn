@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -32,6 +33,7 @@ public class DeckServiceImpl implements DeckService {
     private final DeckCardRepository deckCardRepository;
     private final CardRepository cardRepository;
     private final DeckValidationService deckValidationService;
+    private final StarterDeckFactory starterDeckFactory;
 
     private static final int MAX_DECKS_PER_USER = 20;
 
@@ -139,10 +141,10 @@ public class DeckServiceImpl implements DeckService {
         log.debug("deleteDeck deckId={} userId={}", deckId, userId);
         Deck deck = requireDeckOwnership(deckId, userId);
         if (deck.isStarter()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CANNOT_DELETE_STARTER_DECK");
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "CANNOT_DELETE_STARTER");
         }
-        deckCardRepository.deleteByDeckId(deckId);
-        deckRepository.delete(deck);
+        deck.setDeletedAt(LocalDateTime.now());
+        deckRepository.save(deck);
     }
 
     @Override
@@ -217,32 +219,12 @@ public class DeckServiceImpl implements DeckService {
     @Override
     @Transactional
     public void assignStarterDecksToUser(Long userId) {
-        List<Deck> starters = deckRepository.findByIsStarterTrue();
-        if (starters.isEmpty()) {
-            throw new IllegalStateException("No starter decks available");
+        List<Card> allCards = cardRepository.findAll();
+        if (allCards.isEmpty()) {
+            throw new IllegalStateException("No cards available to build starter decks");
         }
-        for (Deck starter : starters) {
-            Deck copy = Deck.builder()
-                .userId(userId)
-                .name("Starter Deck - " + starter.getName())
-                .description(starter.getDescription())
-                .isFavorite(false)
-                .isStarter(true)
-                .build();
-            copy = deckRepository.save(copy);
-
-            List<DeckCard> starterCards = deckCardRepository.findByDeckId(starter.getId());
-            final Long copyId = copy.getId();
-            List<DeckCard> copiedCards = starterCards.stream()
-                .map(sc -> DeckCard.builder()
-                    .deckId(copyId)
-                    .cardId(sc.getCardId())
-                    .quantity(sc.getQuantity())
-                    .build())
-                .toList();
-            deckCardRepository.saveAll(copiedCards);
-            log.debug("assignStarterDecksToUser userId={} starterName={}", userId, starter.getName());
-        }
+        starterDeckFactory.createAndPersist(userId, allCards);
+        log.info("assignStarterDecksToUser completed for userId={}", userId);
     }
 
     // --- helpers ---

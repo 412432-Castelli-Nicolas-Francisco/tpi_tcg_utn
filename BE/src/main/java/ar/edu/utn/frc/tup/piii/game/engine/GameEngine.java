@@ -1,0 +1,291 @@
+package ar.edu.utn.frc.tup.piii.game.engine;
+
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotEasyStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotTurnService;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
+import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
+import ar.edu.utn.frc.tup.piii.game.engine.port.EventPublisherPort;
+import ar.edu.utn.frc.tup.piii.game.engine.port.SnapshotRepositoryPort;
+import ar.edu.utn.frc.tup.piii.game.engine.service.DamageCalculator;
+import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
+import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.game.engine.state.AttackPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.DrawPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.EndPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.MainPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.SetupState;
+import ar.edu.utn.frc.tup.piii.shared.exception.InvalidActionException;
+import ar.edu.utn.frc.tup.piii.shared.exception.NotYourTurnException;
+import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.integration.support.locks.LockRegistry;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.locks.Lock;
+
+/**
+ * The ONLY @Service in the game engine core.
+ * Facade pattern — entry point for all game actions.
+ * All POJO services (DamageCalculator, etc.) are instantiated here and passed by constructor.
+ */
+@Slf4j
+@Service
+public class GameEngine {
+
+    // --- Spring-managed dependencies (injected by constructor) ---
+    @Getter
+    private final CardHandlerRegistry registry;
+    private final SnapshotRepositoryPort snapshotRepo;
+    private final EventPublisherPort eventPublisher;
+    private final LockRegistry lockRegistry;
+    private final AttackEffectRepositoryPort attackEffectRepo;
+    private final String lockPrefix;
+
+    // --- POJO services (created here, no @Component) ---
+    @Getter
+    private final DamageCalculator damageCalculator;
+    @Getter
+    private final StatusEffectManager statusEffectManager;
+    private final VictoryConditionChecker victoryChecker;
+    private final EnergyRequirementValidator energyValidator;
+
+    // --- Bot ---
+    private final BotTurnService botTurnService;
+
+    public GameEngine(
+            CardHandlerRegistry registry,
+            SnapshotRepositoryPort snapshotRepo,
+            EventPublisherPort eventPublisher,
+            LockRegistry lockRegistry,
+            AttackEffectRepositoryPort attackEffectRepo,
+            @Value("${spring.profiles.active:dev}") String profile) {
+
+        this.registry = registry;
+        this.snapshotRepo = snapshotRepo;
+        this.eventPublisher = eventPublisher;
+        this.lockRegistry = lockRegistry;
+        this.attackEffectRepo = attackEffectRepo;
+        this.lockPrefix = profile + ":lock:game:";
+
+        // Build POJO core services
+        this.damageCalculator = new DamageCalculator(registry);
+        this.statusEffectManager = new StatusEffectManager(new SecureRandomizer(), registry);
+        this.victoryChecker = new VictoryConditionChecker();
+        this.energyValidator = new EnergyRequirementValidator();
+
+        // Bot executor calls processAction() via lambda — self-reference is safe after construction
+        this.botTurnService = new BotTurnService(
+            new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
+            (ctx, action) -> this.processAction(ctx.getGameId(), ctx.getCurrentTurnPlayerId(), action)
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // Public API
+    // -------------------------------------------------------------------------
+
+    /**
+     * Processes a player action under a Redis distributed lock.
+     * Order: lock → load → validate turn → handle → drain events → publish → save snapshot → unlock → trigger bot.
+     */
+    public GameActionResult processAction(Long gameId, Long playerId, GameAction action) {
+        Lock lock = lockRegistry.obtain(lockPrefix + gameId);
+        lock.lock();
+        GameActionResult result;
+        try {
+            GameContext ctx = loadContext(gameId);
+
+            validateTurn(ctx, playerId, action);
+
+            ctx.handleAction(action);
+
+            // Drain events and publish — clients notified first, then persistence
+            List<GameEvent> events = ctx.drainEvents();
+            events.forEach(eventPublisher::publish);
+
+            snapshotRepo.save(gameId, ctx);
+
+            result = ctx.getLastResult() != null
+                ? ctx.getLastResult()
+                : GameActionResult.success(events);
+
+        } finally {
+            lock.unlock();
+        }
+
+        // Lock released — fire-and-forget the bot turn if this is a PVE game
+        // and the bot is now to move. Runs in a separate thread so the HTTP
+        // response returns immediately.
+        triggerBotTurnIfPve(gameId);
+
+        return result;
+    }
+
+    /**
+     * Returns the sanitized game state for the requesting player.
+     * The opponent's hand, both decks and both prizes arrays are hidden.
+     */
+    public GameStateDTO getState(Long gameId, Long viewerId) {
+        GameContext ctx = loadContext(gameId);
+        return sanitizeForPlayer(ctx, viewerId);
+    }
+
+    /**
+     * Creates the initial GameContext for a new game and saves the first snapshot.
+     * Called by GameController when creating a PVE game.
+     */
+    public GameContext initializeGame(Long gameId, Long player1Id, Long player2Id,
+                                      String matchType, List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player1Deck,
+                                      List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player2Deck) {
+        GameContext ctx = GameContext.builder()
+            .gameId(gameId)
+            .player1Id(player1Id)
+            .player2Id(player2Id)
+            .matchType(matchType)
+            .build();
+
+        // Build and link player boards
+        var board = ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard.builder()
+            .player1Board(ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard.builder()
+                .userId(player1Id).build())
+            .player2Board(ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard.builder()
+                .userId(player2Id).build())
+            .build();
+        board.getBoard(player1Id).setDeck(new java.util.ArrayList<>(
+            player1Deck.stream().map(ar.edu.utn.frc.tup.piii.cards.entity.Card::getId).toList()));
+        board.getBoard(player2Id).setDeck(new java.util.ArrayList<>(
+            player2Deck.stream().map(ar.edu.utn.frc.tup.piii.cards.entity.Card::getId).toList()));
+        ctx.setBoard(board);
+
+        // Populate card lookup
+        player1Deck.forEach(c -> ctx.getCardLookup().put(c.getId(), c));
+        player2Deck.forEach(c -> ctx.getCardLookup().put(c.getId(), c));
+
+        // Inject randomizer and transition to setup state
+        ctx.setRandomizer(new SecureRandomizer());
+        ctx.transitionTo(new SetupState(new SecureRandomizer(), new CardMapper()));
+
+        // Drain and publish initialization events (GAME_START, CARD_DRAWN, etc.)
+        ctx.drainEvents().forEach(eventPublisher::publish);
+
+        snapshotRepo.save(gameId, ctx);
+        return ctx;
+    }
+
+    // -------------------------------------------------------------------------
+    // Package-visible for tests
+    // -------------------------------------------------------------------------
+
+    GameContext loadContext(Long gameId) {
+        GameContext ctx = snapshotRepo.loadLatest(gameId)
+            .orElseThrow(() -> new InvalidActionException("Game not found: " + gameId));
+
+        // Re-inject non-serializable fields after loading from snapshot
+        ctx.setRandomizer(new SecureRandomizer());
+        if (ctx.getCurrentState() == null && ctx.getCurrentStateName() != null) {
+            ctx.setCurrentState(buildStateByName(ctx.getCurrentStateName()));
+        }
+        return ctx;
+    }
+
+    // -------------------------------------------------------------------------
+    // Private helpers
+    // -------------------------------------------------------------------------
+
+    private void validateTurn(GameContext ctx, Long playerId, GameAction action) {
+        if (ctx.isAwaitingReplacement()) {
+            if (!playerId.equals(ctx.getAwaitingReplacementPlayerId())) {
+                throw new NotYourTurnException("Waiting for replacement from player "
+                    + ctx.getAwaitingReplacementPlayerId());
+            }
+            if (action.type() != ActionType.REPLACE_ACTIVE_AFTER_KO) {
+                throw new InvalidActionException("Must choose a replacement Pokemon first");
+            }
+        } else if (!playerId.equals(ctx.getCurrentTurnPlayerId())) {
+            throw new NotYourTurnException();
+        }
+    }
+
+    /** Triggers bot turn asynchronously AFTER the lock is released. */
+    void triggerBotTurnIfPve(Long gameId) {
+        CompletableFuture.runAsync(() -> {
+            try {
+                GameContext freshCtx = snapshotRepo.loadLatest(gameId).orElse(null);
+                if (freshCtx == null || freshCtx.isFinished()) return;
+                if (!"PVE".equals(freshCtx.getMatchType())) return;
+                // In PVE games, player2 is always the bot
+                if (!freshCtx.getPlayer2Id().equals(freshCtx.getCurrentTurnPlayerId())) return;
+
+                freshCtx.setRandomizer(new SecureRandomizer());
+                if (freshCtx.getCurrentStateName() != null) {
+                    freshCtx.setCurrentState(buildStateByName(freshCtx.getCurrentStateName()));
+                }
+                botTurnService.executeBotTurn(freshCtx);
+            } catch (Exception e) {
+                log.error("Bot turn failed for game {}: {}", gameId, e.getMessage(), e);
+            }
+        });
+    }
+
+    private GameState buildStateByName(String name) {
+        return switch (name) {
+            case "SETUP" -> new SetupState(new SecureRandomizer(), new CardMapper());
+            case "DRAW_PHASE" -> new DrawPhaseState(
+                victoryChecker, new CardMapper(), registry, statusEffectManager);
+            case "MAIN_PHASE" -> new MainPhaseState(
+                new CardMapper(), registry, statusEffectManager);
+            case "ATTACK_PHASE" -> new AttackPhaseState(
+                null,
+                new AttackPipeline(registry, attackEffectRepo, new SecureRandomizer()),
+                registry,
+                statusEffectManager);
+            case "END_PHASE" -> new EndPhaseState(statusEffectManager, registry);
+            default -> {
+                log.warn("Unknown state name '{}' — defaulting to MAIN_PHASE", name);
+                yield new MainPhaseState(new CardMapper(), registry, statusEffectManager);
+            }
+        };
+    }
+
+    private GameStateDTO sanitizeForPlayer(GameContext ctx, Long viewerId) {
+        GameStateDTO dto = GameStateDTO.fromContext(ctx);
+
+        // Hide opponent hand; show only hand count
+        if (ctx.getPlayer1Id() != null && !ctx.getPlayer1Id().equals(viewerId)) {
+            int count = ctx.getBoard() != null
+                ? ctx.getBoard().getBoard(ctx.getPlayer1Id()).getHand().size() : 0;
+            dto.getPlayer1().setHand(null);
+            dto.getPlayer1().setHandCount(count);
+        }
+        // Always hide deck order and prizes for both players
+        if (ctx.getBoard() != null && ctx.getPlayer1Id() != null) {
+            dto.getPlayer1().setDeck(null);
+            dto.getPlayer1().setDeckSize(ctx.getBoard().getBoard(ctx.getPlayer1Id()).getDeck().size());
+            dto.getPlayer1().setPrizes(null);
+            dto.getPlayer1().setPrizesCount(ctx.getBoard().getBoard(ctx.getPlayer1Id()).getPrizes().size());
+        }
+
+        if (ctx.getPlayer2Id() != null && !ctx.getPlayer2Id().equals(viewerId)) {
+            int count = ctx.getBoard() != null
+                ? ctx.getBoard().getBoard(ctx.getPlayer2Id()).getHand().size() : 0;
+            dto.getPlayer2().setHand(null);
+            dto.getPlayer2().setHandCount(count);
+        }
+        if (ctx.getBoard() != null && ctx.getPlayer2Id() != null) {
+            dto.getPlayer2().setDeck(null);
+            dto.getPlayer2().setDeckSize(ctx.getBoard().getBoard(ctx.getPlayer2Id()).getDeck().size());
+            dto.getPlayer2().setPrizes(null);
+            dto.getPlayer2().setPrizesCount(ctx.getBoard().getBoard(ctx.getPlayer2Id()).getPrizes().size());
+        }
+
+        return dto;
+    }
+}

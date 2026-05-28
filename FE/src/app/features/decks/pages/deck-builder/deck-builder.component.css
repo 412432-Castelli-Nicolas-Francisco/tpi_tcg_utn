@@ -328,6 +328,7 @@
   background: rgba(255,255,255,0.02);
   border: 1px solid transparent;
   transition: all 0.15s;
+  cursor: grab;
 }
 .deck-slot:hover {
   background: rgba(255,255,255,0.05);
@@ -569,18 +570,11 @@
   margin: 2px 0;
 }
 
-.deck-section-list {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-height: 8px;
-}
-
-.deck-section-list.cdk-drop-list-dragging .deck-slot:not(.cdk-drag-placeholder) {
+.deck-slots.cdk-drop-list-dragging .deck-slot:not(.cdk-drag-placeholder) {
   transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-.deck-section-list.cdk-drop-list-receiving {
+.deck-slots.cdk-drop-list-receiving {
   background: rgba(201, 168, 76, 0.06);
   border-radius: 8px;
 }
@@ -606,4 +600,15 @@
 
 .builder-card.cdk-drag-dragging {
   cursor: grabbing;
+}
+
+.builder-cards-grid .drag-placeholder {
+  align-self: start;
+  width: var(--drag-card-width);
+  height: var(--drag-card-height);
+}
+
+.deck-slots .drag-placeholder {
+  height: 56px;
+  margin: 2px 0;
 }

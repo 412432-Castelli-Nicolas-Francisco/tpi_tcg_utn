@@ -26,6 +26,7 @@ spring:
   flyway:
     locations: classpath:db/migration
     baseline-on-migrate: true
+    ignore-migration-patterns: "*:missing"
 
   data:
     redis:

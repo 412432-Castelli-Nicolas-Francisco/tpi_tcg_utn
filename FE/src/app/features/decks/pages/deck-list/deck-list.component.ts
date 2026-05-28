@@ -31,6 +31,7 @@ export class DeckListComponent implements OnInit {
 
   decks = signal<DeckListItem[]>([]);
   isLoading = signal(true);
+  pendingDeleteDeck = signal<DeckListItem | null>(null);
 
   ngOnInit() {
     this.deckService.getMyDecks().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -67,12 +68,21 @@ export class DeckListComponent implements OnInit {
 
   onDeleteDeck(deck: DeckListItem) {
     if (deck.isStarter) return;
-    if (confirm(`¿Eliminar "${deck.name}"?`)) {
-      this.deckService.deleteDeck(deck.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => {
-          this.decks.set(this.decks().filter(d => d.id !== deck.id));
-        }
-      });
-    }
+    this.pendingDeleteDeck.set(deck);
+  }
+
+  onConfirmDelete() {
+    const deck = this.pendingDeleteDeck();
+    if (!deck) return;
+    this.pendingDeleteDeck.set(null);
+    this.deckService.deleteDeck(deck.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.decks.set(this.decks().filter(d => d.id !== deck.id));
+      }
+    });
+  }
+
+  onCancelDelete() {
+    this.pendingDeleteDeck.set(null);
   }
 }
