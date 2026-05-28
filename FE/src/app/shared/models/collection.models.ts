@@ -6,6 +6,12 @@ export interface CollectionItem {
   obtainedAt: string;
 }
 
+export interface CollectionItemPage {
+  content: CollectionItem[];
+  totalElements: number;
+  totalPages: number;
+}
+
 export interface CollectionRarityStat {
   rarity: string;
   count: number;
