@@ -10,6 +10,9 @@ import { SidebarService } from '../../services/sidebar.service';
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.sidebar-open]': 'isOpen()',
+  },
 })
 export class SidebarComponent {
   private readonly authService = inject(AuthService);
