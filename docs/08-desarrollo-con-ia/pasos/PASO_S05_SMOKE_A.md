@@ -4,7 +4,7 @@ equipo: A
 bloque: 5
 dep: [PASO_S05_04A]
 siguiente: PASO_S05_SMOKE
-Estado actual: pending
+Estado actual: Done!
 context_files:
   - docs/08-desarrollo-con-ia/PLAN_MOTOR_JUEGO_3.md
   - docs/08-desarrollo-con-ia/pasos/PASO_S05_SMOKE.md

@@ -10,8 +10,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 
 /**
@@ -19,16 +21,22 @@ import java.util.function.Predicate;
  * Creates complete starter decks (Deck + DeckCards) for a given userId.
  * userId=null → system-level starters; userId=N → personal starters on registration.
  * No DB lookup for templates — composition is hardcoded here.
+ *
+ * Guarantees per deck:
+ *  - Exactly 60 cards (basic energies absorb any shortfall from Pokemon/Trainer slots)
+ *  - At most 4 copies per card name (tracked by name, not by ID)
+ *  - No ACE SPEC trainers
+ *  - Only Basic Energies (Special Energies excluded)
  */
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class StarterDeckFactory {
 
-    static final int POKEMON_COUNT = 20;
-    static final int ENERGY_COUNT  = 20;
-    static final int TRAINER_COUNT = 20;
-    static final int MAX_COPIES    = 4;
+    static final int TOTAL_CARDS    = 60;
+    static final int POKEMON_COUNT  = 20;
+    static final int TRAINER_COUNT  = 20;
+    static final int MAX_COPIES     = 4;
 
     record StarterDeckConfig(String name, String description, String typeFilter) {}
 
@@ -60,13 +68,18 @@ public class StarterDeckFactory {
 
             List<DeckCard> cards = buildCards(deck.getId(), config.typeFilter(), allCards);
             deckCardRepository.saveAll(cards);
-            log.debug("StarterDeckFactory created '{}' for userId={} ({} card entries)",
-                config.name(), userId, cards.size());
+            int total = cards.stream().mapToInt(DeckCard::getQuantity).sum();
+            log.debug("StarterDeckFactory created '{}' for userId={} ({} entries, {} total cards)",
+                config.name(), userId, cards.size(), total);
         }
     }
 
     // --- card selection ---
 
+    /**
+     * FIX R-DECK-01: Pokemon y Trainers llenan hasta su cupo (20 c/u).
+     * Las energías básicas absorben cualquier faltante para garantizar exactamente 60 cartas.
+     */
     private List<DeckCard> buildCards(Long deckId, String typeFilter, List<Card> allCards) {
         List<Card> pokemon  = pickPokemon(allCards, typeFilter);
         List<Card> energies = pickEnergies(allCards, typeFilter);
@@ -74,8 +87,18 @@ public class StarterDeckFactory {
 
         List<DeckCard> result = new ArrayList<>();
         addCappedCards(result, deckId, pokemon,  POKEMON_COUNT);
-        addEnergyCards(result, deckId, energies, ENERGY_COUNT);
         addCappedCards(result, deckId, trainers, TRAINER_COUNT);
+
+        // Energías cubren el resto hasta 60 (garantiza R-DECK-01 si hay al menos 1 energía básica)
+        int filled      = result.stream().mapToInt(DeckCard::getQuantity).sum();
+        int energySlots = TOTAL_CARDS - filled;
+        addEnergyCards(result, deckId, energies, energySlots);
+
+        int total = result.stream().mapToInt(DeckCard::getQuantity).sum();
+        if (total != TOTAL_CARDS) {
+            log.warn("Starter deck for typeFilter='{}' has {} cards instead of {} — catalog may be too small.",
+                typeFilter, total, TOTAL_CARDS);
+        }
         return result;
     }
 
@@ -84,6 +107,7 @@ public class StarterDeckFactory {
             && c.getSubtypes() != null
             && c.getSubtypes().stream().anyMatch("Basic"::equalsIgnoreCase);
         LinkedHashMap<String, Card> selected = new LinkedHashMap<>();
+        // Prioridad: tipo específico primero, luego cualquier básico como fallback
         allCards.stream()
             .filter(isBasic)
             .filter(c -> typeFilter == null || (c.getTypes() != null
@@ -100,37 +124,49 @@ public class StarterDeckFactory {
                          && c.getSubtypes().stream().anyMatch("Basic"::equalsIgnoreCase))
             .filter(c -> typeFilter == null
                          || (c.getName() != null && c.getName().toLowerCase().contains(typeFilter.toLowerCase())))
-            .limit(ENERGY_COUNT)
             .toList();
     }
 
+    /**
+     * FIX R-DECK-05: excluye cartas ACE SPEC de los trainers del starter.
+     */
     private List<Card> pickTrainers(List<Card> allCards) {
         return allCards.stream()
             .filter(c -> "Trainer".equalsIgnoreCase(c.getSupertype()))
+            .filter(c -> c.getSubtypes() == null
+                         || c.getSubtypes().stream().noneMatch("ACE SPEC"::equalsIgnoreCase))
             .limit(TRAINER_COUNT)
             .toList();
     }
 
+    /**
+     * FIX R-DECK-03/06: el límite de 4 copias se aplica por nombre de carta (no por ID),
+     * para que dos reediciones del mismo Pokémon/Trainer no superen el límite juntas.
+     */
     private void addCappedCards(List<DeckCard> target, Long deckId, List<Card> cards, int required) {
         if (cards.isEmpty()) {
             log.warn("No cards available for starter deck slot (need {}).", required);
             return;
         }
+        Map<String, Integer> usedByName = new HashMap<>();
         int remaining = required;
         for (Card card : cards) {
             if (remaining <= 0) break;
-            int qty = Math.min(MAX_COPIES, remaining);
-            target.add(DeckCard.builder().deckId(deckId).cardId(card.getId()).quantity(qty).build());
-            remaining -= qty;
+            int alreadyUsed = usedByName.getOrDefault(card.getName(), 0);
+            int canAdd = Math.min(MAX_COPIES - alreadyUsed, remaining);
+            if (canAdd <= 0) continue;
+            target.add(DeckCard.builder().deckId(deckId).cardId(card.getId()).quantity(canAdd).build());
+            usedByName.merge(card.getName(), canAdd, Integer::sum);
+            remaining -= canAdd;
         }
         if (remaining > 0) {
-            log.warn("Not enough distinct cards to fill starter deck slot (missing {}).", remaining);
+            log.warn("Not enough distinct card names to fill starter deck slot (missing {}).", remaining);
         }
     }
 
     private void addEnergyCards(List<DeckCard> target, Long deckId, List<Card> cards, int required) {
         if (cards.isEmpty()) {
-            log.warn("No energy cards available for starter deck slot (need {}).", required);
+            log.warn("No basic energy cards available (need {} slots).", required);
             return;
         }
         int perCard   = required / cards.size();

@@ -173,6 +173,9 @@ public class GameEngine {
         ctx.setRandomizer(new SecureRandomizer());
         ctx.transitionTo(new SetupState(new SecureRandomizer(), new CardMapper()));
 
+        // Drain and publish initialization events (GAME_START, CARD_DRAWN, etc.)
+        ctx.drainEvents().forEach(eventPublisher::publish);
+
         snapshotRepo.save(gameId, ctx);
         return ctx;
     }
