@@ -44,4 +44,33 @@ public interface CardRepository extends JpaRepository<Card, String> {
                                   @Param("rarity") String rarity,
                                   @Param("type") String type,
                                   Pageable pageable);
+
+    /**
+     * Finds all cards in the catalog with optional filters and collection ownership filter.
+     * Returns cards with their quantity (0 if not owned).
+     *
+     * @param collectionFilter 'all', 'owned' (quantity > 0), or 'missing' (quantity IS NULL or 0)
+     * @param name            partial name match, or null
+     * @param supertype       exact supertype match, or null
+     * @param pageable        pagination and sort by name ASC
+     * @return page of cards
+     */
+    @Query(
+        value = "SELECT c.* FROM cards_catalog c "
+            + "LEFT JOIN user_collection uc ON uc.card_id = c.id AND uc.user_id = :userId "
+            + "WHERE (CAST(:name AS text) IS NULL OR LOWER(c.name) LIKE LOWER('%' || :name || '%')) "
+            + "AND (CAST(:supertype AS text) IS NULL OR c.supertype = :supertype) "
+            + "AND (:collectionFilter = 'all' OR :collectionFilter = 'owned' AND uc.quantity > 0 OR :collectionFilter = 'missing' AND (uc.quantity IS NULL OR uc.quantity = 0))",
+        countQuery = "SELECT COUNT(*) FROM cards_catalog c "
+            + "LEFT JOIN user_collection uc ON uc.card_id = c.id AND uc.user_id = :userId "
+            + "WHERE (CAST(:name AS text) IS NULL OR LOWER(c.name) LIKE LOWER('%' || :name || '%')) "
+            + "AND (CAST(:supertype AS text) IS NULL OR c.supertype = :supertype) "
+            + "AND (:collectionFilter = 'all' OR :collectionFilter = 'owned' AND uc.quantity > 0 OR :collectionFilter = 'missing' AND (uc.quantity IS NULL OR uc.quantity = 0))",
+        nativeQuery = true
+    )
+    Page<Card> findAllForCollection(@Param("userId") Long userId,
+                                    @Param("collectionFilter") String collectionFilter,
+                                    @Param("name") String name,
+                                    @Param("supertype") String supertype,
+                                    Pageable pageable);
 }

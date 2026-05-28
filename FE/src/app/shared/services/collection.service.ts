@@ -1,9 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
-import { delay } from 'rxjs/operators';
+import { delay, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { CollectionStats, CollectionItem } from '../models/collection.models';
+import { CollectionStats, CollectionItem, CollectionItemPage } from '../models/collection.models';
 import { MOCK_CARDS } from './card.service';
 
 const MOCK_COLLECTION_ITEMS: CollectionItem[] = [
@@ -90,5 +90,23 @@ export class CollectionService {
       return of([...MOCK_COLLECTION_ITEMS]).pipe(delay(environment.mockDelayMs));
     }
     return this.http.get<CollectionItem[]>(this.apiUrl);
+  }
+
+  getMyCollectionPage(page: number, size: number, filter: string = 'all', type?: string): Observable<CollectionItemPage> {
+    if (environment.useMocks) {
+      const start = page * size;
+      const end = start + size;
+      const content = MOCK_COLLECTION_ITEMS.slice(start, end);
+      return of({
+        content,
+        totalElements: MOCK_COLLECTION_ITEMS.length,
+        totalPages: Math.ceil(MOCK_COLLECTION_ITEMS.length / size)
+      }).pipe(delay(environment.mockDelayMs));
+    }
+    let url = `${this.apiUrl}/paged?page=${page}&size=${size}&filter=${filter}`;
+    if (type) {
+      url += `&type=${encodeURIComponent(type)}`;
+    }
+    return this.http.get<CollectionItemPage>(url);
   }
 }

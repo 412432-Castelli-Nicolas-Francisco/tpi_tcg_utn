@@ -2,16 +2,31 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
 
 import { AuthService } from '../../../features/auth/services/auth.service';
+import { SidebarService } from '../../services/sidebar.service';
 
 @Component({
   selector: 'app-sidebar',
   imports: [RouterModule],
   templateUrl: './sidebar.component.html',
-  styleUrl: './sidebar.component.scss',
+  styleUrl: './sidebar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.sidebar-open]': 'isOpen()',
+  },
 })
 export class SidebarComponent {
   private readonly authService = inject(AuthService);
+  private readonly sidebarService = inject(SidebarService);
+
+  readonly isOpen = this.sidebarService.isOpen;
+
+  toggle(): void {
+    this.sidebarService.toggle();
+  }
+
+  close(): void {
+    this.sidebarService.close();
+  }
 
   readonly navItems = [
     { id: 'play', label: 'Play', route: '/launcher/play', icon: 'gamepad' },

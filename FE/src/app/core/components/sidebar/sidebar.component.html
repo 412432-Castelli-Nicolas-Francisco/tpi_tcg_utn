@@ -1,5 +1,7 @@
+<div class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm hidden" [class.hidden]="!isOpen()" (click)="close()"></div>
+
 <aside class="sidebar" aria-label="Primary navigation">
-  <a class="sidebar-logo" routerLink="/launcher/play" aria-label="Codemon home">
+  <a class="sidebar-logo" routerLink="/launcher/play" aria-label="Codemon home" (click)="close()">
     <svg viewBox="0 0 64 64" aria-hidden="true">
       <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3" />
       <path d="M4 32h20M40 32h20" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
@@ -8,9 +10,15 @@
     </svg>
   </a>
 
+  <div class="trainer-section">
+    <div class="trainer-avatar">RC</div>
+    <div class="trainer-name">Rookie</div>
+    <div class="trainer-rank">Trainer</div>
+  </div>
+
   <div class="sidebar-divider"></div>
 
-  <nav class="nav-list" aria-label="Launcher sections">
+  <nav class="nav-desktop" aria-label="Launcher sections">
     @for (item of navItems; track item.id) {
       <a
         class="nav-btn"
@@ -19,6 +27,7 @@
         [routerLinkActiveOptions]="{ exact: false }"
         [attr.aria-label]="item.label"
         [title]="item.label"
+        (click)="close()"
       >
         <span class="nav-icon">
           @switch (item.icon) {
@@ -77,6 +86,7 @@
         routerLinkActive="active"
         [attr.aria-label]="item.label"
         [title]="item.label"
+        (click)="close()"
       >
         <span class="nav-icon">
           <svg viewBox="0 0 24 24" aria-hidden="true">

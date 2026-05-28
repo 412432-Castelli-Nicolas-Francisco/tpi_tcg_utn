@@ -24,6 +24,7 @@ export interface Ability {
 
 export interface Card {
   id: string;
+  cardId?: string;
   name: string;
   supertype: 'Pokémon' | 'Trainer' | 'Energy';
   subtypes: string[];

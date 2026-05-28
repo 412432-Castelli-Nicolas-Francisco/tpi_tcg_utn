@@ -9,10 +9,16 @@ import {
   OnInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { Subject } from 'rxjs';
+import { switchMap, tap } from 'rxjs/operators';
+import { CardItemComponent } from '../../../../shared/components/card-item/card-item.component';
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { CardService } from '../../../../shared/services/card.service';
 import { CollectionService } from '../../../../shared/services/collection.service';
 import { Card } from '../../../../shared/models/card.models';
+import { CollectionItem, CollectionStats } from '../../../../shared/models/collection.models';
+
+const PAGE_SIZE = 20;
 
 const RARITY_DOT: Record<string, string> = {
   'Common': '#9ca3af', 'Uncommon': '#10b981',
@@ -24,156 +30,449 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 @Component({
   selector: 'app-collection-stats',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CardItemComponent, LoadingSpinnerComponent],
   template: `
     <div class="collection-page">
 
-      <!-- Header stats -->
       <div class="collection-header">
         <div class="coll-header-stat">
-          <span class="coll-header-stat-label">Descubiertas</span>
-          <span class="coll-header-stat-value">{{ ownedCount() }}/{{ total() }}</span>
+          <span class="coll-header-stat-label">Discovered</span>
+          <span class="coll-header-stat-value">{{ ownedCount() }}/{{ totalCards() }}</span>
         </div>
         <div class="coll-header-stat">
-          <span class="coll-header-stat-label">Total copias</span>
+          <span class="coll-header-stat-label">Total Copies</span>
           <span class="coll-header-stat-value">{{ totalCopies() }}</span>
         </div>
         <div class="coll-progress-wrap">
           <div class="coll-progress-labels">
-            <span>Progreso Pokédex</span>
-            <span class="coll-pct">{{ percent() }}%</span>
+            <span>Pokedex Progress</span>
+            <span class="coll-pct">{{ completionPct() }}%</span>
           </div>
           <div class="coll-header-progress">
-            <div class="coll-header-progress-bar" [style.width.%]="percent()"></div>
+            <div class="coll-header-progress-bar" [style.width.%]="completionPct()"></div>
           </div>
         </div>
       </div>
 
-      <!-- Filter chips -->
       <div class="collection-filters">
-        <button class="filter-chip" [class.on]="activeFilter() === 'all'" (click)="activeFilter.set('all')">
-          Todas ({{ total() }})
+        <button class="filter-chip" [class.on]="activeFilter() === 'all'" (click)="setFilter('all')">
+          All ({{ totalCards() }})
         </button>
-        <button class="filter-chip" [class.on]="activeFilter() === 'owned'" (click)="activeFilter.set('owned')">
-          Descubiertas ({{ ownedCount() }})
+        <button class="filter-chip" [class.on]="activeFilter() === 'owned'" (click)="setFilter('owned')">
+          Owned ({{ ownedCount() }})
         </button>
-        <button class="filter-chip" [class.on]="activeFilter() === 'locked'" (click)="activeFilter.set('locked')">
-          Sin descubrir ({{ total() - ownedCount() }})
+        <button class="filter-chip" [class.on]="activeFilter() === 'missing'" (click)="setFilter('missing')">
+          Missing ({{ totalCards() - ownedCount() }})
         </button>
         @for (t of typeKeys; track t) {
-          <button class="filter-chip" [class.on]="activeFilter() === t" (click)="activeFilter.set(t)">{{ t }}</button>
+          <button class="filter-chip" [class.on]="activeFilter() === t" (click)="setFilter(t)">{{ t }}</button>
         }
       </div>
 
-      <!-- Card grid -->
-      <div class="collection-grid">
-        @for (item of filtered(); track item.card.id) {
-          <div
-            class="coll-card"
-            [class.locked]="item.count === 0"
-            (click)="openSpotlight(item)"
-            [title]="item.count === 0 ? 'No descubierta' : item.card.name + ' ×' + item.count"
-          >
-            <div class="coll-card-face">
-              @if (item.count > 0) {
-                <span class="coll-card-rarity-dot" [style.background]="rarityDot(item.card)"></span>
-                <span class="coll-card-badge">×{{ item.count }}</span>
-              }
-              <img [src]="item.card.imageSmallUrl" [alt]="item.card.name" loading="lazy" />
-            </div>
-            <div class="coll-card-name">{{ item.count === 0 ? '???' : item.card.name }}</div>
-          </div>
-        }
-      </div>
-
-      <!-- Spotlight overlay -->
-      @if (spotlightItem()) {
-        @let item = spotlightItem()!;
-        @let rk = rarityKey(item.card);
-        <div
-          class="card-spotlight-overlay"
-          [class]="'card-spotlight-overlay spotlight-bg-' + rk + (hasCosmos(rk) ? ' has-cosmos' : '')"
-          [style.--rarity-color]="rarityColor(rk)"
-          [style.--rarity-glow]="rarityGlow(rk)"
-          (click)="spotlightItem.set(null)"
-        >
-          <button class="spotlight-close" (click)="spotlightItem.set(null)">✕</button>
-          @if (hasCosmos(rk)) { <div class="spot-rays"></div> }
-
-          <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
-            <div class="spot-eyebrow">
-              {{ item.count === 0 ? '◆ No descubierta' : '★ ' + rarityLabel(rk) }}
-            </div>
-
+      @if (isLoading()) {
+        <app-loading-spinner message="Colección" />
+      } @else if (pageCards().length === 0) {
+        <div class="cards-empty">
+          <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+          </svg>
+          <p class="empty-title">No cards found</p>
+          <p class="empty-hint">Try changing the filters.</p>
+        </div>
+      } @else {
+        <div class="collection-grid">
+          @for (item of pageCards(); track item.card.id) {
             <div
-              class="spotlight-card"
-              [class]="'spotlight-card rarity-' + rk + (hasShimmer(rk) && item.count > 0 ? ' has-shimmer' : '') + (item.count === 0 ? ' locked-card' : '')"
-              (mousemove)="onTiltMove($event)"
-              (mouseleave)="onTiltLeave($event)"
+              class="coll-card"
+              [class.locked]="item.count === 0"
+              (click)="openSpotlight(item)"
+              [title]="item.count === 0 ? 'Not discovered' : item.card.name + ' x' + item.count"
             >
-              <div class="spot-card-header">
-                <div class="spot-card-name">{{ item.count === 0 ? '???' : item.card.name }}</div>
-                @if (item.card.hp && item.count > 0) {
-                  <div class="spot-card-hp">❤ {{ item.card.hp }}</div>
-                }
-              </div>
-              <div class="spot-card-art">
-                <img [src]="item.card.imageSmallUrl" [alt]="item.card.name" class="spot-card-img" />
-              </div>
-              <div class="spot-card-info">
-                <div class="spot-card-rarity">★ {{ item.count === 0 ? '???' : rarityLabel(rk) }}</div>
-                <div class="spot-card-set">{{ item.card.supertype }}</div>
-              </div>
-            </div>
-
-            <div class="spotlight-meta">
-              @if (item.card.types?.length && item.count > 0) {
-                <div class="spotlight-meta-item">Tipo · <strong>{{ item.card.types![0] }}</strong></div>
+              <app-card-item [card]="item.card" (cardClick)="openSpotlight(item)" />
+              @if (item.count > 0) {
+                <span class="coll-card-badge">x{{ item.count }}</span>
               }
-              <div class="spotlight-meta-item">
-                Copias · <strong>{{ item.count === 0 ? '0' : '×' + item.count }}</strong>
-              </div>
             </div>
-            <div class="spotlight-caption">
-              {{ item.count === 0 ? 'Abrí packs para descubrirla · Esc para cerrar' : 'Mueve el cursor para inclinar · Esc para cerrar' }}
-            </div>
+          }
+        </div>
+      }
+
+      @if (!isLoading() && totalElements() > 0) {
+        <div class="cards-pagination">
+          <button
+            class="page-btn page-btn-nav"
+            [disabled]="currentPage() === 0"
+            (click)="goToPage(currentPage() - 1)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+            Previous
+          </button>
+
+          <div class="page-numbers">
+            @for (page of visiblePages(); track page) {
+              @if (page === -1) {
+                <span class="page-ellipsis">...</span>
+              } @else {
+                <button
+                  class="page-btn page-number"
+                  [class.active]="page === currentPage()"
+                  (click)="goToPage(page)"
+                >
+                  {{ page + 1 }}
+                </button>
+              }
+            }
           </div>
+
+          <button
+            class="page-btn page-btn-nav"
+            [disabled]="currentPage() >= totalPages() - 1"
+            (click)="goToPage(currentPage() + 1)"
+          >
+            Next
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="cards-pagination-info">
+          Showing {{ rangeStart() }}-{{ rangeEnd() }} of {{ totalElements() }}
         </div>
       }
     </div>
+
+    @if (spotlightItem()) {
+      @let item = spotlightItem()!;
+      @let rk = rarityKey(item.card);
+      <div
+        class="card-spotlight-overlay"
+        [class]="'card-spotlight-overlay spotlight-bg-' + rk + (hasCosmos(rk) ? ' has-cosmos' : '')"
+        [style.--rarity-color]="rarityColor(rk)"
+        [style.--rarity-glow]="rarityGlow(rk)"
+        (click)="spotlightItem.set(null)"
+      >
+        <button class="spotlight-close" (click)="spotlightItem.set(null)">x</button>
+        @if (hasCosmos(rk)) { <div class="spot-rays"></div> }
+
+        <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
+          <div class="spot-eyebrow">
+            {{ item.count === 0 ? '◆ Not discovered' : '★ ' + rarityLabel(rk) }}
+          </div>
+
+          <div
+            class="spotlight-card"
+            [class]="'spotlight-card rarity-' + rk + (hasShimmer(rk) && item.count > 0 ? ' has-shimmer' : '') + (item.count === 0 ? ' locked-card' : '')"
+            (mousemove)="onTiltMove($event)"
+            (mouseleave)="onTiltLeave($event)"
+          >
+            <div class="spot-card-header">
+              <div class="spot-card-name">{{ item.count === 0 ? '???' : item.card.name }}</div>
+              @if (item.card.hp && item.count > 0) {
+                <div class="spot-card-hp">HP {{ item.card.hp }}</div>
+              }
+            </div>
+            <div class="spot-card-art">
+              <img [src]="item.card.imageLargeUrl || item.card.imageSmallUrl" [alt]="item.card.name" class="spot-card-img" />
+            </div>
+            <div class="spot-card-info">
+              <div class="spot-card-rarity">★ {{ item.count === 0 ? '???' : rarityLabel(rk) }}</div>
+              <div class="spot-card-set">{{ item.card.supertype }}</div>
+            </div>
+          </div>
+
+          <div class="spotlight-meta">
+            @if (item.card.types?.length && item.count > 0) {
+              <div class="spotlight-meta-item">Type · <strong>{{ item.card.types![0] }}</strong></div>
+            }
+            <div class="spotlight-meta-item">
+              Copies · <strong>{{ item.count === 0 ? '0' : 'x' + item.count }}</strong>
+            </div>
+          </div>
+          <div class="spotlight-caption">
+            {{ item.count === 0 ? 'Open packs to discover · Esc to close' : 'Move cursor to tilt · Esc to close' }}
+          </div>
+        </div>
+      </div>
+    }
   `,
   styles: `
-    .collection-page { display:flex; flex-direction:column; height:100%; overflow:hidden; padding:20px 24px 24px; }
+    .collection-page {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
 
-    .collection-header { display:flex; align-items:center; gap:20px; margin-bottom:16px; padding:14px 18px; background:rgba(10,10,15,0.5); border:1px solid rgba(201,162,39,0.15); border-radius:14px; flex-shrink:0; }
-    .coll-header-stat { display:flex; flex-direction:column; gap:2px; }
-    .coll-header-stat-label { font-family:'Cinzel',serif; font-size:9px; letter-spacing:0.2em; text-transform:uppercase; color:rgba(240,232,208,0.3); }
-    .coll-header-stat-value { font-family:'Cinzel',serif; font-size:20px; font-weight:700; color:#e8c547; }
-    .coll-progress-wrap { flex:1; display:flex; flex-direction:column; gap:6px; }
-    .coll-progress-labels { display:flex; justify-content:space-between; font-family:'Cinzel',serif; font-size:9px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(240,232,208,0.4); }
-    .coll-pct { color:#e8c547; }
-    .coll-header-progress { height:6px; background:rgba(255,255,255,0.05); border-radius:999px; overflow:hidden; }
-    .coll-header-progress-bar { height:100%; background:linear-gradient(90deg,#8a6e1a,#e8c547); transition:width 0.4s; }
+    .collection-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 16px;
+      padding: 18px 24px;
+      background: rgba(10,10,15,0.5);
+      border: 1px solid rgba(201,162,39,0.15);
+      border-radius: 14px;
+      flex-shrink: 0;
+    }
 
-    .collection-filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; flex-shrink:0; }
-    .filter-chip { padding:4px 12px; border:1px solid rgba(255,255,255,0.1); border-radius:999px; background:rgba(255,255,255,0.03); font-family:'Cinzel',serif; font-size:9px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:rgba(240,232,208,0.5); cursor:pointer; transition:all 0.2s; }
-    .filter-chip:hover { border-color:rgba(201,162,39,0.35); color:rgba(201,162,39,0.8); }
-    .filter-chip.on { border-color:rgba(201,162,39,0.6); background:rgba(201,162,39,0.12); color:#c9a227; }
+    .coll-header-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
 
-    .collection-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:12px; overflow-y:auto; flex:1; align-content:start; }
-    .collection-grid::-webkit-scrollbar { width:3px; }
-    .collection-grid::-webkit-scrollbar-thumb { background:rgba(201,162,39,0.2); border-radius:99px; }
+    .coll-header-stat-label {
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(240,232,208,0.3);
+    }
 
-    .coll-card { border-radius:10px; overflow:hidden; border:1px solid rgba(201,162,39,0.15); cursor:pointer; transition:all 0.25s; position:relative; }
-    .coll-card:hover { border-color:rgba(201,162,39,0.4); transform:translateY(-4px); box-shadow:0 10px 24px rgba(0,0,0,0.5); }
-    .coll-card.locked { filter:grayscale(1) brightness(0.4); border-color:rgba(255,255,255,0.06); }
-    .coll-card.locked:hover { filter:grayscale(1) brightness(0.55); transform:translateY(-2px); border-color:rgba(255,255,255,0.12); }
-    .coll-card-face { aspect-ratio:2/3; position:relative; overflow:hidden; }
-    .coll-card-face img { width:100%; height:100%; object-fit:cover; display:block; }
-    .coll-card-badge { position:absolute; top:5px; right:5px; font-family:'Cinzel',serif; font-size:9px; font-weight:700; padding:2px 6px; border-radius:999px; background:rgba(0,0,0,0.75); border:1px solid rgba(201,162,39,0.5); color:#e8c547; z-index:2; }
-    .coll-card-rarity-dot { position:absolute; top:5px; left:5px; width:9px; height:9px; border-radius:50%; z-index:2; box-shadow:0 0 4px currentColor; }
-    .coll-card-name { font-family:'Cinzel',serif; font-size:9px; text-align:center; padding:5px 4px; color:rgba(240,232,208,0.6); background:rgba(0,0,0,0.5); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .coll-header-stat-value {
+      font-family: 'Cinzel', serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #e8c547;
+    }
 
-    /* Spotlight */
+    .coll-progress-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .coll-progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: rgba(240,232,208,0.4);
+    }
+
+    .coll-pct { color: #e8c547; font-size: 16px; }
+
+    .coll-header-progress {
+      height: 12px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .coll-header-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg,#8a6e1a,#e8c547);
+      box-shadow: 0 0 10px rgba(201,162,39,0.6);
+      transition: width 0.4s;
+    }
+
+    .collection-filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+      justify-content: center;
+    }
+
+    .filter-chip {
+      padding: 6px 16px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.03);
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(240,232,208,0.5);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-chip:hover {
+      border-color: rgba(201,162,39,0.35);
+      color: rgba(201,162,39,0.8);
+    }
+
+    .filter-chip.on {
+      border-color: rgba(201,162,39,0.6);
+      background: rgba(201,162,39,0.12);
+      color: #c9a227;
+    }
+
+    .collection-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 24px;
+      justify-content: center;
+      padding: 16px 32px;
+      overflow-y: auto;
+      flex: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      align-content: start;
+    }
+
+    .collection-grid::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .collection-grid::-webkit-scrollbar-thumb {
+      background: rgba(201,162,39,0.25);
+      border-radius: 9999px;
+    }
+
+    @media (max-width: 1100px) {
+      .collection-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 650px) {
+      .collection-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        padding: 12px 16px;
+      }
+    }
+
+    .coll-card {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .coll-card.locked {
+      filter: grayscale(1) brightness(0.5);
+    }
+
+    .coll-card-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.8);
+      border: 1px solid rgba(201,162,39,0.6);
+      color: #e8c547;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .cards-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 12px;
+      color: rgba(255,255,255,0.4);
+      padding: 48px 24px;
+    }
+
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      color: rgba(201,162,39,0.3);
+      margin-bottom: 8px;
+    }
+
+    .empty-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: rgba(240,232,208,0.7);
+    }
+
+    .empty-hint {
+      margin: 0;
+      font-size: 0.875rem;
+      color: rgba(240,232,208,0.35);
+      text-align: center;
+      max-width: 300px;
+    }
+
+    .cards-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px 24px 8px;
+      flex-shrink: 0;
+    }
+
+    .page-numbers {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .page-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      background: rgba(255,255,255,0.04);
+      color: rgba(240,232,208,0.7);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .page-btn:hover:not(:disabled) {
+      border-color: rgba(201,162,39,0.4);
+      background: rgba(201,162,39,0.08);
+      color: rgba(240,232,208,0.9);
+    }
+
+    .page-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .page-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .page-btn-nav {
+      padding: 6px 14px;
+    }
+
+    .page-btn.page-number {
+      min-width: 36px;
+      justify-content: center;
+    }
+
+    .page-btn.page-number.active {
+      border-color: rgba(201,162,39,0.6);
+      background: rgba(201,162,39,0.15);
+      color: #c9a227;
+      font-weight: 600;
+    }
+
+    .page-ellipsis {
+      color: rgba(240,232,208,0.3);
+      padding: 0 4px;
+      font-size: 0.875rem;
+    }
+
+    .cards-pagination-info {
+      text-align: center;
+      padding: 4px 24px 20px;
+      font-size: 0.8rem;
+      color: rgba(240,232,208,0.4);
+      flex-shrink: 0;
+    }
+
+    /* Spotlight — same as original */
     .card-spotlight-overlay { position:fixed; inset:0; z-index:950; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center,var(--rarity-bg,rgba(201,162,39,0.15)) 0%,rgba(0,0,0,0.94) 75%); backdrop-filter:blur(24px); animation:spotIn 0.35s ease both; overflow:hidden; }
     @keyframes spotIn { from{opacity:0} to{opacity:1} }
     .card-spotlight-overlay::before { content:''; position:absolute; inset:-20%; background:radial-gradient(ellipse 40% 50% at 50% 50%,var(--rarity-bg,transparent) 0%,transparent 60%); animation:spotAura 6s ease-in-out infinite; pointer-events:none; }
@@ -216,46 +515,107 @@ interface CollCard { card: Card; count: number; typeKey: string; }
   `,
 })
 export class CollectionStatsComponent implements OnInit {
-  private readonly cardService = inject(CardService);
   private readonly collectionService = inject(CollectionService);
   private readonly destroyRef = inject(DestroyRef);
 
-  allCards    = signal<CollCard[]>([]);
+  protected pageCards = signal<CollCard[]>([]);
+  protected totalElements = signal(0);
+  protected totalPages = signal(0);
+  currentPage = signal(0);
+
   activeFilter = signal('all');
   spotlightItem = signal<CollCard | null>(null);
+  isLoading = signal(true);
 
   typeKeys: string[] = [];
 
-  ownedCount  = computed(() => this.allCards().filter(i => i.count > 0).length);
-  total       = computed(() => this.allCards().length);
-  totalCopies = computed(() => this.allCards().reduce((s, i) => s + i.count, 0));
-  percent     = computed(() => this.total() ? Math.round((this.ownedCount() / this.total()) * 100) : 0);
+  private pageTrigger$ = new Subject<number>();
 
-  filtered = computed(() => {
-    const f = this.activeFilter();
-    return this.allCards().filter(i => {
-      if (f === 'all')    return true;
-      if (f === 'owned')  return i.count > 0;
-      if (f === 'locked') return i.count === 0;
-      return i.typeKey === f;
-    });
+  private readonly pageSubscription = this.pageTrigger$.pipe(
+    switchMap(page => {
+      this.isLoading.set(true);
+      this.currentPage.set(page);
+      return this.collectionService.getMyCollectionPage(page, PAGE_SIZE, this.activeFilter()).pipe(
+        tap({
+          next: (result) => {
+            this.pageCards.set(result.content.map((item: CollectionItem) => ({
+              card: item.card,
+              count: item.quantity,
+              typeKey: item.card.types?.[0] ?? item.card.supertype,
+            })));
+            this.totalElements.set(result.totalElements);
+            this.totalPages.set(result.totalPages);
+            this.isLoading.set(false);
+          },
+          finalize: () => this.isLoading.set(false)
+        })
+      );
+    }),
+    takeUntilDestroyed(this.destroyRef)
+  ).subscribe();
+
+  ownedCount = computed(() => this.pageCards().filter(i => i.count > 0).length);
+  totalCards = computed(() => this.totalElements());
+  totalCopies = computed(() => this.pageCards().reduce((s, i) => s + i.count, 0));
+  completionPct = computed(() => {
+    const total = this.totalElements();
+    return total ? Math.round((this.ownedCount() / total) * 100) : 0;
+  });
+
+  rangeStart = computed(() => this.currentPage() * PAGE_SIZE + 1);
+  rangeEnd = computed(() => Math.min((this.currentPage() + 1) * PAGE_SIZE, this.totalElements()));
+
+  visiblePages = computed(() => {
+    const total = this.totalPages();
+    const current = this.currentPage();
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i);
+    }
+    const pages: number[] = [];
+    if (current < 4) {
+      for (let i = 0; i < 5; i++) pages.push(i);
+      pages.push(-1);
+      pages.push(total - 1);
+    } else if (current > total - 4) {
+      pages.push(0);
+      pages.push(-1);
+      for (let i = total - 5; i < total; i++) pages.push(i);
+    } else {
+      pages.push(0);
+      pages.push(-1);
+      for (let i = current - 1; i <= current + 1; i++) pages.push(i);
+      pages.push(-1);
+      pages.push(total - 1);
+    }
+    return pages;
   });
 
   ngOnInit() {
-    forkJoin({
-      cards: this.cardService.getAllCards(),
-      items: this.collectionService.getMyCollection()
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ cards, items }) => {
-        const ownedMap = new Map<string, number>(items.map(i => [i.card.id, i.quantity]));
-        this.typeKeys = [...new Set(cards.flatMap(c => c.types?.length ? c.types : [c.supertype]))];
-        this.allCards.set(cards.map(card => ({
-          card,
-          count: ownedMap.get(card.id) ?? 0,
-          typeKey: card.types?.[0] ?? card.supertype,
-        })));
-      },
+    this.pageSubscription;
+    this.loadStats();
+    this.loadPage(0);
+  }
+
+  loadStats() {
+    this.collectionService.getCollectionStats().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (stats: CollectionStats) => {
+        this.typeKeys = stats.typeDistribution.map(t => t.supertype);
+      }
     });
+  }
+
+  setFilter(filter: string) {
+    this.activeFilter.set(filter);
+    this.loadPage(0);
+  }
+
+  loadPage(page: number) {
+    this.pageTrigger$.next(page);
+  }
+
+  goToPage(page: number) {
+    if (page < 0 || page >= this.totalPages()) return;
+    this.loadPage(page);
   }
 
   @HostListener('document:keydown.escape')
@@ -271,25 +631,36 @@ export class CollectionStatsComponent implements OnInit {
     if (r.includes('uncommon')) return 'uncommon';
     return 'common';
   }
-  rarityColor(rk: string) { return ({common:'#9ca3af',uncommon:'#10b981',rare:'#0ea5e9',epic:'#a855f7',holo:'#c9a227',legendary:'#f59e0b'} as any)[rk]??'#9ca3af'; }
-  rarityGlow(rk: string)  { return ({common:'rgba(156,163,175,0.3)',uncommon:'rgba(16,185,129,0.4)',rare:'rgba(14,165,233,0.45)',epic:'rgba(168,85,247,0.5)',holo:'rgba(201,162,39,0.55)',legendary:'rgba(245,158,11,0.7)'} as any)[rk]??'rgba(156,163,175,0.3)'; }
-  rarityLabel(rk: string) { return ({common:'Común',uncommon:'Poco Común',rare:'Rara',epic:'Épica',holo:'Holo Rara',legendary:'Legendaria'} as any)[rk]??'Común'; }
-  rarityDot(card: Card)   { return RARITY_DOT[card.rarity] ?? '#9ca3af'; }
-  hasShimmer(rk: string)  { return ['rare','epic','holo','legendary'].includes(rk); }
-  hasCosmos(rk: string)   { return ['epic','holo','legendary'].includes(rk); }
+
+  rarityColor(rk: string) {
+    return ({common:'#9ca3af',uncommon:'#10b981',rare:'#0ea5e9',epic:'#a855f7',holo:'#c9a227',legendary:'#f59e0b'} as any)[rk]??'#9ca3af';
+  }
+
+  rarityGlow(rk: string) {
+    return ({common:'rgba(156,163,175,0.3)',uncommon:'rgba(16,185,129,0.4)',rare:'rgba(14,165,233,0.45)',epic:'rgba(168,85,247,0.5)',holo:'rgba(201,162,39,0.55)',legendary:'rgba(245,158,11,0.7)'} as any)[rk]??'rgba(156,163,175,0.3)';
+  }
+
+  rarityLabel(rk: string) {
+    return ({common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',holo:'Holo Rare',legendary:'Legendary'} as any)[rk]??'Common';
+  }
+
+  hasShimmer(rk: string) { return ['rare','epic','holo','legendary'].includes(rk); }
+  hasCosmos(rk: string) { return ['epic','holo','legendary'].includes(rk); }
 
   onTiltMove(event: MouseEvent) {
     const el = event.currentTarget as HTMLElement;
-    const r  = el.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
     const px = (event.clientX - r.left) / r.width;
     const py = (event.clientY - r.top) / r.height;
     el.style.transform = `perspective(1000px) rotateX(${(py-.5)*-16}deg) rotateY(${(px-.5)*18}deg)`;
     el.style.setProperty('--mx', (px*100)+'%');
     el.style.setProperty('--my', (py*100)+'%');
   }
+
   onTiltLeave(event: MouseEvent) {
     const el = event.currentTarget as HTMLElement;
     el.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';
-    el.style.setProperty('--mx','50%'); el.style.setProperty('--my','50%');
+    el.style.setProperty('--mx','50%');
+    el.style.setProperty('--my','50%');
   }
 }
