@@ -13,6 +13,7 @@ import {
 
 export const ACCESS_TOKEN_KEY = 'codemon_access_token';
 export const REFRESH_TOKEN_KEY = 'codemon_refresh_token';
+export const REMEMBERED_USERNAME_KEY = 'codemon_remembered_username';
 
 export interface RegisterResponse {
   message: string;
@@ -59,6 +60,11 @@ export class AuthService {
         tap((r) => {
           localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
           localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
+          if (request.rememberMe) {
+            localStorage.setItem(REMEMBERED_USERNAME_KEY, request.usernameOrEmail);
+          } else {
+            localStorage.removeItem(REMEMBERED_USERNAME_KEY);
+          }
         }),
         switchMap((r) =>
           this.getMe().pipe(
@@ -116,6 +122,10 @@ export class AuthService {
       `${environment.apiUrl}/auth/resend-verification`,
       {}
     );
+  }
+
+  getRememberedUsername(): string | null {
+    return localStorage.getItem(REMEMBERED_USERNAME_KEY);
   }
 
   logout(): void {

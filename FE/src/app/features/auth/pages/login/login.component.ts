@@ -112,6 +112,11 @@ export class LoginComponent implements OnInit, OnDestroy {
       this.activeTab.set('register');
     }
     this.canvasService.init(this.canvasRef.nativeElement);
+
+    const remembered = this.authService.getRememberedUsername();
+    if (remembered) {
+      this.loginForm.patchValue({ usernameOrEmail: remembered, rememberMe: true });
+    }
   }
 
   ngOnDestroy(): void {
