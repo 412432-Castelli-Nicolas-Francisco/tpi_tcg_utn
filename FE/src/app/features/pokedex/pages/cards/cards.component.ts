@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject } from 'rxjs';
+import { switchMap, tap } from 'rxjs/operators';
 import { CardItemComponent } from '../../../../shared/components/card-item/card-item.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { CardService, CardPage } from '../../../../shared/services/card.service';
@@ -387,6 +389,33 @@ export class CardsComponent implements OnInit {
   selectedRarity = signal('ALL');
   spotlightCardId = signal<string | null>(null);
 
+  private pageTrigger$ = new Subject<number>();
+
+  private readonly pageSubscription = this.pageTrigger$.pipe(
+    switchMap(page => {
+      this.isLoading.set(true);
+      this.currentPage.set(page);
+      return this.cardService.getCardsPage(
+        page,
+        PAGE_SIZE,
+        this.searchTerm(),
+        this.selectedType(),
+        this.selectedRarity()
+      ).pipe(
+        tap({
+          next: (result) => {
+            this.pageCards.set(result.content);
+            this.totalElements.set(result.totalElements);
+            this.totalPages.set(result.totalPages);
+            this.isLoading.set(false);
+          },
+          finalize: () => this.isLoading.set(false)
+        })
+      );
+    }),
+    takeUntilDestroyed(this.destroyRef)
+  ).subscribe();
+
   filteredCards = computed(() => {
     const term = this.searchTerm().toLowerCase();
     const type = this.selectedType();
@@ -438,29 +467,12 @@ export class CardsComponent implements OnInit {
   });
 
   ngOnInit() {
+    this.pageSubscription;
     this.loadPage(0);
   }
 
   loadPage(page: number) {
-    this.isLoading.set(true);
-    this.currentPage.set(page);
-    this.cardService.getCardsPage(
-      page,
-      PAGE_SIZE,
-      this.searchTerm(),
-      this.selectedType(),
-      this.selectedRarity()
-    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result: CardPage) => {
-        this.pageCards.set(result.content);
-        this.totalElements.set(result.totalElements);
-        this.totalPages.set(result.totalPages);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.isLoading.set(false);
-      },
-    });
+    this.pageTrigger$.next(page);
   }
 
   goToPage(page: number) {

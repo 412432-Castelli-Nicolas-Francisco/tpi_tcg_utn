@@ -9,6 +9,8 @@ import {
   OnInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject } from 'rxjs';
+import { switchMap, tap } from 'rxjs/operators';
 import { CardItemComponent } from '../../../../shared/components/card-item/card-item.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { CardService } from '../../../../shared/services/card.service';
@@ -527,6 +529,31 @@ export class CollectionStatsComponent implements OnInit {
 
   typeKeys: string[] = [];
 
+  private pageTrigger$ = new Subject<number>();
+
+  private readonly pageSubscription = this.pageTrigger$.pipe(
+    switchMap(page => {
+      this.isLoading.set(true);
+      this.currentPage.set(page);
+      return this.collectionService.getMyCollectionPage(page, PAGE_SIZE, this.activeFilter()).pipe(
+        tap({
+          next: (result) => {
+            this.pageCards.set(result.content.map((item: CollectionItem) => ({
+              card: item.card,
+              count: item.quantity,
+              typeKey: item.card.types?.[0] ?? item.card.supertype,
+            })));
+            this.totalElements.set(result.totalElements);
+            this.totalPages.set(result.totalPages);
+            this.isLoading.set(false);
+          },
+          finalize: () => this.isLoading.set(false)
+        })
+      );
+    }),
+    takeUntilDestroyed(this.destroyRef)
+  ).subscribe();
+
   ownedCount = computed(() => this.pageCards().filter(i => i.count > 0).length);
   totalCards = computed(() => this.totalElements());
   totalCopies = computed(() => this.pageCards().reduce((s, i) => s + i.count, 0));
@@ -564,8 +591,9 @@ export class CollectionStatsComponent implements OnInit {
   });
 
   ngOnInit() {
+    this.pageSubscription;
     this.loadStats();
-    this.loadPage();
+    this.loadPage(0);
   }
 
   loadStats() {
@@ -578,28 +606,12 @@ export class CollectionStatsComponent implements OnInit {
 
   setFilter(filter: string) {
     this.activeFilter.set(filter);
-    this.loadPage();
+    this.loadPage(0);
   }
 
-  loadPage(page?: number) {
-    this.isLoading.set(true);
-    const targetPage = page !== undefined ? page : 0;
-    this.currentPage.set(targetPage);
-    this.collectionService.getMyCollectionPage(targetPage, PAGE_SIZE, this.activeFilter()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => {
-        this.pageCards.set(result.content.map((item: CollectionItem) => ({
-          card: item.card,
-          count: item.quantity,
-          typeKey: item.card.types?.[0] ?? item.card.supertype,
-        })));
-        this.totalElements.set(result.totalElements);
-        this.totalPages.set(result.totalPages);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.isLoading.set(false);
-      },
-    });
+  loadPage(page: number) {
+    this.pageTrigger$.next(page);
+  }
   }
 
   goToPage(page: number) {
