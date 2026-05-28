@@ -133,24 +133,25 @@ export class DeckBuilderComponent implements OnInit {
 
   private loadCollectionCards() {
     this.isLoadingCards.set(true);
+
+    this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: cards => {
+        this.availableCards.set(cards);
+      },
+      error: () => {
+        this.isLoadingCards.set(false);
+      }
+    });
+
     this.collectionService.getMyCollection().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: items => {
-        const cards = items.map(i => i.card);
         const map = new Map<string, number>();
         items.forEach(i => map.set(i.card.id, i.quantity));
-        this.availableCards.set(cards);
         this.ownedQtyMap.set(map);
         this.isLoadingCards.set(false);
       },
       error: () => {
-        // Fallback: cargar todas las cartas si la colección no está disponible
-        this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-          next: cards => {
-            this.availableCards.set(cards);
-            this.isLoadingCards.set(false);
-          },
-          error: () => this.isLoadingCards.set(false)
-        });
+        this.isLoadingCards.set(false);
       }
     });
   }
