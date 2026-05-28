@@ -11,7 +11,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
-import org.springframework.core.annotation.Order;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
@@ -24,7 +23,6 @@ import java.util.List;
  * Excluded from the "test" profile to avoid hitting the DB in unit/integration tests.
  */
 @Component
-@Order(1)
 @Profile("!test")
 @Slf4j
 @RequiredArgsConstructor

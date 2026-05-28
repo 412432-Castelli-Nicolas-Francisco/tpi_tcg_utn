@@ -42,17 +42,4 @@
       }
     </div>
   }
-
-  @if (pendingDeleteDeck()) {
-    <div class="modal-backdrop" (click)="onCancelDelete()">
-      <div class="modal-box" (click)="$event.stopPropagation()">
-        <h2 class="modal-title">Eliminar mazo</h2>
-        <p class="modal-message">¿Eliminar "{{ pendingDeleteDeck()!.name }}"? Esta acción no se puede deshacer.</p>
-        <div class="modal-actions">
-          <button class="deck-action-btn" (click)="onCancelDelete()">Cancelar</button>
-          <button class="deck-action-btn danger" (click)="onConfirmDelete()">Eliminar</button>
-        </div>
-      </div>
-    </div>
-  }
 </div>

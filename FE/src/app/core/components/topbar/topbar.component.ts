@@ -35,7 +35,7 @@ export class TopbarComponent implements OnInit {
   readonly showUserMenu = signal(false);
   readonly showCoinsModal = signal(false);
   readonly currentUser = toSignal(this.authService.currentUser$, { initialValue: null });
-  readonly coins = computed(() => this.shopService.balance());
+  readonly coins = signal(0);
   readonly addingCoins = signal(false);
   readonly currentSection = toSignal(
     this.router.events.pipe(
@@ -57,7 +57,7 @@ export class TopbarComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    this.shopService.getBalance().subscribe({ error: () => {} });
+    this.shopService.getBalance().subscribe({ next: b => this.coins.set(b), error: () => {} });
   }
 
   toggleUserMenu(event: MouseEvent): void {
@@ -78,7 +78,7 @@ export class TopbarComponent implements OnInit {
     if (this.addingCoins()) return;
     this.addingCoins.set(true);
     this.shopService.addFreeCoins(amount).subscribe({
-      next: () => { this.addingCoins.set(false); this.showCoinsModal.set(false); },
+      next: balance => { this.coins.set(balance); this.addingCoins.set(false); this.showCoinsModal.set(false); },
       error: () => this.addingCoins.set(false),
     });
   }

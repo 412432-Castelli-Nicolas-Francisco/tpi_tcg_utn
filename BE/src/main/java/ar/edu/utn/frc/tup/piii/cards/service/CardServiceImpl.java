@@ -60,5 +60,4 @@ public class CardServiceImpl implements CardService {
             card.getConvertedRetreatCost()
         );
     }
-
 }

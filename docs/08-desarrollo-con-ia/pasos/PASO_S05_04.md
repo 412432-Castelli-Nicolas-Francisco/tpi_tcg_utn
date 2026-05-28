@@ -4,7 +4,6 @@ equipo: B
 bloque: 5
 dep: [PASO_S05_03]
 siguiente: PASO_S05_SMOKE
-Estado actual: Done!
 context_files:
   - 06-system-logic.md
   - PATRONES_DISENO.md
