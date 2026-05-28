@@ -39,7 +39,9 @@ export const routes: Routes = [
       {
         path: 'play',
         loadComponent: () =>
-          import('./features/home/pages/play/play.component').then((m) => m.PlayComponent),
+          import('./features/lobby/pages/lobby-play/lobby-play.component').then(
+            (m) => m.LobbyPlayComponent
+          ),
       },
       {
         path: 'cards',

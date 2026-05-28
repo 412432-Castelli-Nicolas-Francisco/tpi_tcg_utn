@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Async observer — persists each GameEvent as an immutable log entry in game_events.
@@ -25,6 +26,7 @@ public class GameLogEventListener {
 
     @Async
     @EventListener
+    @Transactional
     public void onGameEvent(GameEventApplicationEvent applicationEvent) {
         GameEvent event = applicationEvent.getGameEvent();
         try {

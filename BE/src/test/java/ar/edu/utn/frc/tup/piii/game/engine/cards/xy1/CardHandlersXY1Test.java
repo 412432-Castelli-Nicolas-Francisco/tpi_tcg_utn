@@ -412,11 +412,11 @@ class CardHandlersXY1Test {
         GameContext ctx = context(malamar, pokemon("defender"));
 
         assertThat(registry.getActiveHandlers(ctx.getBoard()))
-            .extracting(CardHandler::getClass)
-            .contains(MalamarPunctureHandler.class, MalamarMentalPanicHandler.class);
+            .anySatisfy(h -> assertThat(h).isInstanceOf(MalamarPunctureHandler.class))
+            .anySatisfy(h -> assertThat(h).isInstanceOf(MalamarMentalPanicHandler.class));
     }
 
-    @Test
+    @Test 
     void game_engine_config_registers_xy1_pojo_handlers() {
         CardHandlerRegistry registry = new GameEngineConfig().cardHandlerRegistry();
 
@@ -424,8 +424,8 @@ class CardHandlersXY1Test {
         assertThat(registry.getHandler("xy1-95")).isInstanceOf(SlurpuffSweetVeilHandler.class);
         assertThat(registry.getHandler("xy1-146")).isInstanceOf(XerneasPromoXBlastHandler.class);
         assertThat(registry.getActiveHandlers(context(pokemon("xy1-77"), pokemon("defender")).getBoard()))
-            .extracting(CardHandler::getClass)
-            .contains(MalamarPunctureHandler.class, MalamarMentalPanicHandler.class);
+            .anySatisfy(h -> assertThat(h).isInstanceOf(MalamarPunctureHandler.class))
+            .anySatisfy(h -> assertThat(h).isInstanceOf(MalamarMentalPanicHandler.class));
         assertThat(registry.getHandler("missing")).isInstanceOf(NoOpCardHandler.class);
     }
 
