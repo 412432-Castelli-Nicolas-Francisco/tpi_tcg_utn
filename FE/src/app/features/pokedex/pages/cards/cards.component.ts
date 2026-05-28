@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CardItemComponent } from '../../../../shared/components/card-item/card-item.component';
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { CardService, CardPage } from '../../../../shared/services/card.service';
 import { Card } from '../../../../shared/models/card.models';
 import { CardDetailComponent } from './card-detail/card-detail.component';
@@ -18,7 +19,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-cards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent, CardDetailComponent],
+  imports: [CardItemComponent, CardDetailComponent, LoadingSpinnerComponent],
   template: `
     <div class="cards-page">
       <div class="cards-header">
@@ -52,18 +53,7 @@ const PAGE_SIZE = 20;
       </div>
 
       @if (isLoading()) {
-        <div class="cards-grid">
-          @for (skeleton of skeletons; track $index) {
-            <div class="card-skeleton">
-              <div class="skeleton-bar"></div>
-              <div class="skeleton-image"></div>
-              <div class="skeleton-info">
-                <div class="skeleton-name"></div>
-                <div class="skeleton-meta"></div>
-              </div>
-            </div>
-          }
-        </div>
+        <app-loading-spinner message="Cartas" />
       } @else if (filteredCards().length === 0) {
         <div class="cards-empty">
           <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -380,58 +370,6 @@ const PAGE_SIZE = 20;
       color: rgba(201,162,39,0.6);
       margin-left: 4px;
     }
-
-    .card-skeleton {
-      border-radius: 10px;
-      overflow: hidden;
-      background: #1a1c2e;
-      border: 1px solid rgba(255,255,255,0.06);
-    }
-
-    .skeleton-bar {
-      height: 4px;
-      background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 100%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s ease-in-out infinite;
-    }
-
-    .skeleton-image {
-      width: 100%;
-      aspect-ratio: 245 / 171;
-      background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 100%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s ease-in-out infinite;
-    }
-
-    .skeleton-info {
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .skeleton-name {
-      height: 14px;
-      width: 80%;
-      border-radius: 4px;
-      background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 100%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s ease-in-out infinite;
-    }
-
-    .skeleton-meta {
-      height: 10px;
-      width: 55%;
-      border-radius: 4px;
-      background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 100%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s ease-in-out infinite;
-    }
-
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
   `,
 })
 export class CardsComponent implements OnInit {
@@ -448,8 +386,6 @@ export class CardsComponent implements OnInit {
   selectedType = signal('ALL');
   selectedRarity = signal('ALL');
   spotlightCardId = signal<string | null>(null);
-
-  skeletons = Array(PAGE_SIZE).fill(0);
 
   filteredCards = computed(() => {
     const term = this.searchTerm().toLowerCase();

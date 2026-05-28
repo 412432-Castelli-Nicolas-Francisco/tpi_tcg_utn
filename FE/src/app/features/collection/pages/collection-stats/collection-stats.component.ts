@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CardItemComponent } from '../../../../shared/components/card-item/card-item.component';
+import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { CardService } from '../../../../shared/services/card.service';
 import { CollectionService } from '../../../../shared/services/collection.service';
 import { Card } from '../../../../shared/models/card.models';
@@ -27,7 +28,7 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 @Component({
   selector: 'app-collection-stats',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent],
+  imports: [CardItemComponent, LoadingSpinnerComponent],
   template: `
     <div class="collection-page">
 
@@ -67,18 +68,7 @@ interface CollCard { card: Card; count: number; typeKey: string; }
       </div>
 
       @if (isLoading()) {
-        <div class="collection-grid">
-          @for (skeleton of skeletons; track $index) {
-            <div class="card-skeleton">
-              <div class="skeleton-bar"></div>
-              <div class="skeleton-image"></div>
-              <div class="skeleton-info">
-                <div class="skeleton-name"></div>
-                <div class="skeleton-meta"></div>
-              </div>
-            </div>
-          }
-        </div>
+        <app-loading-spinner message="Colección" />
       } @else if (pageCards().length === 0) {
         <div class="cards-empty">
           <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -480,58 +470,6 @@ interface CollCard { card: Card; count: number; typeKey: string; }
       flex-shrink: 0;
     }
 
-    .card-skeleton {
-      border-radius: 10px;
-      overflow: hidden;
-      background: #1a1c2e;
-      border: 1px solid rgba(255,255,255,0.06);
-    }
-
-    .skeleton-bar {
-      height: 4px;
-      background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 100%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s ease-in-out infinite;
-    }
-
-    .skeleton-image {
-      width: 100%;
-      aspect-ratio: 245 / 342;
-      background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 100%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s ease-in-out infinite;
-    }
-
-    .skeleton-info {
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .skeleton-name {
-      height: 14px;
-      width: 80%;
-      border-radius: 4px;
-      background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 100%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s ease-in-out infinite;
-    }
-
-    .skeleton-meta {
-      height: 10px;
-      width: 55%;
-      border-radius: 4px;
-      background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 100%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s ease-in-out infinite;
-    }
-
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
     /* Spotlight — same as original */
     .card-spotlight-overlay { position:fixed; inset:0; z-index:950; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center,var(--rarity-bg,rgba(201,162,39,0.15)) 0%,rgba(0,0,0,0.94) 75%); backdrop-filter:blur(24px); animation:spotIn 0.35s ease both; overflow:hidden; }
     @keyframes spotIn { from{opacity:0} to{opacity:1} }
@@ -588,7 +526,6 @@ export class CollectionStatsComponent implements OnInit {
   isLoading = signal(true);
 
   typeKeys: string[] = [];
-  skeletons = Array(PAGE_SIZE).fill(0);
 
   ownedCount = computed(() => this.pageCards().filter(i => i.count > 0).length);
   totalCards = computed(() => this.totalElements());
