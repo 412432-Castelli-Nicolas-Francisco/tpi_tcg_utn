@@ -92,7 +92,7 @@ class GameCreationServiceTest {
         stubDeckExpansion(10L, "xy1-1", 2);
 
         Deck starter = starterDeck(99L, "Grass Starter");
-        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of(starter));
+        when(deckRepository.findByIsStarterTrueAndUserIdIsNull()).thenReturn(List.of(starter));
         when(deckCardRepository.findByDeckId(99L))
             .thenReturn(List.of(DeckCard.builder().deckId(99L).cardId("xy1-2").quantity(1).build()));
         when(cardRepository.findAllById(List.of("xy1-2"))).thenReturn(List.of(card("xy1-2")));
@@ -152,7 +152,7 @@ class GameCreationServiceTest {
         Deck grass = starterDeck(91L, "Grass");
         Deck fire = starterDeck(92L, "Fire");
         Deck water = starterDeck(93L, "Water");
-        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of(grass, fire, water));
+        when(deckRepository.findByIsStarterTrueAndUserIdIsNull()).thenReturn(List.of(grass, fire, water));
 
         // Same DeckCard list regardless of deck id — keeps stubs minimal
         when(deckCardRepository.findByDeckId(anyLong()))
@@ -173,7 +173,7 @@ class GameCreationServiceTest {
     void createGame_noStarters_throws503() {
         when(deckRepository.findById(10L)).thenReturn(Optional.of(humanDeck(10L, 42L)));
         stubDeckExpansion(10L, "xy1-1", 1);
-        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of());
+        when(deckRepository.findByIsStarterTrueAndUserIdIsNull()).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.createGame(42L,
                 new CreateGameRequest(10L, "PVE", "EASY")))
