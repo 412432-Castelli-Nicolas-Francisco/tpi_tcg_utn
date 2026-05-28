@@ -39,20 +39,20 @@
 @media (min-width: 1024px) {
   .sidebar {
     position: relative;
-    width: 160px;
+    width: 180px;
     transform: translateX(0);
   }
 }
 
 @media (min-width: 1280px) {
   .sidebar {
-    width: 180px;
+    width: 200px;
   }
 }
 
 /* Mobile sidebar abierta */
 .sidebar.open {
-  width: 240px;
+  width: 260px;
   transform: translateX(0);
   box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
 }
@@ -94,7 +94,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 0 12px 12px;
+  padding: 0 16px 16px;
 }
 
 @media (min-width: 1024px) {
@@ -218,7 +218,7 @@
     justify-content: flex-start;
     height: 44px;
     gap: 12px;
-    padding: 0 16px;
+    padding: 0 20px;
     border-radius: 8px;
   }
 }
