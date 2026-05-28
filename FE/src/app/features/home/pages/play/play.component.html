@@ -18,7 +18,7 @@
       <div class="hero-title">¡A JUGAR!</div>
       <div class="hero-sub">Construye tu mazo, desafía entrenadores y conviértete en el mejor de Puchamon TCG.</div>
       <div class="hero-actions">
-        <button class="play-btn" type="button" aria-label="Jugar ahora">
+        <button class="play-btn" type="button" aria-label="Jugar ahora" (click)="openDeckPicker()">
           <span class="play-btn-inner">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <polygon points="5 3 19 12 5 21 5 3"/>
@@ -139,3 +139,37 @@
     </div>
   </div>
 </div>
+
+@if (showDeckPicker()) {
+  <div class="modal-backdrop" (click)="closePicker()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <span class="modal-title">Elegí tu mazo — PVE vs Bot</span>
+        <button class="modal-close" type="button" (click)="closePicker()">✕</button>
+      </div>
+
+      @if (loading()) {
+        <div class="modal-state">Cargando mazos...</div>
+      } @else if (error()) {
+        <div class="modal-state modal-error">{{ error() }}</div>
+      } @else if (decks().length === 0) {
+        <div class="modal-state">No tenés mazos. <a routerLink="/launcher/decks">Creá uno</a>.</div>
+      } @else {
+        <div class="deck-list">
+          @for (deck of decks(); track deck.id) {
+            <button
+              class="deck-item"
+              type="button"
+              [disabled]="loading()"
+              (click)="startGame(deck.id)"
+            >
+              <span class="deck-name">{{ deck.name }}</span>
+              <span class="deck-meta">{{ deck.cardCount }} cartas</span>
+              <span class="deck-arrow">→</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

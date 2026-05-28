@@ -1,5 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { DeckListItem } from '../../../../shared/models/card.models';
+import { DeckService } from '../../../../shared/services/deck.service';
+import { GameService } from '../../../game/services/game.service';
 
 interface StatCard { icon: string; value: string; label: string; }
 interface NewsItem  { tag: string; tagClass: string; title: string; date: string; emoji: string; bg: string; }
@@ -15,6 +18,47 @@ interface Friend     { name: string; status: string; dot: 'online' | 'away' | 'o
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlayComponent {
+  private readonly deckService = inject(DeckService);
+  private readonly gameService = inject(GameService);
+  private readonly router = inject(Router);
+
+  readonly showDeckPicker = signal(false);
+  readonly decks = signal<DeckListItem[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
+
+  openDeckPicker(): void {
+    this.error.set(null);
+    this.showDeckPicker.set(true);
+    this.loading.set(true);
+    this.deckService.getMyDecks().subscribe({
+      next: (list) => {
+        this.decks.set(list);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('No se pudieron cargar tus mazos.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  closePicker(): void {
+    this.showDeckPicker.set(false);
+  }
+
+  startGame(deckId: number): void {
+    this.loading.set(true);
+    this.gameService.createGame({ deckId, matchType: 'PVE', botDifficulty: 'EASY' }).subscribe({
+      next: (res) => this.router.navigate(['/game', res.gameId]),
+      error: (err) => {
+        const msg = err?.error?.message ?? 'No se pudo iniciar la partida.';
+        this.error.set(msg);
+        this.loading.set(false);
+      },
+    });
+  }
+
   readonly stats: StatCard[] = [
     { icon: '🎴', value: '247',  label: 'Cartas en colección' },
     { icon: '🏆', value: '38',   label: 'Victorias esta semana' },

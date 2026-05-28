@@ -1,0 +1,119 @@
+export enum ActionType {
+  CONFIRM_DRAW = 'CONFIRM_DRAW',
+  PLACE_ACTIVE = 'PLACE_ACTIVE',
+  PLACE_BENCH = 'PLACE_BENCH',
+  CONFIRM_SETUP = 'CONFIRM_SETUP',
+  PLAY_BASIC_POKEMON = 'PLAY_BASIC_POKEMON',
+  EVOLVE_POKEMON = 'EVOLVE_POKEMON',
+  ATTACH_ENERGY = 'ATTACH_ENERGY',
+  PLAY_ITEM = 'PLAY_ITEM',
+  PLAY_SUPPORTER = 'PLAY_SUPPORTER',
+  PLAY_STADIUM = 'PLAY_STADIUM',
+  PLAY_TOOL = 'PLAY_TOOL',
+  RETREAT = 'RETREAT',
+  USE_ABILITY = 'USE_ABILITY',
+  DECLARE_ATTACK = 'DECLARE_ATTACK',
+  TAKE_PRIZE = 'TAKE_PRIZE',
+  REPLACE_ACTIVE_AFTER_KO = 'REPLACE_ACTIVE_AFTER_KO',
+  END_TURN = 'END_TURN',
+  CONCEDE = 'CONCEDE',
+}
+
+export enum StatusCondition {
+  POISONED = 'POISONED',
+  BURNED = 'BURNED',
+  PARALYZED = 'PARALYZED',
+  ASLEEP = 'ASLEEP',
+  CONFUSED = 'CONFUSED',
+}
+
+export type DamageType = 'FIXED' | 'PLUS' | 'TIMES' | 'NONE';
+
+export interface WeaknessRule {
+  type: string;
+  value: number;
+}
+
+export interface AttackDefinition {
+  name: string;
+  cost: string[];
+  convertedEnergyCost: number;
+  baseDamage: number;
+  damageType: DamageType;
+  text: string;
+}
+
+export interface InPlayPokemonDTO {
+  instanceId: string;
+  cardId: string;
+  name: string;
+  maxHp: number;
+  currentHp: number;
+  damage: number;
+  types: string[];
+  weaknesses: WeaknessRule[];
+  resistances: WeaknessRule[];
+  retreatCost: number;
+  attacks: AttackDefinition[];
+  attachedEnergies: string[];
+  attachedTool: string | null;
+  statusConditions: StatusCondition[];
+  turnsInPlay: number;
+  evolvedThisTurn: boolean;
+  ex: boolean;
+  mega: boolean;
+}
+
+export interface PlayerBoardDTO {
+  userId: number;
+  hand: string[] | null;
+  handCount: number;
+  deckSize: number;
+  prizesCount: number;
+  active: InPlayPokemonDTO | null;
+  bench: InPlayPokemonDTO[];
+  discardPile: string[];
+}
+
+export interface GameStateDTO {
+  gameId: number;
+  currentStateName: string;
+  currentTurnPlayerId: number;
+  turnNumber: number;
+  awaitingReplacement: boolean;
+  awaitingReplacementPlayerId: number | null;
+  finished: boolean;
+  winnerId: number | null;
+  matchType: string;
+  player1: PlayerBoardDTO;
+  player2: PlayerBoardDTO;
+}
+
+export interface GameEvent {
+  eventType: string;
+  gameId: number;
+  timestamp: string;
+  payload: Record<string, unknown>;
+  private?: boolean;
+  privateTargetUserId?: number | null;
+}
+
+export interface GameAction {
+  type: ActionType;
+  cardId?: string;
+  targetInstanceId?: string;
+  attackName?: string;
+  extra?: Record<string, unknown>;
+}
+
+export interface CreateGameRequest {
+  deckId: number;
+  matchType: 'PVE' | 'PVP';
+  botDifficulty?: 'EASY';
+}
+
+export interface CreateGameResponse {
+  gameId: number;
+  matchType: string;
+  status: string;
+}

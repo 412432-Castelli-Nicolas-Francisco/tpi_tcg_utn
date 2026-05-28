@@ -84,6 +84,14 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'game/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/game/pages/game-board/game-board.component').then(
+        (m) => m.GameBoardComponent
+      ),
+  },
+  {
     path: '**',
     redirectTo: '/launcher/play',
   },

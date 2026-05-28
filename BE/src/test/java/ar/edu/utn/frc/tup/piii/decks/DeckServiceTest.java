@@ -350,7 +350,7 @@ class DeckServiceTest {
         DeckCard dc1 = DeckCard.builder().deckId(10L).cardId("xy1-1").quantity(4).build();
         DeckCard dc2 = DeckCard.builder().deckId(11L).cardId("xy1-11").quantity(4).build();
 
-        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of(s1, s2));
+        when(deckRepository.findByIsStarterTrueAndUserIdIsNull()).thenReturn(List.of(s1, s2));
         when(deckCardRepository.findByDeckId(10L)).thenReturn(List.of(dc1));
         when(deckCardRepository.findByDeckId(11L)).thenReturn(List.of(dc2));
         when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> {
@@ -371,7 +371,7 @@ class DeckServiceTest {
     @Test
     void assignStarterDecksToUser_withoutStarters_throwsIllegalStateException() {
         // Given
-        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of());
+        when(deckRepository.findByIsStarterTrueAndUserIdIsNull()).thenReturn(List.of());
 
         // When / Then
         assertThatThrownBy(() -> deckService.assignStarterDecksToUser(1L))
