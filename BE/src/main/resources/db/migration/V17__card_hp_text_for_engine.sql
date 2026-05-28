@@ -1,3 +1,0 @@
-ALTER TABLE cards_catalog
-    ALTER COLUMN hp TYPE VARCHAR(10)
-    USING hp::TEXT;

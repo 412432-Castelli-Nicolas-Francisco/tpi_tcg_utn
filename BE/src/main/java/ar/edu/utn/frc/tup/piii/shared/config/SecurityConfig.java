@@ -29,7 +29,6 @@ public class SecurityConfig {
     private static final String[] PUBLIC_PATHS = {
             "/api/auth/**",
             "/api/cards/**",
-            "/api/decks/starters",
             "/api/shop/packs",
             "/swagger-ui/**",
             "/swagger-ui.html",
