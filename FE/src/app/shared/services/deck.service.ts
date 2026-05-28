@@ -183,6 +183,23 @@ export class DeckService {
     return this.http.put<Deck>(`${this.apiUrl}/${id}`, payload);
   }
 
+  toggleFavorite(id: number): Observable<boolean> {
+    if (environment.useMocks) {
+      const deck = fullMockDecks.get(id);
+      if (!deck) return of(false);
+      const newState = !deck.isFavorite;
+      if (newState) {
+        fullMockDecks.forEach(d => { d.isFavorite = false; });
+        MOCK_DECKS.forEach(d => { d.isFavorite = false; });
+      }
+      deck.isFavorite = newState;
+      const listItem = MOCK_DECKS.find(d => d.id === id);
+      if (listItem) listItem.isFavorite = newState;
+      return of(newState).pipe(delay(environment.mockDelayMs));
+    }
+    return this.http.put<boolean>(`${this.apiUrl}/${id}/favorite`, {});
+  }
+
   deleteDeck(id: number): Observable<void> {
     if (environment.useMocks) {
       fullMockDecks.delete(id);

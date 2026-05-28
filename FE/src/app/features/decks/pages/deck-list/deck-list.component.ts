@@ -66,6 +66,21 @@ export class DeckListComponent implements OnInit {
     }
   }
 
+  onToggleFavorite(deck: DeckListItem, event: Event) {
+    event.stopPropagation();
+    this.deckService.toggleFavorite(deck.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (newState: boolean) => {
+        this.decks.update(all => {
+          const updated = all.map(d => ({
+            ...d,
+            isFavorite: d.id === deck.id ? newState : false
+          }));
+          return [...updated].sort((a, b) => (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0));
+        });
+      }
+    });
+  }
+
   onDeleteDeck(deck: DeckListItem) {
     if (deck.isStarter) return;
     this.pendingDeleteDeck.set(deck);

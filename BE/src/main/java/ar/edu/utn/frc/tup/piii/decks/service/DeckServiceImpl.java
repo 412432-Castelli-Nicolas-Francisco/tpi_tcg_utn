@@ -161,9 +161,18 @@ public class DeckServiceImpl implements DeckService {
     public Boolean toggleFavorite(Long deckId, Long userId) {
         log.debug("toggleFavorite deckId={} userId={}", deckId, userId);
         Deck deck = requireDeckOwnership(deckId, userId);
-        deck.setFavorite(!deck.isFavorite());
+        boolean newState = !deck.isFavorite();
+        if (newState) {
+            deckRepository.findByUserIdAndIsFavoriteTrue(userId)
+                .filter(prev -> !prev.getId().equals(deckId))
+                .ifPresent(prev -> {
+                    prev.setFavorite(false);
+                    deckRepository.save(prev);
+                });
+        }
+        deck.setFavorite(newState);
         deckRepository.save(deck);
-        return deck.isFavorite();
+        return newState;
     }
 
     @Override

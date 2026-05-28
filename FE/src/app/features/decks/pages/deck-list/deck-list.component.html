@@ -18,6 +18,14 @@
 
       @for (deck of decks(); track deck.id) {
         <div class="deck-card" (click)="onOpenDeck(deck)">
+          @if (!deck.isStarter) {
+            <button
+              class="deck-favorite-btn"
+              [attr.aria-label]="deck.isFavorite ? 'Unmark as favorite' : 'Mark as favorite'"
+              (click)="onToggleFavorite(deck, $event)">
+              {{ deck.isFavorite ? '⭐' : '☆' }}
+            </button>
+          }
           <div class="deck-card-banner" [style]="getDeckBannerStyle(deck.id)">🎴</div>
           <div class="deck-card-body">
             <div class="deck-card-name">{{ deck.name }}</div>
