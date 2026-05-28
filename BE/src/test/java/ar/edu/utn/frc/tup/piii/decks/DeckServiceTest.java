@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.decks.repository.DeckCardRepository;
 import ar.edu.utn.frc.tup.piii.decks.repository.DeckRepository;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckServiceImpl;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckValidationService;
+import ar.edu.utn.frc.tup.piii.decks.service.StarterDeckFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -26,7 +27,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -53,6 +53,9 @@ class DeckServiceTest {
 
     @Mock
     private DeckValidationService deckValidationService;
+
+    @Mock
+    private StarterDeckFactory starterDeckFactory;
 
     @InjectMocks
     private DeckServiceImpl deckService;
@@ -343,40 +346,28 @@ class DeckServiceTest {
     }
 
     @Test
-    void assignStarterDecksToUser_withStarters_copiesAllStartersForUser() {
+    void assignStarterDecksToUser_withCards_delegatesToFactory() {
         // Given
-        Deck s1 = stubDeck(10L, null, "Grass Starter Deck", false, true);
-        Deck s2 = stubDeck(11L, null, "Fire Starter Deck", false, true);
-        DeckCard dc1 = DeckCard.builder().deckId(10L).cardId("xy1-1").quantity(4).build();
-        DeckCard dc2 = DeckCard.builder().deckId(11L).cardId("xy1-11").quantity(4).build();
-
-        when(deckRepository.findByIsStarterTrueAndUserIdIsNull()).thenReturn(List.of(s1, s2));
-        when(deckCardRepository.findByDeckId(10L)).thenReturn(List.of(dc1));
-        when(deckCardRepository.findByDeckId(11L)).thenReturn(List.of(dc2));
-        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> {
-            Deck d = inv.getArgument(0);
-            ReflectionTestUtils.setField(d, "id", 99L);
-            return d;
-        });
-        when(deckCardRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+        Card card = Card.builder().id("p1").supertype("Pokémon")
+            .subtypes(List.of("Basic")).types(List.of("Grass")).name("Bulbasaur").build();
+        when(cardRepository.findAll()).thenReturn(List.of(card));
 
         // When
         deckService.assignStarterDecksToUser(1L);
 
-        // Then — se crean 2 copias (una por starter)
-        verify(deckRepository, times(2)).save(any(Deck.class));
-        verify(deckCardRepository, times(2)).saveAll(any());
+        // Then — el servicio delega completamente a la factory
+        verify(starterDeckFactory).createAndPersist(1L, List.of(card));
     }
 
     @Test
-    void assignStarterDecksToUser_withoutStarters_throwsIllegalStateException() {
+    void assignStarterDecksToUser_withoutCards_throwsIllegalStateException() {
         // Given
-        when(deckRepository.findByIsStarterTrueAndUserIdIsNull()).thenReturn(List.of());
+        when(cardRepository.findAll()).thenReturn(List.of());
 
         // When / Then
         assertThatThrownBy(() -> deckService.assignStarterDecksToUser(1L))
             .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("No starter decks available");
+            .hasMessageContaining("No cards available to build starter decks");
     }
 
     private Deck stubDeck(Long id, Long userId, String name, boolean isFavorite, boolean isStarter) {
