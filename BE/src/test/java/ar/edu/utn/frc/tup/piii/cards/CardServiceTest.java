@@ -147,7 +147,7 @@ class CardServiceTest {
     }
 
     @Test
-    void findById_pokemonCard_returnsNumericHpInResponse() {
+    void findById_pokemonCard_returnsRawHpStringInResponse() {
         // Given
         Card card = mockCard("xy1-1", "Venusaur-EX", "Pokémon", "Rare Holo EX");
         card.setHp("180");
@@ -156,8 +156,8 @@ class CardServiceTest {
         // When
         CardResponse result = cardService.findById("xy1-1");
 
-        // Then
-        assertThat(result.hp()).isEqualTo(180);
+        // Then — CardResponse.hp is String; service forwards the raw value, no parsing.
+        assertThat(result.hp()).isEqualTo("180");
     }
 
     private Card mockCard(String id, String name, String supertype, String rarity) {

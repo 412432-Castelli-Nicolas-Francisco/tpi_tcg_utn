@@ -47,7 +47,7 @@ public class CardServiceImpl implements CardService {
             card.getSupertype(),
             card.getSubtypes(),
             card.getRarity(),
-            parseHp(card.getHp()),
+            card.getHp(),
             card.getTypes(),
             card.getEvolvesFrom(),
             card.getImageSmallUrl(),
@@ -61,15 +61,4 @@ public class CardServiceImpl implements CardService {
         );
     }
 
-    private Integer parseHp(String hp) {
-        if (hp == null || hp.isBlank()) {
-            return null;
-        }
-        try {
-            return Integer.parseInt(hp.replaceAll("[^0-9]", ""));
-        } catch (NumberFormatException ex) {
-            log.debug("Could not parse hp '{}'", hp);
-            return null;
-        }
-    }
 }

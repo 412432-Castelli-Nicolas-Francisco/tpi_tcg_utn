@@ -10,8 +10,5 @@ import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
  */
 public interface GameCreationService {
 
-    /** Fixed bot user id — matches V19__bot_user.sql. */
-    Long BOT_USER_ID = 1L;
-
     CreateGameResponse createGame(Long userId, CreateGameRequest request);
 }

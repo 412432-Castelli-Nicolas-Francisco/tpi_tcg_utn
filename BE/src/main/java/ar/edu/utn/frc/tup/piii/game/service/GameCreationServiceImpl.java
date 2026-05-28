@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.game.service;
 
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
 import ar.edu.utn.frc.tup.piii.decks.entity.Deck;
@@ -11,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -45,8 +47,19 @@ public class GameCreationServiceImpl implements GameCreationService {
     private final CardRepository cardRepository;
     private final GameRepository gameRepository;
     private final GameEngine gameEngine;
+    private final UserRepository userRepository;
 
     private final SecureRandom random = new SecureRandom();
+    private Long botUserId;
+
+    @PostConstruct
+    void resolveBotUserId() {
+        botUserId = userRepository.findByUsername("codemon_bot")
+            .map(u -> u.getId())
+            .orElseThrow(() -> new IllegalStateException(
+                "Bot user 'codemon_bot' not found in DB — check Flyway migrations"));
+        log.info("Bot user resolved: id={}", botUserId);
+    }
 
     @Override
     @Transactional
@@ -64,7 +77,7 @@ public class GameCreationServiceImpl implements GameCreationService {
         List<Card> humanCards = expandDeck(humanDeck.getId());
 
         // 2. Bot deck — random starter
-        List<Deck> starters = deckRepository.findByIsStarterTrue();
+        List<Deck> starters = deckRepository.findByIsStarterTrueAndUserIdIsNull();
         if (starters.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                 "No starter decks available for the bot");
@@ -77,7 +90,7 @@ public class GameCreationServiceImpl implements GameCreationService {
             .matchType("PVE")
             .player1Id(userId)
             .player1DeckId(humanDeck.getId())
-            .player2Id(BOT_USER_ID)
+            .player2Id(botUserId)
             .player2DeckId(botDeck.getId())
             .botDifficulty(request.botDifficulty() != null ? request.botDifficulty() : "EASY")
             .status("ACTIVE")
@@ -86,7 +99,7 @@ public class GameCreationServiceImpl implements GameCreationService {
             .build());
 
         // 4. Initialise engine — writes the first snapshot
-        gameEngine.initializeGame(game.getId(), userId, BOT_USER_ID, "PVE",
+        gameEngine.initializeGame(game.getId(), userId, botUserId, "PVE",
             humanCards, botCards);
 
         log.info("Created PVE game {} for user {} (deck {} vs bot deck {})",
