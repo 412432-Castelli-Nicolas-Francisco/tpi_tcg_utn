@@ -80,6 +80,29 @@
   box-shadow: 0 10px 30px rgba(0,0,0,0.4);
 }
 
+/* ── Favorite button ── */
+.deck-favorite-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  background: rgba(0,0,0,0.45);
+  border: none;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 15px;
+  transition: transform 0.2s;
+  line-height: 1;
+}
+.deck-favorite-btn:hover {
+  transform: scale(1.25);
+}
+
 .deck-card-banner {
   height: 90px;
   position: relative;

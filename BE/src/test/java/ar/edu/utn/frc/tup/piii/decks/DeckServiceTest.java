@@ -346,6 +346,69 @@ class DeckServiceTest {
     }
 
     @Test
+    void toggleFavorite_unfavoritedDeck_setsFavoriteAndDeselectsPrevious() {
+        // Given
+        Long userId = 1L;
+        Deck previous = stubDeck(5L, userId, "Previous Favorite", true, false);
+        Deck target = stubDeck(9L, userId, "New Favorite", false, false);
+        when(deckRepository.findById(9L)).thenReturn(Optional.of(target));
+        when(deckRepository.findByUserIdAndIsFavoriteTrue(userId)).thenReturn(Optional.of(previous));
+        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // When
+        Boolean result = deckService.toggleFavorite(9L, userId);
+
+        // Then
+        assertThat(result).isTrue();
+        ArgumentCaptor<Deck> captor = ArgumentCaptor.forClass(Deck.class);
+        verify(deckRepository, times(2)).save(captor.capture());
+        List<Deck> saved = captor.getAllValues();
+        assertThat(saved).anySatisfy(d -> {
+            assertThat(d.getId()).isEqualTo(5L);
+            assertThat(d.isFavorite()).isFalse();
+        });
+        assertThat(saved).anySatisfy(d -> {
+            assertThat(d.getId()).isEqualTo(9L);
+            assertThat(d.isFavorite()).isTrue();
+        });
+    }
+
+    @Test
+    void toggleFavorite_alreadyFavoriteDeck_unsetsIt() {
+        // Given
+        Long userId = 1L;
+        Deck deck = stubDeck(7L, userId, "Currently Favorite", true, false);
+        when(deckRepository.findById(7L)).thenReturn(Optional.of(deck));
+        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // When
+        Boolean result = deckService.toggleFavorite(7L, userId);
+
+        // Then
+        assertThat(result).isFalse();
+        verify(deckRepository, never()).findByUserIdAndIsFavoriteTrue(userId);
+        ArgumentCaptor<Deck> captor = ArgumentCaptor.forClass(Deck.class);
+        verify(deckRepository, times(1)).save(captor.capture());
+        assertThat(captor.getValue().isFavorite()).isFalse();
+    }
+
+    @Test
+    void toggleFavorite_notOwner_throwsForbidden() {
+        // Given
+        Long deckId = 3L;
+        Long ownerId = 1L;
+        Long requestingUserId = 99L;
+        Deck deck = stubDeck(deckId, ownerId, "Owner Deck", false, false);
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+
+        // When / Then
+        assertThatThrownBy(() -> deckService.toggleFavorite(deckId, requestingUserId))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
     void assignStarterDecksToUser_withCards_delegatesToFactory() {
         // Given
         Card card = Card.builder().id("p1").supertype("Pokémon")

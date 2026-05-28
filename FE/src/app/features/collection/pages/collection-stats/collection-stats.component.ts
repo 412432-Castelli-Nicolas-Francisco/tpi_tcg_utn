@@ -600,7 +600,8 @@ export class CollectionStatsComponent implements OnInit {
     this.collectionService.getCollectionStats().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (stats: CollectionStats) => {
         this.typeKeys = stats.typeDistribution.map(t => t.supertype);
-      }
+      },
+      error: () => {}
     });
   }
 
