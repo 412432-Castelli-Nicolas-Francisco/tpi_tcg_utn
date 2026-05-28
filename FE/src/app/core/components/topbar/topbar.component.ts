@@ -5,6 +5,7 @@ import { filter, map, startWith } from 'rxjs';
 
 import { AuthService } from '../../../features/auth/services/auth.service';
 import { ShopService } from '../../../shared/services/shop.service';
+import { SidebarService } from '../../services/sidebar.service';
 
 const SECTION_TITLES: Record<string, string> = {
   play: 'Play',
@@ -21,7 +22,7 @@ const SECTION_TITLES: Record<string, string> = {
   selector: 'app-topbar',
   imports: [RouterLink],
   templateUrl: './topbar.component.html',
-  styleUrl: './topbar.component.scss',
+  styleUrl: './topbar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:click)': 'onDocumentClick()',
@@ -31,6 +32,7 @@ export class TopbarComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly shopService = inject(ShopService);
+  private readonly sidebarService = inject(SidebarService);
 
   readonly showUserMenu = signal(false);
   readonly showCoinsModal = signal(false);
@@ -58,6 +60,10 @@ export class TopbarComponent implements OnInit {
 
   ngOnInit(): void {
     this.shopService.getBalance().subscribe({ error: () => {} });
+  }
+
+  openSidebar(): void {
+    this.sidebarService.open();
   }
 
   toggleUserMenu(event: MouseEvent): void {
