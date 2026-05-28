@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.cards.service;
 
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionItemResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -13,4 +15,14 @@ public interface UserCollectionService {
      * @return list of collection items, empty if the user has no cards yet
      */
     List<CollectionItemResponse> getMyCollection(Long userId);
+
+    /**
+     * Returns a paginated list of cards owned by the given user.
+     *
+     * @param userId          the authenticated user's ID
+     * @param collectionFilter 'all', 'owned', or 'missing'
+     * @param pageable         pagination and sort
+     * @return page of collection items
+     */
+    Page<CollectionItemResponse> getMyCollectionPage(Long userId, String collectionFilter, Pageable pageable);
 }

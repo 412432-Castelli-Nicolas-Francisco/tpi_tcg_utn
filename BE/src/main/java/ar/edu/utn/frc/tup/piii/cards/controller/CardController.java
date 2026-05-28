@@ -12,6 +12,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -49,7 +51,7 @@ public class CardController {
         @ApiResponse(responseCode = "200", description = "Success")
     })
     @GetMapping
-    public Page<CardResponse> getCards(
+    public ResponseEntity<Page<CardResponse>> getCards(
             @Parameter(description = "Partial name search") @RequestParam(required = false) String name,
             @Parameter(description = "Exact supertype: Pokemon, Trainer, Energy")
             @RequestParam(required = false) String supertype,
@@ -61,7 +63,10 @@ public class CardController {
 
         int safeSize = Math.min(size, MAX_PAGE_SIZE);
         Pageable pageable = PageRequest.of(page, safeSize, Sort.by("name").ascending());
-        return cardService.findAll(name, supertype, rarity, type, pageable);
+        Page<CardResponse> result = cardService.findAll(name, supertype, rarity, type, pageable);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000")
+                .body(result);
     }
 
     /**
