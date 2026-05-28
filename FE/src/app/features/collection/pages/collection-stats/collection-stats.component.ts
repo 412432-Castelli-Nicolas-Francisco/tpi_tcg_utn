@@ -612,7 +612,6 @@ export class CollectionStatsComponent implements OnInit {
   loadPage(page: number) {
     this.pageTrigger$.next(page);
   }
-  }
 
   goToPage(page: number) {
     if (page < 0 || page >= this.totalPages()) return;
