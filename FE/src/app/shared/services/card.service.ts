@@ -6,7 +6,7 @@ import { delay, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { Card } from '../models/card.models';
 
-interface CardPage {
+export interface CardPage {
   content: Card[];
   totalElements: number;
   totalPages: number;
@@ -444,6 +444,24 @@ export class CardService {
     return this.http
       .get<CardPage>(`${this.apiUrl}?size=500`)
       .pipe(map(page => page.content));
+  }
+
+  getCardsPage(page: number, size: number, name?: string, supertype?: string, rarity?: string): Observable<CardPage> {
+    if (environment.useMocks) {
+      let filtered = [...MOCK_CARDS];
+      if (name) filtered = filtered.filter(c => c.name.toLowerCase().includes(name.toLowerCase()));
+      if (supertype && supertype !== 'ALL') filtered = filtered.filter(c => c.supertype === supertype);
+      if (rarity && rarity !== 'ALL') filtered = filtered.filter(c => c.rarity === rarity);
+      const start = page * size;
+      const content = filtered.slice(start, start + size);
+      return of({ content, totalElements: filtered.length, totalPages: Math.ceil(filtered.length / size) })
+        .pipe(delay(environment.mockDelayMs));
+    }
+    let url = `${this.apiUrl}?page=${page}&size=${size}`;
+    if (name) url += `&name=${encodeURIComponent(name)}`;
+    if (supertype && supertype !== 'ALL') url += `&supertype=${encodeURIComponent(supertype)}`;
+    if (rarity && rarity !== 'ALL') url += `&rarity=${encodeURIComponent(rarity)}`;
+    return this.http.get<CardPage>(url);
   }
 
   getCardById(id: string): Observable<Card> {
