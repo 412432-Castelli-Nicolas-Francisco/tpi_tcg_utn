@@ -34,6 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -293,7 +294,7 @@ class DeckServiceTest {
     }
 
     @Test
-    void deleteDeck_starterDeck_throwsBadRequest() {
+    void deleteDeck_starterDeck_throwsUnprocessableEntity() {
         // Given
         Long deckId = 1L;
         Long userId = 1L;
@@ -304,7 +305,41 @@ class DeckServiceTest {
         assertThatThrownBy(() -> deckService.deleteDeck(deckId, userId))
             .isInstanceOf(ResponseStatusException.class)
             .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
-                .isEqualTo(HttpStatus.BAD_REQUEST));
+                .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+    }
+
+    @Test
+    void deleteDeck_nonStarterDeck_softDeletesAndDoesNotDeleteCards() {
+        // Given
+        Long deckId = 1L;
+        Long userId = 1L;
+        Deck deck = stubDeck(deckId, userId, "My Deck", false, false);
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // When
+        deckService.deleteDeck(deckId, userId);
+
+        // Then
+        ArgumentCaptor<Deck> captor = ArgumentCaptor.forClass(Deck.class);
+        verify(deckRepository).save(captor.capture());
+        assertThat(captor.getValue().getDeletedAt()).isNotNull();
+        verify(deckCardRepository, never()).deleteByDeckId(deckId);
+    }
+
+    @Test
+    void deleteDeck_notOwner_throwsForbidden() {
+        // Given
+        Long deckId = 1L;
+        Long userId = 99L;
+        Deck deck = stubDeck(deckId, 1L, "My Deck", false, false);
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+
+        // When / Then
+        assertThatThrownBy(() -> deckService.deleteDeck(deckId, userId))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN));
     }
 
     @Test

@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -139,10 +140,10 @@ public class DeckServiceImpl implements DeckService {
         log.debug("deleteDeck deckId={} userId={}", deckId, userId);
         Deck deck = requireDeckOwnership(deckId, userId);
         if (deck.isStarter()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CANNOT_DELETE_STARTER_DECK");
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "CANNOT_DELETE_STARTER");
         }
-        deckCardRepository.deleteByDeckId(deckId);
-        deckRepository.delete(deck);
+        deck.setDeletedAt(LocalDateTime.now());
+        deckRepository.save(deck);
     }
 
     @Override
@@ -217,7 +218,7 @@ public class DeckServiceImpl implements DeckService {
     @Override
     @Transactional
     public void assignStarterDecksToUser(Long userId) {
-        List<Deck> starters = deckRepository.findByIsStarterTrue();
+        List<Deck> starters = deckRepository.findByIsStarterTrueAndUserIdIsNull();
         if (starters.isEmpty()) {
             throw new IllegalStateException("No starter decks available");
         }

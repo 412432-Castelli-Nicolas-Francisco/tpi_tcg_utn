@@ -1,5 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.service;
 
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
 import ar.edu.utn.frc.tup.piii.decks.entity.Deck;
@@ -11,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -36,14 +39,25 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class GameCreationServiceTest {
 
+    static final Long BOT_USER_ID = 1L;
+
     @Mock private DeckRepository deckRepository;
     @Mock private DeckCardRepository deckCardRepository;
     @Mock private CardRepository cardRepository;
     @Mock private GameRepository gameRepository;
     @Mock private GameEngine gameEngine;
+    @Mock private UserRepository userRepository;
 
     @InjectMocks
     private GameCreationServiceImpl service;
+
+    @BeforeEach
+    void setupBotUser() {
+        User bot = new User();
+        bot.setId(BOT_USER_ID);
+        when(userRepository.findByUsername("codemon_bot")).thenReturn(Optional.of(bot));
+        service.resolveBotUserId();
+    }
 
     // -------------------------------------------------------------------------
     // Helpers
@@ -98,14 +112,14 @@ class GameCreationServiceTest {
         assertThat(saved.getMatchType()).isEqualTo("PVE");
         assertThat(saved.getPlayer1Id()).isEqualTo(userId);
         assertThat(saved.getPlayer1DeckId()).isEqualTo(10L);
-        assertThat(saved.getPlayer2Id()).isEqualTo(GameCreationService.BOT_USER_ID);
+        assertThat(saved.getPlayer2Id()).isEqualTo(BOT_USER_ID);
         assertThat(saved.getPlayer2DeckId()).isEqualTo(99L);
         assertThat(saved.getStatus()).isEqualTo("ACTIVE");
         assertThat(saved.getBotDifficulty()).isEqualTo("EASY");
 
         // Engine must be invoked AFTER the game row is persisted
         verify(gameEngine).initializeGame(eq(7L), eq(userId),
-            eq(GameCreationService.BOT_USER_ID), eq("PVE"), any(), any());
+            eq(BOT_USER_ID), eq("PVE"), any(), any());
     }
 
     @Test
