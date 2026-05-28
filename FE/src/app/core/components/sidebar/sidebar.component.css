@@ -1,0 +1,15 @@
+:host {
+  display: block;
+}
+
+.nav-btn.active::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  height: 24px;
+  width: 3px;
+  transform: translateY(-50%);
+  border-radius: 0 2px 2px 0;
+  background: var(--gold);
+}
