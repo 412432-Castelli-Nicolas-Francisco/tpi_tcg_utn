@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.shop.dto.CoinPackageResponse;
 import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceRequest;
 import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceResponse;
+import ar.edu.utn.frc.tup.piii.shop.dto.PaymentHistoryResponse;
 import ar.edu.utn.frc.tup.piii.shop.service.MpPaymentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -86,6 +87,13 @@ public class MpPaymentController {
             @RequestParam("localPaymentId") Long localPaymentId) {
         mpPaymentService.confirmByExternalRef(extractUserId(principal), localPaymentId);
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/history")
+    @PreAuthorize("isAuthenticated()")
+    public List<PaymentHistoryResponse> getPaymentHistory(
+            @AuthenticationPrincipal UserDetails principal) {
+        return mpPaymentService.getPaymentHistory(extractUserId(principal));
     }
 
     private Long extractUserId(UserDetails principal) {
