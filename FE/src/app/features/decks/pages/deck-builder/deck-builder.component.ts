@@ -14,6 +14,7 @@ import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-
 import { CardService } from '../../../../shared/services/card.service';
 import { CollectionService } from '../../../../shared/services/collection.service';
 import { DeckService } from '../../../../shared/services/deck.service';
+import { DeckDraftService } from '../../../../shared/services/deck-draft.service';
 import { Card, DeckCardApiEntry, DeckCardEntry } from '../../../../shared/models/card.models';
 import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal.component';
 
@@ -28,6 +29,7 @@ export class DeckBuilderComponent implements OnInit {
   private readonly cardService = inject(CardService);
   private readonly collectionService = inject(CollectionService);
   private readonly deckService = inject(DeckService);
+  private readonly draftService = inject(DeckDraftService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -153,9 +155,11 @@ export class DeckBuilderComponent implements OnInit {
         items.forEach(i => map.set(i.card.id, i.quantity));
         this.ownedQtyMap.set(map);
         this.availableCards.set(items.map(i => i.card));
+        this.restoreDraftIfExists();
         this.isLoadingCards.set(false);
       },
       error: () => {
+        this.restoreDraftIfExists();
         this.isLoadingCards.set(false);
       }
     });
@@ -341,7 +345,10 @@ export class DeckBuilderComponent implements OnInit {
       : this.deckService.createDeck(payload);
 
     observable.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.router.navigate(['/launcher/decks']),
+      next: () => {
+        this.draftService.clear();
+        this.router.navigate(['/launcher/decks']);
+      },
       error: () => this.saveError.set('Failed to save deck. Please try again.')
     });
   }
@@ -354,8 +361,20 @@ export class DeckBuilderComponent implements OnInit {
     this.showCancelModal.set(true);
   }
 
+  private restoreDraftIfExists(): void {
+    const draft = this.draftService.load();
+    if (draft) {
+      this.deckName.set(draft.name);
+      this.deckDescription.set(draft.description);
+      this.deckCards.set(draft.cards);
+    }
+  }
+
   onConfirmCancel() {
     this.showCancelModal.set(false);
+    if (!this.deckId() && this.deckCards().length > 0) {
+      this.draftService.save(this.deckName(), this.deckDescription(), this.deckCards());
+    }
     this.router.navigate(['/launcher/decks']);
   }
 

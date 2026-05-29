@@ -2,17 +2,20 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal 
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DeckService } from '../../../../shared/services/deck.service';
+import { DeckDraftService } from '../../../../shared/services/deck-draft.service';
 import { DeckListItem } from '../../../../shared/models/card.models';
+import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal.component';
 
 @Component({
   selector: 'app-deck-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [],
+  imports: [ConfirmModalComponent],
   templateUrl: './deck-list.component.html',
   styleUrl: './deck-list.component.css',
 })
 export class DeckListComponent implements OnInit {
   private readonly deckService = inject(DeckService);
+  private readonly draftService = inject(DeckDraftService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -32,6 +35,14 @@ export class DeckListComponent implements OnInit {
   decks = signal<DeckListItem[]>([]);
   isLoading = signal(true);
   pendingDeleteDeck = signal<DeckListItem | null>(null);
+  showDraftModal = signal(false);
+
+  readonly draftModalConfig = {
+    title: 'Resume Draft?',
+    message: 'You have an unfinished deck saved. Would you like to continue where you left off?',
+    confirmLabel: 'Resume Draft',
+    cancelLabel: 'Create New Deck',
+  } as const;
 
   ngOnInit() {
     this.deckService.getMyDecks().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -46,6 +57,21 @@ export class DeckListComponent implements OnInit {
   }
 
   onCreateDeck() {
+    if (this.draftService.has()) {
+      this.showDraftModal.set(true);
+    } else {
+      this.router.navigate(['/launcher/decks/builder']);
+    }
+  }
+
+  onResumeDraft() {
+    this.showDraftModal.set(false);
+    this.router.navigate(['/launcher/decks/builder']);
+  }
+
+  onDiscardDraft() {
+    this.draftService.clear();
+    this.showDraftModal.set(false);
     this.router.navigate(['/launcher/decks/builder']);
   }
 

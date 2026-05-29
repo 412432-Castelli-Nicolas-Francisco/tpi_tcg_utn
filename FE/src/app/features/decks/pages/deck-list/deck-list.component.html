@@ -51,6 +51,17 @@
     </div>
   }
 
+  @if (showDraftModal()) {
+    <app-confirm-modal
+      [title]="draftModalConfig.title"
+      [message]="draftModalConfig.message"
+      [confirmLabel]="draftModalConfig.confirmLabel"
+      [cancelLabel]="draftModalConfig.cancelLabel"
+      (confirmed)="onResumeDraft()"
+      (cancelled)="onDiscardDraft()"
+    />
+  }
+
   @if (pendingDeleteDeck()) {
     <div class="modal-backdrop" (click)="onCancelDelete()">
       <div class="modal-box" (click)="$event.stopPropagation()">
