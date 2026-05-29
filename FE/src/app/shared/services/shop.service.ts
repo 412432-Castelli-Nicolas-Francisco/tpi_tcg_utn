@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { BoosterPack, PackOpenResult } from '../models/shop.models';
+import { BoosterPack, CoinPackage, PackOpenResult } from '../models/shop.models';
 
 @Injectable({ providedIn: 'root' })
 export class ShopService {
@@ -28,5 +28,13 @@ export class ShopService {
   addFreeCoins(amount: number): Observable<number> {
     return this.http.post<{ balance: number }>(`${this.baseUrl}/users/me/coins`, { amount })
       .pipe(map(r => r.balance), tap(b => this.balance.set(b)));
+  }
+
+  getCoinPackages(): Observable<CoinPackage[]> {
+    return this.http.get<CoinPackage[]>(`${this.baseUrl}/payments/coin-packages`);
+  }
+
+  createPreference(coinPackageId: string): Observable<{ checkoutUrl: string }> {
+    return this.http.post<{ checkoutUrl: string }>(`${this.baseUrl}/payments/preference`, { coinPackageId });
   }
 }

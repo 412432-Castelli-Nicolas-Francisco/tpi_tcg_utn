@@ -1,5 +1,12 @@
 import { Card } from './card.models';
 
+export interface CoinPackage {
+  id: string;
+  name: string;
+  coins: number;
+  priceArs: number;
+}
+
 export interface BoosterPack {
   id: number;
   name: string;
