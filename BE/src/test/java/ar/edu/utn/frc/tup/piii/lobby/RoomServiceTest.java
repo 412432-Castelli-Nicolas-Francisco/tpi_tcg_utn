@@ -75,8 +75,8 @@ class RoomServiceTest {
 
         RoomResponse response = roomService.createRoom(10L, 1L);
 
-        assertThat(response.roomCode()).hasSize(6);
-        assertThat(response.roomCode()).matches("[A-Z0-9]{6}");
+        assertThat(response.code()).hasSize(6);
+        assertThat(response.code()).matches("[A-Z0-9]{6}");
     }
 
     @Test
@@ -92,7 +92,7 @@ class RoomServiceTest {
 
         RoomResponse response = roomService.createRoom(10L, 1L);
 
-        assertThat(response.roomCode()).matches("[A-Z0-9]{6}");
+        assertThat(response.code()).matches("[A-Z0-9]{6}");
     }
 
     // -------------------------------------------------------------------------
@@ -236,7 +236,7 @@ class RoomServiceTest {
 
         RoomResponse response = roomService.getRoomByCode("GET001");
 
-        assertThat(response.roomCode()).isEqualTo("GET001");
+        assertThat(response.code()).isEqualTo("GET001");
         assertThat(response.status()).isEqualTo("WAITING");
     }
 

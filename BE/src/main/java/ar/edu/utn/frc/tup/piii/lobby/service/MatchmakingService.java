@@ -24,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -108,13 +109,16 @@ public class MatchmakingService {
 
     @Transactional(readOnly = true)
     public QueueStatusResponse getStatus(Long userId) {
-        Optional<QueueEntry> entry = queueEntryRepo.findByUserIdAndStatus(userId, "WAITING");
-        if (entry.isEmpty()) {
-            return new QueueStatusResponse(false, 0, 0, null);
+        Optional<QueueEntry> waiting = queueEntryRepo.findByUserIdAndStatus(userId, "WAITING");
+        if (waiting.isPresent()) {
+            long secondsWaiting = calculateSecondsWaiting(userId);
+            int position = estimatePosition(userId, waiting.get().getSkillRating());
+            return new QueueStatusResponse(true, position, (int) secondsWaiting, null, false);
         }
-        long secondsWaiting = calculateSecondsWaiting(userId);
-        int position = estimatePosition(userId, entry.get().getSkillRating());
-        return new QueueStatusResponse(true, position, (int) secondsWaiting, null);
+        if (queueEntryRepo.findByUserIdAndStatus(userId, "MATCHED").isPresent()) {
+            return new QueueStatusResponse(false, 0, 0, null, true);
+        }
+        return new QueueStatusResponse(false, 0, 0, null, false);
     }
 
     @Scheduled(fixedRate = 3000)
@@ -226,11 +230,14 @@ public class MatchmakingService {
         });
 
         String timestamp = LocalDateTime.now().toInstant(ZoneOffset.UTC).toString();
-        messagingTemplate.convertAndSendToUser(
-            userId.toString(),
-            "/queue/matchmaking",
-            Map.of("type", "QUEUE_TIMEOUT", "timestamp", timestamp)
-        );
+        Map<String, Object> timeoutEvent = new HashMap<>();
+        timeoutEvent.put("eventType",           "QUEUE_TIMEOUT");
+        timeoutEvent.put("gameId",              null);
+        timeoutEvent.put("timestamp",           timestamp);
+        timeoutEvent.put("payload",             Map.of());
+        timeoutEvent.put("private",             true);
+        timeoutEvent.put("privateTargetUserId", userId);
+        messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/matchmaking", timeoutEvent);
         log.info("User {} timed out from matchmaking queue", userId);
     }
 
@@ -254,12 +261,23 @@ public class MatchmakingService {
 
         String timestamp = LocalDateTime.now().toInstant(ZoneOffset.UTC).toString();
         Map<String, Object> event = Map.of(
-            "type",    "MATCH_FOUND",
-            "gameId",  gameResponse.gameId(),
-            "timestamp", timestamp
+            "eventType",             "MATCH_FOUND",
+            "gameId",                gameResponse.gameId(),
+            "timestamp",             timestamp,
+            "payload",               Map.of("gameId", gameResponse.gameId()),
+            "private",               true,
+            "privateTargetUserId",   user1Id
+        );
+        Map<String, Object> event2 = Map.of(
+            "eventType",             "MATCH_FOUND",
+            "gameId",                gameResponse.gameId(),
+            "timestamp",             timestamp,
+            "payload",               Map.of("gameId", gameResponse.gameId()),
+            "private",               true,
+            "privateTargetUserId",   user2Id
         );
         messagingTemplate.convertAndSendToUser(user1Id.toString(), "/queue/matchmaking", event);
-        messagingTemplate.convertAndSendToUser(user2Id.toString(), "/queue/matchmaking", event);
+        messagingTemplate.convertAndSendToUser(user2Id.toString(), "/queue/matchmaking", event2);
 
         log.info("Match created: game {} — users {} vs {}", gameResponse.gameId(), user1Id, user2Id);
     }

@@ -20,24 +20,25 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/games/rooms")
+@RequestMapping("/rooms")
 @RequiredArgsConstructor
 @PreAuthorize("isAuthenticated()")
 public class RoomController {
 
     private final RoomService roomService;
 
-    @PostMapping("/create")
+    @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public RoomResponse create(@AuthenticationPrincipal UserDetails principal,
                                @RequestBody CreateRoomRequest request) {
         return roomService.createRoom(extractUserId(principal), request.deckId());
     }
 
-    @PostMapping("/join")
+    @PostMapping("/{code}/join")
     public RoomResponse join(@AuthenticationPrincipal UserDetails principal,
+                             @PathVariable String code,
                              @RequestBody JoinRoomRequest request) {
-        return roomService.joinRoom(extractUserId(principal), request.deckId(), request.roomCode());
+        return roomService.joinRoom(extractUserId(principal), request.deckId(), code);
     }
 
     @GetMapping("/{code}")

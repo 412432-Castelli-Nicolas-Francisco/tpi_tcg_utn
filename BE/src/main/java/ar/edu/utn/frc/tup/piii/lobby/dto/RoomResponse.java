@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 
 public record RoomResponse(
     Long roomId,
-    String roomCode,
+    String code,
     String status,
     LocalDateTime expiresAt,
     Long gameId

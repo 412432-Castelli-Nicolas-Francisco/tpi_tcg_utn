@@ -3,7 +3,6 @@ package ar.edu.utn.frc.tup.piii.lobby.controller;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.lobby.dto.JoinQueueRequest;
 import ar.edu.utn.frc.tup.piii.lobby.dto.QueueStatusResponse;
-import ar.edu.utn.frc.tup.piii.lobby.entity.QueueEntry;
 import ar.edu.utn.frc.tup.piii.lobby.service.MatchmakingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,21 +18,23 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/games/queue")
+@RequestMapping("/matchmaking")
 @RequiredArgsConstructor
 @PreAuthorize("isAuthenticated()")
 public class MatchmakingController {
 
     private final MatchmakingService matchmakingService;
 
-    @PostMapping("/join")
+    @PostMapping("/queue")
     @ResponseStatus(HttpStatus.CREATED)
-    public QueueEntry join(@AuthenticationPrincipal UserDetails principal,
-                           @RequestBody JoinQueueRequest request) {
-        return matchmakingService.joinQueue(extractUserId(principal), request.deckId());
+    public QueueStatusResponse join(@AuthenticationPrincipal UserDetails principal,
+                                    @RequestBody JoinQueueRequest request) {
+        Long userId = extractUserId(principal);
+        matchmakingService.joinQueue(userId, request.deckId());
+        return matchmakingService.getStatus(userId);
     }
 
-    @DeleteMapping
+    @DeleteMapping("/queue")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void leave(@AuthenticationPrincipal UserDetails principal) {
         matchmakingService.leaveQueue(extractUserId(principal));

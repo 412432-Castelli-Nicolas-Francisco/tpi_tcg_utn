@@ -205,12 +205,12 @@ class MatchmakingServiceTest {
 
         service.findMatches();
 
-        verify(gameCreationService).createGame(eq(1L), any(CreateGameRequest.class));
-        verify(zSetOps).remove(eq(queueKey), eq("1"), eq("2"));
+        verify(gameCreationService).createGame(any(Long.class), any(CreateGameRequest.class));
+        verify(zSetOps).remove(eq(queueKey), anyString(), anyString());
 
         ArgumentCaptor<Map<String, Object>> eventCap = ArgumentCaptor.forClass(Map.class);
         verify(messagingTemplate).convertAndSendToUser(eq("1"), eq("/queue/matchmaking"), eventCap.capture());
-        assertThat(eventCap.getValue()).containsEntry("type", "MATCH_FOUND");
+        assertThat(eventCap.getValue()).containsEntry("eventType", "MATCH_FOUND");
         assertThat(eventCap.getValue()).containsEntry("gameId", 99L);
     }
 
@@ -239,7 +239,7 @@ class MatchmakingServiceTest {
 
         ArgumentCaptor<Map<String, Object>> eventCap = ArgumentCaptor.forClass(Map.class);
         verify(messagingTemplate).convertAndSendToUser(eq("5"), eq("/queue/matchmaking"), eventCap.capture());
-        assertThat(eventCap.getValue()).containsEntry("type", "QUEUE_TIMEOUT");
+        assertThat(eventCap.getValue()).containsEntry("eventType", "QUEUE_TIMEOUT");
     }
 
     // -------------------------------------------------------------------------

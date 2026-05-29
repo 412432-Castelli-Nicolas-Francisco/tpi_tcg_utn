@@ -4,5 +4,6 @@ public record QueueStatusResponse(
     boolean queued,
     int position,
     int secondsWaiting,
-    Long gameId
+    Long gameId,
+    boolean matched
 ) {}
