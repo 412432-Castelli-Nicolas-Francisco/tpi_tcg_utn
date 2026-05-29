@@ -22,9 +22,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { loginAnimations } from './login.animations';
-import { AuthService, PENDING_VERIFICATION_EMAIL_KEY } from '../../services/auth.service';
+import { AuthService, PENDING_2FA_TOKEN_KEY, PENDING_VERIFICATION_EMAIL_KEY } from '../../services/auth.service';
 import { BackgroundCanvasService } from '../../services/background-canvas.service';
-import { LoginRequest, RegisterRequest } from '../../models/auth.models';
+import { LoginRequest, LoginResponse, RegisterRequest } from '../../models/auth.models';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -164,8 +164,13 @@ export class LoginComponent implements OnInit, OnDestroy {
     };
 
     this.authService.login(request).subscribe({
-      next: () => {
+      next: (response: LoginResponse) => {
         this.isLoading.set(false);
+        if (response.requires2FA) {
+          sessionStorage.setItem(PENDING_2FA_TOKEN_KEY, response.verificationToken);
+          this.router.navigate(['/auth/2fa']);
+          return;
+        }
         this.showSuccess.set(true);
         setTimeout(() => this.router.navigateByUrl(this.returnUrl), 1500);
       },

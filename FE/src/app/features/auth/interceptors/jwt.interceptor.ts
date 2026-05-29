@@ -13,6 +13,7 @@ const PUBLIC_PATHS = [
   '/api/auth/register',
   '/api/auth/refresh',
   '/api/auth/logout',
+  '/api/auth/2fa/verify',
 ];
 
 function isPublicPath(url: string): boolean {

@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import {
   AuthResponse,
   LoginRequest,
+  LoginResponse,
   RegisterRequest,
   User,
   VerifyEmailRequest,
@@ -15,6 +16,7 @@ export const ACCESS_TOKEN_KEY = 'codemon_access_token';
 export const REFRESH_TOKEN_KEY = 'codemon_refresh_token';
 export const REMEMBERED_USERNAME_KEY = 'codemon_remembered_username';
 export const PENDING_VERIFICATION_EMAIL_KEY = 'codemon_pending_verification_email';
+export const PENDING_2FA_TOKEN_KEY = 'codemon_pending_2fa_token';
 
 export interface RegisterResponse {
   message: string;
@@ -58,11 +60,14 @@ export class AuthService {
     return this.currentUserSubject.getValue();
   }
 
-  login(request: LoginRequest): Observable<AuthResponse> {
+  login(request: LoginRequest): Observable<LoginResponse> {
     return this.http
-      .post<AuthResponse>(`${environment.apiUrl}/auth/login`, request)
+      .post<LoginResponse>(`${environment.apiUrl}/auth/login`, request)
       .pipe(
-        tap((r) => {
+        switchMap((r) => {
+          if (r.requires2FA) {
+            return of(r);
+          }
           localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
           localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
           if (request.rememberMe) {
@@ -70,6 +75,22 @@ export class AuthService {
           } else {
             localStorage.removeItem(REMEMBERED_USERNAME_KEY);
           }
+          return this.getMe().pipe(
+            tap((user) => this.currentUserSubject.next(user)),
+            catchError(() => of(null)),
+            map(() => r)
+          );
+        })
+      );
+  }
+
+  verify2FA(verificationToken: string, code: string): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${environment.apiUrl}/auth/2fa/verify`, { verificationToken, code })
+      .pipe(
+        tap((r) => {
+          localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
+          localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
         }),
         switchMap((r) =>
           this.getMe().pipe(
