@@ -20,3 +20,11 @@ export interface PackOpenResult {
   cards: Card[];
   newBalance: number;
 }
+
+export interface PaymentHistory {
+  id: number;
+  packageName: string;
+  coinsAmount: number;
+  priceArs: number;
+  createdAt: string;
+}
