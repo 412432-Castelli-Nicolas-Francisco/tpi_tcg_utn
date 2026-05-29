@@ -4,7 +4,11 @@ import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.RefreshTokenRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.RegisterRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.ResendCodeRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.VerifyEmailRequest;
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
+import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,6 +26,7 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final EmailVerificationService emailVerificationService;
 
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request) {
@@ -47,6 +52,18 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
         authService.logout(request.refreshToken());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<AuthResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        User verifiedUser = emailVerificationService.verifyCode(request.email(), request.code());
+        return ResponseEntity.ok(authService.issueTokens(verifiedUser));
+    }
+
+    @PostMapping("/resend-code")
+    public ResponseEntity<Void> resendCode(@Valid @RequestBody ResendCodeRequest request) {
+        emailVerificationService.resendCode(request.email());
         return ResponseEntity.ok().build();
     }
 }

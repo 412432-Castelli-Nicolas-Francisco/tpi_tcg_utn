@@ -29,6 +29,7 @@ public class AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
     private final DeckService deckService;
+    private final EmailVerificationService emailVerificationService;
 
     @Value("${codemon.jwt.refresh-expiry-ms}")
     private long refreshExpiryMs;
@@ -53,6 +54,7 @@ public class AuthService {
                 .build();
         userRepository.save(user);
         log.info("Registered new user: {}", user.getUsername());
+        emailVerificationService.initiateVerification(user);
         deckService.assignStarterDecksToUser(user.getId());
 
         return buildAuthResponse(user, true);
@@ -126,6 +128,11 @@ public class AuthService {
 
         return new AuthResponse(accessToken, rawRefreshToken,
                 jwtTokenProvider.getExpiryMs() / 1000);
+    }
+
+    @Transactional
+    public AuthResponse issueTokens(User user) {
+        return buildAuthResponse(user, true);
     }
 
     private String hashToken(String token) {

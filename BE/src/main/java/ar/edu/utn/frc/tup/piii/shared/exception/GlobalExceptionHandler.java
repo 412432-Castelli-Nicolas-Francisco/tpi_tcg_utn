@@ -43,6 +43,16 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
+    @ExceptionHandler(EmailCodeExpiredException.class)
+    public ResponseEntity<ErrorApi> handleCodeExpired(EmailCodeExpiredException ex) {
+        return buildError(HttpStatus.GONE, ex.getMessage());
+    }
+
+    @ExceptionHandler(TooManyVerificationAttemptsException.class)
+    public ResponseEntity<ErrorApi> handleTooManyAttempts(TooManyVerificationAttemptsException ex) {
+        return buildError(HttpStatus.LOCKED, ex.getMessage());
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorApi> handleIllegalArgument(IllegalArgumentException ex) {
         return buildError(HttpStatus.CONFLICT, ex.getMessage());
