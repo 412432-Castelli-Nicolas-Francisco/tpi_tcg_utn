@@ -22,7 +22,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { loginAnimations } from './login.animations';
-import { AuthService } from '../../services/auth.service';
+import { AuthService, PENDING_VERIFICATION_EMAIL_KEY } from '../../services/auth.service';
 import { BackgroundCanvasService } from '../../services/background-canvas.service';
 import { LoginRequest, RegisterRequest } from '../../models/auth.models';
 
@@ -172,6 +172,11 @@ export class LoginComponent implements OnInit, OnDestroy {
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
         const msg = (err.error as { message?: string })?.message ?? '';
+        if (err.status === 403 && msg === 'Email not verified') {
+          sessionStorage.setItem(PENDING_VERIFICATION_EMAIL_KEY, request.usernameOrEmail);
+          this.router.navigate(['/auth/verify-email']);
+          return;
+        }
         this.errorMessage.set(msg || 'Invalid credentials. Please try again.');
       },
     });
@@ -190,10 +195,9 @@ export class LoginComponent implements OnInit, OnDestroy {
 
     this.authService.register(request).subscribe({
       next: () => {
-        // register() saves tokens via handleAuthResponse tap in AuthService.
         this.isLoading.set(false);
-        this.showSuccess.set(true);
-        setTimeout(() => this.router.navigateByUrl(this.returnUrl), 1500);
+        sessionStorage.setItem(PENDING_VERIFICATION_EMAIL_KEY, request.email);
+        this.router.navigate(['/auth/verify-email']);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);

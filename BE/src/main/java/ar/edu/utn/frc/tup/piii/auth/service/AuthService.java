@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
+import ar.edu.utn.frc.tup.piii.shared.exception.EmailNotVerifiedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -50,7 +51,7 @@ public class AuthService {
                 .username(request.username())
                 .email(request.email())
                 .passwordHash(passwordEncoder.encode(request.password()))
-                .emailVerified(true)
+                .emailVerified(false)
                 .build();
         userRepository.save(user);
         log.info("Registered new user: {}", user.getUsername());
@@ -66,6 +67,9 @@ public class AuthService {
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BadCredentialsException("Invalid credentials");
+        }
+        if (!user.isEmailVerified()) {
+            throw new EmailNotVerifiedException("Email not verified");
         }
 
         log.info("User logged in: {}", user.getUsername());

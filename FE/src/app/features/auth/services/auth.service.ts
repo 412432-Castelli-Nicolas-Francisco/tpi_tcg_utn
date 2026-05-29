@@ -14,6 +14,7 @@ import {
 export const ACCESS_TOKEN_KEY = 'codemon_access_token';
 export const REFRESH_TOKEN_KEY = 'codemon_refresh_token';
 export const REMEMBERED_USERNAME_KEY = 'codemon_remembered_username';
+export const PENDING_VERIFICATION_EMAIL_KEY = 'codemon_pending_verification_email';
 
 export interface RegisterResponse {
   message: string;
@@ -51,6 +52,10 @@ export class AuthService {
 
   setCurrentUser(user: User | null): void {
     this.currentUserSubject.next(user);
+  }
+
+  getCurrentUser(): User | null {
+    return this.currentUserSubject.getValue();
   }
 
   login(request: LoginRequest): Observable<AuthResponse> {
@@ -107,20 +112,18 @@ export class AuthService {
       );
   }
 
-  // Backend does not yet have this endpoint — kept for future PASO.
-  verifyEmail(code: string): Observable<{ message: string }> {
-    const request: VerifyEmailRequest = { code };
-    return this.http.post<{ message: string }>(
+  verifyEmail(email: string, code: string): Observable<AuthResponse> {
+    const request: VerifyEmailRequest = { email, code };
+    return this.http.post<AuthResponse>(
       `${environment.apiUrl}/auth/verify-email`,
       request
     );
   }
 
-  // Backend does not yet have this endpoint — kept for future PASO.
-  resendCode(): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(
-      `${environment.apiUrl}/auth/resend-verification`,
-      {}
+  resendCode(email: string): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiUrl}/auth/resend-code`,
+      { email }
     );
   }
 
