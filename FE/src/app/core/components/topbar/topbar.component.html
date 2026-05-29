@@ -89,3 +89,14 @@
     }
   </div>
 </header>
+
+@if (showLogoutModal()) {
+  <app-confirm-modal
+    [title]="logoutModal.title"
+    [message]="logoutModal.message"
+    [confirmLabel]="logoutModal.confirmLabel"
+    [cancelLabel]="logoutModal.cancelLabel"
+    (confirmed)="onLogoutConfirm()"
+    (cancelled)="onLogoutCancel()"
+  />
+}

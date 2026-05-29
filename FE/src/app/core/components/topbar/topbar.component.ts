@@ -6,6 +6,7 @@ import { filter, map, startWith } from 'rxjs';
 import { AuthService } from '../../../features/auth/services/auth.service';
 import { ShopService } from '../../../shared/services/shop.service';
 import { SidebarService } from '../../services/sidebar.service';
+import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 
 const SECTION_TITLES: Record<string, string> = {
   play: 'Play',
@@ -20,7 +21,7 @@ const SECTION_TITLES: Record<string, string> = {
 
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink],
+  imports: [RouterLink, ConfirmModalComponent],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +37,14 @@ export class TopbarComponent implements OnInit {
 
   readonly showUserMenu = signal(false);
   readonly showCoinsModal = signal(false);
+  readonly showLogoutModal = signal(false);
+
+  readonly logoutModal = {
+    title: 'Sign Out',
+    message: 'Are you sure you want to sign out?',
+    confirmLabel: 'Sign Out',
+    cancelLabel: 'Cancel',
+  } as const;
   readonly currentUser = toSignal(this.authService.currentUser$, { initialValue: null });
   readonly coins = computed(() => this.shopService.balance());
   readonly addingCoins = signal(false);
@@ -96,7 +105,15 @@ export class TopbarComponent implements OnInit {
 
   logout(): void {
     this.showUserMenu.set(false);
+    this.showLogoutModal.set(true);
+  }
+
+  onLogoutConfirm(): void {
     this.authService.logout();
+  }
+
+  onLogoutCancel(): void {
+    this.showLogoutModal.set(false);
   }
 
   private sectionFromUrl(url: string): string {
