@@ -1,6 +1,6 @@
 <div class="decks-page">
   <div class="decks-page-head">
-    <h1 class="decks-page-title">Mis mazos</h1>
+    <h1 class="decks-page-title">My Decks</h1>
   </div>
 
   @if (isLoading()) {
@@ -13,7 +13,7 @@
     <div class="decks-list">
       <div class="new-deck-card" (click)="onCreateDeck()">
         <div class="new-deck-icon">+</div>
-        <div class="new-deck-label">Crear nuevo mazo</div>
+        <div class="new-deck-label">Create New Deck</div>
       </div>
 
       @for (deck of decks(); track deck.id) {
@@ -30,23 +30,23 @@
           <div class="deck-card-body">
             <div class="deck-card-name">{{ deck.name }}</div>
             <div class="deck-card-meta">
-              <span>{{ deck.isStarter ? 'Inicial' : 'Estándar' }}</span> · {{ deck.cardCount }}/60 cartas
+              <span>{{ deck.isStarter ? 'Starter' : 'Standard' }}</span> · {{ deck.cardCount }}/60 cards
             </div>
             <div class="deck-progress">
               <div class="deck-progress-bar" [style.width]="(deck.cardCount / 60 * 100) + '%'"></div>
             </div>
             <div class="deck-card-actions">
               @if (!deck.isStarter) {
-                <button class="deck-action-btn" (click)="onDeleteDeck(deck); $event.stopPropagation()">Eliminar</button>
-                <button class="deck-action-btn primary" (click)="onEditDeck(deck); $event.stopPropagation()">Editar</button>
+                <button class="deck-action-btn" (click)="onDeleteDeck(deck); $event.stopPropagation()">Delete</button>
+                <button class="deck-action-btn primary" (click)="onEditDeck(deck); $event.stopPropagation()">Edit</button>
               } @else {
-                <button class="deck-action-btn primary" (click)="onViewDeck(deck); $event.stopPropagation()">Ver</button>
+                <button class="deck-action-btn primary" (click)="onViewDeck(deck); $event.stopPropagation()">View</button>
               }
             </div>
           </div>
         </div>
       } @empty {
-        <div class="decks-empty">No tenés mazos todavía. ¡Creá tu primero!</div>
+        <div class="decks-empty">You don't have any decks yet. Create your first one!</div>
       }
     </div>
   }
@@ -65,11 +65,11 @@
   @if (pendingDeleteDeck()) {
     <div class="modal-backdrop" (click)="onCancelDelete()">
       <div class="modal-box" (click)="$event.stopPropagation()">
-        <h2 class="modal-title">Eliminar mazo</h2>
-        <p class="modal-message">¿Eliminar "{{ pendingDeleteDeck()!.name }}"? Esta acción no se puede deshacer.</p>
+        <h2 class="modal-title">Delete Deck</h2>
+        <p class="modal-message">Delete "{{ pendingDeleteDeck()!.name }}"? This action cannot be undone.</p>
         <div class="modal-actions">
-          <button class="deck-action-btn" (click)="onCancelDelete()">Cancelar</button>
-          <button class="deck-action-btn danger" (click)="onConfirmDelete()">Eliminar</button>
+          <button class="deck-action-btn" (click)="onCancelDelete()">Cancel</button>
+          <button class="deck-action-btn danger" (click)="onConfirmDelete()">Delete</button>
         </div>
       </div>
     </div>

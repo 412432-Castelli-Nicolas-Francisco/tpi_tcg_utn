@@ -4,11 +4,11 @@
   @if (!isReadOnly()) {
   <div class="builder-pane">
     <div class="builder-pane-head">
-      <span class="builder-pane-title">Mi colección · {{ totalOwnedCards() }} cartas</span>
+      <span class="builder-pane-title">My Collection · {{ totalOwnedCards() }} cards</span>
       <input
         class="builder-search"
         type="text"
-        placeholder="Buscar carta..."
+        placeholder="Search card..."
         [value]="searchTerm()"
         (input)="onSearchInput($event)"
       />
@@ -30,7 +30,7 @@
     @if (isLoadingCards()) {
       <div class="builder-loading">
         <div class="spinner"></div>
-        <span>Cargando cartas...</span>
+        <span>Loading cards...</span>
       </div>
     } @else {
       <div class="builder-body">
@@ -61,11 +61,11 @@
               </div>
               <div class="builder-card-name">{{ card.name }}</div>
               <div class="builder-card-owned">
-                {{ getAvailableToAdd(card.id) }}/{{ getOwnedQty(card.id) }} disponibles
+                {{ getAvailableToAdd(card.id) }}/{{ getOwnedQty(card.id) }} available
               </div>
             </div>
           } @empty {
-            <div class="builder-empty">No hay cartas con esos filtros.</div>
+            <div class="builder-empty">No cards match those filters.</div>
           }
         </div>
       </div>
@@ -77,7 +77,7 @@
   <div class="builder-pane deck-pane">
 
     @if (isReadOnly()) {
-      <div class="readonly-banner">Mazo inicial — solo lectura</div>
+      <div class="readonly-banner">Starter Deck — read only</div>
     }
 
     <!-- Stats bar: name, count, progress, type dist -->
@@ -87,16 +87,16 @@
         type="text"
         [value]="deckName()"
         (input)="onNameInput($event)"
-        placeholder="Nombre del mazo..."
+        placeholder="Deck name..."
         [disabled]="isReadOnly()"
         [class.readonly]="isReadOnly()"
       />
 
       <div class="deck-count-row">
         <span class="deck-count" [class.valid]="totalCards() === 60" [class.over]="totalCards() > 60">
-          <strong>{{ totalCards() }}</strong>/ 60 CARTAS
+          <strong>{{ totalCards() }}</strong>/ 60 CARDS
         </span>
-        <span class="deck-format">Estándar</span>
+        <span class="deck-format">Standard</span>
       </div>
 
       <div class="deck-progress-wrap">
@@ -122,12 +122,12 @@
             </div>
           }
           @if (trainerCards().length) {
-            <div class="dist-bar trainer" [style.flex]="trainerCards().length">
+            <div class="dist-bar trainer" [style.flex]="trainerCards().length" title="Trainers · {{ trainerCards().length }}">
               <span>🎓 {{ trainerTotal() }}</span>
             </div>
           }
           @if (energyCards().length) {
-            <div class="dist-bar energy" [style.flex]="energyCards().length">
+            <div class="dist-bar energy" [style.flex]="energyCards().length" title="Energy · {{ energyCards().length }}">
               <span>⚡ {{ energyTotal() }}</span>
             </div>
           }
@@ -147,7 +147,7 @@
       } @else if (deckCards().length === 0) {
         <div class="deck-empty">
           <span>🃏</span>
-          <p>Arrastrá o hacé click en cartas del panel izquierdo</p>
+          <p>Drag or click cards from the left panel</p>
         </div>
       } @else {
         @for (dc of deckCards(); track dc.card.id; let i = $index) {
@@ -181,15 +181,23 @@
     <!-- Footer -->
     <div class="builder-footer">
       @if (isReadOnly()) {
-        <button class="builder-cancel-btn" type="button" (click)="onCancel()">Cerrar</button>
+        <button class="builder-cancel-btn" type="button" (click)="onCancel()">Close</button>
       } @else {
-        <button class="builder-cancel-btn" type="button" (click)="onCancel()">Cancelar</button>
         <button
           class="builder-save-btn"
           type="button"
           [disabled]="!isValid()"
           (click)="onSaveDeck()"
-        >Guardar mazo</button>
+        >Save Deck</button>
+        <div class="footer-secondary-row">
+          <button class="builder-cancel-btn" type="button" (click)="onCancel()">Cancel</button>
+          <button
+            class="builder-autofill-btn"
+            type="button"
+            [disabled]="totalCards() >= 60"
+            (click)="onAutoFill()"
+          >Auto-fill</button>
+        </div>
       }
     </div>
 

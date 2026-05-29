@@ -125,10 +125,10 @@ export class DeckBuilderComponent implements OnInit {
   energyTotal  = computed(() => this.energyCards().reduce((s, dc) => s + dc.quantity, 0));
 
   readonly typeChips = [
-    { label: 'Todos', value: 'ALL' },
+    { label: 'All', value: 'ALL' },
     { label: 'Pokémon', value: 'Pokémon' },
-    { label: 'Entrenador', value: 'Trainer' },
-    { label: 'Energía', value: 'Energy' },
+    { label: 'Trainer', value: 'Trainer' },
+    { label: 'Energy', value: 'Energy' },
   ];
 
   ngOnInit() {
@@ -279,8 +279,8 @@ export class DeckBuilderComponent implements OnInit {
     };
     const names: Record<string, string> = {
       'Pokémon': 'Pokémon',
-      'Trainer': 'Entrenadores',
-      'Energy':  'Energía',
+      'Trainer': 'Trainers',
+      'Energy':  'Energy',
     };
     return `${names[supertype] ?? supertype} · ${totals[supertype] ?? 0}`;
   }
@@ -408,5 +408,55 @@ export class DeckBuilderComponent implements OnInit {
 
   private isBasicEnergy(card: Card): boolean {
     return card.supertype === 'Energy' && card.subtypes.includes('Basic');
+  }
+
+  private isAceSpec(card: Card): boolean {
+    return card.subtypes.includes('ACE SPEC');
+  }
+
+  onAutoFill() {
+    if (this.isReadOnly()) return;
+
+    const current = [...this.deckCards()];
+    const inDeckMap = new Map<string, DeckCardEntry>(current.map(dc => [dc.card.id, { ...dc }]));
+
+    let total = current.reduce((sum, dc) => sum + dc.quantity, 0);
+    let aceSpecCount = current
+      .filter(dc => this.isAceSpec(dc.card))
+      .reduce((sum, dc) => sum + dc.quantity, 0);
+
+    for (const card of this.availableCards()) {
+      if (total >= 60) break;
+
+      const owned = this.ownedQtyMap().get(card.id) ?? 0;
+      const alreadyInDeck = inDeckMap.get(card.id)?.quantity ?? 0;
+
+      let maxAdd: number;
+      if (this.isBasicEnergy(card)) {
+        maxAdd = owned - alreadyInDeck;
+      } else if (this.isAceSpec(card)) {
+        maxAdd = (aceSpecCount < 1 ? 1 : 0) - alreadyInDeck;
+      } else {
+        maxAdd = Math.min(4, owned) - alreadyInDeck;
+      }
+
+      const toAdd = Math.min(maxAdd, 60 - total);
+      if (toAdd <= 0) continue;
+
+      if (inDeckMap.has(card.id)) {
+        inDeckMap.get(card.id)!.quantity += toAdd;
+      } else {
+        inDeckMap.set(card.id, { card, quantity: toAdd });
+      }
+
+      if (this.isAceSpec(card)) aceSpecCount += toAdd;
+      total += toAdd;
+    }
+
+    const result = [...inDeckMap.values()];
+    result.sort((a, b) =>
+      SUPERTYPE_ORDER.indexOf(a.card.supertype) - SUPERTYPE_ORDER.indexOf(b.card.supertype)
+    );
+    this.deckCards.set(result);
   }
 }
