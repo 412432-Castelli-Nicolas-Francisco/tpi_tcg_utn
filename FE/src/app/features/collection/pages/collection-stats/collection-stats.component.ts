@@ -171,7 +171,7 @@ interface CollCard { card: Card; count: number; typeKey: string; }
               }
             </div>
             <div class="spot-card-art">
-              <img [src]="item.card.imageLargeUrl || item.card.imageSmallUrl" [alt]="item.card.name" class="spot-card-img" />
+              <img [src]="item.card.imageLargeUrl || item.card.imageSmallUrl" [alt]="item.card.name" class="spot-card-img" draggable="false" />
             </div>
             <div class="spot-card-info">
               <div class="spot-card-rarity">★ {{ item.count === 0 ? '???' : rarityLabel(rk) }}</div>

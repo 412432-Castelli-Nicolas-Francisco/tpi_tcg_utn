@@ -52,10 +52,10 @@
               (pointerdown)="onCardPointerDown($event)"
               [title]="card.name"
             >
-              <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" />
+              <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" draggable="false" />
               <div *cdkDragPlaceholder class="drag-placeholder"></div>
               <div class="builder-card-face">
-                <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" />
+                <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" draggable="false" />
                 @if (getCardQtyInDeck(card.id) > 0) {
                   <span class="builder-card-count in-deck">×{{ getCardQtyInDeck(card.id) }}</span>
                 }
@@ -159,7 +159,7 @@
             <div *cdkDragPlaceholder class="drag-placeholder deck-slot-placeholder"></div>
             <div class="slot-drag-handle">⠿</div>
             <div class="slot-icon">
-              <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" />
+              <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" draggable="false" />
             </div>
             <div class="slot-info">
               <div class="slot-name">{{ dc.card.name }}</div>

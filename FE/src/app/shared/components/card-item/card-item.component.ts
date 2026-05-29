@@ -49,6 +49,7 @@ const RARITY_GLOWS: Record<string, string> = {
             [src]="card().imageSmallUrl"
             [alt]="card().name"
             loading="lazy"
+            draggable="false"
             (error)="onImageError()"
           />
         }

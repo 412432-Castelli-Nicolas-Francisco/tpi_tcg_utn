@@ -1,0 +1,65 @@
+<div class="pve-mode">
+  <div class="mode-header">
+    <button type="button" class="btn-back" (click)="onBack()">← Back</button>
+    <h2 class="mode-heading">Play vs AI</h2>
+    <p class="mode-sub">Choose your difficulty and deck</p>
+  </div>
+
+  <div class="mode-body">
+    <!-- Difficulty -->
+    <div class="field-group">
+      <label class="field-label">Difficulty</label>
+      <div class="difficulty-row">
+        @for (d of difficulties; track d) {
+          <button
+            type="button"
+            class="diff-btn"
+            [class.active]="difficulty() === d"
+            (click)="difficulty.set(d)"
+          >
+            {{ d }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Deck selector -->
+    <div class="field-group">
+      <label class="field-label">Select Deck</label>
+      @if (decks().length === 0) {
+        <p class="field-empty">No valid decks (60 cards required). <a href="/launcher/decks">Build one →</a></p>
+      } @else {
+        <div class="deck-list">
+          @for (deck of decks(); track deck.id) {
+            <button
+              type="button"
+              class="deck-item"
+              [class.selected]="selectedDeckId() === deck.id"
+              (click)="selectedDeckId.set(deck.id)"
+            >
+              <span class="deck-name">{{ deck.name }}</span>
+              <span class="deck-count">{{ deck.cardCount }} cards</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="field-error">{{ error() }}</p>
+    }
+
+    <button
+      type="button"
+      class="action-primary"
+      [disabled]="!canPlay()"
+      (click)="onPlay()"
+    >
+      @if (loading()) {
+        Starting...
+      } @else {
+        Play vs AI
+      }
+    </button>
+  </div>
+</div>

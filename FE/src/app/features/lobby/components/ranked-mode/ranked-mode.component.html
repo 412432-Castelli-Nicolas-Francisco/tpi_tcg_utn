@@ -1,0 +1,109 @@
+<div class="ranked-mode">
+  <div class="mode-header">
+    <button type="button" class="btn-back" (click)="onBack()">← Back</button>
+    <h2 class="mode-heading">Ranked PVP</h2>
+    <p class="mode-sub">Compete for ranking points</p>
+  </div>
+
+  <div class="mode-body">
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <span class="stat-label">Current Rank</span>
+        <span class="stat-value">{{ currentRank() }}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">W/L Record</span>
+        <span class="stat-value">{{ wins() }}W — {{ losses() }}L</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Points</span>
+        <span class="stat-value">{{ points() }}</span>
+      </div>
+    </div>
+
+    <!-- Deck selector -->
+    <div class="field-group">
+      <label class="field-label">Select Deck</label>
+      @if (decks().length === 0) {
+        <p class="field-empty">No valid decks (60 cards required). <a href="/launcher/decks">Build one →</a></p>
+      } @else {
+        <div class="deck-list">
+          @for (deck of decks(); track deck.id) {
+            <button
+              type="button"
+              class="deck-item"
+              [class.selected]="selectedDeckId() === deck.id"
+              (click)="selectedDeckId.set(deck.id)"
+            >
+              <span class="deck-name">{{ deck.name }}</span>
+              <span class="deck-count">{{ deck.cardCount }} cards</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="field-error">{{ error() }}</p>
+    }
+
+    <button
+      type="button"
+      class="action-primary"
+      [disabled]="selectedDeckId() === null || isSearching()"
+      (click)="onFindMatch()"
+    >
+      @if (isSearching()) { Searching... } @else { Find Match }
+    </button>
+  </div>
+
+  <!-- Queue overlay -->
+  @if (isSearching() && !matchFound()) {
+    <div class="overlay">
+      <div class="overlay-content">
+        <div class="spinner" aria-hidden="true"></div>
+        <h3 class="overlay-title">Searching for opponent...</h3>
+
+        <div class="queue-stats">
+          <div class="queue-stat">
+            <span class="queue-label">Position in Queue</span>
+            <span class="queue-value">#{{ queuePosition() }}</span>
+          </div>
+          <div class="queue-stat">
+            <span class="queue-label">Estimated Wait</span>
+            <span class="queue-value">{{ estimatedWait() }}s</span>
+          </div>
+        </div>
+
+        <button type="button" class="action-secondary" (click)="onCancelSearch()">
+          Cancel
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Match found overlay -->
+  @if (matchFound()) {
+    <div class="overlay overlay--match">
+      <div class="overlay-content">
+        <h2 class="match-title">Match Found!</h2>
+
+        <div class="match-vs">
+          <div class="match-player">
+            <div class="match-avatar">You</div>
+            <div class="match-rank">{{ currentRank() }}</div>
+          </div>
+          <div class="vs-badge">VS</div>
+          <div class="match-player">
+            <div class="match-avatar">{{ opponentName() }}</div>
+            <div class="match-rank">{{ opponentRank() }}</div>
+          </div>
+        </div>
+
+        <p class="countdown-label">Starting in...</p>
+        <div class="countdown">{{ countdown() }}</div>
+      </div>
+    </div>
+  }
+</div>

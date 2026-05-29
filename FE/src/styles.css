@@ -30,3 +30,16 @@ html, body {
   font-family: 'Nunito', sans-serif;
   color: var(--text-primary);
 }
+
+@layer base {
+  body {
+    @apply select-none;
+  }
+  input,
+  textarea {
+    @apply select-text;
+  }
+  img {
+    -webkit-user-drag: none;
+  }
+}
