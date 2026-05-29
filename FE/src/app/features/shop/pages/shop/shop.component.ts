@@ -335,12 +335,12 @@ function cardToRevealed(card: Card): RevealedCard {
     .error-msg { color:#f43f5e; font-size:12px; margin-top:12px; text-align:center; }
 
     .shop-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:16px; }
-    .shop-item { background:rgba(22,22,34,0.8); border:1px solid rgba(201,162,39,0.15); border-radius:14px; overflow:hidden; cursor:pointer; transition:all 0.25s; }
+    .shop-item { background:rgba(22,22,34,0.8); border:1px solid rgba(201,162,39,0.15); border-radius:14px; overflow:hidden; cursor:pointer; transition:all 0.25s; display:flex; flex-direction:column; }
     .shop-item:hover { transform:translateY(-3px); box-shadow:0 12px 32px rgba(0,0,0,0.5); }
     .shop-item-img { height:100px; display:flex; align-items:center; justify-content:center; position:relative; }
     .shop-item-emoji { font-size:40px; }
     .hot-badge { position:absolute; top:8px; right:8px; font-family:'Cinzel',serif; font-size:8px; font-weight:700; padding:3px 7px; border-radius:999px; background:rgba(244,63,94,0.8); color:#fff; }
-    .shop-item-body { padding:12px; display:flex; flex-direction:column; }
+    .shop-item-body { padding:12px; display:flex; flex-direction:column; flex:1; }
     .shop-item-name { font-family:'Cinzel',serif; font-size:11px; font-weight:700; color:#f0e8d0; margin-bottom:4px; }
     .shop-item-desc { font-size:10px; color:rgba(240,232,208,0.4); margin-bottom:8px; flex:1; }
     .shop-item-price { display:flex; align-items:center; gap:6px; font-family:'Cinzel',serif; font-size:13px; font-weight:700; color:#c9a227; margin-bottom:8px; }
