@@ -42,6 +42,10 @@ public class User implements UserDetails {
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified;
 
+    @Column(name = "two_factor_enabled", nullable = false)
+    @Builder.Default
+    private boolean twoFactorEnabled = false;
+
     @Column(name = "virtual_currency_balance", nullable = false)
     @Builder.Default
     private long virtualCurrencyBalance = 0L;

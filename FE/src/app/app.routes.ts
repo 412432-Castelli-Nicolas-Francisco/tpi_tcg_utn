@@ -32,6 +32,13 @@ export const routes: Routes = [
       ).then((m) => m.VerifyEmailComponent),
   },
   {
+    path: 'auth/2fa',
+    loadComponent: () =>
+      import(
+        './features/auth/pages/two-factor/two-factor.component'
+      ).then((m) => m.TwoFactorComponent),
+  },
+  {
     path: 'launcher',
     component: MainLayoutComponent,
     canActivate: [authGuard, emailVerifiedGuard],

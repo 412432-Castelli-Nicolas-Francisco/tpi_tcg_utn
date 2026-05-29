@@ -2,13 +2,16 @@ package ar.edu.utn.frc.tup.piii.auth;
 
 import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.RegisterRequest;
 import ar.edu.utn.frc.tup.piii.auth.entity.RefreshToken;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
+import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
 import ar.edu.utn.frc.tup.piii.auth.service.JwtTokenProvider;
+import ar.edu.utn.frc.tup.piii.auth.service.TwoFactorService;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,6 +54,12 @@ class AuthServiceTest {
 
     @Mock
     private DeckService deckService;
+
+    @Mock
+    private EmailVerificationService emailVerificationService;
+
+    @Mock
+    private TwoFactorService twoFactorService;
 
     @InjectMocks
     private AuthService authService;
@@ -103,7 +112,7 @@ class AuthServiceTest {
         when(refreshTokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // When
-        AuthResponse response = authService.login(request);
+        LoginResponse response = authService.login(request);
 
         // Then
         assertNotNull(response);
@@ -125,7 +134,7 @@ class AuthServiceTest {
         when(refreshTokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // When
-        AuthResponse response = authService.login(request);
+        LoginResponse response = authService.login(request);
 
         // Then
         assertNotNull(response);

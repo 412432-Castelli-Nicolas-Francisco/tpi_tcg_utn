@@ -9,6 +9,7 @@ export interface User {
   email: string;
   username: string;
   emailVerified: boolean;
+  twoFactorEnabled: boolean;
   virtualCurrencyBalance: number;
   skillRating: number;
   wins: number;
@@ -36,3 +37,17 @@ export interface VerifyEmailRequest {
 export interface RefreshTokenRequest {
   refreshToken: string;
 }
+
+export interface LoginResponseTokens {
+  requires2FA: false;
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
+export interface LoginResponseChallenge {
+  requires2FA: true;
+  verificationToken: string;
+}
+
+export type LoginResponse = LoginResponseTokens | LoginResponseChallenge;

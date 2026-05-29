@@ -43,10 +43,24 @@ export const mockAuthInterceptor: HttpInterceptorFn = (
 
   switch (key) {
     case 'POST /api/auth/login': {
+      const loginBody = req.body as { usernameOrEmail?: string } | null;
+      // Simulate 2FA flow when username is 'mock2fa'
+      if (loginBody?.usernameOrEmail === 'mock2fa') {
+        return of(
+          new HttpResponse({
+            status: 200,
+            body: {
+              requires2FA: true,
+              verificationToken: 'mock-verification-token-2fa',
+            },
+          })
+        ).pipe(delay(environment.mockDelayMs));
+      }
       return of(
         new HttpResponse({
           status: 200,
           body: {
+            requires2FA: false,
             accessToken: buildMockToken(),
             refreshToken: '550e8400-e29b-41d4-a716-446655440000',
             expiresIn: 900000,
@@ -111,6 +125,29 @@ export const mockAuthInterceptor: HttpInterceptorFn = (
           status: 200,
           body: { message: 'Verification code resent. Check your email.' },
         })
+      ).pipe(delay(environment.mockDelayMs));
+    }
+
+    case 'POST /api/auth/2fa/verify': {
+      const body2fa = req.body as { verificationToken?: string; code?: string } | null;
+      if (body2fa?.verificationToken === 'mock-verification-token-2fa' && body2fa?.code === '123456') {
+        return of(
+          new HttpResponse({
+            status: 200,
+            body: {
+              accessToken: buildMockToken(),
+              refreshToken: '550e8400-e29b-41d4-a716-446655440003',
+              expiresIn: 900000,
+            },
+          })
+        ).pipe(delay(environment.mockDelayMs));
+      }
+      return throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            error: { error: 'INVALID_2FA_CODE', message: 'Invalid 2FA code.' },
+          })
       ).pipe(delay(environment.mockDelayMs));
     }
 
