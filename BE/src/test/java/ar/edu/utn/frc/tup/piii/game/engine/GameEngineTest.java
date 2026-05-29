@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.Marker;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.EventPublisherPort;
+import ar.edu.utn.frc.tup.piii.game.engine.port.MatchClosurePort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.SnapshotRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.service.GameSnapshotService;
 import ar.edu.utn.frc.tup.piii.shared.exception.NotYourTurnException;
@@ -50,6 +51,7 @@ class GameEngineTest {
             eventPublisher,
             lockRegistry,
             mock(AttackEffectRepositoryPort.class),
+            mock(MatchClosurePort.class),
             "test"
         );
     }

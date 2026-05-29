@@ -7,6 +7,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.EventPublisherPort;
+import ar.edu.utn.frc.tup.piii.game.engine.port.MatchClosurePort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.SnapshotRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.service.DamageCalculator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
@@ -47,6 +48,7 @@ public class GameEngine {
     private final EventPublisherPort eventPublisher;
     private final LockRegistry lockRegistry;
     private final AttackEffectRepositoryPort attackEffectRepo;
+    private final MatchClosurePort matchClosurePort;
     private final String lockPrefix;
 
     // --- POJO services (created here, no @Component) ---
@@ -66,6 +68,7 @@ public class GameEngine {
             EventPublisherPort eventPublisher,
             LockRegistry lockRegistry,
             AttackEffectRepositoryPort attackEffectRepo,
+            MatchClosurePort matchClosurePort,
             @Value("${spring.profiles.active:dev}") String profile) {
 
         this.registry = registry;
@@ -73,6 +76,7 @@ public class GameEngine {
         this.eventPublisher = eventPublisher;
         this.lockRegistry = lockRegistry;
         this.attackEffectRepo = attackEffectRepo;
+        this.matchClosurePort = matchClosurePort;
         this.lockPrefix = profile + ":lock:game:";
 
         // Build POJO core services
@@ -112,6 +116,15 @@ public class GameEngine {
             events.forEach(eventPublisher::publish);
 
             snapshotRepo.save(gameId, ctx);
+
+            if (ctx.isFinished() && ctx.getWinnerId() != null && ctx.getLoserId() != null) {
+                matchClosurePort.closeMatch(
+                    gameId,
+                    ctx.getWinnerId(),
+                    ctx.getLoserId(),
+                    ctx.getMatchType(),
+                    ctx.isSuddenDeath());
+            }
 
             result = ctx.getLastResult() != null
                 ? ctx.getLastResult()
