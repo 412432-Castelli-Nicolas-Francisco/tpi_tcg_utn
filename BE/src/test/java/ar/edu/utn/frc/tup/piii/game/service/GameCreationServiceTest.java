@@ -123,11 +123,11 @@ class GameCreationServiceTest {
     }
 
     @Test
-    void createGame_queue_throws501() {
+    void createGame_queue_missingPlayer2_throws400() {
         assertThatThrownBy(() -> service.createGame(42L,
                 new CreateGameRequest(10L, "QUEUE", null, null, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_IMPLEMENTED));
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
 
         verify(gameRepository, never()).save(any());
         verify(gameEngine, never()).initializeGame(anyLong(), anyLong(), anyLong(), anyString(), any(), any());

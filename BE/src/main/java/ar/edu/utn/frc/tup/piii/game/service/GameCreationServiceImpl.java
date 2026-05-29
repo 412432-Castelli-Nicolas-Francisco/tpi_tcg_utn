@@ -76,9 +76,10 @@ public class GameCreationServiceImpl implements GameCreationService {
         }
 
         return switch (request.matchType()) {
-            case "PVE"  -> createPveGame(userId, request);
-            case "ROOM" -> createRoomGame(userId, request);
-            default     -> throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,
+            case "PVE"   -> createPveGame(userId, request);
+            case "ROOM"  -> createRoomGame(userId, request);
+            case "QUEUE" -> createQueueGame(userId, request);
+            default      -> throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,
                 "matchType '" + request.matchType() + "' is not supported in this version");
         };
     }
@@ -155,6 +156,44 @@ public class GameCreationServiceImpl implements GameCreationService {
 
         log.info("Created ROOM game {} for users {} vs {} (room {})",
             game.getId(), userId, request.player2Id(), request.roomCode());
+
+        return new CreateGameResponse(game.getId(), game.getStatus());
+    }
+
+    // -------------------------------------------------------------------------
+    // QUEUE
+    // -------------------------------------------------------------------------
+
+    private CreateGameResponse createQueueGame(Long userId, CreateGameRequest request) {
+        if (request.player2Id() == null || request.player2DeckId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "player2Id and player2DeckId are required for QUEUE matches");
+        }
+
+        Deck player1Deck = loadDeck(request.deckId(), userId);
+        List<Card> player1Cards = expandDeck(player1Deck.getId());
+
+        Deck player2Deck = deckRepository.findById(request.player2DeckId())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Deck not found: " + request.player2DeckId()));
+        List<Card> player2Cards = expandDeck(player2Deck.getId());
+
+        Game game = gameRepository.save(Game.builder()
+            .matchType("QUEUE")
+            .player1Id(userId)
+            .player1DeckId(player1Deck.getId())
+            .player2Id(request.player2Id())
+            .player2DeckId(player2Deck.getId())
+            .status("ACTIVE")
+            .turnNumber(0)
+            .startedAt(LocalDateTime.now())
+            .build());
+
+        gameEngine.initializeGame(game.getId(), userId, request.player2Id(), "QUEUE",
+            player1Cards, player2Cards);
+
+        log.info("Created QUEUE game {} for users {} vs {}",
+            game.getId(), userId, request.player2Id());
 
         return new CreateGameResponse(game.getId(), game.getStatus());
     }
