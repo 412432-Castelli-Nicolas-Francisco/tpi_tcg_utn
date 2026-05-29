@@ -88,6 +88,8 @@
         [firstTurnAttackBlocked]="firstTurnAttackBlocked()"
         [awaitingReplacement]="awaitingReplacement()"
         [selectedPokemon]="selectedActivePokemon()"
+        [hasActive]="hasActive()"
+        [confirmed]="iConfirmedSetup()"
         (actionEmitted)="onAction($event)"
       />
     </div>
@@ -97,7 +99,9 @@
         [hand]="myHand()"
         [connectedLists]="benchDropListIds()"
         [gameId]="gameId"
+        [playable]="handPlayable()"
         (actionEmitted)="onHandAction($event)"
+        (cardClicked)="onHandCardClicked($event)"
       />
     </div>
   </section>

@@ -33,7 +33,7 @@ public class JpaSnapshotRepository implements SnapshotRepositoryPort {
     @Override
     public Optional<GameContext> loadLatest(Long gameId) {
         return snapshotJpaRepo
-            .findTopByGameIdOrderByTurnNumberDesc(gameId)
+            .findTopByGameIdOrderByIdDesc(gameId)
             .map(snapshot -> snapshotService.deserialize(snapshot.getStateJson()));
     }
 }

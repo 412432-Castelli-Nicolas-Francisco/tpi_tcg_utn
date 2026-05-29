@@ -81,6 +81,22 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly gameFinished = computed<boolean>(() => this.gameState()?.finished ?? false);
   readonly awaitingReplacement = computed<boolean>(() => this.gameState()?.awaitingReplacement ?? false);
 
+  readonly isSetup = computed<boolean>(() => this.currentState() === 'SETUP');
+
+  readonly iConfirmedSetup = computed<boolean>(() => {
+    const uid = this.myUserId();
+    const ids = this.gameState()?.setupConfirmedPlayerIds ?? [];
+    return uid !== null && ids.includes(uid);
+  });
+
+  readonly hasActive = computed<boolean>(() => this.myBoard()?.active != null);
+
+  /** Hand cards are interactive during my own setup, or on my turn in the main/attack phase. */
+  readonly handPlayable = computed<boolean>(() => {
+    if (this.isSetup()) return !this.iConfirmedSetup();
+    return this.isMyTurn() && (this.currentState() === 'MAIN_PHASE' || this.currentState() === 'ATTACK_PHASE');
+  });
+
   readonly selectedActivePokemon = signal<InPlayPokemonDTO | null>(null);
   readonly selectedBenchIndex = signal<number>(-1);
 
@@ -130,11 +146,64 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   }
 
   onAction(action: GameAction): void {
-    this.gameService.processAction(this.gameId, action).subscribe();
+    // Some actions (e.g. setup placements) don't emit WebSocket events, so refresh
+    // state explicitly once the action resolves to keep the board in sync.
+    this.gameService.processAction(this.gameId, action).subscribe({
+      next: () => this.refreshState(),
+      error: () => this.refreshState(),
+    });
+  }
+
+  private refreshState(): void {
+    this.gameService.getState(this.gameId).subscribe((state) => {
+      this.wsService.setState(state);
+      this.refreshHand(state);
+    });
   }
 
   onHandAction(action: GameAction): void {
     this.onAction(action);
+  }
+
+  /** Builds and sends the right action when a hand card is tapped, based on phase. */
+  onHandCardClicked(card: Card): void {
+    if (!this.handPlayable()) return;
+    const action = this.resolveHandAction(card);
+    if (action) this.onAction(action);
+  }
+
+  private resolveHandAction(card: Card): GameAction | null {
+    const isBasicPokemon =
+      card.supertype === 'Pokémon' && !card.evolvesFrom;
+
+    if (this.isSetup()) {
+      if (!isBasicPokemon) return null;
+      return {
+        type: this.hasActive() ? ActionType.PLACE_BENCH : ActionType.PLACE_ACTIVE,
+        cardId: card.id,
+      };
+    }
+
+    if (card.supertype === 'Energy') {
+      const activeId = this.myBoard()?.active?.instanceId;
+      if (!activeId) return null;
+      return { type: ActionType.ATTACH_ENERGY, cardId: card.id, targetPokemonId: activeId };
+    }
+    if (card.supertype === 'Pokémon') {
+      return {
+        type: isBasicPokemon ? ActionType.PLAY_BASIC_POKEMON : ActionType.EVOLVE_POKEMON,
+        cardId: card.id,
+      };
+    }
+    if (card.supertype === 'Trainer') {
+      const sub = card.subtypes ?? [];
+      let type = ActionType.PLAY_ITEM;
+      if (sub.includes('Supporter')) type = ActionType.PLAY_SUPPORTER;
+      else if (sub.includes('Stadium')) type = ActionType.PLAY_STADIUM;
+      else if (sub.includes('Pokémon Tool')) type = ActionType.PLAY_TOOL;
+      return { type, cardId: card.id };
+    }
+    return null;
   }
 
   onActivePokemonSelected(pokemon: InPlayPokemonDTO): void {
@@ -146,7 +215,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     if (this.awaitingReplacement() && this.isMyTurn()) {
       this.onAction({
         type: ActionType.REPLACE_ACTIVE_AFTER_KO,
-        targetInstanceId: event.pokemon.instanceId,
+        targetPokemonId: event.pokemon.instanceId,
       });
     } else {
       this.selectedActivePokemon.set(event.pokemon);

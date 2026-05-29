@@ -42,8 +42,10 @@ export class HandZoneComponent {
   readonly hand = input<Card[]>([]);
   readonly connectedLists = input<string[]>([]);
   readonly gameId = input.required<number>();
+  readonly playable = input<boolean>(false);
 
   readonly actionEmitted = output<GameAction>();
+  readonly cardClicked = output<Card>();
 
   private readonly gameService = inject(GameService);
 

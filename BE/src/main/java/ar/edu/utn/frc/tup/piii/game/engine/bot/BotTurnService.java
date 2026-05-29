@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.LongFunction;
 import java.util.random.RandomGenerator;
 
 public class BotTurnService {
@@ -22,9 +23,11 @@ public class BotTurnService {
     private final BotActionExecutor executor;
     private final BotDelay delay;
     private final RandomGenerator random;
+    /** Reloads a fresh GameContext after each persisted action; null = no reload (tests). */
+    private final LongFunction<GameContext> contextReloader;
 
     public BotTurnService(BotStrategy strategy, BotActionExecutor executor) {
-        this(strategy, executor, new ThreadSleepBotDelay(), new SecureRandom());
+        this(strategy, executor, new ThreadSleepBotDelay(), new SecureRandom(), null);
     }
 
     public BotTurnService(
@@ -33,23 +36,39 @@ public class BotTurnService {
         BotDelay delay,
         RandomGenerator random
     ) {
+        this(strategy, executor, delay, random, null);
+    }
+
+    public BotTurnService(
+        BotStrategy strategy,
+        BotActionExecutor executor,
+        BotDelay delay,
+        RandomGenerator random,
+        LongFunction<GameContext> contextReloader
+    ) {
         this.strategy = Objects.requireNonNull(strategy);
         this.executor = Objects.requireNonNull(executor);
         this.delay = Objects.requireNonNull(delay);
         this.random = Objects.requireNonNull(random);
+        this.contextReloader = contextReloader;
     }
 
     public GameActionResult executeBotTurn(GameContext context) {
+        if (context == null) {
+            return GameActionResult.failure("Bot has no context");
+        }
+        final Long actingPlayerId = context.getCurrentTurnPlayerId();
+        GameContext current = context;
         GameActionResult lastResult = null;
-        for (int i = 0; i < MAX_ACTIONS_PER_TURN && shouldContinue(context); i++) {
-            GameAction action = selectNextAction(context);
+        for (int i = 0; i < MAX_ACTIONS_PER_TURN && shouldContinue(current, actingPlayerId); i++) {
+            GameAction action = selectNextAction(current);
             if (action == null) {
                 return lastResult == null
                     ? GameActionResult.failure("Bot has no valid action")
                     : lastResult;
             }
 
-            lastResult = executor.execute(context, action);
+            lastResult = executor.execute(current, action);
             if (lastResult == null || !lastResult.success()) {
                 return lastResult == null ? GameActionResult.failure("Bot action returned no result") : lastResult;
             }
@@ -57,12 +76,27 @@ public class BotTurnService {
                 return lastResult;
             }
             delay.delay(nextDelayMillis());
+
+            if (contextReloader != null) {
+                GameContext refreshed = contextReloader.apply(current.getGameId());
+                if (refreshed == null) {
+                    return lastResult;
+                }
+                current = refreshed;
+            }
         }
         return lastResult == null ? GameActionResult.failure("Bot turn reached action limit") : lastResult;
     }
 
-    private boolean shouldContinue(GameContext context) {
-        return context != null && !context.isFinished();
+    private boolean shouldContinue(GameContext context, Long actingPlayerId) {
+        if (context == null || context.isFinished()) {
+            return false;
+        }
+        if (context.isAwaitingReplacement()) {
+            return Objects.equals(context.getAwaitingReplacementPlayerId(), actingPlayerId);
+        }
+        // Stop if the turn has already passed to the opponent.
+        return Objects.equals(context.getCurrentTurnPlayerId(), actingPlayerId);
     }
 
     private GameAction selectNextAction(GameContext context) {

@@ -85,10 +85,15 @@ public class GameEngine {
         this.victoryChecker = new VictoryConditionChecker();
         this.energyValidator = new EnergyRequirementValidator();
 
-        // Bot executor calls processAction() via lambda — self-reference is safe after construction
+        // Bot executor calls processActionInternal() via lambda — self-reference is safe after
+        // construction. triggerBot=false prevents each bot action from spawning another async
+        // bot turn (the BotTurnService loop already drives the whole turn).
         this.botTurnService = new BotTurnService(
             new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
-            (ctx, action) -> this.processAction(ctx.getGameId(), ctx.getCurrentTurnPlayerId(), action)
+            (ctx, action) -> this.processActionInternal(ctx.getGameId(), ctx.getCurrentTurnPlayerId(), action, false),
+            new ar.edu.utn.frc.tup.piii.game.engine.bot.ThreadSleepBotDelay(),
+            new java.security.SecureRandom(),
+            this::loadContextForBot
         );
     }
 
@@ -101,6 +106,14 @@ public class GameEngine {
      * Order: lock → load → validate turn → handle → drain events → publish → save snapshot → unlock → trigger bot.
      */
     public GameActionResult processAction(Long gameId, Long playerId, GameAction action) {
+        return processActionInternal(gameId, playerId, action, true);
+    }
+
+    /**
+     * @param triggerBot when true, fires the bot turn (if PVE) after the lock is released.
+     *                   Bot-originated actions pass false to avoid stacking async bot turns.
+     */
+    private GameActionResult processActionInternal(Long gameId, Long playerId, GameAction action, boolean triggerBot) {
         Lock lock = lockRegistry.obtain(lockPrefix + gameId);
         lock.lock();
         GameActionResult result;
@@ -137,7 +150,9 @@ public class GameEngine {
         // Lock released — fire-and-forget the bot turn if this is a PVE game
         // and the bot is now to move. Runs in a separate thread so the HTTP
         // response returns immediately.
-        triggerBotTurnIfPve(gameId);
+        if (triggerBot) {
+            triggerBotTurnIfPve(gameId);
+        }
 
         return result;
     }
@@ -190,6 +205,10 @@ public class GameEngine {
         ctx.drainEvents().forEach(eventPublisher::publish);
 
         snapshotRepo.save(gameId, ctx);
+
+        // In PVE the bot performs its own setup (place active + bench + confirm)
+        // immediately so the human only has to set up their own side.
+        triggerBotTurnIfPve(gameId);
         return ctx;
     }
 
@@ -214,6 +233,15 @@ public class GameEngine {
     // -------------------------------------------------------------------------
 
     private void validateTurn(GameContext ctx, Long playerId, GameAction action) {
+        // During SETUP there is no current turn yet — both players place their own
+        // Pokemon and confirm independently. SetupState enforces that each action
+        // only affects the acting player's board (via action.playerId()).
+        if ("SETUP".equals(ctx.getCurrentStateName())) {
+            if (!playerId.equals(ctx.getPlayer1Id()) && !playerId.equals(ctx.getPlayer2Id())) {
+                throw new NotYourTurnException();
+            }
+            return;
+        }
         if (ctx.isAwaitingReplacement()) {
             if (!playerId.equals(ctx.getAwaitingReplacementPlayerId())) {
                 throw new NotYourTurnException("Waiting for replacement from player "
@@ -227,25 +255,97 @@ public class GameEngine {
         }
     }
 
-    /** Triggers bot turn asynchronously AFTER the lock is released. */
+    /** Triggers bot setup / turn asynchronously AFTER the lock is released. */
     void triggerBotTurnIfPve(Long gameId) {
         CompletableFuture.runAsync(() -> {
             try {
-                GameContext freshCtx = snapshotRepo.loadLatest(gameId).orElse(null);
-                if (freshCtx == null || freshCtx.isFinished()) return;
-                if (!"PVE".equals(freshCtx.getMatchType())) return;
-                // In PVE games, player2 is always the bot
-                if (!freshCtx.getPlayer2Id().equals(freshCtx.getCurrentTurnPlayerId())) return;
-
-                freshCtx.setRandomizer(new SecureRandomizer());
-                if (freshCtx.getCurrentStateName() != null) {
-                    freshCtx.setCurrentState(buildStateByName(freshCtx.getCurrentStateName()));
-                }
-                botTurnService.executeBotTurn(freshCtx);
+                driveBot(gameId);
             } catch (Exception e) {
                 log.error("Bot turn failed for game {}: {}", gameId, e.getMessage(), e);
             }
         });
+    }
+
+    /** Drives the bot through setup (if pending) and then its turn (if it's the bot's). */
+    private void driveBot(Long gameId) {
+        GameContext ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+        if (ctx == null || ctx.isFinished() || !"PVE".equals(ctx.getMatchType())) {
+            return;
+        }
+        Long botId = ctx.getPlayer2Id();
+
+        // 1) SETUP — place active + bench + confirm if the bot hasn't yet.
+        if ("SETUP".equals(ctx.getCurrentStateName())
+            && !ctx.getSetupConfirmedPlayerIds().contains(botId)) {
+            runBotSetup(gameId, ctx, botId);
+            ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+            if (ctx == null || ctx.isFinished()) {
+                return;
+            }
+        }
+
+        // 2) TURN — only act if it is now the bot's move.
+        boolean botToMove = ctx.isAwaitingReplacement()
+            ? botId.equals(ctx.getAwaitingReplacementPlayerId())
+            : botId.equals(ctx.getCurrentTurnPlayerId());
+        if (!botToMove || "SETUP".equals(ctx.getCurrentStateName())) {
+            return;
+        }
+
+        ctx.setRandomizer(new SecureRandomizer());
+        if (ctx.getCurrentStateName() != null) {
+            ctx.setCurrentState(buildStateByName(ctx.getCurrentStateName()));
+        }
+        botTurnService.executeBotTurn(ctx);
+    }
+
+    /** Picks one Basic as Active, benches the rest (up to 5), and confirms setup. */
+    private void runBotSetup(Long gameId, GameContext ctx, Long botId) {
+        var board = ctx.getPlayerBoard(botId);
+        List<String> basics = board.getHand().stream()
+            .filter(cardId -> isBasicPokemon(ctx.getCardLookup().get(cardId)))
+            .toList();
+        if (basics.isEmpty()) {
+            log.error("Bot has no Basic Pokemon to set up in game {}", gameId);
+            return;
+        }
+
+        if (board.getActive() == null) {
+            processActionInternal(gameId, botId,
+                new GameAction(ActionType.PLACE_ACTIVE, botId, basics.get(0), null, null, null), false);
+        }
+        for (int i = 1; i < basics.size() && i <= 5; i++) {
+            processActionInternal(gameId, botId,
+                new GameAction(ActionType.PLACE_BENCH, botId, basics.get(i), null, null, null), false);
+        }
+        processActionInternal(gameId, botId,
+            new GameAction(ActionType.CONFIRM_SETUP, botId, null, null, null, null), false);
+    }
+
+    private boolean isBasicPokemon(ar.edu.utn.frc.tup.piii.cards.entity.Card card) {
+        if (card == null) {
+            return false;
+        }
+        boolean pokemon = "Pokemon".equalsIgnoreCase(card.getSupertype())
+            || "Pokémon".equalsIgnoreCase(card.getSupertype());
+        boolean basic = card.getSubtypes() != null
+            && card.getSubtypes().stream().anyMatch("Basic"::equalsIgnoreCase);
+        boolean restored = card.getSubtypes() != null
+            && card.getSubtypes().stream().anyMatch("Restored"::equalsIgnoreCase);
+        return pokemon && basic && !restored;
+    }
+
+    /** Loads a fresh context with non-serializable fields re-injected, for the bot loop. */
+    private GameContext loadContextForBot(long gameId) {
+        GameContext ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+        if (ctx == null) {
+            return null;
+        }
+        ctx.setRandomizer(new SecureRandomizer());
+        if (ctx.getCurrentStateName() != null) {
+            ctx.setCurrentState(buildStateByName(ctx.getCurrentStateName()));
+        }
+        return ctx;
     }
 
     private GameState buildStateByName(String name) {

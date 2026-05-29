@@ -85,6 +85,8 @@ export interface GameStateDTO {
   finished: boolean;
   winnerId: number | null;
   matchType: string;
+  firstTurnAttackBlocked: boolean;
+  setupConfirmedPlayerIds: number[];
   player1: PlayerBoardDTO;
   player2: PlayerBoardDTO;
 }
@@ -101,7 +103,7 @@ export interface GameEvent {
 export interface GameAction {
   type: ActionType;
   cardId?: string;
-  targetInstanceId?: string;
+  targetPokemonId?: string;
   attackName?: string;
   extra?: Record<string, unknown>;
 }

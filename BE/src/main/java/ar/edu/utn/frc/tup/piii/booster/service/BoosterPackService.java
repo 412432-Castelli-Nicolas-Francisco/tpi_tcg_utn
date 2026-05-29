@@ -41,7 +41,7 @@ public class BoosterPackService {
 
     public List<BoosterPackResponse> listPacks() {
         return boosterPackRepository.findAll().stream()
-                .map(p -> new BoosterPackResponse(p.getId(), p.getName(), p.getDescription(), p.getPriceCoins(), p.getCardsPerPack()))
+                .map(p -> new BoosterPackResponse(p.getId(), p.getName(), p.getDescription(), p.getPriceCoins(), p.getCardsPerPack(), p.getElementType()))
                 .toList();
     }
 

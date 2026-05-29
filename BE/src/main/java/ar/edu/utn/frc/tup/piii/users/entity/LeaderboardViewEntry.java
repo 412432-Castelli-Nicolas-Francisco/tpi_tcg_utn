@@ -8,6 +8,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
 
+import java.math.BigDecimal;
+
 @Entity
 @Immutable
 @Table(name = "leaderboard")
@@ -41,5 +43,5 @@ public class LeaderboardViewEntry {
     private int totalGames;
 
     @Column(name = "win_percentage")
-    private double winPercentage;
+    private BigDecimal winPercentage;
 }

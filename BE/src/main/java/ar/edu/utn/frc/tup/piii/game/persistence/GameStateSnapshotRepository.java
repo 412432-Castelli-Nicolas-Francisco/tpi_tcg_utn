@@ -9,5 +9,10 @@ import java.util.Optional;
 @Repository
 public interface GameStateSnapshotRepository extends JpaRepository<GameStateSnapshot, Long> {
 
-    Optional<GameStateSnapshot> findTopByGameIdOrderByTurnNumberDesc(Long gameId);
+    /**
+     * The latest snapshot is the one with the highest auto-increment id.
+     * Ordering by turnNumber alone is non-deterministic because many snapshots
+     * share the same turn (all of SETUP uses turn 0), which can return stale state.
+     */
+    Optional<GameStateSnapshot> findTopByGameIdOrderByIdDesc(Long gameId);
 }

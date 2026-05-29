@@ -22,6 +22,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -190,7 +191,7 @@ class LeaderboardServiceTest {
         e.setLosses(losses);
         e.setDraws(draws);
         e.setTotalGames(wins + losses + draws);
-        e.setWinPercentage(wins + losses > 0 ? (wins * 100.0 / (wins + losses)) : 0.0);
+        e.setWinPercentage(BigDecimal.valueOf(wins + losses > 0 ? (wins * 100.0 / (wins + losses)) : 0.0));//recibe double pero de donde??
         return e;
     }
 

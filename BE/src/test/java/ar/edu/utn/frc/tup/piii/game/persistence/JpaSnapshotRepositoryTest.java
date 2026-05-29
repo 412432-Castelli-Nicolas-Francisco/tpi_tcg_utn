@@ -49,7 +49,7 @@ class JpaSnapshotRepositoryTest {
         GameStateSnapshot row = GameStateSnapshot.builder()
             .gameId(7L).turnNumber(5).stateJson("{\"gameId\":7,\"turnNumber\":5}").build();
         GameContext expected = GameContext.builder().gameId(7L).turnNumber(5).build();
-        when(jpa.findTopByGameIdOrderByTurnNumberDesc(7L)).thenReturn(Optional.of(row));
+        when(jpa.findTopByGameIdOrderByIdDesc(7L)).thenReturn(Optional.of(row));
         when(snapshotService.deserialize("{\"gameId\":7,\"turnNumber\":5}")).thenReturn(expected);
 
         Optional<GameContext> result = repo.loadLatest(7L);
@@ -59,7 +59,7 @@ class JpaSnapshotRepositoryTest {
 
     @Test
     void loadLatest_noSnapshot_returnsEmpty() {
-        when(jpa.findTopByGameIdOrderByTurnNumberDesc(eq(99L))).thenReturn(Optional.empty());
+        when(jpa.findTopByGameIdOrderByIdDesc(eq(99L))).thenReturn(Optional.empty());
         assertThat(repo.loadLatest(99L)).isEmpty();
     }
 }

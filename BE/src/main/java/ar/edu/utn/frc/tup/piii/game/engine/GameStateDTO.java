@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Sanitized game state DTO returned by GameEngine.getState().
@@ -28,6 +29,8 @@ public class GameStateDTO {
     private boolean finished;
     private Long winnerId;
     private String matchType;
+    private boolean firstTurnAttackBlocked;
+    private Set<Long> setupConfirmedPlayerIds;
 
     private PlayerStateDTO player1;
     private PlayerStateDTO player2;
@@ -80,6 +83,8 @@ public class GameStateDTO {
             .finished(ctx.isFinished())
             .winnerId(ctx.getWinnerId())
             .matchType(ctx.getMatchType())
+            .firstTurnAttackBlocked(ctx.isFirstTurnAttackBlocked())
+            .setupConfirmedPlayerIds(ctx.getSetupConfirmedPlayerIds())
             .player1(p1)
             .player2(p2)
             .build();
