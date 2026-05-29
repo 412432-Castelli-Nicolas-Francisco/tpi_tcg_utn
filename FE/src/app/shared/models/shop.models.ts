@@ -6,6 +6,7 @@ export interface BoosterPack {
   description: string;
   priceCoins: number;
   cardsPerPack: number;
+  elementType?: string;
 }
 
 export interface PackOpenResult {

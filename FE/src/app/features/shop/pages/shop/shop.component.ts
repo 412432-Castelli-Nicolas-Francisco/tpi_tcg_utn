@@ -41,7 +41,24 @@ const EPIC_RARITIES = new Set(['epic', 'holo', 'legendary', 'Rare Holo', 'Rare H
 
 const PACK_THEMES: Record<number, Partial<PackDisplay>> = {};
 
+const ELEMENT_THEMES: Record<string, Omit<PackDisplay, 'id' | 'name' | 'priceCoins' | 'cardsPerPack' | 'description'>> = {
+  Fire:      { emoji: '🔥', bg: 'rgba(239,68,68,0.12)',   hot: false, themeColor: '#ef4444', packColors: { c1: '#3b0f0f', c2: '#1a0000', border: 'rgba(239,68,68,0.7)',   glow: 'rgba(239,68,68,0.5)'   } },
+  Water:     { emoji: '💧', bg: 'rgba(14,165,233,0.12)',  hot: false, themeColor: '#0ea5e9', packColors: { c1: '#0c2340', c2: '#030d1a', border: 'rgba(14,165,233,0.7)',  glow: 'rgba(14,165,233,0.5)'  } },
+  Grass:     { emoji: '🌿', bg: 'rgba(34,197,94,0.12)',   hot: false, themeColor: '#22c55e', packColors: { c1: '#052e16', c2: '#021208', border: 'rgba(34,197,94,0.7)',   glow: 'rgba(34,197,94,0.5)'   } },
+  Lightning: { emoji: '⚡', bg: 'rgba(234,179,8,0.12)',   hot: false, themeColor: '#eab308', packColors: { c1: '#3a2800', c2: '#1a1100', border: 'rgba(234,179,8,0.7)',   glow: 'rgba(234,179,8,0.5)'   } },
+  Psychic:   { emoji: '🔮', bg: 'rgba(168,85,247,0.12)',  hot: false, themeColor: '#a855f7', packColors: { c1: '#2e1065', c2: '#0d0028', border: 'rgba(168,85,247,0.7)',  glow: 'rgba(168,85,247,0.5)'  } },
+  Fighting:  { emoji: '👊', bg: 'rgba(217,119,6,0.12)',   hot: false, themeColor: '#d97706', packColors: { c1: '#3a1a00', c2: '#1a0a00', border: 'rgba(217,119,6,0.7)',   glow: 'rgba(217,119,6,0.5)'   } },
+  Darkness:  { emoji: '🌙', bg: 'rgba(99,102,241,0.12)',  hot: false, themeColor: '#6366f1', packColors: { c1: '#1e1b4b', c2: '#0a091a', border: 'rgba(99,102,241,0.7)',  glow: 'rgba(99,102,241,0.5)'  } },
+  Metal:     { emoji: '⚙️', bg: 'rgba(148,163,184,0.12)', hot: false, themeColor: '#94a3b8', packColors: { c1: '#1e293b', c2: '#0a1020', border: 'rgba(148,163,184,0.7)', glow: 'rgba(148,163,184,0.5)' } },
+  Colorless: { emoji: '⭐', bg: 'rgba(229,231,235,0.08)', hot: false, themeColor: '#e5e7eb', packColors: { c1: '#1f2937', c2: '#0d1117', border: 'rgba(229,231,235,0.5)', glow: 'rgba(229,231,235,0.3)' } },
+  Fairy:     { emoji: '🌸', bg: 'rgba(236,72,153,0.12)',  hot: false, themeColor: '#ec4899', packColors: { c1: '#3b0a20', c2: '#1a0310', border: 'rgba(236,72,153,0.7)',  glow: 'rgba(236,72,153,0.5)'  } },
+};
+
 function inferTheme(pack: BoosterPack, index: number): PackDisplay {
+  if (pack.elementType && ELEMENT_THEMES[pack.elementType]) {
+    const t = ELEMENT_THEMES[pack.elementType];
+    return { id: pack.id, name: pack.name, priceCoins: pack.priceCoins, cardsPerPack: pack.cardsPerPack, description: pack.description, ...t };
+  }
   const themes = [
     { emoji: '🎴', bg: 'rgba(201,162,39,0.12)', hot: true, themeColor: '#c9a227', packColors: { c1: '#3a2a08', c2: '#1a0f00', border: 'rgba(201,162,39,0.7)', glow: 'rgba(201,162,39,0.5)' } },
     { emoji: '⭐', bg: 'rgba(201,162,39,0.15)', hot: true, themeColor: '#e8c547', packColors: { c1: '#2a1f08', c2: '#0f0b00', border: 'rgba(232,197,71,0.7)', glow: 'rgba(232,197,71,0.5)' } },
@@ -268,7 +285,7 @@ function cardToRevealed(card: Card): RevealedCard {
         @if (phase() === 'summary') {
           <div class="summary-stage">
             <div class="summary-title">¡{{ openingPack()!.name }} abierto!</div>
-            <div class="summary-grid" [class.ten]="cards().length === 10">
+            <div class="summary-grid" [class.ten]="cards().length === 10" [class.twelve]="cards().length === 12">
               @for (c of cards(); track c.id; let i = $index) {
                 <div class="summary-card"
                   [class.has-shimmer]="isHighRarity(c.rarity)"
@@ -417,6 +434,7 @@ function cardToRevealed(card: Card): RevealedCard {
     .summary-title { font-family:'Cinzel Decorative',serif; font-size:28px; font-weight:900; background:linear-gradient(135deg,#fff,#e8c547,#c9a227); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; filter:drop-shadow(0 4px 20px rgba(201,162,39,0.4)); }
     .summary-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; width:100%; }
     .summary-grid.ten { grid-template-columns:repeat(5,1fr); }
+    .summary-grid.twelve { grid-template-columns:repeat(4,1fr); }
     .summary-card { aspect-ratio:2/3; border-radius:12px; padding:8px; display:flex; flex-direction:column; gap:4px; border:1.5px solid var(--rarity-color); background:linear-gradient(165deg,#1a1c2e,#0a0a14); box-shadow:0 10px 24px rgba(0,0,0,0.5),0 0 20px var(--rarity-glow); transition:all 0.25s; animation:summaryCardIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both; position:relative; overflow:hidden; }
     .summary-card:hover { transform:translateY(-6px) scale(1.04); }
     @keyframes summaryCardIn { from{opacity:0;transform:translateY(20px) scale(0.85)} to{opacity:1;transform:translateY(0) scale(1)} }

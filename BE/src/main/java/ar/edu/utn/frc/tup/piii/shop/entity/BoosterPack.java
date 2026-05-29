@@ -47,6 +47,9 @@ public class BoosterPack {
     @JdbcTypeCode(SqlTypes.JSON)
     private JsonNode rarityDistribution;
 
+    @Column(name = "element_type")
+    private String elementType;
+
     @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
     private LocalDateTime createdAt;
 }
