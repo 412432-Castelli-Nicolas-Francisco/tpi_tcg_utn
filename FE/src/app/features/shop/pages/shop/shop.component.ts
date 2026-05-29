@@ -98,13 +98,18 @@ function cardToRevealed(card: Card): RevealedCard {
           <div class="shop-sub">Abrí packs y expandí tu colección</div>
         </div>
         @if (balance() !== null) {
-          <div class="shop-balance">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <defs><radialGradient id="b-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
-              <circle cx="12" cy="12" r="10" fill="url(#b-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
-              <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
-            </svg>
-            {{ balance() }}
+          <div class="balance-wrapper">
+            <div class="shop-balance">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <defs><radialGradient id="b-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
+                <circle cx="12" cy="12" r="10" fill="url(#b-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+                <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
+              </svg>
+              {{ balance() }}
+            </div>
+            @if (coinDelta(); as delta) {
+              <div class="coin-delta">{{ delta }}</div>
+            }
           </div>
         }
       </div>
@@ -323,6 +328,9 @@ function cardToRevealed(card: Card): RevealedCard {
     .shop-title { font-family:'Cinzel Decorative',serif; font-size:22px; font-weight:900; background:linear-gradient(135deg,#fff,#e8c547,#c9a227); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
     .shop-sub { font-size:12px; color:rgba(240,232,208,0.4); margin-top:4px; }
     .shop-balance { display:flex; align-items:center; gap:6px; font-family:'Cinzel',serif; font-size:15px; font-weight:700; color:#c9a227; background:rgba(201,162,39,0.08); border:1px solid rgba(201,162,39,0.2); border-radius:999px; padding:6px 14px; }
+    .balance-wrapper { position:relative; display:inline-flex; }
+    .coin-delta { position:absolute; top:-4px; left:50%; transform:translateX(-50%); font-family:'Cinzel',serif; font-size:13px; font-weight:700; color:#f43f5e; pointer-events:none; white-space:nowrap; animation:coinFloat 1.4s ease-out forwards; }
+    @keyframes coinFloat { 0%{opacity:1;transform:translateX(-50%) translateY(0)} 60%{opacity:1;transform:translateX(-50%) translateY(-28px)} 100%{opacity:0;transform:translateX(-50%) translateY(-44px)} }
     .loading-msg { color:rgba(240,232,208,0.5); font-family:'Cinzel',serif; font-size:13px; padding:40px 0; text-align:center; }
     .error-msg { color:#f43f5e; font-size:12px; margin-top:12px; text-align:center; }
 
@@ -332,9 +340,9 @@ function cardToRevealed(card: Card): RevealedCard {
     .shop-item-img { height:100px; display:flex; align-items:center; justify-content:center; position:relative; }
     .shop-item-emoji { font-size:40px; }
     .hot-badge { position:absolute; top:8px; right:8px; font-family:'Cinzel',serif; font-size:8px; font-weight:700; padding:3px 7px; border-radius:999px; background:rgba(244,63,94,0.8); color:#fff; }
-    .shop-item-body { padding:12px; }
+    .shop-item-body { padding:12px; display:flex; flex-direction:column; }
     .shop-item-name { font-family:'Cinzel',serif; font-size:11px; font-weight:700; color:#f0e8d0; margin-bottom:4px; }
-    .shop-item-desc { font-size:10px; color:rgba(240,232,208,0.4); margin-bottom:8px; }
+    .shop-item-desc { font-size:10px; color:rgba(240,232,208,0.4); margin-bottom:8px; flex:1; }
     .shop-item-price { display:flex; align-items:center; gap:6px; font-family:'Cinzel',serif; font-size:13px; font-weight:700; color:#c9a227; margin-bottom:8px; }
     .shop-buy-btn { width:100%; padding:7px; border:none; border-radius:8px; background:linear-gradient(135deg,#8a6e1a,#c9a227); font-family:'Cinzel',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; color:#0a0a0f; cursor:pointer; transition:all 0.2s; }
     .shop-buy-btn:hover:not(:disabled) { filter:brightness(1.15); }
@@ -460,6 +468,7 @@ export class ShopComponent implements OnInit {
   readonly balance = computed(() => this.shopService.balance());
   errorMsg = signal('');
 
+  coinDelta    = signal<number | null>(null);
   openingPack  = signal<BoosterPack | null>(null);
   openingTheme = signal<ReturnType<typeof inferTheme> | null>(null);
   phase        = signal<'intro' | 'opening' | 'reveal' | 'summary'>('intro');
@@ -494,6 +503,8 @@ export class ShopComponent implements OnInit {
 
     this.shopService.openPack(pack.id).subscribe({
       next: result => {
+        this.coinDelta.set(-pack.priceCoins);
+        setTimeout(() => this.coinDelta.set(null), 1400);
         this.openingPack.set(pack);
         this.openingTheme.set(inferTheme(pack, index));
         this.phase.set('intro');
