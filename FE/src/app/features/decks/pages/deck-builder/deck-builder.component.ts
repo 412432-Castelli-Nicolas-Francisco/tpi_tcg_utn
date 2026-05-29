@@ -53,6 +53,10 @@ export class DeckBuilderComponent implements OnInit {
     this.deckCards().reduce((sum, dc) => sum + dc.quantity, 0)
   );
 
+  totalOwnedCards = computed(() =>
+    [...this.ownedQtyMap().values()].reduce((sum, qty) => sum + qty, 0)
+  );
+
   isValid = computed(() => {
     if (this.totalCards() !== 60) return false;
     if (!this.hasBasicPokemon()) return false;
