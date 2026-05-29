@@ -1,8 +1,9 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { HttpParams } from '@angular/common/http';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { BoosterPack, PackOpenResult } from '../models/shop.models';
+import { BoosterPack, CoinPackage, PackOpenResult } from '../models/shop.models';
 
 @Injectable({ providedIn: 'root' })
 export class ShopService {
@@ -28,5 +29,23 @@ export class ShopService {
   addFreeCoins(amount: number): Observable<number> {
     return this.http.post<{ balance: number }>(`${this.baseUrl}/users/me/coins`, { amount })
       .pipe(map(r => r.balance), tap(b => this.balance.set(b)));
+  }
+
+  getCoinPackages(): Observable<CoinPackage[]> {
+    return this.http.get<CoinPackage[]>(`${this.baseUrl}/payments/coin-packages`);
+  }
+
+  createPreference(coinPackageId: string): Observable<{ checkoutUrl: string; localPaymentId: number }> {
+    return this.http.post<{ checkoutUrl: string; localPaymentId: number }>(`${this.baseUrl}/payments/preference`, { coinPackageId });
+  }
+
+  confirmPayment(paymentId: string): Observable<void> {
+    const params = new HttpParams().set('paymentId', paymentId);
+    return this.http.post<void>(`${this.baseUrl}/payments/confirm`, {}, { params });
+  }
+
+  confirmPending(localPaymentId: number): Observable<void> {
+    const params = new HttpParams().set('localPaymentId', String(localPaymentId));
+    return this.http.post<void>(`${this.baseUrl}/payments/confirm-pending`, {}, { params });
   }
 }

@@ -39,6 +39,7 @@ import java.util.Set;
 public class ShopServiceImpl implements ShopService {
 
     private static final Set<Long> ALLOWED_COIN_AMOUNTS = Set.of(500L, 1000L, 2000L);
+    private static final String REASON_MP_PURCHASE = "MP_PURCHASE";
 
     private final BoosterPackRepository boosterPackRepository;
     private final BoosterPackCardRepository boosterPackCardRepository;
@@ -122,6 +123,31 @@ public class ShopServiceImpl implements ShopService {
                 .description("Free coins promo: +" + amount)
                 .build());
 
+        return newBalance;
+    }
+
+    @Override
+    @Transactional
+    public long addMpCoins(Long userId, long amount, Long mpPaymentId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId));
+
+        long newBalance = user.getVirtualCurrencyBalance() + amount;
+        user.setVirtualCurrencyBalance(newBalance);
+        userRepository.save(user);
+
+        walletTransactionRepository.save(WalletTransaction.builder()
+                .userId(userId)
+                .delta(amount)
+                .reason(REASON_MP_PURCHASE)
+                .refTable("mp_payments")
+                .refId(mpPaymentId)
+                .balanceAfter(newBalance)
+                .description("Mercado Pago purchase: +" + amount + " coins")
+                .build());
+
+        log.info("MP coins credited: user={} amount={} mpPaymentId={} newBalance={}",
+                userId, amount, mpPaymentId, newBalance);
         return newBalance;
     }
 

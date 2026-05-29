@@ -13,5 +13,8 @@ public interface ShopService {
 
     long addFreeCoins(Long userId, long amount);
 
+    /** Credits coins after a confirmed Mercado Pago payment. */
+    long addMpCoins(Long userId, long amount, Long mpPaymentId);
+
     long getBalance(Long userId);
 }

@@ -166,6 +166,13 @@
             <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
+        <!--    Mercado Pago SDK    -->
+        <dependency>
+            <groupId>com.mercadopago</groupId>
+            <artifactId>sdk-java</artifactId>
+            <version>2.1.29</version>
+        </dependency>
+
         <!--    Testcontainers (test)    -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
