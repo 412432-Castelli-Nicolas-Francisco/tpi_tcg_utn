@@ -79,6 +79,15 @@ public class MpPaymentController {
         return ResponseEntity.ok().build();
     }
 
+    @PostMapping("/confirm-pending")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> confirmPending(
+            @AuthenticationPrincipal UserDetails principal,
+            @RequestParam("localPaymentId") Long localPaymentId) {
+        mpPaymentService.confirmByExternalRef(extractUserId(principal), localPaymentId);
+        return ResponseEntity.ok().build();
+    }
+
     private Long extractUserId(UserDetails principal) {
         if (principal instanceof User user) {
             return user.getId();

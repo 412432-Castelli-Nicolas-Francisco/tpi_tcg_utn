@@ -12,4 +12,6 @@ public interface MpPaymentService {
     CreatePreferenceResponse createPreference(Long userId, String coinPackageId);
 
     void handleWebhook(Long mpPaymentId);
+
+    void confirmByExternalRef(Long userId, Long localPaymentId);
 }

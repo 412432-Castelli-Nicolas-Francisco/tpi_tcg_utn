@@ -24,6 +24,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.List;
 
 @Service
@@ -112,7 +119,7 @@ public class MpPaymentServiceImpl implements MpPaymentService {
             log.info("MP preference created for user={} package={} preferenceId={}",
                     userId, coinPackageId, preference.getId());
 
-            return new CreatePreferenceResponse(checkoutUrl);
+            return new CreatePreferenceResponse(checkoutUrl, pending.getId());
 
         } catch (MPApiException e) {
             String detail = mercadoPagoErrorDetail(e);
@@ -194,6 +201,52 @@ public class MpPaymentServiceImpl implements MpPaymentService {
             log.error("Error processing webhook for MP payment id={}: {}", mpPaymentId, e.getMessage());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "Webhook processing failed: " + e.getMessage());
+        }
+    }
+
+    @Override
+    @Transactional
+    public void confirmByExternalRef(Long userId, Long localPaymentId) {
+        MpPayment record = mpPaymentRepository.findById(localPaymentId)
+                .filter(p -> p.getUserId().equals(userId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found"));
+
+        if (STATUS_APPROVED.equals(record.getStatus())) {
+            log.info("Local payment id={} already approved", localPaymentId);
+            return;
+        }
+
+        if (record.getMpPaymentId() != null) {
+            handleWebhook(record.getMpPaymentId());
+            return;
+        }
+
+        try {
+            String url = "https://api.mercadopago.com/v1/payments/search?external_reference=" + localPaymentId;
+            HttpClient httpClient = HttpClient.newHttpClient();
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .header("Authorization", "Bearer " + accessToken)
+                    .GET()
+                    .build();
+            HttpResponse<String> response = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+
+            JsonNode root = new ObjectMapper().readTree(response.body());
+            JsonNode results = root.get("results");
+
+            if (results == null || results.isEmpty()) {
+                log.warn("No MP payment found yet for localPaymentId={}", localPaymentId);
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found in Mercado Pago yet");
+            }
+
+            long mpPaymentId = results.get(0).get("id").asLong();
+            handleWebhook(mpPaymentId);
+
+        } catch (ResponseStatusException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Error searching MP payment for localPaymentId={}: {}", localPaymentId, e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not search payment: " + e.getMessage());
         }
     }
 

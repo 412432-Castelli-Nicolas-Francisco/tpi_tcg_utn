@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
-import { take } from 'rxjs';
+import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Subject, catchError, exhaustMap, filter, interval, map, of, take, takeUntil } from 'rxjs';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { ShopService } from '../../../../shared/services/shop.service';
@@ -186,8 +186,10 @@ function cardToRevealed(card: Card): RevealedCard {
                 [disabled]="buyingPackageId() === pkg.id"
                 (click)="buyCoins(pkg)"
               >
-                @if (buyingPackageId() === pkg.id) {
-                  Redirecting…
+                @if (buyingPackageId() === pkg.id && confirmingPayment()) {
+                  ⏳ Confirmando pago…
+                } @else if (buyingPackageId() === pkg.id) {
+                  Abriendo MP…
                 } @else {
                   <img src="assets/mp-logo.svg" alt="Mercado Pago" class="mp-logo" onerror="this.style.display='none'" />
                   Pay with Mercado Pago
@@ -530,9 +532,10 @@ function cardToRevealed(card: Card): RevealedCard {
     .payment-toast.failure  { background:rgba(244,63,94,0.12);  border:1px solid rgba(244,63,94,0.35);  color:#f43f5e; }
   `,
 })
-export class ShopComponent implements OnInit {
+export class ShopComponent implements OnInit, OnDestroy {
   private readonly shopService = inject(ShopService);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroy$ = new Subject<void>();
 
   packs    = signal<BoosterPack[]>([]);
   loading  = signal(true);
@@ -544,6 +547,7 @@ export class ShopComponent implements OnInit {
   coinPackages        = signal<CoinPackage[]>([]);
   coinPackagesLoading = signal(true);
   buyingPackageId     = signal<string | null>(null);
+  confirmingPayment   = signal(false);
   paymentStatus       = signal<'success' | 'pending' | 'failure' | null>(null);
 
   coinDelta    = signal<number | null>(null);
@@ -574,6 +578,7 @@ export class ShopComponent implements OnInit {
     const status = this.route.snapshot.queryParamMap.get('payment') as 'success' | 'pending' | 'failure' | null;
     if (status) {
       this.paymentStatus.set(status);
+      sessionStorage.removeItem('pendingMpPaymentId');
       if (status === 'success') {
         const paymentId = this.route.snapshot.queryParamMap.get('payment_id')
           ?? this.route.snapshot.queryParamMap.get('collection_id');
@@ -591,6 +596,22 @@ export class ShopComponent implements OnInit {
         }
       }
       setTimeout(() => this.paymentStatus.set(null), 8000);
+    } else {
+      const pendingId = sessionStorage.getItem('pendingMpPaymentId');
+      if (pendingId) {
+        this.shopService.confirmPending(Number(pendingId)).subscribe({
+          next: () => {
+            sessionStorage.removeItem('pendingMpPaymentId');
+            this.paymentStatus.set('success');
+            this.shopService.getBalance().subscribe({ error: () => {} });
+            setTimeout(() => this.paymentStatus.set(null), 8000);
+          },
+          error: () => {
+            sessionStorage.removeItem('pendingMpPaymentId');
+            this.shopService.getBalance().subscribe({ error: () => {} });
+          },
+        });
+      }
     }
   }
 
@@ -664,15 +685,16 @@ export class ShopComponent implements OnInit {
     this.errorMsg.set('');
 
     this.shopService.createPreference(pkg.id).pipe(take(1)).subscribe({
-      next: ({ checkoutUrl }) => {
+      next: ({ checkoutUrl, localPaymentId }) => {
         if (!checkoutUrl) {
           this.errorMsg.set('No se pudo abrir Mercado Pago.');
           this.redirectingToMp = false;
           this.buyingPackageId.set(null);
           return;
         }
-        // Navigate current page — MP redirects back to /shop?payment=success|pending|failure
-        window.location.assign(checkoutUrl);
+        window.open(checkoutUrl, '_blank');
+        this.confirmingPayment.set(true);
+        this.startPaymentPolling(localPaymentId);
       },
       error: (err) => {
         const detail = err?.error?.message ?? err?.message;
@@ -684,6 +706,48 @@ export class ShopComponent implements OnInit {
       },
     });
   }
+
+  private startPaymentPolling(localPaymentId: number) {
+    const stopPoll$ = new Subject<void>();
+    const MAX_ATTEMPTS = 40;
+    let attempts = 0;
+
+    const timeoutId = setTimeout(() => {
+      stopPoll$.next();
+      this.confirmingPayment.set(false);
+      this.redirectingToMp = false;
+      this.buyingPackageId.set(null);
+      this.errorMsg.set('Tiempo de espera agotado. Si pagaste, el saldo se actualizará pronto.');
+    }, 120000);
+
+    interval(3000).pipe(
+      takeUntil(stopPoll$),
+      takeUntil(this.destroy$),
+      exhaustMap(() =>
+        this.shopService.confirmPending(localPaymentId).pipe(
+          map(() => true),
+          catchError(() => { attempts++; return of(false); })
+        )
+      ),
+      filter(confirmed => confirmed || attempts >= MAX_ATTEMPTS),
+      take(1)
+    ).subscribe({
+      next: (confirmed) => {
+        clearTimeout(timeoutId);
+        stopPoll$.next();
+        this.confirmingPayment.set(false);
+        this.redirectingToMp = false;
+        this.buyingPackageId.set(null);
+        if (confirmed) {
+          this.paymentStatus.set('success');
+          this.shopService.getBalance().subscribe({ error: () => {} });
+          setTimeout(() => this.paymentStatus.set(null), 8000);
+        }
+      }
+    });
+  }
+
+  ngOnDestroy() { this.destroy$.next(); this.destroy$.complete(); }
 
   closePack() { this.openingPack.set(null); this.opening.set(false); }
 
