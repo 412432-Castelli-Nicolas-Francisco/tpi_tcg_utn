@@ -164,6 +164,8 @@ export class VerifyEmailComponent implements OnInit, AfterViewInit, OnDestroy {
         localStorage.setItem(ACCESS_TOKEN_KEY, response.accessToken);
         localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
         sessionStorage.removeItem(PENDING_VERIFICATION_EMAIL_KEY);
+        // Reset cached user so emailVerifiedGuard re-fetches and sees emailVerified=true
+        this.authService.setCurrentUser(null);
         this.router.navigate(['/launcher']);
       },
       error: (err: HttpErrorResponse) => {
