@@ -1,13 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
 
-import { AuthService } from '../../../features/auth/services/auth.service';
 import { SidebarService } from '../../services/sidebar.service';
-import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
+import { LogoutModalService } from '../../services/logout-modal.service';
 
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterModule, ConfirmModalComponent],
+  imports: [RouterModule],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,18 +15,10 @@ import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/
   },
 })
 export class SidebarComponent {
-  private readonly authService = inject(AuthService);
   private readonly sidebarService = inject(SidebarService);
+  private readonly logoutModalService = inject(LogoutModalService);
 
   readonly isOpen = this.sidebarService.isOpen;
-  readonly showLogoutModal = signal(false);
-
-  readonly logoutModal = {
-    title: 'Sign Out',
-    message: 'Are you sure you want to sign out?',
-    confirmLabel: 'Sign Out',
-    cancelLabel: 'Cancel',
-  } as const;
 
   toggle(): void {
     this.sidebarService.toggle();
@@ -51,14 +42,6 @@ export class SidebarComponent {
   ] as const;
 
   logout(): void {
-    this.showLogoutModal.set(true);
-  }
-
-  onLogoutConfirm(): void {
-    this.authService.logout();
-  }
-
-  onLogoutCancel(): void {
-    this.showLogoutModal.set(false);
+    this.logoutModalService.show();
   }
 }

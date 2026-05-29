@@ -8,3 +8,14 @@
   </div>
 </div>
 <canvas #bgCanvas class="bg-canvas" aria-hidden="true"></canvas>
+
+@if (logoutModalService.isOpen()) {
+  <app-confirm-modal
+    [title]="logoutModalService.modalConfig.title"
+    [message]="logoutModalService.modalConfig.message"
+    [confirmLabel]="logoutModalService.modalConfig.confirmLabel"
+    [cancelLabel]="logoutModalService.modalConfig.cancelLabel"
+    (confirmed)="logoutModalService.confirm()"
+    (cancelled)="logoutModalService.hide()"
+  />
+}
