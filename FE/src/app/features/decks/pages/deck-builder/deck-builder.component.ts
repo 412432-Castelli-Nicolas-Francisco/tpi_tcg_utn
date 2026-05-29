@@ -53,6 +53,10 @@ export class DeckBuilderComponent implements OnInit {
     this.deckCards().reduce((sum, dc) => sum + dc.quantity, 0)
   );
 
+  totalOwnedCards = computed(() =>
+    [...this.ownedQtyMap().values()].reduce((sum, qty) => sum + qty, 0)
+  );
+
   isValid = computed(() => {
     if (this.totalCards() !== 60) return false;
     if (!this.hasBasicPokemon()) return false;
@@ -134,20 +138,12 @@ export class DeckBuilderComponent implements OnInit {
   private loadCollectionCards() {
     this.isLoadingCards.set(true);
 
-    this.cardService.getAllCards().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: cards => {
-        this.availableCards.set(cards);
-      },
-      error: () => {
-        this.isLoadingCards.set(false);
-      }
-    });
-
     this.collectionService.getMyCollection().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: items => {
         const map = new Map<string, number>();
         items.forEach(i => map.set(i.card.id, i.quantity));
         this.ownedQtyMap.set(map);
+        this.availableCards.set(items.map(i => i.card));
         this.isLoadingCards.set(false);
       },
       error: () => {
