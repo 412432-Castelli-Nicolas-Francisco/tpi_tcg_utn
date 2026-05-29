@@ -93,6 +93,8 @@ export class LoginComponent implements OnInit, OnDestroy {
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
   readonly errorMessage = signal('');
+  readonly showTermsModal = signal(false);
+  readonly termsContent = signal('');
 
   // Convert the register password FormControl valueChanges to a Signal
   // so that computed() re-runs reactively on every keystroke.
@@ -122,6 +124,8 @@ export class LoginComponent implements OnInit, OnDestroy {
     if (oauthError) {
       this.errorMessage.set(decodeURIComponent(oauthError));
     }
+
+    void this.loadTermsContent();
   }
 
   ngOnDestroy(): void {
@@ -231,6 +235,25 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   toggleConfirmPassword(): void {
     this.showConfirmPassword.update((v) => !v);
+  }
+
+  openTermsModal(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.showTermsModal.set(true);
+  }
+
+  closeTermsModal(): void {
+    this.showTermsModal.set(false);
+  }
+
+  private async loadTermsContent(): Promise<void> {
+    try {
+      const response = await fetch('/terms-and-conditions.md');
+      this.termsContent.set(await response.text());
+    } catch {
+      this.termsContent.set('Terms and Conditions are currently unavailable.');
+    }
   }
 
   strengthColor(index: number): string {
