@@ -47,7 +47,7 @@ export class DeckListComponent implements OnInit {
   ngOnInit() {
     this.deckService.getMyDecks().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data: DeckListItem[]) => {
-        this.decks.set(data);
+        this.decks.set([...data].sort((a, b) => (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0)));
         this.isLoading.set(false);
       },
       error: () => {
