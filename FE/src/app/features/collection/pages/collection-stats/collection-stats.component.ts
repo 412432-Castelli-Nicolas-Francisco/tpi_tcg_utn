@@ -86,7 +86,6 @@ interface CollCard { card: Card; count: number; typeKey: string; }
               class="coll-card"
               [class.locked]="item.count === 0"
               (click)="openSpotlight(item)"
-              [title]="item.count === 0 ? 'Not discovered' : item.card.name + ' x' + item.count"
             >
               <app-card-item [card]="item.card" (cardClick)="openSpotlight(item)" />
               @if (item.count > 0) {

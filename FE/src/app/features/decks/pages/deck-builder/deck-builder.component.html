@@ -50,7 +50,6 @@
               [class.exhausted]="getAvailableToAdd(card.id) === 0"
               (click)="onCardDropFromPool(card)"
               (pointerdown)="onCardPointerDown($event)"
-              [title]="card.name"
             >
               <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" draggable="false" />
               <div *cdkDragPlaceholder class="drag-placeholder"></div>
@@ -118,17 +117,17 @@
       @if (totalCards() > 0) {
         <div class="type-dist">
           @if (pokemonCards().length) {
-            <div class="dist-bar poke" [style.flex]="pokemonCards().length" title="Pokémon · {{ pokemonCards().length }}">
+            <div class="dist-bar poke" [style.flex]="pokemonCards().length">
               <span>🔥 {{ pokemonTotal() }}</span>
             </div>
           }
           @if (trainerCards().length) {
-            <div class="dist-bar trainer" [style.flex]="trainerCards().length" title="Entrenadores · {{ trainerCards().length }}">
+            <div class="dist-bar trainer" [style.flex]="trainerCards().length">
               <span>🎓 {{ trainerTotal() }}</span>
             </div>
           }
           @if (energyCards().length) {
-            <div class="dist-bar energy" [style.flex]="energyCards().length" title="Energía · {{ energyCards().length }}">
+            <div class="dist-bar energy" [style.flex]="energyCards().length">
               <span>⚡ {{ energyTotal() }}</span>
             </div>
           }
