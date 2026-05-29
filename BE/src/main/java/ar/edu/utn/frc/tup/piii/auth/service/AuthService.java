@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.auth.service;
 
 import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.RegisterRequest;
 import ar.edu.utn.frc.tup.piii.auth.entity.RefreshToken;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
@@ -31,6 +32,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final DeckService deckService;
     private final EmailVerificationService emailVerificationService;
+    private final TwoFactorService twoFactorService;
 
     @Value("${codemon.jwt.refresh-expiry-ms}")
     private long refreshExpiryMs;
@@ -62,7 +64,7 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request) {
         User user = resolveUser(request.usernameOrEmail());
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
@@ -72,8 +74,14 @@ public class AuthService {
             throw new EmailNotVerifiedException("Email not verified");
         }
 
+        if (user.isTwoFactorEnabled()) {
+            String verificationToken = twoFactorService.initiateChallenge(user);
+            log.info("2FA challenge issued for user: {}", user.getUsername());
+            return LoginResponse.challenge(verificationToken);
+        }
+
         log.info("User logged in: {}", user.getUsername());
-        return buildAuthResponse(user, request.rememberMe());
+        return LoginResponse.tokens(buildAuthResponse(user, request.rememberMe()));
     }
 
     @Transactional
