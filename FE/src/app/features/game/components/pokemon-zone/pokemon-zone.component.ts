@@ -38,6 +38,7 @@ const STATUS_LABELS: Record<StatusCondition, string> = {
           [src]="cardImageUrl(p.cardId)"
           [alt]="p.name"
           loading="lazy"
+          draggable="false"
         />
         <div class="hp-bar-wrapper">
           <div

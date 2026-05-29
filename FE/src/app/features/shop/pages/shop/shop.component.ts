@@ -227,7 +227,7 @@ function cardToRevealed(card: Card): RevealedCard {
                   </div>
                   <div class="reveal-card-art">
                     @if (card.imageUrl) {
-                      <img [src]="card.imageUrl" [alt]="card.name" class="reveal-card-img" />
+                      <img [src]="card.imageUrl" [alt]="card.name" class="reveal-card-img" draggable="false" />
                     } @else {
                       {{ card.emoji }}
                     }
@@ -279,7 +279,7 @@ function cardToRevealed(card: Card): RevealedCard {
                   @if (c.isNew) { <span class="new-badge">NUEVO</span> }
                   <div class="summary-art">
                     @if (c.imageUrl) {
-                      <img [src]="c.imageUrl" [alt]="c.name" class="summary-card-img" />
+                      <img [src]="c.imageUrl" [alt]="c.name" class="summary-card-img" draggable="false" />
                     } @else {
                       {{ c.emoji }}
                     }

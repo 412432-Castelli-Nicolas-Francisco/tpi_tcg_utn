@@ -50,6 +50,7 @@ function resolveActionType(card: Card): ActionType | null {
             [alt]="card.name"
             class="card-img"
             loading="lazy"
+            draggable="false"
           />
           <div cdkDragPlaceholder class="drag-placeholder"></div>
         </div>
