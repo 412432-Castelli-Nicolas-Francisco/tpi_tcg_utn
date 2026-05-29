@@ -55,7 +55,6 @@ const STATUS_LABELS: Record<StatusCondition, string> = {
               <span
                 class="status-badge"
                 [style.background-color]="statusColor(s)"
-                [title]="s"
               >{{ statusLabel(s) }}</span>
             }
           </div>
