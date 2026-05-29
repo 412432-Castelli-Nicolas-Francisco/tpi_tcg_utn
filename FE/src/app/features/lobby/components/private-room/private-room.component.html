@@ -1,0 +1,102 @@
+<div class="private-room">
+  <div class="mode-header">
+    <button type="button" class="btn-back" (click)="onBack()">← Back</button>
+    <h2 class="mode-heading">Private Room</h2>
+    <p class="mode-sub">Play with friends using a room code</p>
+  </div>
+
+  <div class="mode-body">
+    <!-- Mode toggle -->
+    <div class="tab-row">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="roomMode() === 'create'"
+        (click)="roomMode.set('create')"
+      >
+        Create Room
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="roomMode() === 'join'"
+        (click)="roomMode.set('join')"
+      >
+        Join Room
+      </button>
+    </div>
+
+    <!-- Deck selector (shared) -->
+    <div class="field-group">
+      <label class="field-label">Select Deck</label>
+      @if (decks().length === 0) {
+        <p class="field-empty">No valid decks (60 cards required). <a href="/launcher/decks">Build one →</a></p>
+      } @else {
+        <div class="deck-list">
+          @for (deck of decks(); track deck.id) {
+            <button
+              type="button"
+              class="deck-item"
+              [class.selected]="selectedDeckId() === deck.id"
+              (click)="selectedDeckId.set(deck.id)"
+            >
+              <span class="deck-name">{{ deck.name }}</span>
+              <span class="deck-count">{{ deck.cardCount }} cards</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (roomMode() === 'create') {
+      @if (!roomCode()) {
+        <button
+          type="button"
+          class="action-primary"
+          [disabled]="selectedDeckId() === null"
+          (click)="onCreateRoom()"
+        >
+          Create Private Room
+        </button>
+      } @else {
+        <div class="room-code-panel">
+          <span class="room-code-label">Your Room Code</span>
+          <div class="room-code">{{ roomCode() }}</div>
+          <button type="button" class="btn-copy" (click)="onCopyCode()">
+            @if (copied()) { ✓ Copied! } @else { Copy Code }
+          </button>
+          <p class="room-waiting">Waiting for opponent to join...</p>
+          <div class="spinner" aria-hidden="true"></div>
+        </div>
+      }
+    }
+
+    @if (roomMode() === 'join') {
+      <div class="field-group">
+        <label class="field-label" for="room-code-input">Room Code</label>
+        <input
+          id="room-code-input"
+          type="text"
+          class="code-input"
+          placeholder="ABC123"
+          maxlength="6"
+          [value]="inputCode()"
+          (input)="setInputCode($any($event.target).value)"
+        />
+      </div>
+
+      <button
+        type="button"
+        class="action-primary"
+        [disabled]="selectedDeckId() === null || inputCode().length < 6 || isJoining()"
+        (click)="onJoinRoom()"
+      >
+        @if (isJoining()) { Joining... } @else { Join Room }
+      </button>
+    }
+
+    @if (error()) {
+      <p class="field-error">{{ error() }}</p>
+    }
+  </div>
+</div>
