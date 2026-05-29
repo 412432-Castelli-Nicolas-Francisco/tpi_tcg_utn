@@ -5,6 +5,7 @@ public record UserResponse(
         String username,
         String email,
         boolean emailVerified,
+        boolean twoFactorEnabled,
         long virtualCurrencyBalance,
         int skillRating,
         int wins,
