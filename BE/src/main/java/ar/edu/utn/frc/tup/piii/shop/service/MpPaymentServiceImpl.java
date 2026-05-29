@@ -137,11 +137,20 @@ public class MpPaymentServiceImpl implements MpPaymentService {
                 return;
             }
 
+            // externalReference holds our internal MpPayment.id (set during preference creation)
             MpPayment record = mpPaymentRepository.findByMpPaymentId(mpPaymentId)
-                    .or(() -> mpPaymentRepository.findByMpPreferenceId(payment.getPreferenceId()))
+                    .or(() -> {
+                        String extRef = payment.getExternalReference();
+                        if (extRef == null) return java.util.Optional.empty();
+                        try {
+                            return mpPaymentRepository.findById(Long.parseLong(extRef));
+                        } catch (NumberFormatException e) {
+                            return java.util.Optional.empty();
+                        }
+                    })
                     .orElseGet(() -> {
-                        log.warn("No local record for MP payment id={} preferenceId={}",
-                                mpPaymentId, payment.getPreferenceId());
+                        log.warn("No local record for MP payment id={} externalRef={}",
+                                mpPaymentId, payment.getExternalReference());
                         return null;
                     });
 
