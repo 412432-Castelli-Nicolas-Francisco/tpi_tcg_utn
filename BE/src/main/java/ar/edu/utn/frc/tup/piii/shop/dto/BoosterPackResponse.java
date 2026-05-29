@@ -5,6 +5,7 @@ public record BoosterPackResponse(
         String name,
         String description,
         long priceCoins,
-        int cardsPerPack
+        int cardsPerPack,
+        String elementType
 ) {
 }

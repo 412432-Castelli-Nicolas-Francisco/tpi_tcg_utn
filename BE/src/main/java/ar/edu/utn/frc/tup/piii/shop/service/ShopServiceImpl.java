@@ -51,7 +51,7 @@ public class ShopServiceImpl implements ShopService {
     @Override
     public List<BoosterPackResponse> getPacks() {
         return boosterPackRepository.findAll().stream()
-                .map(p -> new BoosterPackResponse(p.getId(), p.getName(), p.getDescription(), p.getPriceCoins(), p.getCardsPerPack()))
+                .map(p -> new BoosterPackResponse(p.getId(), p.getName(), p.getDescription(), p.getPriceCoins(), p.getCardsPerPack(), p.getElementType()))
                 .toList();
     }
 
@@ -82,7 +82,9 @@ public class ShopServiceImpl implements ShopService {
                 .description("Opened pack: " + pack.getName())
                 .build());
 
-        List<CardResponse> selectedCards = selectCards(pack);
+        List<CardResponse> selectedCards = pack.getElementType() != null
+                ? selectElementCards(pack)
+                : selectCards(pack);
 
         upsertCollection(userId, selectedCards);
 
@@ -128,6 +130,32 @@ public class ShopServiceImpl implements ShopService {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId))
                 .getVirtualCurrencyBalance();
+    }
+
+    private List<CardResponse> selectElementCards(BoosterPack pack) {
+        String elementType = pack.getElementType();
+        List<Card> pool = cardRepository.findAll().stream()
+                .filter(card -> {
+                    List<String> types = card.getTypes();
+                    boolean hasType = types != null && types.contains(elementType);
+                    return switch (card.getSupertype()) {
+                        case "Pokémon", "Energy" -> hasType;
+                        case "Trainer" -> true;
+                        default -> false;
+                    };
+                })
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+
+        if (pool.size() < pack.getCardsPerPack()) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Not enough cards for element: " + elementType);
+        }
+
+        Collections.shuffle(pool);
+        return pool.stream()
+                .limit(pack.getCardsPerPack())
+                .map(this::toCardResponse)
+                .toList();
     }
 
     private List<CardResponse> selectCards(BoosterPack pack) {

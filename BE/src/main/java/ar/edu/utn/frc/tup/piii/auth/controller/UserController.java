@@ -18,6 +18,7 @@ public class UserController {
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
+                user.isEmailVerified(),
                 user.getVirtualCurrencyBalance(),
                 user.getSkillRating(),
                 user.getWins(),

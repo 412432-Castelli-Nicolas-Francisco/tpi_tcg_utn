@@ -41,7 +41,24 @@ const EPIC_RARITIES = new Set(['epic', 'holo', 'legendary', 'Rare Holo', 'Rare H
 
 const PACK_THEMES: Record<number, Partial<PackDisplay>> = {};
 
+const ELEMENT_THEMES: Record<string, Omit<PackDisplay, 'id' | 'name' | 'priceCoins' | 'cardsPerPack' | 'description'>> = {
+  Fire:      { emoji: '🔥', bg: 'rgba(239,68,68,0.12)',   hot: false, themeColor: '#ef4444', packColors: { c1: '#3b0f0f', c2: '#1a0000', border: 'rgba(239,68,68,0.7)',   glow: 'rgba(239,68,68,0.5)'   } },
+  Water:     { emoji: '💧', bg: 'rgba(14,165,233,0.12)',  hot: false, themeColor: '#0ea5e9', packColors: { c1: '#0c2340', c2: '#030d1a', border: 'rgba(14,165,233,0.7)',  glow: 'rgba(14,165,233,0.5)'  } },
+  Grass:     { emoji: '🌿', bg: 'rgba(34,197,94,0.12)',   hot: false, themeColor: '#22c55e', packColors: { c1: '#052e16', c2: '#021208', border: 'rgba(34,197,94,0.7)',   glow: 'rgba(34,197,94,0.5)'   } },
+  Lightning: { emoji: '⚡', bg: 'rgba(234,179,8,0.12)',   hot: false, themeColor: '#eab308', packColors: { c1: '#3a2800', c2: '#1a1100', border: 'rgba(234,179,8,0.7)',   glow: 'rgba(234,179,8,0.5)'   } },
+  Psychic:   { emoji: '🔮', bg: 'rgba(168,85,247,0.12)',  hot: false, themeColor: '#a855f7', packColors: { c1: '#2e1065', c2: '#0d0028', border: 'rgba(168,85,247,0.7)',  glow: 'rgba(168,85,247,0.5)'  } },
+  Fighting:  { emoji: '👊', bg: 'rgba(217,119,6,0.12)',   hot: false, themeColor: '#d97706', packColors: { c1: '#3a1a00', c2: '#1a0a00', border: 'rgba(217,119,6,0.7)',   glow: 'rgba(217,119,6,0.5)'   } },
+  Darkness:  { emoji: '🌙', bg: 'rgba(99,102,241,0.12)',  hot: false, themeColor: '#6366f1', packColors: { c1: '#1e1b4b', c2: '#0a091a', border: 'rgba(99,102,241,0.7)',  glow: 'rgba(99,102,241,0.5)'  } },
+  Metal:     { emoji: '⚙️', bg: 'rgba(148,163,184,0.12)', hot: false, themeColor: '#94a3b8', packColors: { c1: '#1e293b', c2: '#0a1020', border: 'rgba(148,163,184,0.7)', glow: 'rgba(148,163,184,0.5)' } },
+  Colorless: { emoji: '⭐', bg: 'rgba(229,231,235,0.08)', hot: false, themeColor: '#e5e7eb', packColors: { c1: '#1f2937', c2: '#0d1117', border: 'rgba(229,231,235,0.5)', glow: 'rgba(229,231,235,0.3)' } },
+  Fairy:     { emoji: '🌸', bg: 'rgba(236,72,153,0.12)',  hot: false, themeColor: '#ec4899', packColors: { c1: '#3b0a20', c2: '#1a0310', border: 'rgba(236,72,153,0.7)',  glow: 'rgba(236,72,153,0.5)'  } },
+};
+
 function inferTheme(pack: BoosterPack, index: number): PackDisplay {
+  if (pack.elementType && ELEMENT_THEMES[pack.elementType]) {
+    const t = ELEMENT_THEMES[pack.elementType];
+    return { id: pack.id, name: pack.name, priceCoins: pack.priceCoins, cardsPerPack: pack.cardsPerPack, description: pack.description, ...t };
+  }
   const themes = [
     { emoji: '🎴', bg: 'rgba(201,162,39,0.12)', hot: true, themeColor: '#c9a227', packColors: { c1: '#3a2a08', c2: '#1a0f00', border: 'rgba(201,162,39,0.7)', glow: 'rgba(201,162,39,0.5)' } },
     { emoji: '⭐', bg: 'rgba(201,162,39,0.15)', hot: true, themeColor: '#e8c547', packColors: { c1: '#2a1f08', c2: '#0f0b00', border: 'rgba(232,197,71,0.7)', glow: 'rgba(232,197,71,0.5)' } },
@@ -81,13 +98,18 @@ function cardToRevealed(card: Card): RevealedCard {
           <div class="shop-sub">Abrí packs y expandí tu colección</div>
         </div>
         @if (balance() !== null) {
-          <div class="shop-balance">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <defs><radialGradient id="b-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
-              <circle cx="12" cy="12" r="10" fill="url(#b-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
-              <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
-            </svg>
-            {{ balance() }}
+          <div class="balance-wrapper">
+            <div class="shop-balance">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <defs><radialGradient id="b-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
+                <circle cx="12" cy="12" r="10" fill="url(#b-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+                <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
+              </svg>
+              {{ balance() }}
+            </div>
+            @if (coinDelta(); as delta) {
+              <div class="coin-delta">{{ delta }}</div>
+            }
           </div>
         }
       </div>
@@ -268,7 +290,7 @@ function cardToRevealed(card: Card): RevealedCard {
         @if (phase() === 'summary') {
           <div class="summary-stage">
             <div class="summary-title">¡{{ openingPack()!.name }} abierto!</div>
-            <div class="summary-grid" [class.ten]="cards().length === 10">
+            <div class="summary-grid" [class.ten]="cards().length === 10" [class.twelve]="cards().length === 12">
               @for (c of cards(); track c.id; let i = $index) {
                 <div class="summary-card"
                   [class.has-shimmer]="isHighRarity(c.rarity)"
@@ -306,18 +328,21 @@ function cardToRevealed(card: Card): RevealedCard {
     .shop-title { font-family:'Cinzel Decorative',serif; font-size:22px; font-weight:900; background:linear-gradient(135deg,#fff,#e8c547,#c9a227); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
     .shop-sub { font-size:12px; color:rgba(240,232,208,0.4); margin-top:4px; }
     .shop-balance { display:flex; align-items:center; gap:6px; font-family:'Cinzel',serif; font-size:15px; font-weight:700; color:#c9a227; background:rgba(201,162,39,0.08); border:1px solid rgba(201,162,39,0.2); border-radius:999px; padding:6px 14px; }
+    .balance-wrapper { position:relative; display:inline-flex; }
+    .coin-delta { position:absolute; top:-4px; left:50%; transform:translateX(-50%); font-family:'Cinzel',serif; font-size:13px; font-weight:700; color:#f43f5e; pointer-events:none; white-space:nowrap; animation:coinFloat 1.4s ease-out forwards; }
+    @keyframes coinFloat { 0%{opacity:1;transform:translateX(-50%) translateY(0)} 60%{opacity:1;transform:translateX(-50%) translateY(-28px)} 100%{opacity:0;transform:translateX(-50%) translateY(-44px)} }
     .loading-msg { color:rgba(240,232,208,0.5); font-family:'Cinzel',serif; font-size:13px; padding:40px 0; text-align:center; }
     .error-msg { color:#f43f5e; font-size:12px; margin-top:12px; text-align:center; }
 
     .shop-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:16px; }
-    .shop-item { background:rgba(22,22,34,0.8); border:1px solid rgba(201,162,39,0.15); border-radius:14px; overflow:hidden; cursor:pointer; transition:all 0.25s; }
+    .shop-item { background:rgba(22,22,34,0.8); border:1px solid rgba(201,162,39,0.15); border-radius:14px; overflow:hidden; cursor:pointer; transition:all 0.25s; display:flex; flex-direction:column; }
     .shop-item:hover { transform:translateY(-3px); box-shadow:0 12px 32px rgba(0,0,0,0.5); }
     .shop-item-img { height:100px; display:flex; align-items:center; justify-content:center; position:relative; }
     .shop-item-emoji { font-size:40px; }
     .hot-badge { position:absolute; top:8px; right:8px; font-family:'Cinzel',serif; font-size:8px; font-weight:700; padding:3px 7px; border-radius:999px; background:rgba(244,63,94,0.8); color:#fff; }
-    .shop-item-body { padding:12px; }
+    .shop-item-body { padding:12px; display:flex; flex-direction:column; flex:1; }
     .shop-item-name { font-family:'Cinzel',serif; font-size:11px; font-weight:700; color:#f0e8d0; margin-bottom:4px; }
-    .shop-item-desc { font-size:10px; color:rgba(240,232,208,0.4); margin-bottom:8px; }
+    .shop-item-desc { font-size:10px; color:rgba(240,232,208,0.4); margin-bottom:8px; flex:1; }
     .shop-item-price { display:flex; align-items:center; gap:6px; font-family:'Cinzel',serif; font-size:13px; font-weight:700; color:#c9a227; margin-bottom:8px; }
     .shop-buy-btn { width:100%; padding:7px; border:none; border-radius:8px; background:linear-gradient(135deg,#8a6e1a,#c9a227); font-family:'Cinzel',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; color:#0a0a0f; cursor:pointer; transition:all 0.2s; }
     .shop-buy-btn:hover:not(:disabled) { filter:brightness(1.15); }
@@ -417,6 +442,7 @@ function cardToRevealed(card: Card): RevealedCard {
     .summary-title { font-family:'Cinzel Decorative',serif; font-size:28px; font-weight:900; background:linear-gradient(135deg,#fff,#e8c547,#c9a227); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; filter:drop-shadow(0 4px 20px rgba(201,162,39,0.4)); }
     .summary-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; width:100%; }
     .summary-grid.ten { grid-template-columns:repeat(5,1fr); }
+    .summary-grid.twelve { grid-template-columns:repeat(4,1fr); }
     .summary-card { aspect-ratio:2/3; border-radius:12px; padding:8px; display:flex; flex-direction:column; gap:4px; border:1.5px solid var(--rarity-color); background:linear-gradient(165deg,#1a1c2e,#0a0a14); box-shadow:0 10px 24px rgba(0,0,0,0.5),0 0 20px var(--rarity-glow); transition:all 0.25s; animation:summaryCardIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both; position:relative; overflow:hidden; }
     .summary-card:hover { transform:translateY(-6px) scale(1.04); }
     @keyframes summaryCardIn { from{opacity:0;transform:translateY(20px) scale(0.85)} to{opacity:1;transform:translateY(0) scale(1)} }
@@ -442,6 +468,7 @@ export class ShopComponent implements OnInit {
   readonly balance = computed(() => this.shopService.balance());
   errorMsg = signal('');
 
+  coinDelta    = signal<number | null>(null);
   openingPack  = signal<BoosterPack | null>(null);
   openingTheme = signal<ReturnType<typeof inferTheme> | null>(null);
   phase        = signal<'intro' | 'opening' | 'reveal' | 'summary'>('intro');
@@ -476,6 +503,8 @@ export class ShopComponent implements OnInit {
 
     this.shopService.openPack(pack.id).subscribe({
       next: result => {
+        this.coinDelta.set(-pack.priceCoins);
+        setTimeout(() => this.coinDelta.set(null), 1400);
         this.openingPack.set(pack);
         this.openingTheme.set(inferTheme(pack, index));
         this.phase.set('intro');

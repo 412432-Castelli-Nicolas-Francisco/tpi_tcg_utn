@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from './core/guards/auth.guard';
+import { emailVerifiedGuard } from './shared/guards/email-verified.guard';
 import { MainLayoutComponent } from './core/layouts/main-layout/main-layout.component';
 
 export const routes: Routes = [
@@ -33,7 +34,7 @@ export const routes: Routes = [
   {
     path: 'launcher',
     component: MainLayoutComponent,
-    canActivate: [authGuard],
+    canActivate: [authGuard, emailVerifiedGuard],
     children: [
       { path: '', redirectTo: 'play', pathMatch: 'full' },
       {
@@ -87,7 +88,7 @@ export const routes: Routes = [
   },
   {
     path: 'game/:id',
-    canActivate: [authGuard],
+    canActivate: [authGuard, emailVerifiedGuard],
     loadComponent: () =>
       import('./features/game/pages/game-board/game-board.component').then(
         (m) => m.GameBoardComponent
