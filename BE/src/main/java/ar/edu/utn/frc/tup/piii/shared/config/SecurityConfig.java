@@ -30,6 +30,8 @@ public class SecurityConfig {
             "/api/auth/**",
             "/api/cards/**",
             "/api/decks/starters",
+            "/api/payments/webhook",
+            "/api/payments/coin-packages",
             "/swagger-ui/**",
             "/swagger-ui.html",
             "/v3/api-docs/**",

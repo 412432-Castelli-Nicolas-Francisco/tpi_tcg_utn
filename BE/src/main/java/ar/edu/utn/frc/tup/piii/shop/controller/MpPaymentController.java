@@ -1,0 +1,75 @@
+package ar.edu.utn.frc.tup.piii.shop.controller;
+
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.shop.dto.CoinPackageResponse;
+import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceRequest;
+import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceResponse;
+import ar.edu.utn.frc.tup.piii.shop.service.MpPaymentService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/payments")
+@RequiredArgsConstructor
+@Slf4j
+public class MpPaymentController {
+
+    private final MpPaymentService mpPaymentService;
+
+    @GetMapping("/coin-packages")
+    public List<CoinPackageResponse> getCoinPackages() {
+        return mpPaymentService.getCoinPackages();
+    }
+
+    @PostMapping("/preference")
+    @PreAuthorize("isAuthenticated()")
+    public CreatePreferenceResponse createPreference(
+            @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody CreatePreferenceRequest request) {
+        return mpPaymentService.createPreference(extractUserId(principal), request.coinPackageId());
+    }
+
+    /**
+     * Mercado Pago IPN webhook — must remain public (no JWT).
+     * MP sends: POST /api/payments/webhook?type=payment&data.id=<paymentId>
+     */
+    @PostMapping("/webhook")
+    public ResponseEntity<Void> webhook(
+            @RequestParam(value = "type", required = false) String type,
+            @RequestParam(value = "data.id", required = false) String dataId) {
+
+        log.info("MP webhook received: type={} dataId={}", type, dataId);
+
+        if ("payment".equals(type) && dataId != null) {
+            try {
+                mpPaymentService.handleWebhook(Long.parseLong(dataId));
+            } catch (NumberFormatException e) {
+                log.warn("Invalid MP payment id in webhook: {}", dataId);
+            }
+        }
+
+        // Always return 200 so MP does not retry
+        return ResponseEntity.ok().build();
+    }
+
+    private Long extractUserId(UserDetails principal) {
+        if (principal instanceof User user) {
+            return user.getId();
+        }
+        return Long.parseLong(principal.getUsername());
+    }
+}
