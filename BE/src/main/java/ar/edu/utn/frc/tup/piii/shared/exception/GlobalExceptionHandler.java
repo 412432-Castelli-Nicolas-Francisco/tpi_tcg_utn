@@ -18,6 +18,11 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    public ResponseEntity<ErrorApi> handleEmailNotVerified(EmailNotVerifiedException ex) {
+        return buildError(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
     @ExceptionHandler(NotYourTurnException.class)
     public ResponseEntity<ErrorApi> handleNotYourTurn(NotYourTurnException ex) {
         return buildError(HttpStatus.FORBIDDEN, ex.getMessage());
