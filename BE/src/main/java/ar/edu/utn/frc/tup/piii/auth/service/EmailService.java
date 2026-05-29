@@ -20,6 +20,26 @@ public class EmailService {
     private String fromAddress;
 
     @Async
+    public void send2FACode(String toEmail, String code) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromAddress);
+            message.setTo(toEmail);
+            message.setSubject("Your Codemon login code");
+            message.setText(
+                    "Codemon TCG — Two-Factor Authentication\n\n" +
+                    "Your login code is: " + code + "\n\n" +
+                    "This code expires in 5 minutes and can only be used once.\n" +
+                    "If you did not attempt to log in, please change your password immediately."
+            );
+            mailSender.send(message);
+            log.info("2FA email sent to {}", toEmail);
+        } catch (MailException e) {
+            log.error("Failed to send 2FA email to {}: {}", toEmail, e.getMessage());
+        }
+    }
+
+    @Async
     public void sendVerificationCode(String toEmail, String code) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
