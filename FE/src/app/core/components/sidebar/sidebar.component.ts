@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
 
-import { AuthService } from '../../../features/auth/services/auth.service';
 import { SidebarService } from '../../services/sidebar.service';
+import { LogoutModalService } from '../../services/logout-modal.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -15,8 +15,8 @@ import { SidebarService } from '../../services/sidebar.service';
   },
 })
 export class SidebarComponent {
-  private readonly authService = inject(AuthService);
   private readonly sidebarService = inject(SidebarService);
+  private readonly logoutModalService = inject(LogoutModalService);
 
   readonly isOpen = this.sidebarService.isOpen;
 
@@ -42,8 +42,6 @@ export class SidebarComponent {
   ] as const;
 
   logout(): void {
-    if (confirm('Sign out of Codemon?')) {
-      this.authService.logout();
-    }
+    this.logoutModalService.show();
   }
 }

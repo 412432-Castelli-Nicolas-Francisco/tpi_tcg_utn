@@ -6,6 +6,7 @@ import { filter, map, startWith } from 'rxjs';
 import { AuthService } from '../../../features/auth/services/auth.service';
 import { ShopService } from '../../../shared/services/shop.service';
 import { SidebarService } from '../../services/sidebar.service';
+import { LogoutModalService } from '../../services/logout-modal.service';
 
 const SECTION_TITLES: Record<string, string> = {
   play: 'Play',
@@ -33,6 +34,7 @@ export class TopbarComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly shopService = inject(ShopService);
   private readonly sidebarService = inject(SidebarService);
+  private readonly logoutModalService = inject(LogoutModalService);
 
   readonly showUserMenu = signal(false);
   readonly showCoinsModal = signal(false);
@@ -96,7 +98,7 @@ export class TopbarComponent implements OnInit {
 
   logout(): void {
     this.showUserMenu.set(false);
-    this.authService.logout();
+    this.logoutModalService.show();
   }
 
   private sectionFromUrl(url: string): string {
