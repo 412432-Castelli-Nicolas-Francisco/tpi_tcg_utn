@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { take } from 'rxjs';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { ShopService } from '../../../../shared/services/shop.service';
@@ -573,7 +574,22 @@ export class ShopComponent implements OnInit {
     const status = this.route.snapshot.queryParamMap.get('payment') as 'success' | 'pending' | 'failure' | null;
     if (status) {
       this.paymentStatus.set(status);
-      if (status === 'success') this.shopService.getBalance().subscribe({ error: () => {} });
+      if (status === 'success') {
+        const paymentId = this.route.snapshot.queryParamMap.get('payment_id')
+          ?? this.route.snapshot.queryParamMap.get('collection_id');
+
+        if (paymentId) {
+          this.shopService.confirmPayment(paymentId).subscribe({
+            next: () => this.shopService.getBalance().subscribe({ error: () => {} }),
+            error: () => {
+              this.errorMsg.set('El pago fue aprobado, pero no pudimos confirmar las coins todavía.');
+              this.shopService.getBalance().subscribe({ error: () => {} });
+            },
+          });
+        } else {
+          this.shopService.getBalance().subscribe({ error: () => {} });
+        }
+      }
       setTimeout(() => this.paymentStatus.set(null), 8000);
     }
   }
@@ -638,13 +654,34 @@ export class ShopComponent implements OnInit {
     }
   }
 
+  // Plain boolean flag — synchronous, no race condition possible
+  private redirectingToMp = false;
+
   buyCoins(pkg: CoinPackage) {
-    if (this.buyingPackageId()) return;
+    if (this.redirectingToMp) return;
+    this.redirectingToMp = true;
     this.buyingPackageId.set(pkg.id);
-    this.shopService.createPreference(pkg.id).subscribe({
-      next: ({ checkoutUrl }) => window.open(checkoutUrl, '_blank'),
-      error: () => this.buyingPackageId.set(null),
-      complete: () => this.buyingPackageId.set(null),
+    this.errorMsg.set('');
+
+    this.shopService.createPreference(pkg.id).pipe(take(1)).subscribe({
+      next: ({ checkoutUrl }) => {
+        if (!checkoutUrl) {
+          this.errorMsg.set('No se pudo abrir Mercado Pago.');
+          this.redirectingToMp = false;
+          this.buyingPackageId.set(null);
+          return;
+        }
+        // Navigate current page — MP redirects back to /shop?payment=success|pending|failure
+        window.location.assign(checkoutUrl);
+      },
+      error: (err) => {
+        const detail = err?.error?.message ?? err?.message;
+        this.errorMsg.set(detail
+          ? `No se pudo iniciar el pago: ${detail}`
+          : 'No se pudo iniciar el pago con Mercado Pago.');
+        this.redirectingToMp = false;
+        this.buyingPackageId.set(null);
+      },
     });
   }
 

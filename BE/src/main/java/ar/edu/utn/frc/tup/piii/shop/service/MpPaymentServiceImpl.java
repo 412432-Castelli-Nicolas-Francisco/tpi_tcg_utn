@@ -47,7 +47,9 @@ public class MpPaymentServiceImpl implements MpPaymentService {
     @Value("${codemon.mercadopago.sandbox:true}")
     private boolean sandbox;
 
-    @Value("${codemon.mercadopago.back-url-base:http://localhost:8088}")
+    // Must point to the FRONTEND origin (e.g. http://localhost:4200), not the backend.
+    // MP redirects the browser here after checkout — Spring Boot has no /shop route.
+    @Value("${codemon.mercadopago.back-url-base:http://localhost:4200}")
     private String backUrlBase;
 
     @Override
@@ -94,7 +96,6 @@ public class MpPaymentServiceImpl implements MpPaymentService {
             PreferenceRequest request = PreferenceRequest.builder()
                     .items(List.of(item))
                     .backUrls(backUrls)
-                    .autoReturn("approved")
                     .externalReference(pending.getId().toString())
                     .build();
 
@@ -113,7 +114,13 @@ public class MpPaymentServiceImpl implements MpPaymentService {
 
             return new CreatePreferenceResponse(checkoutUrl);
 
-        } catch (MPException | MPApiException e) {
+        } catch (MPApiException e) {
+            String detail = mercadoPagoErrorDetail(e);
+            log.error("Failed to create MP preference for user={} package={}: {}",
+                    userId, coinPackageId, detail);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Could not create payment preference: " + detail);
+        } catch (MPException e) {
             log.error("Failed to create MP preference for user={} package={}: {}",
                     userId, coinPackageId, e.getMessage());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
@@ -178,10 +185,23 @@ public class MpPaymentServiceImpl implements MpPaymentService {
                         payment.getStatus(), mpPaymentId);
             }
 
-        } catch (MPException | MPApiException e) {
+        } catch (MPApiException e) {
+            String detail = mercadoPagoErrorDetail(e);
+            log.error("Error processing webhook for MP payment id={}: {}", mpPaymentId, detail);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Webhook processing failed: " + detail);
+        } catch (MPException e) {
             log.error("Error processing webhook for MP payment id={}: {}", mpPaymentId, e.getMessage());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "Webhook processing failed: " + e.getMessage());
         }
+    }
+
+    private String mercadoPagoErrorDetail(MPApiException e) {
+        String content = e.getApiResponse() != null ? e.getApiResponse().getContent() : null;
+        if (content == null || content.isBlank()) {
+            return e.getMessage();
+        }
+        return "status " + e.getStatusCode() + " - " + content;
     }
 }

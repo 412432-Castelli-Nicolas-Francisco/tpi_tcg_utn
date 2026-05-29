@@ -66,6 +66,19 @@ public class MpPaymentController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * Fallback for local/dev environments where Mercado Pago cannot reach the
+     * localhost webhook. Mercado Pago redirects back with payment_id after
+     * checkout, and the authenticated client can ask the API to verify it.
+     */
+    @PostMapping("/confirm")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> confirmPayment(
+            @RequestParam("paymentId") Long paymentId) {
+        mpPaymentService.handleWebhook(paymentId);
+        return ResponseEntity.ok().build();
+    }
+
     private Long extractUserId(UserDetails principal) {
         if (principal instanceof User user) {
             return user.getId();

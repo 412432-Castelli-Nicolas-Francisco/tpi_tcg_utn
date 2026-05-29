@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { HttpParams } from '@angular/common/http';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { BoosterPack, CoinPackage, PackOpenResult } from '../models/shop.models';
@@ -36,5 +37,10 @@ export class ShopService {
 
   createPreference(coinPackageId: string): Observable<{ checkoutUrl: string }> {
     return this.http.post<{ checkoutUrl: string }>(`${this.baseUrl}/payments/preference`, { coinPackageId });
+  }
+
+  confirmPayment(paymentId: string): Observable<void> {
+    const params = new HttpParams().set('paymentId', paymentId);
+    return this.http.post<void>(`${this.baseUrl}/payments/confirm`, {}, { params });
   }
 }
