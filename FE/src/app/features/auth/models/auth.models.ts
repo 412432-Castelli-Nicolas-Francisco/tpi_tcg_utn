@@ -9,6 +9,7 @@ export interface User {
   email: string;
   username: string;
   emailVerified: boolean;
+  twoFactorEnabled: boolean;
   virtualCurrencyBalance: number;
   skillRating: number;
   wins: number;

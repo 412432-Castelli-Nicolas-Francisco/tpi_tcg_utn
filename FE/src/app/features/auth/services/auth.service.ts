@@ -141,6 +141,17 @@ export class AuthService {
     );
   }
 
+  toggle2FA(enabled: boolean): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/users/me/2fa`, { enabled }).pipe(
+      tap(() => {
+        const current = this.currentUserSubject.getValue();
+        if (current) {
+          this.currentUserSubject.next({ ...current, twoFactorEnabled: enabled });
+        }
+      })
+    );
+  }
+
   resendCode(email: string): Observable<void> {
     return this.http.post<void>(
       `${environment.apiUrl}/auth/resend-code`,
