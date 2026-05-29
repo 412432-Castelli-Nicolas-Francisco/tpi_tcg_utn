@@ -15,11 +15,12 @@ import { CardService } from '../../../../shared/services/card.service';
 import { CollectionService } from '../../../../shared/services/collection.service';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { Card, DeckCardApiEntry, DeckCardEntry } from '../../../../shared/models/card.models';
+import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal.component';
 
 @Component({
   selector: 'app-deck-builder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DragDropModule],
+  imports: [DragDropModule, ConfirmModalComponent],
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
@@ -42,6 +43,14 @@ export class DeckBuilderComponent implements OnInit {
   isLoadingDeck = signal(false);
   saveError = signal<string | null>(null);
   isReadOnly = signal(false);
+  showCancelModal = signal(false);
+
+  readonly cancelModalConfig = {
+    title: 'Discard Changes',
+    message: 'Are you sure you want to leave? Unsaved changes will be lost.',
+    confirmLabel: 'Leave',
+    cancelLabel: 'Keep Editing',
+  } as const;
 
   // Filters
   searchTerm = signal('');
@@ -342,9 +351,16 @@ export class DeckBuilderComponent implements OnInit {
       this.router.navigate(['/launcher/decks']);
       return;
     }
-    if (confirm('¿Descartar cambios?')) {
-      this.router.navigate(['/launcher/decks']);
-    }
+    this.showCancelModal.set(true);
+  }
+
+  onConfirmCancel() {
+    this.showCancelModal.set(false);
+    this.router.navigate(['/launcher/decks']);
+  }
+
+  onDismissCancel() {
+    this.showCancelModal.set(false);
   }
 
   getCardQtyInDeck(cardId: string): number {
