@@ -31,11 +31,17 @@ import java.util.Map;
  * Default GameCreationService implementation.
  *
  * PVE flow:
- *   1. Validate request (PVE only for now; non-PVE → 501).
- *   2. Load the human's deck cards (expanded to N copies per DeckCard.quantity).
- *   3. Pick a starter deck for the bot (random across starters).
- *   4. Persist the Game row first (snapshots have an FK to games.id).
- *   5. Delegate to GameEngine.initializeGame() which writes the first snapshot.
+ *   1. Validate request.
+ *   2. Load the human's deck cards.
+ *   3. Pick a starter deck for the bot.
+ *   4. Persist the Game row (snapshots have an FK to games.id).
+ *   5. Delegate to GameEngine.initializeGame().
+ *
+ * ROOM flow:
+ *   1. Validate request (player2Id, player2DeckId, roomCode required).
+ *   2. Load both human decks.
+ *   3. Persist the Game row with matchType=ROOM and the room code.
+ *   4. Delegate to GameEngine.initializeGame().
  */
 @Slf4j
 @Service
@@ -64,19 +70,27 @@ public class GameCreationServiceImpl implements GameCreationService {
     @Override
     @Transactional
     public CreateGameResponse createGame(Long userId, CreateGameRequest request) {
-        validateRequest(request);
-
-        // 1. Human deck
-        Deck humanDeck = deckRepository.findById(request.deckId())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                "Deck not found: " + request.deckId()));
-        if (humanDeck.getUserId() != null && !humanDeck.getUserId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                "Deck does not belong to this user");
+        if (request == null || request.deckId() == null || request.matchType() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "deckId and matchType are required");
         }
+
+        return switch (request.matchType()) {
+            case "PVE"  -> createPveGame(userId, request);
+            case "ROOM" -> createRoomGame(userId, request);
+            default     -> throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,
+                "matchType '" + request.matchType() + "' is not supported in this version");
+        };
+    }
+
+    // -------------------------------------------------------------------------
+    // PVE
+    // -------------------------------------------------------------------------
+
+    private CreateGameResponse createPveGame(Long userId, CreateGameRequest request) {
+        Deck humanDeck = loadDeck(request.deckId(), userId);
         List<Card> humanCards = expandDeck(humanDeck.getId());
 
-        // 2. Bot deck — random starter
         List<Deck> starters = deckRepository.findByIsStarterTrueAndUserIdIsNull();
         if (starters.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
@@ -85,7 +99,6 @@ public class GameCreationServiceImpl implements GameCreationService {
         Deck botDeck = starters.get(random.nextInt(starters.size()));
         List<Card> botCards = expandDeck(botDeck.getId());
 
-        // 3. Persist Game row first — snapshots FK to games.id
         Game game = gameRepository.save(Game.builder()
             .matchType("PVE")
             .player1Id(userId)
@@ -98,7 +111,6 @@ public class GameCreationServiceImpl implements GameCreationService {
             .startedAt(LocalDateTime.now())
             .build());
 
-        // 4. Initialise engine — writes the first snapshot
         gameEngine.initializeGame(game.getId(), userId, botUserId, "PVE",
             humanCards, botCards);
 
@@ -109,29 +121,65 @@ public class GameCreationServiceImpl implements GameCreationService {
     }
 
     // -------------------------------------------------------------------------
+    // ROOM
+    // -------------------------------------------------------------------------
 
-    private void validateRequest(CreateGameRequest request) {
-        if (request == null || request.deckId() == null || request.matchType() == null) {
+    private CreateGameResponse createRoomGame(Long userId, CreateGameRequest request) {
+        if (request.player2Id() == null || request.player2DeckId() == null || request.roomCode() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "deckId and matchType are required");
+                "player2Id, player2DeckId, and roomCode are required for ROOM matches");
         }
-        if (!"PVE".equals(request.matchType())) {
-            throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,
-                "Only PVE matches are supported in this version");
-        }
+
+        Deck player1Deck = loadDeck(request.deckId(), userId);
+        List<Card> player1Cards = expandDeck(player1Deck.getId());
+
+        Deck player2Deck = deckRepository.findById(request.player2DeckId())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Deck not found: " + request.player2DeckId()));
+        List<Card> player2Cards = expandDeck(player2Deck.getId());
+
+        Game game = gameRepository.save(Game.builder()
+            .matchType("ROOM")
+            .roomCode(request.roomCode())
+            .player1Id(userId)
+            .player1DeckId(player1Deck.getId())
+            .player2Id(request.player2Id())
+            .player2DeckId(player2Deck.getId())
+            .status("ACTIVE")
+            .turnNumber(0)
+            .startedAt(LocalDateTime.now())
+            .build());
+
+        gameEngine.initializeGame(game.getId(), userId, request.player2Id(), "ROOM",
+            player1Cards, player2Cards);
+
+        log.info("Created ROOM game {} for users {} vs {} (room {})",
+            game.getId(), userId, request.player2Id(), request.roomCode());
+
+        return new CreateGameResponse(game.getId(), game.getStatus());
     }
 
-    /**
-     * Expand DeckCard rows of a deck into a flat {@code List<Card>} with one
-     * entry per copy (a card with quantity=3 appears three times).
-     */
-    private List<Card> expandDeck(Long deckId) {
+    // -------------------------------------------------------------------------
+    // Shared helpers
+    // -------------------------------------------------------------------------
+
+    private Deck loadDeck(Long deckId, Long userId) {
+        Deck deck = deckRepository.findById(deckId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Deck not found: " + deckId));
+        if (deck.getUserId() != null && !deck.getUserId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "Deck does not belong to this user");
+        }
+        return deck;
+    }
+
+    List<Card> expandDeck(Long deckId) {
         List<DeckCard> entries = deckCardRepository.findByDeckId(deckId);
         if (entries.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                 "Deck " + deckId + " has no cards");
         }
-        // Batch-load all distinct cards then duplicate per quantity.
         List<String> cardIds = entries.stream().map(DeckCard::getCardId).distinct().toList();
         Map<String, Card> byId = new HashMap<>();
         cardRepository.findAllById(cardIds).forEach(c -> byId.put(c.getId(), c));

@@ -4,9 +4,11 @@ equipo: C
 bloque: 7
 dep: [PASO_S05_03]
 siguiente: PASO_S07_02
+sub_pasos: [PASO_S07_01A]
 context_files:
   - BD_Y_TABLAS.md
   - CONVENCIONES.md
+  - PLAN_MOTOR_JUEGO_3.md
 outputs:
   - BE/src/main/java/ar/edu/utn/frc/tup/piii/lobby/entity/GameRoom.java
   - BE/src/main/java/ar/edu/utn/frc/tup/piii/lobby/entity/GameRoomPlayer.java
@@ -15,11 +17,18 @@ outputs:
   - BE/src/main/java/ar/edu/utn/frc/tup/piii/lobby/service/RoomService.java
   - BE/src/main/java/ar/edu/utn/frc/tup/piii/lobby/controller/RoomController.java
   - BE/src/main/java/ar/edu/utn/frc/tup/piii/lobby/dto/RoomResponse.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/lobby/dto/CreateRoomRequest.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/lobby/dto/JoinRoomRequest.java
   - BE/src/test/java/ar/edu/utn/frc/tup/piii/lobby/RoomServiceTest.java
+archivos_modificados:
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/dto/CreateGameRequest.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/service/GameCreationServiceImpl.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/shared/config/AsyncConfig.java
+  - BE/src/test/java/ar/edu/utn/frc/tup/piii/game/service/GameCreationServiceTest.java
 ---
 
 # PASO 3.1 — Salas privadas
-**Grupo legacy:** 3 — Matchmaking + Frontend | **Equipo:** C | **Dificultad:** 🟡 | **Tiempo:** 3–4 h
+**Grupo legacy:** 3 — Matchmaking + Frontend | **Equipo:** C | **Dificultad:** 🟡 | **Tiempo:** 3–4 h | **Estado actual: Done!**
 
 ## Navegación
 ← **Anterior:** [PASO_S05_03](PASO_S05_03.md) — GameEngine con WebSocket STOMP (GATE 2 completado)
@@ -124,3 +133,38 @@ curl -X POST http://localhost:8088/games/rooms/join \
 
 ## Dependencias
 PASO_S05_03 (GameEngine para crear la partida cuando 2 jugadores están listos).
+
+---
+
+## Registro de implementación — 2026-05-29
+
+### Decisiones tomadas
+
+- **Redis lock en `joinRoom()`** — clave `{profile}:lock:room:{roomCode}` para evitar race condition de join simultáneo. Documentado en PASO_S07_01A.md.
+- **Extensión de `GameCreationServiceImpl`** — se agregó rama `"ROOM"` (flujo PvP sin bot). `CreateGameRequest` extendido con `player2Id`, `player2DeckId`, `roomCode` (opcionales, solo requeridos para ROOM).
+- **`@EnableScheduling`** — agregado a `AsyncConfig.java` (no existía en el proyecto).
+- **DTOs adicionales** — `CreateRoomRequest` y `JoinRoomRequest` separados del `RoomResponse` para claridad de contratos.
+- **`GameCreationServiceTest`** actualizado — todas las llamadas ajustadas al nuevo constructor de 6 campos de `CreateGameRequest`.
+
+### Tests entregados — 14 casos, 0 fallos
+
+| Caso | Método cubierto |
+|---|---|
+| Código 6 chars `[A-Z0-9]` | `createRoom()` |
+| Reintento en colisión de código | `createRoom()` → `generateUniqueCode()` |
+| Join válido → `gameId` en respuesta | `joinRoom()` happy path |
+| WebSocket `ROOM_READY` con `gameId` y `roomCode` | `joinRoom()` → `publishRoomReady()` |
+| Join con status `EXPIRED` → 410 | `joinRoom()` |
+| Join con `expiresAt` pasado (status WAITING) → 410 | `joinRoom()` |
+| Join con sala ACTIVE → 409 | `joinRoom()` |
+| Join con código inexistente → 404 | `joinRoom()` |
+| `getRoomByCode()` existente → response | `getRoomByCode()` |
+| `getRoomByCode()` inexistente → 404 | `getRoomByCode()` |
+| Cancel por creador → status FINISHED | `cancelRoom()` |
+| Cancel por no-creador → 403 | `cancelRoom()` |
+| Cleanup marca salas EXPIRED + llama saveAll | `cleanupExpiredRooms()` |
+| Cleanup sin salas expiradas → no llama saveAll | `cleanupExpiredRooms()` |
+
+### Cobertura JaCoCo — RoomService
+- Instrucciones: **95 %**
+- Branches: **90 %**
