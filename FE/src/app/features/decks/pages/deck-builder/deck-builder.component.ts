@@ -15,7 +15,7 @@ import { CardService } from '../../../../shared/services/card.service';
 import { CollectionService } from '../../../../shared/services/collection.service';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { DeckDraftService } from '../../../../shared/services/deck-draft.service';
-import { Card, DeckCardApiEntry, DeckCardEntry } from '../../../../shared/models/card.models';
+import { Card, DeckCardApiEntry, DeckCardEntry, SUPERTYPE_ORDER } from '../../../../shared/models/card.models';
 import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal.component';
 
 @Component({
@@ -247,6 +247,9 @@ export class DeckBuilderComponent implements OnInit {
     } else if (event.previousContainer === event.container) {
       const arr = [...this.deckCards()];
       moveItemInArray(arr, event.previousIndex, event.currentIndex);
+      arr.sort((a, b) =>
+        SUPERTYPE_ORDER.indexOf(a.card.supertype) - SUPERTYPE_ORDER.indexOf(b.card.supertype)
+      );
       this.deckCards.set(arr);
     }
   }
@@ -299,7 +302,11 @@ export class DeckBuilderComponent implements OnInit {
       );
       this.deckCards.set(updated);
     } else {
-      this.deckCards.set([...current, { card, quantity: 1 }]);
+      const next = [...current, { card, quantity: 1 }];
+      next.sort((a, b) =>
+        SUPERTYPE_ORDER.indexOf(a.card.supertype) - SUPERTYPE_ORDER.indexOf(b.card.supertype)
+      );
+      this.deckCards.set(next);
     }
   }
 

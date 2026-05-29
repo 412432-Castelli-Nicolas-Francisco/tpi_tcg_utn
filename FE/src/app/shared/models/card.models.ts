@@ -42,6 +42,8 @@ export interface Card {
   imageLargeUrl: string;
 }
 
+export const SUPERTYPE_ORDER: Card['supertype'][] = ['Pokémon', 'Trainer', 'Energy'];
+
 export interface DeckCardEntry {
   card: Card;
   quantity: number;
