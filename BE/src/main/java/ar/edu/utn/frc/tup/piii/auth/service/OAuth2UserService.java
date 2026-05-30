@@ -8,9 +8,12 @@ import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +32,7 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
     private final UserRepository userRepository;
     private final UserOAuthAccountRepository oAuthAccountRepository;
     private final DeckService deckService;
+    private final OidcUserService oidcUserService = new OidcUserService();
 
     public OAuth2User fetchFromProvider(OAuth2UserRequest request) {
         return super.loadUser(request);
@@ -40,12 +44,22 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
         OAuth2User oAuth2User = fetchFromProvider(request);
         String provider = request.getClientRegistration().getRegistrationId();
         Map<String, Object> attributes = oAuth2User.getAttributes();
+        User user = processProviderUser(provider, attributes);
+        return new CustomOAuth2User(user, attributes);
+    }
 
+    @Transactional
+    public OidcUser loadOidcUser(OidcUserRequest request) throws OAuth2AuthenticationException {
+        OidcUser oidcUser = oidcUserService.loadUser(request);
+        String provider = request.getClientRegistration().getRegistrationId();
+        User user = processProviderUser(provider, oidcUser.getAttributes());
+        return new CustomOidcUser(user, oidcUser);
+    }
+
+    private User processProviderUser(String provider, Map<String, Object> attributes) {
         String email = extractEmail(provider, attributes);
         String providerId = extractProviderId(provider, attributes);
-
-        User user = findOrCreateUser(provider, providerId, email, attributes);
-        return new CustomOAuth2User(user, attributes);
+        return findOrCreateUser(provider, providerId, email, attributes);
     }
 
     private String extractEmail(String provider, Map<String, Object> attributes) {

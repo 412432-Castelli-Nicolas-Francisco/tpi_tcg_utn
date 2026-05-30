@@ -95,7 +95,9 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .oauth2Login(oauth2 -> oauth2
-                        .userInfoEndpoint(u -> u.userService(oAuth2UserService))
+                        .userInfoEndpoint(u -> u
+                                .userService(oAuth2UserService)
+                                .oidcUserService(oAuth2UserService::loadOidcUser))
                         .successHandler(oAuth2SuccessHandler)
                 )
                 .build();
