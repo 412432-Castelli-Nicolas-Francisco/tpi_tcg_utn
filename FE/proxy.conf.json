@@ -10,5 +10,17 @@
     "secure": false,
     "changeOrigin": true,
     "ws": true
+  },
+  "/oauth2": {
+    "target": "http://localhost:8088",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "info"
+  },
+  "/login/oauth2": {
+    "target": "http://localhost:8088",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "info"
   }
 }

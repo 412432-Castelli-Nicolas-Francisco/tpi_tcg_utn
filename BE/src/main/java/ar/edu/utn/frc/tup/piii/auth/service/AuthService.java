@@ -12,7 +12,6 @@ import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
 import ar.edu.utn.frc.tup.piii.shared.exception.EmailNotVerifiedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,13 +28,11 @@ public class AuthService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtTokenProvider jwtTokenProvider;
+    private final AuthTokenService authTokenService;
     private final PasswordEncoder passwordEncoder;
     private final DeckService deckService;
     private final EmailVerificationService emailVerificationService;
     private final TwoFactorService twoFactorService;
-
-    @Value("${codemon.jwt.refresh-expiry-ms}")
-    private long refreshExpiryMs;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -60,13 +57,16 @@ public class AuthService {
         emailVerificationService.initiateVerification(user);
         deckService.assignStarterDecksToUser(user.getId());
 
-        return buildAuthResponse(user, true);
+        return authTokenService.issueTokens(user, true);
     }
 
     @Transactional
     public LoginResponse login(LoginRequest request) {
         User user = resolveUser(request.usernameOrEmail());
 
+        if (user.getPasswordHash() == null) {
+            throw new BadCredentialsException("This account uses social login. Please sign in with Google or GitHub.");
+        }
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BadCredentialsException("Invalid credentials");
         }
@@ -81,12 +81,12 @@ public class AuthService {
         }
 
         log.info("User logged in: {}", user.getUsername());
-        return LoginResponse.tokens(buildAuthResponse(user, request.rememberMe()));
+        return LoginResponse.tokens(authTokenService.issueTokens(user, request.rememberMe()));
     }
 
     @Transactional
     public AuthResponse refresh(String rawRefreshToken) {
-        String tokenHash = hashToken(rawRefreshToken);
+        String tokenHash = authTokenService.hashToken(rawRefreshToken);
         RefreshToken stored = refreshTokenRepository.findByTokenHash(tokenHash)
                 .orElseThrow(() -> new BadCredentialsException("Refresh token not found"));
 
@@ -104,7 +104,7 @@ public class AuthService {
 
     @Transactional
     public void logout(String rawRefreshToken) {
-        String tokenHash = hashToken(rawRefreshToken);
+        String tokenHash = authTokenService.hashToken(rawRefreshToken);
         refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(token -> {
             token.setRevokedAt(LocalDateTime.now());
             refreshTokenRepository.save(token);
@@ -121,44 +121,8 @@ public class AuthService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + usernameOrEmail));
     }
 
-    private static final long SHORT_SESSION_MS = 30 * 60 * 1000L;
-
-    private AuthResponse buildAuthResponse(User user, boolean rememberMe) {
-        String accessToken = jwtTokenProvider.generateAccessToken(user);
-        String rawRefreshToken = jwtTokenProvider.generateRefreshToken();
-        String tokenHash = hashToken(rawRefreshToken);
-
-        long durationMs = rememberMe ? refreshExpiryMs : SHORT_SESSION_MS;
-        LocalDateTime expiresAt = LocalDateTime.now().plusSeconds(durationMs / 1000);
-
-        RefreshToken refreshToken = RefreshToken.builder()
-                .user(user)
-                .tokenHash(tokenHash)
-                .expiresAt(expiresAt)
-                .build();
-        refreshTokenRepository.save(refreshToken);
-
-        return new AuthResponse(accessToken, rawRefreshToken,
-                jwtTokenProvider.getExpiryMs() / 1000);
-    }
-
     @Transactional
     public AuthResponse issueTokens(User user) {
-        return buildAuthResponse(user, true);
-    }
-
-    private String hashToken(String token) {
-        // SHA-256 via MessageDigest to avoid storing raw tokens
-        try {
-            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder();
-            for (byte b : hash) {
-                hex.append(String.format("%02x", b));
-            }
-            return hex.toString();
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 not available", e);
-        }
+        return authTokenService.issueTokens(user, true);
     }
 }

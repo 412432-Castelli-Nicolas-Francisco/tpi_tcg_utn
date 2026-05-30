@@ -117,6 +117,11 @@ export class LoginComponent implements OnInit, OnDestroy {
     if (remembered) {
       this.loginForm.patchValue({ usernameOrEmail: remembered, rememberMe: true });
     }
+
+    const oauthError = this.route.snapshot.queryParams['error'];
+    if (oauthError) {
+      this.errorMessage.set(decodeURIComponent(oauthError));
+    }
   }
 
   ngOnDestroy(): void {
@@ -240,6 +245,16 @@ export class LoginComponent implements OnInit, OnDestroy {
   get strengthLabel(): string {
     const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
     return labels[this.passwordStrength()] ?? '';
+  }
+
+  // Form control accessors for template
+  // ── Social login ─────────────────────────────────────────────────────────
+  loginWithGoogle(): void {
+    window.location.href = '/oauth2/authorization/google';
+  }
+
+  loginWithGitHub(): void {
+    window.location.href = '/oauth2/authorization/github';
   }
 
   // Form control accessors for template

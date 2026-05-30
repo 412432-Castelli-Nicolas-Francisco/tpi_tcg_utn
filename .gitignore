@@ -16,6 +16,7 @@ front/certs/
 *.pem
 
 # ── Java / Maven ──────────────────────────────────────────────
+.m2repo/
 target/
 *.class
 *.jar
