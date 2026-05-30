@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.shop.service;
 
 import ar.edu.utn.frc.tup.piii.shop.dto.CoinPackageResponse;
 import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceResponse;
+import ar.edu.utn.frc.tup.piii.shop.dto.PaymentHistoryResponse;
 
 import java.util.List;
 
@@ -14,4 +15,6 @@ public interface MpPaymentService {
     void handleWebhook(Long mpPaymentId);
 
     void confirmByExternalRef(Long userId, Long localPaymentId);
+
+    List<PaymentHistoryResponse> getPaymentHistory(Long userId);
 }

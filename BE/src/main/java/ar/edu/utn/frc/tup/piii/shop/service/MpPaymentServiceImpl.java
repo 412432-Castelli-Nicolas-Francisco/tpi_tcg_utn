@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.shop.service;
 
 import ar.edu.utn.frc.tup.piii.shop.dto.CoinPackageResponse;
 import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceResponse;
+import ar.edu.utn.frc.tup.piii.shop.dto.PaymentHistoryResponse;
 import ar.edu.utn.frc.tup.piii.shop.entity.CoinPackage;
 import ar.edu.utn.frc.tup.piii.shop.entity.MpPayment;
 import ar.edu.utn.frc.tup.piii.shop.repository.CoinPackageRepository;
@@ -138,6 +139,13 @@ public class MpPaymentServiceImpl implements MpPaymentService {
     @Override
     @Transactional
     public void handleWebhook(Long mpPaymentId) {
+        if (mpPaymentRepository.findByMpPaymentId(mpPaymentId)
+                .filter(r -> STATUS_APPROVED.equals(r.getStatus()))
+                .isPresent()) {
+            log.info("MP payment id={} already approved, skipping", mpPaymentId);
+            return;
+        }
+
         try {
             MPRequestOptions options = MPRequestOptions.builder()
                     .accessToken(accessToken)
@@ -248,6 +256,26 @@ public class MpPaymentServiceImpl implements MpPaymentService {
             log.error("Error searching MP payment for localPaymentId={}: {}", localPaymentId, e.getMessage());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not search payment: " + e.getMessage());
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PaymentHistoryResponse> getPaymentHistory(Long userId) {
+        java.util.Map<String, String> packageNames = coinPackageRepository.findAll().stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        CoinPackage::getId,
+                        CoinPackage::getName,
+                        (a, b) -> a));
+
+        return mpPaymentRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, STATUS_APPROVED)
+                .stream()
+                .map(p -> new PaymentHistoryResponse(
+                        p.getId(),
+                        packageNames.getOrDefault(p.getCoinPackageId(), p.getCoinPackageId()),
+                        p.getCoinsAmount(),
+                        p.getPriceArs(),
+                        p.getCreatedAt()))
+                .toList();
     }
 
     private String mercadoPagoErrorDetail(MPApiException e) {

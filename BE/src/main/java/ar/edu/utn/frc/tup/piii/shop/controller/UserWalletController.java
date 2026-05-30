@@ -2,8 +2,13 @@ package ar.edu.utn.frc.tup.piii.shop.controller;
 
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.shop.dto.AddCoinsRequest;
+import ar.edu.utn.frc.tup.piii.shop.dto.UserPaymentResponse;
 import ar.edu.utn.frc.tup.piii.shop.service.ShopService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -35,6 +40,14 @@ public class UserWalletController {
                                           @RequestBody AddCoinsRequest request) {
         long newBalance = shopService.addFreeCoins(extractUserId(principal), request.amount());
         return Map.of("balance", newBalance);
+    }
+
+    @GetMapping("/payments")
+    @PreAuthorize("isAuthenticated()")
+    public Page<UserPaymentResponse> getPayments(
+            @AuthenticationPrincipal UserDetails principal,
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return shopService.getPayments(extractUserId(principal), pageable);
     }
 
     private Long extractUserId(UserDetails principal) {

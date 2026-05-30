@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Subject, catchError, exhaustMap, filter, interval, map, of, take, takeUntil } from 'rxjs';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { ShopService } from '../../../../shared/services/shop.service';
-import { BoosterPack, CoinPackage } from '../../../../shared/models/shop.models';
+import { BoosterPack, CoinPackage, PaymentHistory } from '../../../../shared/models/shop.models';
 import { Card } from '../../../../shared/models/card.models';
 
 interface PackDisplay {
@@ -93,7 +93,7 @@ function cardToRevealed(card: Card): RevealedCard {
 @Component({
   selector: 'app-shop',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, DatePipe],
   template: `
     <div class="shop-page">
       <div class="shop-header">
@@ -195,6 +195,38 @@ function cardToRevealed(card: Card): RevealedCard {
                   Pay with Mercado Pago
                 }
               </button>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ── Purchase History ─────────────────────────────────── -->
+      <div class="section-divider"></div>
+      <div class="history-header">
+        <div class="history-title">Purchase History</div>
+        <div class="history-sub">Your approved Mercado Pago transactions</div>
+      </div>
+
+      @if (historyLoading()) {
+        <div class="loading-msg">Loading history…</div>
+      } @else if (paymentHistory().length === 0) {
+        <div class="history-empty">No purchases yet</div>
+      } @else {
+        <div class="history-list">
+          @for (item of paymentHistory(); track item.paymentId) {
+            <div class="history-row">
+              <div class="history-desc">{{ item.description }}</div>
+              <div class="history-amount" [class.ars]="item.currency === 'ARS'" [class.coins]="item.currency === 'COINS'">
+                @if (item.currency === 'ARS') {
+                  $ {{ item.amount | number:'1.0-0' }} ARS
+                } @else {
+                  🪙 {{ item.amount | number }} coins
+                }
+              </div>
+              <div class="history-status" [class.approved]="item.status === 'APPROVED'" [class.completed]="item.status === 'COMPLETED'">
+                {{ item.status }}
+              </div>
+              <div class="history-date">{{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</div>
             </div>
           }
         </div>
@@ -530,6 +562,23 @@ function cardToRevealed(card: Card): RevealedCard {
     .payment-toast.success { background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); color:#10b981; }
     .payment-toast.pending  { background:rgba(234,179,8,0.12);  border:1px solid rgba(234,179,8,0.35);  color:#eab308; }
     .payment-toast.failure  { background:rgba(244,63,94,0.12);  border:1px solid rgba(244,63,94,0.35);  color:#f43f5e; }
+
+    /* ── Purchase History ──────────────────────────────────────── */
+    .history-header { margin-bottom:18px; }
+    .history-title { font-family:'Cinzel Decorative',serif; font-size:18px; font-weight:900; background:linear-gradient(135deg,#fff,#e8c547,#c9a227); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .history-sub { font-size:11px; color:rgba(240,232,208,0.4); margin-top:4px; }
+    .history-empty { padding:24px; text-align:center; font-family:'Cinzel',serif; font-size:12px; color:rgba(240,232,208,0.3); letter-spacing:0.15em; border:1px solid rgba(201,162,39,0.1); border-radius:12px; background:rgba(0,0,0,0.2); }
+    .history-list { display:flex; flex-direction:column; gap:8px; }
+    .history-row { display:grid; grid-template-columns:1fr auto auto auto; gap:12px; align-items:center; padding:12px 16px; background:rgba(0,0,0,0.3); border:1px solid rgba(201,162,39,0.12); border-radius:10px; transition:border-color 0.2s; }
+    .history-row:hover { border-color:rgba(201,162,39,0.3); }
+    .history-desc { font-family:'Cinzel',serif; font-size:11px; font-weight:700; color:#f0e8d0; }
+    .history-amount { font-family:'Cinzel',serif; font-size:12px; font-weight:700; white-space:nowrap; }
+    .history-amount.ars { color:#10b981; }
+    .history-amount.coins { color:#e8c547; }
+    .history-status { font-size:9px; font-family:'Cinzel',serif; font-weight:700; letter-spacing:0.1em; padding:3px 8px; border-radius:999px; white-space:nowrap; }
+    .history-status.approved { background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3); }
+    .history-status.completed { background:rgba(201,162,39,0.15); color:#c9a227; border:1px solid rgba(201,162,39,0.3); }
+    .history-date { font-size:10px; color:rgba(240,232,208,0.35); white-space:nowrap; }
   `,
 })
 export class ShopComponent implements OnInit, OnDestroy {
@@ -542,6 +591,10 @@ export class ShopComponent implements OnInit, OnDestroy {
   opening  = signal(false);
   readonly balance = computed(() => this.shopService.balance());
   errorMsg = signal('');
+
+  // Payment history
+  paymentHistory  = signal<PaymentHistory[]>([]);
+  historyLoading  = signal(true);
 
   // Coin packages
   coinPackages        = signal<CoinPackage[]>([]);
@@ -573,6 +626,11 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.shopService.getCoinPackages().subscribe({
       next: pkgs => { this.coinPackages.set(pkgs); this.coinPackagesLoading.set(false); },
       error: () => this.coinPackagesLoading.set(false),
+    });
+
+    this.shopService.getPaymentHistory().subscribe({
+      next: page => { this.paymentHistory.set(page.content); this.historyLoading.set(false); },
+      error: () => this.historyLoading.set(false),
     });
 
     const status = this.route.snapshot.queryParamMap.get('payment') as 'success' | 'pending' | 'failure' | null;

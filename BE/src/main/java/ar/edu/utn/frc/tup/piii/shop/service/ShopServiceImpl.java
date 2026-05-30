@@ -9,14 +9,21 @@ import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
 import ar.edu.utn.frc.tup.piii.cards.repository.UserCollectionRepository;
 import ar.edu.utn.frc.tup.piii.shop.dto.BoosterPackResponse;
 import ar.edu.utn.frc.tup.piii.shop.dto.PackOpenResult;
+import ar.edu.utn.frc.tup.piii.shop.dto.UserPaymentResponse;
 import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPack;
 import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPackCard;
+import ar.edu.utn.frc.tup.piii.shop.entity.CoinPackage;
+import ar.edu.utn.frc.tup.piii.shop.entity.MpPayment;
 import ar.edu.utn.frc.tup.piii.shop.entity.UserBoosterPack;
 import ar.edu.utn.frc.tup.piii.shop.entity.WalletTransaction;
 import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackCardRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackRepository;
+import ar.edu.utn.frc.tup.piii.shop.repository.CoinPackageRepository;
+import ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.UserBoosterPackRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.WalletTransactionRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +39,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -41,6 +49,9 @@ public class ShopServiceImpl implements ShopService {
     private static final Set<Long> ALLOWED_COIN_AMOUNTS = Set.of(500L, 1000L, 2000L);
     private static final String REASON_MP_PURCHASE = "MP_PURCHASE";
 
+    private static final String REASON_PACK_PURCHASE = "PACK_PURCHASE";
+    private static final List<String> PAYMENT_REASONS = List.of(REASON_MP_PURCHASE, REASON_PACK_PURCHASE);
+
     private final BoosterPackRepository boosterPackRepository;
     private final BoosterPackCardRepository boosterPackCardRepository;
     private final UserBoosterPackRepository userBoosterPackRepository;
@@ -48,6 +59,8 @@ public class ShopServiceImpl implements ShopService {
     private final UserRepository userRepository;
     private final UserCollectionRepository userCollectionRepository;
     private final CardRepository cardRepository;
+    private final MpPaymentRepository mpPaymentRepository;
+    private final CoinPackageRepository coinPackageRepository;
 
     @Override
     public List<BoosterPackResponse> getPacks() {
@@ -149,6 +162,57 @@ public class ShopServiceImpl implements ShopService {
         log.info("MP coins credited: user={} amount={} mpPaymentId={} newBalance={}",
                 userId, amount, mpPaymentId, newBalance);
         return newBalance;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<UserPaymentResponse> getPayments(Long userId, Pageable pageable) {
+        Page<WalletTransaction> page = walletTransactionRepository
+                .findByUserIdAndReasonIn(userId, PAYMENT_REASONS, pageable);
+
+        List<Long> mpRefIds = page.getContent().stream()
+                .filter(t -> REASON_MP_PURCHASE.equals(t.getReason()) && t.getRefId() != null)
+                .map(WalletTransaction::getRefId)
+                .toList();
+
+        Map<Long, MpPayment> mpById = mpRefIds.isEmpty() ? Map.of() :
+                mpPaymentRepository.findAllById(mpRefIds).stream()
+                        .collect(Collectors.toMap(MpPayment::getId, p -> p));
+
+        Map<String, String> pkgNames = coinPackageRepository.findAll().stream()
+                .collect(Collectors.toMap(CoinPackage::getId, CoinPackage::getName, (a, b) -> a));
+
+        return page.map(tx -> toUserPaymentResponse(tx, mpById, pkgNames));
+    }
+
+    private UserPaymentResponse toUserPaymentResponse(
+            WalletTransaction tx,
+            Map<Long, MpPayment> mpById,
+            Map<String, String> pkgNames) {
+
+        if (REASON_MP_PURCHASE.equals(tx.getReason()) && tx.getRefId() != null) {
+            MpPayment mp = mpById.get(tx.getRefId());
+            if (mp != null) {
+                String name = pkgNames.getOrDefault(mp.getCoinPackageId(), mp.getCoinPackageId());
+                return new UserPaymentResponse(
+                        tx.getId(),
+                        mp.getPriceArs().longValue(),
+                        "ARS",
+                        mp.getStatus(),
+                        tx.getCreatedAt(),
+                        mp.getMpPaymentId() != null ? mp.getMpPaymentId().toString() : null,
+                        name + " (" + tx.getDelta() + " coins)");
+            }
+        }
+
+        return new UserPaymentResponse(
+                tx.getId(),
+                Math.abs(tx.getDelta()),
+                "COINS",
+                "COMPLETED",
+                tx.getCreatedAt(),
+                null,
+                tx.getDescription() != null ? tx.getDescription() : "Pack purchase");
     }
 
     @Override
