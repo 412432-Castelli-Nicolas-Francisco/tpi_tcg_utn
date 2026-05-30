@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { Subject, catchError, exhaustMap, filter, interval, map, of, take, takeUntil } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -101,21 +101,6 @@ function cardToRevealed(card: Card): RevealedCard {
           <div class="shop-title">Tienda</div>
           <div class="shop-sub">Abrí packs y expandí tu colección</div>
         </div>
-        @if (balance() !== null) {
-          <div class="balance-wrapper">
-            <div class="shop-balance">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <defs><radialGradient id="b-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
-                <circle cx="12" cy="12" r="10" fill="url(#b-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
-                <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
-              </svg>
-              {{ balance() }}
-            </div>
-            @if (coinDelta(); as delta) {
-              <div class="coin-delta">{{ delta }}</div>
-            }
-          </div>
-        }
       </div>
 
       @if (loading()) {
@@ -410,10 +395,6 @@ function cardToRevealed(card: Card): RevealedCard {
     .shop-header { margin-bottom:22px; display:flex; align-items:center; justify-content:space-between; }
     .shop-title { font-family:'Cinzel Decorative',serif; font-size:22px; font-weight:900; background:linear-gradient(135deg,#fff,#e8c547,#c9a227); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
     .shop-sub { font-size:12px; color:rgba(240,232,208,0.4); margin-top:4px; }
-    .shop-balance { display:flex; align-items:center; gap:6px; font-family:'Cinzel',serif; font-size:15px; font-weight:700; color:#c9a227; background:rgba(201,162,39,0.08); border:1px solid rgba(201,162,39,0.2); border-radius:999px; padding:6px 14px; }
-    .balance-wrapper { position:relative; display:inline-flex; }
-    .coin-delta { position:absolute; top:-4px; left:50%; transform:translateX(-50%); font-family:'Cinzel',serif; font-size:13px; font-weight:700; color:#f43f5e; pointer-events:none; white-space:nowrap; animation:coinFloat 1.4s ease-out forwards; }
-    @keyframes coinFloat { 0%{opacity:1;transform:translateX(-50%) translateY(0)} 60%{opacity:1;transform:translateX(-50%) translateY(-28px)} 100%{opacity:0;transform:translateX(-50%) translateY(-44px)} }
     .loading-msg { color:rgba(240,232,208,0.5); font-family:'Cinzel',serif; font-size:13px; padding:40px 0; text-align:center; }
     .error-msg { color:#f43f5e; font-size:12px; margin-top:12px; text-align:center; }
 
@@ -590,7 +571,6 @@ export class ShopComponent implements OnInit, OnDestroy {
   packs    = signal<BoosterPack[]>([]);
   loading  = signal(true);
   opening  = signal(false);
-  readonly balance = computed(() => this.shopService.balance());
   errorMsg = signal('');
 
   // Payment history
@@ -604,7 +584,6 @@ export class ShopComponent implements OnInit, OnDestroy {
   confirmingPayment   = signal(false);
   paymentStatus       = signal<'success' | 'pending' | 'failure' | null>(null);
 
-  coinDelta    = signal<number | null>(null);
   openingPack  = signal<BoosterPack | null>(null);
   openingTheme = signal<ReturnType<typeof inferTheme> | null>(null);
   phase        = signal<'intro' | 'opening' | 'reveal' | 'summary'>('intro');
@@ -688,8 +667,6 @@ export class ShopComponent implements OnInit, OnDestroy {
 
     this.shopService.openPack(pack.id).subscribe({
       next: result => {
-        this.coinDelta.set(-pack.priceCoins);
-        setTimeout(() => this.coinDelta.set(null), 1400);
         this.openingPack.set(pack);
         this.openingTheme.set(inferTheme(pack, index));
         this.phase.set('intro');

@@ -40,6 +40,7 @@ export class TopbarComponent implements OnInit {
   readonly showCoinsModal = signal(false);
   readonly currentUser = toSignal(this.authService.currentUser$, { initialValue: null });
   readonly coins = computed(() => this.shopService.balance());
+  readonly coinDelta = computed(() => this.shopService.coinDelta());
   readonly addingCoins = signal(false);
   readonly currentSection = toSignal(
     this.router.events.pipe(

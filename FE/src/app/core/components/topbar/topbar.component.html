@@ -18,6 +18,9 @@
         </svg>
       </span>
       <span class="coin-amount min-w-[52px] font-serif text-[13px] font-bold tracking-[0.04em] text-[var(--gold-light)]">{{ coins() }}</span>
+      @if (coinDelta(); as delta) {
+        <span class="coin-delta-topbar" [class.positive]="delta > 0" [class.negative]="delta < 0">{{ delta > 0 ? '+' : '' }}{{ delta }}</span>
+      }
       <button type="button" class="coin-add flex h-[22px] w-[22px] items-center justify-center rounded-full border border-[rgba(201,162,39,0.4)] bg-[rgba(201,162,39,0.12)] text-sm font-bold leading-none text-[var(--gold)] transition-colors hover:border-[var(--gold)] hover:bg-[rgba(201,162,39,0.25)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]" aria-label="Add coins" (click)="toggleCoinsModal($event)">+</button>
     </div>
 
