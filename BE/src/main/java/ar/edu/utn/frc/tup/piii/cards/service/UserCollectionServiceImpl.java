@@ -2,12 +2,14 @@ package ar.edu.utn.frc.tup.piii.cards.service;
 
 import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionItemResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CollectionStatsResponse;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.cards.entity.UserCollection;
 import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
 import ar.edu.utn.frc.tup.piii.cards.repository.UserCollectionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -28,6 +30,9 @@ public class UserCollectionServiceImpl implements UserCollectionService {
 
     private final UserCollectionRepository userCollectionRepository;
     private final CardRepository cardRepository;
+
+    @Value("${codemon.collection.total-cards-in-set:146}")
+    private int totalCardsInSet;
 
     @Override
     public List<CollectionItemResponse> getMyCollection(Long userId) {
@@ -61,6 +66,62 @@ public class UserCollectionServiceImpl implements UserCollectionService {
                 })
                 .toList();
         return new PageImpl<>(content, pageable, cards.getTotalElements());
+    }
+
+    @Override
+    public CollectionStatsResponse getCollectionStats(Long userId) {
+        log.debug("getCollectionStats userId={}", userId);
+        List<UserCollection> entries = userCollectionRepository.findByUserId(userId);
+
+        int totalUniqueCards = entries.size();
+        int totalCardsWithQuantity = entries.stream().mapToInt(UserCollection::getQuantity).sum();
+        double completionPercentage = Math.round((double) totalUniqueCards / totalCardsInSet * 100 * 100.0) / 100.0;
+
+        List<Object[]> rarityRaw = cardRepository.countByRarityForUser(userId);
+        List<Object[]> supertypeRaw = cardRepository.countBySupertypeForUser(userId);
+
+        List<CollectionStatsResponse.RarityDist> rarityDistribution = rarityRaw.stream()
+                .map(row -> new CollectionStatsResponse.RarityDist(
+                        row[0] != null ? row[0].toString() : "Unknown",
+                        ((Number) row[1]).intValue(),
+                        totalCardsWithQuantity > 0
+                                ? Math.round((double) ((Number) row[1]).intValue() / totalCardsWithQuantity * 1000.0) / 10.0
+                                : 0.0
+                ))
+                .toList();
+
+        List<CollectionStatsResponse.TypeDist> typeDistribution = supertypeRaw.stream()
+                .map(row -> new CollectionStatsResponse.TypeDist(
+                        row[0] != null ? row[0].toString() : "Unknown",
+                        ((Number) row[1]).intValue(),
+                        totalCardsWithQuantity > 0
+                                ? Math.round((double) ((Number) row[1]).intValue() / totalCardsWithQuantity * 1000.0) / 10.0
+                                : 0.0
+                ))
+                .toList();
+
+        Map<String, UserCollection> ownedMap = entries.stream()
+                .collect(Collectors.toMap(UserCollection::getCardId, Function.identity()));
+        List<CollectionItemResponse> recentlyObtained = entries.stream()
+                .sorted((a, b) -> b.getObtainedDate().compareTo(a.getObtainedDate()))
+                .limit(6)
+                .map(uc -> {
+                    Card card = cardRepository.findById(uc.getCardId()).orElse(null);
+                    if (card == null) return null;
+                    return new CollectionItemResponse(toCardResponse(card), uc.getQuantity(), uc.getObtainedDate().toString());
+                })
+                .filter(java.util.Objects::nonNull)
+                .toList();
+
+        return new CollectionStatsResponse(
+                totalUniqueCards,
+                totalCardsInSet,
+                completionPercentage,
+                totalCardsWithQuantity,
+                rarityDistribution,
+                typeDistribution,
+                recentlyObtained
+        );
     }
 
     private CardResponse toCardResponse(Card card) {

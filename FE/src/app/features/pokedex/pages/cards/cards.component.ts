@@ -12,6 +12,7 @@ import { Subject } from 'rxjs';
 import { switchMap, tap } from 'rxjs/operators';
 import { CardItemComponent } from '../../../../shared/components/card-item/card-item.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
+import { InfiniteScrollDirective } from '../../../../shared/directives/infinite-scroll.directive';
 import { CardService, CardPage } from '../../../../shared/services/card.service';
 import { Card } from '../../../../shared/models/card.models';
 import { CardDetailComponent } from './card-detail/card-detail.component';
@@ -21,7 +22,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-cards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent, CardDetailComponent, LoadingSpinnerComponent],
+  imports: [CardItemComponent, CardDetailComponent, LoadingSpinnerComponent, InfiniteScrollDirective],
   template: `
     <div class="cards-page">
       <div class="cards-header">
@@ -54,7 +55,7 @@ const PAGE_SIZE = 20;
         </div>
       </div>
 
-      @if (isLoading()) {
+      @if (isLoadingInitial()) {
         <app-loading-spinner message="Cartas" />
       } @else if (filteredCards().length === 0) {
         <div class="cards-empty">
@@ -69,50 +70,12 @@ const PAGE_SIZE = 20;
           @for (card of filteredCards(); track card.id) {
             <app-card-item [card]="card" (cardClick)="openSpotlight($event)" />
           }
-        </div>
-      }
-
-      @if (!isLoading() && totalElements() > 0) {
-        <div class="cards-pagination">
-          <button
-            class="page-btn page-btn-nav"
-            [disabled]="currentPage() === 0"
-            (click)="goToPage(currentPage() - 1)"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-            Previous
-          </button>
-
-          <div class="page-numbers">
-            @for (page of visiblePages(); track page) {
-              @if (page === -1) {
-                <span class="page-ellipsis">...</span>
-              } @else {
-                <button
-                  class="page-btn page-number"
-                  [class.active]="page === currentPage()"
-                  (click)="goToPage(page)"
-                >
-                  {{ page + 1 }}
-                </button>
-              }
-            }
-          </div>
-
-          <button
-            class="page-btn page-btn-nav"
-            [disabled]="currentPage() >= totalPages() - 1"
-            (click)="goToPage(currentPage() + 1)"
-          >
-            Next
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </div>
-
-        <div class="cards-pagination-info">
-          Showing {{ rangeStart() }}-{{ rangeEnd() }} of {{ totalElements() }}
-          @if (filteredCards().length !== totalElements()) {
-            <span class="filtered-badge">({{ filteredCards().length }} filtered)</span>
+          @if (totalElements() > 0) {
+            <div class="scroll-status">
+              {{ countLabel() }}
+              @if (isLoading()) { <span class="scroll-loading">Cargando...</span> }
+            </div>
+            <div class="scroll-sentinel" appInfiniteScroll [appInfiniteScrollDisabled]="!hasMore() || isLoading()" (loadMore)="onLoadMore()"></div>
           }
         </div>
       }
@@ -378,12 +341,13 @@ export class CardsComponent implements OnInit {
   private readonly cardService = inject(CardService);
   private readonly destroyRef = inject(DestroyRef);
 
-  private pageCards = signal<Card[]>([]);
+  private allCards = signal<Card[]>([]);
   protected totalElements = signal(0);
-  protected totalPages = signal(0);
+  protected isLoading = signal(false);
+  protected hasMore = signal(true);
   currentPage = signal(0);
 
-  isLoading = signal(true);
+  isLoadingInitial = signal(true);
   searchTerm = signal('');
   selectedType = signal('ALL');
   selectedRarity = signal('ALL');
@@ -404,10 +368,15 @@ export class CardsComponent implements OnInit {
       ).pipe(
         tap({
           next: (result) => {
-            this.pageCards.set(result.content);
+            if (page === 0) {
+              this.allCards.set(result.content);
+            } else {
+              this.allCards.update(current => [...current, ...result.content]);
+            }
             this.totalElements.set(result.totalElements);
-            this.totalPages.set(result.totalPages);
+            this.hasMore.set(result.content.length === PAGE_SIZE && page < result.totalPages - 1);
             this.isLoading.set(false);
+            this.isLoadingInitial.set(false);
           },
           finalize: () => this.isLoading.set(false)
         })
@@ -421,7 +390,7 @@ export class CardsComponent implements OnInit {
     const type = this.selectedType();
     const rarity = this.selectedRarity();
 
-    return this.pageCards().filter(card => {
+    return this.allCards().filter(card => {
       if (term && !card.name.toLowerCase().includes(term)) return false;
       if (type !== 'ALL' && card.supertype !== type) return false;
       if (rarity !== 'ALL' && card.rarity !== rarity) return false;
@@ -438,34 +407,6 @@ export class CardsComponent implements OnInit {
     return `${total} cards`;
   });
 
-  rangeStart = computed(() => this.currentPage() * PAGE_SIZE + 1);
-  rangeEnd = computed(() => Math.min((this.currentPage() + 1) * PAGE_SIZE, this.totalElements()));
-
-  visiblePages = computed(() => {
-    const total = this.totalPages();
-    const current = this.currentPage();
-    if (total <= 7) {
-      return Array.from({ length: total }, (_, i) => i);
-    }
-    const pages: number[] = [];
-    if (current < 4) {
-      for (let i = 0; i < 5; i++) pages.push(i);
-      pages.push(-1);
-      pages.push(total - 1);
-    } else if (current > total - 4) {
-      pages.push(0);
-      pages.push(-1);
-      for (let i = total - 5; i < total; i++) pages.push(i);
-    } else {
-      pages.push(0);
-      pages.push(-1);
-      for (let i = current - 1; i <= current + 1; i++) pages.push(i);
-      pages.push(-1);
-      pages.push(total - 1);
-    }
-    return pages;
-  });
-
   ngOnInit() {
     this.pageSubscription;
     this.loadPage(0);
@@ -475,9 +416,10 @@ export class CardsComponent implements OnInit {
     this.pageTrigger$.next(page);
   }
 
-  goToPage(page: number) {
-    if (page < 0 || page >= this.totalPages()) return;
-    this.loadPage(page);
+  onLoadMore() {
+    if (!this.isLoading() && this.hasMore()) {
+      this.loadPage(this.currentPage() + 1);
+    }
   }
 
   closeSpotlight() {
@@ -490,16 +432,22 @@ export class CardsComponent implements OnInit {
 
   onSearch(event: Event) {
     this.searchTerm.set((event.target as HTMLInputElement).value);
-    this.loadPage(0);
+    this.resetAndLoad();
   }
 
   onTypeChange(event: Event) {
     this.selectedType.set((event.target as HTMLSelectElement).value);
-    this.loadPage(0);
+    this.resetAndLoad();
   }
 
   onRarityChange(event: Event) {
     this.selectedRarity.set((event.target as HTMLSelectElement).value);
+    this.resetAndLoad();
+  }
+
+  private resetAndLoad() {
+    this.allCards.set([]);
+    this.hasMore.set(true);
     this.loadPage(0);
   }
 }
