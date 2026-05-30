@@ -6,6 +6,7 @@ Thumbs.db
 # ── Variables de entorno — NUNCA commitear ────────────────────
 .env
 *.env.local
+docker-compose.local.yml
 tunnel.sh
 rebuild.sh
 
