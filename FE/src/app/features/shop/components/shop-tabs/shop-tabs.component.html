@@ -1,0 +1,15 @@
+<nav class="shop-tabs" role="tablist" aria-label="Shop sections">
+  @for (tab of tabs; track tab.id) {
+    <button
+      role="tab"
+      type="button"
+      class="shop-tab"
+      [class.active]="activeTab() === tab.id"
+      [attr.aria-selected]="activeTab() === tab.id"
+      (click)="selectTab(tab.id)"
+    >
+      <span class="tab-icon">{{ tab.icon }}</span>
+      <span class="tab-label">{{ tab.label }}</span>
+    </button>
+  }
+</nav>

@@ -1,0 +1,91 @@
+<div class="pack-overlay" (click)="onOverlayClick($event)" role="dialog" aria-modal="true" aria-label="Pack opening">
+  <div class="pack-cosmos"></div>
+  <button class="pack-close" (click)="onClose()" type="button" aria-label="Close">✕</button>
+
+  <!-- INTRO -->
+  @if (phase() === 'intro') {
+    <div class="pack-stage" (click)="startOpening()">
+      <div class="pack-title-eyebrow">New Pack</div>
+      <div class="pack-title-main">{{ pack().name }}</div>
+      <div class="pack-3d"
+        [style.--pack-c1]="theme().packColors.c1"
+        [style.--pack-c2]="theme().packColors.c2"
+        [style.--pack-border]="theme().packColors.border"
+        [style.--pack-glow]="theme().packColors.glow"
+      >
+        <div class="pack-front">
+          <div class="pack-header">
+            <div class="pack-brand">Codemon TCG</div>
+            <div class="pack-name-big">{{ pack().name }}</div>
+          </div>
+          <div class="pack-art">{{ theme().emoji }}</div>
+          <div class="pack-footer">
+            <div class="pack-seal">⭐ {{ pack().cardsPerPack }} Cards</div>
+          </div>
+        </div>
+      </div>
+      <div class="pack-cta">⟶ Click to open ⟵</div>
+    </div>
+  }
+
+  <!-- OPENING -->
+  @if (phase() === 'opening') {
+    <div class="pack-stage">
+      <div class="pack-3d tearing"
+        [style.--pack-c1]="theme().packColors.c1"
+        [style.--pack-c2]="theme().packColors.c2"
+        [style.--pack-border]="theme().packColors.border"
+        [style.--pack-glow]="theme().packColors.glow"
+        [style.--rarity-color]="theme().themeColor"
+      >
+        <div class="pack-front">
+          <div class="pack-header">
+            <div class="pack-brand">Codemon TCG</div>
+            <div class="pack-name-big">{{ pack().name }}</div>
+          </div>
+          <div class="pack-art">{{ theme().emoji }}</div>
+          <div class="pack-footer">
+            <div class="pack-seal">⭐ {{ pack().cardsPerPack }} Cards</div>
+          </div>
+        </div>
+      </div>
+      <div class="pack-burst active" [style.--rarity-color]="theme().themeColor"></div>
+    </div>
+  }
+
+  <!-- REVEAL -->
+  @if (phase() === 'reveal' && currentCard) {
+    <div class="cards-reveal-stage">
+      <div class="reveal-counter">
+        Card <span>{{ revealedCount() + 1 }}</span> of <span>{{ cards().length }}</span>
+      </div>
+
+      <app-card-reveal
+        [card]="currentCard"
+        [isEpic]="currentCardIsEpic"
+      />
+
+      <div class="pending-stack">
+        @for (c of cards(); track $index) {
+          <div class="pending-pip"
+            [class.revealed]="$index < revealedCount()"
+            [class.current]="$index === revealedCount()"
+          ></div>
+        }
+      </div>
+      <div class="tap-hint">
+        {{ flipped() ? (isLast ? 'Click to see summary' : 'Click for next') : 'Click to reveal' }}
+      </div>
+    </div>
+  }
+
+  <!-- SUMMARY -->
+  @if (phase() === 'summary') {
+    <app-pack-summary
+      [cards]="toSummaryCards()"
+      [packName]="pack().name"
+      (close)="onClose()"
+      (goToCollection)="onGoToCollection()"
+    />
+  }
+</div>

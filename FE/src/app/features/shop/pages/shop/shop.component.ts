@@ -1,88 +1,37 @@
+<<<<<<< Updated upstream
 import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { Subject, catchError, exhaustMap, filter, interval, map, of, take, takeUntil } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
+=======
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Subject, catchError, exhaustMap, filter, interval, map, of, take, takeUntil } from 'rxjs';
+import { DecimalPipe } from '@angular/common';
+>>>>>>> Stashed changes
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShopService } from '../../../../shared/services/shop.service';
 import { BoosterPack, CoinPackage, PaymentHistory } from '../../../../shared/models/shop.models';
 import { Card } from '../../../../shared/models/card.models';
+import { ShopThemeService } from '../../services/shop-theme.service';
 
-interface PackDisplay {
-  id: number; name: string; priceCoins: number; cardsPerPack: number;
-  emoji: string; bg: string; hot: boolean; themeColor: string;
-  packColors: { c1: string; c2: string; border: string; glow: string };
-  description: string;
-}
+import { ShopTabsComponent, ShopTabId } from '../../components/shop-tabs/shop-tabs.component';
+import { ShopHeroBannerComponent } from '../../components/shop-hero-banner/shop-hero-banner.component';
+import { PackCarouselComponent } from '../../components/pack-carousel/pack-carousel.component';
+import { CoinPackageGridComponent } from '../../components/coin-package-grid/coin-package-grid.component';
+import { PurchaseHistoryComponent } from '../../components/purchase-history/purchase-history.component';
+import { PackOpeningOverlayComponent } from '../../components/pack-opening-overlay/pack-opening-overlay.component';
 
 interface RevealedCard {
   id: string; name: string; emoji: string; type: string; typeIcon: string;
   rarity: string; hp: string | number; isNew: boolean; imageUrl: string;
 }
 
-const RARITY_LABELS: Record<string, string> = {
-  common: 'Común', uncommon: 'Poco común', rare: 'Rara',
-  epic: 'Épica', holo: 'Holográfica', legendary: 'Legendaria',
-  'Common': 'Común', 'Uncommon': 'Poco común', 'Rare': 'Rara',
-  'Rare Holo': 'Holográfica', 'Rare Holo EX': 'Holo EX', 'Rare Ultra': 'Ultra Rara',
-};
-
-const RARITY_COLORS: Record<string, string> = {
-  common: '#6b7280', uncommon: '#10b981', rare: '#0ea5e9',
-  epic: '#a855f7', holo: '#c9a227', legendary: '#f59e0b',
-  'Common': '#6b7280', 'Uncommon': '#10b981', 'Rare': '#0ea5e9',
-  'Rare Holo': '#c9a227', 'Rare Holo EX': '#f59e0b', 'Rare Ultra': '#a855f7',
-};
-
-const RARITY_GLOWS: Record<string, string> = {
-  common: 'rgba(107,114,128,0.3)', uncommon: 'rgba(16,185,129,0.4)', rare: 'rgba(14,165,233,0.5)',
-  epic: 'rgba(168,85,247,0.6)', holo: 'rgba(201,162,39,0.6)', legendary: 'rgba(245,158,11,0.8)',
-  'Common': 'rgba(107,114,128,0.3)', 'Uncommon': 'rgba(16,185,129,0.4)', 'Rare': 'rgba(14,165,233,0.5)',
-  'Rare Holo': 'rgba(201,162,39,0.6)', 'Rare Holo EX': 'rgba(245,158,11,0.8)', 'Rare Ultra': 'rgba(168,85,247,0.6)',
-};
-
-const HIGH_RARITIES = new Set(['rare', 'epic', 'holo', 'legendary', 'Rare', 'Rare Holo', 'Rare Holo EX', 'Rare Ultra']);
-const EPIC_RARITIES = new Set(['epic', 'holo', 'legendary', 'Rare Holo', 'Rare Holo EX', 'Rare Ultra']);
-
-const PACK_THEMES: Record<number, Partial<PackDisplay>> = {};
-
-const ELEMENT_THEMES: Record<string, Omit<PackDisplay, 'id' | 'name' | 'priceCoins' | 'cardsPerPack' | 'description'>> = {
-  Fire:      { emoji: '🔥', bg: 'rgba(239,68,68,0.12)',   hot: false, themeColor: '#ef4444', packColors: { c1: '#3b0f0f', c2: '#1a0000', border: 'rgba(239,68,68,0.7)',   glow: 'rgba(239,68,68,0.5)'   } },
-  Water:     { emoji: '💧', bg: 'rgba(14,165,233,0.12)',  hot: false, themeColor: '#0ea5e9', packColors: { c1: '#0c2340', c2: '#030d1a', border: 'rgba(14,165,233,0.7)',  glow: 'rgba(14,165,233,0.5)'  } },
-  Grass:     { emoji: '🌿', bg: 'rgba(34,197,94,0.12)',   hot: false, themeColor: '#22c55e', packColors: { c1: '#052e16', c2: '#021208', border: 'rgba(34,197,94,0.7)',   glow: 'rgba(34,197,94,0.5)'   } },
-  Lightning: { emoji: '⚡', bg: 'rgba(234,179,8,0.12)',   hot: false, themeColor: '#eab308', packColors: { c1: '#3a2800', c2: '#1a1100', border: 'rgba(234,179,8,0.7)',   glow: 'rgba(234,179,8,0.5)'   } },
-  Psychic:   { emoji: '🔮', bg: 'rgba(168,85,247,0.12)',  hot: false, themeColor: '#a855f7', packColors: { c1: '#2e1065', c2: '#0d0028', border: 'rgba(168,85,247,0.7)',  glow: 'rgba(168,85,247,0.5)'  } },
-  Fighting:  { emoji: '👊', bg: 'rgba(217,119,6,0.12)',   hot: false, themeColor: '#d97706', packColors: { c1: '#3a1a00', c2: '#1a0a00', border: 'rgba(217,119,6,0.7)',   glow: 'rgba(217,119,6,0.5)'   } },
-  Darkness:  { emoji: '🌙', bg: 'rgba(99,102,241,0.12)',  hot: false, themeColor: '#6366f1', packColors: { c1: '#1e1b4b', c2: '#0a091a', border: 'rgba(99,102,241,0.7)',  glow: 'rgba(99,102,241,0.5)'  } },
-  Metal:     { emoji: '⚙️', bg: 'rgba(148,163,184,0.12)', hot: false, themeColor: '#94a3b8', packColors: { c1: '#1e293b', c2: '#0a1020', border: 'rgba(148,163,184,0.7)', glow: 'rgba(148,163,184,0.5)' } },
-  Colorless: { emoji: '⭐', bg: 'rgba(229,231,235,0.08)', hot: false, themeColor: '#e5e7eb', packColors: { c1: '#1f2937', c2: '#0d1117', border: 'rgba(229,231,235,0.5)', glow: 'rgba(229,231,235,0.3)' } },
-  Fairy:     { emoji: '🌸', bg: 'rgba(236,72,153,0.12)',  hot: false, themeColor: '#ec4899', packColors: { c1: '#3b0a20', c2: '#1a0310', border: 'rgba(236,72,153,0.7)',  glow: 'rgba(236,72,153,0.5)'  } },
-};
-
-function inferTheme(pack: BoosterPack, index: number): PackDisplay {
-  if (pack.elementType && ELEMENT_THEMES[pack.elementType]) {
-    const t = ELEMENT_THEMES[pack.elementType];
-    return { id: pack.id, name: pack.name, priceCoins: pack.priceCoins, cardsPerPack: pack.cardsPerPack, description: pack.description, ...t };
-  }
-  const themes = [
-    { emoji: '🎴', bg: 'rgba(201,162,39,0.12)', hot: true, themeColor: '#c9a227', packColors: { c1: '#3a2a08', c2: '#1a0f00', border: 'rgba(201,162,39,0.7)', glow: 'rgba(201,162,39,0.5)' } },
-    { emoji: '⭐', bg: 'rgba(201,162,39,0.15)', hot: true, themeColor: '#e8c547', packColors: { c1: '#2a1f08', c2: '#0f0b00', border: 'rgba(232,197,71,0.7)', glow: 'rgba(232,197,71,0.5)' } },
-    { emoji: '🌟', bg: 'rgba(124,58,237,0.12)', hot: false, themeColor: '#7c3aed', packColors: { c1: '#1f1438', c2: '#0a0316', border: 'rgba(168,85,247,0.6)', glow: 'rgba(168,85,247,0.4)' } },
-  ];
-  const t = themes[index % themes.length];
-  return { id: pack.id, name: pack.name, priceCoins: pack.priceCoins, cardsPerPack: pack.cardsPerPack, description: pack.description, ...t };
-}
-
-function typeIcon(types: string[] | undefined): string {
-  const map: Record<string, string> = { Fire: '🔥', Water: '💧', Grass: '🌿', Lightning: '⚡', Psychic: '🔮', Fighting: '👊', Darkness: '🌙', Metal: '⚙️', Dragon: '🐲', Colorless: '⭐', Fairy: '🌸' };
-  return map[types?.[0] ?? ''] ?? '🃏';
-}
-
 function cardToRevealed(card: Card): RevealedCard {
   return {
     id: card.id,
     name: card.name,
-    emoji: typeIcon(card.types),
+    emoji: '🃏',
     type: card.types?.[0] ?? card.supertype,
-    typeIcon: typeIcon(card.types),
+    typeIcon: '🃏',
     rarity: card.rarity ?? 'Common',
     hp: card.hp ?? 0,
     isNew: true,
@@ -92,7 +41,20 @@ function cardToRevealed(card: Card): RevealedCard {
 
 @Component({
   selector: 'app-shop',
+  standalone: true,
+  imports: [
+    DecimalPipe,
+    ShopTabsComponent,
+    ShopHeroBannerComponent,
+    PackCarouselComponent,
+    CoinPackageGridComponent,
+    PurchaseHistoryComponent,
+    PackOpeningOverlayComponent,
+  ],
+  templateUrl: './shop.component.html',
+  styleUrl: './shop.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+<<<<<<< Updated upstream
   imports: [DecimalPipe, DatePipe],
   template: `
     <div class="shop-page">
@@ -561,29 +523,37 @@ function cardToRevealed(card: Card): RevealedCard {
     .history-status.completed { background:rgba(201,162,39,0.15); color:#c9a227; border:1px solid rgba(201,162,39,0.3); }
     .history-date { font-size:10px; color:rgba(240,232,208,0.35); white-space:nowrap; }
   `,
+=======
+>>>>>>> Stashed changes
 })
 export class ShopComponent implements OnInit, OnDestroy {
   private readonly shopService = inject(ShopService);
+  private readonly themeService = inject(ShopThemeService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroy$ = new Subject<void>();
 
+<<<<<<< Updated upstream
   packs    = signal<BoosterPack[]>([]);
   loading  = signal(true);
   opening  = signal(false);
   errorMsg = signal('');
+=======
+  readonly activeTab = signal<ShopTabId>('featured');
+  readonly packs = signal<BoosterPack[]>([]);
+  readonly packsLoading = signal(true);
+  readonly balance = computed(() => this.shopService.balance());
+>>>>>>> Stashed changes
 
-  // Payment history
-  paymentHistory  = signal<PaymentHistory[]>([]);
-  historyLoading  = signal(true);
+  readonly errorMsg = signal('');
 
-  // Coin packages
-  coinPackages        = signal<CoinPackage[]>([]);
-  coinPackagesLoading = signal(true);
-  buyingPackageId     = signal<string | null>(null);
-  confirmingPayment   = signal(false);
-  paymentStatus       = signal<'success' | 'pending' | 'failure' | null>(null);
+  readonly coinPackages = signal<CoinPackage[]>([]);
+  readonly coinPackagesLoading = signal(true);
+  readonly buyingPackageId = signal<string | null>(null);
+  readonly confirmingPayment = signal(false);
+  readonly paymentStatus = signal<'success' | 'pending' | 'failure' | null>(null);
 
+<<<<<<< Updated upstream
   openingPack  = signal<BoosterPack | null>(null);
   openingTheme = signal<ReturnType<typeof inferTheme> | null>(null);
   phase        = signal<'intro' | 'opening' | 'reveal' | 'summary'>('intro');
@@ -591,140 +561,127 @@ export class ShopComponent implements OnInit, OnDestroy {
   revealedCount = signal(0);
   flipped      = signal(false);
   particles    = signal<{ id: number; tx: string; ty: string; color: string; size: number; delay: number }[]>([]);
+=======
+  readonly paymentHistory = signal<PaymentHistory[]>([]);
+  readonly historyLoading = signal(true);
+>>>>>>> Stashed changes
 
-  currentCard  = () => this.cards()[this.revealedCount()];
-  isLast       = () => this.revealedCount() === this.cards().length - 1;
-  pendingCards = () => this.cards().slice(this.revealedCount() + 1, this.revealedCount() + 4);
+  readonly coinDelta = signal<number | null>(null);
+  readonly openingPack = signal<BoosterPack | null>(null);
+  readonly openingCards = signal<RevealedCard[]>([]);
+
+  readonly isOpening = computed(() => this.openingPack() !== null);
 
   ngOnInit() {
+    this.loadPacks();
+    this.loadCoinPackages();
+    this.loadHistory();
+    this.handlePaymentCallback();
+  }
+
+  private loadPacks(): void {
     this.shopService.getPacks().subscribe({
-      next: p => { this.packs.set(p); this.loading.set(false); },
-      error: () => { this.loading.set(false); this.errorMsg.set('No se pudieron cargar los packs.'); },
+      next: p => { this.packs.set(p); this.packsLoading.set(false); },
+      error: () => { this.packsLoading.set(false); this.errorMsg.set('Failed to load packs.'); },
     });
     this.shopService.getBalance().subscribe({ error: () => {} });
+  }
 
+  private loadCoinPackages(): void {
     this.shopService.getCoinPackages().subscribe({
       next: pkgs => { this.coinPackages.set(pkgs); this.coinPackagesLoading.set(false); },
       error: () => this.coinPackagesLoading.set(false),
     });
+  }
 
+  private loadHistory(): void {
     this.shopService.getPaymentHistory().subscribe({
       next: page => { this.paymentHistory.set(page.content); this.historyLoading.set(false); },
       error: () => this.historyLoading.set(false),
     });
+  }
 
+  private handlePaymentCallback(): void {
     const status = this.route.snapshot.queryParamMap.get('payment') as 'success' | 'pending' | 'failure' | null;
-    if (status) {
-      this.paymentStatus.set(status);
-      sessionStorage.removeItem('pendingMpPaymentId');
-      if (status === 'success') {
-        const paymentId = this.route.snapshot.queryParamMap.get('payment_id')
-          ?? this.route.snapshot.queryParamMap.get('collection_id');
+    if (!status) {
+      this.checkPendingPayment();
+      return;
+    }
 
-        if (paymentId) {
-          this.shopService.confirmPayment(paymentId).subscribe({
-            next: () => this.shopService.getBalance().subscribe({ error: () => {} }),
-            error: () => {
-              this.errorMsg.set('El pago fue aprobado, pero no pudimos confirmar las coins todavía.');
-              this.shopService.getBalance().subscribe({ error: () => {} });
-            },
-          });
-        } else {
-          this.shopService.getBalance().subscribe({ error: () => {} });
-        }
-      }
-      setTimeout(() => this.paymentStatus.set(null), 8000);
-    } else {
-      const pendingId = sessionStorage.getItem('pendingMpPaymentId');
-      if (pendingId) {
-        this.shopService.confirmPending(Number(pendingId)).subscribe({
-          next: () => {
-            sessionStorage.removeItem('pendingMpPaymentId');
-            this.paymentStatus.set('success');
-            this.shopService.getBalance().subscribe({ error: () => {} });
-            setTimeout(() => this.paymentStatus.set(null), 8000);
-          },
+    this.paymentStatus.set(status);
+    sessionStorage.removeItem('pendingMpPaymentId');
+
+    if (status === 'success') {
+      const paymentId = this.route.snapshot.queryParamMap.get('payment_id')
+        ?? this.route.snapshot.queryParamMap.get('collection_id');
+      if (paymentId) {
+        this.shopService.confirmPayment(paymentId).subscribe({
+          next: () => this.shopService.getBalance().subscribe({ error: () => {} }),
           error: () => {
-            sessionStorage.removeItem('pendingMpPaymentId');
+            this.errorMsg.set('Payment approved but coins could not be credited yet.');
             this.shopService.getBalance().subscribe({ error: () => {} });
           },
         });
+      } else {
+        this.shopService.getBalance().subscribe({ error: () => {} });
       }
     }
+    setTimeout(() => this.paymentStatus.set(null), 8000);
   }
 
-  getTheme(pack: BoosterPack, index: number): ReturnType<typeof inferTheme> {
-    if (!PACK_THEMES[pack.id]) {
-      PACK_THEMES[pack.id] = inferTheme(pack, index);
-    }
-    return PACK_THEMES[pack.id] as ReturnType<typeof inferTheme>;
+  private checkPendingPayment(): void {
+    const pendingId = sessionStorage.getItem('pendingMpPaymentId');
+    if (!pendingId) return;
+
+    this.shopService.confirmPending(Number(pendingId)).subscribe({
+      next: () => {
+        sessionStorage.removeItem('pendingMpPaymentId');
+        this.paymentStatus.set('success');
+        this.shopService.getBalance().subscribe({ error: () => {} });
+        setTimeout(() => this.paymentStatus.set(null), 8000);
+      },
+      error: () => {
+        sessionStorage.removeItem('pendingMpPaymentId');
+        this.shopService.getBalance().subscribe({ error: () => {} });
+      },
+    });
   }
 
-  openPack(pack: BoosterPack, index: number) {
-    if (this.opening()) return;
-    this.opening.set(true);
-    this.errorMsg.set('');
+  onTabChange(tabId: ShopTabId): void {
+    this.activeTab.set(tabId);
+  }
 
+  onBrowsePacks(): void {
+    this.activeTab.set('packs');
+  }
+
+  onBuyPack(pack: BoosterPack): void {
     this.shopService.openPack(pack.id).subscribe({
       next: result => {
         this.openingPack.set(pack);
-        this.openingTheme.set(inferTheme(pack, index));
-        this.phase.set('intro');
-        this.cards.set(result.cards.map(cardToRevealed));
-        this.revealedCount.set(0);
-        this.flipped.set(false);
-        this.particles.set([]);
-        // opening stays true while overlay is shown — reset in closePack()
+        this.openingCards.set(result.cards.map(cardToRevealed));
       },
       error: (err) => {
-        this.opening.set(false);
-        const msg = err?.error?.message ?? err?.message ?? 'Error al abrir el pack';
+        const msg = err?.error?.message ?? err?.message ?? 'Failed to open pack';
         this.errorMsg.set(msg);
       },
     });
   }
 
-  startOpening() {
-    this.phase.set('opening');
-    setTimeout(() => this.phase.set('reveal'), 1500);
+  onCloseOverlay(): void {
+    this.openingPack.set(null);
+    this.router.navigate([], { queryParams: { payment: null, payment_id: null, collection_id: null }, queryParamsHandling: 'merge' });
   }
 
-  flipCard() {
-    if (this.flipped()) {
-      if (this.isLast()) { setTimeout(() => this.phase.set('summary'), 400); }
-      else { this.flipped.set(false); this.revealedCount.update(c => c + 1); this.particles.set([]); }
-    } else {
-      this.flipped.set(true);
-      const card = this.currentCard();
-      if (card && EPIC_RARITIES.has(card.rarity)) {
-        const colors = ['Rare Holo EX', 'Rare Ultra', 'legendary'].includes(card.rarity)
-          ? ['#ff0080', '#ffd700', '#00ff80', '#00d4ff', '#a855f7']
-          : ['#c9a227', '#e8c547', '#fde68a'];
-        const count = ['Rare Holo EX', 'Rare Ultra', 'legendary'].includes(card.rarity) ? 30 : 16;
-        this.particles.set(Array.from({ length: count }, (_, i) => {
-          const angle = Math.random() * Math.PI * 2;
-          const dist = 80 + Math.random() * 180;
-          return { id: i + Date.now(), tx: Math.cos(angle) * dist + 'px', ty: Math.sin(angle) * dist + 'px', color: colors[Math.floor(Math.random() * colors.length)], size: 4 + Math.random() * 6, delay: Math.random() * 0.2 };
-        }));
-        setTimeout(() => this.particles.set([]), 1500);
-      }
-    }
-  }
-
-  // Plain boolean flag — synchronous, no race condition possible
-  private redirectingToMp = false;
-
-  buyCoins(pkg: CoinPackage) {
-    if (this.redirectingToMp) return;
-    this.redirectingToMp = true;
+  onBuyCoins(pkg: CoinPackage): void {
+    if (this.buyingPackageId()) return;
     this.buyingPackageId.set(pkg.id);
     this.errorMsg.set('');
 
     this.shopService.createPreference(pkg.id).pipe(take(1)).subscribe({
       next: ({ checkoutUrl, localPaymentId }) => {
         if (!checkoutUrl) {
-          this.errorMsg.set('No se pudo abrir Mercado Pago.');
-          this.redirectingToMp = false;
+          this.errorMsg.set('Could not open Mercado Pago.');
           this.buyingPackageId.set(null);
           return;
         }
@@ -734,16 +691,13 @@ export class ShopComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         const detail = err?.error?.message ?? err?.message;
-        this.errorMsg.set(detail
-          ? `No se pudo iniciar el pago: ${detail}`
-          : 'No se pudo iniciar el pago con Mercado Pago.');
-        this.redirectingToMp = false;
+        this.errorMsg.set(detail ? `Payment initiation failed: ${detail}` : 'Payment initiation failed.');
         this.buyingPackageId.set(null);
       },
     });
   }
 
-  private startPaymentPolling(localPaymentId: number) {
+  private startPaymentPolling(localPaymentId: number): void {
     const stopPoll$ = new Subject<void>();
     const MAX_ATTEMPTS = 40;
     let attempts = 0;
@@ -751,9 +705,8 @@ export class ShopComponent implements OnInit, OnDestroy {
     const timeoutId = setTimeout(() => {
       stopPoll$.next();
       this.confirmingPayment.set(false);
-      this.redirectingToMp = false;
       this.buyingPackageId.set(null);
-      this.errorMsg.set('Tiempo de espera agotado. Si pagaste, el saldo se actualizará pronto.');
+      this.errorMsg.set('Payment timeout. If you paid, your balance will update shortly.');
     }, 120000);
 
     interval(3000).pipe(
@@ -772,7 +725,6 @@ export class ShopComponent implements OnInit, OnDestroy {
         clearTimeout(timeoutId);
         stopPoll$.next();
         this.confirmingPayment.set(false);
-        this.redirectingToMp = false;
         this.buyingPackageId.set(null);
         if (confirmed) {
           this.paymentStatus.set('success');
@@ -783,6 +735,7 @@ export class ShopComponent implements OnInit, OnDestroy {
     });
   }
 
+<<<<<<< Updated upstream
   ngOnDestroy() { this.destroy$.next(); this.destroy$.complete(); }
 
   closePack() { this.openingPack.set(null); this.opening.set(false); }
@@ -797,18 +750,17 @@ export class ShopComponent implements OnInit, OnDestroy {
     if ((e.target as HTMLElement).classList.contains('pack-overlay') && this.phase() === 'summary') {
       this.closePack();
     }
+=======
+  getOpeningTheme() {
+    const pack = this.openingPack();
+    if (!pack) return null;
+    const index = this.packs().findIndex(p => p.id === pack.id);
+    return this.themeService.getTheme(pack, index);
+>>>>>>> Stashed changes
   }
 
-  @HostListener('document:keydown.escape')
-  onEsc() { if (this.openingPack()) this.closePack(); }
-
-  toNormalizedRarity(r: string): string {
-    const map: Record<string, string> = { 'Common': 'common', 'Uncommon': 'uncommon', 'Rare': 'rare', 'Rare Holo': 'holo', 'Rare Holo EX': 'legendary', 'Rare Ultra': 'epic' };
-    return map[r] ?? r.toLowerCase().replace(/\s+/g, '-');
+  ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
-  rarityLabel(r: string) { return RARITY_LABELS[r] ?? r; }
-  rarityColor(r: string) { return RARITY_COLORS[r] ?? '#9ca3af'; }
-  rarityGlow(r: string) { return RARITY_GLOWS[r] ?? 'rgba(156,163,175,0.3)'; }
-  isHighRarity(r: string) { return HIGH_RARITIES.has(r); }
-  isEpicRarity(r: string) { return EPIC_RARITIES.has(r); }
 }

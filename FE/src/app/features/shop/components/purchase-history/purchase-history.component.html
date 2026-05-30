@@ -1,0 +1,41 @@
+<section class="history-section" aria-label="Purchase history">
+  <div class="history-header">
+    <h2 class="history-title">📋 Purchase History</h2>
+    <p class="history-sub">Your approved Mercado Pago transactions</p>
+  </div>
+
+  @if (loading()) {
+    <div class="history-loading">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="loading-skeleton"></div>
+      }
+    </div>
+  } @else if (history().length === 0) {
+    <div class="history-empty">
+      <span class="empty-icon">📭</span>
+      <span class="empty-text">No purchases yet</span>
+    </div>
+  } @else {
+    <div class="history-list">
+      <div class="history-row header-row">
+        <span class="col-desc">Description</span>
+        <span class="col-amount">Amount</span>
+        <span class="col-status">Status</span>
+        <span class="col-date">Date</span>
+      </div>
+
+      @for (item of history(); track item.paymentId) {
+        <div class="history-row">
+          <span class="col-desc">{{ item.description }}</span>
+          <span class="col-amount">{{ item.amount | currencyByType:item.currency }}</span>
+          <span class="col-status">
+            <span class="status-badge" [class]="getStatusClass(item.status)">
+              {{ item.status }}
+            </span>
+          </span>
+          <span class="col-date">{{ item.createdAt | date:'MM/dd/yyyy' }}</span>
+        </div>
+      }
+    </div>
+  }
+</section>

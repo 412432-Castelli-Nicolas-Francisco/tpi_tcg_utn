@@ -1,0 +1,23 @@
+<section class="grid-section" aria-label="Coin packages">
+  <div class="grid-header">
+    <h2 class="grid-title">🪙 Coins</h2>
+  </div>
+
+  @if (loading()) {
+    <div class="grid-loading">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="loading-skeleton"></div>
+      }
+    </div>
+  } @else {
+    <div class="coin-grid">
+      @for (pkg of packages(); track pkg.id) {
+        <app-coin-package-card
+          [pkg]="pkg"
+          [loading]="isLoading(pkg)"
+          (purchase)="onPurchase($event)"
+        />
+      }
+    </div>
+  }
+</section>

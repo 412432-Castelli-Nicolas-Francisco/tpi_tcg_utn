@@ -1,0 +1,53 @@
+<div class="reveal-card-stack" (click)="flip()" role="button" tabindex="0" (keydown.enter)="flip()" (keydown.space)="flip()">
+  <div class="reveal-card-3d" [class.flipped]="flipped()">
+    <div class="reveal-back">
+      <svg class="reveal-back-pb" viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="30" stroke="#c9a227" stroke-width="1.5" opacity="0.6"/>
+        <path d="M2 32 Q2 2 32 2 Q62 2 62 32 Z" fill="rgba(244,63,94,0.4)"/>
+        <path d="M2 32 Q2 62 32 62 Q62 62 62 32 Z" fill="rgba(14,165,233,0.3)"/>
+        <line x1="2" y1="32" x2="62" y2="32" stroke="#c9a227" stroke-width="1" opacity="0.7"/>
+        <circle cx="32" cy="32" r="10" fill="#0a0a0f" stroke="#c9a227" stroke-width="1.5"/>
+        <circle cx="32" cy="32" r="5" fill="#e8c547"/>
+        <circle cx="32" cy="32" r="2" fill="#fff" opacity="0.8"/>
+      </svg>
+    </div>
+    <div class="reveal-face"
+      [class]="'reveal-face rarity-' + normalizedRarity + (isHighRarity ? ' has-shimmer' : '')"
+      [style.--rarity-color]="rarityColor"
+      [style.--rarity-glow]="rarityGlow"
+    >
+      <div class="reveal-card-header">
+        <div class="reveal-card-name">{{ card().name }}</div>
+        <div class="reveal-card-hp">❤ {{ card().hp || '—' }}</div>
+      </div>
+      <div class="reveal-card-art">
+        @if (card().imageUrl) {
+          <img [src]="card().imageUrl" [alt]="card().name" class="reveal-card-img" draggable="false" />
+        } @else {
+          {{ card().emoji }}
+        }
+        <div class="reveal-card-type">{{ card().typeIcon }}</div>
+      </div>
+      <div class="reveal-card-info">
+        <div class="reveal-card-rarity">★ {{ rarityLabel }}</div>
+        <div class="reveal-card-set">{{ card().id }}</div>
+      </div>
+    </div>
+  </div>
+
+  @if (flipped() && isEpic()) {
+    <div class="rarity-burst" [style.--rarity-color]="rarityColor"></div>
+  }
+
+  @for (p of particles(); track p.id) {
+    <div class="legendary-particle"
+      [style.background]="p.color"
+      [style.width.px]="p.size"
+      [style.height.px]="p.size"
+      [style.--tx]="p.tx"
+      [style.--ty]="p.ty"
+      [style.animation-delay]="p.delay + 's'"
+      [style.box-shadow]="'0 0 ' + p.size + 'px ' + p.color">
+    </div>
+  }
+</div>

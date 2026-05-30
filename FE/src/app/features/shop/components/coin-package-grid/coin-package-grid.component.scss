@@ -1,0 +1,78 @@
+.grid-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.grid-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 18px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0;
+}
+
+.coin-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+
+.grid-loading {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+
+.loading-skeleton {
+  height: 240px;
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    rgba(22, 22, 34, 0.6) 0%,
+    rgba(40, 40, 60, 0.6) 50%,
+    rgba(22, 22, 34, 0.6) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes skeletonPulse {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+@media (max-width: 1200px) {
+  .coin-grid,
+  .grid-loading {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .coin-grid,
+  .grid-loading {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .grid-title {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .coin-grid,
+  .grid-loading {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+}

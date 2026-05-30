@@ -1,0 +1,94 @@
+.coin-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 16px 16px;
+  border-radius: 14px;
+  background: rgba(22, 22, 34, 0.85);
+  border: 1px solid rgba(201, 162, 39, 0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  transition: all 0.25s ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    border-color: rgba(201, 162, 39, 0.35);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  }
+
+  &.has-bonus {
+    border-color: rgba(168, 85, 247, 0.4);
+  }
+}
+
+.bonus-badge {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  transform: translateY(-50%);
+  padding: 4px 10px;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+  font-family: 'Cinzel', serif;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #fff;
+  text-transform: uppercase;
+}
+
+.coin-icon {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.coin-amount {
+  font-family: 'Cinzel', serif;
+  font-size: 20px;
+  font-weight: 900;
+  color: #e8c547;
+  text-align: center;
+}
+
+.coin-price {
+  font-size: 13px;
+  color: rgba(240, 232, 208, 0.5);
+  text-align: center;
+}
+
+.mp-btn {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #009ee3 0%, #0075c4 100%);
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-transform: uppercase;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.mp-logo {
+  height: 14px;
+  width: auto;
+}

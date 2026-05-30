@@ -1,0 +1,28 @@
+<section class="carousel-section" aria-label="Card packs">
+  <div class="carousel-header">
+    <h2 class="carousel-title">🃏 Card Packs</h2>
+  </div>
+
+  @if (loading()) {
+    <div class="carousel-loading">
+      <div class="loading-skeleton"></div>
+      <div class="loading-skeleton"></div>
+      <div class="loading-skeleton"></div>
+      <div class="loading-skeleton"></div>
+    </div>
+  } @else {
+    <div class="carousel-viewport">
+      <div class="carousel-track">
+        @for (pack of packs(); track pack.id; let i = $index) {
+          <app-pack-card
+            [pack]="pack"
+            [theme]="getTheme(pack, i)"
+            [index]="i"
+            [disabled]="disabled()"
+            (buy)="onBuyPack($event)"
+          />
+        }
+      </div>
+    </div>
+  }
+</section>

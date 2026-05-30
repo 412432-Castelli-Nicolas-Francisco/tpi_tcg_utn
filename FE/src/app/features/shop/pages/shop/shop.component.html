@@ -1,0 +1,106 @@
+<div class="shop-page">
+  <header class="shop-header">
+    <h1 class="shop-title">Store</h1>
+
+    @if (balance() !== null) {
+      <div class="balance-wrapper">
+        <div class="shop-balance">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <defs>
+              <radialGradient id="b-grad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#e8c547"/>
+                <stop offset="100%" stop-color="#8a6e1a"/>
+              </radialGradient>
+            </defs>
+            <circle cx="12" cy="12" r="10" fill="url(#b-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+            <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
+          </svg>
+          {{ balance() | number }}
+        </div>
+        @if (coinDelta() !== null) {
+          <div class="coin-delta">{{ coinDelta() }}</div>
+        }
+      </div>
+    }
+  </header>
+
+  <app-shop-tabs [activeTab]="activeTab()" (tabChange)="onTabChange($event)" />
+
+  @if (paymentStatus() === 'success') {
+    <div class="payment-toast success" role="alert">✅ Payment approved! Your coins have been credited.</div>
+  }
+  @if (paymentStatus() === 'pending') {
+    <div class="payment-toast pending" role="alert">⏳ Payment pending. We'll credit your coins once confirmed.</div>
+  }
+  @if (paymentStatus() === 'failure') {
+    <div class="payment-toast failure" role="alert">❌ Payment failed. Please try again.</div>
+  }
+
+  @if (errorMsg()) {
+    <div class="error-msg" role="alert">{{ errorMsg() }}</div>
+  }
+
+  <main class="shop-content">
+    <!-- FEATURED TAB -->
+    @if (activeTab() === 'featured') {
+      <div class="tab-content featured-content">
+        <app-shop-hero-banner (browsePacks)="onBrowsePacks()" />
+        <app-pack-carousel
+          [packs]="packs()"
+          [loading]="packsLoading()"
+          [disabled]="isOpening()"
+          (buyPack)="onBuyPack($event)"
+        />
+        <app-coin-package-grid
+          [packages]="coinPackages()"
+          [loading]="coinPackagesLoading()"
+          [purchasingId]="buyingPackageId()"
+          (purchase)="onBuyCoins($event)"
+        />
+      </div>
+    }
+
+    <!-- CARD PACKS TAB -->
+    @if (activeTab() === 'packs') {
+      <div class="tab-content packs-content">
+        <app-pack-carousel
+          [packs]="packs()"
+          [loading]="packsLoading()"
+          [disabled]="isOpening()"
+          (buyPack)="onBuyPack($event)"
+        />
+      </div>
+    }
+
+    <!-- COINS TAB -->
+    @if (activeTab() === 'coins') {
+      <div class="tab-content coins-content">
+        <app-coin-package-grid
+          [packages]="coinPackages()"
+          [loading]="coinPackagesLoading()"
+          [purchasingId]="buyingPackageId()"
+          (purchase)="onBuyCoins($event)"
+        />
+      </div>
+    }
+
+    <!-- HISTORY TAB -->
+    @if (activeTab() === 'history') {
+      <div class="tab-content history-content">
+        <app-purchase-history
+          [history]="paymentHistory()"
+          [loading]="historyLoading()"
+        />
+      </div>
+    }
+  </main>
+</div>
+
+@if (openingPack()) {
+  <app-pack-opening-overlay
+    [pack]="openingPack()!"
+    [theme]="getOpeningTheme()!"
+    [cards]="openingCards()"
+    (close)="onCloseOverlay()"
+  />
+}

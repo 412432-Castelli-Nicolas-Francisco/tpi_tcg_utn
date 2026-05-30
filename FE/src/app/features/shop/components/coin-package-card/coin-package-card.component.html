@@ -1,0 +1,26 @@
+<article class="coin-card" [class.has-bonus]="extraPercent !== null">
+  @if (extraPercent !== null) {
+    <span class="bonus-badge">+{{ extraPercent }}% EXTRA</span>
+  }
+
+  <div class="coin-icon">{{ coinEmojis }}</div>
+
+  <div class="coin-amount">{{ pkg().coins | coinsFormat }}</div>
+
+  <div class="coin-price">{{ pkg().priceArs | arsCurrency }}</div>
+
+  <button
+    class="mp-btn"
+    type="button"
+    [disabled]="loading()"
+    (click)="onPurchase()"
+    [attr.aria-label]="'Purchase ' + pkg().name + ' for ' + (pkg().priceArs | arsCurrency)"
+  >
+    @if (loading()) {
+      <span>Processing...</span>
+    } @else {
+      <img src="assets/mp-logo.svg" alt="Mercado Pago" class="mp-logo" onerror="this.style.display='none'" />
+      <span>Pay with Mercado Pago</span>
+    }
+  </button>
+</article>
