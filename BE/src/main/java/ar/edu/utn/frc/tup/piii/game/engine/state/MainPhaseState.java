@@ -583,10 +583,22 @@ public class MainPhaseState extends AbstractEmptyState {
         String name = card.getName();
         if (name == null) return;
         if (name.equalsIgnoreCase("Potion")) {
+            if (action.targetPokemonId() == null) {
+                fail(ctx, "MISSING_PROMPT:targetInstanceId");
+                return;
+            }
             applyPotion(pb, action.targetPokemonId(), 30);
         } else if (name.equalsIgnoreCase("Super Potion")) {
+            if (action.targetPokemonId() == null) {
+                fail(ctx, "MISSING_PROMPT:targetInstanceId");
+                return;
+            }
             applyPotion(pb, action.targetPokemonId(), 60);
         } else if (name.equalsIgnoreCase("Switch")) {
+            if (action.targetPokemonId() == null) {
+                fail(ctx, "MISSING_PROMPT:targetInstanceId");
+                return;
+            }
             applySwitch(ctx, pb, action.targetPokemonId());
         }
     }

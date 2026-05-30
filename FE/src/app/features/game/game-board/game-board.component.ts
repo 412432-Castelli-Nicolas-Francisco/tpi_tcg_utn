@@ -28,6 +28,7 @@ import { CoinFlipOverlayComponent } from '../components/coin-flip-overlay/coin-f
 import { HandZoneComponent } from '../hand-zone/hand-zone.component';
 import { NotificationCenterComponent } from '../notification-center/notification-center.component';
 import { PokemonZoneComponent } from '../pokemon-zone/pokemon-zone.component';
+import { requiredPromptFor, isEligibleItemTarget } from '../utils/game.utils';
 
 const ACTIVE_DROP_ID = 'active-drop';
 
@@ -162,6 +163,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   });
 
   readonly pendingTargetAction = signal<{ card: Card; actionType: ActionType } | null>(null);
+  readonly pendingOpponentTarget = signal<{ card: Card; actionType: ActionType } | null>(null);
 
   readonly activeDropId = ACTIVE_DROP_ID;
 
@@ -244,6 +246,21 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     if (!this.handPlayable()) return;
     const action = this.resolveHandAction(card);
     if (!action) return;
+
+    if (action.type === ActionType.PLAY_ITEM || action.type === ActionType.PLAY_SUPPORTER) {
+      const prompt = requiredPromptFor(card);
+      if (prompt === 'PICK_OWN_POKEMON' || prompt === 'PICK_OWN_BENCH') {
+        this.pendingTargetAction.set({ card, actionType: action.type });
+        return;
+      }
+      if (prompt === 'PICK_OPPONENT_BENCH') {
+        this.pendingOpponentTarget.set({ card, actionType: action.type });
+        return;
+      }
+      this.onAction(action);
+      return;
+    }
+
     const needsTarget = [ActionType.ATTACH_ENERGY, ActionType.EVOLVE_POKEMON, ActionType.PLAY_TOOL]
       .includes(action.type);
     if (needsTarget) {
@@ -293,7 +310,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   onActivePokemonSelected(pokemon: InPlayPokemonDTO): void {
     const pending = this.pendingTargetAction();
     if (pending) {
-      if (this.isEligibleTarget(pending, pokemon)) {
+      if (this.isEligibleTarget(pending, pokemon, true)) {
         this.onAction({ type: pending.actionType, cardId: pending.card.id, targetPokemonId: pokemon.instanceId });
       }
       this.pendingTargetAction.set(null);
@@ -305,7 +322,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   onBenchSlotSelected(event: { pokemon: InPlayPokemonDTO; index: number }): void {
     const pending = this.pendingTargetAction();
     if (pending) {
-      if (this.isEligibleTarget(pending, event.pokemon)) {
+      if (this.isEligibleTarget(pending, event.pokemon, false)) {
         this.onAction({ type: pending.actionType, cardId: pending.card.id, targetPokemonId: event.pokemon.instanceId });
       }
       this.pendingTargetAction.set(null);
@@ -319,9 +336,17 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     }
   }
 
+  onOpponentBenchSlotSelected(event: { pokemon: InPlayPokemonDTO; index: number }): void {
+    const pending = this.pendingOpponentTarget();
+    if (!pending || !event.pokemon) return;
+    this.onAction({ type: pending.actionType, cardId: pending.card.id, targetPokemonId: event.pokemon.instanceId });
+    this.pendingOpponentTarget.set(null);
+  }
+
   private isEligibleTarget(
     pending: { card: Card; actionType: ActionType },
-    target: InPlayPokemonDTO
+    target: InPlayPokemonDTO,
+    isActive: boolean
   ): boolean {
     switch (pending.actionType) {
       case ActionType.ATTACH_ENERGY:
@@ -334,6 +359,9 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         );
       case ActionType.PLAY_TOOL:
         return target.attachedTool == null;
+      case ActionType.PLAY_ITEM:
+      case ActionType.PLAY_SUPPORTER:
+        return isEligibleItemTarget(pending.card, target, isActive);
       default:
         return false;
     }

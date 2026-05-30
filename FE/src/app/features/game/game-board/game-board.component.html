@@ -7,6 +7,13 @@
   </div>
 }
 
+@if (pendingOpponentTarget()) {
+  <div class="target-select-banner target-select-banner--opponent">
+    <span class="target-select-prompt">Elegí un Pokémon de la Banca rival</span>
+    <button class="target-select-cancel" (click)="pendingOpponentTarget.set(null)">Cancelar</button>
+  </div>
+}
+
 @if (showCoinFlip() && coinFlipData(); as data) {
   <app-coin-flip-overlay
     [result]="data.result"
@@ -45,6 +52,7 @@
         [bench]="opponentBoard()?.bench ?? []"
         [connectedLists]="[]"
         idPrefix="opp-bench"
+        (slotSelected)="onOpponentBenchSlotSelected($event)"
       />
     </div>
     <div class="zone-active">

@@ -126,6 +126,7 @@ public class AttackPhaseState extends AbstractEmptyState {
                 .defender(defender)
                 .attack(attack)
                 .attackerCardId(attacker.getCardId())
+                .extra(action.extra() != null ? action.extra() : Map.of())
                 .build());
 
             ctx.setLastResult(GameActionResult.success(List.of()));

@@ -271,3 +271,22 @@
     background: rgba(59, 130, 246, 0.2);
   }
 }
+
+.target-select-banner--opponent {
+  background: #78350f;
+  border-color: #f59e0b;
+  box-shadow: 0 4px 24px rgba(245, 158, 11, 0.4);
+
+  .target-select-prompt {
+    color: #fde68a;
+  }
+
+  .target-select-cancel {
+    border-color: #f59e0b;
+    color: #fcd34d;
+
+    &:hover {
+      background: rgba(245, 158, 11, 0.2);
+    }
+  }
+}
