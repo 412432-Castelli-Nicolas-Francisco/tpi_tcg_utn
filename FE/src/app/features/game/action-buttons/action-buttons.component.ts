@@ -6,12 +6,13 @@ import {
   signal,
 } from '@angular/core';
 import { ActionType, GameAction, InPlayPokemonDTO } from '../game-board/game.models';
+import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dialog.component';
 
 @Component({
   selector: 'app-action-buttons',
   standalone: true,
-  imports: [RetreatDialogComponent],
+  imports: [RetreatDialogComponent, ConfirmModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="action-buttons">
@@ -86,7 +87,21 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
       @if (!isMyTurn() && !awaitingReplacement() && !amIAwaitingPrize() && currentState() !== 'SETUP' && currentState() !== 'AWAIT_FIRST_PLAYER_CHOICE') {
         <p class="info-text">Opponent's turn...</p>
       }
+      @if (!gameFinished()) {
+        <button class="btn-concede" (click)="requestConcede()">Rendirse</button>
+      }
     </div>
+
+    @if (showConcedeModal()) {
+      <app-confirm-modal
+        title="¿Rendirse?"
+        message="Tu rival gana automáticamente. Esta acción no se puede deshacer."
+        confirmLabel="Rendirme"
+        cancelLabel="Cancelar"
+        (confirmed)="confirmConcede()"
+        (cancelled)="showConcedeModal.set(false)"
+      />
+    }
 
     @if (showRetreatDialog() && myActive() && myBench()) {
       <app-retreat-dialog
@@ -113,10 +128,12 @@ export class ActionButtonsComponent {
   readonly iAmCoinFlipWinner = input<boolean>(false);
   readonly myActive = input<InPlayPokemonDTO | null>(null);
   readonly myBench = input<InPlayPokemonDTO[] | null>(null);
+  readonly gameFinished = input<boolean>(false);
 
   readonly actionEmitted = output<GameAction>();
 
   readonly showRetreatDialog = signal(false);
+  readonly showConcedeModal = signal(false);
 
   confirmSetup(): void {
     this.actionEmitted.emit({ type: ActionType.CONFIRM_SETUP });
@@ -161,5 +178,14 @@ export class ActionButtonsComponent {
       targetPokemonId: instanceId,
       attackName: abilityName,
     });
+  }
+
+  requestConcede(): void {
+    this.showConcedeModal.set(true);
+  }
+
+  confirmConcede(): void {
+    this.showConcedeModal.set(false);
+    this.actionEmitted.emit({ type: ActionType.CONCEDE });
   }
 }

@@ -1,4 +1,4 @@
-import { Card } from '../../../../shared/models/card.models';
+import { Card } from '../../../shared/models/card.models';
 import { ActionType, InPlayPokemonDTO } from '../models/game.models';
 
 export type PromptType = 'PICK_OWN_POKEMON' | 'PICK_OWN_BENCH' | 'PICK_OPPONENT_BENCH';

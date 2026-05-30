@@ -129,9 +129,16 @@ public class GameEngine {
         try {
             GameContext ctx = loadContext(gameId);
 
-            validateTurn(ctx, playerId, action);
+            if (ctx.isFinished()) {
+                return GameActionResult.failure("Game is already finished");
+            }
 
-            ctx.handleAction(action);
+            if (action.type() == ActionType.CONCEDE) {
+                victoryChecker.declareWinner(ctx, ctx.getOpponentId(playerId), "CONCEDE");
+            } else {
+                validateTurn(ctx, playerId, action);
+                ctx.handleAction(action);
+            }
 
             // Drain events and publish — clients notified first, then persistence
             List<GameEvent> events = ctx.drainEvents();

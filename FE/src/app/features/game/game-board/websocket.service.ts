@@ -98,6 +98,7 @@ export class WebSocketService {
       case 'MULLIGAN':
       case 'PRIZES_SET':
       case 'SUDDEN_DEATH_START':
+      case 'GAME_OVER':
       case 'GAME_CONCEDED':
       case 'TURN_TIMEOUT':
       case 'RECONNECT_SUCCESS':

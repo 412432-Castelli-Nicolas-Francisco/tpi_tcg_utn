@@ -23,9 +23,12 @@ import { GameService } from './game.service';
 import { WebSocketService } from './websocket.service';
 import { ActionButtonsComponent } from '../action-buttons/action-buttons.component';
 import { BenchZoneComponent } from '../bench-zone/bench-zone.component';
+import { BetweenTurnsSummaryComponent } from '../components/between-turns-summary/between-turns-summary.component';
 import { ChatWindowComponent } from '../chat-window/chat-window.component';
 import { CoinFlipOverlayComponent } from '../components/coin-flip-overlay/coin-flip-overlay.component';
+import { GameOverModalComponent } from '../components/game-over-modal/game-over-modal.component';
 import { HandZoneComponent } from '../hand-zone/hand-zone.component';
+import { MulliganModalComponent } from '../components/mulligan-modal/mulligan-modal.component';
 import { NotificationCenterComponent } from '../notification-center/notification-center.component';
 import { PokemonZoneComponent } from '../pokemon-zone/pokemon-zone.component';
 import { requiredPromptFor, isEligibleItemTarget } from '../utils/game.utils';
@@ -39,9 +42,12 @@ const ACTIVE_DROP_ID = 'active-drop';
   imports: [
     ActionButtonsComponent,
     BenchZoneComponent,
+    BetweenTurnsSummaryComponent,
     ChatWindowComponent,
     CoinFlipOverlayComponent,
+    GameOverModalComponent,
     HandZoneComponent,
+    MulliganModalComponent,
     NotificationCenterComponent,
     PokemonZoneComponent,
   ],
@@ -108,6 +114,12 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly showCoinFlip = signal(false);
   readonly coinFlipData = signal<{ result: 'HEADS' | 'TAILS'; winnerPlayerId: number } | null>(null);
 
+  readonly showMulliganModal = signal(false);
+  readonly mulliganPayload = signal<{ isOwn: boolean; count: number; extra: number } | null>(null);
+
+  readonly showGameOver = signal(false);
+  readonly gameOverPayload = signal<{ winnerId: number; reason: string } | null>(null);
+
   readonly iConfirmedSetup = computed<boolean>(() => {
     const uid = this.myUserId();
     const ids = this.gameState()?.setupConfirmedPlayerIds ?? [];
@@ -172,15 +184,41 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       const state = this.gameState();
       if (state) this.autoConfirmDrawIfNeeded(state);
     });
+    // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game)
+    effect(() => {
+      if (this.gameFinished() && !this.gameOverPayload()) {
+        this.router.navigate(['/launcher/play']);
+      }
+    });
     effect(() => {
       const event = this.wsService.lastEvent();
-      if (event?.eventType === 'COIN_FLIP') {
-        const payload = event.payload;
+      if (!event) return;
+      const p = event.payload;
+
+      if (event.eventType === 'COIN_FLIP' && p['context'] === 'FIRST_TURN') {
         this.coinFlipData.set({
-          result: payload['result'] as 'HEADS' | 'TAILS',
-          winnerPlayerId: payload['winnerPlayerId'] as number,
+          result: p['result'] as 'HEADS' | 'TAILS',
+          winnerPlayerId: p['winnerPlayerId'] as number,
         });
         this.showCoinFlip.set(true);
+      }
+
+      if (event.eventType === 'MULLIGAN') {
+        const isOwn = (p['playerId'] as number) === this.myUserId();
+        this.mulliganPayload.set({
+          isOwn,
+          count: (p['mulliganCount'] as number) ?? 1,
+          extra: (p['extraCardsDrawn'] as number) ?? 0,
+        });
+        this.showMulliganModal.set(true);
+      }
+
+      if (event.eventType === 'GAME_OVER') {
+        this.gameOverPayload.set({
+          winnerId: p['winnerId'] as number,
+          reason: p['reason'] as string,
+        });
+        this.showGameOver.set(true);
       }
     });
   }
@@ -228,6 +266,10 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   onCoinFlipDismissed(): void {
     this.showCoinFlip.set(false);
+  }
+
+  onMulliganDismissed(): void {
+    this.showMulliganModal.set(false);
   }
 
   private refreshState(): void {

@@ -1,4 +1,4 @@
-<app-notification-center />
+<app-notification-center [myUserId]="myUserId()" />
 
 @if (pendingTargetAction()) {
   <div class="target-select-banner">
@@ -20,6 +20,25 @@
     [winnerPlayerId]="data.winnerPlayerId"
     [myUserId]="myUserId() ?? 0"
     (dismissed)="onCoinFlipDismissed()"
+  />
+}
+
+@if (showMulliganModal() && mulliganPayload(); as data) {
+  <app-mulligan-modal
+    [isOwnMulligan]="data.isOwn"
+    [mulliganCount]="data.count"
+    [extraCardsDrawn]="data.extra"
+    (dismissed)="onMulliganDismissed()"
+  />
+}
+
+<app-between-turns-summary />
+
+@if (showGameOver() && gameOverPayload(); as data) {
+  <app-game-over-modal
+    [winnerId]="data.winnerId"
+    [reason]="data.reason"
+    [myUserId]="myUserId() ?? 0"
   />
 }
 
@@ -121,6 +140,7 @@
         [iAmCoinFlipWinner]="iAmCoinFlipWinner()"
         [myActive]="myBoard()?.active ?? null"
         [myBench]="myBoard()?.bench ?? []"
+        [gameFinished]="gameFinished()"
         (actionEmitted)="onAction($event)"
       />
     </div>

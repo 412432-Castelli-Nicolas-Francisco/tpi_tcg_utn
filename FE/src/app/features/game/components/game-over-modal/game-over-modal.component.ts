@@ -1,0 +1,103 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
+import { Router } from '@angular/router';
+
+const REASON_LABELS: Record<string, string> = {
+  PRIZES: 'All prize cards taken',
+  DECK_EMPTY: 'Deck ran out of cards',
+  NO_POKEMON: 'No Pokémon left in play',
+};
+
+@Component({
+  selector: 'app-game-over-modal',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="go-backdrop">
+      <div class="go-box">
+        <p class="go-result" [class.go-win]="isWinner()" [class.go-loss]="!isWinner()">
+          {{ isWinner() ? 'You Win!' : 'You Lose' }}
+        </p>
+        <p class="go-reason">{{ reasonLabel() }}</p>
+        <button class="go-btn" (click)="exit()">Back to Lobby</button>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .go-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadein 0.2s ease;
+    }
+    @keyframes fadein {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    .go-box {
+      background: #1a1a2e;
+      border: 2px solid #c9a227;
+      border-radius: 1rem;
+      padding: 3rem 2.5rem;
+      text-align: center;
+      width: 90%;
+      max-width: 380px;
+    }
+    .go-result {
+      font-family: 'Cinzel', serif;
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin: 0 0 1rem;
+    }
+    .go-win  { color: #22c55e; }
+    .go-loss { color: #ef4444; }
+    .go-reason {
+      color: #9ca3af;
+      font-size: 1rem;
+      margin: 0 0 2rem;
+    }
+    .go-btn {
+      padding: 0.75rem 2.5rem;
+      background: #c9a227;
+      color: #0a0a0f;
+      border: none;
+      border-radius: 0.5rem;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .go-btn:hover { background: #e8c547; }
+  `],
+  host: { class: 'block' },
+})
+export class GameOverModalComponent {
+  private readonly router = inject(Router);
+
+  readonly winnerId = input.required<number>();
+  readonly reason = input.required<string>();
+  readonly myUserId = input.required<number>();
+
+  readonly isWinner = computed(() => this.winnerId() === this.myUserId());
+
+  readonly reasonLabel = computed(() => {
+    const r = this.reason();
+    if (r === 'CONCEDE') {
+      return this.isWinner() ? 'Opponent conceded' : 'You conceded';
+    }
+    return REASON_LABELS[r] ?? r;
+  });
+
+  exit(): void {
+    this.router.navigate(['/launcher/play']);
+  }
+}
