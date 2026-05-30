@@ -123,7 +123,12 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
                 .providerId(providerId)
                 .build());
 
-        deckService.assignStarterDecksToUser(user.getId());
+        try {
+            deckService.assignStarterDecksToUser(user.getId());
+        } catch (Exception e) {
+            log.warn("Could not assign starter decks to new OAuth user id={}: {}", user.getId(), e.getMessage());
+        }
+
         log.info("Created new user id={} via {} OAuth", user.getId(), provider);
         return user;
     }
