@@ -22,9 +22,11 @@ export interface PackOpenResult {
 }
 
 export interface PaymentHistory {
-  id: number;
-  packageName: string;
-  coinsAmount: number;
-  priceArs: number;
+  paymentId: number;
+  amount: number;
+  currency: string;
+  status: string;
   createdAt: string;
+  mpEventId: string | null;
+  description: string;
 }

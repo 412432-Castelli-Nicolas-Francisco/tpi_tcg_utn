@@ -49,7 +49,9 @@ export class ShopService {
     return this.http.post<void>(`${this.baseUrl}/payments/confirm-pending`, {}, { params });
   }
 
-  getPaymentHistory(): Observable<PaymentHistory[]> {
-    return this.http.get<PaymentHistory[]>(`${this.baseUrl}/payments/history`);
+  getPaymentHistory(): Observable<{ content: PaymentHistory[] }> {
+    return this.http.get<{ content: PaymentHistory[] }>(
+      `${this.baseUrl}/users/me/payments?page=0&size=10`
+    );
   }
 }
