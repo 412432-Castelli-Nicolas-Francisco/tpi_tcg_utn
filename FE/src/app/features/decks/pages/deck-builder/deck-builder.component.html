@@ -216,4 +216,15 @@
       (cancelled)="onDismissCancel()"
     />
   }
+
+  @if (showIncompleteModal()) {
+    <app-confirm-modal
+      [title]="incompleteCancelModalConfig.title"
+      [message]="'Deck is incomplete: ' + validationMessage() + '. Complete the deck before leaving.'"
+      [confirmLabel]="incompleteCancelModalConfig.confirmLabel"
+      [showCancelButton]="false"
+      (confirmed)="onDismissIncompleteModal()"
+      (cancelled)="onDismissIncompleteModal()"
+    />
+  }
 </div>

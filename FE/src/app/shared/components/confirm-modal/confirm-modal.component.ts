@@ -9,7 +9,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         <h2 class="modal-title">{{ title() }}</h2>
         <p class="modal-message">{{ message() }}</p>
         <div class="modal-actions">
-          <button type="button" class="modal-btn" (click)="cancelled.emit()">{{ cancelLabel() }}</button>
+          @if (showCancelButton()) {
+            <button type="button" class="modal-btn" (click)="cancelled.emit()">{{ cancelLabel() }}</button>
+          }
           <button type="button" class="modal-btn danger" (click)="confirmed.emit()">{{ confirmLabel() }}</button>
         </div>
       </div>
@@ -91,6 +93,8 @@ export class ConfirmModalComponent {
   readonly message = input.required<string>();
   readonly confirmLabel = input('Confirm');
   readonly cancelLabel = input('Cancel');
+
+  readonly showCancelButton = input(true);
 
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();

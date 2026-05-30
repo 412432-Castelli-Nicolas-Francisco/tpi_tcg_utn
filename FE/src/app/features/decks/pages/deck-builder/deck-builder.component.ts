@@ -46,12 +46,18 @@ export class DeckBuilderComponent implements OnInit {
   saveError = signal<string | null>(null);
   isReadOnly = signal(false);
   showCancelModal = signal(false);
+  showIncompleteModal = signal(false);
 
   readonly cancelModalConfig = {
     title: 'Discard Changes',
     message: 'Are you sure you want to leave? Unsaved changes will be lost.',
     confirmLabel: 'Leave',
     cancelLabel: 'Keep Editing',
+  } as const;
+
+  readonly incompleteCancelModalConfig = {
+    title: 'Incomplete Deck',
+    confirmLabel: 'Keep Editing',
   } as const;
 
   // Filters
@@ -365,7 +371,15 @@ export class DeckBuilderComponent implements OnInit {
       this.router.navigate(['/launcher/decks']);
       return;
     }
+    if (this.deckId() && !this.isValid()) {
+      this.showIncompleteModal.set(true);
+      return;
+    }
     this.showCancelModal.set(true);
+  }
+
+  onDismissIncompleteModal() {
+    this.showIncompleteModal.set(false);
   }
 
   private restoreDraftIfExists(): void {
@@ -379,7 +393,7 @@ export class DeckBuilderComponent implements OnInit {
 
   onConfirmCancel() {
     this.showCancelModal.set(false);
-    if (!this.deckId() && this.deckCards().length > 0) {
+    if (this.deckId() === undefined && this.deckCards().length > 0) {
       this.draftService.save(this.deckName(), this.deckDescription(), this.deckCards());
     }
     this.router.navigate(['/launcher/decks']);
