@@ -33,6 +33,19 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${OAUTH_GOOGLE_CLIENT_ID:dummy}
+            client-secret: ${OAUTH_GOOGLE_SECRET:dummy}
+            scope: openid, email, profile
+          github:
+            client-id: ${OAUTH_GITHUB_CLIENT_ID:dummy}
+            client-secret: ${OAUTH_GITHUB_SECRET:dummy}
+            scope: read:user, user:email
+
   mail:
     host: ${EMAIL_SMTP_HOST:localhost}
     port: ${EMAIL_SMTP_PORT:587}
