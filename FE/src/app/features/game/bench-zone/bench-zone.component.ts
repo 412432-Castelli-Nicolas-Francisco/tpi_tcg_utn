@@ -38,6 +38,8 @@ export class BenchZoneComponent {
   }
 
   dropListId(index: number): string {
+    const pokemon = this.bench()[index];
+    if (pokemon) return `${this.idPrefix()}-${pokemon.instanceId}`;
     return `${this.idPrefix()}-${index}`;
   }
 

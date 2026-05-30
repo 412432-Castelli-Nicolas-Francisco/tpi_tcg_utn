@@ -11,6 +11,19 @@ import { Card } from '../../../shared/models/card.models';
 import { ActionType, GameAction } from '../game-board/game.models';
 import { GameService } from '../game-board/game.service';
 
+function extractInstanceIdFromDropListId(listId: string): string | null {
+  if (listId === 'active-drop') return null;
+  if (listId.startsWith('my-bench-')) {
+    const suffix = listId.slice('my-bench-'.length);
+    return suffix.length > 2 ? suffix : null;
+  }
+  if (listId.startsWith('active-')) {
+    const suffix = listId.slice('active-'.length);
+    return suffix || null;
+  }
+  return null;
+}
+
 function resolveActionType(card: Card): ActionType | null {
   if (card.supertype === 'Energy') return ActionType.ATTACH_ENERGY;
   if (card.supertype === 'Trainer') {
@@ -65,10 +78,11 @@ export class HandZoneComponent {
     if (actionType === null) return;
 
     const destId: string = event.container.id;
+    const targetPokemonId = extractInstanceIdFromDropListId(destId);
     const action: GameAction = {
       type: actionType,
       cardId: card.id,
-      extra: { destinationListId: destId },
+      ...(targetPokemonId ? { targetPokemonId } : {}),
     };
     this.actionEmitted.emit(action);
   }

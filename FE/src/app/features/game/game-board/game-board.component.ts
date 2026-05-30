@@ -149,10 +149,19 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly myHand = signal<Card[]>([]);
 
   readonly benchDropListIds = computed<string[]>(() => {
-    const ids: string[] = [ACTIVE_DROP_ID];
-    for (let i = 0; i < 5; i++) ids.push(`my-bench-${i}`);
+    const board = this.myBoard();
+    const ids: string[] = [];
+    const active = board?.active;
+    ids.push(active ? `active-${active.instanceId}` : ACTIVE_DROP_ID);
+    const bench = board?.bench ?? [];
+    for (let i = 0; i < 5; i++) {
+      const pokemon = bench[i];
+      ids.push(pokemon ? `my-bench-${pokemon.instanceId}` : `my-bench-${i}`);
+    }
     return ids;
   });
+
+  readonly pendingTargetAction = signal<{ card: Card; actionType: ActionType } | null>(null);
 
   readonly activeDropId = ACTIVE_DROP_ID;
 
@@ -234,7 +243,14 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   onHandCardClicked(card: Card): void {
     if (!this.handPlayable()) return;
     const action = this.resolveHandAction(card);
-    if (action) this.onAction(action);
+    if (!action) return;
+    const needsTarget = [ActionType.ATTACH_ENERGY, ActionType.EVOLVE_POKEMON, ActionType.PLAY_TOOL]
+      .includes(action.type);
+    if (needsTarget) {
+      this.pendingTargetAction.set({ card, actionType: action.type });
+      return;
+    }
+    this.onAction(action);
   }
 
   private resolveHandAction(card: Card): GameAction | null {
@@ -275,18 +291,51 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   }
 
   onActivePokemonSelected(pokemon: InPlayPokemonDTO): void {
+    const pending = this.pendingTargetAction();
+    if (pending) {
+      if (this.isEligibleTarget(pending, pokemon)) {
+        this.onAction({ type: pending.actionType, cardId: pending.card.id, targetPokemonId: pokemon.instanceId });
+      }
+      this.pendingTargetAction.set(null);
+      return;
+    }
     this.selectedActivePokemon.set(pokemon);
   }
 
   onBenchSlotSelected(event: { pokemon: InPlayPokemonDTO; index: number }): void {
+    const pending = this.pendingTargetAction();
+    if (pending) {
+      if (this.isEligibleTarget(pending, event.pokemon)) {
+        this.onAction({ type: pending.actionType, cardId: pending.card.id, targetPokemonId: event.pokemon.instanceId });
+      }
+      this.pendingTargetAction.set(null);
+      return;
+    }
     this.selectedBenchIndex.set(event.index);
     if (this.amIAwaitingReplacement()) {
-      this.onAction({
-        type: ActionType.REPLACE_ACTIVE_AFTER_KO,
-        targetPokemonId: event.pokemon.instanceId,
-      });
+      this.onAction({ type: ActionType.REPLACE_ACTIVE_AFTER_KO, targetPokemonId: event.pokemon.instanceId });
     } else {
       this.selectedActivePokemon.set(event.pokemon);
+    }
+  }
+
+  private isEligibleTarget(
+    pending: { card: Card; actionType: ActionType },
+    target: InPlayPokemonDTO
+  ): boolean {
+    switch (pending.actionType) {
+      case ActionType.ATTACH_ENERGY:
+        return !(this.gameState()?.energyAttachedThisTurn ?? false);
+      case ActionType.EVOLVE_POKEMON:
+        return (
+          target.name === pending.card.evolvesFrom &&
+          target.turnsInPlay >= 1 &&
+          !target.evolvedThisTurn
+        );
+      case ActionType.PLAY_TOOL:
+        return target.attachedTool == null;
+      default:
+        return false;
     }
   }
 

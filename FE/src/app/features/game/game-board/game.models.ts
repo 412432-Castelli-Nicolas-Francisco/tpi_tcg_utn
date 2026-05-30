@@ -100,6 +100,9 @@ export interface GameStateDTO {
   firstTurnAttackBlocked: boolean;
   coinFlipWinnerId: number | null;
   setupConfirmedPlayerIds: number[];
+  energyAttachedThisTurn: boolean;
+  supporterPlayedThisTurn: boolean;
+  retreatedThisTurn: boolean;
   player1: PlayerBoardDTO;
   player2: PlayerBoardDTO;
 }

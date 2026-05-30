@@ -1,5 +1,12 @@
 <app-notification-center />
 
+@if (pendingTargetAction()) {
+  <div class="target-select-banner">
+    <span class="target-select-prompt">Elegí un Pokémon objetivo</span>
+    <button class="target-select-cancel" (click)="pendingTargetAction.set(null)">Cancelar</button>
+  </div>
+}
+
 @if (showCoinFlip() && coinFlipData(); as data) {
   <app-coin-flip-overlay
     [result]="data.result"

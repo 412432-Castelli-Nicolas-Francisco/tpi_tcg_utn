@@ -34,6 +34,9 @@ public class GameStateDTO {
     private boolean firstTurnAttackBlocked;
     private Long coinFlipWinnerId;
     private Set<Long> setupConfirmedPlayerIds;
+    private boolean energyAttachedThisTurn;
+    private boolean supporterPlayedThisTurn;
+    private boolean retreatedThisTurn;
 
     private PlayerStateDTO player1;
     private PlayerStateDTO player2;
@@ -91,6 +94,9 @@ public class GameStateDTO {
             .firstTurnAttackBlocked(ctx.isFirstTurnAttackBlocked())
             .coinFlipWinnerId(ctx.getCoinFlipWinnerId())
             .setupConfirmedPlayerIds(ctx.getSetupConfirmedPlayerIds())
+            .energyAttachedThisTurn(ctx.isEnergyAttachedThisTurn())
+            .supporterPlayedThisTurn(ctx.isSupporterPlayedThisTurn())
+            .retreatedThisTurn(ctx.isRetreatedThisTurn())
             .player1(p1)
             .player2(p2)
             .build();
