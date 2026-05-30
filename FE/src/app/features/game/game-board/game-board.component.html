@@ -1,5 +1,14 @@
 <app-notification-center />
 
+@if (showCoinFlip() && coinFlipData(); as data) {
+  <app-coin-flip-overlay
+    [result]="data.result"
+    [winnerPlayerId]="data.winnerPlayerId"
+    [myUserId]="myUserId() ?? 0"
+    (dismissed)="onCoinFlipDismissed()"
+  />
+}
+
 <div class="game-board">
 
   <!-- ── OPPONENT ZONE ── -->
@@ -94,6 +103,7 @@
         [hasActive]="hasActive()"
         [benchCount]="myBoard()?.bench?.length ?? 0"
         [confirmed]="iConfirmedSetup()"
+        [iAmCoinFlipWinner]="iAmCoinFlipWinner()"
         (actionEmitted)="onAction($event)"
       />
     </div>

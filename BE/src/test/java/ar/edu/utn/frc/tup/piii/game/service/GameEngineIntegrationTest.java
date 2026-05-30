@@ -206,20 +206,25 @@ class GameEngineIntegrationTest {
         allEvents.addAll(ctx.drainEvents());
 
         // Both players confirm setup (second CONFIRM_SETUP triggers completeSetup,
-        // takes prizes, coin-flips first player, and transitions to DrawPhase→MainPhase)
+        // takes prizes, coin-flips, and transitions to AwaitFirstPlayerChoiceState)
         ctx.handleAction(new GameAction(ActionType.CONFIRM_SETUP, PLAYER1, null, null, null, null));
         allEvents.addAll(ctx.drainEvents());
 
         ctx.handleAction(new GameAction(ActionType.CONFIRM_SETUP, PLAYER2, null, null, null, null));
         allEvents.addAll(ctx.drainEvents());
 
+        // Coin flip winner chooses to go first (resolves AwaitFirstPlayerChoiceState → DrawPhase → MainPhase)
+        Long flipWinner = ctx.getCoinFlipWinnerId();
+        ctx.handleAction(new GameAction(ActionType.CHOOSE_FIRST_PLAYER, flipWinner, null, null, null, Map.of("goesFirst", true)));
+        allEvents.addAll(ctx.drainEvents());
+
         snapshots.save(GAME_ID, ctx);
 
         assertThat(ctx.getCurrentStateName())
-            .as("After complete setup, state should be MAIN_PHASE (via DrawPhase auto-transition)")
+            .as("After first-player choice, state should be MAIN_PHASE (via DrawPhase auto-transition)")
             .isEqualTo("MAIN_PHASE");
         assertThat(ctx.getCurrentTurnPlayerId())
-            .as("After setup, current turn player must be set")
+            .as("After first-player choice, current turn player must be set")
             .isNotNull();
 
         // --- Game loop ---------------------------------------------------------

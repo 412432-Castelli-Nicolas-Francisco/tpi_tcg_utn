@@ -61,6 +61,11 @@ class SetupStateTest {
         act(context, PLAYER_1, ActionType.CONFIRM_SETUP, null);
         act(context, PLAYER_2, ActionType.CONFIRM_SETUP, null);
 
+        // After setup: coin flip winner (HEADS → PLAYER_1) must choose who goes first
+        assertThat(context.getCurrentState().getName()).isEqualTo("AWAIT_FIRST_PLAYER_CHOICE");
+        assertThat(context.getCoinFlipWinnerId()).isEqualTo(PLAYER_1);
+        context.handleAction(new GameAction(ActionType.CHOOSE_FIRST_PLAYER, PLAYER_1, null, null, null, Map.of("goesFirst", true)));
+
         // Then
         PlayerBoard player1 = context.getPlayerBoard(PLAYER_1);
         PlayerBoard player2 = context.getPlayerBoard(PLAYER_2);
@@ -290,15 +295,23 @@ class SetupStateTest {
         act(context, PLAYER_1, ActionType.CONFIRM_SETUP, null);
         act(context, PLAYER_2, ActionType.CONFIRM_SETUP, null);
 
-        // Then
+        // TAILS → PLAYER_2 wins flip; must choose before first turn is set
+        assertThat(context.getCurrentStateName()).isEqualTo("AWAIT_FIRST_PLAYER_CHOICE");
+        assertThat(context.getCoinFlipWinnerId()).isEqualTo(PLAYER_2);
+        assertThat(context.getPendingEvents())
+            .filteredOn(event -> "COIN_FLIP".equals(event.getEventType()))
+            .singleElement()
+            .satisfies(event -> assertThat(event.getPayload())
+                .containsEntry("result", "TAILS")
+                .containsEntry("winnerPlayerId", PLAYER_2));
+
+        // PLAYER_2 chooses to go first
+        context.handleAction(new GameAction(ActionType.CHOOSE_FIRST_PLAYER, PLAYER_2, null, null, null, Map.of("goesFirst", true)));
+
         assertThat(context.getCurrentTurnPlayerId()).isEqualTo(PLAYER_2);
         assertThat(context.getTurnNumber()).isEqualTo(1);
         assertThat(context.isFirstTurn()).isTrue();
         assertThat(context.isFirstTurnAttackBlocked()).isTrue();
-        assertThat(context.getPendingEvents())
-            .filteredOn(event -> "COIN_FLIP".equals(event.getEventType()))
-            .singleElement()
-            .satisfies(event -> assertThat(event.getPayload()).containsEntry("result", "TAILS"));
     }
 
     @Test

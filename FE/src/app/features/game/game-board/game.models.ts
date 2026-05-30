@@ -17,6 +17,7 @@ export enum ActionType {
   REPLACE_ACTIVE_AFTER_KO = 'REPLACE_ACTIVE_AFTER_KO',
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
+  CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
 }
 
 export enum StatusCondition {
@@ -88,6 +89,7 @@ export interface GameStateDTO {
   winnerId: number | null;
   matchType: string;
   firstTurnAttackBlocked: boolean;
+  coinFlipWinnerId: number | null;
   setupConfirmedPlayerIds: number[];
   player1: PlayerBoardDTO;
   player2: PlayerBoardDTO;

@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.game.engine.state.AttackPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.AwaitFirstPlayerChoiceState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.AwaitPrizeState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.DrawPhaseState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.EndPhaseState;
@@ -30,6 +31,7 @@ import org.springframework.integration.support.locks.LockRegistry;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.locks.Lock;
 
@@ -249,6 +251,12 @@ public class GameEngine {
             }
             return;
         }
+        if ("AWAIT_FIRST_PLAYER_CHOICE".equals(ctx.getCurrentStateName())) {
+            if (!playerId.equals(ctx.getCoinFlipWinnerId())) {
+                throw new NotYourTurnException("Waiting for coin flip winner to choose who goes first");
+            }
+            return;
+        }
         if (ctx.isAwaitingReplacement()) {
             if (!playerId.equals(ctx.getAwaitingReplacementPlayerId())) {
                 throw new NotYourTurnException("Waiting for replacement from player "
@@ -293,6 +301,17 @@ public class GameEngine {
         if ("SETUP".equals(ctx.getCurrentStateName())
             && !ctx.getSetupConfirmedPlayerIds().contains(botId)) {
             runBotSetup(gameId, ctx, botId);
+            ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+            if (ctx == null || ctx.isFinished()) {
+                return;
+            }
+        }
+
+        // 1b) AWAIT_FIRST_PLAYER_CHOICE — bot auto-chooses second (simpler for T1 no-attack rule)
+        if ("AWAIT_FIRST_PLAYER_CHOICE".equals(ctx.getCurrentStateName())
+            && botId.equals(ctx.getCoinFlipWinnerId())) {
+            processAction(gameId, botId, new GameAction(
+                ActionType.CHOOSE_FIRST_PLAYER, botId, null, null, null, Map.of("goesFirst", false)));
             ctx = snapshotRepo.loadLatest(gameId).orElse(null);
             if (ctx == null || ctx.isFinished()) {
                 return;
@@ -382,6 +401,7 @@ public class GameEngine {
                 statusEffectManager);
             case "END_PHASE" -> new EndPhaseState(statusEffectManager, registry);
             case "AWAIT_PRIZE" -> new AwaitPrizeState(statusEffectManager, registry);
+            case "AWAIT_FIRST_PLAYER_CHOICE" -> new AwaitFirstPlayerChoiceState();
             default -> {
                 log.warn("Unknown state name '{}' — defaulting to MAIN_PHASE", name);
                 yield new MainPhaseState(new CardMapper(), registry, statusEffectManager);

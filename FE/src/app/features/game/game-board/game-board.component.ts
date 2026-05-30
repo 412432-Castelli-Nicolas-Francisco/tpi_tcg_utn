@@ -24,6 +24,7 @@ import { WebSocketService } from './websocket.service';
 import { ActionButtonsComponent } from '../action-buttons/action-buttons.component';
 import { BenchZoneComponent } from '../bench-zone/bench-zone.component';
 import { ChatWindowComponent } from '../chat-window/chat-window.component';
+import { CoinFlipOverlayComponent } from '../components/coin-flip-overlay/coin-flip-overlay.component';
 import { HandZoneComponent } from '../hand-zone/hand-zone.component';
 import { NotificationCenterComponent } from '../notification-center/notification-center.component';
 import { PokemonZoneComponent } from '../pokemon-zone/pokemon-zone.component';
@@ -38,6 +39,7 @@ const ACTIVE_DROP_ID = 'active-drop';
     ActionButtonsComponent,
     BenchZoneComponent,
     ChatWindowComponent,
+    CoinFlipOverlayComponent,
     HandZoneComponent,
     NotificationCenterComponent,
     PokemonZoneComponent,
@@ -96,6 +98,15 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   readonly isSetup = computed<boolean>(() => this.currentState() === 'SETUP');
 
+  readonly iAmCoinFlipWinner = computed<boolean>(() => {
+    const state = this.gameState();
+    const uid = this.myUserId();
+    return uid !== null && state?.coinFlipWinnerId === uid;
+  });
+
+  readonly showCoinFlip = signal(false);
+  readonly coinFlipData = signal<{ result: 'HEADS' | 'TAILS'; winnerPlayerId: number } | null>(null);
+
   readonly iConfirmedSetup = computed<boolean>(() => {
     const uid = this.myUserId();
     const ids = this.gameState()?.setupConfirmedPlayerIds ?? [];
@@ -150,6 +161,17 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       const state = this.gameState();
       if (state) this.autoConfirmDrawIfNeeded(state);
     });
+    effect(() => {
+      const event = this.wsService.lastEvent();
+      if (event?.eventType === 'COIN_FLIP') {
+        const payload = event.payload;
+        this.coinFlipData.set({
+          result: payload['result'] as 'HEADS' | 'TAILS',
+          winnerPlayerId: payload['winnerPlayerId'] as number,
+        });
+        this.showCoinFlip.set(true);
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -191,6 +213,10 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       next: () => this.refreshState(),
       error: () => this.refreshState(),
     });
+  }
+
+  onCoinFlipDismissed(): void {
+    this.showCoinFlip.set(false);
   }
 
   private refreshState(): void {

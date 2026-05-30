@@ -227,14 +227,10 @@ public class SetupState extends AbstractEmptyState {
         validateSetupInvariant(context, context.getPlayer2Id());
 
         CoinResult result = randomizer.flipCoin();
-        Long firstPlayerId = result == CoinResult.HEADS ? context.getPlayer1Id() : context.getPlayer2Id();
-        context.setCurrentTurnPlayerId(firstPlayerId);
-        context.setTurnNumber(0);
-        context.setFirstTurn(true);
-        context.setFirstTurnAttackBlocked(true);
-        publishCoinFlip(context, result);
-        publishGameStart(context, firstPlayerId);
-        context.transitionTo(new DrawPhaseState());
+        Long winnerId = result == CoinResult.HEADS ? context.getPlayer1Id() : context.getPlayer2Id();
+        context.setCoinFlipWinnerId(winnerId);
+        publishCoinFlip(context, result, winnerId);
+        context.transitionTo(new AwaitFirstPlayerChoiceState());
     }
 
     private void takePrizes(GameContext context, Long playerId) {
@@ -335,11 +331,11 @@ public class SetupState extends AbstractEmptyState {
             .build());
     }
 
-    private void publishCoinFlip(GameContext context, CoinResult result) {
+    private void publishCoinFlip(GameContext context, CoinResult result, Long winnerId) {
         context.enqueueEvent(GameEvent.builder()
             .eventType(COIN_FLIP)
             .gameId(context.getGameId())
-            .payload(Map.of("context", "FIRST_TURN", "result", result.name()))
+            .payload(Map.of("context", "FIRST_TURN", "result", result.name(), "winnerPlayerId", winnerId))
             .build());
     }
 

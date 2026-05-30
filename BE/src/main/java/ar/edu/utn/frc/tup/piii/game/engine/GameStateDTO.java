@@ -32,6 +32,7 @@ public class GameStateDTO {
     private Long winnerId;
     private String matchType;
     private boolean firstTurnAttackBlocked;
+    private Long coinFlipWinnerId;
     private Set<Long> setupConfirmedPlayerIds;
 
     private PlayerStateDTO player1;
@@ -88,6 +89,7 @@ public class GameStateDTO {
             .winnerId(ctx.getWinnerId())
             .matchType(ctx.getMatchType())
             .firstTurnAttackBlocked(ctx.isFirstTurnAttackBlocked())
+            .coinFlipWinnerId(ctx.getCoinFlipWinnerId())
             .setupConfirmedPlayerIds(ctx.getSetupConfirmedPlayerIds())
             .player1(p1)
             .player2(p2)

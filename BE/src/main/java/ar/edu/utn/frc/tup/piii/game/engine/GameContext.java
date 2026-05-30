@@ -42,6 +42,7 @@ public class GameContext {
     private int turnNumber;
     private boolean firstTurn;
     private boolean firstTurnAttackBlocked;
+    private Long coinFlipWinnerId;
     private boolean energyAttachedThisTurn;
     private boolean supporterPlayedThisTurn;
     private boolean retreatedThisTurn;
