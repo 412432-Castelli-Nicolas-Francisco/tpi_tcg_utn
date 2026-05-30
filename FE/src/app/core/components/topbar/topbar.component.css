@@ -19,3 +19,24 @@
 .trainer-dropdown {
   animation: fadeUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+.coin-delta-topbar {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: coinDeltaFloat 1.4s ease-out forwards;
+}
+.coin-delta-topbar.positive { color: #22c55e; }
+.coin-delta-topbar.negative { color: #f43f5e; }
+
+@keyframes coinDeltaFloat {
+  0%   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  60%  { opacity: 1; transform: translateX(-50%) translateY(-20px); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-32px); }
+}

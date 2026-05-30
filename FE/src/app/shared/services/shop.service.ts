@@ -11,6 +11,16 @@ export class ShopService {
   private readonly baseUrl = environment.apiUrl;
 
   readonly balance = signal<number | null>(null);
+  readonly coinDelta = signal<number | null>(null);
+
+  private updateBalance(newBalance: number, isInitialLoad = false): void {
+    const prev = this.balance();
+    if (!isInitialLoad && prev !== null) {
+      this.coinDelta.set(newBalance - prev);
+      setTimeout(() => this.coinDelta.set(null), 1600);
+    }
+    this.balance.set(newBalance);
+  }
 
   getPacks(): Observable<BoosterPack[]> {
     return this.http.get<BoosterPack[]>(`${this.baseUrl}/shop/packs`);
@@ -18,17 +28,17 @@ export class ShopService {
 
   openPack(id: number): Observable<PackOpenResult> {
     return this.http.post<PackOpenResult>(`${this.baseUrl}/shop/packs/${id}/open`, {})
-      .pipe(tap(r => this.balance.set(r.newBalance)));
+      .pipe(tap(r => this.updateBalance(r.newBalance)));
   }
 
   getBalance(): Observable<number> {
     return this.http.get<{ balance: number }>(`${this.baseUrl}/users/me/balance`)
-      .pipe(map(r => r.balance), tap(b => this.balance.set(b)));
+      .pipe(map(r => r.balance), tap(b => this.updateBalance(b, true)));
   }
 
   addFreeCoins(amount: number): Observable<number> {
     return this.http.post<{ balance: number }>(`${this.baseUrl}/users/me/coins`, { amount })
-      .pipe(map(r => r.balance), tap(b => this.balance.set(b)));
+      .pipe(map(r => r.balance), tap(b => this.updateBalance(b)));
   }
 
   getCoinPackages(): Observable<CoinPackage[]> {
