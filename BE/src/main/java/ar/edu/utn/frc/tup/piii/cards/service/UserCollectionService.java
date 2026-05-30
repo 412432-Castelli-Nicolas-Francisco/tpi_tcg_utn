@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.cards.service;
 
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionItemResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CollectionStatsResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -25,4 +26,12 @@ public interface UserCollectionService {
      * @return page of collection items
      */
     Page<CollectionItemResponse> getMyCollectionPage(Long userId, String collectionFilter, Pageable pageable);
+
+    /**
+     * Returns collection statistics for the given user.
+     *
+     * @param userId the authenticated user's ID
+     * @return stats including counts, distributions, and recently obtained cards
+     */
+    CollectionStatsResponse getCollectionStats(Long userId);
 }

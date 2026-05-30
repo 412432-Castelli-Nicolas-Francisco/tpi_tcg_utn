@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.cards.controller;
 
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionItemResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CollectionStatsResponse;
 import ar.edu.utn.frc.tup.piii.cards.service.UserCollectionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -52,6 +53,13 @@ public class UserCollectionController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000")
                 .body(result);
+    }
+
+    @GetMapping("/collection/stats")
+    @PreAuthorize("isAuthenticated()")
+    public CollectionStatsResponse getCollectionStats(
+            @AuthenticationPrincipal UserDetails principal) {
+        return userCollectionService.getCollectionStats(extractUserId(principal));
     }
 
     private Long extractUserId(UserDetails principal) {

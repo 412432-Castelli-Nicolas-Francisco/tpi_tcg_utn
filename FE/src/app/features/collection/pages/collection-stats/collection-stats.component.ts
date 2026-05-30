@@ -9,8 +9,8 @@ import {
   OnInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject } from 'rxjs';
-import { switchMap, tap } from 'rxjs/operators';
+import { forkJoin, Subject } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { CardItemComponent } from '../../../../shared/components/card-item/card-item.component';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { CardService } from '../../../../shared/services/card.service';
@@ -36,7 +36,7 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 
       <div class="collection-header">
         <div class="coll-header-stat">
-          <span class="coll-header-stat-label">Discovered</span>
+          <span class="coll-header-stat-label">Unique Cards</span>
           <span class="coll-header-stat-value">{{ ownedCount() }}/{{ totalCards() }}</span>
         </div>
         <div class="coll-header-stat">
@@ -62,16 +62,13 @@ interface CollCard { card: Card; count: number; typeKey: string; }
           Owned ({{ ownedCount() }})
         </button>
         <button class="filter-chip" [class.on]="activeFilter() === 'missing'" (click)="setFilter('missing')">
-          Missing ({{ totalCards() - ownedCount() }})
+          Missing ({{ missingCount() }})
         </button>
-        @for (t of typeKeys; track t) {
-          <button class="filter-chip" [class.on]="activeFilter() === t" (click)="setFilter(t)">{{ t }}</button>
-        }
       </div>
 
       @if (isLoading()) {
         <app-loading-spinner message="Colección" />
-      } @else if (pageCards().length === 0) {
+      } @else if (filteredItems().length === 0) {
         <div class="cards-empty">
           <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
@@ -81,7 +78,7 @@ interface CollCard { card: Card; count: number; typeKey: string; }
         </div>
       } @else {
         <div class="collection-grid">
-          @for (item of pageCards(); track item.card.id) {
+          @for (item of filteredItems(); track item.card.id) {
             <div
               class="coll-card"
               [class.locked]="item.count === 0"
@@ -90,56 +87,18 @@ interface CollCard { card: Card; count: number; typeKey: string; }
               <app-card-item [card]="item.card" (cardClick)="openSpotlight(item)" />
               @if (item.count > 0) {
                 <span class="coll-card-badge">x{{ item.count }}</span>
+              } @else {
+                <div class="coll-card-missing">
+                  <span class="coll-card-missing-icon">?</span>
+                  <span class="coll-card-missing-label">Not discovered</span>
+                </div>
               }
             </div>
           }
         </div>
       }
 
-      @if (!isLoading() && totalElements() > 0) {
-        <div class="cards-pagination">
-          <button
-            class="page-btn page-btn-nav"
-            [disabled]="currentPage() === 0"
-            (click)="goToPage(currentPage() - 1)"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
-            Previous
-          </button>
-
-          <div class="page-numbers">
-            @for (page of visiblePages(); track page) {
-              @if (page === -1) {
-                <span class="page-ellipsis">...</span>
-              } @else {
-                <button
-                  class="page-btn page-number"
-                  [class.active]="page === currentPage()"
-                  (click)="goToPage(page)"
-                >
-                  {{ page + 1 }}
-                </button>
-              }
-            }
-          </div>
-
-          <button
-            class="page-btn page-btn-nav"
-            [disabled]="currentPage() >= totalPages() - 1"
-            (click)="goToPage(currentPage() + 1)"
-          >
-            Next
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </div>
-
-        <div class="cards-pagination-info">
-          Showing {{ rangeStart() }}-{{ rangeEnd() }} of {{ totalElements() }}
-        </div>
-      }
-    </div>
-
-    @if (spotlightItem()) {
+      @if (spotlightItem()) {
       @let item = spotlightItem()!;
       @let rk = rarityKey(item.card);
       <div
@@ -344,7 +303,37 @@ interface CollCard { card: Card; count: number; typeKey: string; }
     }
 
     .coll-card.locked {
-      filter: grayscale(1) brightness(0.5);
+      filter: grayscale(1) brightness(0.45);
+      opacity: 0.8;
+      cursor: default;
+      pointer-events: none;
+      transition: none !important;
+    }
+
+    .coll-card.locked .card-item:hover {
+      transform: none !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+    }
+
+    .coll-card-missing {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: rgba(0,0,0,0.35);
+      border-radius: 10px;
+      pointer-events: auto;
+      z-index: 5;
+    }
+
+    .coll-card.locked .card-item:hover {
+      transform: none !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
     }
 
     .coll-card-badge {
@@ -361,6 +350,35 @@ interface CollCard { card: Card; count: number; typeKey: string; }
       color: #e8c547;
       z-index: 10;
       pointer-events: none;
+    }
+
+    .coll-card-missing {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: rgba(0,0,0,0.35);
+      border-radius: 10px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .coll-card-missing-icon {
+      font-size: 22px;
+      color: rgba(255,255,255,0.3);
+      font-weight: 700;
+      font-family: 'Cinzel', serif;
+    }
+
+    .coll-card-missing-label {
+      font-size: 8px;
+      color: rgba(255,255,255,0.25);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-family: 'Cinzel', serif;
     }
 
     .cards-empty {
@@ -514,13 +532,45 @@ interface CollCard { card: Card; count: number; typeKey: string; }
   `,
 })
 export class CollectionStatsComponent implements OnInit {
+  private readonly cardService = inject(CardService);
   private readonly collectionService = inject(CollectionService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected pageCards = signal<CollCard[]>([]);
-  protected totalElements = signal(0);
-  protected totalPages = signal(0);
-  currentPage = signal(0);
+  protected collectionStats = signal<CollectionStats | null>(null);
+
+  private allCards = signal<Card[]>([]);
+  private ownedMap = signal<Map<string, CollectionItem>>(new Map());
+
+  protected combinedItems = computed<CollCard[]>(() => {
+    return this.allCards().map(card => {
+      const owned = this.ownedMap().get(card.id);
+      return {
+        card,
+        count: owned?.quantity ?? 0,
+        typeKey: card.types?.[0] ?? card.supertype,
+      };
+    });
+  });
+
+  protected filteredItems = computed<CollCard[]>(() => {
+    const filter = this.activeFilter();
+    const items = this.combinedItems();
+    if (filter === 'owned') return items.filter(i => i.count > 0);
+    if (filter === 'missing') return items.filter(i => i.count === 0);
+    return items;
+  });
+
+  protected ownedCount = computed(() => 
+    this.combinedItems().filter(i => i.count > 0).length
+  );
+  protected missingCount = computed(() => this.totalCards() - this.ownedCount());
+  protected totalCards = computed(() => 146);
+  protected totalCopies = computed(() => 
+    this.combinedItems().reduce((s, i) => s + i.count, 0)
+  );
+  protected completionPct = computed(() =>
+    Math.round(this.ownedCount() / this.totalCards() * 100)
+  );
 
   activeFilter = signal('all');
   spotlightItem = signal<CollCard | null>(null);
@@ -528,94 +578,32 @@ export class CollectionStatsComponent implements OnInit {
 
   typeKeys: string[] = [];
 
-  private pageTrigger$ = new Subject<number>();
-
-  private readonly pageSubscription = this.pageTrigger$.pipe(
-    switchMap(page => {
-      this.isLoading.set(true);
-      this.currentPage.set(page);
-      return this.collectionService.getMyCollectionPage(page, PAGE_SIZE, this.activeFilter()).pipe(
-        tap({
-          next: (result) => {
-            this.pageCards.set(result.content.map((item: CollectionItem) => ({
-              card: item.card,
-              count: item.quantity,
-              typeKey: item.card.types?.[0] ?? item.card.supertype,
-            })));
-            this.totalElements.set(result.totalElements);
-            this.totalPages.set(result.totalPages);
-            this.isLoading.set(false);
-          },
-          finalize: () => this.isLoading.set(false)
-        })
-      );
-    }),
-    takeUntilDestroyed(this.destroyRef)
-  ).subscribe();
-
-  ownedCount = computed(() => this.pageCards().filter(i => i.count > 0).length);
-  totalCards = computed(() => this.totalElements());
-  totalCopies = computed(() => this.pageCards().reduce((s, i) => s + i.count, 0));
-  completionPct = computed(() => {
-    const total = this.totalElements();
-    return total ? Math.round((this.ownedCount() / total) * 100) : 0;
-  });
-
-  rangeStart = computed(() => this.currentPage() * PAGE_SIZE + 1);
-  rangeEnd = computed(() => Math.min((this.currentPage() + 1) * PAGE_SIZE, this.totalElements()));
-
-  visiblePages = computed(() => {
-    const total = this.totalPages();
-    const current = this.currentPage();
-    if (total <= 7) {
-      return Array.from({ length: total }, (_, i) => i);
-    }
-    const pages: number[] = [];
-    if (current < 4) {
-      for (let i = 0; i < 5; i++) pages.push(i);
-      pages.push(-1);
-      pages.push(total - 1);
-    } else if (current > total - 4) {
-      pages.push(0);
-      pages.push(-1);
-      for (let i = total - 5; i < total; i++) pages.push(i);
-    } else {
-      pages.push(0);
-      pages.push(-1);
-      for (let i = current - 1; i <= current + 1; i++) pages.push(i);
-      pages.push(-1);
-      pages.push(total - 1);
-    }
-    return pages;
-  });
-
   ngOnInit() {
-    this.pageSubscription;
-    this.loadStats();
-    this.loadPage(0);
+    this.loadData();
   }
 
-  loadStats() {
-    this.collectionService.getCollectionStats().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (stats: CollectionStats) => {
+  private loadData() {
+    this.isLoading.set(true);
+    forkJoin({
+      cards: this.cardService.getAllCards(),
+      owned: this.collectionService.getMyCollection(),
+      stats: this.collectionService.getCollectionStats()
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ cards, owned, stats }) => {
+        this.allCards.set(cards);
+        this.ownedMap.set(new Map(owned.map(i => [i.card.id, i])));
         this.typeKeys = stats.typeDistribution.map(t => t.supertype);
+        this.collectionStats.set(stats);
+        this.isLoading.set(false);
       },
-      error: () => {}
+      error: () => {
+        this.isLoading.set(false);
+      }
     });
   }
 
   setFilter(filter: string) {
     this.activeFilter.set(filter);
-    this.loadPage(0);
-  }
-
-  loadPage(page: number) {
-    this.pageTrigger$.next(page);
-  }
-
-  goToPage(page: number) {
-    if (page < 0 || page >= this.totalPages()) return;
-    this.loadPage(page);
   }
 
   @HostListener('document:keydown.escape')
