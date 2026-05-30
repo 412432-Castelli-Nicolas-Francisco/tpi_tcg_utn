@@ -131,15 +131,17 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
     private String generateUniqueUsername(Map<String, Object> attributes, String email) {
         Object nameAttr = attributes.get("name");
         String base = nameAttr != null ? nameAttr.toString() : email.split("@")[0];
-        String candidate = base.toLowerCase().replaceAll("[^a-z0-9_]", "").substring(0,
-                Math.min(base.length(), 18));
+        String sanitized = base.toLowerCase().replaceAll("[^a-z0-9_]", "");
+        String candidate = sanitized.substring(0, Math.min(sanitized.length(), 18));
         if (candidate.length() < 3) {
             candidate = "user";
         }
         String original = candidate;
         Random random = new Random();
         while (userRepository.existsByUsername(candidate)) {
-            candidate = original + (1000 + random.nextInt(9000));
+            String suffix = String.valueOf(1000 + random.nextInt(9000));
+            String prefix = original.substring(0, Math.min(original.length(), 50 - suffix.length()));
+            candidate = prefix + suffix;
         }
         return candidate;
     }
