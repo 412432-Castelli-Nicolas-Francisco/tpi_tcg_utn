@@ -40,8 +40,45 @@ let toastCounter = 0;
   selector: 'app-notification-center',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './notification-center.component.html',
-  styleUrl: './notification-center.component.css',
+  template: `
+    <div class="notification-center">
+      @for (toast of toasts(); track toast.id) {
+        <div class="toast toast--{{ toast.type }}">{{ toast.message }}</div>
+      }
+    </div>
+  `,
+  styles: [`
+    .notification-center {
+      position: fixed;
+      bottom: 1rem;
+      left: 1rem;
+      z-index: var(--z-toasts, 50);
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 0.4rem;
+      pointer-events: none;
+      max-width: 280px;
+    }
+    .toast {
+      padding: 0.6rem 1rem;
+      border-radius: 0.5rem;
+      color: white;
+      font-weight: 600;
+      font-size: .85rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,.5);
+      animation: slideInLeft 0.25s ease;
+      border-left: 3px solid rgba(255,255,255,.4);
+    }
+    .toast--ko { background: linear-gradient(90deg, #991b1b, #dc2626); }
+    .toast--prize { background: linear-gradient(90deg, #92400e, #d97706); }
+    .toast--status { background: linear-gradient(90deg, #5b21b6, #7c3aed); }
+    .toast--turn { background: linear-gradient(90deg, #1e40af, #2563eb); }
+    .toast--info { background: linear-gradient(90deg, #1f2937, #374151); }
+    @keyframes slideInLeft {
+      from { transform: translateX(-100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+  `],
   host: { class: 'block' },
 })
 export class NotificationCenterComponent implements OnDestroy {

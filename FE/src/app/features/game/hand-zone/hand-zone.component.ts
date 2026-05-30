@@ -47,8 +47,93 @@ function resolveActionType(card: Card): ActionType | null {
   standalone: true,
   imports: [CdkDropList, CdkDrag],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './hand-zone.component.html',
-  styleUrl: './hand-zone.component.css',
+  template: `
+    <div
+      cdkDropList
+      id="hand-zone"
+      [cdkDropListConnectedTo]="connectedLists()"
+      [cdkDropListData]="hand()"
+      (cdkDropListDropped)="onDrop($event)"
+      class="hand-zone"
+    >
+      @for (card of hand(); track card.id; let i = $index) {
+        <div
+          cdkDrag
+          [cdkDragData]="card"
+          class="hand-card"
+          [class.playable]="playable()"
+          [class.card-highlight]="isCardHighlighted(card)"
+          (click)="cardClicked.emit(card)"
+          (contextmenu)="onContextMenu($event, card)"
+        >
+          <img
+            [src]="card.imageSmallUrl"
+            [alt]="card.name"
+            class="card-img"
+            loading="lazy"
+            draggable="false"
+          />
+          <div cdkDragPlaceholder class="drag-placeholder"></div>
+        </div>
+      }
+      @if (hand().length === 0) {
+        <span class="empty-label">No cards in hand</span>
+      }
+    </div>
+  `,
+  styles: [`
+    :host { display: block; }
+    .hand-zone {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      height: 130px;
+      background: transparent;
+    }
+    .hand-card {
+      cursor: pointer;
+      border-radius: 6px;
+      transition: transform 200ms ease-out, filter 0.15s;
+      transform-origin: center bottom;
+      margin: 0 -10px;
+      transform: translateY(91px);
+      filter: drop-shadow(0 3px 5px rgba(0,0,0,.55));
+    }
+    .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder).playable:hover {
+      transform: translateY(0);
+      z-index: 10;
+      filter: drop-shadow(0 10px 14px rgba(0,0,0,.65)) brightness(1.06);
+    }
+    .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder):not(.playable):hover {
+      transform: translateY(0);
+      z-index: 10;
+      filter: drop-shadow(0 6px 8px rgba(0,0,0,.5));
+    }
+    .hand-card.cdk-drag-preview,
+    .hand-card.cdk-drag-placeholder { transform: none !important; margin: 0; }
+    .hand-card.card-highlight {
+      filter: drop-shadow(0 0 6px rgba(251,191,36,.9)) drop-shadow(0 3px 5px rgba(0,0,0,.55));
+    }
+    .card-img {
+      width: 100px;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.6);
+    }
+    .drag-placeholder {
+      display: none;
+    }
+    .cdk-drag-placeholder .drag-placeholder {
+      display: block;
+      width: 100px;
+      height: 140px;
+      background: rgba(30, 41, 59, .6);
+      border: 2px dashed #4b5563;
+      border-radius: 6px;
+    }
+    .empty-label { color: #6b7280; font-size: 0.8rem; align-self: center; padding-bottom: 1rem; }
+  `],
   host: { class: 'block' },
 })
 export class HandZoneComponent {
@@ -60,6 +145,13 @@ export class HandZoneComponent {
 
   readonly actionEmitted = output<GameAction>();
   readonly cardClicked = output<Card>();
+  readonly zoomRequested = output<string>();
+
+  onContextMenu(event: MouseEvent, card: Card): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.zoomRequested.emit(card.id);
+  }
 
   private readonly gameService = inject(GameService);
 

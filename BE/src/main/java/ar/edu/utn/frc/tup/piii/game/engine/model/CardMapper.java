@@ -14,6 +14,7 @@ public class CardMapper {
         int hp = parseHp(card.getHp());
         return InPlayPokemon.builder()
             .cardId(card.getId())
+            .imageSmallUrl(card.getImageSmallUrl())
             .name(card.getName())
             .maxHp(hp)
             .currentHp(hp)

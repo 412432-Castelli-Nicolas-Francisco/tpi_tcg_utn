@@ -17,6 +17,24 @@
   --border: rgba(201, 162, 39, 0.2);
   --border-hover: rgba(201, 162, 39, 0.5);
   --error: #f43f5e;
+
+  /* ── Arena theme ── */
+  --arena-warp-from: #c026d3;
+  --arena-warp-mid:  #7c2d12;
+  --arena-warp-to:   #0a0a0f;
+  --arena-rim:       #1e1b4b;
+  --player-blue:     #2563eb;
+  --player-red:      #b91c1c;
+  --cta-yellow:      #fbbf24;
+  --cta-yellow-glow: 0 0 24px rgba(251, 191, 36, 0.6);
+  --card-tilt:       4deg;
+
+  /* ── Arena z-index stack ── */
+  --z-stage:    10;
+  --z-zones:    20;
+  --z-overlays: 30;
+  --z-modals:   40;
+  --z-toasts:   50;
 }
 
 /* ── Base reset ──────────────────────────────────────────────────────────── */

@@ -9,9 +9,9 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuthService } from '../../auth/shared/auth.service';
-import { Card } from '../../../shared/models/card.models';
-import { CardService } from '../../../shared/services/card.service';
+import { AuthService } from '../../../auth/services/auth.service';
+import { Card } from '../../../../shared/models/card.models';
+import { CardService } from '../../../../shared/services/card.service';
 import {
   ActionType,
   GameAction,
@@ -21,16 +21,23 @@ import {
 } from './game.models';
 import { GameService } from './game.service';
 import { WebSocketService } from './websocket.service';
+import { CardDetailComponent } from '../../pokedex/pages/cards/card-detail/card-detail.component';
 import { ActionButtonsComponent } from '../action-buttons/action-buttons.component';
+import { ArenaStageComponent } from '../components/arena-stage/arena-stage.component';
 import { BenchZoneComponent } from '../bench-zone/bench-zone.component';
 import { BetweenTurnsSummaryComponent } from '../components/between-turns-summary/between-turns-summary.component';
-import { ChatWindowComponent } from '../chat-window/chat-window.component';
+import { ChatToggleComponent } from '../components/chat-toggle/chat-toggle.component';
 import { CoinFlipOverlayComponent } from '../components/coin-flip-overlay/coin-flip-overlay.component';
+import { DeckDiscardComponent } from '../components/deck-discard/deck-discard.component';
 import { GameOverModalComponent } from '../components/game-over-modal/game-over-modal.component';
+import { HandCountComponent } from '../components/hand-count/hand-count.component';
 import { HandZoneComponent } from '../hand-zone/hand-zone.component';
 import { MulliganModalComponent } from '../components/mulligan-modal/mulligan-modal.component';
 import { NotificationCenterComponent } from '../notification-center/notification-center.component';
-import { PokemonZoneComponent } from '../pokemon-zone/pokemon-zone.component';
+import { PlayerFrameComponent } from '../components/player-frame/player-frame.component';
+import { ActivePokemonComponent } from '../components/active-pokemon/active-pokemon.component';
+import { PrizeStackComponent } from '../components/prize-stack/prize-stack.component';
+import { SettingsMenuComponent } from '../components/settings-menu/settings-menu.component';
 import { requiredPromptFor, isEligibleItemTarget } from '../utils/game.utils';
 
 const ACTIVE_DROP_ID = 'active-drop';
@@ -41,18 +48,25 @@ const ACTIVE_DROP_ID = 'active-drop';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ActionButtonsComponent,
+    ArenaStageComponent,
+    CardDetailComponent,
     BenchZoneComponent,
     BetweenTurnsSummaryComponent,
-    ChatWindowComponent,
+    ChatToggleComponent,
     CoinFlipOverlayComponent,
+    DeckDiscardComponent,
     GameOverModalComponent,
+    HandCountComponent,
     HandZoneComponent,
     MulliganModalComponent,
     NotificationCenterComponent,
-    PokemonZoneComponent,
+    PlayerFrameComponent,
+    ActivePokemonComponent,
+    PrizeStackComponent,
+    SettingsMenuComponent,
   ],
   templateUrl: './game-board.component.html',
-  styleUrl: './game-board.component.css',
+  styleUrl: './game-board.component.scss',
 })
 export class GameBoardComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
@@ -145,6 +159,14 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   });
 
   readonly selectedActivePokemon = signal<InPlayPokemonDTO | null>(null);
+
+  readonly showSettings = signal(false);
+  readonly chatToggleTick = signal(0);
+
+  static readonly TURN_LIMIT_SECONDS = 90;
+  readonly turnSecondsLeft = signal<number>(GameBoardComponent.TURN_LIMIT_SECONDS);
+  private _timerHandle: ReturnType<typeof setInterval> | null = null;
+  readonly actionError = signal<string | null>(null);
   readonly selectedBenchIndex = signal<number>(-1);
 
   readonly firstTurnAttackBlocked = computed<boolean>(
@@ -179,7 +201,29 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   readonly activeDropId = ACTIVE_DROP_ID;
 
+  readonly zoomCardId = signal<string | null>(null);
+
+  onSettingsGear(): void { this.showSettings.set(true); }
+  onSettingsClose(): void { this.showSettings.set(false); }
+  onSettingsConcede(): void { this.onAction({ type: ActionType.CONCEDE }); }
+  onSettingsToggleChat(): void { this.chatToggleTick.update(n => n + 1); }
+  onSettingsExit(): void { this.router.navigate(['/launcher/play']); }
+
+  onZoomCard(cardId: string): void {
+    this.zoomCardId.set(cardId);
+  }
+
+  closeZoom(): void {
+    this.zoomCardId.set(null);
+  }
+
   constructor() {
+    // Turn countdown timer: restart whenever turnStartedAt changes.
+    effect(() => {
+      const startedAt = this.gameState()?.turnStartedAt ?? null;
+      this._resetTimer(startedAt);
+    });
+
     effect(() => {
       const state = this.gameState();
       if (state) this.autoConfirmDrawIfNeeded(state);
@@ -244,6 +288,26 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.wsService.disconnect();
+    if (this._timerHandle !== null) clearInterval(this._timerHandle);
+  }
+
+  private _resetTimer(turnStartedAt: string | null): void {
+    if (this._timerHandle !== null) {
+      clearInterval(this._timerHandle);
+      this._timerHandle = null;
+    }
+    if (!turnStartedAt) {
+      this.turnSecondsLeft.set(GameBoardComponent.TURN_LIMIT_SECONDS);
+      return;
+    }
+    const startMs = new Date(turnStartedAt).getTime();
+    const tick = (): void => {
+      const elapsed = Math.floor((Date.now() - startMs) / 1000);
+      const left = Math.max(0, GameBoardComponent.TURN_LIMIT_SECONDS - elapsed);
+      this.turnSecondsLeft.set(left);
+    };
+    tick();
+    this._timerHandle = setInterval(tick, 1000);
   }
 
   private autoConfirmDrawIfNeeded(state: GameStateDTO): void {
@@ -260,12 +324,26 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     // state explicitly once the action resolves to keep the board in sync.
     this.gameService.processAction(this.gameId, action).subscribe({
       next: () => this.refreshState(),
-      error: () => this.refreshState(),
+      error: (err) => {
+        this.showActionError(err);
+        this.refreshState();
+      },
     });
+  }
+
+  private showActionError(err: unknown): void {
+    const body = (err as { error?: { message?: string; error?: string } } | null)?.error;
+    const message = body?.message ?? body?.error ?? 'The action could not be completed';
+    this.actionError.set(message);
+    setTimeout(() => this.actionError.set(null), 4000);
   }
 
   onCoinFlipDismissed(): void {
     this.showCoinFlip.set(false);
+  }
+
+  onTakePrize(): void {
+    this.onAction({ type: ActionType.TAKE_PRIZE });
   }
 
   onMulliganDismissed(): void {

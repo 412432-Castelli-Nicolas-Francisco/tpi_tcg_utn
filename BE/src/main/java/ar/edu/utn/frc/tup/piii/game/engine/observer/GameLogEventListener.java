@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -26,7 +27,7 @@ public class GameLogEventListener {
 
     @Async
     @EventListener
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onGameEvent(GameEventApplicationEvent applicationEvent) {
         GameEvent event = applicationEvent.getGameEvent();
         try {
@@ -36,7 +37,7 @@ public class GameLogEventListener {
                 .eventType(event.getEventType())
                 .payload(payloadJson)
                 .build();
-            gameEventLogRepository.save(logEntry);
+            gameEventLogRepository.saveAndFlush(logEntry);
         } catch (JsonProcessingException e) {
             log.warn("Could not serialize payload for event {} game {}: {}",
                 event.getEventType(), event.getGameId(), e.getMessage());

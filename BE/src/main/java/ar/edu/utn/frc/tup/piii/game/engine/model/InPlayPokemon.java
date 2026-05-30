@@ -22,6 +22,7 @@ public class InPlayPokemon {
     private String instanceId = UUID.randomUUID().toString();
 
     private String cardId;
+    private String imageSmallUrl;
     private String name;
     private int maxHp;
     private int currentHp;

@@ -106,6 +106,13 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'preview/arena',
+    loadComponent: () =>
+      import('./features/game/components/arena-stage/preview-arena.component').then(
+        (m) => m.PreviewArenaComponent
+      ),
+  },
+  {
     path: 'game/:id',
     canActivate: [authGuard, emailVerifiedGuard],
     loadComponent: () =>

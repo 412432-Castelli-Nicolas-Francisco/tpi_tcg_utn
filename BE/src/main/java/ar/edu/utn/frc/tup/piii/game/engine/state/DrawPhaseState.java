@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -58,6 +59,7 @@ public class DrawPhaseState extends AbstractEmptyState {
 
         Long activePlayerId = context.getCurrentTurnPlayerId();
         context.setTurnNumber(context.getTurnNumber() + 1);
+        context.setTurnStartedAt(Instant.now());
         context.resetTurnFlags();
         preparePokemonForTurn(activePlayerBoard.getAllPokemonInPlay());
         publishTurnStart(context, activePlayerId);

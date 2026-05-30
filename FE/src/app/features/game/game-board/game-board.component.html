@@ -1,4 +1,20 @@
+<!-- Settings menu (position:fixed popover, outside arena-stage) -->
+<app-settings-menu
+  [open]="showSettings()"
+  [gameFinished]="gameFinished()"
+  (close)="onSettingsClose()"
+  (concedeRequested)="onSettingsConcede()"
+  (toggleChatRequested)="onSettingsToggleChat()"
+  (exitRequested)="onSettingsExit()"
+/>
+
+<!-- Floating toasts and modals (positioned via their own fixed CSS) -->
 <app-notification-center [myUserId]="myUserId()" />
+<app-between-turns-summary />
+
+@if (actionError(); as msg) {
+  <div class="action-error-toast" role="alert">{{ msg }}</div>
+}
 
 @if (pendingTargetAction()) {
   <div class="target-select-banner">
@@ -32,8 +48,6 @@
   />
 }
 
-<app-between-turns-summary />
-
 @if (showGameOver() && gameOverPayload(); as data) {
   <app-game-over-modal
     [winnerId]="data.winnerId"
@@ -42,128 +56,153 @@
   />
 }
 
-<div class="game-board">
+<!-- ── Arena stage ───────────────────────────────────────────────── -->
+<app-arena-stage (gearClicked)="onSettingsGear()">
 
-  <!-- ── OPPONENT ZONE ── -->
-  <section class="zone zone--opponent">
-    <div class="zone-info">
-      <span class="counter">Deck: {{ opponentBoard()?.deckSize ?? 0 }}</span>
-      <span class="counter">Prizes: {{ opponentBoard()?.prizesCount ?? 0 }}</span>
-    </div>
-    <!-- Opponent hand: card backs (count from server, no card data for privacy) -->
-    <div class="opponent-hand">
-      @for (_ of opponentHandArray(); track $index) {
-        <div class="opp-card-back">
-          <svg viewBox="0 0 64 64" fill="none" class="opp-card-back-svg">
-            <circle cx="32" cy="32" r="30" stroke="#c9a227" stroke-width="1.5" opacity="0.6"/>
-            <path d="M2 32 Q2 2 32 2 Q62 2 62 32 Z" fill="rgba(244,63,94,0.4)"/>
-            <path d="M2 32 Q2 62 32 62 Q62 62 62 32 Z" fill="rgba(14,165,233,0.3)"/>
-            <line x1="2" y1="32" x2="62" y2="32" stroke="#c9a227" stroke-width="1" opacity="0.7"/>
-            <circle cx="32" cy="32" r="10" fill="#0a0a0f" stroke="#c9a227" stroke-width="1.5"/>
-            <circle cx="32" cy="32" r="5" fill="#e8c547"/>
-            <circle cx="32" cy="32" r="2" fill="#fff" opacity="0.8"/>
-          </svg>
-        </div>
-      }
-    </div>
-    <div class="zone-bench">
-      <app-bench-zone
-        [bench]="opponentBoard()?.bench ?? []"
-        [connectedLists]="[]"
-        idPrefix="opp-bench"
-        (slotSelected)="onOpponentBenchSlotSelected($event)"
-      />
-    </div>
-    <div class="zone-active">
-      <app-pokemon-zone
-        [pokemon]="opponentBoard()?.active ?? null"
-        emptyLabel="Opponent Active"
-      />
-    </div>
-  </section>
+  <!-- Opponent player frame (top-left) -->
+  <app-player-frame
+    slot="top-left"
+    [nickname]="'Opponent'"
+    [avatarId]="'hex-maniac'"
+    [side]="'top'"
+    [isActive]="!isMyTurn() && !!currentState() && currentState() !== 'SETUP'"
+  />
 
-  <!-- ── CENTRAL ZONE (Stadium) ── -->
-  <section class="zone zone--center">
-    <div class="turn-info">
-      <span class="turn-label">Turn {{ gameState()?.turnNumber ?? 0 }}</span>
-      <span class="state-label">{{ currentState() }}</span>
-      @if (isMyTurn()) {
-        <span class="my-turn-badge">Your turn</span>
-      }
-    </div>
-  </section>
+  <!-- Opponent deck + discard -->
+  <app-deck-discard
+    slot="opp-deck"
+    side="opponent"
+    [deckSize]="opponentBoard()?.deckSize ?? 0"
+    [discardPile]="opponentBoard()?.discardPile ?? []"
+  />
 
-  <!-- ── MY ZONE ── -->
-  <section class="zone zone--mine">
-    <div class="zone-active-row">
-      <app-pokemon-zone
-        [pokemon]="myBoard()?.active ?? null"
-        [selected]="selectedActivePokemon() === myBoard()?.active"
-        emptyLabel="Your Active"
-        (select)="onActivePokemonSelected($event)"
-      />
-      <div class="zone-prizes">
-        @for (_ of prizesArray(); track $index) {
-          <div class="prize-card"></div>
-        }
-      </div>
-      <div class="zone-deck">
-        <div class="deck-stack">
-          <span class="deck-count">{{ myBoard()?.deckSize ?? 0 }}</span>
-        </div>
-      </div>
-    </div>
+  <!-- Opponent hand count (top centre chip) -->
+  <app-hand-count slot="opp-hand-count" [count]="opponentBoard()?.handCount ?? 0" />
 
-    <div class="zone-bench">
-      <app-bench-zone
-        [bench]="myBoard()?.bench ?? []"
-        [connectedLists]="benchDropListIds()"
-        idPrefix="my-bench"
-        [selectedIndex]="selectedBenchIndex()"
-        [highlight]="amIAwaitingReplacement()"
-        (slotSelected)="onBenchSlotSelected($event)"
-      />
-    </div>
+  <!-- Opponent prizes -->
+  <app-prize-stack
+    slot="opp-prizes"
+    side="opponent"
+    [count]="opponentBoard()?.prizesCount ?? 0"
+    [canTake]="false"
+  />
 
-    <div class="zone-actions">
-      <app-action-buttons
-        [currentState]="currentState()"
-        [isMyTurn]="isMyTurn()"
-        [firstTurnAttackBlocked]="firstTurnAttackBlocked()"
-        [awaitingReplacement]="awaitingReplacement()"
-        [amIAwaitingReplacement]="amIAwaitingReplacement()"
-        [amIAwaitingPrize]="amIAwaitingPrize()"
-        [selectedPokemon]="selectedActivePokemon()"
-        [hasActive]="hasActive()"
-        [benchCount]="myBoard()?.bench?.length ?? 0"
-        [confirmed]="iConfirmedSetup()"
-        [iAmCoinFlipWinner]="iAmCoinFlipWinner()"
-        [myActive]="myBoard()?.active ?? null"
-        [myBench]="myBoard()?.bench ?? []"
-        [gameFinished]="gameFinished()"
-        (actionEmitted)="onAction($event)"
-      />
-    </div>
+  <!-- Opponent bench -->
+  <app-bench-zone
+    slot="opp-bench"
+    side="opponent"
+    [bench]="opponentBoard()?.bench ?? []"
+    idPrefix="opp-bench"
+    (slotSelected)="onOpponentBenchSlotSelected($event)"
+  />
 
-    <div class="zone-hand">
-      <app-hand-zone
-        [hand]="myHand()"
-        [connectedLists]="benchDropListIds()"
-        [gameId]="gameId"
-        [playable]="handPlayable()"
-        [highlightMode]="handHighlightMode()"
-        (actionEmitted)="onHandAction($event)"
-        (cardClicked)="onHandCardClicked($event)"
-      />
-    </div>
-  </section>
+  <!-- Opponent active -->
+  <app-active-pokemon
+    slot="opp-active"
+    side="opponent"
+    [pokemon]="opponentBoard()?.active ?? null"
+    (zoomRequested)="onZoomCard($event)"
+  />
 
-  <!-- ── CHAT ── -->
-  <aside class="game-chat">
-    <app-chat-window
-      [gameId]="gameId"
+  <!-- CTA / action rail (right side) -->
+  <div slot="hud-right">
+    <app-action-buttons
+      [currentState]="currentState()"
+      [isMyTurn]="isMyTurn()"
+      [firstTurnAttackBlocked]="firstTurnAttackBlocked()"
+      [awaitingReplacement]="awaitingReplacement()"
+      [amIAwaitingReplacement]="amIAwaitingReplacement()"
+      [amIAwaitingPrize]="amIAwaitingPrize()"
+      [selectedPokemon]="selectedActivePokemon()"
+      [hasActive]="hasActive()"
+      [benchCount]="myBoard()?.bench?.length ?? 0"
+      [confirmed]="iConfirmedSetup()"
+      [iAmCoinFlipWinner]="iAmCoinFlipWinner()"
+      [myActive]="myBoard()?.active ?? null"
+      [myBench]="myBoard()?.bench ?? []"
       [gameFinished]="gameFinished()"
+      (actionEmitted)="onAction($event)"
     />
-  </aside>
+  </div>
 
-</div>
+  <!-- My active -->
+  <app-active-pokemon
+    slot="my-active"
+    side="player"
+    [pokemon]="myBoard()?.active ?? null"
+    [selected]="selectedActivePokemon()?.instanceId === myBoard()?.active?.instanceId"
+    (select)="onActivePokemonSelected($event)"
+    (zoomRequested)="onZoomCard($event)"
+  />
+
+  <!-- My bench -->
+  <app-bench-zone
+    slot="my-bench"
+    side="player"
+    [bench]="myBoard()?.bench ?? []"
+    [connectedLists]="benchDropListIds()"
+    idPrefix="my-bench"
+    [selectedIndex]="selectedBenchIndex()"
+    [highlight]="amIAwaitingReplacement()"
+    (slotSelected)="onBenchSlotSelected($event)"
+  />
+
+  <!-- My prizes -->
+  <app-prize-stack
+    slot="my-prizes"
+    side="player"
+    [count]="myBoard()?.prizesCount ?? 0"
+    [canTake]="amIAwaitingPrize()"
+    (takePrize)="onTakePrize()"
+  />
+
+  <!-- Bottom-left: player frame + chat -->
+  <div slot="bottom-left" class="bottom-left-wrap">
+    <app-player-frame
+      [nickname]="'You'"
+      [avatarId]="'ace-trainer'"
+      [side]="'bottom'"
+      [isActive]="isMyTurn()"
+    />
+    <app-chat-toggle [gameId]="gameId" [gameFinished]="gameFinished()" [forceToggle]="chatToggleTick()" />
+  </div>
+
+  <!-- My deck + discard -->
+  <app-deck-discard
+    slot="my-deck"
+    side="player"
+    [deckSize]="myBoard()?.deckSize ?? 0"
+    [discardPile]="myBoard()?.discardPile ?? []"
+  />
+
+  <!-- Hand at the bottom centre -->
+  <app-hand-zone
+    slot="hand"
+    [hand]="myHand()"
+    [connectedLists]="benchDropListIds()"
+    [gameId]="gameId"
+    [playable]="handPlayable()"
+    [highlightMode]="handHighlightMode()"
+    (actionEmitted)="onHandAction($event)"
+    (cardClicked)="onHandCardClicked($event)"
+    (zoomRequested)="onZoomCard($event)"
+  />
+
+  <!-- Turn indicator pill (inside stage overlay) -->
+  <div slot="turn-pill" class="turn-pill" aria-live="polite">
+    <span class="turn-pill__t">Turn {{ gameState()?.turnNumber ?? 0 }}</span>
+    <span class="turn-pill__s">{{ currentState() }}</span>
+    @if (gameState()?.turnStartedAt && !gameFinished()) {
+      <span class="turn-pill__timer"
+            [class.turn-pill__timer--warn]="turnSecondsLeft() <= 20"
+            [class.turn-pill__timer--crit]="turnSecondsLeft() <= 10">
+        {{ turnSecondsLeft() }}s
+      </span>
+    }
+  </div>
+
+</app-arena-stage>
+
+@if (zoomCardId(); as id) {
+  <app-card-detail [cardId]="id" (close)="closeZoom()" />
+}

@@ -13,8 +13,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+
+import java.net.URI;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -83,5 +86,49 @@ public class CardController {
     @GetMapping("/{id}")
     public CardResponse getCard(@PathVariable String id) {
         return cardService.findById(id);
+    }
+
+    /**
+     * Redirects to the small image URL for a card.
+     * Fallback for clients that resolve images via a stable backend URL
+     * (e.g. in-play snapshots that did not store the image URL directly).
+     *
+     * @param id card ID, e.g. "xy1-1"
+     * @return 302 redirect to the external image URL, or 404 if card has no image
+     */
+    @Operation(summary = "Redirect to small image URL for a card")
+    @ApiResponses({
+        @ApiResponse(responseCode = "302", description = "Redirect to image URL"),
+        @ApiResponse(responseCode = "404", description = "Card or image not found")
+    })
+    @GetMapping("/{id}/image/small")
+    public ResponseEntity<Void> getCardImageSmall(@PathVariable String id) {
+        return redirectToImage(cardService.findById(id).imageSmallUrl());
+    }
+
+    /**
+     * Redirects to the large image URL for a card.
+     *
+     * @param id card ID, e.g. "xy1-1"
+     * @return 302 redirect to the external image URL, or 404 if card has no image
+     */
+    @Operation(summary = "Redirect to large image URL for a card")
+    @ApiResponses({
+        @ApiResponse(responseCode = "302", description = "Redirect to image URL"),
+        @ApiResponse(responseCode = "404", description = "Card or image not found")
+    })
+    @GetMapping("/{id}/image/large")
+    public ResponseEntity<Void> getCardImageLarge(@PathVariable String id) {
+        return redirectToImage(cardService.findById(id).imageLargeUrl());
+    }
+
+    private ResponseEntity<Void> redirectToImage(String url) {
+        if (url == null || url.isBlank()) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(URI.create(url))
+                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000")
+                .build();
     }
 }

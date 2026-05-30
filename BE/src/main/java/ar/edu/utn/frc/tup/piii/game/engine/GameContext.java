@@ -11,6 +11,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -60,6 +61,9 @@ public class GameContext {
     private Long winnerId;
     private Long loserId;
     private String endReason;
+
+    /** Timestamp when the current turn's DRAW_PHASE started. Used by FE for the turn timer. */
+    private Instant turnStartedAt;
 
     @Builder.Default
     private Map<String, Card> cardLookup = new HashMap<>();

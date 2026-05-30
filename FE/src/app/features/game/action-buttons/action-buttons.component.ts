@@ -1,106 +1,129 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   input,
   output,
   signal,
 } from '@angular/core';
 import { ActionType, GameAction, InPlayPokemonDTO } from '../game-board/game.models';
-import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dialog.component';
 
+/**
+ * Action rail — hexagonal END TURN as the primary CTA, secondary buttons stacked.
+ * Contextual blocks (SETUP, AWAIT_FIRST_PLAYER_CHOICE, awaitingPrize, awaitingReplacement)
+ * render centered overlays inside the rail container.
+ */
 @Component({
   selector: 'app-action-buttons',
   standalone: true,
-  imports: [RetreatDialogComponent, ConfirmModalComponent],
+  imports: [RetreatDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="action-buttons">
-      @if (currentState() === 'SETUP') {
-        <p class="setup-counter">Active: {{ hasActive() ? '✓' : '–' }} · Bench: {{ benchCount() }}/5</p>
-        @if (confirmed()) {
-          <p class="info-text">Setup ready — waiting for the opponent…</p>
-        } @else if (!hasActive()) {
-          <p class="info-text">Setup: tap a Basic Pokémon in your hand to set your Active.</p>
-        } @else {
-          <p class="info-text">Tap more Basics to add to your Bench (optional), then confirm.</p>
-          <button class="btn-end-turn" (click)="confirmSetup()">Confirm Setup</button>
-        }
+    <div class="rail">
+      <!-- Primary CTA: END TURN -->
+      @if (canShowEndTurn()) {
+        <button class="btn-hex" type="button" (click)="endTurn()">
+          <span class="line1">END</span><span class="line2">TURN</span>
+        </button>
       }
-      @if (isMyTurn() && currentState() === 'MAIN_PHASE') {
-        @if (selectedPokemon(); as pokemon) {
-          @for (attack of pokemon.attacks; track attack.name) {
-            @if (currentState() !== 'ATTACK_PHASE' || !firstTurnAttackBlocked()) {
-              <button
-                class="btn-attack"
-                (click)="declareAttack(attack.name)"
-              >
-                {{ attack.name }} ({{ attack.baseDamage }})
-              </button>
-            }
-          }
-          @for (ab of (pokemon.abilities ?? []); track ab.name) {
-            @if (ab.activated && !(pokemon.abilitiesUsedThisTurn ?? []).includes(ab.name)) {
-              <button class="btn-ability" (click)="useAbility(pokemon.instanceId, ab.name)">
-                ★ {{ ab.name }}
-              </button>
-            }
-          }
-          <button class="btn-retreat" (click)="retreat()">Retreat</button>
-        }
-        <button class="btn-end-turn" (click)="endTurn()">End Turn</button>
-      }
-      @if (isMyTurn() && currentState() === 'ATTACK_PHASE' && !firstTurnAttackBlocked()) {
+
+      <!-- Secondary actions: visible during my own main / attack phase. -->
+      @if (canShowSecondaryActions()) {
         @if (selectedPokemon(); as pokemon) {
           @for (attack of pokemon.attacks; track attack.name) {
             <button
-              class="btn-attack"
-              (click)="declareAttack(attack.name)"
-            >
-              {{ attack.name }} ({{ attack.baseDamage }})
+              class="btn btn--attack"
+              type="button"
+              [disabled]="firstTurnAttackBlocked()"
+              [attr.aria-disabled]="firstTurnAttackBlocked()"
+              [title]="firstTurnAttackBlocked() ? 'Cannot attack on the first turn' : attack.name"
+              (click)="declareAttack(attack.name)">
+              <span class="btn__icon" aria-hidden="true">⚔</span>
+              <span class="btn__label">{{ attack.name }}</span>
+              <span class="btn__dmg">{{ attack.baseDamage }}</span>
             </button>
           }
+          @for (ab of pokemon.abilities; track ab.name) {
+            @if (ab.activated && !pokemon.abilitiesUsedThisTurn.includes(ab.name)) {
+              <button
+                class="btn btn--ability"
+                type="button"
+                (click)="useAbility(pokemon.instanceId, ab.name)">
+                <span class="btn__icon" aria-hidden="true">★</span>
+                <span class="btn__label">{{ ab.name }}</span>
+              </button>
+            }
+          }
+          <button class="btn btn--retreat" type="button" (click)="retreat()">
+            <span class="btn__icon" aria-hidden="true">↩</span>
+            <span class="btn__label">Retreat</span>
+          </button>
+        } @else if (hasActive()) {
+          <div class="hint">Tap your Active Pokémon to see its actions</div>
         }
-      }
-      @if (amIAwaitingPrize()) {
-        <div class="prize-prompt">
-          <p class="info-text text-amber-400 font-semibold">You knocked out an opponent's Pokémon! Take your prize card.</p>
-          <button class="btn-end-turn" (click)="takePrize()">Take Prize</button>
-        </div>
-      }
-      @if (amIAwaitingReplacement()) {
-        <p class="info-text text-yellow-400 font-semibold">Your Active Pokémon was knocked out. Choose one from your bench.</p>
-      } @else if (awaitingReplacement()) {
-        <p class="info-text text-gray-400 italic">Waiting for opponent to choose a replacement...</p>
-      }
-      @if (currentState() === 'AWAIT_FIRST_PLAYER_CHOICE') {
-        @if (iAmCoinFlipWinner()) {
-          <div class="choice-prompt">
-            <p class="info-text text-yellow-300 font-semibold">You won the coin flip! Choose who goes first:</p>
-            <button class="btn-end-turn" (click)="chooseFirst(true)">Go First</button>
-            <button class="btn-end-turn" (click)="chooseFirst(false)">Go Second</button>
-          </div>
-        } @else {
-          <p class="info-text">Waiting for opponent to decide who goes first...</p>
-        }
-      }
-      @if (!isMyTurn() && !awaitingReplacement() && !amIAwaitingPrize() && currentState() !== 'SETUP' && currentState() !== 'AWAIT_FIRST_PLAYER_CHOICE') {
-        <p class="info-text">Opponent's turn...</p>
-      }
-      @if (!gameFinished()) {
-        <button class="btn-concede" (click)="requestConcede()">Rendirse</button>
       }
     </div>
 
-    @if (showConcedeModal()) {
-      <app-confirm-modal
-        title="¿Rendirse?"
-        message="Tu rival gana automáticamente. Esta acción no se puede deshacer."
-        confirmLabel="Rendirme"
-        cancelLabel="Cancelar"
-        (confirmed)="confirmConcede()"
-        (cancelled)="showConcedeModal.set(false)"
-      />
+    <!-- Contextual overlays: appear centered over the stage -->
+    @if (currentState() === 'SETUP') {
+      <div class="overlay overlay--setup">
+        <div class="card-panel">
+          <div class="counter">Active: {{ hasActive() ? '✓' : '–' }} · Bench: {{ benchCount() }}/5</div>
+          @if (confirmed()) {
+            <p>Setup ready — waiting for the opponent…</p>
+          } @else if (!hasActive()) {
+            <p>Tap a Basic Pokémon in your hand to set your Active.</p>
+          } @else {
+            <p>Tap more Basics to add to your Bench, then confirm.</p>
+            <button class="btn-primary" (click)="confirmSetup()">Confirm Setup</button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (amIAwaitingPrize()) {
+      <div class="overlay overlay--prize">
+        <div class="card-panel">
+          <p class="hl">You knocked out an opponent's Pokémon!</p>
+          <button class="btn-primary" (click)="takePrize()">Take Prize</button>
+        </div>
+      </div>
+    }
+
+    @if (amIAwaitingReplacement()) {
+      <div class="overlay overlay--replace">
+        <div class="card-panel">
+          <p class="hl">Your Active Pokémon was knocked out.</p>
+          <p>Choose a replacement from your bench.</p>
+        </div>
+      </div>
+    } @else if (awaitingReplacement()) {
+      <div class="overlay overlay--wait">
+        <div class="card-panel"><p>Waiting for opponent to choose a replacement…</p></div>
+      </div>
+    }
+
+    @if (currentState() === 'AWAIT_FIRST_PLAYER_CHOICE') {
+      @if (iAmCoinFlipWinner()) {
+        <div class="overlay overlay--choice">
+          <div class="card-panel">
+            <p class="hl">You won the coin flip! Who goes first?</p>
+            <div class="row">
+              <button class="btn-primary" (click)="chooseFirst(true)">Go First</button>
+              <button class="btn-primary" (click)="chooseFirst(false)">Go Second</button>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="overlay overlay--wait">
+          <div class="card-panel"><p>Waiting for opponent to decide who goes first…</p></div>
+        </div>
+      }
+    }
+
+    @if (!isMyTurn() && !awaitingReplacement() && !amIAwaitingPrize() && currentState() !== 'SETUP' && currentState() !== 'AWAIT_FIRST_PLAYER_CHOICE' && !gameFinished()) {
+      <div class="opp-turn-pill">Opponent's turn…</div>
     }
 
     @if (showRetreatDialog() && myActive() && myBench()) {
@@ -112,6 +135,146 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
       />
     }
   `,
+  styles: [`
+    :host { display: block; }
+
+    .rail { display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; }
+
+    /* ── Hexagonal END TURN ────────────────────────────────────────── */
+    .btn-hex {
+      width: 112px; height: 96px;
+      background: linear-gradient(180deg, #ffffff 0%, #d1d5db 100%);
+      color: #111827;
+      font-weight: 900;
+      font-size: 1rem;
+      letter-spacing: .08em;
+      border: 3px solid #ffffff;
+      clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+      cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px;
+      box-shadow: 0 0 18px rgba(255, 255, 255, .45), 0 4px 14px rgba(0, 0, 0, .5);
+      transition: transform .12s, filter .12s;
+    }
+    .btn-hex:hover { transform: scale(1.06); filter: brightness(1.08); }
+    .btn-hex:active { transform: scale(.98); }
+    .btn-hex .line1, .btn-hex .line2 { line-height: 1; }
+    .btn-hex .line1 { font-size: .85rem; }
+    .btn-hex .line2 { font-size: 1.1rem; }
+
+    /* ── Secondary action buttons ─────────────────────────────────── */
+    .btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      min-width: 180px;
+      padding: .7rem .95rem;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: 800;
+      font-size: .9rem;
+      letter-spacing: .02em;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .08);
+      transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+    }
+    .btn:hover:not(:disabled) { transform: translateX(-3px) scale(1.02); filter: brightness(1.12); }
+    .btn:active:not(:disabled) { transform: translateX(-1px) scale(.99); filter: brightness(.95); }
+    .btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.4); box-shadow: none; }
+
+    .btn__icon  { font-size: 1.05rem; line-height: 1; flex: 0 0 auto; }
+    .btn__label { flex: 1 1 auto; text-align: left; }
+    .btn__dmg {
+      flex: 0 0 auto;
+      min-width: 2.25rem;
+      padding: .15rem .45rem;
+      background: rgba(0, 0, 0, .35);
+      border: 1px solid rgba(255, 255, 255, .25);
+      border-radius: 6px;
+      font-size: .8rem;
+      text-align: center;
+    }
+
+    .btn--attack  {
+      background: linear-gradient(180deg, #b91c1c 0%, #5b0d0d 100%);
+      border: 2px solid #fca5a5;
+    }
+    .btn--ability {
+      background: linear-gradient(180deg, #a16207 0%, #4a2e07 100%);
+      border: 2px solid var(--gold-light, #fcd34d);
+    }
+    .btn--retreat {
+      background: linear-gradient(180deg, #c2410c 0%, #5a1f0a 100%);
+      border: 2px solid #fdba74;
+    }
+
+    .hint {
+      max-width: 200px;
+      padding: .5rem .75rem;
+      background: rgba(0, 0, 0, .55);
+      border: 1px dashed rgba(255, 255, 255, .25);
+      border-radius: 8px;
+      color: #cbd5e1;
+      font-size: .75rem;
+      font-style: italic;
+      text-align: right;
+      backdrop-filter: blur(4px);
+    }
+
+    /* ── Centered overlays ────────────────────────────────────────── */
+    .overlay {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: var(--z-overlays);
+      pointer-events: auto;
+    }
+    .card-panel {
+      background: linear-gradient(180deg, rgba(15,15,26,.96), rgba(10,10,15,.96));
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      color: var(--text-primary);
+      box-shadow: 0 8px 32px rgba(0,0,0,.6), 0 0 24px rgba(201,162,39,.2);
+      text-align: center;
+      max-width: 420px;
+    }
+    .card-panel .hl { color: var(--cta-yellow); font-weight: 700; margin: 0 0 .5rem; }
+    .card-panel .counter { color: var(--gold-light); font-weight: 700; margin-bottom: .5rem; }
+    .card-panel p { margin: .25rem 0; }
+    .card-panel .row { display: flex; gap: .75rem; justify-content: center; margin-top: .75rem; }
+
+    .btn-primary {
+      padding: .6rem 1.2rem;
+      background: linear-gradient(180deg, var(--cta-yellow), #d97706);
+      color: #1a0b00;
+      border: 2px solid #fff;
+      border-radius: 6px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: .5rem;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+
+    .opp-turn-pill {
+      position: fixed;
+      top: 1rem; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,.75);
+      border: 1px solid #6b7280;
+      color: #d1d5db;
+      padding: .4rem 1rem;
+      border-radius: 999px;
+      font-style: italic;
+      font-size: .85rem;
+      z-index: var(--z-overlays);
+    }
+
+  `],
   host: { class: 'block' },
 })
 export class ActionButtonsComponent {
@@ -133,7 +296,14 @@ export class ActionButtonsComponent {
   readonly actionEmitted = output<GameAction>();
 
   readonly showRetreatDialog = signal(false);
-  readonly showConcedeModal = signal(false);
+
+  readonly canShowEndTurn = computed<boolean>(() => {
+    return this.isMyTurn() && (this.currentState() === 'MAIN_PHASE' || this.currentState() === 'ATTACK_PHASE');
+  });
+
+  readonly canShowSecondaryActions = computed<boolean>(() => {
+    return this.isMyTurn() && (this.currentState() === 'MAIN_PHASE' || this.currentState() === 'ATTACK_PHASE');
+  });
 
   confirmSetup(): void {
     this.actionEmitted.emit({ type: ActionType.CONFIRM_SETUP });
@@ -180,12 +350,4 @@ export class ActionButtonsComponent {
     });
   }
 
-  requestConcede(): void {
-    this.showConcedeModal.set(true);
-  }
-
-  confirmConcede(): void {
-    this.showConcedeModal.set(false);
-    this.actionEmitted.emit({ type: ActionType.CONCEDE });
-  }
 }

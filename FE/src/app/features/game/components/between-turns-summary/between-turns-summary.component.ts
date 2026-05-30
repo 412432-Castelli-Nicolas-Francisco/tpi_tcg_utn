@@ -57,22 +57,23 @@ function formatCondition(condition: string): string {
   styles: [`
     .bts-panel {
       position: fixed;
-      bottom: 5rem;
+      top: 50%;
       left: 50%;
-      transform: translateX(-50%);
-      z-index: 150;
-      background: rgba(10, 10, 20, 0.92);
-      border: 1px solid #4b5563;
-      border-radius: 0.5rem;
-      padding: 0.75rem 1.25rem;
-      min-width: 280px;
-      max-width: 420px;
-      color: #e8e8e8;
-      animation: btsIn 0.2s ease-out;
+      transform: translate(-50%, -50%);
+      z-index: var(--z-modals, 40);
+      background: linear-gradient(180deg, rgba(15,15,26,.96), rgba(10,10,15,.96));
+      border: 2px solid var(--gold, #c9a227);
+      border-radius: 0.75rem;
+      padding: 1rem 1.5rem;
+      min-width: 320px;
+      max-width: 480px;
+      color: var(--text-primary, #f0e8d0);
+      box-shadow: 0 8px 32px rgba(0,0,0,.7), 0 0 24px rgba(201,162,39,.25);
+      animation: btsIn 0.25s ease-out;
     }
     @keyframes btsIn {
-      from { opacity: 0; transform: translateX(-50%) translateY(8px); }
-      to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+      from { opacity: 0; transform: translate(-50%, -50%) scale(.92); }
+      to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
     }
     .bts-heading {
       font-size: 0.7rem;

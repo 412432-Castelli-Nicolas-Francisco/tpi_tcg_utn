@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 
@@ -37,6 +38,9 @@ public class GameStateDTO {
     private boolean energyAttachedThisTurn;
     private boolean supporterPlayedThisTurn;
     private boolean retreatedThisTurn;
+
+    /** ISO-8601 instant when the current turn started (set in DRAW_PHASE). Null before first turn. */
+    private Instant turnStartedAt;
 
     private PlayerStateDTO player1;
     private PlayerStateDTO player2;
@@ -97,6 +101,7 @@ public class GameStateDTO {
             .energyAttachedThisTurn(ctx.isEnergyAttachedThisTurn())
             .supporterPlayedThisTurn(ctx.isSupporterPlayedThisTurn())
             .retreatedThisTurn(ctx.isRetreatedThisTurn())
+            .turnStartedAt(ctx.getTurnStartedAt())
             .player1(p1)
             .player2(p2)
             .build();
