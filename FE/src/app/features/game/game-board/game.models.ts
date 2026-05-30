@@ -44,6 +44,13 @@ export interface AttackDefinition {
   text: string;
 }
 
+export interface AbilityDef {
+  name: string;
+  text: string;
+  activated: boolean;
+  oncePerTurn: boolean;
+}
+
 export interface InPlayPokemonDTO {
   instanceId: string;
   cardId: string;
@@ -56,6 +63,8 @@ export interface InPlayPokemonDTO {
   resistances: WeaknessRule[];
   retreatCost: number;
   attacks: AttackDefinition[];
+  abilities: AbilityDef[];
+  abilitiesUsedThisTurn: string[];
   attachedEnergies: string[];
   attachedTool: string | null;
   statusConditions: StatusCondition[];

@@ -138,6 +138,7 @@ public class DrawPhaseState extends AbstractEmptyState {
         pokemonInPlay.forEach(pokemon -> {
             pokemon.setTurnsInPlay(pokemon.getTurnsInPlay() + 1);
             pokemon.setEvolvedThisTurn(false);
+            pokemon.getAbilitiesUsedThisTurn().clear();
         });
     }
 

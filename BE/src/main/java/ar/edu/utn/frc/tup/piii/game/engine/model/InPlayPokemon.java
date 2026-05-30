@@ -41,6 +41,12 @@ public class InPlayPokemon {
     @Builder.Default
     private List<AttackDefinition> attacks = new ArrayList<>();
 
+    @Builder.Default
+    private List<AbilityDef> abilities = new ArrayList<>();
+
+    @Builder.Default
+    private Set<String> abilitiesUsedThisTurn = new HashSet<>();
+
     private String evolvesFrom;
     private boolean ex;
     private boolean mega;

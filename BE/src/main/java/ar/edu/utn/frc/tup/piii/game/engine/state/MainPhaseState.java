@@ -13,6 +13,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlayItemContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlaySupporterContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.RetreatContext;
 import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
+import ar.edu.utn.frc.tup.piii.shared.exception.InvalidActionException;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AbilityDef;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
@@ -505,6 +507,20 @@ public class MainPhaseState extends AbstractEmptyState {
         String abilityName = action.attackName() != null ? action.attackName() : "";
 
         InPlayPokemon targetPokemon = findPokemonByInstanceIdOrActive(pb, action.targetPokemonId());
+
+        AbilityDef ability = targetPokemon.getAbilities().stream()
+            .filter(a -> a.getName().equals(abilityName))
+            .findFirst()
+            .orElseThrow(() -> new InvalidActionException("Unknown ability: " + abilityName));
+
+        if (!ability.isActivated()) {
+            throw new InvalidActionException("Passive abilities cannot be activated manually");
+        }
+        if (ability.isOncePerTurn() && targetPokemon.getAbilitiesUsedThisTurn().contains(abilityName)) {
+            throw new InvalidActionException("Ability already used this turn: " + abilityName);
+        }
+        targetPokemon.getAbilitiesUsedThisTurn().add(abilityName);
+
         UseAbilityContext abilityCtx = new UseAbilityContext(abilityName, targetPokemon);
         List<CardHandler> handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());
         for (CardHandler h : handlers) {
