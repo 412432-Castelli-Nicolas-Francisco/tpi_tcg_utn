@@ -1,7 +1,7 @@
 package ar.edu.utn.frc.tup.piii.auth.handler;
 
 import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
-import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
+import ar.edu.utn.frc.tup.piii.auth.service.AuthTokenService;
 import ar.edu.utn.frc.tup.piii.auth.service.CustomOAuth2User;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,7 +20,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
-    private final AuthService authService;
+    private final AuthTokenService authTokenService;
 
     @Value("${codemon.cors.allowed-origins}")
     private String frontendUrl;
@@ -30,7 +30,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
                                         HttpServletResponse response,
                                         Authentication authentication) throws IOException {
         CustomOAuth2User principal = (CustomOAuth2User) authentication.getPrincipal();
-        AuthResponse tokens = authService.issueTokens(principal.getUser());
+        AuthResponse tokens = authTokenService.issueTokens(principal.getUser(), true);
 
         String redirectUrl = UriComponentsBuilder
                 .fromUriString(frontendUrl + "/auth/callback")
