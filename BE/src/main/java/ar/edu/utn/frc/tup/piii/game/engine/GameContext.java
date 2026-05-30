@@ -47,6 +47,9 @@ public class GameContext {
     private boolean retreatedThisTurn;
     private boolean awaitingReplacement;
     private Long awaitingReplacementPlayerId;
+    private boolean awaitingPrize;
+    private Long awaitingPrizePlayerId;
+    private int pendingPrizesCount;
 
     @Builder.Default
     private Map<String, Integer> paralyzedOnTurn = new HashMap<>();

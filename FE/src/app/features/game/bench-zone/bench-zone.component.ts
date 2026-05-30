@@ -24,6 +24,7 @@ export class BenchZoneComponent {
   readonly connectedLists = input<string[]>([]);
   readonly selectedIndex = input<number>(-1);
   readonly idPrefix = input<string>('bench');
+  readonly highlight = input<boolean>(false);
 
   readonly slotSelected = output<{ pokemon: InPlayPokemonDTO; index: number }>();
   readonly cardDropped = output<{ event: CdkDragDrop<unknown>; slotIndex: number }>();

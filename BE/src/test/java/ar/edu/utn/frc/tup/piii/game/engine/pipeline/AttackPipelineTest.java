@@ -251,15 +251,18 @@ class AttackPipelineTest {
         fixture.attack.setBaseDamage(100);
         fixture.defender.getAttachedEnergies().add(FIRE_ENERGY);
         fixture.defender.setAttachedTool("tool-card");
+        // Add a bench so explicit prize flow triggers (no-bench → auto-take path)
+        fixture.context.getPlayerBoard(P2).getBench().add(pokemon("p2-bench", "Water", 60));
 
         fixture.pipeline.process(fixture.request());
 
         PlayerBoard defenderBoard = fixture.context.getPlayerBoard(P2);
-        PlayerBoard attackerBoard = fixture.context.getPlayerBoard(P1);
         assertThat(defenderBoard.getActive()).isNull();
         assertThat(defenderBoard.getDiscardPile()).containsExactly(FIRE_ENERGY, "tool-card", "defender-card");
-        assertThat(attackerBoard.getHand()).contains("p1-prize-1");
-        assertThat(attackerBoard.getPrizesCount()).isEqualTo(1);
+        // Prize is now pending explicit TAKE_PRIZE action — not yet in hand
+        assertThat(fixture.context.isAwaitingPrize()).isTrue();
+        assertThat(fixture.context.getAwaitingPrizePlayerId()).isEqualTo(P1);
+        assertThat(fixture.context.getPendingPrizesCount()).isEqualTo(1);
     }
 
     @Test
@@ -267,13 +270,16 @@ class AttackPipelineTest {
         Fixture fixture = fixture(List.of(), new DeterministicRandomizer());
         fixture.attack.setBaseDamage(100);
         fixture.defender.setEx(true);
+        // Add a bench so explicit prize flow triggers (no-bench → auto-take path)
+        fixture.context.getPlayerBoard(P2).getBench().add(pokemon("p2-bench", "Water", 60));
 
         fixture.pipeline.process(fixture.request());
 
-        assertThat(fixture.context.getPlayerBoard(P1).getHand())
-            .contains("p1-prize-1", "p1-prize-2");
-        assertThat(fixture.context.getPlayerBoard(P1).getPrizesCount()).isZero();
-        assertThat(fixture.context.isFinished()).isTrue();
+        // EX KO schedules 2 prizes — game pauses for explicit TAKE_PRIZE
+        assertThat(fixture.context.isAwaitingPrize()).isTrue();
+        assertThat(fixture.context.getAwaitingPrizePlayerId()).isEqualTo(P1);
+        assertThat(fixture.context.getPendingPrizesCount()).isEqualTo(2);
+        assertThat(fixture.context.isFinished()).isFalse();
     }
 
     @Test
@@ -360,7 +366,9 @@ class AttackPipelineTest {
         assertThat(fixture.context.isAwaitingReplacement()).isFalse();
         assertThat(fixture.context.getPlayerBoard(P2).getActive().getInstanceId())
             .isEqualTo(replacement.getInstanceId());
-        assertThat(fixture.context.getCurrentTurnPlayerId()).isEqualTo(P2);
+        // After replacement, prize-taking is pending — turn flips only after TAKE_PRIZE
+        assertThat(fixture.context.isAwaitingPrize()).isTrue();
+        assertThat(fixture.context.getCurrentStateName()).isEqualTo("AWAIT_PRIZE");
     }
 
     private static Fixture fixture(

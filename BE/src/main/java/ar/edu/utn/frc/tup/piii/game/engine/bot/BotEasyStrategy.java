@@ -55,6 +55,9 @@ public class BotEasyStrategy implements BotStrategy {
         if (context.isAwaitingReplacement()) {
             return replacementActions(context);
         }
+        if (context.isAwaitingPrize()) {
+            return prizeActions(context);
+        }
 
         Long playerId = context.getCurrentTurnPlayerId();
         PlayerBoard board = safeBoard(context, playerId);
@@ -78,6 +81,14 @@ public class BotEasyStrategy implements BotStrategy {
             return endTurn(playerId);
         }
         return actions.get(random.nextInt(actions.size()));
+    }
+
+    private List<GameAction> prizeActions(GameContext context) {
+        Long playerId = context.getAwaitingPrizePlayerId();
+        if (playerId == null) {
+            return List.of();
+        }
+        return List.of(new GameAction(ActionType.TAKE_PRIZE, playerId, null, null, null, null));
     }
 
     private List<GameAction> replacementActions(GameContext context) {

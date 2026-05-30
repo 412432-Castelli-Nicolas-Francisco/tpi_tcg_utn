@@ -14,6 +14,7 @@ import java.util.Objects;
 public class KnockOutResolver {
 
     private static final String POKEMON_KO = "POKEMON_KO";
+    private static final String PRIZE_AVAILABLE = "PRIZE_AVAILABLE";
     private static final String PRIZE_TAKEN = "PRIZE_TAKEN";
     private static final String ACTIVE_REPLACEMENT_REQUIRED = "ACTIVE_REPLACEMENT_REQUIRED";
 
@@ -25,7 +26,19 @@ public class KnockOutResolver {
         this.registry = Objects.requireNonNull(registry);
     }
 
+    /**
+     * Used by between-turns damage (poison/burn): takes prizes immediately without pausing for player input.
+     */
+    public boolean resolveIfKnockedOutImmediate(GameContext context, InPlayPokemon target, InPlayPokemon attacker) {
+        return resolveIfKnockedOut(context, target, attacker, true);
+    }
+
     public boolean resolveIfKnockedOut(GameContext context, InPlayPokemon target, InPlayPokemon attacker) {
+        return resolveIfKnockedOut(context, target, attacker, false);
+    }
+
+    private boolean resolveIfKnockedOut(GameContext context, InPlayPokemon target, InPlayPokemon attacker,
+                                        boolean autoTakePrize) {
         if (context == null || context.getBoard() == null || target == null || target.getCurrentHp() > 0) {
             return false;
         }
@@ -44,14 +57,19 @@ public class KnockOutResolver {
         registry.getHandler(target.getCardId()).onKnockedOut(new KnockOutContext(target, attacker, context), context);
 
         publishPokemonKnockedOut(context, ownerBoard.getUserId(), target, prizesToTake);
-        int taken = takePrizes(prizeTakerBoard, prizesToTake);
-        if (taken > 0) {
-            publishPrizeTaken(context, prizeTakerBoard.getUserId(), taken, prizeTakerBoard.getPrizesCount());
-        }
 
-        victoryConditionChecker.checkPrizesWon(context, prizeTakerBoard.getUserId());
-        if (context.isFinished()) {
-            return true;
+        boolean noBenchAfterKO = wasActive && ownerBoard.getBench().isEmpty();
+        if (autoTakePrize || noBenchAfterKO) {
+            int taken = takePrizesNow(prizeTakerBoard, prizesToTake);
+            if (taken > 0) {
+                publishPrizeTaken(context, prizeTakerBoard.getUserId(), taken, prizeTakerBoard.getPrizesCount());
+            }
+            victoryConditionChecker.checkPrizesWon(context, prizeTakerBoard.getUserId());
+            if (context.isFinished()) {
+                return true;
+            }
+        } else {
+            schedulePrizeTaking(context, prizeTakerBoard, prizesToTake);
         }
 
         if (wasActive) {
@@ -103,7 +121,7 @@ public class KnockOutResolver {
         }
     }
 
-    private int takePrizes(PlayerBoard prizeTakerBoard, int prizesToTake) {
+    private int takePrizesNow(PlayerBoard prizeTakerBoard, int prizesToTake) {
         int taken = 0;
         while (taken < prizesToTake && prizeTakerBoard.getPrizesCount() > 0) {
             if (!prizeTakerBoard.getPrizes().isEmpty()) {
@@ -113,6 +131,36 @@ public class KnockOutResolver {
             taken++;
         }
         return taken;
+    }
+
+    private void publishPrizeTaken(GameContext context, Long playerId, int count, int prizesRemaining) {
+        context.enqueueEvent(GameEvent.builder()
+            .eventType(PRIZE_TAKEN)
+            .gameId(context.getGameId())
+            .payload(Map.of(
+                "playerId", playerId,
+                "count", count,
+                "prizesRemaining", prizesRemaining
+            ))
+            .build());
+    }
+
+    private void schedulePrizeTaking(GameContext context, PlayerBoard prizeTakerBoard, int prizesToTake) {
+        int available = Math.min(prizesToTake, prizeTakerBoard.getPrizesCount());
+        if (available <= 0) {
+            return;
+        }
+        context.setAwaitingPrize(true);
+        context.setAwaitingPrizePlayerId(prizeTakerBoard.getUserId());
+        context.setPendingPrizesCount(available);
+        context.enqueueEvent(GameEvent.builder()
+            .eventType(PRIZE_AVAILABLE)
+            .gameId(context.getGameId())
+            .payload(Map.of(
+                "playerId", prizeTakerBoard.getUserId(),
+                "count", available
+            ))
+            .build());
     }
 
     private void publishPokemonKnockedOut(
@@ -129,18 +177,6 @@ public class KnockOutResolver {
                 "targetInstanceId", knockedOut.getInstanceId(),
                 "ownerId", ownerId,
                 "prizesToTake", prizesToTake
-            ))
-            .build());
-    }
-
-    private void publishPrizeTaken(GameContext context, Long playerId, int count, int prizesRemaining) {
-        context.enqueueEvent(GameEvent.builder()
-            .eventType(PRIZE_TAKEN)
-            .gameId(context.getGameId())
-            .payload(Map.of(
-                "playerId", playerId,
-                "count", count,
-                "prizesRemaining", prizesRemaining
             ))
             .build());
     }

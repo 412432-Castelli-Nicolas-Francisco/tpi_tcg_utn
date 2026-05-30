@@ -57,7 +57,14 @@ public class BotTurnService {
         if (context == null) {
             return GameActionResult.failure("Bot has no context");
         }
-        final Long actingPlayerId = context.getCurrentTurnPlayerId();
+        final Long actingPlayerId;
+        if (context.isAwaitingPrize()) {
+            actingPlayerId = context.getAwaitingPrizePlayerId();
+        } else if (context.isAwaitingReplacement()) {
+            actingPlayerId = context.getAwaitingReplacementPlayerId();
+        } else {
+            actingPlayerId = context.getCurrentTurnPlayerId();
+        }
         GameContext current = context;
         GameActionResult lastResult = null;
         for (int i = 0; i < MAX_ACTIONS_PER_TURN && shouldContinue(current, actingPlayerId); i++) {
@@ -95,6 +102,9 @@ public class BotTurnService {
         if (context.isAwaitingReplacement()) {
             return Objects.equals(context.getAwaitingReplacementPlayerId(), actingPlayerId);
         }
+        if (context.isAwaitingPrize()) {
+            return Objects.equals(context.getAwaitingPrizePlayerId(), actingPlayerId);
+        }
         // Stop if the turn has already passed to the opponent.
         return Objects.equals(context.getCurrentTurnPlayerId(), actingPlayerId);
     }
@@ -103,6 +113,11 @@ public class BotTurnService {
         List<GameAction> actions = strategy.getAvailableActions(context);
         if (actions.isEmpty()) {
             return null;
+        }
+
+        Optional<GameAction> prize = firstOfType(actions, ActionType.TAKE_PRIZE);
+        if (prize.isPresent()) {
+            return prize.get();
         }
 
         Optional<GameAction> replacement = firstOfType(actions, ActionType.REPLACE_ACTIVE_AFTER_KO);

@@ -77,6 +77,7 @@
         [connectedLists]="benchDropListIds()"
         idPrefix="my-bench"
         [selectedIndex]="selectedBenchIndex()"
+        [highlight]="amIAwaitingReplacement()"
         (slotSelected)="onBenchSlotSelected($event)"
       />
     </div>
@@ -87,6 +88,8 @@
         [isMyTurn]="isMyTurn()"
         [firstTurnAttackBlocked]="firstTurnAttackBlocked()"
         [awaitingReplacement]="awaitingReplacement()"
+        [amIAwaitingReplacement]="amIAwaitingReplacement()"
+        [amIAwaitingPrize]="amIAwaitingPrize()"
         [selectedPokemon]="selectedActivePokemon()"
         [hasActive]="hasActive()"
         [confirmed]="iConfirmedSetup()"

@@ -82,6 +82,8 @@ export interface GameStateDTO {
   turnNumber: number;
   awaitingReplacement: boolean;
   awaitingReplacementPlayerId: number | null;
+  awaitingPrize: boolean;
+  awaitingPrizePlayerId: number | null;
   finished: boolean;
   winnerId: number | null;
   matchType: string;

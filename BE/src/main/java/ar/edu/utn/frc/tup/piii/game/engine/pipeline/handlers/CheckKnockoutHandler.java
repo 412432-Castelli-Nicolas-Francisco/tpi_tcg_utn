@@ -22,7 +22,9 @@ public class CheckKnockoutHandler extends AttackHandler {
     public AttackResult handle(AttackRequest request) {
         for (InPlayPokemon target : uniqueDamagedTargets(request)) {
             knockOutResolver.resolveIfKnockedOut(request.getContext(), target, request.getAttacker());
-            if (request.getContext().isFinished() || request.getContext().isAwaitingReplacement()) {
+            if (request.getContext().isFinished()
+                || request.getContext().isAwaitingReplacement()
+                || request.getContext().isAwaitingPrize()) {
                 return request.getResult();
             }
         }

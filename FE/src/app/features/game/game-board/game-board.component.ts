@@ -4,6 +4,7 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -81,6 +82,18 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly gameFinished = computed<boolean>(() => this.gameState()?.finished ?? false);
   readonly awaitingReplacement = computed<boolean>(() => this.gameState()?.awaitingReplacement ?? false);
 
+  readonly amIAwaitingReplacement = computed<boolean>(() => {
+    const state = this.gameState();
+    const uid = this.myUserId();
+    return uid !== null && state?.awaitingReplacementPlayerId === uid;
+  });
+
+  readonly amIAwaitingPrize = computed<boolean>(() => {
+    const state = this.gameState();
+    const uid = this.myUserId();
+    return uid !== null && state?.awaitingPrizePlayerId === uid;
+  });
+
   readonly isSetup = computed<boolean>(() => this.currentState() === 'SETUP');
 
   readonly iConfirmedSetup = computed<boolean>(() => {
@@ -122,6 +135,13 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   readonly activeDropId = ACTIVE_DROP_ID;
 
+  constructor() {
+    effect(() => {
+      const state = this.gameState();
+      if (state) this.autoConfirmDrawIfNeeded(state);
+    });
+  }
+
   ngOnInit(): void {
     this.gameId = Number(this.route.snapshot.paramMap.get('id'));
     if (!this.gameId) {
@@ -143,6 +163,15 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.wsService.disconnect();
+  }
+
+  private autoConfirmDrawIfNeeded(state: GameStateDTO): void {
+    if (
+      state.currentStateName === 'DRAW_PHASE' &&
+      state.currentTurnPlayerId === this.myUserId()
+    ) {
+      this.onAction({ type: ActionType.CONFIRM_DRAW });
+    }
   }
 
   onAction(action: GameAction): void {
@@ -212,7 +241,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   onBenchSlotSelected(event: { pokemon: InPlayPokemonDTO; index: number }): void {
     this.selectedBenchIndex.set(event.index);
-    if (this.awaitingReplacement() && this.isMyTurn()) {
+    if (this.amIAwaitingReplacement()) {
       this.onAction({
         type: ActionType.REPLACE_ACTIVE_AFTER_KO,
         targetPokemonId: event.pokemon.instanceId,

@@ -1,5 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine.state;
 
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
@@ -79,6 +81,22 @@ public class DrawPhaseState extends AbstractEmptyState {
             return;
         }
         context.transitionTo(new MainPhaseState(cardMapper, handlerRegistry, statusEffectManager));
+    }
+
+    @Override
+    public void handleAction(GameContext context, GameAction action) {
+        if (action.type() != ActionType.CONFIRM_DRAW) {
+            context.setLastResult(GameActionResult.failure("Action not supported in DRAW_PHASE: " + action.type()));
+            return;
+        }
+        if (!context.getCurrentTurnPlayerId().equals(action.playerId())) {
+            context.setLastResult(GameActionResult.failure("Not your turn"));
+            return;
+        }
+        // Idempotent ack: if onEnter already transitioned to MAIN_PHASE this handler never runs.
+        // On reconnection edge cases where the motor is still here, re-emit TURN_START.
+        publishTurnStart(context, context.getCurrentTurnPlayerId());
+        context.setLastResult(GameActionResult.success(List.of()));
     }
 
     @Override

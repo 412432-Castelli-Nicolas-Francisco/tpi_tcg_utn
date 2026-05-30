@@ -1,5 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine.state;
 
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
@@ -195,6 +197,32 @@ class DrawPhaseStateTest {
         // Then
         assertThat(context.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
         assertThat(context.getLastResult().success()).isTrue();
+    }
+
+    @Test
+    void handleAction_confirmDraw_wrongPlayer_returnsFailure() {
+        GameContext ctx = context(List.of("card-1"), List.of("card-2"));
+        DrawPhaseState state = new DrawPhaseState();
+        ctx.setCurrentState(state);
+
+        GameAction action = new GameAction(ActionType.CONFIRM_DRAW, PLAYER_2, null, null, null, null);
+        state.handleAction(ctx, action);
+
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Not your turn");
+    }
+
+    @Test
+    void handleAction_confirmDraw_activePlayer_returnsSuccess() {
+        GameContext ctx = context(List.of("card-1"), List.of("card-2"));
+        DrawPhaseState state = new DrawPhaseState();
+        ctx.setCurrentState(state);
+
+        GameAction action = new GameAction(ActionType.CONFIRM_DRAW, PLAYER_1, null, null, null, null);
+        state.handleAction(ctx, action);
+
+        assertThat(ctx.getLastResult().success()).isTrue();
+        assertThat(ctx.getCurrentState()).isInstanceOf(DrawPhaseState.class);
     }
 
     private void enterDrawPhase(GameContext context) {

@@ -191,7 +191,7 @@ class LeaderboardServiceTest {
         e.setLosses(losses);
         e.setDraws(draws);
         e.setTotalGames(wins + losses + draws);
-        e.setWinPercentage(BigDecimal.valueOf(wins + losses > 0 ? (wins * 100.0 / (wins + losses)) : 0.0));//recibe double pero de donde??
+        e.setWinPercentage(BigDecimal.valueOf(wins + losses > 0 ? (wins * 100.0 / (wins + losses)) : 0.0));
         return e;
     }
 

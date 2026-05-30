@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.game.engine.state.AttackPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.AwaitPrizeState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.DrawPhaseState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.EndPhaseState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
@@ -90,7 +91,13 @@ public class GameEngine {
         // bot turn (the BotTurnService loop already drives the whole turn).
         this.botTurnService = new BotTurnService(
             new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
-            (ctx, action) -> this.processActionInternal(ctx.getGameId(), ctx.getCurrentTurnPlayerId(), action, false),
+            (ctx2, action) -> {
+                Long actingId;
+                if (ctx2.isAwaitingPrize()) actingId = ctx2.getAwaitingPrizePlayerId();
+                else if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();
+                else actingId = ctx2.getCurrentTurnPlayerId();
+                return this.processActionInternal(ctx2.getGameId(), actingId, action, false);
+            },
             new ar.edu.utn.frc.tup.piii.game.engine.bot.ThreadSleepBotDelay(),
             new java.security.SecureRandom(),
             this::loadContextForBot
@@ -250,6 +257,14 @@ public class GameEngine {
             if (action.type() != ActionType.REPLACE_ACTIVE_AFTER_KO) {
                 throw new InvalidActionException("Must choose a replacement Pokemon first");
             }
+        } else if (ctx.isAwaitingPrize()) {
+            if (!playerId.equals(ctx.getAwaitingPrizePlayerId())) {
+                throw new NotYourTurnException("Waiting for prize from player "
+                    + ctx.getAwaitingPrizePlayerId());
+            }
+            if (action.type() != ActionType.TAKE_PRIZE) {
+                throw new InvalidActionException("Must take your prize first");
+            }
         } else if (!playerId.equals(ctx.getCurrentTurnPlayerId())) {
             throw new NotYourTurnException();
         }
@@ -285,9 +300,14 @@ public class GameEngine {
         }
 
         // 2) TURN — only act if it is now the bot's move.
-        boolean botToMove = ctx.isAwaitingReplacement()
-            ? botId.equals(ctx.getAwaitingReplacementPlayerId())
-            : botId.equals(ctx.getCurrentTurnPlayerId());
+        boolean botToMove;
+        if (ctx.isAwaitingReplacement()) {
+            botToMove = botId.equals(ctx.getAwaitingReplacementPlayerId());
+        } else if (ctx.isAwaitingPrize()) {
+            botToMove = botId.equals(ctx.getAwaitingPrizePlayerId());
+        } else {
+            botToMove = botId.equals(ctx.getCurrentTurnPlayerId());
+        }
         if (!botToMove || "SETUP".equals(ctx.getCurrentStateName())) {
             return;
         }
@@ -361,6 +381,7 @@ public class GameEngine {
                 registry,
                 statusEffectManager);
             case "END_PHASE" -> new EndPhaseState(statusEffectManager, registry);
+            case "AWAIT_PRIZE" -> new AwaitPrizeState(statusEffectManager, registry);
             default -> {
                 log.warn("Unknown state name '{}' — defaulting to MAIN_PHASE", name);
                 yield new MainPhaseState(new CardMapper(), registry, statusEffectManager);

@@ -151,7 +151,7 @@ public class StatusEffectManager {
         if (ownerBoard == null || ownerBoard.getActive() == null) {
             return;
         }
-        knockOutResolver.resolveIfKnockedOut(ctx, ownerBoard.getActive(), null);
+        knockOutResolver.resolveIfKnockedOutImmediate(ctx, ownerBoard.getActive(), null);
     }
 
     private void removeStatus(

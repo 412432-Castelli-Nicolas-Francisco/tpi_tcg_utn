@@ -26,6 +26,8 @@ public class GameStateDTO {
     private int turnNumber;
     private boolean awaitingReplacement;
     private Long awaitingReplacementPlayerId;
+    private boolean awaitingPrize;
+    private Long awaitingPrizePlayerId;
     private boolean finished;
     private Long winnerId;
     private String matchType;
@@ -80,6 +82,8 @@ public class GameStateDTO {
             .turnNumber(ctx.getTurnNumber())
             .awaitingReplacement(ctx.isAwaitingReplacement())
             .awaitingReplacementPlayerId(ctx.getAwaitingReplacementPlayerId())
+            .awaitingPrize(ctx.isAwaitingPrize())
+            .awaitingPrizePlayerId(ctx.getAwaitingPrizePlayerId())
             .finished(ctx.isFinished())
             .winnerId(ctx.getWinnerId())
             .matchType(ctx.getMatchType())

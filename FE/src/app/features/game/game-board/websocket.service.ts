@@ -87,7 +87,9 @@ export class WebSocketService {
       case 'ATTACK_DECLARED':
       case 'DAMAGE_DEALT':
       case 'POKEMON_KO':
+      case 'PRIZE_AVAILABLE':
       case 'PRIZE_TAKEN':
+      case 'ACTIVE_REPLACEMENT_REQUIRED':
       case 'STATUS_APPLIED':
       case 'STATUS_REMOVED':
       case 'STATUS_BLOCKED':
