@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Subject, catchError, exhaustMap, filter, interval, map, of, take, takeUntil } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ShopService } from '../../../../shared/services/shop.service';
 import { BoosterPack, CoinPackage, PaymentHistory } from '../../../../shared/models/shop.models';
 import { Card } from '../../../../shared/models/card.models';
@@ -396,7 +396,7 @@ function cardToRevealed(card: Card): RevealedCard {
             </div>
             <div class="summary-actions">
               <button class="summary-btn" (click)="closePack()" type="button">Cerrar</button>
-              <button class="summary-btn primary" (click)="closePack()" type="button">🎴 Ir a colección</button>
+              <button class="summary-btn primary" (click)="goToCollection()" type="button">🎴 Ir a colección</button>
             </div>
           </div>
         }
@@ -584,6 +584,7 @@ function cardToRevealed(card: Card): RevealedCard {
 export class ShopComponent implements OnInit, OnDestroy {
   private readonly shopService = inject(ShopService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroy$ = new Subject<void>();
 
   packs    = signal<BoosterPack[]>([]);
@@ -808,6 +809,12 @@ export class ShopComponent implements OnInit, OnDestroy {
   ngOnDestroy() { this.destroy$.next(); this.destroy$.complete(); }
 
   closePack() { this.openingPack.set(null); this.opening.set(false); }
+
+  goToCollection() {
+    this.openingPack.set(null);
+    this.opening.set(false);
+    this.router.navigate(['/launcher/collection']);
+  }
 
   onOverlayClick(e: MouseEvent) {
     if ((e.target as HTMLElement).classList.contains('pack-overlay') && this.phase() === 'summary') {
