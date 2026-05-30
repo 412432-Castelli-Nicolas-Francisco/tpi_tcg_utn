@@ -25,6 +25,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -477,11 +478,28 @@ public class MainPhaseState extends AbstractEmptyState {
             h.onBeforeRetreat(retreatCtx, ctx);
         }
 
-        int paidUnits = 0;
-        while (paidUnits < retreatCost && !energies.isEmpty()) {
-            String removed = energies.remove(energies.size() - 1);
-            paidUnits += energyRequirementValidator.providedUnits(removed, ctx.getCardLookup());
-            pb.getDiscardPile().add(removed);
+        @SuppressWarnings("unchecked")
+        List<Integer> energyIndices = action.extra() != null
+            ? (List<Integer>) action.extra().get("energyIndices")
+            : null;
+
+        if (energyIndices != null && !energyIndices.isEmpty()) {
+            if (!energyRequirementValidator.validateEnergyIndices(energyIndices, retreatCost, energies, ctx.getCardLookup())) {
+                fail(ctx, "Selected energies do not cover retreat cost");
+                return;
+            }
+            List<Integer> sorted = new ArrayList<>(energyIndices);
+            Collections.sort(sorted, Collections.reverseOrder());
+            for (int idx : sorted) {
+                pb.getDiscardPile().add(energies.remove((int) idx));
+            }
+        } else {
+            int paidUnits = 0;
+            while (paidUnits < retreatCost && !energies.isEmpty()) {
+                String removed = energies.remove(energies.size() - 1);
+                paidUnits += energyRequirementValidator.providedUnits(removed, ctx.getCardLookup());
+                pb.getDiscardPile().add(removed);
+            }
         }
 
         pb.getBench().remove(replacement);

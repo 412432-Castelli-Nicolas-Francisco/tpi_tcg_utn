@@ -2,10 +2,13 @@ package ar.edu.utn.frc.tup.piii.game.engine.service;
 
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class EnergyRequirementValidator {
 
@@ -37,6 +40,27 @@ public class EnergyRequirementValidator {
             return 2;
         }
         return 1;
+    }
+
+    public boolean validateEnergyIndices(
+            List<Integer> indices,
+            int retreatCost,
+            List<String> attachedEnergies,
+            Map<String, Card> cardLookup) {
+        if (indices == null || indices.isEmpty()) {
+            return retreatCost == 0;
+        }
+        Set<Integer> seen = new HashSet<>();
+        for (int idx : indices) {
+            if (idx < 0 || idx >= attachedEnergies.size() || !seen.add(idx)) {
+                return false;
+            }
+        }
+        int paidUnits = 0;
+        for (int idx : indices) {
+            paidUnits += providedUnits(attachedEnergies.get(idx), cardLookup);
+        }
+        return paidUnits >= retreatCost;
     }
 
     public String resolvePrimaryType(String energyCardId, Map<String, Card> cardLookup) {

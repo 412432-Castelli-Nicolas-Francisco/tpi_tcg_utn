@@ -104,6 +104,8 @@
         [benchCount]="myBoard()?.bench?.length ?? 0"
         [confirmed]="iConfirmedSetup()"
         [iAmCoinFlipWinner]="iAmCoinFlipWinner()"
+        [myActive]="myBoard()?.active ?? null"
+        [myBench]="myBoard()?.bench ?? []"
         (actionEmitted)="onAction($event)"
       />
     </div>
