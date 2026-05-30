@@ -104,6 +104,16 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   readonly hasActive = computed<boolean>(() => this.myBoard()?.active != null);
 
+  readonly benchSlotsRemaining = computed<number>(() =>
+    5 - (this.myBoard()?.bench.length ?? 0)
+  );
+
+  readonly handHighlightMode = computed<'BASIC_POKEMON' | 'NONE'>(() => {
+    if (!this.isSetup() || this.iConfirmedSetup()) return 'NONE';
+    if (this.hasActive() && this.benchSlotsRemaining() === 0) return 'NONE';
+    return 'BASIC_POKEMON';
+  });
+
   /** Hand cards are interactive during my own setup, or on my turn in the main/attack phase. */
   readonly handPlayable = computed<boolean>(() => {
     if (this.isSetup()) return !this.iConfirmedSetup();
@@ -202,11 +212,14 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   }
 
   private resolveHandAction(card: Card): GameAction | null {
-    const isBasicPokemon =
-      card.supertype === 'Pokémon' && !card.evolvesFrom;
+    const subs = card.subtypes ?? [];
+    const isBasicPokemon = card.supertype === 'Pokémon'
+      && subs.includes('Basic')
+      && !subs.includes('Restored');
 
     if (this.isSetup()) {
       if (!isBasicPokemon) return null;
+      if (this.hasActive() && this.benchSlotsRemaining() === 0) return null;
       return {
         type: this.hasActive() ? ActionType.PLACE_BENCH : ActionType.PLACE_ACTIVE,
         cardId: card.id,

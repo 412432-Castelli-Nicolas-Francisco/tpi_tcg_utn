@@ -92,6 +92,7 @@
         [amIAwaitingPrize]="amIAwaitingPrize()"
         [selectedPokemon]="selectedActivePokemon()"
         [hasActive]="hasActive()"
+        [benchCount]="myBoard()?.bench?.length ?? 0"
         [confirmed]="iConfirmedSetup()"
         (actionEmitted)="onAction($event)"
       />
@@ -103,6 +104,7 @@
         [connectedLists]="benchDropListIds()"
         [gameId]="gameId"
         [playable]="handPlayable()"
+        [highlightMode]="handHighlightMode()"
         (actionEmitted)="onHandAction($event)"
         (cardClicked)="onHandCardClicked($event)"
       />

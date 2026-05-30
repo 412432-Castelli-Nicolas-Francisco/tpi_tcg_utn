@@ -43,11 +43,20 @@ export class HandZoneComponent {
   readonly connectedLists = input<string[]>([]);
   readonly gameId = input.required<number>();
   readonly playable = input<boolean>(false);
+  readonly highlightMode = input<'BASIC_POKEMON' | 'NONE'>('NONE');
 
   readonly actionEmitted = output<GameAction>();
   readonly cardClicked = output<Card>();
 
   private readonly gameService = inject(GameService);
+
+  isCardHighlighted(card: Card): boolean {
+    if (this.highlightMode() !== 'BASIC_POKEMON') return false;
+    const subs = card.subtypes ?? [];
+    return card.supertype === 'Pokémon'
+      && subs.includes('Basic')
+      && !subs.includes('Restored');
+  }
 
   onDrop(event: CdkDragDrop<Card[]>): void {
     if (event.previousContainer === event.container) return;

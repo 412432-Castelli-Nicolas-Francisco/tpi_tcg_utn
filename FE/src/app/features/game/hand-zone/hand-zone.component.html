@@ -7,7 +7,14 @@
   class="hand-zone"
 >
   @for (card of hand(); track card.id) {
-    <div cdkDrag [cdkDragData]="card" class="hand-card">
+    <div
+      cdkDrag
+      [cdkDragData]="card"
+      class="hand-card"
+      [class.playable]="playable()"
+      [class.card-highlight]="isCardHighlighted(card)"
+      (click)="cardClicked.emit(card)"
+    >
       <img
         [src]="card.imageSmallUrl"
         [alt]="card.name"
