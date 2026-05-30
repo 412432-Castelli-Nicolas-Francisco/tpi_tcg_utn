@@ -2,6 +2,13 @@
   <div class="pack-cosmos"></div>
   <button class="pack-close" (click)="onClose()" type="button" aria-label="Close">✕</button>
 
+  <!-- Pack counter for multiple packs -->
+  @if (totalPacks() > 1) {
+    <div class="pack-counter">
+      Pack {{ packIndex() + 1 }} of {{ totalPacks() }}
+    </div>
+  }
+
   <!-- INTRO -->
   @if (phase() === 'intro') {
     <div class="pack-stage" (click)="startOpening()">
@@ -63,6 +70,8 @@
       <app-card-reveal
         [card]="currentCard"
         [isEpic]="currentCardIsEpic"
+        [flipped]="flipped()"
+        (flip)="flipCard()"
       />
 
       <div class="pending-stack">

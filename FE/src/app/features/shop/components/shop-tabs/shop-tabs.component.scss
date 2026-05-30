@@ -47,18 +47,12 @@
 @media (max-width: 768px) {
   .shop-tabs {
     width: 100%;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
   }
 
   .shop-tab {
-    scroll-snap-align: start;
-    flex-shrink: 0;
+    flex: 1;
+    justify-content: center;
+    padding: 10px 12px;
+    font-size: 11px;
   }
 }

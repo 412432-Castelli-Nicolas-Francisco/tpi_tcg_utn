@@ -29,6 +29,8 @@ export class PackOpeningOverlayComponent {
   readonly pack = input.required<BoosterPack>();
   readonly theme = input.required<PackTheme>();
   readonly cards = input.required<RevealedCard[]>();
+  readonly packIndex = input<number>(0);
+  readonly totalPacks = input<number>(1);
 
   readonly close = output<void>();
 

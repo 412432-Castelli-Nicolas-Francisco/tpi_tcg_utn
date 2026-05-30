@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import { Card } from '../../../../shared/models/card.models';
 import { RarityService } from '../../services/rarity.service';
 
 interface RevealedCard {
@@ -21,8 +20,10 @@ interface Particle {
 export class CardRevealComponent {
   readonly card = input.required<RevealedCard>();
   readonly isEpic = input<boolean>(false);
+  readonly flipped = input<boolean>(false);
 
-  readonly flipped = signal(false);
+  readonly flip = output<void>();
+
   readonly particles = signal<Particle[]>([]);
 
   private readonly rarityService: RarityService;
@@ -51,9 +52,9 @@ export class CardRevealComponent {
     return this.rarityService.getLabel(this.card().rarity);
   }
 
-  flip(): void {
-    this.flipped.update(f => !f);
-    if (this.flipped() && this.isEpic()) {
+  onFlip(): void {
+    this.flip.emit();
+    if (!this.flipped() && this.isEpic()) {
       this.spawnParticles();
     }
   }
