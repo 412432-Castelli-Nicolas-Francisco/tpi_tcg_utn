@@ -139,6 +139,13 @@ public class MpPaymentServiceImpl implements MpPaymentService {
     @Override
     @Transactional
     public void handleWebhook(Long mpPaymentId) {
+        if (mpPaymentRepository.findByMpPaymentId(mpPaymentId)
+                .filter(r -> STATUS_APPROVED.equals(r.getStatus()))
+                .isPresent()) {
+            log.info("MP payment id={} already approved, skipping", mpPaymentId);
+            return;
+        }
+
         try {
             MPRequestOptions options = MPRequestOptions.builder()
                     .accessToken(accessToken)

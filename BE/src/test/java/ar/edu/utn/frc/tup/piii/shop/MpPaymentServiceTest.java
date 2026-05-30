@@ -16,8 +16,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -110,5 +115,25 @@ class MpPaymentServiceTest {
         // Then
         assertThat(result).hasSize(1);
         assertThat(result.get(0).packageName()).isEqualTo("deleted-package");
+    }
+
+    @Test
+    void handleWebhook_isIdempotent_whenAlreadyApproved() {
+        // Given: el registro ya fue procesado y está APPROVED
+        Long mpPaymentId = 9999L;
+        MpPayment approved = MpPayment.builder()
+                .id(1L).userId(42L).coinPackageId("starter")
+                .status("APPROVED").coinsAmount(150L)
+                .priceArs(BigDecimal.valueOf(1000)).mpPaymentId(mpPaymentId)
+                .build();
+        when(mpPaymentRepository.findByMpPaymentId(mpPaymentId))
+                .thenReturn(Optional.of(approved));
+
+        // When: el mismo webhook llega de nuevo (replay)
+        mpPaymentService.handleWebhook(mpPaymentId);
+
+        // Then: no se acreditan coins ni se persiste nada
+        verify(shopService, never()).addMpCoins(anyLong(), anyLong(), anyLong());
+        verify(mpPaymentRepository, never()).save(any());
     }
 }
