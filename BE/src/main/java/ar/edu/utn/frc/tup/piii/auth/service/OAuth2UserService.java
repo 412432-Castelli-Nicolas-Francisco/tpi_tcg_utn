@@ -86,7 +86,7 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
                                    String email, Map<String, Object> attributes) {
         return oAuthAccountRepository
                 .findByProviderAndProviderId(provider, providerId)
-                .map(UserOAuthAccount::getUser)
+                .map(account -> userRepository.findById(account.getUser().getId()).orElseThrow())
                 .orElseGet(() -> linkOrCreateUser(provider, providerId, email, attributes));
     }
 
