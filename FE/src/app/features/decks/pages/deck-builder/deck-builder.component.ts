@@ -15,7 +15,7 @@ import { CardService } from '../../../../shared/services/card.service';
 import { CollectionService } from '../../../../shared/services/collection.service';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { DeckDraftService } from '../../../../shared/services/deck-draft.service';
-import { Card, DeckCardApiEntry, DeckCardEntry } from '../../../../shared/models/card.models';
+import { Card, DeckCardApiEntry, DeckCardEntry, SUPERTYPE_ORDER } from '../../../../shared/models/card.models';
 import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal.component';
 
 @Component({
@@ -46,12 +46,18 @@ export class DeckBuilderComponent implements OnInit {
   saveError = signal<string | null>(null);
   isReadOnly = signal(false);
   showCancelModal = signal(false);
+  showIncompleteModal = signal(false);
 
   readonly cancelModalConfig = {
     title: 'Discard Changes',
     message: 'Are you sure you want to leave? Unsaved changes will be lost.',
     confirmLabel: 'Leave',
     cancelLabel: 'Keep Editing',
+  } as const;
+
+  readonly incompleteCancelModalConfig = {
+    title: 'Incomplete Deck',
+    confirmLabel: 'Keep Editing',
   } as const;
 
   // Filters
@@ -125,10 +131,10 @@ export class DeckBuilderComponent implements OnInit {
   energyTotal  = computed(() => this.energyCards().reduce((s, dc) => s + dc.quantity, 0));
 
   readonly typeChips = [
-    { label: 'Todos', value: 'ALL' },
+    { label: 'All', value: 'ALL' },
     { label: 'Pokémon', value: 'Pokémon' },
-    { label: 'Entrenador', value: 'Trainer' },
-    { label: 'Energía', value: 'Energy' },
+    { label: 'Trainer', value: 'Trainer' },
+    { label: 'Energy', value: 'Energy' },
   ];
 
   ngOnInit() {
@@ -247,6 +253,9 @@ export class DeckBuilderComponent implements OnInit {
     } else if (event.previousContainer === event.container) {
       const arr = [...this.deckCards()];
       moveItemInArray(arr, event.previousIndex, event.currentIndex);
+      arr.sort((a, b) =>
+        SUPERTYPE_ORDER.indexOf(a.card.supertype) - SUPERTYPE_ORDER.indexOf(b.card.supertype)
+      );
       this.deckCards.set(arr);
     }
   }
@@ -276,8 +285,8 @@ export class DeckBuilderComponent implements OnInit {
     };
     const names: Record<string, string> = {
       'Pokémon': 'Pokémon',
-      'Trainer': 'Entrenadores',
-      'Energy':  'Energía',
+      'Trainer': 'Trainers',
+      'Energy':  'Energy',
     };
     return `${names[supertype] ?? supertype} · ${totals[supertype] ?? 0}`;
   }
@@ -299,7 +308,11 @@ export class DeckBuilderComponent implements OnInit {
       );
       this.deckCards.set(updated);
     } else {
-      this.deckCards.set([...current, { card, quantity: 1 }]);
+      const next = [...current, { card, quantity: 1 }];
+      next.sort((a, b) =>
+        SUPERTYPE_ORDER.indexOf(a.card.supertype) - SUPERTYPE_ORDER.indexOf(b.card.supertype)
+      );
+      this.deckCards.set(next);
     }
   }
 
@@ -358,7 +371,15 @@ export class DeckBuilderComponent implements OnInit {
       this.router.navigate(['/launcher/decks']);
       return;
     }
+    if (this.deckId() && !this.isValid()) {
+      this.showIncompleteModal.set(true);
+      return;
+    }
     this.showCancelModal.set(true);
+  }
+
+  onDismissIncompleteModal() {
+    this.showIncompleteModal.set(false);
   }
 
   private restoreDraftIfExists(): void {
@@ -372,7 +393,7 @@ export class DeckBuilderComponent implements OnInit {
 
   onConfirmCancel() {
     this.showCancelModal.set(false);
-    if (!this.deckId() && this.deckCards().length > 0) {
+    if (this.deckId() === undefined && this.deckCards().length > 0) {
       this.draftService.save(this.deckName(), this.deckDescription(), this.deckCards());
     }
     this.router.navigate(['/launcher/decks']);
@@ -401,5 +422,55 @@ export class DeckBuilderComponent implements OnInit {
 
   private isBasicEnergy(card: Card): boolean {
     return card.supertype === 'Energy' && card.subtypes.includes('Basic');
+  }
+
+  private isAceSpec(card: Card): boolean {
+    return card.subtypes.includes('ACE SPEC');
+  }
+
+  onAutoFill() {
+    if (this.isReadOnly()) return;
+
+    const current = [...this.deckCards()];
+    const inDeckMap = new Map<string, DeckCardEntry>(current.map(dc => [dc.card.id, { ...dc }]));
+
+    let total = current.reduce((sum, dc) => sum + dc.quantity, 0);
+    let aceSpecCount = current
+      .filter(dc => this.isAceSpec(dc.card))
+      .reduce((sum, dc) => sum + dc.quantity, 0);
+
+    for (const card of this.availableCards()) {
+      if (total >= 60) break;
+
+      const owned = this.ownedQtyMap().get(card.id) ?? 0;
+      const alreadyInDeck = inDeckMap.get(card.id)?.quantity ?? 0;
+
+      let maxAdd: number;
+      if (this.isBasicEnergy(card)) {
+        maxAdd = owned - alreadyInDeck;
+      } else if (this.isAceSpec(card)) {
+        maxAdd = (aceSpecCount < 1 ? 1 : 0) - alreadyInDeck;
+      } else {
+        maxAdd = Math.min(4, owned) - alreadyInDeck;
+      }
+
+      const toAdd = Math.min(maxAdd, 60 - total);
+      if (toAdd <= 0) continue;
+
+      if (inDeckMap.has(card.id)) {
+        inDeckMap.get(card.id)!.quantity += toAdd;
+      } else {
+        inDeckMap.set(card.id, { card, quantity: toAdd });
+      }
+
+      if (this.isAceSpec(card)) aceSpecCount += toAdd;
+      total += toAdd;
+    }
+
+    const result = [...inDeckMap.values()];
+    result.sort((a, b) =>
+      SUPERTYPE_ORDER.indexOf(a.card.supertype) - SUPERTYPE_ORDER.indexOf(b.card.supertype)
+    );
+    this.deckCards.set(result);
   }
 }

@@ -85,6 +85,7 @@ public class DeckServiceImpl implements DeckService {
                 int total = deckCards.stream().mapToInt(DeckCard::getQuantity).sum();
                 return toDeckResponse(deck, total, validation);
             })
+            .sorted((a, b) -> Boolean.compare(b.isFavorite(), a.isFavorite()))
             .toList();
     }
 
