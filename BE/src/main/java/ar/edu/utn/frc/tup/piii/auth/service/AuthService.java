@@ -67,6 +67,9 @@ public class AuthService {
     public LoginResponse login(LoginRequest request) {
         User user = resolveUser(request.usernameOrEmail());
 
+        if (user.getPasswordHash() == null) {
+            throw new BadCredentialsException("This account uses social login. Please sign in with Google or GitHub.");
+        }
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BadCredentialsException("Invalid credentials");
         }
