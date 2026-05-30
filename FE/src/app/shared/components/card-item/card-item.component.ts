@@ -82,7 +82,7 @@ const RARITY_GLOWS: Record<string, string> = {
     }
 
     .card-item:hover {
-      transform: translateY(-4px) scale(1.02);
+      transform: translateY(-4px);
       border-color: var(--rarity-color);
       box-shadow: 0 8px 32px var(--rarity-glow), 0 2px 8px rgba(0, 0, 0, 0.4);
     }

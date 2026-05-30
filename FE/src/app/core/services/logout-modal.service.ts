@@ -24,6 +24,7 @@ export class LogoutModalService {
   }
 
   confirm(): void {
+    this.hide();
     this.authService.logout();
   }
 }
