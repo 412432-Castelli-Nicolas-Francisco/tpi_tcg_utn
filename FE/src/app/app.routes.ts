@@ -39,6 +39,13 @@ export const routes: Routes = [
       ).then((m) => m.TwoFactorComponent),
   },
   {
+    path: 'auth/callback',
+    loadComponent: () =>
+      import(
+        './features/auth/pages/oauth-callback/oauth-callback.component'
+      ).then((m) => m.OAuthCallbackComponent),
+  },
+  {
     path: 'launcher',
     component: MainLayoutComponent,
     canActivate: [authGuard, emailVerifiedGuard],
