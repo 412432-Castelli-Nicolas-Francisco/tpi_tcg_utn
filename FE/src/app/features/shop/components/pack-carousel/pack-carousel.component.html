@@ -1,8 +1,4 @@
 <section class="carousel-section" aria-label="Card packs carousel">
-  <div class="carousel-header">
-    <h2 class="carousel-title">🃏 Featured Packs</h2>
-  </div>
-
   @if (loading()) {
     <div class="carousel-loading">
       <div class="loading-skeleton"></div>
@@ -36,6 +32,7 @@
                 [theme]="getTheme(pack, i)"
                 [index]="i"
                 [disabled]="disabled()"
+                [compact]="true"
                 (buy)="onBuyPack($event)"
               />
             </div>

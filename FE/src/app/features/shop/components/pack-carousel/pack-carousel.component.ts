@@ -50,11 +50,11 @@ export class PackCarouselComponent implements OnInit, OnDestroy {
     const absOffset = Math.abs(offset);
     
     // Snap style: more dramatic differences between active and inactive
-    const translateX = offset * 240;
-    const translateZ = absOffset === 0 ? 180 : absOffset === 1 ? 60 : 0;
+    const translateX = offset * 200;
+    const translateZ = absOffset === 0 ? 140 : absOffset === 1 ? 50 : 0;
     const rotateY = offset * -25;
     const opacity = absOffset === 0 ? '1' : absOffset === 1 ? '0.5' : '0.25';
-    const scale = absOffset === 0 ? '1.25' : absOffset === 1 ? '0.85' : '0.7';
+    const scale = absOffset === 0 ? '1.15' : absOffset === 1 ? '0.9' : '0.75';
 
     return {
       transform: `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,

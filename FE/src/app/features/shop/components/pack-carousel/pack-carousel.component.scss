@@ -1,25 +1,8 @@
 .carousel-section {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 20px 0;
-}
-
-.carousel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.carousel-title {
-  font-family: 'Cinzel Decorative', serif;
-  font-size: 18px;
-  font-weight: 900;
-  background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  margin: 0;
+  gap: 12px;
+  padding: 8px 0;
 }
 
 .carousel-3d {
@@ -34,8 +17,8 @@
   perspective: 1000px;
   width: 100%;
   max-width: 800px;
-  height: 48vh;
-  min-height: 320px;
+  height: 42vh;
+  min-height: 280px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -120,7 +103,7 @@
   display: flex;
   justify-content: center;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 
 .dot {
@@ -172,10 +155,6 @@
 @media (max-width: 768px) {
   .carousel-stage {
     height: 280px;
-  }
-
-  .carousel-title {
-    font-size: 16px;
   }
 
   .nav-arrow {
