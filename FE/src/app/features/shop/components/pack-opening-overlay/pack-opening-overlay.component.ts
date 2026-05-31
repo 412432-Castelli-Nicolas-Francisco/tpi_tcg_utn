@@ -1,0 +1,142 @@
+import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, afterNextRender } from '@angular/core';
+import { BoosterPack } from '../../../../shared/models/shop.models';
+import { Card } from '../../../../shared/models/card.models';
+import { PackTheme } from '../../services/shop-theme.service';
+import { RarityService } from '../../services/rarity.service';
+import { CardRevealComponent } from '../card-reveal/card-reveal.component';
+import { PackSummaryComponent, SummaryCard } from '../pack-summary/pack-summary.component';
+
+export type OpeningPhase = 'intro' | 'opening' | 'reveal' | 'summary';
+
+interface RevealedCard {
+  id: string; name: string; emoji: string; type: string; typeIcon: string;
+  rarity: string; hp: string | number; isNew: boolean; imageUrl: string;
+}
+
+@Component({
+  selector: 'app-pack-opening-overlay',
+  standalone: true,
+  imports: [CardRevealComponent, PackSummaryComponent],
+  templateUrl: './pack-opening-overlay.component.html',
+  styleUrl: './pack-opening-overlay.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'onEsc()',
+    '(keydown.tab)': 'onTab($event)',
+  },
+})
+export class PackOpeningOverlayComponent {
+  readonly pack = input.required<BoosterPack>();
+  readonly theme = input.required<PackTheme>();
+  readonly cards = input.required<RevealedCard[]>();
+  readonly packIndex = input<number>(0);
+  readonly totalPacks = input<number>(1);
+
+  readonly close = output<void>();
+
+  readonly phase = signal<OpeningPhase>('intro');
+  readonly revealedCount = signal(0);
+  readonly flipped = signal(false);
+
+  constructor(
+    private readonly rarityService: RarityService,
+    private readonly elementRef: ElementRef<HTMLElement>,
+  ) {
+    afterNextRender(() => {
+      const closeBtn = this.elementRef.nativeElement.querySelector('.pack-close') as HTMLElement | null;
+      closeBtn?.focus();
+    });
+  }
+
+  get currentCard(): RevealedCard | null {
+    return this.cards()[this.revealedCount()] ?? null;
+  }
+
+  get isLast(): boolean {
+    return this.revealedCount() === this.cards().length - 1;
+  }
+
+  get pendingCount(): number {
+    return this.cards().length - this.revealedCount() - 1;
+  }
+
+  get currentCardIsEpic(): boolean {
+    const card = this.currentCard;
+    return card ? this.rarityService.isEpicRarity(card.rarity) : false;
+  }
+
+  startOpening(): void {
+    this.phase.set('opening');
+    setTimeout(() => this.phase.set('reveal'), 1500);
+  }
+
+  flipCard(): void {
+    if (this.flipped()) {
+      if (this.isLast) {
+        setTimeout(() => this.phase.set('summary'), 400);
+      } else {
+        this.flipped.set(false);
+        this.revealedCount.update(c => c + 1);
+      }
+    } else {
+      this.flipped.set(true);
+    }
+  }
+
+  onEsc(): void {
+    if (this.phase() === 'summary') {
+      this.close.emit();
+    }
+  }
+
+  onOverlayClick(event: MouseEvent): void {
+    if ((event.target as HTMLElement).classList.contains('pack-overlay') && this.phase() === 'summary') {
+      this.close.emit();
+    }
+  }
+
+  onClose(): void {
+    this.close.emit();
+  }
+
+  onGoToCollection(): void {
+    this.close.emit();
+  }
+
+  toSummaryCards(): SummaryCard[] {
+    return this.cards().map(c => ({
+      id: c.id,
+      name: c.name,
+      emoji: c.emoji,
+      rarity: c.rarity,
+      hp: c.hp,
+      isNew: c.isNew,
+      imageUrl: c.imageUrl,
+    }));
+  }
+
+  /** Focus trapping: cycle Tab inside the overlay */
+  onTab(event: Event): void {
+    const kbEvent = event as KeyboardEvent;
+    const overlay = this.elementRef.nativeElement;
+    const focusable = overlay.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (kbEvent.shiftKey) {
+      if (document.activeElement === first) {
+        last.focus();
+        kbEvent.preventDefault();
+      }
+    } else {
+      if (document.activeElement === last) {
+        first.focus();
+        kbEvent.preventDefault();
+      }
+    }
+  }
+}

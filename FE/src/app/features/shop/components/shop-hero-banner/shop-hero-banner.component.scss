@@ -1,0 +1,158 @@
+.hero-banner {
+  position: relative;
+  border-radius: 16px;
+  padding: 20px 32px;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(26, 20, 40, 0.95) 0%, rgba(10, 5, 20, 0.98) 100%);
+  border: 1px solid rgba(201, 162, 39, 0.2);
+}
+
+.hero-cosmos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 30%, rgba(124, 58, 237, 0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 80% 70%, rgba(201, 162, 39, 0.1) 0%, transparent 60%);
+    animation: cosmosDrift 20s ease-in-out infinite;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(0, 0, 0, 0.4) 100%);
+  }
+}
+
+@keyframes cosmosDrift {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(2%, 1%) rotate(1deg); }
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 16px;
+}
+
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hero-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 20px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 4px 20px rgba(201, 162, 39, 0.4));
+  margin: 0;
+  animation: fadeUp 0.6s ease both;
+}
+
+.hero-subtitle {
+  font-family: 'Nunito', sans-serif;
+  font-size: 12px;
+  color: rgba(240, 232, 208, 0.6);
+  margin: 0;
+  animation: fadeUp 0.6s 0.15s ease both;
+}
+
+.hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #8a6e1a 0%, #c9a227 50%, #e8c547 100%);
+  background-size: 200% auto;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: #0a0a0f;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  animation: fadeUp 0.6s 0.3s ease both;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+
+  &:hover {
+    background-position: right center;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(201, 162, 39, 0.4);
+  }
+}
+
+.cta-arrow {
+  transition: transform 0.2s ease;
+}
+
+.hero-cta:hover .cta-arrow {
+  transform: translateX(4px);
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-banner {
+    padding: 16px 20px;
+  }
+
+  .hero-content {
+    gap: 12px;
+  }
+
+  .hero-title {
+    font-size: 16px;
+  }
+
+  .hero-subtitle {
+    font-size: 11px;
+  }
+
+  .hero-cta {
+    padding: 8px 16px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .hero-cta {
+    align-self: stretch;
+    justify-content: center;
+  }
+}

@@ -124,7 +124,7 @@ export class VerifyEmailComponent implements OnInit, AfterViewInit, OnDestroy {
     if (val && index < 5) {
       this.focusDigit(index + 1);
     }
-    if (this.digits.every((d) => d())) {
+    if (this.digits.every((d) => d()) && !this.isLoading()) {
       this.onSubmit();
     }
   }
@@ -142,12 +142,13 @@ export class VerifyEmailComponent implements OnInit, AfterViewInit, OnDestroy {
     nums.split('').forEach((ch, i) => this.digits[i]?.set(ch));
     const nextEmpty = Math.min(nums.length, 5);
     this.focusDigit(nextEmpty);
-    if (nums.length === 6) {
+    if (nums.length === 6 && !this.isLoading()) {
       this.onSubmit();
     }
   }
 
   onSubmit(): void {
+    if (this.isLoading()) return;
     const code = this.digits.map((d) => d()).join('');
     if (code.length < 6) return;
     if (!this.email()) {

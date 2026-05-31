@@ -1,0 +1,68 @@
+<section class="carousel-section" aria-label="Card packs carousel">
+  @if (loading()) {
+    <div class="carousel-loading">
+      <div class="loading-skeleton"></div>
+      <div class="loading-skeleton"></div>
+      <div class="loading-skeleton"></div>
+    </div>
+  } @else {
+    <div class="carousel-3d">
+      <button
+        class="nav-arrow nav-prev"
+        type="button"
+        aria-label="Previous pack"
+        (click)="prev()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+
+      <div class="carousel-stage">
+        <div class="carousel-track-3d">
+          @for (pack of visiblePacks; track pack.id; let i = $index) {
+            <div
+              class="carousel-item"
+              [class.active]="i === activeIndex()"
+              [style]="getCardStyle(i)"
+              (click)="selectPack(i)"
+            >
+              <app-pack-card
+                [pack]="pack"
+                [theme]="getTheme(pack, i)"
+                [index]="i"
+                [disabled]="disabled()"
+                [compact]="true"
+                (buy)="onBuyPack($event)"
+              />
+            </div>
+          }
+        </div>
+      </div>
+
+      <button
+        class="nav-arrow nav-next"
+        type="button"
+        aria-label="Next pack"
+        (click)="next()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Dots indicator -->
+    <div class="carousel-dots">
+      @for (pack of visiblePacks; track pack.id; let i = $index) {
+        <button
+          type="button"
+          class="dot"
+          [class.active]="i === activeIndex()"
+          (click)="selectPack(i)"
+          [attr.aria-label]="'Go to pack ' + (i + 1)"
+        ></button>
+      }
+    </div>
+  }
+</section>

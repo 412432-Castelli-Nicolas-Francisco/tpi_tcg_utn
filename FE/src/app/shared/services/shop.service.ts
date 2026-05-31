@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { HttpParams } from '@angular/common/http';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { BoosterPack, CoinPackage, PackOpenResult, PaymentHistory } from '../models/shop.models';
+import { BoosterPack, CoinPackage, PackOpenResult, PageResponse, PaymentHistory } from '../models/shop.models';
 
 @Injectable({ providedIn: 'root' })
 export class ShopService {
@@ -59,9 +59,9 @@ export class ShopService {
     return this.http.post<void>(`${this.baseUrl}/payments/confirm-pending`, {}, { params });
   }
 
-  getPaymentHistory(): Observable<{ content: PaymentHistory[] }> {
-    return this.http.get<{ content: PaymentHistory[] }>(
-      `${this.baseUrl}/users/me/payments?page=0&size=10`
+  getPaymentHistory(page = 0, size = 10): Observable<PageResponse<PaymentHistory>> {
+    return this.http.get<PageResponse<PaymentHistory>>(
+      `${this.baseUrl}/users/me/payments?page=${page}&size=${size}`
     );
   }
 }

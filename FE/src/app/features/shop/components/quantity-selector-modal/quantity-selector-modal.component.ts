@@ -1,0 +1,50 @@
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { BoosterPack } from '../../../../shared/models/shop.models';
+
+export interface QuantityOption {
+  value: number;
+  label: string;
+}
+
+@Component({
+  selector: 'app-quantity-selector-modal',
+  standalone: true,
+  imports: [],
+  templateUrl: './quantity-selector-modal.component.html',
+  styleUrl: './quantity-selector-modal.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'onCancel()' },
+})
+export class QuantitySelectorModalComponent {
+  readonly pack = input.required<BoosterPack>();
+  readonly balance = input<number>(0);
+
+  readonly confirm = output<number>();
+  readonly cancel = output<void>();
+
+  readonly selectedQuantity = signal<number>(1);
+
+  readonly options: QuantityOption[] = [
+    { value: 1, label: '1' },
+    { value: 3, label: '3' },
+    { value: 5, label: '5' },
+    { value: 10, label: '10' },
+  ];
+
+  readonly totalCost = computed(() => this.pack().priceCoins * this.selectedQuantity());
+  readonly canAfford = computed(() => this.balance() >= this.totalCost());
+
+  selectQuantity(qty: number): void {
+    this.selectedQuantity.set(qty);
+  }
+
+  onConfirm(): void {
+    if (this.canAfford()) {
+      this.confirm.emit(this.selectedQuantity());
+    }
+  }
+
+  onCancel(): void {
+    this.cancel.emit();
+  }
+}

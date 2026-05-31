@@ -1,0 +1,59 @@
+<article class="coin-card" [class]="'tier-' + tier()" [class.featured]="featured()">
+  @if (badge()) {
+    <span class="tier-badge">{{ badge() }}</span>
+  }
+  @if (extraPercent() !== null) {
+    <span class="bonus-tag-flotante">+{{ extraPercent() }}% FREE</span>
+  }
+
+  <div class="coin-visual">
+    <svg viewBox="0 0 48 48" class="coin-svg">
+      <defs>
+        <radialGradient [attr.id]="'coin-grad-' + pkg().id" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" [attr.stop-color]="tierColorLight()" />
+          <stop offset="100%" [attr.stop-color]="tierColorDark()" />
+        </radialGradient>
+      </defs>
+      <circle cx="24" cy="24" r="20" [attr.fill]="'url(#coin-grad-' + pkg().id + ')'" [attr.stroke]="tierStrokeColor()" stroke-width="1.5"/>
+      <text x="24" y="30" text-anchor="middle" font-size="16" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
+    </svg>
+    @if (tier() === 'platinum') {
+      <span class="coin-crown">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="crown-icon">
+          <path d="M2 8l4-4 3 6 3-6 3 6 3-6 4 4-2 12H4L2 8z"/>
+        </svg>
+      </span>
+    }
+  </div>
+
+  <div class="coin-main">
+    <div class="coin-total">{{ totalCoinsWithBonus() | coinsFormat }}</div>
+  </div>
+
+  <div class="coin-price">{{ pkg().priceArs | arsCurrency }}</div>
+
+  <div class="coin-economics">
+    <span class="ppk-value">${{ pricePerThousand() }}</span>
+    <span class="ppk-sep">/</span>
+    <span class="ppk-label">1000</span>
+    @if (savingsPercent() !== null) {
+      <span class="eco-sep">·</span>
+      <span class="savings-value">⬇ {{ savingsPercent() }}%</span>
+    }
+  </div>
+
+  <button
+    class="mp-btn"
+    type="button"
+    [disabled]="loading()"
+    (click)="onPurchase()"
+    [attr.aria-label]="'Purchase ' + pkg().name + ' for ' + (pkg().priceArs | arsCurrency)"
+  >
+    @if (loading()) {
+      <span>Processing...</span>
+    } @else {
+      <img src="assets/mp-logo.svg" alt="Mercado Pago" class="mp-logo" onerror="this.style.display='none'" />
+      <span>Purchase</span>
+    }
+  </button>
+</article>

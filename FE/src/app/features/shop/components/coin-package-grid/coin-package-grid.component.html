@@ -1,0 +1,88 @@
+<section class="grid-section" aria-label="Coin packages">
+  <!-- Balance Header -->
+  <div class="balance-header">
+    <div class="balance-visual">
+      <svg viewBox="0 0 56 56" class="balance-coin-stack">
+        <defs>
+          <radialGradient id="balance-grad" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#e8c547"/>
+            <stop offset="100%" stop-color="#8a6e1a"/>
+          </radialGradient>
+        </defs>
+        <circle cx="28" cy="22" r="18" fill="url(#balance-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1.5" opacity="0.7"/>
+        <circle cx="28" cy="28" r="18" fill="url(#balance-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1.5" opacity="0.85"/>
+        <circle cx="28" cy="34" r="18" fill="url(#balance-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1.5"/>
+        <text x="28" y="40" text-anchor="middle" font-size="14" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
+      </svg>
+    </div>
+    <div class="balance-info">
+      <span class="balance-label">Your balance</span>
+      <span class="balance-amount">{{ balance() | coinsFormat }} coins</span>
+
+    </div>
+  </div>
+
+  <!-- How it works (now on top) -->
+  <div class="how-section">
+    <h3 class="how-title">How it works</h3>
+    <div class="how-steps">
+      <div class="how-step">
+        <span class="step-num">1</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-icon">
+          <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/>
+        </svg>
+        <span class="step-text">Choose your pack</span>
+      </div>
+      <div class="step-connector"></div>
+      <div class="how-step">
+        <span class="step-num">2</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-icon">
+          <rect x="2" y="5" width="20" height="14" rx="2"/>
+          <path d="M2 10h20"/>
+        </svg>
+        <span class="step-text">Pay with Mercado Pago</span>
+      </div>
+      <div class="step-connector"></div>
+      <div class="how-step">
+        <span class="step-num">3</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-icon">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        <span class="step-text">Receive your coins</span>
+      </div>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="grid-loading">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="loading-skeleton"></div>
+      }
+    </div>
+  } @else {
+    <div class="coin-grid" [class.asymmetric]="packages().length === 3">
+      @for (pkg of packages(); track pkg.id) {
+        <app-coin-package-card
+          [pkg]="pkg"
+          [loading]="isLoading(pkg)"
+          [badge]="getBadge(pkg)"
+          [showBreakdown]="true"
+          [featured]="isFeatured(pkg)"
+          [basePricePerThousand]="basePricePerThousand()"
+          (purchase)="onPurchase($event)"
+        />
+      }
+    </div>
+  }
+
+  <!-- Security badge -->
+  <div class="security-badge">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="security-icon">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      <path d="M9 12l2 2 4-4"/>
+    </svg>
+    <span>Secure payments with Mercado Pago</span>
+    <span class="security-sep">•</span>
+    <span>Instant delivery</span>
+  </div>
+</section>

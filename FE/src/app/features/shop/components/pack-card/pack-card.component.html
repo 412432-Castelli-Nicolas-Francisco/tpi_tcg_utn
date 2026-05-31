@@ -1,0 +1,56 @@
+<article
+  class="pack-card"
+  [class.compact]="compact()"
+  [class.classic]="isClassic()"
+  [class.rarity-common]="rarity() === 'common'"
+  [class.rarity-uncommon]="rarity() === 'uncommon'"
+  [class.rarity-rare]="rarity() === 'rare'"
+  [style.--pack-border]="normalizedBorderColor"
+  [style.--pack-glow]="theme().packColors.glow"
+  [style.--pack-c1]="theme().packColors.c1"
+  [style.--pack-c2]="theme().packColors.c2"
+  [style.--pack-border-width.px]="borderWidth()"
+>
+  @if (theme().hot) {
+    <span class="hot-badge">🔥 HOT</span>
+  }
+
+  @if (rarityLabel()) {
+    <span class="rarity-badge">{{ rarityLabel() }}</span>
+  }
+
+  <div class="pack-art" [style.background]="theme().bg">
+    <span class="pack-emoji">{{ theme().emoji }}</span>
+  </div>
+
+  <div class="pack-body">
+    <h3 class="pack-name">{{ pack().name }}</h3>
+    <p class="pack-desc">{{ pack().description || (pack().cardsPerPack + ' cards per pack') }}</p>
+
+    <div class="pack-footer">
+      <div class="pack-price">
+        <svg class="coin-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <defs>
+            <radialGradient id="b-grad" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#e8c547"/>
+              <stop offset="100%" stop-color="#8a6e1a"/>
+            </radialGradient>
+          </defs>
+          <circle cx="12" cy="12" r="10" fill="url(#b-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+          <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" font-family="serif" fill="#0a0a0f">P</text>
+        </svg>
+        <span>{{ pack().priceCoins }}</span>
+      </div>
+
+      <button
+        class="buy-btn"
+        type="button"
+        [disabled]="disabled()"
+        (click)="onBuy()"
+        [attr.aria-label]="'Buy ' + pack().name + ' pack for ' + pack().priceCoins + ' coins'"
+      >
+        {{ disabled() ? 'Loading...' : 'BUY' }}
+      </button>
+    </div>
+  </div>
+</article>
