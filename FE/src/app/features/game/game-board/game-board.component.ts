@@ -163,6 +163,11 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly showSettings = signal(false);
   readonly chatToggleTick = signal(0);
 
+  readonly myDrawTrigger     = signal(0);
+  readonly myShuffleTrigger  = signal(0);
+  readonly oppDrawTrigger    = signal(0);
+  readonly oppShuffleTrigger = signal(0);
+
   static readonly TURN_LIMIT_SECONDS = 90;
   readonly turnSecondsLeft = signal<number>(GameBoardComponent.TURN_LIMIT_SECONDS);
   private _timerHandle: ReturnType<typeof setInterval> | null = null;
@@ -263,6 +268,24 @@ export class GameBoardComponent implements OnInit, OnDestroy {
           reason: p['reason'] as string,
         });
         this.showGameOver.set(true);
+      }
+
+      if (event.eventType === 'CARD_DRAWN') {
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId === this.myUserId()) {
+          this.myDrawTrigger.update(n => n + 1);
+        } else if (playerId != null) {
+          this.oppDrawTrigger.update(n => n + 1);
+        }
+      }
+
+      if (event.eventType === 'MULLIGAN') {
+        const isOwn = (p['playerId'] as number) === this.myUserId();
+        if (isOwn) {
+          this.myShuffleTrigger.update(n => n + 1);
+        } else {
+          this.oppShuffleTrigger.update(n => n + 1);
+        }
       }
     });
   }

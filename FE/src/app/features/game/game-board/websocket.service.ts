@@ -23,6 +23,8 @@ export class WebSocketService {
     if (this.client?.active) {
       this.disconnect();
     }
+    this._state.set(null);
+    this._lastEvent.set(null);
     this.activeGameId = gameId;
     const token = localStorage.getItem(ACCESS_TOKEN_KEY) ?? '';
 

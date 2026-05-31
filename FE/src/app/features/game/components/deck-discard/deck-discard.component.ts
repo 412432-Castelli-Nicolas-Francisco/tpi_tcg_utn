@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
 
 @Component({
   selector: 'app-deck-discard',
@@ -30,12 +30,18 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 
       <!-- Deck pile (outside) -->
       <div class="pile pile--deck"
+           [class.deck-shuffling]="isShuffleAnimating()"
            [attr.aria-label]="'Deck: ' + deckSize() + ' cards'">
         <span class="pile__label">DECK</span>
         <div class="card-slot">
           @if (deckSize() > 0) {
             @for (i of deckLayers(); track i) {
-              <div class="card-back" [style.--i]="i"></div>
+              <div class="card-back"
+                   [class.card-back--draw]="isDrawAnimating() && i === topLayerIndex()"
+                   [class.card-back--shuffle]="isShuffleAnimating()"
+                   [style.--i]="i"
+                   [style.--delay]="i * 35 + 'ms'">
+              </div>
             }
           } @else {
             <div class="card-empty">
@@ -84,7 +90,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
       min-height: 78px;
     }
 
-    /* 3D stack: each layer offset by --i (px). */
+    /* Vertical stack: each layer shifted upward by --i. */
     .card-back {
       position: absolute; inset: 0;
       border-radius: 6px;
@@ -94,7 +100,37 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
       box-shadow:
         0 1px 0 rgba(255,255,255,.08) inset,
         0 2px 6px rgba(0,0,0,.55);
-      transform: translate(calc(var(--i) * 1.5px), calc(var(--i) * -1.5px));
+      transform: translateY(calc(var(--i) * -2px));
+    }
+
+    @keyframes draw-card-off {
+      0%   { transform: translateY(calc(var(--i) * -2px)) scale(1);      opacity: 1; }
+      35%  { transform: translateY(calc(var(--i) * -2px - 14px)) scale(1.07); opacity: 1; }
+      100% { transform: translateY(calc(var(--i) * -2px - 80px)) scale(0.86); opacity: 0; }
+    }
+    .card-back--draw {
+      animation: draw-card-off 420ms cubic-bezier(.22,.61,.36,1) forwards;
+      z-index: 10;
+    }
+
+    @keyframes shuffle-riffle {
+      0%   { transform: translateY(calc(var(--i) * -2px)); }
+      25%  { transform: translateY(calc(var(--i) * -2px + var(--i) * -9px - 6px)); }
+      55%  { transform: translateY(calc(var(--i) * -2px + var(--i) * -13px - 10px)); }
+      80%  { transform: translateY(calc(var(--i) * -2px + var(--i) * -5px - 3px)); }
+      100% { transform: translateY(calc(var(--i) * -2px)); }
+    }
+    .card-back--shuffle {
+      animation: shuffle-riffle 700ms cubic-bezier(.34,1.56,.64,1) both;
+      animation-delay: var(--delay, 0ms);
+    }
+
+    @keyframes deck-glow-pulse {
+      0%, 100% { filter: drop-shadow(0 0 0px rgba(251,191,36,0)); }
+      50%       { filter: drop-shadow(0 0 8px rgba(251,191,36,.6)); }
+    }
+    .deck-shuffling {
+      animation: deck-glow-pulse 700ms ease-in-out;
     }
     .card-back::after {
       content: '';
@@ -154,8 +190,14 @@ export class DeckDiscardComponent {
   /** Backwards-compat: callers that only know the size. */
   readonly discardSize = input<number | null>(null);
   readonly side = input<'player' | 'opponent'>('player');
+  /** Increment each time a card is drawn — triggers the draw animation. */
+  readonly drawTrigger = input<number>(0);
+  /** Increment each time the deck is shuffled (mulligan/effect) — triggers shuffle animation. */
+  readonly shuffleTrigger = input<number>(0);
 
   private readonly imgFailed = signal(false);
+  readonly isDrawAnimating = signal(false);
+  readonly isShuffleAnimating = signal(false);
 
   readonly resolvedDiscardSize = computed(() =>
     this.discardSize() ?? this.discardPile().length
@@ -175,6 +217,22 @@ export class DeckDiscardComponent {
     const layers = Math.min(n, 4);
     return Array.from({ length: layers }, (_, i) => i);
   });
+
+  readonly topLayerIndex = computed(() => Math.max(0, this.deckLayers().length - 1));
+
+  constructor() {
+    effect(() => {
+      if (this.drawTrigger() === 0) return;
+      this.isDrawAnimating.set(true);
+      setTimeout(() => this.isDrawAnimating.set(false), 450);
+    });
+
+    effect(() => {
+      if (this.shuffleTrigger() === 0) return;
+      this.isShuffleAnimating.set(true);
+      setTimeout(() => this.isShuffleAnimating.set(false), 750);
+    });
+  }
 
   onImgError(): void { this.imgFailed.set(true); }
 }

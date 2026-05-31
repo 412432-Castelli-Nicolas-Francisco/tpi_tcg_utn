@@ -74,6 +74,8 @@
     side="opponent"
     [deckSize]="opponentBoard()?.deckSize ?? 0"
     [discardPile]="opponentBoard()?.discardPile ?? []"
+    [drawTrigger]="oppDrawTrigger()"
+    [shuffleTrigger]="oppShuffleTrigger()"
   />
 
   <!-- Opponent hand count (top centre chip) -->
@@ -173,6 +175,8 @@
     side="player"
     [deckSize]="myBoard()?.deckSize ?? 0"
     [discardPile]="myBoard()?.discardPile ?? []"
+    [drawTrigger]="myDrawTrigger()"
+    [shuffleTrigger]="myShuffleTrigger()"
   />
 
   <!-- Hand at the bottom centre -->
