@@ -154,7 +154,7 @@ const TYPE_ICON: Record<string, string> = {
        aspect-ratio. flex: 0 0 auto prevents width-stretching. */
     .bench-slot {
       flex: 0 0 auto;
-      width: 100px;
+      width: var(--bench-card-w, 100px);
       height: auto;
       aspect-ratio: 2.5 / 3.5;
       position: relative;

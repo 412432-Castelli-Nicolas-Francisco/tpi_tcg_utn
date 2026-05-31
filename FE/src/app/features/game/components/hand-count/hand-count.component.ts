@@ -8,7 +8,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     <div class="stack-wrap" [attr.aria-label]="'Opponent hand: ' + count() + ' cards'">
       <div class="card-stack">
         @for (i of cardIndices(); track i) {
-          <div class="card-back" [style.margin-left]="i === 0 ? '0' : '-14px'"></div>
+          <div class="card-back">
+            <img src="/card-back.svg" alt="" aria-hidden="true">
+          </div>
         }
       </div>
       @if (count() > 0) {
@@ -23,28 +25,44 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       position: relative;
       display: inline-flex;
       align-items: flex-start;
+      height: calc(var(--hand-card-w, 122px) * .38);
+      overflow: hidden;
     }
 
     .card-stack {
       display: flex;
       align-items: flex-start;
+      padding: 0 .5rem;
+      transform: translateY(calc(var(--hand-card-w, 122px) * -1.02));
     }
 
     .card-back {
-      width: 36px;
+      width: var(--hand-card-w, 122px);
       aspect-ratio: 2.5/3.5;
-      border-radius: 4px;
+      border-radius: 6px;
       flex-shrink: 0;
-      background:
-        radial-gradient(ellipse 60% 40% at 50% 35%, #2563eb 0%, #1e3a8a 60%, #0e1f5a 100%);
-      border: 1.5px solid #d97706;
-      box-shadow: 0 2px 6px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.08);
+      margin-left: calc(var(--hand-card-w, 122px) * -.72);
+      background: linear-gradient(135deg, #7f1d1d 0%, #450a0a 60%, #1a0a0a 100%);
+      border: 2px solid #c9a227;
+      box-shadow: 0 4px 10px rgba(0,0,0,.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transform: rotate(180deg);
+    }
+    .card-back:first-child { margin-left: 0; }
+    .card-back img {
+      width: calc(var(--hand-card-w, 122px) * .78);
+      height: calc(var(--hand-card-w, 122px) * .78);
+      object-fit: contain;
+      pointer-events: none;
     }
 
     .badge {
       position: absolute;
-      bottom: 2px;
-      right: -10px;
+      top: 6px;
+      right: 0;
       background: rgba(15, 23, 42, .95);
       border: 1px solid rgba(252, 165, 165, .55);
       color: #fde68a;

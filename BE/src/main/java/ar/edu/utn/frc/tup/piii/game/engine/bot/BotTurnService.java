@@ -152,9 +152,13 @@ public class BotTurnService {
     }
 
     private boolean isTurnEndingAction(GameAction action) {
+        // REPLACE_ACTIVE_AFTER_KO is intentionally NOT terminal here: when the bot replaces
+        // its KO'd Active, the engine's EndPhase swap can hand control right back to the bot
+        // for its main turn. Returning here would leave the bot stuck in MAIN_PHASE with no
+        // follow-up trigger. The loop's shouldContinue() + context reload will stop it once
+        // the turn really passes to the human.
         return action.type() == ActionType.DECLARE_ATTACK
-            || action.type() == ActionType.END_TURN
-            || action.type() == ActionType.REPLACE_ACTIVE_AFTER_KO;
+            || action.type() == ActionType.END_TURN;
     }
 
     private long nextDelayMillis() {

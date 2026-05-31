@@ -16,6 +16,10 @@
   <div class="action-error-toast" role="alert">{{ msg }}</div>
 }
 
+@if (combatBanner(); as banner) {
+  <div class="combat-banner" role="status" aria-live="polite">{{ banner }}</div>
+}
+
 @if (pendingTargetAction()) {
   <div class="target-select-banner">
     <span class="target-select-prompt">Elegí un Pokémon objetivo</span>
@@ -104,6 +108,7 @@
     side="opponent"
     [pokemon]="opponentBoard()?.active ?? null"
     [energySummaries]="opponentBoard()?.activeEnergySummaries ?? []"
+    [incomingHit]="lastDamage()"
     (zoomRequested)="onZoomCard($event)"
   />
 
@@ -135,6 +140,7 @@
     [pokemon]="myBoard()?.active ?? null"
     [energySummaries]="myBoard()?.activeEnergySummaries ?? []"
     [selected]="selectedActivePokemon()?.instanceId === myBoard()?.active?.instanceId"
+    [incomingHit]="lastDamage()"
     (select)="onActivePokemonSelected($event)"
     (zoomRequested)="onZoomCard($event)"
   />

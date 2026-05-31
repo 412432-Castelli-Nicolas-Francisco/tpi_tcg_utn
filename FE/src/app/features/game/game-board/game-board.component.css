@@ -32,6 +32,35 @@
   to   { opacity: 1; transform: translate(-50%, 0); }
 }
 
+/* ── Combat banner (attack name + damage modifiers) ─────────────── */
+.combat-banner {
+  position: fixed;
+  top: 6.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-toasts, 60);
+  padding: .5rem 1.1rem;
+  background: linear-gradient(180deg, #1f2937 0%, #0b1220 100%);
+  border: 2px solid #fcd34d;
+  border-radius: 999px;
+  color: #fef3c7;
+  font-weight: 800;
+  font-size: .85rem;
+  letter-spacing: .03em;
+  text-shadow: 0 1px 2px rgba(0,0,0,.7);
+  box-shadow: 0 10px 26px rgba(0,0,0,.55), 0 0 18px rgba(252, 211, 77, .35);
+  animation: combat-banner-in .22s ease-out, combat-banner-out .35s ease-in 1.85s both;
+  pointer-events: none;
+}
+@keyframes combat-banner-in {
+  from { opacity: 0; transform: translate(-50%, -10px) scale(.92); }
+  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes combat-banner-out {
+  from { opacity: 1; transform: translate(-50%, 0); }
+  to   { opacity: 0; transform: translate(-50%, -8px); }
+}
+
 /* ── Target select banner (Plan 09 prompts) ───────────────────────── */
 .target-select-banner {
   position: fixed;
@@ -89,8 +118,8 @@
 
 .draw-flight-card {
   position: fixed;
-  z-index: var(--z-overlays, 30);
-  width: clamp(58px, 5.2vw, 86px);
+  z-index: var(--z-toasts, 60);
+  width: clamp(62px, 4.3vw, 84px);
   aspect-ratio: 2.5 / 3.5;
   pointer-events: none;
   border-radius: 6px;
@@ -102,7 +131,7 @@
     0 12px 20px rgba(0, 0, 0, 0.5),
     0 0 18px rgba(251, 191, 36, 0.28);
   transform: translate(-50%, -50%);
-  animation: draw-flight-to-hand 680ms cubic-bezier(.2,.78,.22,1) both;
+  animation: draw-flight-to-hand 820ms cubic-bezier(.2,.78,.22,1) both;
 }
 
 .draw-flight-card::after {
@@ -117,8 +146,8 @@
 
 @keyframes draw-flight-to-hand {
   0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.78) rotate(5deg);
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.92) rotate(5deg);
   }
   12% {
     opacity: 1;
@@ -137,7 +166,7 @@
     transform:
       translate(-50%, -50%)
       translate(var(--draw-dx), var(--draw-dy))
-      scale(0.72)
+      scale(0.74)
       rotate(-2deg);
   }
 }

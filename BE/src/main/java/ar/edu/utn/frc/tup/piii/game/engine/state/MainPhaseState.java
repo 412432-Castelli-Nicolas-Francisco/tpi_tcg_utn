@@ -582,7 +582,11 @@ public class MainPhaseState extends AbstractEmptyState {
             h.onBeforeAttackDeclared(attackCtx, ctx);
         }
 
-        ctx.transitionTo(new AttackPhaseState(action, attackPipeline, handlerRegistry, statusEffectManager));
+        // Prefer the engine-wired pipeline (real AttackEffectRepository) over the local default
+        // (NoOp repo). Without this, secondary attack effects — Poison/Burn/Sleep/Paralyze/Confuse,
+        // direct-counter damage, energy discards — are silently dropped because findByCardId returns [].
+        AttackPipeline pipeline = ctx.getAttackPipeline() != null ? ctx.getAttackPipeline() : attackPipeline;
+        ctx.transitionTo(new AttackPhaseState(action, pipeline, handlerRegistry, statusEffectManager));
         if (ctx.getLastResult() == null) {
             ctx.setLastResult(GameActionResult.success(List.of()));
         }

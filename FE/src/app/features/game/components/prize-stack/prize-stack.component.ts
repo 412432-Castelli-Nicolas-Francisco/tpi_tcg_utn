@@ -6,6 +6,10 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button class="stack" type="button" (click)="onClick()" [class.stack--actionable]="canTake()" [attr.aria-label]="'Prize cards: ' + count()">
+      <div class="badge">
+        <span class="label">PRIZE</span>
+        <span class="count">{{ count() }}</span>
+      </div>
       <div class="pile">
         @for (i of pileIndexes(); track i) {
           <div class="card-back" [class.leaving]="leavingIndex() === i" [style.--i]="i">
@@ -14,21 +18,22 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
         }
         @if (count() === 0) { <div class="empty">—</div> }
       </div>
-      <div class="badge">
-        <span class="label">PRIZE</span>
-        <span class="count">{{ count() }}</span>
-      </div>
     </button>
   `,
   styles: [`
-    .stack { background: none; border: 0; padding: 0; cursor: default; display: flex; flex-direction: column; align-items: center; gap: .25rem; color: inherit; }
+    .stack { background: none; border: 0; padding: 0; cursor: default; display: flex; flex-direction: column; align-items: center; gap: 2px; color: inherit; }
     .stack--actionable { cursor: pointer; }
     .stack--actionable .pile { animation: pulse 1.4s infinite; }
 
-    .pile { position: relative; width: 116px; height: 80px; }
+    .pile {
+      position: relative;
+      width: calc(var(--resource-card-w, 56px) + 60px);
+      height: calc(var(--resource-card-w, 56px) * 1.43);
+    }
     .card-back {
       position: absolute; top: 0; left: 0;
-      width: 56px; height: 80px;
+      width: var(--resource-card-w, 56px);
+      height: calc(var(--resource-card-w, 56px) * 1.43);
       border-radius: 8px;
       background: var(--prize-back, linear-gradient(135deg, #1a1c2e, #0a0a14));
       border: 2px solid #c9a227;
@@ -40,7 +45,12 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
       justify-content: center;
       overflow: hidden;
     }
-    .card-back img { width: 44px; height: 44px; object-fit: contain; pointer-events: none; }
+    .card-back img {
+      width: calc(var(--resource-card-w, 56px) * .78);
+      height: calc(var(--resource-card-w, 56px) * .78);
+      object-fit: contain;
+      pointer-events: none;
+    }
     .card-back.leaving { animation: prize-leave 500ms ease-out forwards; z-index: 10; }
     :host(.side--player) .card-back {
       --prize-back: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 60%, #0f172a 100%);
@@ -48,7 +58,16 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
     :host(.side--opponent) .card-back {
       --prize-back: linear-gradient(135deg, #7f1d1d 0%, #450a0a 60%, #1a0a0a 100%);
     }
-    .empty { width: 56px; height: 80px; display: flex; align-items: center; justify-content: center; color: #6b7280; border: 1px dashed #4b5563; border-radius: 6px; }
+    .empty {
+      width: var(--resource-card-w, 56px);
+      height: calc(var(--resource-card-w, 56px) * 1.43);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #6b7280;
+      border: 1px dashed #4b5563;
+      border-radius: 6px;
+    }
 
     .badge { display: flex; flex-direction: column; align-items: center; padding: 2px 8px; background: rgba(0,0,0,.6); border: 1px solid var(--cta-yellow); border-radius: 4px; color: var(--cta-yellow); line-height: 1; }
     .label { font-size: .55rem; font-weight: 700; letter-spacing: .1em; }

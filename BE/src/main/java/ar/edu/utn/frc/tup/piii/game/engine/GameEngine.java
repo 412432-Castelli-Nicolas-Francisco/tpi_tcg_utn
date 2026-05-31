@@ -231,8 +231,11 @@ public class GameEngine {
         // Build energy profile lookup from card data
         ctx.setEnergyProfileLookup(EnergyProfileMapper.buildLookup(ctx.getCardLookup()));
 
-        // Inject randomizer and transition to setup state
+        // Inject randomizer and AttackPipeline (with real effect repo) so secondary attack effects
+        // fire end-to-end during the very first turn — see rehydrateContext for parity.
         ctx.setRandomizer(new SecureRandomizer());
+        ctx.setAttackPipeline(new ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline(
+            registry, attackEffectRepo, new SecureRandomizer()));
         ctx.transitionTo(new SetupState(new SecureRandomizer(), new CardMapper()));
 
         // Drain and publish initialization events (GAME_START, CARD_DRAWN, etc.)
@@ -260,6 +263,11 @@ public class GameEngine {
     /** Re-injects all @JsonIgnore fields that are not persisted in the snapshot. */
     private void rehydrateContext(GameContext ctx) {
         ctx.setRandomizer(new SecureRandomizer());
+        // AttackPipeline must be wired with the real AttackEffectRepositoryPort so attack-defined
+        // secondary effects (status conditions, direct damage counters, energy discards) actually fire.
+        // States transitioning to AttackPhaseState read this from the context.
+        ctx.setAttackPipeline(new ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline(
+            registry, attackEffectRepo, new SecureRandomizer()));
         if (ctx.getCurrentState() == null && ctx.getCurrentStateName() != null) {
             ctx.setCurrentState(buildStateByName(ctx.getCurrentStateName()));
         }

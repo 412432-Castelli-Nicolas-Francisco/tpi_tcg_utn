@@ -137,6 +137,12 @@ export interface GameAction {
   extra?: Record<string, unknown>;
 }
 
+export interface GameActionResult {
+  success: boolean;
+  error: string | null;
+  events: GameEvent[];
+}
+
 export interface CreateGameRequest {
   deckId: number;
   matchType: 'PVE' | 'PVP';

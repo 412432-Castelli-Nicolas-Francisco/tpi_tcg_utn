@@ -1,16 +1,22 @@
 package ar.edu.utn.frc.tup.piii.game.engine.state;
 
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.EndTurnContext;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public class EndPhaseState extends AbstractEmptyState {
@@ -52,10 +58,18 @@ public class EndPhaseState extends AbstractEmptyState {
 
         propagateEndTurn(context);
         statusEffectManager.processBetweenTurns(context);
+        advanceToOpponentTurnIfReady(context);
+    }
+
+    /**
+     * Final step of end-of-turn: hand control to the opponent's DrawPhase.
+     * Bailed out when the match has ended or a KO replacement is still pending; in the
+     * replacement case, handleAction calls this back after the bench swap clears the flag.
+     */
+    private void advanceToOpponentTurnIfReady(GameContext context) {
         if (context.isFinished() || context.isAwaitingReplacement()) {
             return;
         }
-
         context.setFirstTurn(false);
         context.setFirstTurnAttackBlocked(false);
         if (context.getCurrentTurnPlayerId() != null) {
@@ -67,6 +81,54 @@ public class EndPhaseState extends AbstractEmptyState {
             registry,
             statusEffectManager
         ));
+    }
+
+    @Override
+    public void handleAction(GameContext context, GameAction action) {
+        // When a KO happens at the very end of a turn, the engine parks here with
+        // awaitingReplacement still pending. AbstractEmptyState would reject every
+        // action — including the bot's REPLACE_ACTIVE_AFTER_KO — leaving the match
+        // stuck in END_PHASE. Accept the replacement, then re-enter to resume the
+        // normal end-of-turn → DrawPhase transition.
+        if (action != null
+            && action.type() == ActionType.REPLACE_ACTIVE_AFTER_KO
+            && context != null
+            && context.isAwaitingReplacement()
+            && Objects.equals(action.playerId(), context.getAwaitingReplacementPlayerId())) {
+            resolveReplacement(context, action);
+            return;
+        }
+        super.handleAction(context, action);
+    }
+
+    private void resolveReplacement(GameContext ctx, GameAction action) {
+        PlayerBoard board = ctx.getPlayerBoard(action.playerId());
+        InPlayPokemon replacement = board.getBench().stream()
+            .filter(p -> Objects.equals(p.getInstanceId(), action.targetPokemonId()))
+            .findFirst()
+            .orElse(null);
+        if (replacement == null) {
+            ctx.setLastResult(GameActionResult.failure(
+                "Replacement Pokemon not on bench: " + (action.targetPokemonId() == null ? "" : action.targetPokemonId())));
+            return;
+        }
+        board.getBench().remove(replacement);
+        board.setActive(replacement);
+        ctx.setAwaitingReplacement(false);
+        ctx.setAwaitingReplacementPlayerId(null);
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("ACTIVE_REPLACED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of(
+                "playerId", action.playerId(),
+                "newActiveInstanceId", replacement.getInstanceId()
+            ))
+            .build());
+        ctx.setLastResult(GameActionResult.success(List.of()));
+        // Resume end-of-turn flow: hand control over to the opponent's DrawPhase.
+        // Skip propagateEndTurn / processBetweenTurns — both already ran when the
+        // state was first entered, and re-running would double-tick poison/burn.
+        advanceToOpponentTurnIfReady(ctx);
     }
 
     @Override

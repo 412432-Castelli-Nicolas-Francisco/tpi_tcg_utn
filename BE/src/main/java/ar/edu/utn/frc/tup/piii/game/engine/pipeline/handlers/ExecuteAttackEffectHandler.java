@@ -4,6 +4,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
@@ -11,12 +13,16 @@ import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.persistence.entity.AttackEffect;
 import com.fasterxml.jackson.databind.JsonNode;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public class ExecuteAttackEffectHandler extends AttackHandler {
 
     private static final String DAMAGE_DEALT = "DAMAGE_DEALT";
     private static final String DIRECT_DAMAGE_COUNTERS = "DIRECT_DAMAGE_COUNTERS";
+    private static final String DISCARD_ENERGY = "DISCARD_ENERGY";
+    private static final String ENERGY_DISCARDED = "ENERGY_DISCARDED";
 
     private final AttackEffectRepositoryPort effectRepository;
     private final StatusEffectManager statusEffectManager;
@@ -56,6 +62,7 @@ public class ExecuteAttackEffectHandler extends AttackHandler {
             case "APPLY_CONFUSED" -> statusEffectManager.applyStatus(
                 request.getDefender(), StatusCondition.CONFUSED, request.getContext());
             case DIRECT_DAMAGE_COUNTERS -> applyDirectDamageCounters(request, effect.getParams());
+            case DISCARD_ENERGY -> discardAttackerEnergy(request, effect.getParams());
             default -> {
             }
         }
@@ -71,6 +78,46 @@ public class ExecuteAttackEffectHandler extends AttackHandler {
         request.markDamaged(request.getDefender());
         request.getResult().setDirect(true);
         publishDamageDealt(request, amount);
+    }
+
+    /**
+     * Discards energy from the attacker per the attack's text. params:
+     *   - "amount": int — number of energy cards to discard (default 0)
+     *   - "all": boolean — if true, discard all attached energy and ignore "amount"
+     * Discards go to the attacker's owner discard pile. FIFO from attachedEnergies.
+     */
+    private void discardAttackerEnergy(AttackRequest request, JsonNode params) {
+        InPlayPokemon attacker = request.getAttacker();
+        GameContext ctx = request.getContext();
+        if (attacker == null || ctx == null) {
+            return;
+        }
+        List<String> attached = attacker.getAttachedEnergies();
+        if (attached == null || attached.isEmpty()) {
+            return;
+        }
+        boolean all = params != null && params.path("all").asBoolean(false);
+        int amount = all ? attached.size() : (params == null ? 0 : params.path("amount").asInt(0));
+        if (amount <= 0) {
+            return;
+        }
+        int toDiscard = Math.min(amount, attached.size());
+        PlayerBoard board = ctx.getPlayerBoard(request.getAttackerPlayerId());
+        List<String> discarded = new ArrayList<>(toDiscard);
+        for (int i = 0; i < toDiscard; i++) {
+            String energyCardId = attached.remove(0);
+            board.getDiscardPile().add(energyCardId);
+            discarded.add(energyCardId);
+        }
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType(ENERGY_DISCARDED)
+            .gameId(ctx.getGameId())
+            .payload(Map.of(
+                "playerId", request.getAttackerPlayerId(),
+                "pokemonInstanceId", safeValue(attacker.getInstanceId()),
+                "cardIds", discarded
+            ))
+            .build());
     }
 
     private void publishDamageDealt(AttackRequest request, int finalDamage) {

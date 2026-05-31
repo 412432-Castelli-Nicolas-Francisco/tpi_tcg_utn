@@ -133,6 +133,11 @@ public class AttackPhaseState extends AbstractEmptyState {
             finishAttack(ctx);
         } catch (GameActionBlockedException e) {
             failAndReturnToMain(ctx, e.getMessage());
+        } catch (RuntimeException e) {
+            // Defense against bugs inside the attack pipeline (NPE, invalid data, etc.):
+            // we don't want a single bad attack to leave the match stuck in ATTACK_PHASE
+            // with un-drained events. Surface a generic message and return control to MAIN.
+            failAndReturnToMain(ctx, "Internal error processing attack: " + e.getMessage());
         }
     }
 

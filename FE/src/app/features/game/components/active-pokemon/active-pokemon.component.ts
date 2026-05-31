@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../models/game.models';
+import { DamageEventVM } from '../../services/websocket.service';
 
 const TYPE_ICON: Record<string, string> = {
   Fire: '🔥', Water: '💧', Grass: '🌿', Lightning: '⚡',
@@ -52,6 +53,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         [class.selected]="selected()"
         [class.side-player]="side() === 'player'"
         [class.side-opponent]="side() === 'opponent'"
+        [class.is-hit]="hitVisible()"
         (click)="select.emit(p)"
         (contextmenu)="onContextMenu($event, p.cardId)"
         [attr.aria-label]="p.name + ' ' + p.currentHp + '/' + p.maxHp + ' HP'"
@@ -133,6 +135,17 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         @if (p.ex)   { <span class="badge badge--ex">EX</span> }
         @if (p.mega) { <span class="badge badge--mega">M</span> }
         @if (p.attachedTool) { <span class="badge badge--tool" [title]="p.attachedTool">🔧</span> }
+
+        <!-- Damage floater (-XX) shown for ~900ms after a hit -->
+        @if (hitVisible(); as h) {
+          <div class="damage-floater"
+               [class.damage-floater--weak]="h.weaknessApplied"
+               [class.damage-floater--resist]="h.resistanceApplied">
+            -{{ h.finalDamage }}
+            @if (h.weaknessApplied) { <span class="dmg-tag">×2</span> }
+            @if (h.resistanceApplied) { <span class="dmg-tag">−20</span> }
+          </div>
+        }
       </div>
 
     } @else {
@@ -305,6 +318,62 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     .active-empty.side-opponent { border-color: rgba(74, 222, 128, 0.5); }
     .active-empty.side-player   { border-color: rgba(248, 113, 113, 0.5); }
     .active-empty__label { font-size: .65rem; color: #6b7280; }
+
+    /* ── Hit animation: shake + red flash overlay ──────────────────── */
+    .active-card.is-hit { animation: hit-shake .55s ease-out both; }
+    .active-card.is-hit::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, rgba(239,68,68,.55) 0%, rgba(239,68,68,0) 70%);
+      animation: hit-flash .55s ease-out both;
+      pointer-events: none;
+      z-index: 4;
+    }
+    @keyframes hit-shake {
+      0%   { transform: translate(0,0) rotate(0); }
+      15%  { transform: translate(-6px,2px) rotate(-2deg); }
+      30%  { transform: translate(6px,-2px) rotate(2deg); }
+      45%  { transform: translate(-4px,1px) rotate(-1deg); }
+      60%  { transform: translate(4px,-1px) rotate(1deg); }
+      80%  { transform: translate(-2px,0) rotate(0); }
+      100% { transform: translate(0,0) rotate(0); }
+    }
+    @keyframes hit-flash {
+      0%   { opacity: 0; }
+      20%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* ── Damage floater ────────────────────────────────────────────── */
+    .damage-floater {
+      position: absolute;
+      top: 38%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2.2rem; font-weight: 900;
+      color: #fff;
+      text-shadow:
+        0 0 10px rgba(239,68,68,.95),
+        0 0 24px rgba(239,68,68,.7),
+        0 3px 0 rgba(0,0,0,.7);
+      animation: dmg-float .9s ease-out both;
+      pointer-events: none;
+      z-index: 5;
+      white-space: nowrap;
+      display: flex; align-items: baseline; gap: .35rem;
+    }
+    .damage-floater--weak  { color: #fde68a; }
+    .damage-floater--resist { color: #bfdbfe; }
+    .damage-floater .dmg-tag {
+      font-size: .85rem; font-weight: 800;
+      padding: 2px 5px; border-radius: 4px;
+      background: rgba(0,0,0,.55);
+    }
+    @keyframes dmg-float {
+      0%   { opacity: 0; transform: translate(-50%, -10%) scale(.6); }
+      20%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      60%  { opacity: 1; transform: translate(-50%, -65%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -110%) scale(.95); }
+    }
   `],
   host: { class: 'block' },
 })
@@ -313,16 +382,38 @@ export class ActivePokemonComponent {
   readonly side            = input<'player' | 'opponent'>('player');
   readonly selected        = input<boolean>(false);
   readonly energySummaries = input<AttachedEnergySummary[]>([]);
+  /** Last damage event from WebSocketService. Component triggers a hit animation
+   *  when tick changes AND defenderId === this pokemon's instanceId. */
+  readonly incomingHit     = input<DamageEventVM | null>(null);
 
   readonly select         = output<InPlayPokemonDTO>();
   readonly zoomRequested  = output<string>();
 
   readonly imageError = signal(false);
 
+  // Currently-displayed hit (cleared after the animation window).
+  private readonly _activeHit = signal<DamageEventVM | null>(null);
+  readonly hitVisible = this._activeHit.asReadonly();
+  private _lastAppliedTick = -1;
+  private _hitTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor() {
     effect(() => {
       this.pokemon();
       this.imageError.set(false);
+    });
+
+    // Damage trigger: when a new tick arrives addressed to this pokemon, fire the animation.
+    effect(() => {
+      const hit = this.incomingHit();
+      const p = this.pokemon();
+      if (!hit || !p) return;
+      if (hit.tick === this._lastAppliedTick) return;
+      if (hit.defenderId !== p.instanceId) return;
+      this._lastAppliedTick = hit.tick;
+      this._activeHit.set(hit);
+      if (this._hitTimer) clearTimeout(this._hitTimer);
+      this._hitTimer = setTimeout(() => this._activeHit.set(null), 900);
     });
   }
 

@@ -6,6 +6,24 @@ import { ACCESS_TOKEN_KEY } from '../../auth/shared/auth.service';
 import { GameAction, GameEvent, GameStateDTO } from './game.models';
 import { GameService } from './game.service';
 
+export interface DamageEventVM {
+  tick: number;
+  attackerId: string;
+  defenderId: string;
+  finalDamage: number;
+  baseDamage: number;
+  weaknessApplied: boolean;
+  resistanceApplied: boolean;
+  direct: boolean;
+}
+
+export interface AttackDeclaredVM {
+  attackerId: string;
+  defenderId: string;
+  attackName: string;
+  at: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class WebSocketService {
   private readonly gameService = inject(GameService);
@@ -18,6 +36,19 @@ export class WebSocketService {
 
   private readonly _lastEvent = signal<GameEvent | null>(null);
   readonly lastEvent = this._lastEvent.asReadonly();
+
+  /**
+   * Last DAMAGE_DEALT event with a monotonically-increasing `tick` so consumers
+   * can react to *each* hit, even if two hits in a row have identical payloads.
+   * Components subscribe via effect() to trigger shake/flash/floater animations.
+   */
+  private readonly _lastDamage = signal<DamageEventVM | null>(null);
+  readonly lastDamage = this._lastDamage.asReadonly();
+
+  private readonly _lastAttackDeclared = signal<AttackDeclaredVM | null>(null);
+  readonly lastAttackDeclared = this._lastAttackDeclared.asReadonly();
+
+  private _damageTick = 0;
 
   connect(gameId: number): void {
     if (this.client?.active) {
@@ -74,6 +105,32 @@ export class WebSocketService {
 
   private handleEvent(event: GameEvent): void {
     this._lastEvent.set(event);
+
+    // Surface combat events to UI signals *before* refreshing state, so animation
+    // triggers fire even if state refresh is racing with them.
+    if (event.eventType === 'DAMAGE_DEALT') {
+      const p = event.payload ?? {};
+      this._damageTick++;
+      this._lastDamage.set({
+        tick: this._damageTick,
+        attackerId: String(p['attackerId'] ?? ''),
+        defenderId: String(p['defenderId'] ?? ''),
+        finalDamage: Number(p['finalDamage'] ?? 0),
+        baseDamage: Number(p['baseDamage'] ?? 0),
+        weaknessApplied: Boolean(p['weaknessApplied']),
+        resistanceApplied: Boolean(p['resistanceApplied']),
+        direct: Boolean(p['direct']),
+      });
+    } else if (event.eventType === 'ATTACK_DECLARED') {
+      const p = event.payload ?? {};
+      this._lastAttackDeclared.set({
+        attackerId: String(p['attackerId'] ?? ''),
+        defenderId: String(p['defenderId'] ?? ''),
+        attackName: String(p['attackName'] ?? ''),
+        at: Date.now(),
+      });
+    }
+
     const current = this._state();
     if (current === null) return;
 
@@ -83,6 +140,7 @@ export class WebSocketService {
       case 'POKEMON_PLAYED':
       case 'POKEMON_EVOLVED':
       case 'ENERGY_ATTACHED':
+      case 'ENERGY_DISCARDED':
       case 'TRAINER_PLAYED':
       case 'ABILITY_USED':
       case 'RETREAT':

@@ -41,6 +41,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
                    [class.card-back--shuffle]="isShuffleAnimating()"
                    [style.--i]="i"
                    [style.--delay]="i * 35 + 'ms'">
+                <img src="/card-back.svg" alt="" aria-hidden="true">
               </div>
             }
           } @else {
@@ -62,8 +63,9 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: .6rem;
+      gap: clamp(.35rem, .8vw, .7rem);
       padding: .25rem;
+      box-sizing: border-box;
     }
 
     .pile {
@@ -82,34 +84,48 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
       text-shadow: 0 1px 2px rgba(0,0,0,.8);
     }
 
-    /* Card slot — portrait aspect ratio sized off available zone height. */
+    /* Card slot — uses the same resource scale as prizes. */
     .card-slot {
       position: relative;
-      height: 78%;
+      width: var(--resource-card-w, 64px);
       aspect-ratio: 2.5 / 3.5;
-      min-height: 78px;
+      overflow: visible;
     }
 
     /* Vertical stack: each layer shifted upward by --i. */
     .card-back {
       position: absolute; inset: 0;
-      border-radius: 6px;
-      background:
-        linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 60%, #0f172a 100%);
-      border: 1.5px solid #fbbf24;
-      box-shadow:
-        0 1px 0 rgba(255,255,255,.08) inset,
-        0 2px 6px rgba(0,0,0,.55);
+      --draw-lift: calc(var(--resource-card-w, 64px) * -1.45);
+      border-radius: 8px;
+      background: var(--deck-back, linear-gradient(135deg, #1a1c2e, #0a0a14));
+      border: 2px solid #c9a227;
+      box-shadow: 0 4px 10px rgba(0,0,0,.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
       transform: translateY(calc(var(--i) * -2px));
+    }
+    .card-back img {
+      width: calc(var(--resource-card-w, 64px) * .78);
+      height: calc(var(--resource-card-w, 64px) * .78);
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .dd:not(.dd--opponent) .card-back {
+      --deck-back: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 60%, #0f172a 100%);
+    }
+    .dd--opponent .card-back {
+      --deck-back: linear-gradient(135deg, #7f1d1d 0%, #450a0a 60%, #1a0a0a 100%);
     }
 
     @keyframes draw-card-off {
       0%   { transform: translateY(calc(var(--i) * -2px)) scale(1);      opacity: 1; }
       35%  { transform: translateY(calc(var(--i) * -2px - 14px)) scale(1.07); opacity: 1; }
-      100% { transform: translateY(calc(var(--i) * -2px - 80px)) scale(0.86); opacity: 0; }
+      100% { transform: translateY(calc(var(--i) * -2px + var(--draw-lift))) scale(0.86); opacity: 0; }
     }
     .card-back--draw {
-      animation: draw-card-off 420ms cubic-bezier(.22,.61,.36,1) forwards;
+      animation: draw-card-off 520ms cubic-bezier(.22,.61,.36,1) forwards;
       z-index: 10;
     }
 
@@ -132,16 +148,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
     .deck-shuffling {
       animation: deck-glow-pulse 700ms ease-in-out;
     }
-    .card-back::after {
-      content: '';
-      position: absolute;
-      inset: 18%;
-      border-radius: 50%;
-      background:
-        radial-gradient(circle at 50% 35%, #ef4444 0 45%, #1f2937 46% 54%, #f3f4f6 55% 100%);
-      opacity: .85;
-    }
-
     .card-img {
       position: absolute; inset: 0;
       width: 100%; height: 100%;

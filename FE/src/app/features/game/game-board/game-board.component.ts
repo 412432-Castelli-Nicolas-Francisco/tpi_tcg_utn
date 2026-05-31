@@ -17,6 +17,7 @@ import { CardService } from '../../../../shared/services/card.service';
 import {
   ActionType,
   GameAction,
+  GameActionResult,
   GameStateDTO,
   InPlayPokemonDTO,
   PlayerBoardDTO,
@@ -97,6 +98,8 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   gameId = 0;
 
   readonly gameState = this.wsService.state;
+  readonly lastDamage = this.wsService.lastDamage;
+  readonly lastAttackDeclared = this.wsService.lastAttackDeclared;
 
   readonly myUserId = signal<number | null>(null);
 
@@ -194,10 +197,14 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   private _drawFlightHandle: ReturnType<typeof setTimeout> | null = null;
   private _drawFlightId = 0;
   readonly actionError = signal<string | null>(null);
+  /** Transient combat banner (e.g. "Vine Whip · ×2 weakness"). Cleared after 2.2s. */
+  readonly combatBanner = signal<string | null>(null);
   readonly selectedBenchIndex = signal<number>(-1);
 
+  /** Source of truth comes from the engine (ctx.isFirstTurnAttackBlocked), not from
+   *  the turn number — only the player who goes first is blocked on their first turn. */
   readonly firstTurnAttackBlocked = computed<boolean>(
-    () => this.gameState()?.turnNumber === 1 && this.isMyTurn()
+    () => (this.gameState()?.firstTurnAttackBlocked ?? false) && this.isMyTurn()
   );
 
   readonly prizesArray = computed<null[]>(() =>
@@ -261,6 +268,26 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         this.router.navigate(['/launcher/play']);
       }
     });
+    // Surface combat feedback: attack announcement + damage modifiers as a transient banner.
+    effect(() => {
+      const declared = this.lastAttackDeclared();
+      if (!declared) return;
+      this.combatBanner.set(declared.attackName);
+      setTimeout(() => this.combatBanner.set(null), 2200);
+    });
+    effect(() => {
+      const hit = this.lastDamage();
+      if (!hit) return;
+      const tags: string[] = [];
+      if (hit.weaknessApplied)  tags.push('×2 weakness');
+      if (hit.resistanceApplied) tags.push('−20 resistance');
+      if (hit.direct) tags.push('direct');
+      if (tags.length === 0 && hit.finalDamage === 0) tags.push('no damage');
+      if (tags.length === 0) return;
+      this.combatBanner.set(`${hit.finalDamage} dmg · ${tags.join(' · ')}`);
+      setTimeout(() => this.combatBanner.set(null), 2200);
+    });
+
     effect(() => {
       const event = this.wsService.lastEvent();
       if (!event) return;
@@ -343,11 +370,12 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const handEl = this.myHandAnchor?.nativeElement;
     if (!deckEl || !handEl) return;
 
-    const deckRect = deckEl.getBoundingClientRect();
+    const deckCardEl = deckEl.querySelector('.pile--deck .card-slot') as HTMLElement | null;
+    const deckRect = (deckCardEl ?? deckEl).getBoundingClientRect();
     const handRect = handEl.getBoundingClientRect();
 
-    const startX = deckRect.left + deckRect.width * 0.72;
-    const startY = deckRect.top + deckRect.height * 0.55;
+    const startX = deckRect.left + deckRect.width * 0.5;
+    const startY = deckRect.top + deckRect.height * 0.45;
     const endX = handRect.left + handRect.width * 0.5;
     const endY = handRect.top + handRect.height * 0.76;
     const deltaX = endX - startX;
@@ -370,7 +398,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       if (this.myDrawFlight()?.id === id) {
         this.myDrawFlight.set(null);
       }
-    }, 680);
+    }, 820);
   }
 
   private _resetTimer(turnStartedAt: string | null): void {
@@ -405,7 +433,15 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     // Some actions (e.g. setup placements) don't emit WebSocket events, so refresh
     // state explicitly once the action resolves to keep the board in sync.
     this.gameService.processAction(this.gameId, action).subscribe({
-      next: () => this.refreshState(),
+      next: (result: GameActionResult) => {
+        // BE returns HTTP 200 even on domain failures (insufficient energy, asleep,
+        // wrong phase, etc). Surface those as a toast so the user gets feedback.
+        if (result && result.success === false) {
+          this.actionError.set(result.error ?? 'The action could not be completed');
+          setTimeout(() => this.actionError.set(null), 4000);
+        }
+        this.refreshState();
+      },
       error: (err) => {
         this.showActionError(err);
         this.refreshState();

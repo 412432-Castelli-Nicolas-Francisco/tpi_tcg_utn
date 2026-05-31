@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -30,6 +31,15 @@ public class GameContext {
 
     @JsonIgnore
     private RandomizerPort randomizer;
+
+    /**
+     * Pre-built AttackPipeline wired with the real AttackEffectRepositoryPort.
+     * Set by GameEngine on context initialize/rehydrate. States that need to construct
+     * an AttackPhaseState (MainPhaseState, AttackPhaseState fallback) should prefer
+     * this instance over building a NoOp-backed pipeline locally.
+     */
+    @JsonIgnore
+    private AttackPipeline attackPipeline;
 
     @JsonIgnore
     private GameState currentState;
