@@ -1,25 +1,41 @@
-<section class="elemental-grid" aria-label="Elemental forces packs">
-  <div class="grid-header">
-    <h2 class="grid-title">🔥 Elemental Forces</h2>
-  </div>
-
+<section class="elemental-filter" aria-label="Elemental forces packs">
   @if (loading()) {
-    <div class="grid-loading">
+    <div class="type-pills">
       @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
-        <div class="loading-skeleton"></div>
+        <div class="pill-skeleton"></div>
       }
     </div>
+    <div class="pack-display">
+      <div class="loading-skeleton"></div>
+    </div>
   } @else {
-    <div class="grid-container">
-      @for (pack of packs(); track pack.id; let i = $index) {
+    <div class="pack-stage" [class.slide-right]="slideDirection() === 'right'" [class.slide-left]="slideDirection() === 'left'"
+      [style.--pack-glow]="selectedPack() ? getTheme(selectedPack()!).packColors.glow : null">
+      @if (selectedPack(); as pack) {
         <app-pack-card
           [pack]="pack"
-          [theme]="getTheme(pack, i)"
-          [index]="i"
+          [theme]="getTheme(pack)"
+          [large]="true"
           [disabled]="disabled()"
           (buy)="buyPack.emit($event)"
         />
       }
     </div>
+
+    <nav class="type-pills" (mouseenter)="onPillsEnter()" (mouseleave)="onPillsLeave()">
+      @for (type of elementTypes; track type) {
+        <button
+          class="pill"
+          [class.active]="selectedType() === type"
+          [style.--pill-color]="getPillColor(type)"
+          type="button"
+          (click)="selectType(type)"
+          [attr.aria-label]="type + ' packs'"
+          [attr.aria-pressed]="selectedType() === type"
+        >
+          {{ getEmoji(type) }}
+        </button>
+      }
+    </nav>
   }
 </section>
