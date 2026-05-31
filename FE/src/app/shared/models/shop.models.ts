@@ -26,7 +26,17 @@ export interface PaymentHistory {
   amount: number;
   currency: string;
   status: string;
-  createdAt: string;
+  createdAt: string | number[];
   mpEventId: string | null;
   description: string;
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
 }

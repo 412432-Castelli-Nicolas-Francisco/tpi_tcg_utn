@@ -2,14 +2,16 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject
 import { Subject, catchError, exhaustMap, filter, interval, map, of, take, takeUntil } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShopService } from '../../../../shared/services/shop.service';
-import { BoosterPack, CoinPackage, PaymentHistory } from '../../../../shared/models/shop.models';
+import { BoosterPack, CoinPackage, PageResponse, PaymentHistory } from '../../../../shared/models/shop.models';
 import { Card } from '../../../../shared/models/card.models';
 import { ShopThemeService } from '../../services/shop-theme.service';
 
 import { ShopTabsComponent, ShopTabId } from '../../components/shop-tabs/shop-tabs.component';
 import { ShopHeroBannerComponent } from '../../components/shop-hero-banner/shop-hero-banner.component';
 import { PackCarouselComponent } from '../../components/pack-carousel/pack-carousel.component';
-import { PackCardComponent } from '../../components/pack-card/pack-card.component';
+import { ClassicPackShelfComponent } from '../../components/classic-pack-shelf/classic-pack-shelf.component';
+import { ElementalPackGridComponent } from '../../components/elemental-pack-grid/elemental-pack-grid.component';
+import { PackCategorySelectorComponent } from '../../components/pack-category-selector/pack-category-selector.component';
 import { CoinPackageGridComponent } from '../../components/coin-package-grid/coin-package-grid.component';
 import { PurchaseHistoryComponent } from '../../components/purchase-history/purchase-history.component';
 import { PackOpeningOverlayComponent } from '../../components/pack-opening-overlay/pack-opening-overlay.component';
@@ -41,7 +43,9 @@ function cardToRevealed(card: Card): RevealedCard {
     ShopTabsComponent,
     ShopHeroBannerComponent,
     PackCarouselComponent,
-    PackCardComponent,
+    ClassicPackShelfComponent,
+    ElementalPackGridComponent,
+    PackCategorySelectorComponent,
     CoinPackageGridComponent,
     PurchaseHistoryComponent,
     PackOpeningOverlayComponent,
@@ -63,6 +67,11 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly packsLoading = signal(true);
   readonly balance = computed(() => this.shopService.balance());
 
+  readonly classicPacks = computed(() => this.packs().filter(p => !p.elementType));
+  readonly elementalPacks = computed(() => this.packs().filter(p => !!p.elementType));
+
+  readonly selectedPackCategory = signal<'classic' | 'elemental'>('classic');
+
   readonly errorMsg = signal('');
 
   readonly coinPackages = signal<CoinPackage[]>([]);
@@ -73,6 +82,9 @@ export class ShopComponent implements OnInit, OnDestroy {
 
   readonly paymentHistory = signal<PaymentHistory[]>([]);
   readonly historyLoading = signal(true);
+  readonly historyPage = signal<PageResponse<PaymentHistory> | null>(null);
+  readonly currentPage = signal(0);
+  readonly pageSize = signal(10);
 
   readonly coinDelta = signal<number | null>(null);
 
@@ -109,11 +121,32 @@ export class ShopComponent implements OnInit, OnDestroy {
     });
   }
 
-  private loadHistory(): void {
-    this.shopService.getPaymentHistory().subscribe({
-      next: page => { this.paymentHistory.set(page.content); this.historyLoading.set(false); },
+  private loadHistory(page = 0, size = 10): void {
+    this.historyLoading.set(true);
+    this.shopService.getPaymentHistory(page, size).subscribe({
+      next: page => {
+        this.paymentHistory.set(page.content);
+        this.historyPage.set(page);
+        this.currentPage.set(page.number);
+        this.pageSize.set(page.size);
+        this.historyLoading.set(false);
+      },
       error: () => this.historyLoading.set(false),
     });
+  }
+
+  nextHistoryPage(): void {
+    const page = this.historyPage();
+    if (page && !page.last) {
+      this.loadHistory(page.number + 1, page.size);
+    }
+  }
+
+  prevHistoryPage(): void {
+    const page = this.historyPage();
+    if (page && !page.first) {
+      this.loadHistory(page.number - 1, page.size);
+    }
   }
 
   private handlePaymentCallback(): void {
@@ -168,6 +201,10 @@ export class ShopComponent implements OnInit, OnDestroy {
 
   onBrowsePacks(): void {
     this.activeTab.set('packs');
+  }
+
+  onPackCategoryChange(category: 'classic' | 'elemental'): void {
+    this.selectedPackCategory.set(category);
   }
 
   /** Called from carousel or grid when user clicks BUY */

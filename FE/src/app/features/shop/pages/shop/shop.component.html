@@ -19,53 +19,64 @@
     <!-- FEATURED TAB -->
     @if (activeTab() === 'featured') {
       <div class="tab-content featured-content featured-only">
-        <app-pack-carousel
-          [packs]="packs()"
-          [loading]="packsLoading()"
-          [disabled]="isOpening()"
-          (buyPack)="onBuyPack($event)"
-        />
-        <app-shop-hero-banner (browsePacks)="onBrowsePacks()" />
+        <h2 class="featured-title">🃏 Featured Packs</h2>
+        <div class="featured-wrapper">
+          <app-pack-carousel
+            [packs]="packs()"
+            [loading]="packsLoading()"
+            [disabled]="isOpening()"
+            (buyPack)="onBuyPack($event)"
+          />
+          <app-shop-hero-banner (browsePacks)="onBrowsePacks()" />
+        </div>
       </div>
     }
 
     <!-- CARD PACKS TAB -->
     @if (activeTab() === 'packs') {
       <div class="tab-content packs-content">
-        <section class="all-packs-section" aria-label="All card packs">
-          <div class="section-header">
-            <h2 class="section-title">🃏 All Card Packs</h2>
-          </div>
-          @if (packsLoading()) {
-            <div class="packs-grid-loading">
-              @for (i of [1, 2, 3, 4, 5]; track i) {
-                <div class="loading-skeleton"></div>
-              }
-            </div>
-          } @else {
-            <div class="packs-grid">
-              @for (pack of packs(); track pack.id; let i = $index) {
-                <app-pack-card
-                  [pack]="pack"
-                  [theme]="getPackTheme(pack)"
-                  [index]="i"
+        <h2 class="packs-title">🃏 Card Packs</h2>
+        <div class="packs-wrapper">
+          <app-pack-category-selector
+            [selected]="selectedPackCategory()"
+            (categoryChange)="onPackCategoryChange($event)"
+          />
+
+          <div class="packs-view-wrapper">
+            @switch (selectedPackCategory()) {
+              @case ('classic') {
+                <app-classic-pack-shelf
+                  class="packs-view"
+                  [packs]="classicPacks()"
+                  [loading]="packsLoading()"
                   [disabled]="isOpening()"
-                  (buy)="onBuyPack($event)"
+                  (buyPack)="onBuyPack($event)"
                 />
               }
-            </div>
-          }
-        </section>
+              @case ('elemental') {
+                <app-elemental-pack-grid
+                  class="packs-view"
+                  [packs]="elementalPacks()"
+                  [loading]="packsLoading()"
+                  [disabled]="isOpening()"
+                  (buyPack)="onBuyPack($event)"
+                />
+              }
+            }
+          </div>
+        </div>
       </div>
     }
 
     <!-- COINS TAB -->
     @if (activeTab() === 'coins') {
       <div class="tab-content coins-content">
+        <h2 class="coins-title">🪙 Coins</h2>
         <app-coin-package-grid
           [packages]="coinPackages()"
           [loading]="coinPackagesLoading()"
           [purchasingId]="buyingPackageId()"
+          [balance]="balance() ?? 0"
           (purchase)="onBuyCoins($event)"
         />
       </div>
@@ -74,9 +85,18 @@
     <!-- HISTORY TAB -->
     @if (activeTab() === 'history') {
       <div class="tab-content history-content">
+        <h2 class="history-title">📋 Purchase History</h2>
         <app-purchase-history
           [history]="paymentHistory()"
           [loading]="historyLoading()"
+          [totalElements]="historyPage()?.totalElements ?? 0"
+          [totalPages]="historyPage()?.totalPages ?? 0"
+          [currentPage]="currentPage()"
+          [pageSize]="pageSize()"
+          [isFirstPage]="historyPage()?.first ?? true"
+          [isLastPage]="historyPage()?.last ?? true"
+          (nextPage)="nextHistoryPage()"
+          (prevPage)="prevHistoryPage()"
         />
       </div>
     }
