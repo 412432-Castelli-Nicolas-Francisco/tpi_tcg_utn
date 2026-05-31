@@ -1,0 +1,87 @@
+.elemental-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.grid-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 16px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0;
+}
+
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  justify-items: center;
+}
+
+/* Center the last 2 cards (9th and 10th) on their own row */
+.grid-container > *:nth-child(9) {
+  grid-column: 2;
+}
+
+.grid-container > *:nth-child(10) {
+  grid-column: 3;
+}
+
+.grid-loading {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+.loading-skeleton {
+  height: 300px;
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    rgba(22, 22, 34, 0.6) 0%,
+    rgba(40, 40, 60, 0.6) 50%,
+    rgba(22, 22, 34, 0.6) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes skeletonPulse {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+@media (max-width: 1024px) {
+  .grid-container,
+  .grid-loading {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* Reset last-2 centering for 3-col layout */
+  .grid-container > *:nth-child(9),
+  .grid-container > *:nth-child(10) {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .grid-container,
+  .grid-loading {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+
+  .grid-title {
+    font-size: 14px;
+  }
+}

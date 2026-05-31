@@ -1,0 +1,30 @@
+<section class="classic-shelf" aria-label="Classic series packs">
+  <div class="shelf-header">
+    <h2 class="shelf-title">⚔️ Classic Series</h2>
+  </div>
+
+  @if (loading()) {
+    <div class="shelf-loading">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="loading-skeleton"></div>
+      }
+    </div>
+  } @else {
+    <div class="shelf-scroll">
+      <div class="shelf-track">
+        @for (pack of packs(); track pack.id; let i = $index) {
+          <div class="shelf-item">
+            <app-pack-card
+              [pack]="pack"
+              [theme]="getTheme(pack, i)"
+              [index]="i"
+              [disabled]="disabled()"
+              variant="classic"
+              (buy)="buyPack.emit($event)"
+            />
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>

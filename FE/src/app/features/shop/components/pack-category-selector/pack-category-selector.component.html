@@ -1,0 +1,27 @@
+<nav class="category-selector" aria-label="Pack category selector">
+  <button
+    class="shield"
+    [class.active]="selected() === 'classic'"
+    type="button"
+    (click)="select('classic')"
+    [attr.aria-pressed]="selected() === 'classic'"
+  >
+    <span class="shield-emoji">🎴</span>
+    <span class="shield-label">Classic</span>
+    <span class="shield-sub">Series</span>
+  </button>
+
+  <div class="shield-divider"></div>
+
+  <button
+    class="shield"
+    [class.active]="selected() === 'elemental'"
+    type="button"
+    (click)="select('elemental')"
+    [attr.aria-pressed]="selected() === 'elemental'"
+  >
+    <span class="shield-emoji">🔥</span>
+    <span class="shield-label">Elemental</span>
+    <span class="shield-sub">Forces</span>
+  </button>
+</nav>
