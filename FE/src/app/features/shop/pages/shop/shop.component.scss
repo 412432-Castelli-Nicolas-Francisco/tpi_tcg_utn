@@ -5,7 +5,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: 12px 16px 16px;
-  gap: 16px;
+  gap: 12px;
   position: relative;
 
   // Floating golden dust particles
@@ -96,12 +96,16 @@
 }
 
 .shop-content {
+  display: flex;
+  flex-direction: column;
   flex: 1;
 }
 
 .tab-content {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  justify-content: space-between;
   gap: 16px;
   animation: tabEnter 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 
@@ -115,11 +119,37 @@
   > *:nth-child(4) { animation-delay: 0.2s; }
 }
 
-// Featured tab: centered, carousel-focused layout, no scroll
+// Featured tab: title up, carousel centered, hero at bottom
 .featured-only {
-  justify-content: center;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: flex-start;
+  flex: 1;
+  gap: 0;
+}
+
+.featured-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 18px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0 0 24px 0;
+  text-align: center;
+  width: 100%;
+}
+
+.featured-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
   gap: 16px;
+  width: 100%;
 
   app-shop-hero-banner {
     max-width: 700px;
@@ -129,10 +159,8 @@
 
   app-pack-carousel {
     width: 100%;
-    flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center;
   }
 }
 
@@ -158,25 +186,17 @@
   }
 }
 
-.section-divider {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.3), transparent);
-  margin: 8px 0;
-}
-
-.all-packs-section {
+.packs-content {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  flex: 1;
+  justify-content: flex-start;
+  gap: 0;
 }
 
-.section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.section-title {
+.packs-title,
+.coins-title,
+.history-title {
   font-family: 'Cinzel Decorative', serif;
   font-size: 18px;
   font-weight: 900;
@@ -184,52 +204,62 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  margin: 0;
+  margin: 0 0 16px 0;
+  text-align: center;
+  width: 100%;
 }
 
-.packs-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 20px;
+.packs-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 16px;
+  width: 100%;
 }
 
-.packs-grid-loading {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 20px;
+.coins-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: center;
+  gap: 0;
 }
 
-.packs-grid-loading .loading-skeleton {
-  height: 260px;
-  border-radius: 14px;
-  background: linear-gradient(
-    90deg,
-    rgba(22, 22, 34, 0.6) 0%,
-    rgba(40, 40, 60, 0.6) 50%,
-    rgba(22, 22, 34, 0.6) 100%
-  );
-  background-size: 200% 100%;
-  animation: skeletonPulse 1.5s ease-in-out infinite;
+.history-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: flex-start;
+  gap: 0;
 }
 
-@keyframes skeletonPulse {
-  0% { background-position: 200% center; }
-  100% { background-position: -200% center; }
+.packs-view-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.packs-view {
+  display: contents;
+  animation: viewEnter 0.3s ease-out both;
+}
+
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (max-width: 768px) {
   .shop-page {
     padding: 16px;
     gap: 16px;
-  }
-
-  .packs-grid,
-  .packs-grid-loading {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 16px;
-  }
-
-  .section-title {
-    font-size: 16px;
   }
 }
