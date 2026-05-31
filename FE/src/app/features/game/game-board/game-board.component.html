@@ -109,6 +109,7 @@
     [pokemon]="opponentBoard()?.active ?? null"
     [energySummaries]="opponentBoard()?.activeEnergySummaries ?? []"
     [incomingHit]="lastDamage()"
+    dropListId="opp-active-drop"
     (zoomRequested)="onZoomCard($event)"
   />
 
@@ -141,7 +142,11 @@
     [energySummaries]="myBoard()?.activeEnergySummaries ?? []"
     [selected]="selectedActivePokemon()?.instanceId === myBoard()?.active?.instanceId"
     [incomingHit]="lastDamage()"
+    [dropListId]="activeDropListId()"
+    [connectedLists]="handDropListIds()"
+    [dropEnabled]="handPlayable()"
     (select)="onActivePokemonSelected($event)"
+    (cardDropped)="onActiveCardDropped($event)"
     (zoomRequested)="onZoomCard($event)"
   />
 
@@ -155,6 +160,7 @@
     [selectedIndex]="selectedBenchIndex()"
     [highlight]="amIAwaitingReplacement()"
     (slotSelected)="onBenchSlotSelected($event)"
+    (cardDropped)="onBenchCardDropped($event)"
   />
 
   <!-- My prizes -->
@@ -217,7 +223,7 @@
 
 </app-arena-stage>
 
-@if (myDrawFlight(); as flight) {
+@for (flight of myDrawFlights(); track flight.id) {
   <div
     class="draw-flight-card"
     aria-hidden="true"
@@ -231,5 +237,5 @@
 }
 
 @if (zoomCardId(); as id) {
-  <app-card-detail [cardId]="id" (close)="closeZoom()" />
+  <app-card-detail [cardId]="id" displayMode="match" (close)="closeZoom()" />
 }

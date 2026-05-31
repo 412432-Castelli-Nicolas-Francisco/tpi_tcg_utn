@@ -372,13 +372,15 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       height: 100vh;
       overflow: hidden;
       background: #02020a;
-      --bench-card-w: clamp(86px, 5.2vw, 108px);
-      --active-card-w: clamp(138px, 9vw, 178px);
+      --bench-card-w: clamp(99px, 5.98vw, 124px);
+      --active-card-w: clamp(159px, 10.35vw, 205px);
       --resource-card-w: var(--bench-card-w);
-      --hand-card-w: clamp(96px, 6.2vw, 122px);
-      --hand-zone-h: clamp(116px, 12vh, 138px);
-      --resource-zone-h: 17.5%;
+      --hand-card-w: clamp(110px, 7.13vw, 140px);
+      --hand-zone-h: clamp(133px, 13.8vh, 159px);
+      --resource-zone-h: 20.1%;
       --active-lateral-offset: clamp(28px, 3.8vw, 72px);
+      /* 20% de la altura de las zonas de deck/prize (20.1vh × 0.2) */
+      --deck-prize-offset: 4.02vh;
     }
 
     .stage-frame {
@@ -460,12 +462,12 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
     }
 
     /* Ghost positions mirror the interactive zones. */
-    .ghost--opp-prizes { top:  2.5%; left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .ghost--opp-bench  { top:  2.5%; left: 18.5%; width: 63%; height: var(--resource-zone-h); }
-    .ghost--opp-deck   { top:  2.5%; right: 2%; width: 15%; height: var(--resource-zone-h); }
-    .ghost--my-prizes  { bottom: var(--hand-zone-h); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .ghost--my-bench   { bottom: var(--hand-zone-h); left: 18.5%; width: 63%; height: var(--resource-zone-h); }
-    .ghost--my-deck    { bottom: var(--hand-zone-h); right: 2%; width: 15%; height: var(--resource-zone-h); }
+    .ghost--opp-prizes { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
+    .ghost--opp-bench  { top: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); }
+    .ghost--opp-deck   { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
+    .ghost--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
+    .ghost--my-bench   { bottom: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); }
+    .ghost--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
 
     /* Layer 3 — content zones (interactive). Stack above ghosts. */
     .zone {
@@ -476,19 +478,19 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       justify-content: center;
     }
 
-    .zone--opp-prizes     { top:  2.5%; left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .zone--opp-bench      { top:  2.5%; left: 18.5%; width: 63%; height: var(--resource-zone-h); }
-    .zone--opp-deck       { top:  2.5%; right: 2%; width: 15%; height: var(--resource-zone-h); }
+    .zone--opp-prizes     { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
+    .zone--opp-bench      { top: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); }
+    .zone--opp-deck       { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
     .zone--opp-hand-count {
       top: 0;
       left: 50%;
       transform: translateX(-50%);
-      height: calc(var(--hand-card-w) * .35);
+      height: var(--hand-zone-h);
       overflow: hidden;
       align-items: flex-start;
     }
     .zone--opp-active {
-      top: 25.5%;
+      top: 34%;
       left: calc(50% - var(--active-lateral-offset));
       transform: translateX(-50%);
       width: var(--active-card-w);
@@ -501,9 +503,9 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       width: var(--active-card-w);
       display: block;
     }
-    .zone--my-prizes  { bottom: var(--hand-zone-h); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .zone--my-bench   { bottom: var(--hand-zone-h); left: 18.5%; width: 63%; height: var(--resource-zone-h); }
-    .zone--my-deck    { bottom: var(--hand-zone-h); right: 2%; width: 15%; height: var(--resource-zone-h); }
+    .zone--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
+    .zone--my-bench   { bottom: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); }
+    .zone--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
     .zone--hand       { bottom: 0;  left: 50%; transform: translateX(-50%); width: 62%; align-items: flex-end; height: var(--hand-zone-h); }
     /* NO transform here — transform on an ancestor breaks position:fixed descendants
        (the action-buttons overlays would be anchored to this zone instead of the viewport).

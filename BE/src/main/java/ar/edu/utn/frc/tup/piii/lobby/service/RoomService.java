@@ -197,6 +197,12 @@ public class RoomService {
             "payload",    Map.of("player1Id", player1Id, "player2Id", player2Id)
         );
         messagingTemplate.convertAndSend("/topic/room/" + roomCode, event);
+
+        Map<String, Object> hostEvent = Map.of(
+            "eventType", "opponent_joined",
+            "data",      Map.of("gameId", gameId)
+        );
+        messagingTemplate.convertAndSendToUser(player1Id.toString(), "/queue/matchmaking", hostEvent);
     }
 
     private RoomResponse toResponse(GameRoom room, Long gameId) {

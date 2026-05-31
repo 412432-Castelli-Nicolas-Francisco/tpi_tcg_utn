@@ -5,17 +5,11 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button
+    <div
       class="stack"
-      type="button"
-      (click)="onClick()"
       [class.stack--actionable]="canTake()"
       [attr.data-tooltip]="prizeTooltip()"
       [attr.aria-label]="prizeTooltip()">
-      <div class="badge">
-        <span class="label">PRIZE</span>
-        <span class="count">{{ count() }}</span>
-      </div>
       <div class="pile">
         @for (i of pileIndexes(); track i) {
           <div class="card-back" [class.leaving]="leavingIndex() === i" [style.--i]="i">
@@ -24,11 +18,29 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
         }
         @if (count() === 0) { <div class="empty">—</div> }
       </div>
-    </button>
+
+      <div class="prize-controls">
+        <div class="badge">
+          <span class="label">PRIZE</span>
+          <span class="count">{{ count() }}</span>
+        </div>
+        <button
+          class="take-prize"
+          type="button"
+          [disabled]="!canTake()"
+          [attr.aria-label]="canTake() ? 'Take prize' : 'Take prize unavailable'"
+          (click)="onTakePrize()">
+          Take Prize
+        </button>
+      </div>
+    </div>
   `,
   styles: [`
-    .stack { position: relative; background: none; border: 0; padding: 0; cursor: default; display: flex; flex-direction: column; align-items: center; gap: 2px; color: inherit; }
-    .stack--actionable { cursor: pointer; }
+    .stack {
+      position: relative;
+      display: block;
+      color: inherit;
+    }
     .stack--actionable .pile { animation: pulse 1.4s infinite; }
     .stack::after {
       content: attr(data-tooltip);
@@ -60,7 +72,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
       transform: translate(-50%, -8px);
     }
     .stack:hover::after,
-    .stack:focus-visible::after {
+    .stack:focus-within::after {
       opacity: 1;
       transform: translate(-50%, 0);
     }
@@ -69,6 +81,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
       position: relative;
       width: calc(var(--resource-card-w, 56px) + 60px);
       height: calc(var(--resource-card-w, 56px) * 1.43);
+      flex: 0 0 auto;
     }
     .card-back {
       position: absolute; top: 0; left: 0;
@@ -109,9 +122,48 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
       border-radius: 6px;
     }
 
+    .prize-controls {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: max-content;
+    }
+    :host(.side--player) .prize-controls {
+      top: auto;
+      bottom: calc(100% + 4px);
+    }
     .badge { display: flex; flex-direction: column; align-items: center; padding: 2px 8px; background: rgba(0,0,0,.6); border: 1px solid var(--cta-yellow); border-radius: 4px; color: var(--cta-yellow); line-height: 1; }
     .label { font-size: .55rem; font-weight: 700; letter-spacing: .1em; }
     .count { font-size: 1.4rem; font-weight: 800; }
+
+    .take-prize {
+      min-width: 72px;
+      height: 32px;
+      padding: 0 8px;
+      border: 1.5px solid rgba(251, 191, 36, .92);
+      border-radius: 6px;
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #1a0b00;
+      font-size: .64rem;
+      font-weight: 900;
+      line-height: 1;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,.42), 0 0 12px rgba(251,191,36,.25);
+      transition: transform .12s ease, filter .12s ease, opacity .12s ease;
+    }
+    .take-prize:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
+    .take-prize:active:not(:disabled) { transform: translateY(0) scale(.98); }
+    .take-prize:disabled {
+      cursor: not-allowed;
+      opacity: .42;
+      filter: grayscale(.45);
+      box-shadow: none;
+    }
 
     @keyframes pulse {
       0%, 100% { filter: brightness(1); }
@@ -161,7 +213,7 @@ export class PrizeStackComponent {
     });
   }
 
-  onClick(): void {
+  onTakePrize(): void {
     if (this.canTake()) this.takePrize.emit();
   }
 

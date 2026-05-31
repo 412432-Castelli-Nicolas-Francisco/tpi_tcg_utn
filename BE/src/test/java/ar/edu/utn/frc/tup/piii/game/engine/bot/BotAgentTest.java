@@ -233,6 +233,40 @@ class BotAgentTest {
         assertThat(executed).extracting(GameAction::type).containsExactly(ActionType.END_TURN);
     }
 
+    @Test
+    void bot_turn_service_prioritizes_replacement_when_human_prize_is_also_pending() {
+        // Given
+        PlayerBoard botBoard = botBoard(null);
+        InPlayPokemon replacement = benchPokemon("bot-replacement");
+        botBoard.getBench().add(replacement);
+        GameContext context = contextWithBotBoard(botBoard);
+        context.setAwaitingPrize(true);
+        context.setAwaitingPrizePlayerId(HUMAN_ID);
+        context.setPendingPrizesCount(1);
+        context.setAwaitingReplacement(true);
+        context.setAwaitingReplacementPlayerId(BOT_ID);
+
+        List<GameAction> executed = new ArrayList<>();
+        BotTurnService service = new BotTurnService(
+            new BotEasyStrategy(new Random(1)),
+            (ctx, action) -> executeAndMutate(ctx, action, executed),
+            millis -> {
+            },
+            new Random(1)
+        );
+
+        // When
+        GameActionResult result = service.executeBotTurn(context);
+
+        // Then
+        assertThat(result.success()).isTrue();
+        assertThat(executed).extracting(GameAction::type)
+            .containsExactly(ActionType.REPLACE_ACTIVE_AFTER_KO);
+        assertThat(context.isAwaitingReplacement()).isFalse();
+        assertThat(context.isAwaitingPrize()).isTrue();
+        assertThat(context.getPlayerBoard(BOT_ID).getActive()).isEqualTo(replacement);
+    }
+
     private static GameActionResult executeAndMutate(
         GameContext context,
         GameAction action,
@@ -247,6 +281,15 @@ class BotAgentTest {
             board.getHand().remove(action.cardId());
             board.getActive().getAttachedEnergies().add(action.cardId());
             context.setEnergyAttachedThisTurn(true);
+        } else if (action.type() == ActionType.REPLACE_ACTIVE_AFTER_KO) {
+            InPlayPokemon replacement = board.getBench().stream()
+                .filter(pokemon -> pokemon.getInstanceId().equals(action.targetPokemonId()))
+                .findFirst()
+                .orElseThrow();
+            board.getBench().remove(replacement);
+            board.setActive(replacement);
+            context.setAwaitingReplacement(false);
+            context.setAwaitingReplacementPlayerId(null);
         } else if (action.type() == ActionType.END_TURN || action.type() == ActionType.DECLARE_ATTACK) {
             context.setFinished(true);
         }

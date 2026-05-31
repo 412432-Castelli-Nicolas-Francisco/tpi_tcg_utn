@@ -65,6 +65,7 @@ function resolveActionType(card: Card): ActionType | null {
           [class.card-highlight]="isCardHighlighted(card)"
           [attr.data-tooltip]="handTooltip(card)"
           [attr.aria-label]="handTooltip(card)"
+          [style.--hand-enter-delay.ms]="i * 70"
           (click)="cardClicked.emit(card)"
           (contextmenu)="onContextMenu($event, card)"
         >
@@ -100,6 +101,8 @@ function resolveActionType(card: Card): ActionType | null {
       margin: 0 -10px;
       transform: translateY(calc(var(--hand-card-w, 122px) * .91));
       filter: drop-shadow(0 3px 5px rgba(0,0,0,.55));
+      animation: hand-card-enter 260ms cubic-bezier(.2,.78,.22,1) backwards;
+      animation-delay: var(--hand-enter-delay, 0ms);
     }
     .hand-card::after {
       content: attr(data-tooltip);
@@ -144,6 +147,22 @@ function resolveActionType(card: Card): ActionType | null {
     .hand-card.cdk-drag-placeholder { transform: none !important; margin: 0; }
     .hand-card.card-highlight {
       filter: drop-shadow(0 0 6px rgba(251,191,36,.9)) drop-shadow(0 3px 5px rgba(0,0,0,.55));
+    }
+    @keyframes hand-card-enter {
+      from {
+        opacity: 0;
+        transform: translateY(calc(var(--hand-card-w, 122px) * .72)) scale(.92);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(calc(var(--hand-card-w, 122px) * .91)) scale(1);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hand-card {
+        animation-duration: 1ms;
+        animation-delay: 0ms;
+      }
     }
     .card-img {
       width: var(--hand-card-w, 122px);

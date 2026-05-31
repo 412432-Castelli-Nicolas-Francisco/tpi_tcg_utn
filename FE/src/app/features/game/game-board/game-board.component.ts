@@ -9,7 +9,9 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
+import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../auth/services/auth.service';
 import { Card } from '../../../../shared/models/card.models';
@@ -176,6 +178,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   /** Hand cards are interactive during my own setup, or on my turn in the main/attack phase. */
   readonly handPlayable = computed<boolean>(() => {
+    if (this.megaEvolutionEndedTurn()) return false;
     if (this.isSetup()) return !this.iConfirmedSetup();
     return this.isMyTurn() && (this.currentState() === 'MAIN_PHASE' || this.currentState() === 'ATTACK_PHASE');
   });
@@ -189,16 +192,21 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly myShuffleTrigger  = signal(0);
   readonly oppDrawTrigger    = signal(0);
   readonly oppShuffleTrigger = signal(0);
-  readonly myDrawFlight = signal<DrawFlight | null>(null);
+  readonly myDrawFlights = signal<DrawFlight[]>([]);
 
   static readonly TURN_LIMIT_SECONDS = 90;
   readonly turnSecondsLeft = signal<number>(GameBoardComponent.TURN_LIMIT_SECONDS);
   private _timerHandle: ReturnType<typeof setInterval> | null = null;
-  private _drawFlightHandle: ReturnType<typeof setTimeout> | null = null;
+  private _drawFlightHandles: ReturnType<typeof setTimeout>[] = [];
   private _drawFlightId = 0;
+  private _lastHandSyncKey = '';
+  private _lastHandIds: string[] = [];
+  private _initialHandAnimationDone = false;
+  private _lastAutoConfirmedDrawKey: string | null = null;
   readonly actionError = signal<string | null>(null);
   /** Transient combat banner (e.g. "Vine Whip · ×2 weakness"). Cleared after 2.2s. */
   readonly combatBanner = signal<string | null>(null);
+  readonly megaEvolutionEndedTurn = signal(false);
   readonly selectedBenchIndex = signal<number>(-1);
 
   /** Source of truth comes from the engine (ctx.isFirstTurnAttackBlocked), not from
@@ -229,6 +237,13 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     }
     return ids;
   });
+
+  readonly activeDropListId = computed<string>(() => {
+    const active = this.myBoard()?.active;
+    return active ? `active-${active.instanceId}` : ACTIVE_DROP_ID;
+  });
+
+  readonly handDropListIds = computed<string[]>(() => ['hand-zone']);
 
   readonly pendingTargetAction = signal<{ card: Card; actionType: ActionType } | null>(null);
   readonly pendingOpponentTarget = signal<{ card: Card; actionType: ActionType } | null>(null);
@@ -261,6 +276,12 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     effect(() => {
       const state = this.gameState();
       if (state) this.autoConfirmDrawIfNeeded(state);
+    });
+    effect(() => {
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      this.syncHandFromState(state, uid);
     });
     // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game)
     effect(() => {
@@ -323,7 +344,6 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         const playerId = p['playerId'] as number | undefined;
         if (playerId === this.myUserId()) {
           this.myDrawTrigger.update(n => n + 1);
-          this.triggerMyDrawFlight();
         } else if (playerId != null) {
           this.oppDrawTrigger.update(n => n + 1);
         }
@@ -337,6 +357,10 @@ export class GameBoardComponent implements OnInit, OnDestroy {
           this.oppShuffleTrigger.update(n => n + 1);
         }
       }
+    });
+
+    effect(() => {
+      if (!this.isMyTurn()) this.megaEvolutionEndedTurn.set(false);
     });
   }
 
@@ -353,7 +377,6 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
     this.gameService.getState(this.gameId).subscribe((state) => {
       this.wsService.setState(state);
-      this.refreshHand(state);
     });
 
     this.wsService.connect(this.gameId);
@@ -362,10 +385,74 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.wsService.disconnect();
     if (this._timerHandle !== null) clearInterval(this._timerHandle);
-    if (this._drawFlightHandle !== null) clearTimeout(this._drawFlightHandle);
+    this._drawFlightHandles.forEach((handle) => clearTimeout(handle));
+    this._drawFlightHandles = [];
   }
 
-  private triggerMyDrawFlight(): void {
+  private syncHandFromState(state: GameStateDTO, uid: number): void {
+    const board = state.player1.userId === uid ? state.player1 : state.player2;
+    const cardIds = board.hand ?? [];
+    const handKey = `${uid}:${cardIds.join('|')}`;
+    if (handKey === this._lastHandSyncKey) return;
+
+    const isFirstHandSync = this._lastHandSyncKey === '';
+    const previousIds = this._lastHandIds;
+    const addedCount = this.countAddedCards(previousIds, cardIds);
+    const isInitialSetupHand =
+      !this._initialHandAnimationDone &&
+      state.currentStateName === 'SETUP' &&
+      previousIds.length === 0 &&
+      cardIds.length > 0;
+
+    this._lastHandSyncKey = handKey;
+    this._lastHandIds = [...cardIds];
+    untracked(() => this.refreshHand(state));
+
+    if (isFirstHandSync && !isInitialSetupHand) return;
+
+    if (isInitialSetupHand) {
+      this._initialHandAnimationDone = true;
+      this.triggerMyDrawSequence(Math.min(cardIds.length, 7), 220);
+      return;
+    }
+
+    if (addedCount > 0) {
+      this.triggerMyDrawSequence(addedCount, 180);
+    }
+  }
+
+  private countAddedCards(previousIds: string[], nextIds: string[]): number {
+    const remaining = new Map<string, number>();
+    previousIds.forEach((id) => remaining.set(id, (remaining.get(id) ?? 0) + 1));
+
+    let added = 0;
+    nextIds.forEach((id) => {
+      const count = remaining.get(id) ?? 0;
+      if (count > 0) {
+        remaining.set(id, count - 1);
+      } else {
+        added++;
+      }
+    });
+    return added;
+  }
+
+  private triggerMyDrawSequence(count: number, stepMs = 170): void {
+    for (let i = 0; i < count; i++) {
+      this.triggerMyDrawFlight(i * stepMs);
+    }
+  }
+
+  private triggerMyDrawFlight(delayMs = 0): void {
+    if (delayMs > 0) {
+      const handle = setTimeout(() => {
+        this._drawFlightHandles = this._drawFlightHandles.filter((h) => h !== handle);
+        this.triggerMyDrawFlight();
+      }, delayMs);
+      this._drawFlightHandles.push(handle);
+      return;
+    }
+
     const deckEl = this.myDeckAnchor?.nativeElement;
     const handEl = this.myHandAnchor?.nativeElement;
     if (!deckEl || !handEl) return;
@@ -382,23 +469,24 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const deltaY = endY - startY;
     const id = ++this._drawFlightId;
 
-    if (this._drawFlightHandle !== null) clearTimeout(this._drawFlightHandle);
+    this.myDrawFlights.update((flights) => [
+      ...flights,
+      {
+        id,
+        startX,
+        startY,
+        deltaX,
+        deltaY,
+        midX: deltaX * 0.48,
+        midY: deltaY * 0.44 - 90,
+      },
+    ]);
 
-    this.myDrawFlight.set({
-      id,
-      startX,
-      startY,
-      deltaX,
-      deltaY,
-      midX: deltaX * 0.48,
-      midY: deltaY * 0.42 - 76,
-    });
-
-    this._drawFlightHandle = setTimeout(() => {
-      if (this.myDrawFlight()?.id === id) {
-        this.myDrawFlight.set(null);
-      }
-    }, 820);
+    const handle = setTimeout(() => {
+      this.myDrawFlights.update((flights) => flights.filter((flight) => flight.id !== id));
+      this._drawFlightHandles = this._drawFlightHandles.filter((h) => h !== handle);
+    }, 960);
+    this._drawFlightHandles.push(handle);
   }
 
   private _resetTimer(turnStartedAt: string | null): void {
@@ -421,12 +509,14 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   }
 
   private autoConfirmDrawIfNeeded(state: GameStateDTO): void {
-    if (
-      state.currentStateName === 'DRAW_PHASE' &&
-      state.currentTurnPlayerId === this.myUserId()
-    ) {
-      this.onAction({ type: ActionType.CONFIRM_DRAW });
-    }
+    const uid = this.myUserId();
+    if (uid === null || state.currentStateName !== 'DRAW_PHASE' || state.currentTurnPlayerId !== uid) return;
+
+    const key = `${state.turnNumber}:${uid}`;
+    if (this._lastAutoConfirmedDrawKey === key) return;
+
+    this._lastAutoConfirmedDrawKey = key;
+    this.onAction({ type: ActionType.CONFIRM_DRAW });
   }
 
   onAction(action: GameAction): void {
@@ -437,12 +527,14 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         // BE returns HTTP 200 even on domain failures (insufficient energy, asleep,
         // wrong phase, etc). Surface those as a toast so the user gets feedback.
         if (result && result.success === false) {
+          this.megaEvolutionEndedTurn.set(false);
           this.actionError.set(result.error ?? 'The action could not be completed');
           setTimeout(() => this.actionError.set(null), 4000);
         }
         this.refreshState();
       },
       error: (err) => {
+        this.megaEvolutionEndedTurn.set(false);
         this.showActionError(err);
         this.refreshState();
       },
@@ -454,6 +546,12 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const message = body?.message ?? body?.error ?? 'The action could not be completed';
     this.actionError.set(message);
     setTimeout(() => this.actionError.set(null), 4000);
+  }
+
+  private notifyMegaEvolutionTurnEnd(): void {
+    this.megaEvolutionEndedTurn.set(true);
+    this.combatBanner.set('Mega Evolution — your turn ends!');
+    setTimeout(() => this.combatBanner.set(null), 3000);
   }
 
   onCoinFlipDismissed(): void {
@@ -471,12 +569,26 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   private refreshState(): void {
     this.gameService.getState(this.gameId).subscribe((state) => {
       this.wsService.setState(state);
-      this.refreshHand(state);
     });
   }
 
   onHandAction(action: GameAction): void {
     this.onAction(action);
+  }
+
+  onActiveCardDropped(event: CdkDragDrop<unknown>): void {
+    const card = this.cardFromDrop(event);
+    if (!card) return;
+    const action = this.resolveDropAction(card, 'active', this.myBoard()?.active ?? null);
+    if (action) this.onAction(action);
+  }
+
+  onBenchCardDropped(event: { event: CdkDragDrop<unknown>; slotIndex: number }): void {
+    const card = this.cardFromDrop(event.event);
+    if (!card) return;
+    const target = this.myBoard()?.bench[event.slotIndex] ?? null;
+    const action = this.resolveDropAction(card, 'bench', target);
+    if (action) this.onAction(action);
   }
 
   /** Builds and sends the right action when a hand card is tapped, based on phase. */
@@ -545,11 +657,72 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     return null;
   }
 
+  private resolveDropAction(
+    card: Card,
+    destination: 'active' | 'bench',
+    target: InPlayPokemonDTO | null
+  ): GameAction | null {
+    if (!this.handPlayable()) return null;
+
+    const subs = card.subtypes ?? [];
+    const isBasicPokemon = card.supertype === 'Pokémon'
+      && subs.includes('Basic')
+      && !subs.includes('Restored');
+
+    if (this.isSetup()) {
+      if (!isBasicPokemon) return null;
+      if (destination === 'active' && !this.hasActive()) {
+        return { type: ActionType.PLACE_ACTIVE, cardId: card.id };
+      }
+      if (destination === 'bench' && this.hasActive() && !target && this.benchSlotsRemaining() > 0) {
+        return { type: ActionType.PLACE_BENCH, cardId: card.id };
+      }
+      return null;
+    }
+
+    if (destination === 'bench' && !target) {
+      if (isBasicPokemon && this.benchSlotsRemaining() > 0) {
+        return { type: ActionType.PLAY_BASIC_POKEMON, cardId: card.id };
+      }
+      return null;
+    }
+
+    if (!target) return null;
+
+    if (card.supertype === 'Energy') {
+      return { type: ActionType.ATTACH_ENERGY, cardId: card.id, targetPokemonId: target.instanceId };
+    }
+
+    if (card.supertype === 'Pokémon' && !isBasicPokemon) {
+      const isMega = subs.includes('MEGA');
+      if (isMega && !target.ex) return null;
+      if (card.evolvesFrom && target.name !== card.evolvesFrom) return null;
+      if (target.turnsInPlay < 1) return null;
+      if (target.evolvedThisTurn) return null;
+      return { type: ActionType.EVOLVE_POKEMON, cardId: card.id, targetPokemonId: target.instanceId };
+    }
+
+    if (card.supertype === 'Trainer' && subs.includes('Pokémon Tool')) {
+      return { type: ActionType.PLAY_TOOL, cardId: card.id, targetPokemonId: target.instanceId };
+    }
+
+    return null;
+  }
+
+  private cardFromDrop(event: CdkDragDrop<unknown>): Card | null {
+    if (event.previousContainer.id !== 'hand-zone') return null;
+    const card = event.item.data as Card | undefined;
+    return card?.id ? card : null;
+  }
+
   onActivePokemonSelected(pokemon: InPlayPokemonDTO): void {
     const pending = this.pendingTargetAction();
     if (pending) {
       if (this.isEligibleTarget(pending, pokemon, true)) {
         this.onAction({ type: pending.actionType, cardId: pending.card.id, targetPokemonId: pokemon.instanceId });
+        if (pending.actionType === ActionType.EVOLVE_POKEMON && pending.card.subtypes?.includes('MEGA')) {
+          this.notifyMegaEvolutionTurnEnd();
+        }
       }
       this.pendingTargetAction.set(null);
       return;
@@ -562,6 +735,9 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     if (pending) {
       if (this.isEligibleTarget(pending, event.pokemon, false)) {
         this.onAction({ type: pending.actionType, cardId: pending.card.id, targetPokemonId: event.pokemon.instanceId });
+        if (pending.actionType === ActionType.EVOLVE_POKEMON && pending.card.subtypes?.includes('MEGA')) {
+          this.notifyMegaEvolutionTurnEnd();
+        }
       }
       this.pendingTargetAction.set(null);
       return;
@@ -593,12 +769,15 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         if (!profile) return false;
         return canAttachEnergy(profile, target);
       }
-      case ActionType.EVOLVE_POKEMON:
+      case ActionType.EVOLVE_POKEMON: {
+        const isMega = pending.card.subtypes?.includes('MEGA') ?? false;
+        if (isMega && !target.ex) return false;
         return (
           target.name === pending.card.evolvesFrom &&
           target.turnsInPlay >= 1 &&
           !target.evolvedThisTurn
         );
+      }
       case ActionType.PLAY_TOOL:
         return target.attachedTool == null;
       case ActionType.PLAY_ITEM:

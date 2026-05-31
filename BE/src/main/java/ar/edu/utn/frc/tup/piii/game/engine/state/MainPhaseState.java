@@ -180,6 +180,10 @@ public class MainPhaseState extends AbstractEmptyState {
             fail(ctx, "Cannot evolve " + target.getName() + " with " + evolutionCard.getName());
             return;
         }
+        if (hasSubtype(evolutionCard, "MEGA") && !target.isEx()) {
+            fail(ctx, "Mega Evolution can only be placed on a Pokemon-EX");
+            return;
+        }
 
         pb.getHand().remove(cardId);
 

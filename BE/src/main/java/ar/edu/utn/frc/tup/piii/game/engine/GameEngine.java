@@ -96,8 +96,8 @@ public class GameEngine {
             new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
             (ctx2, action) -> {
                 Long actingId;
-                if (ctx2.isAwaitingPrize()) actingId = ctx2.getAwaitingPrizePlayerId();
-                else if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();
+                if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();
+                else if (ctx2.isAwaitingPrize()) actingId = ctx2.getAwaitingPrizePlayerId();
                 else actingId = ctx2.getCurrentTurnPlayerId();
                 return this.processActionInternal(ctx2.getGameId(), actingId, action, false);
             },

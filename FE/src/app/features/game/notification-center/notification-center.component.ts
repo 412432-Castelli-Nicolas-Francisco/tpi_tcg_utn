@@ -50,14 +50,14 @@ let toastCounter = 0;
   styles: [`
     .notification-center {
       position: fixed;
-      bottom: 1rem;
-      left: 1rem;
+      top: calc(50% + 1.6rem);
+      left: 0.75rem;
       z-index: var(--z-toasts, 50);
       display: flex;
-      flex-direction: column-reverse;
+      flex-direction: column;
       gap: 0.4rem;
       pointer-events: none;
-      max-width: 280px;
+      max-width: 230px;
     }
     .toast {
       padding: 0.6rem 1rem;

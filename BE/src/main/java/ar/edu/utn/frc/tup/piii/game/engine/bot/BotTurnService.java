@@ -58,10 +58,10 @@ public class BotTurnService {
             return GameActionResult.failure("Bot has no context");
         }
         final Long actingPlayerId;
-        if (context.isAwaitingPrize()) {
-            actingPlayerId = context.getAwaitingPrizePlayerId();
-        } else if (context.isAwaitingReplacement()) {
+        if (context.isAwaitingReplacement()) {
             actingPlayerId = context.getAwaitingReplacementPlayerId();
+        } else if (context.isAwaitingPrize()) {
+            actingPlayerId = context.getAwaitingPrizePlayerId();
         } else {
             actingPlayerId = context.getCurrentTurnPlayerId();
         }
@@ -82,7 +82,6 @@ public class BotTurnService {
             if (isTurnEndingAction(action)) {
                 return lastResult;
             }
-            delay.delay(nextDelayMillis());
 
             if (contextReloader != null) {
                 GameContext refreshed = contextReloader.apply(current.getGameId());
@@ -90,6 +89,11 @@ public class BotTurnService {
                     return lastResult;
                 }
                 current = refreshed;
+            }
+
+            // Only delay if we are actually going to execute another action.
+            if (shouldContinue(current, actingPlayerId)) {
+                delay.delay(nextDelayMillis());
             }
         }
         return lastResult == null ? GameActionResult.failure("Bot turn reached action limit") : lastResult;
@@ -152,13 +156,15 @@ public class BotTurnService {
     }
 
     private boolean isTurnEndingAction(GameAction action) {
-        // REPLACE_ACTIVE_AFTER_KO is intentionally NOT terminal here: when the bot replaces
-        // its KO'd Active, the engine's EndPhase swap can hand control right back to the bot
-        // for its main turn. Returning here would leave the bot stuck in MAIN_PHASE with no
-        // follow-up trigger. The loop's shouldContinue() + context reload will stop it once
-        // the turn really passes to the human.
-        return action.type() == ActionType.DECLARE_ATTACK
-            || action.type() == ActionType.END_TURN;
+        // DECLARE_ATTACK is intentionally NOT terminal: after a KO the state becomes
+        // AWAIT_PRIZE for the attacker. If we returned here, the bot would exit the loop
+        // and nobody would re-trigger it to take the prize, leaving the game stuck.
+        // shouldContinue() + the context reload guard stop the loop once the turn passes
+        // to the opponent (currentTurnPlayerId changes) or the game finishes.
+        //
+        // REPLACE_ACTIVE_AFTER_KO is also NOT terminal: EndPhase can hand control straight
+        // back to the bot for its main turn; see comment history for that case.
+        return action.type() == ActionType.END_TURN;
     }
 
     private long nextDelayMillis() {

@@ -322,7 +322,12 @@ public class ShopServiceImpl implements ShopService {
                 card.getAbilities(),
                 card.getRetreatCost(),
                 card.getConvertedRetreatCost(),
-                EnergyProfileDto.from(EnergyProfileMapper.forCard(card))
+                EnergyProfileDto.from(EnergyProfileMapper.forCard(card)),
+                card.getRules(),
+                card.getLegalities(),
+                card.getArtist(),
+                card.getFlavorText(),
+                card.getNationalPokedexNumbers()
         );
     }
 }

@@ -7,6 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../models/game.models';
 import { DamageEventVM } from '../../services/websocket.service';
 
@@ -45,14 +46,21 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
 @Component({
   selector: 'app-active-pokemon',
   standalone: true,
+  imports: [CdkDropList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (pokemon(); as p) {
       <div
+        cdkDropList
+        [id]="dropListId()"
+        [cdkDropListDisabled]="!dropEnabled()"
+        [cdkDropListConnectedTo]="dropEnabled() ? connectedLists() : []"
+        (cdkDropListDropped)="onDrop($event)"
         class="active-card"
         [class.selected]="selected()"
         [class.side-player]="side() === 'player'"
         [class.side-opponent]="side() === 'opponent'"
+        [class.drop-enabled]="dropEnabled()"
         [class.is-hit]="hitVisible()"
         [attr.data-tooltip]="activeTooltip(p)"
         (click)="select.emit(p)"
@@ -152,9 +160,15 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     } @else {
       <!-- Empty active slot — styled per side -->
       <div
+        cdkDropList
+        [id]="dropListId()"
+        [cdkDropListDisabled]="!dropEnabled()"
+        [cdkDropListConnectedTo]="dropEnabled() ? connectedLists() : []"
+        (cdkDropListDropped)="onDrop($event)"
         class="active-empty"
         [class.side-player]="side() === 'player'"
         [class.side-opponent]="side() === 'opponent'"
+        [class.drop-enabled]="dropEnabled()"
         aria-label="Empty active spot"
       >
         <span class="active-empty__label">Active</span>
@@ -230,6 +244,15 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     }
     .active-card:hover:not(.selected) { transform: scale(1.03); }
     .active-card:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .active-card.drop-enabled.cdk-drop-list-dragging,
+    .active-empty.drop-enabled.cdk-drop-list-dragging {
+      border-color: #fbbf24;
+      box-shadow: 0 0 20px rgba(251,191,36,.65), 0 0 0 1px #fbbf24 inset;
+    }
+    .active-card.drop-enabled.cdk-drop-list-receiving,
+    .active-empty.drop-enabled.cdk-drop-list-receiving {
+      filter: brightness(1.1);
+    }
 
     /* ── Card image ─────────────────────────────────────────────────── */
     .card-img {
@@ -418,12 +441,16 @@ export class ActivePokemonComponent {
   readonly side            = input<'player' | 'opponent'>('player');
   readonly selected        = input<boolean>(false);
   readonly energySummaries = input<AttachedEnergySummary[]>([]);
+  readonly dropListId      = input<string>('active-drop');
+  readonly connectedLists  = input<string[]>([]);
+  readonly dropEnabled     = input<boolean>(false);
   /** Last damage event from WebSocketService. Component triggers a hit animation
    *  when tick changes AND defenderId === this pokemon's instanceId. */
   readonly incomingHit     = input<DamageEventVM | null>(null);
 
   readonly select         = output<InPlayPokemonDTO>();
   readonly zoomRequested  = output<string>();
+  readonly cardDropped    = output<CdkDragDrop<unknown>>();
 
   readonly imageError = signal(false);
 
@@ -491,5 +518,10 @@ export class ActivePokemonComponent {
     event.preventDefault();
     event.stopPropagation();
     this.zoomRequested.emit(cardId);
+  }
+
+  onDrop(event: CdkDragDrop<unknown>): void {
+    if (!this.dropEnabled()) return;
+    this.cardDropped.emit(event);
   }
 }

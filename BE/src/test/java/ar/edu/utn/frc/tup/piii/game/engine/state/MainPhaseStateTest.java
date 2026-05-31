@@ -250,6 +250,7 @@ class MainPhaseStateTest {
 
         InPlayPokemon activeCharizard = inPlay("xy1-ex", "Charizard-EX");
         activeCharizard.setTurnsInPlay(2);
+        activeCharizard.setEx(true);
         pb1.setActive(activeCharizard);
         pb2.setActive(inPlay("xy1-opponent", "Squirtle"));
         pb1.getHand().add("xy1-mega");

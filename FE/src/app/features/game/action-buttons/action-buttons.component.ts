@@ -82,15 +82,6 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
       </div>
     }
 
-    @if (amIAwaitingPrize()) {
-      <div class="overlay overlay--prize">
-        <div class="card-panel">
-          <p class="hl">You knocked out an opponent's Pokémon!</p>
-          <button class="btn-primary" (click)="takePrize()">Take Prize</button>
-        </div>
-      </div>
-    }
-
     @if (amIAwaitingReplacement()) {
       <div class="overlay overlay--replace">
         <div class="card-panel">

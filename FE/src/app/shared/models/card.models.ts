@@ -35,6 +35,7 @@ export interface Card {
   id: string;
   cardId?: string;
   name: string;
+  number?: string;
   supertype: 'Pokémon' | 'Trainer' | 'Energy';
   subtypes: string[];
   rarity: string;
@@ -50,6 +51,11 @@ export interface Card {
   imageSmallUrl: string;
   imageLargeUrl: string;
   energyProfile?: EnergyProfile;
+  rules?: string[];
+  legalities?: Record<string, string>;
+  artist?: string;
+  flavorText?: string;
+  nationalPokedexNumbers?: number[];
 }
 
 export const SUPERTYPE_ORDER: Card['supertype'][] = ['Pokémon', 'Trainer', 'Energy'];
