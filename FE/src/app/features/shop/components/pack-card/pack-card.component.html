@@ -1,12 +1,22 @@
 <article
   class="pack-card"
+  [class.compact]="compact()"
+  [class.classic]="isClassic()"
+  [class.rarity-common]="rarity() === 'common'"
+  [class.rarity-uncommon]="rarity() === 'uncommon'"
+  [class.rarity-rare]="rarity() === 'rare'"
   [style.--pack-border]="normalizedBorderColor"
   [style.--pack-glow]="theme().packColors.glow"
   [style.--pack-c1]="theme().packColors.c1"
   [style.--pack-c2]="theme().packColors.c2"
+  [style.--pack-border-width.px]="borderWidth()"
 >
   @if (theme().hot) {
     <span class="hot-badge">🔥 HOT</span>
+  }
+
+  @if (rarityLabel()) {
+    <span class="rarity-badge">{{ rarityLabel() }}</span>
   }
 
   <div class="pack-art" [style.background]="theme().bg">
