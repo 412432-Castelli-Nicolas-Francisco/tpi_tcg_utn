@@ -86,7 +86,7 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
                                    String email, Map<String, Object> attributes) {
         return oAuthAccountRepository
                 .findByProviderAndProviderId(provider, providerId)
-                .map(UserOAuthAccount::getUser)
+                .map(account -> userRepository.findById(account.getUser().getId()).orElseThrow())
                 .orElseGet(() -> linkOrCreateUser(provider, providerId, email, attributes));
     }
 
@@ -123,7 +123,12 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
                 .providerId(providerId)
                 .build());
 
-        deckService.assignStarterDecksToUser(user.getId());
+        try {
+            deckService.assignStarterDecksToUser(user.getId());
+        } catch (Exception e) {
+            log.warn("Could not assign starter decks to new OAuth user id={}: {}", user.getId(), e.getMessage());
+        }
+
         log.info("Created new user id={} via {} OAuth", user.getId(), provider);
         return user;
     }

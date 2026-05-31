@@ -1,6 +1,9 @@
 server:
   port: 8080
   forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      port-header: X-Forwarded-Port
 
 spring:
   application:
