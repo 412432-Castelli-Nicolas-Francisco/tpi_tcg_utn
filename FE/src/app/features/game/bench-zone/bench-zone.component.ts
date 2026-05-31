@@ -61,6 +61,8 @@ const TYPE_ICON: Record<string, string> = {
           [class.bench-slot--selected]="selectedIndex() === $index"
           [class.bench-slot--player]="side() === 'player'"
           [class.bench-slot--opponent]="side() === 'opponent'"
+          [attr.data-tooltip]="slot ? benchTooltip(slot) : emptyTooltip()"
+          [attr.aria-label]="slot ? benchTooltip(slot) : emptyTooltip()"
           (click)="slot && slotSelected.emit({ pokemon: slot, index: $index })"
         >
           @if (slot) {
@@ -159,10 +161,44 @@ const TYPE_ICON: Record<string, string> = {
       aspect-ratio: 2.5 / 3.5;
       position: relative;
       border-radius: 8px;
-      overflow: hidden;
+      overflow: visible;
       border: 2px solid rgba(255,255,255,0.1);
       background: rgba(0,0,0,0.2);
       transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    .bench-slot::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      width: max-content;
+      max-width: 220px;
+      transform: translate(-50%, 8px);
+      padding: 6px 8px;
+      border: 1px solid rgba(251, 191, 36, .65);
+      border-radius: 6px;
+      background: rgba(8, 13, 28, .96);
+      color: #f8fafc;
+      font-size: .64rem;
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .14s ease, transform .14s ease;
+      white-space: normal;
+      z-index: 30;
+    }
+    :host(.side--opponent) .bench-slot::after,
+    .bench-slot--opponent::after {
+      top: calc(100% + 8px);
+      bottom: auto;
+      transform: translate(-50%, -8px);
+    }
+    .bench-slot:hover::after {
+      opacity: 1;
+      transform: translate(-50%, 0);
     }
     .bench-slot--occupied { cursor: pointer; }
     .bench-slot--occupied:hover { transform: scale(1.07); }
@@ -357,4 +393,16 @@ export class BenchZoneComponent {
   statusLabel(s: StatusCondition): string { return STATUS_LABEL[s] ?? s; }
   statusColor(s: StatusCondition): string { return STATUS_COLOR[s] ?? '#6b7280'; }
   typeIcon(type: string): string          { return TYPE_ICON[type] ?? '◎'; }
+
+  benchTooltip(p: InPlayPokemonDTO): string {
+    const damage = p.damage > 0 ? ` · ${p.damage} dano recibido` : '';
+    const energies = p.attachedEnergies.length > 0 ? ` · ${p.attachedEnergies.length} energia(s)` : '';
+    if (this.highlight()) return `${p.name} · Elegir como reemplazo u objetivo${damage}${energies}`;
+    if (this.side() === 'opponent') return `${p.name} rival · Elegir como objetivo${damage}${energies}`;
+    return `${p.name} · Seleccionar o elegir como objetivo${damage}${energies}`;
+  }
+
+  emptyTooltip(): string {
+    return this.side() === 'player' ? 'Espacio libre de banca' : 'Banca rival vacia';
+  }
 }

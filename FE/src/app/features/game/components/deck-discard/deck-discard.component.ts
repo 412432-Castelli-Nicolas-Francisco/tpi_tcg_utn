@@ -9,6 +9,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
 
       <!-- Discard pile (inside, closer to centre) -->
       <div class="pile pile--discard"
+           [attr.data-tooltip]="discardTooltip()"
            [attr.aria-label]="'Discard: ' + resolvedDiscardSize() + ' cards'">
         <span class="pile__label">DISCARD</span>
         <div class="card-slot">
@@ -31,6 +32,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
       <!-- Deck pile (outside) -->
       <div class="pile pile--deck"
            [class.deck-shuffling]="isShuffleAnimating()"
+           [attr.data-tooltip]="deckTooltip()"
            [attr.aria-label]="'Deck: ' + deckSize() + ' cards'">
         <span class="pile__label">DECK</span>
         <div class="card-slot">
@@ -74,6 +76,39 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
       flex-direction: column;
       align-items: center;
       gap: .25rem;
+    }
+    .pile::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      width: max-content;
+      max-width: 220px;
+      transform: translate(-50%, 8px);
+      padding: 6px 8px;
+      border: 1px solid rgba(251, 191, 36, .65);
+      border-radius: 6px;
+      background: rgba(8, 13, 28, .96);
+      color: #f8fafc;
+      font-size: .64rem;
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .14s ease, transform .14s ease;
+      white-space: normal;
+      z-index: 30;
+    }
+    .dd--opponent .pile::after {
+      top: calc(100% + 8px);
+      bottom: auto;
+      transform: translate(-50%, -8px);
+    }
+    .pile:hover::after {
+      opacity: 1;
+      transform: translate(-50%, 0);
     }
 
     .pile__label {
@@ -241,4 +276,16 @@ export class DeckDiscardComponent {
   }
 
   onImgError(): void { this.imgFailed.set(true); }
+
+  deckTooltip(): string {
+    return this.side() === 'player'
+      ? `Tu mazo · ${this.deckSize()} carta(s)`
+      : `Mazo rival · ${this.deckSize()} carta(s)`;
+  }
+
+  discardTooltip(): string {
+    return this.side() === 'player'
+      ? `Tu descarte · ${this.resolvedDiscardSize()} carta(s)`
+      : `Descarte rival · ${this.resolvedDiscardSize()} carta(s)`;
+  }
 }

@@ -5,13 +5,18 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="stack-wrap" [attr.aria-label]="'Opponent hand: ' + count() + ' cards'">
-      <div class="card-stack">
-        @for (i of cardIndices(); track i) {
-          <div class="card-back">
-            <img src="/card-back.svg" alt="" aria-hidden="true">
-          </div>
-        }
+    <div
+      class="stack-wrap"
+      [attr.data-tooltip]="handTooltip()"
+      [attr.aria-label]="handTooltip()">
+      <div class="card-window">
+        <div class="card-stack">
+          @for (i of cardIndices(); track i) {
+            <div class="card-back">
+              <img src="/card-back.svg" alt="" aria-hidden="true">
+            </div>
+          }
+        </div>
       </div>
       @if (count() > 0) {
         <span class="badge">{{ count() }}</span>
@@ -26,7 +31,35 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       display: inline-flex;
       align-items: flex-start;
       height: calc(var(--hand-card-w, 122px) * .38);
-      overflow: hidden;
+      overflow: visible;
+    }
+    .stack-wrap::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 8px);
+      width: max-content;
+      max-width: 210px;
+      transform: translate(-50%, -8px);
+      padding: 6px 8px;
+      border: 1px solid rgba(251, 191, 36, .65);
+      border-radius: 6px;
+      background: rgba(8, 13, 28, .96);
+      color: #f8fafc;
+      font-size: .64rem;
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .14s ease, transform .14s ease;
+      white-space: normal;
+      z-index: 30;
+    }
+    .stack-wrap:hover::after {
+      opacity: 1;
+      transform: translate(-50%, 0);
     }
 
     .card-stack {
@@ -34,6 +67,10 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       align-items: flex-start;
       padding: 0 .5rem;
       transform: translateY(calc(var(--hand-card-w, 122px) * -1.02));
+    }
+    .card-window {
+      height: calc(var(--hand-card-w, 122px) * .38);
+      overflow: hidden;
     }
 
     .card-back {
@@ -81,4 +118,8 @@ export class HandCountComponent {
   readonly count = input<number>(0);
   readonly visibleCount = computed(() => Math.min(this.count(), 7));
   readonly cardIndices = computed(() => Array.from({ length: this.visibleCount() }, (_, i) => i));
+
+  handTooltip(): string {
+    return `Mano rival · ${this.count()} carta(s)`;
+  }
 }

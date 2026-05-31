@@ -54,6 +54,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         [class.side-player]="side() === 'player'"
         [class.side-opponent]="side() === 'opponent'"
         [class.is-hit]="hitVisible()"
+        [attr.data-tooltip]="activeTooltip(p)"
         (click)="select.emit(p)"
         (contextmenu)="onContextMenu($event, p.cardId)"
         [attr.aria-label]="p.name + ' ' + p.currentHp + '/' + p.maxHp + ' HP'"
@@ -169,12 +170,46 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       width: 100%;
       aspect-ratio: 2.5 / 3.5;
       border-radius: 10px;
-      overflow: hidden;
+      overflow: visible;
       cursor: pointer;
       user-select: none;
       background: #111827;
       border: 3px solid transparent;
       transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .active-card::before {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 9px);
+      width: max-content;
+      max-width: 250px;
+      transform: translate(-50%, 8px);
+      padding: 7px 9px;
+      border: 1px solid rgba(251, 191, 36, .65);
+      border-radius: 6px;
+      background: rgba(8, 13, 28, .96);
+      color: #f8fafc;
+      font-size: .68rem;
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .14s ease, transform .14s ease;
+      white-space: normal;
+      z-index: 30;
+    }
+    .active-card.side-opponent::before {
+      top: calc(100% + 9px);
+      bottom: auto;
+      transform: translate(-50%, -8px);
+    }
+    .active-card:hover::before,
+    .active-card:focus-visible::before {
+      opacity: 1;
+      transform: translate(-50%, 0);
     }
 
     /* Side-specific glow: green for opponent, red for player (matches photo) */
@@ -202,6 +237,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       width: 100%; height: 100%;
       object-fit: cover;
       border-radius: 7px;
+      overflow: hidden;
     }
 
     .card-back {
@@ -441,6 +477,15 @@ export class ActivePokemonComponent {
 
   statusLabel(s: StatusCondition): string { return STATUS_LABEL[s] ?? s; }
   statusColor(s: StatusCondition): string { return STATUS_COLOR[s] ?? '#6b7280'; }
+
+  activeTooltip(p: InPlayPokemonDTO): string {
+    const damage = p.damage > 0 ? ` · ${p.damage} dano recibido` : '';
+    const energies = p.attachedEnergies.length > 0 ? ` · ${p.attachedEnergies.length} energia(s)` : '';
+    if (this.side() === 'player') {
+      return `${p.name} · Seleccionar activo${damage}${energies}`;
+    }
+    return `${p.name} rival · Ver estado${damage}${energies}`;
+  }
 
   onContextMenu(event: MouseEvent, cardId: string): void {
     event.preventDefault();

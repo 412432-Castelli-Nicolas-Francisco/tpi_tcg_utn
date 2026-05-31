@@ -5,7 +5,13 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button class="stack" type="button" (click)="onClick()" [class.stack--actionable]="canTake()" [attr.aria-label]="'Prize cards: ' + count()">
+    <button
+      class="stack"
+      type="button"
+      (click)="onClick()"
+      [class.stack--actionable]="canTake()"
+      [attr.data-tooltip]="prizeTooltip()"
+      [attr.aria-label]="prizeTooltip()">
       <div class="badge">
         <span class="label">PRIZE</span>
         <span class="count">{{ count() }}</span>
@@ -21,9 +27,43 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
     </button>
   `,
   styles: [`
-    .stack { background: none; border: 0; padding: 0; cursor: default; display: flex; flex-direction: column; align-items: center; gap: 2px; color: inherit; }
+    .stack { position: relative; background: none; border: 0; padding: 0; cursor: default; display: flex; flex-direction: column; align-items: center; gap: 2px; color: inherit; }
     .stack--actionable { cursor: pointer; }
     .stack--actionable .pile { animation: pulse 1.4s infinite; }
+    .stack::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      width: max-content;
+      max-width: 210px;
+      transform: translate(-50%, 8px);
+      padding: 6px 8px;
+      border: 1px solid rgba(251, 191, 36, .65);
+      border-radius: 6px;
+      background: rgba(8, 13, 28, .96);
+      color: #f8fafc;
+      font-size: .64rem;
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .14s ease, transform .14s ease;
+      white-space: normal;
+      z-index: 30;
+    }
+    :host(.side--opponent) .stack::after {
+      top: calc(100% + 8px);
+      bottom: auto;
+      transform: translate(-50%, -8px);
+    }
+    .stack:hover::after,
+    .stack:focus-visible::after {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
 
     .pile {
       position: relative;
@@ -123,5 +163,10 @@ export class PrizeStackComponent {
 
   onClick(): void {
     if (this.canTake()) this.takePrize.emit();
+  }
+
+  prizeTooltip(): string {
+    if (this.canTake()) return `Tomar carta de premio · ${this.count()} restante(s)`;
+    return `Cartas de premio · ${this.count()} restante(s)`;
   }
 }

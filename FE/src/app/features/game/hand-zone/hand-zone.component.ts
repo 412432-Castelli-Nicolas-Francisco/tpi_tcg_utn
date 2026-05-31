@@ -63,6 +63,8 @@ function resolveActionType(card: Card): ActionType | null {
           class="hand-card"
           [class.playable]="playable()"
           [class.card-highlight]="isCardHighlighted(card)"
+          [attr.data-tooltip]="handTooltip(card)"
+          [attr.aria-label]="handTooltip(card)"
           (click)="cardClicked.emit(card)"
           (contextmenu)="onContextMenu($event, card)"
         >
@@ -98,6 +100,35 @@ function resolveActionType(card: Card): ActionType | null {
       margin: 0 -10px;
       transform: translateY(calc(var(--hand-card-w, 122px) * .91));
       filter: drop-shadow(0 3px 5px rgba(0,0,0,.55));
+    }
+    .hand-card::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 10px);
+      width: max-content;
+      max-width: 240px;
+      transform: translate(-50%, 8px);
+      padding: 7px 9px;
+      border: 1px solid rgba(251, 191, 36, .65);
+      border-radius: 6px;
+      background: rgba(8, 13, 28, .96);
+      color: #f8fafc;
+      font-size: .68rem;
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .14s ease, transform .14s ease;
+      white-space: normal;
+      z-index: 30;
+    }
+    .hand-card:hover::after,
+    .hand-card:focus-visible::after {
+      opacity: 1;
+      transform: translate(-50%, 0);
     }
     .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder).playable:hover {
       transform: translateY(0);
@@ -161,6 +192,35 @@ export class HandZoneComponent {
     return card.supertype === 'Pokémon'
       && subs.includes('Basic')
       && !subs.includes('Restored');
+  }
+
+  handTooltip(card: Card): string {
+    const name = card.name;
+    if (!this.playable()) {
+      return `${name} · No se puede jugar ahora`;
+    }
+    if (this.highlightMode() === 'BASIC_POKEMON' && this.isCardHighlighted(card)) {
+      return `${name} · Colocar Pokemon basico`;
+    }
+
+    switch (resolveActionType(card)) {
+      case ActionType.ATTACH_ENERGY:
+        return `${name} · Unir energia a un Pokemon`;
+      case ActionType.PLAY_BASIC_POKEMON:
+        return `${name} · Jugar Pokemon basico`;
+      case ActionType.EVOLVE_POKEMON:
+        return `${name} · Evolucionar un Pokemon`;
+      case ActionType.PLAY_ITEM:
+        return `${name} · Jugar Item`;
+      case ActionType.PLAY_SUPPORTER:
+        return `${name} · Jugar Supporter`;
+      case ActionType.PLAY_STADIUM:
+        return `${name} · Jugar Stadium`;
+      case ActionType.PLAY_TOOL:
+        return `${name} · Unir herramienta a un Pokemon`;
+      default:
+        return `${name} · Ver detalle`;
+    }
   }
 
   onDrop(event: CdkDragDrop<Card[]>): void {
