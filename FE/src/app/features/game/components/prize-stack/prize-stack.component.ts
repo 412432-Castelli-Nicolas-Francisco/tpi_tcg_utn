@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 
 @Component({
   selector: 'app-prize-stack',
@@ -8,7 +8,9 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
     <button class="stack" type="button" (click)="onClick()" [class.stack--actionable]="canTake()" [attr.aria-label]="'Prize cards: ' + count()">
       <div class="pile">
         @for (i of pileIndexes(); track i) {
-          <div class="card-back" [style.--i]="i"></div>
+          <div class="card-back" [class.leaving]="leavingIndex() === i" [style.--i]="i">
+            <img src="/card-back.svg" alt="" aria-hidden="true">
+          </div>
         }
         @if (count() === 0) { <div class="empty">—</div> }
       </div>
@@ -23,18 +25,28 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
     .stack--actionable { cursor: pointer; }
     .stack--actionable .pile { animation: pulse 1.4s infinite; }
 
-    .pile { position: relative; width: 56px; height: 80px; }
+    .pile { position: relative; width: 116px; height: 80px; }
     .card-back {
-      position: absolute; inset: 0;
+      position: absolute; top: 0; left: 0;
       width: 56px; height: 80px;
-      border-radius: 6px;
-      background: var(--prize-back, linear-gradient(135deg, #b91c1c 0%, #7f1d1d 60%, #450a0a 100%));
-      border: 2px solid #fbbf24;
-      transform: translate(calc(var(--i) * 2px), calc(var(--i) * -2px));
-      box-shadow: 0 2px 4px rgba(0,0,0,.4);
+      border-radius: 8px;
+      background: var(--prize-back, linear-gradient(135deg, #1a1c2e, #0a0a14));
+      border: 2px solid #c9a227;
+      transform: translateX(calc(var(--i) * 12px));
+      animation: prize-spread 600ms ease-out both;
+      box-shadow: 0 4px 10px rgba(0,0,0,.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
     }
+    .card-back img { width: 44px; height: 44px; object-fit: contain; pointer-events: none; }
+    .card-back.leaving { animation: prize-leave 500ms ease-out forwards; z-index: 10; }
     :host(.side--player) .card-back {
       --prize-back: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 60%, #0f172a 100%);
+    }
+    :host(.side--opponent) .card-back {
+      --prize-back: linear-gradient(135deg, #7f1d1d 0%, #450a0a 60%, #1a0a0a 100%);
     }
     .empty { width: 56px; height: 80px; display: flex; align-items: center; justify-content: center; color: #6b7280; border: 1px dashed #4b5563; border-radius: 6px; }
 
@@ -46,6 +58,13 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
       0%, 100% { filter: brightness(1); }
       50% { filter: brightness(1.4) drop-shadow(0 0 8px var(--cta-yellow)); }
     }
+    @keyframes prize-spread {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(var(--i) * 12px)); }
+    }
+    @keyframes prize-leave {
+      to { transform: translateX(60px) translateY(-40px); opacity: 0; }
+    }
   `],
   host: { class: 'block', '[class.side--player]': 'side() === "player"', '[class.side--opponent]': 'side() === "opponent"' },
 })
@@ -54,11 +73,34 @@ export class PrizeStackComponent {
   readonly canTake = input<boolean>(false);
   readonly side = input<'player' | 'opponent'>('opponent');
   readonly takePrize = output<void>();
+  readonly leavingIndex = signal<number>(-1);
 
   readonly pileIndexes = computed(() => {
-    const n = this.count();
-    return Array.from({ length: Math.min(n, 6) }, (_, i) => i);
+    const visibleCount = Math.min(this.count(), 6);
+    const indexes = Array.from({ length: visibleCount }, (_, i) => i);
+    const leaving = this.leavingIndex();
+
+    if (leaving >= visibleCount && leaving < 6) {
+      indexes.push(leaving);
+    }
+
+    return indexes;
   });
+
+  constructor() {
+    let prev = this.count();
+
+    effect(() => {
+      const current = this.count();
+
+      if (current < prev) {
+        this.leavingIndex.set(prev - 1);
+        setTimeout(() => this.leavingIndex.set(-1), 500);
+      }
+
+      prev = current;
+    });
+  }
 
   onClick(): void {
     if (this.canTake()) this.takePrize.emit();

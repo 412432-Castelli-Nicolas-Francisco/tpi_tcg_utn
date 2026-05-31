@@ -96,7 +96,7 @@ function resolveActionType(card: Card): ActionType | null {
       transition: transform 200ms ease-out, filter 0.15s;
       transform-origin: center bottom;
       margin: 0 -10px;
-      transform: translateY(91px);
+      transform: translateY(111px);
       filter: drop-shadow(0 3px 5px rgba(0,0,0,.55));
     }
     .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder).playable:hover {
@@ -115,7 +115,7 @@ function resolveActionType(card: Card): ActionType | null {
       filter: drop-shadow(0 0 6px rgba(251,191,36,.9)) drop-shadow(0 3px 5px rgba(0,0,0,.55));
     }
     .card-img {
-      width: 100px;
+      width: 122px;
       height: auto;
       display: block;
       border-radius: 6px;
@@ -126,8 +126,8 @@ function resolveActionType(card: Card): ActionType | null {
     }
     .cdk-drag-placeholder .drag-placeholder {
       display: block;
-      width: 100px;
-      height: 140px;
+      width: 122px;
+      height: 171px;
       background: rgba(30, 41, 59, .6);
       border: 2px dashed #4b5563;
       border-radius: 6px;

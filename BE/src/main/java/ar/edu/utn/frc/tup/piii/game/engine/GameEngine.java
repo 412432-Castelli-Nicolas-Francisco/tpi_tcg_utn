@@ -146,6 +146,20 @@ public class GameEngine {
 
             snapshotRepo.save(gameId, ctx);
 
+            // PVE fast-path: if the game just entered AWAIT_FIRST_PLAYER_CHOICE and the bot won
+            // the coin flip, resolve the choice synchronously while we still hold the lock.
+            // This avoids the async driveBot timing window that can leave the game stuck.
+            if ("PVE".equals(ctx.getMatchType())
+                && "AWAIT_FIRST_PLAYER_CHOICE".equals(ctx.getCurrentStateName())
+                && ctx.getPlayer2Id() != null
+                && ctx.getPlayer2Id().equals(ctx.getCoinFlipWinnerId())) {
+                ctx.handleAction(new GameAction(
+                    ActionType.CHOOSE_FIRST_PLAYER, ctx.getPlayer2Id(), null, null, null,
+                    Map.of("goesFirst", false)));
+                ctx.drainEvents().forEach(eventPublisher::publish);
+                snapshotRepo.save(gameId, ctx);
+            }
+
             if (ctx.isFinished() && ctx.getWinnerId() != null && ctx.getLoserId() != null) {
                 matchClosurePort.closeMatch(
                     gameId,

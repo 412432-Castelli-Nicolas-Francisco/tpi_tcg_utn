@@ -7,8 +7,11 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
  *  - Deep backdrop outside the play mat.
  *  - Red panel (top half) and blue panel (bottom half) joined by a silver bevel
  *    that curves around the central arena.
- *  - Central octagonal arena with a grey hex pattern and pokeball watermark.
+ *  - Full-mat hex tile texture over both panels.
+ *  - Circuit board trace overlay on the blue (player) panel.
+ *  - Central octagonal arena with a grey hex pattern and pokeball centerpiece.
  *  - Side rails on the left and right with red/blue LED accents.
+ *  - Neon glow strips at top (red) and bottom (blue) edges.
  *  - Top-left "AI" label, top-right settings gear, bottom-left chat bubble.
  *
  * Interactive content is projected into named slots:
@@ -29,6 +32,10 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       <!-- ── Layer 0: deep backdrop ─────────────────────────────────── -->
       <div class="stage-backdrop"></div>
 
+      <!-- ── Layer 0.5: neon edge strips ───────────────────────────── -->
+      <div class="neon-strip neon-strip--top"></div>
+      <div class="neon-strip neon-strip--bottom"></div>
+
       <!-- ── Layer 1: play mat (red + blue panels, silver bevel) ────── -->
       <svg
         class="stage-mat"
@@ -36,34 +43,142 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
         preserveAspectRatio="xMidYMid slice"
         aria-hidden="true">
         <defs>
+
+          <!-- Panel gradients — deep, rich colors -->
           <linearGradient id="redGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%"  stop-color="#9c1b1b"/>
-            <stop offset="50%" stop-color="#c52828"/>
-            <stop offset="100%" stop-color="#7d1414"/>
+            <stop offset="0%"   stop-color="#6b0a0a"/>
+            <stop offset="35%"  stop-color="#9b1515"/>
+            <stop offset="70%"  stop-color="#7a0e0e"/>
+            <stop offset="100%" stop-color="#520808"/>
           </linearGradient>
           <linearGradient id="blueGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%"   stop-color="#0e3a8a"/>
-            <stop offset="50%"  stop-color="#1e63d6"/>
-            <stop offset="100%" stop-color="#0b2c63"/>
+            <stop offset="0%"   stop-color="#071840"/>
+            <stop offset="35%"  stop-color="#0e3276"/>
+            <stop offset="70%"  stop-color="#0a2560"/>
+            <stop offset="100%" stop-color="#050f2b"/>
           </linearGradient>
+
+          <!-- Metallic bevel gradient -->
           <linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%"   stop-color="#d1d5db"/>
-            <stop offset="50%"  stop-color="#6b7280"/>
-            <stop offset="100%" stop-color="#9ca3af"/>
+            <stop offset="0%"   stop-color="#e5e7eb"/>
+            <stop offset="30%"  stop-color="#f9fafb"/>
+            <stop offset="60%"  stop-color="#9ca3af"/>
+            <stop offset="100%" stop-color="#d1d5db"/>
           </linearGradient>
-          <pattern id="hexPattern" x="0" y="0" width="56" height="48.5" patternUnits="userSpaceOnUse">
+
+          <!-- Full-mat subtle hex tile texture -->
+          <pattern id="hexTile" x="0" y="0" width="46" height="40" patternUnits="userSpaceOnUse">
+            <polygon
+              points="11.5,0 34.5,0 46,20 34.5,40 11.5,40 0,20"
+              fill="none" stroke="#ffffff" stroke-width="0.7" stroke-opacity="0.09"/>
+          </pattern>
+
+          <!-- Denser hex for the central arena -->
+          <pattern id="hexArena" x="0" y="0" width="56" height="48.5" patternUnits="userSpaceOnUse">
             <polygon
               points="14,0 42,0 56,24.25 42,48.5 14,48.5 0,24.25"
-              fill="none" stroke="#5b6066" stroke-width="1.2" stroke-opacity="0.6"/>
+              fill="none" stroke="#6b7280" stroke-width="1.3" stroke-opacity="0.65"/>
           </pattern>
+
+          <!-- Arena base: dark metallic radial -->
           <radialGradient id="arenaShade" cx="0.5" cy="0.5" r="0.65">
-            <stop offset="0%"   stop-color="#4d525b"/>
-            <stop offset="70%"  stop-color="#3a3e46"/>
-            <stop offset="100%" stop-color="#2a2d33"/>
+            <stop offset="0%"   stop-color="#30333b"/>
+            <stop offset="60%"  stop-color="#23262d"/>
+            <stop offset="100%" stop-color="#18191f"/>
           </radialGradient>
+
+          <!-- Pokeball metallic red (top half) -->
+          <radialGradient id="pkbRed" cx="0.35" cy="0.25" r="0.75">
+            <stop offset="0%"   stop-color="#f87171"/>
+            <stop offset="40%"  stop-color="#dc2626"/>
+            <stop offset="100%" stop-color="#7f1d1d"/>
+          </radialGradient>
+
+          <!-- Pokeball metallic white (bottom half) -->
+          <radialGradient id="pkbWhite" cx="0.4" cy="0.3" r="0.75">
+            <stop offset="0%"   stop-color="#f9fafb"/>
+            <stop offset="55%"  stop-color="#d1d5db"/>
+            <stop offset="100%" stop-color="#9ca3af"/>
+          </radialGradient>
+
+          <!-- Pokeball center button -->
+          <radialGradient id="pkbBtn" cx="0.35" cy="0.3" r="0.8">
+            <stop offset="0%"   stop-color="#ffffff"/>
+            <stop offset="45%"  stop-color="#e5e7eb"/>
+            <stop offset="100%" stop-color="#9ca3af"/>
+          </radialGradient>
+
+          <!-- Pokeball outer ring shadow -->
+          <radialGradient id="pkbShadow" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="75%"  stop-color="transparent"/>
+            <stop offset="100%" stop-color="rgba(0,0,0,0.7)"/>
+          </radialGradient>
+
+          <!-- Circuit board traces for blue zone -->
+          <pattern id="circuit" x="0" y="0" width="200" height="200" patternUnits="userSpaceOnUse">
+            <!-- Main traces -->
+            <polyline points="0,50 80,50 80,140 200,140"
+              fill="none" stroke="#3b82f6" stroke-width="1.4" stroke-opacity="0.3"/>
+            <polyline points="0,110 55,110 55,75 200,75"
+              fill="none" stroke="#60a5fa" stroke-width="1" stroke-opacity="0.22"/>
+            <polyline points="130,0 130,55 175,55 175,200"
+              fill="none" stroke="#3b82f6" stroke-width="1.4" stroke-opacity="0.25"/>
+            <polyline points="30,0 30,160 105,160 105,200"
+              fill="none" stroke="#60a5fa" stroke-width="1" stroke-opacity="0.18"/>
+            <!-- Vias / junction dots -->
+            <circle cx="80"  cy="50"  r="4" fill="#60a5fa" fill-opacity="0.55"/>
+            <circle cx="80"  cy="140" r="4" fill="#60a5fa" fill-opacity="0.45"/>
+            <circle cx="55"  cy="110" r="3.5" fill="#93c5fd" fill-opacity="0.5"/>
+            <circle cx="55"  cy="75"  r="3.5" fill="#93c5fd" fill-opacity="0.5"/>
+            <circle cx="130" cy="55"  r="4" fill="#60a5fa" fill-opacity="0.4"/>
+            <circle cx="175" cy="55"  r="4" fill="#60a5fa" fill-opacity="0.4"/>
+            <circle cx="30"  cy="160" r="3.5" fill="#93c5fd" fill-opacity="0.35"/>
+            <circle cx="105" cy="160" r="3.5" fill="#93c5fd" fill-opacity="0.35"/>
+            <!-- SMD pads -->
+            <rect x="76"  y="46"  width="8" height="8" fill="none" stroke="#60a5fa" stroke-width="0.9" stroke-opacity="0.5"/>
+            <rect x="51"  y="71"  width="8" height="8" fill="none" stroke="#60a5fa" stroke-width="0.9" stroke-opacity="0.4"/>
+            <rect x="126" cy="51" width="8" height="8" fill="none" stroke="#60a5fa" stroke-width="0.9" stroke-opacity="0.4"/>
+          </pattern>
+
+          <!-- Clip: blue panel shape for circuit overlay -->
+          <clipPath id="blueClip">
+            <path d="M 0,1080
+                     H 1920
+                     V 610
+                     C 1820,570 1700,585 1540,585
+                     C 1320,585 1180,610 960,610
+                     C 740,610 600,585 380,585
+                     C 220,585 100,570 0,610
+                     Z"/>
+          </clipPath>
+
+          <!-- SVG glow filters -->
+          <filter id="fRed" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <filter id="fBlue" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <filter id="fPokeball" x="-15%" y="-15%" width="130%" height="130%">
+            <feDropShadow dx="0" dy="8" stdDeviation="18" flood-color="rgba(0,0,0,0.7)"/>
+          </filter>
+          <filter id="fArena" x="-5%" y="-10%" width="110%" height="120%">
+            <feDropShadow dx="0" dy="4" stdDeviation="12" flood-color="rgba(0,0,0,0.6)"/>
+          </filter>
+
         </defs>
 
-        <!-- Red top panel -->
+        <!-- ── Red top panel ─────────────────────────────────────────── -->
         <path
           d="M 0,0
              H 1920
@@ -75,7 +190,20 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
              Z"
           fill="url(#redGrad)"/>
 
-        <!-- Blue bottom panel -->
+        <!-- Subtle radial light highlight on red panel (top center) -->
+        <radialGradient id="redSheen" cx="0.5" cy="0" r="0.7">
+          <stop offset="0%"   stop-color="rgba(255,120,120,0.18)"/>
+          <stop offset="100%" stop-color="transparent"/>
+        </radialGradient>
+        <path
+          d="M 0,0 H 1920 V 470
+             C 1820,510 1700,495 1540,495
+             C 1320,495 1180,470 960,470
+             C 740,470 600,495 380,495
+             C 220,495 100,510 0,470 Z"
+          fill="url(#redSheen)"/>
+
+        <!-- ── Blue bottom panel ──────────────────────────────────────── -->
         <path
           d="M 0,1080
              H 1920
@@ -87,38 +215,67 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
              Z"
           fill="url(#blueGrad)"/>
 
-        <!-- Central arena base (octagon-ish with hex pattern) -->
-        <path
-          d="M 220,310
-             H 1700
-             C 1810,310 1880,470 1880,540
-             C 1880,610 1810,770 1700,770
-             H 220
-             C 110,770 40,610 40,540
-             C 40,470 110,310 220,310
-             Z"
-          fill="url(#arenaShade)"/>
-        <path
-          d="M 220,310
-             H 1700
-             C 1810,310 1880,470 1880,540
-             C 1880,610 1810,770 1700,770
-             H 220
-             C 110,770 40,610 40,540
-             C 40,470 110,310 220,310
-             Z"
-          fill="url(#hexPattern)"/>
+        <!-- ── Circuit board overlay (blue zone only) ─────────────────── -->
+        <rect x="0" y="0" width="1920" height="1080"
+          fill="url(#circuit)"
+          clip-path="url(#blueClip)"/>
 
-        <!-- Pokeball watermark, centred in the arena -->
-        <g transform="translate(960,540)" opacity="0.18">
-          <circle r="195" fill="#e5e7eb"/>
-          <path d="M -195,0 A 195,195 0 0,1 195,0 Z" fill="#b91c1c"/>
-          <rect x="-195" y="-9" width="390" height="18" fill="#374151"/>
-          <circle r="46" fill="#e5e7eb" stroke="#374151" stroke-width="10"/>
-          <circle r="22" fill="#374151"/>
+        <!-- ── Full-mat hex tile texture (both panels) ───────────────── -->
+        <rect x="0" y="0" width="1920" height="1080" fill="url(#hexTile)"/>
+
+        <!-- ── Central arena base ────────────────────────────────────── -->
+        <path
+          d="M 220,310
+             H 1700
+             C 1810,310 1880,470 1880,540
+             C 1880,610 1810,770 1700,770
+             H 220
+             C 110,770 40,610 40,540
+             C 40,470 110,310 220,310
+             Z"
+          fill="url(#arenaShade)"
+          filter="url(#fArena)"/>
+        <!-- Hex pattern inside arena -->
+        <path
+          d="M 220,310
+             H 1700
+             C 1810,310 1880,470 1880,540
+             C 1880,610 1810,770 1700,770
+             H 220
+             C 110,770 40,610 40,540
+             C 40,470 110,310 220,310
+             Z"
+          fill="url(#hexArena)"/>
+
+        <!-- ── Pokeball — prominent metallic centerpiece ──────────────── -->
+        <g transform="translate(960,540)" filter="url(#fPokeball)" opacity="0.72">
+          <!-- Outer shadow ring -->
+          <circle r="255" fill="url(#pkbShadow)"/>
+          <!-- Top half — metallic red -->
+          <path d="M -242,0 A 242,242 0 0,1 242,0 Z" fill="url(#pkbRed)"/>
+          <!-- Bottom half — metallic white -->
+          <path d="M -242,0 A 242,242 0 0,0 242,0 Z" fill="url(#pkbWhite)"/>
+          <!-- Outer ring -->
+          <circle r="242" fill="none" stroke="#374151" stroke-width="10"/>
+          <!-- Inner ring chrome highlight -->
+          <circle r="242" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4"/>
+          <!-- Divider band -->
+          <rect x="-242" y="-13" width="484" height="26" fill="#1f2937"/>
+          <rect x="-242" y="-13" width="484" height="26"
+            fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1.5"/>
+          <!-- Center button — outer chrome ring -->
+          <circle r="62" fill="url(#bevel)" stroke="#111827" stroke-width="14"/>
+          <!-- Center button — inner face -->
+          <circle r="44" fill="url(#pkbBtn)"/>
+          <!-- Center button — highlight glint -->
+          <ellipse cx="-12" cy="-14" rx="14" ry="9" fill="white" opacity="0.35"
+            transform="rotate(-25)"/>
+          <!-- Red highlight on top half -->
+          <ellipse cx="40" cy="-80" rx="60" ry="28" fill="rgba(255,180,180,0.18)"
+            transform="rotate(-15)"/>
         </g>
 
-        <!-- Silver bevel ring around the arena -->
+        <!-- ── Silver bevel ring around the arena ────────────────────── -->
         <path
           d="M 220,310
              H 1700
@@ -128,25 +285,42 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
              C 110,770 40,610 40,540
              C 40,470 110,310 220,310
              Z"
-          fill="none" stroke="url(#bevel)" stroke-width="6"/>
+          fill="none" stroke="url(#bevel)" stroke-width="7"/>
 
-        <!-- Horizontal silver divider on the arena -->
+        <!-- ── Horizontal divider line on the arena ───────────────────── -->
         <line x1="60" y1="540" x2="1860" y2="540"
-              stroke="#9ca3af" stroke-width="2" stroke-opacity="0.7"/>
+              stroke="#6b7280" stroke-width="1.5" stroke-opacity="0.5"/>
 
-        <!-- Side rails: diagonal silver accents with LED strips -->
+        <!-- ── Side rails: diagonal metallic accents with LED strips ──── -->
         <!-- Left rail -->
         <path d="M 0,340 L 30,310 L 30,770 L 0,740 Z" fill="url(#bevel)"/>
-        <path d="M 12,330 L 22,322 L 22,758 L 12,750 Z" fill="#ef4444" opacity="0.85"/>
+        <path d="M 12,330 L 22,322 L 22,758 L 12,750 Z" fill="#ef4444" opacity="0.9"/>
         <path d="M 12,540 L 22,540" stroke="#1f2937" stroke-width="6"/>
         <!-- Right rail -->
         <path d="M 1920,340 L 1890,310 L 1890,770 L 1920,740 Z" fill="url(#bevel)"/>
-        <path d="M 1908,330 L 1898,322 L 1898,758 L 1908,750 Z" fill="#3b82f6" opacity="0.85"/>
+        <path d="M 1908,330 L 1898,322 L 1898,758 L 1908,750 Z" fill="#3b82f6" opacity="0.9"/>
         <path d="M 1898,540 L 1908,540" stroke="#1f2937" stroke-width="6"/>
+
+        <!-- ── Neon glow lines along mat edges ────────────────────────── -->
+        <!-- Red glow at top edge -->
+        <line x1="0" y1="2" x2="1920" y2="2"
+          stroke="#ef4444" stroke-width="4" opacity="0.85" filter="url(#fRed)"/>
+        <!-- Blue glow at bottom edge -->
+        <line x1="0" y1="1078" x2="1920" y2="1078"
+          stroke="#3b82f6" stroke-width="4" opacity="0.85" filter="url(#fBlue)"/>
+        <!-- Red glow along curved boundary (top of arena) -->
+        <path
+          d="M 40,540 C 40,470 110,310 220,310 H 1700
+             C 1810,310 1880,470 1880,540"
+          fill="none" stroke="#ef4444" stroke-width="2" opacity="0.4" filter="url(#fRed)"/>
+        <!-- Blue glow along curved boundary (bottom of arena) -->
+        <path
+          d="M 40,540 C 40,610 110,770 220,770 H 1700
+             C 1810,770 1880,610 1880,540"
+          fill="none" stroke="#3b82f6" stroke-width="2" opacity="0.4" filter="url(#fBlue)"/>
       </svg>
 
       <!-- ── Layer 2: empty-slot glow placeholders (always visible) ─── -->
-      <!-- These render behind projected content so cards sit on top. -->
       <div class="ghost ghost--opp-prizes ghost--red"></div>
       <div class="ghost ghost--opp-bench  ghost--red"></div>
       <div class="ghost ghost--opp-deck   ghost--red"></div>
@@ -169,7 +343,6 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       <div class="zone zone--turn-pill">      <ng-content select="[slot=turn-pill]"/></div>
 
       <!-- ── Layer 4: static chrome (decorations) ───────────────────── -->
-      <div class="chrome chrome--ai-label">AI</div>
       <button class="chrome chrome--gear" type="button" aria-label="Settings" (click)="gearClicked.emit()">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="3"/>
@@ -182,7 +355,10 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
         </svg>
       </button>
 
-      <!-- ── Layer 5: overlays / modals / toasts ────────────────────── -->
+      <!-- ── Layer 5: vignette for 3D decorative depth ─────────────── -->
+      <div class="stage-vignette" aria-hidden="true"></div>
+
+      <!-- ── Layer 6: overlays / modals / toasts ────────────────────── -->
       <div class="layer layer--overlays"><ng-content select="[slot=overlays]"/></div>
       <div class="layer layer--modals">  <ng-content select="[slot=modals]"/></div>
       <div class="layer layer--toasts">  <ng-content select="[slot=toasts]"/></div>
@@ -195,14 +371,14 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       width: 100%;
       height: 100vh;
       overflow: hidden;
-      background: #050508;
+      background: #02020a;
     }
 
     .stage-frame {
       position: relative;
       width: 100%;
       height: 100%;
-      animation: arena-in .4s ease-out both;
+      animation: arena-in .45s ease-out both;
     }
 
     @keyframes arena-in {
@@ -210,12 +386,37 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       to   { opacity: 1; transform: scale(1); }
     }
 
-    /* Layer 0 — outside-mat backdrop (very dark space). */
+    /* Layer 0 — outside-mat backdrop: rich deep space. */
     .stage-backdrop {
       position: absolute; inset: 0;
       background:
-        radial-gradient(ellipse 90% 60% at 50% 50%, #14141e 0%, #07070a 100%);
+        radial-gradient(ellipse 80% 55% at 50% 50%, #0e0e1a 0%, #04040a 100%);
       z-index: 0;
+    }
+
+    /* Neon edge strips — CSS glow on top and bottom of the viewport. */
+    .neon-strip {
+      position: absolute;
+      left: 0; right: 0;
+      height: 3px;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .neon-strip--top {
+      top: 0;
+      background: #ef4444;
+      box-shadow:
+        0 0 8px  3px rgba(239, 68,  68, 0.95),
+        0 0 24px 6px rgba(239, 68,  68, 0.65),
+        0 0 60px 12px rgba(239, 68, 68, 0.30);
+    }
+    .neon-strip--bottom {
+      bottom: 0;
+      background: #3b82f6;
+      box-shadow:
+        0 0 8px  3px rgba(59, 130, 246, 0.95),
+        0 0 24px 6px rgba(59, 130, 246, 0.65),
+        0 0 60px 12px rgba(59, 130, 246, 0.30);
     }
 
     /* Layer 1 — the play mat SVG fills the frame. */
@@ -226,32 +427,32 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       z-index: 1;
     }
 
-    /* Layer 2 — ghost outlines: always-visible red/blue glow placeholders. */
+    /* Layer 2 — ghost outlines: neon glow placeholders per side. */
     .ghost {
       position: absolute;
       border-radius: 10px;
-      border: 2px solid;
-      box-shadow:
-        0 0 0 1px rgba(255, 255, 255, 0.05) inset,
-        0 0 12px 0 rgba(0, 0, 0, 0.35) inset;
+      border: 1.5px solid;
       pointer-events: none;
       z-index: 2;
     }
     .ghost--red {
-      border-color: #fca5a5;
+      border-color: rgba(252, 165, 165, 0.9);
+      background: rgba(185, 28, 28, 0.06);
       box-shadow:
-        0 0 12px rgba(252, 165, 165, 0.55),
-        0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+        0 0 0 1px rgba(239, 68, 68, 0.25) inset,
+        0 0 14px rgba(239, 68, 68, 0.70),
+        0 0 28px rgba(239, 68, 68, 0.30);
     }
     .ghost--blue {
-      border-color: #93c5fd;
+      border-color: rgba(147, 197, 253, 0.9);
+      background: rgba(14, 58, 138, 0.06);
       box-shadow:
-        0 0 12px rgba(147, 197, 253, 0.55),
-        0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+        0 0 0 1px rgba(59, 130, 246, 0.25) inset,
+        0 0 14px rgba(59, 130, 246, 0.70),
+        0 0 28px rgba(59, 130, 246, 0.30);
     }
-    /* Ghost positions mirror their zone counterparts (% of the 16:9 frame).
-       Bench height is ~20% to accommodate portrait cards (2.5:3.5 ratio)
-       at ~130px wide each × 5 slots in a 44%-wide zone. */
+
+    /* Ghost positions — unchanged from previous layout. */
     .ghost--opp-prizes { top:  2%; left:  2%; width: 13%; height: 19%; }
     .ghost--opp-bench  { top:  2%; left: 18%; width: 64%; height: 19%; }
     .ghost--opp-deck   { top:  2%; right: 2%; width: 13%; height: 19%; }
@@ -272,15 +473,16 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
     .zone--opp-bench      { top:  2%; left: 18%; width: 64%; height: 19%; }
     .zone--opp-deck       { top:  2%; right: 2%; width: 13%; height: 19%; }
     .zone--opp-hand-count { top: 0; left: 50%; transform: translateX(-50%); height: 35px; overflow: hidden; align-items: flex-start; }
-    /* Active spots inside the arena oval. Width 9% → portrait card ~144×202px.
-       top/bottom 28% keeps each in its own half with a gap at the midline. */
     .zone--opp-active { top: 28%;    left: 50%; transform: translateX(-50%); width: 9%; display: block; }
     .zone--my-active  { bottom: 28%; left: 50%; transform: translateX(-50%); width: 9%; display: block; }
     .zone--my-prizes  { bottom: 2%; left:  2%; width: 13%; height: 19%; }
     .zone--my-bench   { bottom: 2%; left: 18%; width: 64%; height: 19%; }
     .zone--my-deck    { bottom: 2%; right: 2%; width: 13%; height: 19%; }
     .zone--hand       { bottom: 0;  left: 50%; transform: translateX(-50%); width: 62%; align-items: flex-end; height: 130px; }
-    .zone--hud-right  { top: 50%; right: 1%; transform: translateY(-50%); flex-direction: column; gap: .5rem; }
+    /* NO transform here — transform on an ancestor breaks position:fixed descendants
+       (the action-buttons overlays would be anchored to this zone instead of the viewport).
+       Use top/bottom stretch + align-items instead. */
+    .zone--hud-right  { top: 21%; bottom: 21%; right: 1%; flex-direction: column; gap: .5rem; align-items: center; }
     .zone--turn-pill  {
       top: 50%;
       left: .85rem;
@@ -296,35 +498,55 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       font-weight: 800;
       font-size: 1.1rem;
       letter-spacing: .1em;
-      text-shadow: 0 2px 4px rgba(0,0,0,.7);
+      text-shadow: 0 2px 8px rgba(239,68,68,.6), 0 1px 3px rgba(0,0,0,.9);
       pointer-events: none;
     }
     .chrome--gear {
       top: 0.8rem; right: 1.2rem;
       width: 36px; height: 36px;
       display: grid; place-items: center;
-      background: rgba(15, 23, 42, .75);
-      border: 1px solid rgba(255, 255, 255, .15);
+      background: rgba(15, 23, 42, .8);
+      border: 1px solid rgba(239, 68, 68, .30);
       border-radius: 8px;
-      color: #e5e7eb;
+      color: #fca5a5;
       cursor: pointer;
-      transition: transform .15s, background .15s;
+      transition: transform .15s, background .15s, box-shadow .15s;
     }
-    .chrome--gear:hover { background: rgba(30, 41, 59, .9); transform: rotate(20deg); }
+    .chrome--gear:hover {
+      background: rgba(30, 41, 59, .9);
+      transform: rotate(20deg);
+      box-shadow: 0 0 10px rgba(239,68,68,.5);
+    }
     .chrome--chat {
       bottom: 1rem; left: 1rem;
       width: 36px; height: 36px;
       display: grid; place-items: center;
-      background: rgba(15, 23, 42, .75);
-      border: 1px solid rgba(255, 255, 255, .15);
+      background: rgba(15, 23, 42, .8);
+      border: 1px solid rgba(59, 130, 246, .30);
       border-radius: 8px;
       color: #93c5fd;
       cursor: pointer;
-      transition: transform .15s, background .15s;
+      transition: transform .15s, background .15s, box-shadow .15s;
     }
-    .chrome--chat:hover { background: rgba(30, 41, 59, .9); transform: scale(1.08); }
+    .chrome--chat:hover {
+      background: rgba(30, 41, 59, .9);
+      transform: scale(1.08);
+      box-shadow: 0 0 10px rgba(59,130,246,.5);
+    }
 
-    /* Layer 5 — overlays / modals / toasts. */
+    /* Vignette overlay — simulates 3D depth by darkening the corners. */
+    .stage-vignette {
+      position: absolute; inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 85% 70% at 50% 50%,
+          transparent 40%,
+          rgba(0, 0, 0, 0.22) 75%,
+          rgba(0, 0, 0, 0.55) 100%);
+    }
+
+    /* Layer 6 — overlays / modals / toasts. */
     .layer { position: absolute; inset: 0; pointer-events: none; }
     .layer > * { pointer-events: auto; }
     .layer--overlays { z-index: 30; }

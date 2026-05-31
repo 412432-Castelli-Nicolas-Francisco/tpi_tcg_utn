@@ -67,7 +67,7 @@ const MOCK_CARDS = [
     }
     .preview-card {
       margin: 0 -10px;
-      transform: translateY(91px);
+      transform: translateY(111px);
       transform-origin: center bottom;
       filter: drop-shadow(0 3px 5px rgba(0,0,0,.55));
       transition: transform 200ms ease-out;
@@ -78,7 +78,7 @@ const MOCK_CARDS = [
       filter: drop-shadow(0 10px 14px rgba(0,0,0,.65)) brightness(1.06);
     }
     .preview-card img {
-      width: 100px; height: auto; min-height: 140px;
+      width: 122px; height: auto; min-height: 171px;
       border-radius: 6px; display: block;
       background: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 100%);
       border: 1.5px solid #fbbf24;
