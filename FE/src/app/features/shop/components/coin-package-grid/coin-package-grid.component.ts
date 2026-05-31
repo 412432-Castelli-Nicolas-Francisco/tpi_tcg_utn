@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { CoinPackage } from '../../../../shared/models/shop.models';
 import { CoinPackageCardComponent } from '../coin-package-card/coin-package-card.component';
+import { CoinsFormatPipe } from '../../pipes/coins-format.pipe';
 
 @Component({
   selector: 'app-coin-package-grid',
   standalone: true,
-  imports: [CoinPackageCardComponent],
+  imports: [CoinPackageCardComponent, CoinsFormatPipe],
   templateUrl: './coin-package-grid.component.html',
   styleUrl: './coin-package-grid.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -14,11 +15,35 @@ export class CoinPackageGridComponent {
   readonly packages = input.required<CoinPackage[]>();
   readonly loading = input<boolean>(false);
   readonly purchasingId = input<string | null>(null);
+  readonly balance = input<number>(0);
 
   readonly purchase = output<CoinPackage>();
 
+  readonly basePricePerThousand = computed(() => {
+    const packs = this.packages();
+    if (!packs.length) return null;
+    let min = Infinity;
+    for (const p of packs) {
+      const perK = p.priceArs / (p.coins / 1000);
+      if (perK > 0 && perK < min) min = perK;
+    }
+    if (!isFinite(min)) return null;
+    return min.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  });
+
   isLoading(pkg: CoinPackage): boolean {
     return this.purchasingId() === pkg.id;
+  }
+
+  getBadge(pkg: CoinPackage): string | null {
+    const coins = pkg.coins;
+    if (coins >= 50000) return '⭐ BEST VALUE';
+    if (coins >= 5000 && coins < 25000) return '🔥 MOST POPULAR';
+    return null;
+  }
+
+  isFeatured(pkg: CoinPackage): boolean {
+    return pkg.coins >= 50000;
   }
 
   onPurchase(pkg: CoinPackage): void {
