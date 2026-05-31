@@ -25,6 +25,7 @@ export class PackCardComponent {
   readonly disabled = input<boolean>(false);
   readonly variant = input<PackVariant>('elemental');
   readonly compact = input<boolean>(false);
+  readonly large = input<boolean>(false);
 
   readonly buy = output<BoosterPack>();
 
