@@ -17,6 +17,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.WeaknessRule;
 import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.service.DamageCalculator;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
@@ -421,6 +423,12 @@ class AttackPipelineTest {
                 .build())
             .build();
         context.getCardLookup().put(FIRE_ENERGY, energy(FIRE_ENERGY, "Fire"));
+        context.getEnergyProfileLookup().put(FIRE_ENERGY,
+            new EnergyProfile(EnergyKind.BASIC, List.of("Fire"), 1, false, false, 0));
+        context.getEnergyProfileLookup().put(EnergyRequirementValidator.DOUBLE_COLORLESS_ENERGY_ID,
+            new EnergyProfile(EnergyKind.SPECIAL, List.of("Colorless"), 2, true, false, 0));
+        context.getEnergyProfileLookup().put(EnergyRequirementValidator.RAINBOW_ENERGY_ID,
+            new EnergyProfile(EnergyKind.SPECIAL, List.of(), 1, true, true, 10));
 
         return new Fixture(context, pipeline, registry, statusEffectManager, attacker, defender, attack);
     }
@@ -497,6 +505,8 @@ class AttackPipelineTest {
 
         void attachEnergy(String energyCardId, String type) {
             context.getCardLookup().put(energyCardId, energy(energyCardId, type));
+            context.getEnergyProfileLookup().put(energyCardId,
+                new EnergyProfile(EnergyKind.BASIC, List.of(type), 1, false, false, 0));
             attacker.getAttachedEnergies().add(energyCardId);
         }
     }

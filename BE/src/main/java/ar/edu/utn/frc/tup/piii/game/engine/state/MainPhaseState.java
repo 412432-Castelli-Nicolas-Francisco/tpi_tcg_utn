@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlaySupporterContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.RetreatContext;
 import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
 import ar.edu.utn.frc.tup.piii.shared.exception.InvalidActionException;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AbilityDef;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
@@ -238,6 +239,16 @@ public class MainPhaseState extends AbstractEmptyState {
             fail(ctx, "Card not found in lookup: " + cardId);
             return;
         }
+        if (!"Energy".equalsIgnoreCase(energyCard.getSupertype())) {
+            fail(ctx, "Card is not an Energy card: " + cardId);
+            return;
+        }
+
+        EnergyProfile profile = ctx.getEnergyProfileLookup().get(cardId);
+        if (profile == null) {
+            fail(ctx, "No energy profile found for card: " + cardId);
+            return;
+        }
 
         String targetId = action.targetPokemonId();
         InPlayPokemon target = findPokemonByInstanceId(pb, targetId);
@@ -250,10 +261,13 @@ public class MainPhaseState extends AbstractEmptyState {
         }
 
         pb.getHand().remove(cardId);
-
         target.getAttachedEnergies().add(cardId);
-
         ctx.setEnergyAttachedThisTurn(true);
+
+        // Rainbow Energy deals 10 damage to the Pokemon it is attached to
+        if (profile.onAttachDamage() > 0) {
+            target.applyDamage(profile.onAttachDamage());
+        }
 
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("ENERGY_ATTACHED")
@@ -467,7 +481,7 @@ public class MainPhaseState extends AbstractEmptyState {
         for (int i = 0; i < retreatCost; i++) {
             colorlessCost.add(EnergyRequirementValidator.COLORLESS);
         }
-        if (!energyRequirementValidator.canAfford(colorlessCost, energies, ctx.getCardLookup())) {
+        if (!energyRequirementValidator.canAfford(colorlessCost, energies, ctx.getEnergyProfileLookup())) {
             fail(ctx, "Insufficient energy to retreat (cost=" + retreatCost + ")");
             return;
         }
@@ -484,7 +498,7 @@ public class MainPhaseState extends AbstractEmptyState {
             : null;
 
         if (energyIndices != null && !energyIndices.isEmpty()) {
-            if (!energyRequirementValidator.validateEnergyIndices(energyIndices, retreatCost, energies, ctx.getCardLookup())) {
+            if (!energyRequirementValidator.validateEnergyIndices(energyIndices, retreatCost, energies, ctx.getEnergyProfileLookup())) {
                 fail(ctx, "Selected energies do not cover retreat cost");
                 return;
             }
@@ -497,7 +511,7 @@ public class MainPhaseState extends AbstractEmptyState {
             int paidUnits = 0;
             while (paidUnits < retreatCost && !energies.isEmpty()) {
                 String removed = energies.remove(energies.size() - 1);
-                paidUnits += energyRequirementValidator.providedUnits(removed, ctx.getCardLookup());
+                paidUnits += energyRequirementValidator.providedUnits(removed, ctx.getEnergyProfileLookup());
                 pb.getDiscardPile().add(removed);
             }
         }

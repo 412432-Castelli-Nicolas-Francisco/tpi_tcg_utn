@@ -90,6 +90,10 @@ public class Card {
     @JdbcTypeCode(SqlTypes.JSON)
     private JsonNode legalities;
 
+    @Column(columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private JsonNode energyProfile;
+
     private String imageSmallUrl;
     private String imageLargeUrl;
 

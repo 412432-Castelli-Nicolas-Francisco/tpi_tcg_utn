@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnDestroy,
   OnInit,
+  ViewChild,
   computed,
   effect,
   inject,
@@ -39,8 +41,19 @@ import { ActivePokemonComponent } from '../components/active-pokemon/active-poke
 import { PrizeStackComponent } from '../components/prize-stack/prize-stack.component';
 import { SettingsMenuComponent } from '../components/settings-menu/settings-menu.component';
 import { requiredPromptFor, isEligibleItemTarget } from '../utils/game.utils';
+import { canAttachEnergy } from '../../utils/energy-attach.utils';
 
 const ACTIVE_DROP_ID = 'active-drop';
+
+interface DrawFlight {
+  id: number;
+  startX: number;
+  startY: number;
+  deltaX: number;
+  deltaY: number;
+  midX: number;
+  midY: number;
+}
 
 @Component({
   selector: 'app-game-board',
@@ -69,6 +82,12 @@ const ACTIVE_DROP_ID = 'active-drop';
   styleUrl: './game-board.component.scss',
 })
 export class GameBoardComponent implements OnInit, OnDestroy {
+  @ViewChild('myDeckAnchor', { read: ElementRef })
+  private myDeckAnchor?: ElementRef<HTMLElement>;
+
+  @ViewChild('myHandAnchor', { read: ElementRef })
+  private myHandAnchor?: ElementRef<HTMLElement>;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly gameService = inject(GameService);
@@ -167,10 +186,13 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly myShuffleTrigger  = signal(0);
   readonly oppDrawTrigger    = signal(0);
   readonly oppShuffleTrigger = signal(0);
+  readonly myDrawFlight = signal<DrawFlight | null>(null);
 
   static readonly TURN_LIMIT_SECONDS = 90;
   readonly turnSecondsLeft = signal<number>(GameBoardComponent.TURN_LIMIT_SECONDS);
   private _timerHandle: ReturnType<typeof setInterval> | null = null;
+  private _drawFlightHandle: ReturnType<typeof setTimeout> | null = null;
+  private _drawFlightId = 0;
   readonly actionError = signal<string | null>(null);
   readonly selectedBenchIndex = signal<number>(-1);
 
@@ -274,6 +296,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         const playerId = p['playerId'] as number | undefined;
         if (playerId === this.myUserId()) {
           this.myDrawTrigger.update(n => n + 1);
+          this.triggerMyDrawFlight();
         } else if (playerId != null) {
           this.oppDrawTrigger.update(n => n + 1);
         }
@@ -312,6 +335,42 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.wsService.disconnect();
     if (this._timerHandle !== null) clearInterval(this._timerHandle);
+    if (this._drawFlightHandle !== null) clearTimeout(this._drawFlightHandle);
+  }
+
+  private triggerMyDrawFlight(): void {
+    const deckEl = this.myDeckAnchor?.nativeElement;
+    const handEl = this.myHandAnchor?.nativeElement;
+    if (!deckEl || !handEl) return;
+
+    const deckRect = deckEl.getBoundingClientRect();
+    const handRect = handEl.getBoundingClientRect();
+
+    const startX = deckRect.left + deckRect.width * 0.72;
+    const startY = deckRect.top + deckRect.height * 0.55;
+    const endX = handRect.left + handRect.width * 0.5;
+    const endY = handRect.top + handRect.height * 0.76;
+    const deltaX = endX - startX;
+    const deltaY = endY - startY;
+    const id = ++this._drawFlightId;
+
+    if (this._drawFlightHandle !== null) clearTimeout(this._drawFlightHandle);
+
+    this.myDrawFlight.set({
+      id,
+      startX,
+      startY,
+      deltaX,
+      deltaY,
+      midX: deltaX * 0.48,
+      midY: deltaY * 0.42 - 76,
+    });
+
+    this._drawFlightHandle = setTimeout(() => {
+      if (this.myDrawFlight()?.id === id) {
+        this.myDrawFlight.set(null);
+      }
+    }, 680);
   }
 
   private _resetTimer(turnStartedAt: string | null): void {
@@ -492,8 +551,12 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     isActive: boolean
   ): boolean {
     switch (pending.actionType) {
-      case ActionType.ATTACH_ENERGY:
-        return !(this.gameState()?.energyAttachedThisTurn ?? false);
+      case ActionType.ATTACH_ENERGY: {
+        if (this.gameState()?.energyAttachedThisTurn ?? false) return false;
+        const profile = pending.card.energyProfile;
+        if (!profile) return false;
+        return canAttachEnergy(profile, target);
+      }
       case ActionType.EVOLVE_POKEMON:
         return (
           target.name === pending.card.evolvesFrom &&

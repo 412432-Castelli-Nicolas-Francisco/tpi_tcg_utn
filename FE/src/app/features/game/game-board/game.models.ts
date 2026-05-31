@@ -51,6 +51,15 @@ export interface AbilityDef {
   oncePerTurn: boolean;
 }
 
+export interface AttachedEnergySummary {
+  cardId: string;
+  name: string;
+  kind: 'BASIC' | 'SPECIAL' | 'UNKNOWN';
+  provides: string[];
+  units: number;
+  providesAny: boolean;
+}
+
 export interface InPlayPokemonDTO {
   instanceId: string;
   cardId: string;
@@ -84,6 +93,7 @@ export interface PlayerBoardDTO {
   active: InPlayPokemonDTO | null;
   bench: InPlayPokemonDTO[];
   discardPile: string[];
+  activeEnergySummaries?: AttachedEnergySummary[];
 }
 
 export interface GameStateDTO {

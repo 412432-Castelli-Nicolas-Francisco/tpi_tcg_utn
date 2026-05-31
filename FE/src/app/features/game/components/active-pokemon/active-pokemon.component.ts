@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { InPlayPokemonDTO, StatusCondition } from '../../models/game.models';
+import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../models/game.models';
 
 const TYPE_ICON: Record<string, string> = {
   Fire: '🔥', Water: '💧', Grass: '🌿', Lightning: '⚡',
@@ -106,8 +106,16 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         <!-- Attached energies (bottom-left row) -->
         @if (p.attachedEnergies.length > 0) {
           <div class="energies">
-            @for (e of p.attachedEnergies; track $index) {
-              <span class="energy-pip" [title]="e">{{ typeIcon(e) }}</span>
+            @if (energySummaries().length > 0) {
+              @for (s of energySummaries(); track s.cardId) {
+                <span class="energy-pip" [title]="s.name + (s.providesAny ? ' (any type)' : '')">
+                  {{ typeIcon(s.provides[0] ?? 'Colorless') }}
+                </span>
+              }
+            } @else {
+              @for (e of p.attachedEnergies; track $index) {
+                <span class="energy-pip" [title]="e">{{ typeIcon(e) }}</span>
+              }
             }
           </div>
         }
@@ -301,9 +309,10 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
   host: { class: 'block' },
 })
 export class ActivePokemonComponent {
-  readonly pokemon   = input<InPlayPokemonDTO | null>(null);
-  readonly side      = input<'player' | 'opponent'>('player');
-  readonly selected  = input<boolean>(false);
+  readonly pokemon         = input<InPlayPokemonDTO | null>(null);
+  readonly side            = input<'player' | 'opponent'>('player');
+  readonly selected        = input<boolean>(false);
+  readonly energySummaries = input<AttachedEnergySummary[]>([]);
 
   readonly select         = output<InPlayPokemonDTO>();
   readonly zoomRequested  = output<string>();

@@ -2,13 +2,16 @@ package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -67,19 +70,23 @@ public class GameStateDTO {
         private InPlayPokemon active;
         private List<InPlayPokemon> bench;
         private List<String> discardPile;
+
+        /** Rich summaries of energies on the active Pokemon; computed from energyProfileLookup. */
+        private List<AttachedEnergySummary> activeEnergySummaries;
     }
 
     /** Builds a fully populated (unsanitized) DTO from GameContext. */
     public static GameStateDTO fromContext(GameContext ctx) {
         PlayerStateDTO p1 = null;
         PlayerStateDTO p2 = null;
+        Map<String, EnergyProfile> profiles = ctx.getEnergyProfileLookup();
 
         if (ctx.getBoard() != null) {
             if (ctx.getPlayer1Id() != null) {
-                p1 = fromBoard(ctx.getBoard().getBoard(ctx.getPlayer1Id()));
+                p1 = fromBoard(ctx.getBoard().getBoard(ctx.getPlayer1Id()), profiles, ctx.getCardLookup());
             }
             if (ctx.getPlayer2Id() != null) {
-                p2 = fromBoard(ctx.getBoard().getBoard(ctx.getPlayer2Id()));
+                p2 = fromBoard(ctx.getBoard().getBoard(ctx.getPlayer2Id()), profiles, ctx.getCardLookup());
             }
         }
 
@@ -107,7 +114,10 @@ public class GameStateDTO {
             .build();
     }
 
-    private static PlayerStateDTO fromBoard(PlayerBoard board) {
+    private static PlayerStateDTO fromBoard(
+            PlayerBoard board,
+            Map<String, EnergyProfile> profiles,
+            Map<String, ar.edu.utn.frc.tup.piii.cards.entity.Card> cardLookup) {
         if (board == null) return null;
         return PlayerStateDTO.builder()
             .userId(board.getUserId())
@@ -120,6 +130,32 @@ public class GameStateDTO {
             .active(board.getActive())
             .bench(board.getBench())
             .discardPile(board.getDiscardPile())
+            .activeEnergySummaries(buildSummaries(board.getActive(), profiles, cardLookup))
             .build();
+    }
+
+    private static List<AttachedEnergySummary> buildSummaries(
+            InPlayPokemon pokemon,
+            Map<String, EnergyProfile> profiles,
+            Map<String, ar.edu.utn.frc.tup.piii.cards.entity.Card> cardLookup) {
+        if (pokemon == null || pokemon.getAttachedEnergies() == null) {
+            return List.of();
+        }
+        List<AttachedEnergySummary> summaries = new ArrayList<>();
+        for (String cardId : pokemon.getAttachedEnergies()) {
+            EnergyProfile profile = profiles == null ? null : profiles.get(cardId);
+            ar.edu.utn.frc.tup.piii.cards.entity.Card card =
+                cardLookup == null ? null : cardLookup.get(cardId);
+            String name = card != null ? card.getName() : cardId;
+            if (profile != null) {
+                summaries.add(new AttachedEnergySummary(
+                    cardId, name, profile.kind().name(),
+                    profile.provides(), profile.units(), profile.providesAny()));
+            } else {
+                summaries.add(new AttachedEnergySummary(
+                    cardId, name, "UNKNOWN", List.of(), 1, false));
+            }
+        }
+        return summaries;
     }
 }

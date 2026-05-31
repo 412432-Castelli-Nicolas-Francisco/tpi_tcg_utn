@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotEasyStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotTurnService;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
@@ -227,6 +228,9 @@ public class GameEngine {
         player1Deck.forEach(c -> ctx.getCardLookup().put(c.getId(), c));
         player2Deck.forEach(c -> ctx.getCardLookup().put(c.getId(), c));
 
+        // Build energy profile lookup from card data
+        ctx.setEnergyProfileLookup(EnergyProfileMapper.buildLookup(ctx.getCardLookup()));
+
         // Inject randomizer and transition to setup state
         ctx.setRandomizer(new SecureRandomizer());
         ctx.transitionTo(new SetupState(new SecureRandomizer(), new CardMapper()));
@@ -249,13 +253,17 @@ public class GameEngine {
     GameContext loadContext(Long gameId) {
         GameContext ctx = snapshotRepo.loadLatest(gameId)
             .orElseThrow(() -> new InvalidActionException("Game not found: " + gameId));
+        rehydrateContext(ctx);
+        return ctx;
+    }
 
-        // Re-inject non-serializable fields after loading from snapshot
+    /** Re-injects all @JsonIgnore fields that are not persisted in the snapshot. */
+    private void rehydrateContext(GameContext ctx) {
         ctx.setRandomizer(new SecureRandomizer());
         if (ctx.getCurrentState() == null && ctx.getCurrentStateName() != null) {
             ctx.setCurrentState(buildStateByName(ctx.getCurrentStateName()));
         }
-        return ctx;
+        ctx.setEnergyProfileLookup(EnergyProfileMapper.buildLookup(ctx.getCardLookup()));
     }
 
     // -------------------------------------------------------------------------
@@ -352,10 +360,7 @@ public class GameEngine {
             return;
         }
 
-        ctx.setRandomizer(new SecureRandomizer());
-        if (ctx.getCurrentStateName() != null) {
-            ctx.setCurrentState(buildStateByName(ctx.getCurrentStateName()));
-        }
+        rehydrateContext(ctx);
         botTurnService.executeBotTurn(ctx);
     }
 
@@ -401,10 +406,7 @@ public class GameEngine {
         if (ctx == null) {
             return null;
         }
-        ctx.setRandomizer(new SecureRandomizer());
-        if (ctx.getCurrentStateName() != null) {
-            ctx.setCurrentState(buildStateByName(ctx.getCurrentStateName()));
-        }
+        rehydrateContext(ctx);
         return ctx;
     }
 

@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.game.engine;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -67,6 +68,11 @@ public class GameContext {
 
     @Builder.Default
     private Map<String, Card> cardLookup = new HashMap<>();
+
+    /** Derived from cardLookup — not serialized in snapshots; rebuilt on every context load. */
+    @JsonIgnore
+    @Builder.Default
+    private Map<String, EnergyProfile> energyProfileLookup = new HashMap<>();
 
     @Builder.Default
     private Set<Long> setupConfirmedPlayerIds = new HashSet<>();

@@ -14,6 +14,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
 import org.junit.jupiter.api.Test;
@@ -354,6 +356,22 @@ class BotAgentTest {
 
     private static void register(GameContext context, Card card) {
         context.getCardLookup().put(card.getId(), card);
+        if ("Energy".equalsIgnoreCase(card.getSupertype()) && card.getTypes() != null && !card.getTypes().isEmpty()) {
+            String type = card.getTypes().get(0);
+            boolean isColorless = "Colorless".equalsIgnoreCase(type);
+            // DCE: "Colorless" type registered means 2 units; regular energy = 1 unit
+            boolean isDce = EnergyRequirementValidator.DOUBLE_COLORLESS_ENERGY_ID.equals(card.getId());
+            boolean isRainbow = EnergyRequirementValidator.RAINBOW_ENERGY_ID.equals(card.getId());
+            EnergyProfile profile;
+            if (isRainbow) {
+                profile = new EnergyProfile(EnergyKind.SPECIAL, List.of(), 1, true, true, 10);
+            } else if (isDce) {
+                profile = new EnergyProfile(EnergyKind.SPECIAL, List.of("Colorless"), 2, true, false, 0);
+            } else {
+                profile = new EnergyProfile(EnergyKind.BASIC, card.getTypes(), 1, false, false, 0);
+            }
+            context.getEnergyProfileLookup().put(card.getId(), profile);
+        }
     }
 
     private static final class RecordingDelay implements BotDelay {

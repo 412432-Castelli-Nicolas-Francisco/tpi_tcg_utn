@@ -157,7 +157,7 @@ public class BotEasyStrategy implements BotStrategy {
         return energyRequirementValidator.canAfford(
             attack.getCost(),
             attacker.getAttachedEnergies(),
-            context.getCardLookup()
+            context.getEnergyProfileLookup()
         );
     }
 

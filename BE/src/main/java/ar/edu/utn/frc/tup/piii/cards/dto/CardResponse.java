@@ -42,6 +42,7 @@ public record CardResponse(
         JsonNode resistances,
         JsonNode abilities,
         List<String> retreatCost,
-        Integer convertedRetreatCost
+        Integer convertedRetreatCost,
+        EnergyProfileDto energyProfile
 ) {
 }

@@ -103,6 +103,7 @@
     slot="opp-active"
     side="opponent"
     [pokemon]="opponentBoard()?.active ?? null"
+    [energySummaries]="opponentBoard()?.activeEnergySummaries ?? []"
     (zoomRequested)="onZoomCard($event)"
   />
 
@@ -132,6 +133,7 @@
     slot="my-active"
     side="player"
     [pokemon]="myBoard()?.active ?? null"
+    [energySummaries]="myBoard()?.activeEnergySummaries ?? []"
     [selected]="selectedActivePokemon()?.instanceId === myBoard()?.active?.instanceId"
     (select)="onActivePokemonSelected($event)"
     (zoomRequested)="onZoomCard($event)"
@@ -170,27 +172,29 @@
   </div>
 
   <!-- My deck + discard -->
-  <app-deck-discard
-    slot="my-deck"
-    side="player"
-    [deckSize]="myBoard()?.deckSize ?? 0"
-    [discardPile]="myBoard()?.discardPile ?? []"
-    [drawTrigger]="myDrawTrigger()"
-    [shuffleTrigger]="myShuffleTrigger()"
-  />
+  <div slot="my-deck" #myDeckAnchor class="board-slot-anchor">
+    <app-deck-discard
+      side="player"
+      [deckSize]="myBoard()?.deckSize ?? 0"
+      [discardPile]="myBoard()?.discardPile ?? []"
+      [drawTrigger]="myDrawTrigger()"
+      [shuffleTrigger]="myShuffleTrigger()"
+    />
+  </div>
 
   <!-- Hand at the bottom centre -->
-  <app-hand-zone
-    slot="hand"
-    [hand]="myHand()"
-    [connectedLists]="benchDropListIds()"
-    [gameId]="gameId"
-    [playable]="handPlayable()"
-    [highlightMode]="handHighlightMode()"
-    (actionEmitted)="onHandAction($event)"
-    (cardClicked)="onHandCardClicked($event)"
-    (zoomRequested)="onZoomCard($event)"
-  />
+  <div slot="hand" #myHandAnchor class="board-slot-anchor">
+    <app-hand-zone
+      [hand]="myHand()"
+      [connectedLists]="benchDropListIds()"
+      [gameId]="gameId"
+      [playable]="handPlayable()"
+      [highlightMode]="handHighlightMode()"
+      (actionEmitted)="onHandAction($event)"
+      (cardClicked)="onHandCardClicked($event)"
+      (zoomRequested)="onZoomCard($event)"
+    />
+  </div>
 
   <!-- Turn indicator pill (inside stage overlay) -->
   <div slot="turn-pill" class="turn-pill" aria-live="polite">
@@ -206,6 +210,19 @@
   </div>
 
 </app-arena-stage>
+
+@if (myDrawFlight(); as flight) {
+  <div
+    class="draw-flight-card"
+    aria-hidden="true"
+    [style.left.px]="flight.startX"
+    [style.top.px]="flight.startY"
+    [style.--draw-dx]="flight.deltaX + 'px'"
+    [style.--draw-dy]="flight.deltaY + 'px'"
+    [style.--draw-mid-x]="flight.midX + 'px'"
+    [style.--draw-mid-y]="flight.midY + 'px'"
+  ></div>
+}
 
 @if (zoomCardId(); as id) {
   <app-card-detail [cardId]="id" (close)="closeZoom()" />
