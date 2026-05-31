@@ -12,8 +12,8 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  width: 120px;
-  padding: 12px 8px;
+  width: 140px;
+  padding: 16px 14px;
   border-radius: 14px;
   background: linear-gradient(165deg, #1a1530, #0a0816);
   border: 1px solid rgba(201, 162, 39, 0.2);
@@ -72,20 +72,20 @@
 
 .shield-divider {
   width: 1px;
-  height: 40px;
+  height: 50px;
   background: linear-gradient(180deg, transparent, rgba(201, 162, 39, 0.25), transparent);
   flex-shrink: 0;
 }
 
 .shield-emoji {
-  font-size: 28px;
+  font-size: 34px;
   line-height: 1;
   transition: filter 0.25s ease;
 }
 
 .shield-label {
   font-family: 'Cinzel', serif;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: rgba(240, 232, 208, 0.7);
   letter-spacing: 0.05em;
@@ -94,7 +94,7 @@
 
 .shield-sub {
   font-family: 'Cinzel', serif;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 400;
   color: rgba(240, 232, 208, 0.35);
   letter-spacing: 0.08em;
@@ -107,19 +107,19 @@
 
 @media (max-width: 480px) {
   .shield {
-    width: 100px;
-    padding: 10px 6px;
+    width: 110px;
+    padding: 12px 10px;
   }
 
   .shield-emoji {
-    font-size: 24px;
+    font-size: 28px;
   }
 
   .shield-label {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .shield-sub {
-    font-size: 8px;
+    font-size: 9px;
   }
 }
