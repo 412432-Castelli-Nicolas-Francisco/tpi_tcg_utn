@@ -1,0 +1,10 @@
+:host { display: block; }
+.bench-zone {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+.bench-slot {
+  min-width: 100px;
+  min-height: 140px;
+}

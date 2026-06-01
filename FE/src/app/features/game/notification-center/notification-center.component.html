@@ -1,0 +1,5 @@
+<div class="notification-center">
+  @for (toast of toasts(); track toast.id) {
+    <div class="toast toast--{{ toast.type }}">{{ toast.message }}</div>
+  }
+</div>

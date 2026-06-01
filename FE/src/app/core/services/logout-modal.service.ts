@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 
-import { AuthService } from '../../features/auth/services/auth.service';
+import { AuthService } from '../../features/auth/shared/auth.service';
 
 @Injectable({ providedIn: 'root' })
 export class LogoutModalService {

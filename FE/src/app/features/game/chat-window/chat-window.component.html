@@ -1,0 +1,28 @@
+<div class="chat-window">
+  <div class="chat-messages" #messagesContainer>
+    @for (msg of messages(); track msg.timestamp) {
+      <div class="chat-msg" [class.chat-msg--bot]="msg.isBot">
+        <span class="chat-author">
+          {{ msg.username }}{{ msg.isBot ? ' [Bot]' : '' }}:
+        </span>
+        <span class="chat-text">{{ msg.text }}</span>
+      </div>
+    }
+  </div>
+  <div class="chat-input-row">
+    <input
+      class="chat-input"
+      type="text"
+      [(ngModel)]="inputText"
+      [disabled]="gameFinished()"
+      maxlength="100"
+      placeholder="Type a message..."
+      (keydown.enter)="sendMessage()"
+    />
+    <button
+      class="chat-send"
+      [disabled]="gameFinished() || !inputText.trim()"
+      (click)="sendMessage()"
+    >Send</button>
+  </div>
+</div>

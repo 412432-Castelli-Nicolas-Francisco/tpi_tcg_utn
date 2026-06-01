@@ -1,0 +1,119 @@
+<div class="collection-page">
+  <div class="collection-header">
+    <div class="coll-header-stat">
+      <span class="coll-header-stat-label">Unique Cards</span>
+      <span class="coll-header-stat-value">{{ ownedCount() }}/{{ totalCards() }}</span>
+    </div>
+    <div class="coll-header-stat">
+      <span class="coll-header-stat-label">Total Copies</span>
+      <span class="coll-header-stat-value">{{ totalCopies() }}</span>
+    </div>
+    <div class="coll-progress-wrap">
+      <div class="coll-progress-labels">
+        <span>Pokedex Progress</span>
+        <span class="coll-pct">{{ completionPct() }}%</span>
+      </div>
+      <div class="coll-header-progress">
+        <div class="coll-header-progress-bar" [style.width.%]="completionPct()"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collection-filters">
+    <button class="filter-chip" [class.on]="activeFilter() === 'all'" (click)="setFilter('all')">
+      All ({{ totalCards() }})
+    </button>
+    <button class="filter-chip" [class.on]="activeFilter() === 'owned'" (click)="setFilter('owned')">
+      Owned ({{ ownedCount() }})
+    </button>
+    <button class="filter-chip" [class.on]="activeFilter() === 'missing'" (click)="setFilter('missing')">
+      Missing ({{ missingCount() }})
+    </button>
+  </div>
+
+  @if (isLoading()) {
+    <app-loading-spinner message="Colección" />
+  } @else if (filteredItems().length === 0) {
+    <div class="cards-empty">
+      <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+      </svg>
+      <p class="empty-title">No cards found</p>
+      <p class="empty-hint">Try changing the filters.</p>
+    </div>
+  } @else {
+    <div class="collection-grid">
+      @for (item of filteredItems(); track item.card.id) {
+        <div
+          class="coll-card"
+          [class.locked]="item.count === 0"
+          (click)="openSpotlight(item)"
+        >
+          <app-card-item [card]="item.card" (cardClick)="openSpotlight(item)" />
+          @if (item.count > 0) {
+            <span class="coll-card-badge">x{{ item.count }}</span>
+          } @else {
+            <div class="coll-card-missing">
+              <span class="coll-card-missing-icon">?</span>
+              <span class="coll-card-missing-label">Not discovered</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  @if (spotlightItem()) {
+    @let item = spotlightItem()!;
+    @let rk = rarityKey(item.card);
+    <div
+      class="card-spotlight-overlay"
+      [class]="'card-spotlight-overlay spotlight-bg-' + rk + (hasCosmos(rk) ? ' has-cosmos' : '')"
+      [style.--rarity-color]="rarityColor(rk)"
+      [style.--rarity-glow]="rarityGlow(rk)"
+      (click)="spotlightItem.set(null)"
+    >
+      <button class="spotlight-close" (click)="spotlightItem.set(null)">x</button>
+      @if (hasCosmos(rk)) { <div class="spot-rays"></div> }
+
+      <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
+        <div class="spot-eyebrow">
+          {{ item.count === 0 ? '◆ Not discovered' : '★ ' + rarityLabel(rk) }}
+        </div>
+
+        <div
+          class="spotlight-card"
+          [class]="'spotlight-card rarity-' + rk + (hasShimmer(rk) && item.count > 0 ? ' has-shimmer' : '') + (item.count === 0 ? ' locked-card' : '')"
+          (mousemove)="onTiltMove($event)"
+          (mouseleave)="onTiltLeave($event)"
+        >
+          <div class="spot-card-header">
+            <div class="spot-card-name">{{ item.count === 0 ? '???' : item.card.name }}</div>
+            @if (item.card.hp && item.count > 0) {
+              <div class="spot-card-hp">HP {{ item.card.hp }}</div>
+            }
+          </div>
+          <div class="spot-card-art">
+            <img [src]="item.card.imageLargeUrl || item.card.imageSmallUrl" [alt]="item.card.name" class="spot-card-img" draggable="false" />
+          </div>
+          <div class="spot-card-info">
+            <div class="spot-card-rarity">★ {{ item.count === 0 ? '???' : rarityLabel(rk) }}</div>
+            <div class="spot-card-set">{{ item.card.supertype }}</div>
+          </div>
+        </div>
+
+        <div class="spotlight-meta">
+          @if (item.card.types?.length && item.count > 0) {
+            <div class="spotlight-meta-item">Type · <strong>{{ item.card.types![0] }}</strong></div>
+          }
+          <div class="spotlight-meta-item">
+            Copies · <strong>{{ item.count === 0 ? '0' : 'x' + item.count }}</strong>
+          </div>
+        </div>
+        <div class="spotlight-caption">
+          {{ item.count === 0 ? 'Open packs to discover · Esc to close' : 'Move cursor to tilt · Esc to close' }}
+        </div>
+      </div>
+    </div>
+  }
+</div>
