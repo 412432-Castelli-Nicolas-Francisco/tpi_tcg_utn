@@ -3,6 +3,7 @@ import {
   Component,
   OnDestroy,
   computed,
+  effect,
   inject,
   input,
   signal,
@@ -14,6 +15,17 @@ interface Toast {
   id: number;
   message: string;
   type: 'ko' | 'prize' | 'status' | 'turn' | 'info';
+  lane: 'battle' | 'action' | 'turn';
+  offsetPx: number;
+}
+
+interface QueuedToast {
+  message: string;
+  type: Toast['type'];
+  lane: Toast['lane'];
+  notBefore: number;
+  afterCombatDelayMs?: number;
+  playTurnSound?: boolean;
 }
 
 const CONDITION_LABELS: Record<string, string> = {
@@ -28,6 +40,12 @@ const TOAST_EVENTS = new Set([
   'ATTACK_DECLARED',
   'DAMAGE_DEALT',
   'POKEMON_KO',
+  'POKEMON_PLAYED',
+  'ENERGY_ATTACHED',
+  'TRAINER_PLAYED',
+  'ABILITY_USED',
+  'RETREAT',
+  'ACTIVE_REPLACED',
   'PRIZE_AVAILABLE',
   'PRIZE_TAKEN',
   'ENERGY_DISCARDED',
@@ -41,6 +59,12 @@ const TOAST_EVENTS = new Set([
 
 let toastCounter = 0;
 const TURN_NOTIFICATION_DELAY_MS = 650;
+const MESSAGE_GAP_MS = 1450;
+const TURN_AFTER_COMBAT_GAP_MS = 2200;
+const OPPONENT_ACTION_AFTER_COMBAT_GAP_MS = 1700;
+const ATTACK_FALLBACK_DELAY_MS = 900;
+const TOAST_LIFETIME_MS = 3800;
+const TOAST_STACK_GAP_PX = 58;
 
 @Component({
   selector: 'app-notification-center',
@@ -51,7 +75,10 @@ const TURN_NOTIFICATION_DELAY_MS = 650;
       @for (toast of toasts(); track toast.id) {
         <div
           class="toast toast--{{ toast.type }}"
-          [class.toast--turn-position]="toast.type === 'turn'">
+          [class.toast--battle-position]="toast.lane === 'battle'"
+          [class.toast--action-position]="toast.lane === 'action'"
+          [class.toast--turn-position]="toast.lane === 'turn'"
+          [style.--toast-offset.px]="toast.offsetPx">
           {{ toast.message }}
         </div>
       }
@@ -67,7 +94,6 @@ const TURN_NOTIFICATION_DELAY_MS = 650;
     .toast {
       position: fixed;
       top: var(--message-lane-top, calc(50% - 4.5rem));
-      right: var(--message-lane-right, 20rem);
       width: var(--message-lane-width, 260px);
       max-width: calc(100vw - 2rem);
       padding: 0.6rem 1rem;
@@ -80,16 +106,26 @@ const TURN_NOTIFICATION_DELAY_MS = 650;
       box-shadow: 0 4px 12px rgba(0,0,0,.5);
       animation: slideInRight 0.25s ease;
       border-right: 3px solid rgba(255,255,255,.4);
+      transform: translateY(var(--toast-offset, 0px));
     }
-    .toast:nth-child(2) { transform: translateY(calc(100% + .4rem)); }
-    .toast:nth-child(3) { transform: translateY(calc(200% + .8rem)); }
-    .toast:nth-child(4) { transform: translateY(calc(300% + 1.2rem)); }
+    .toast--battle-position {
+      right: var(--message-lane-right, 20rem);
+    }
+    .toast--action-position {
+      left: 1rem;
+      width: clamp(190px, 15vw, 270px);
+      animation-name: slideInLeft;
+      border-right: 0;
+      border-left: 3px solid rgba(255,255,255,.4);
+    }
     .toast--turn-position {
       top: calc(50% + 1.1rem);
       right: auto;
       left: 1rem;
       width: clamp(190px, 15vw, 270px);
       animation-name: slideInLeft;
+      border-right: 0;
+      border-left: 3px solid rgba(255,255,255,.4);
     }
     .toast--ko { background: linear-gradient(90deg, #991b1b, #dc2626); }
     .toast--prize { background: linear-gradient(90deg, #92400e, #d97706); }
@@ -97,20 +133,21 @@ const TURN_NOTIFICATION_DELAY_MS = 650;
     .toast--turn { background: linear-gradient(90deg, #1e40af, #2563eb); }
     .toast--info { background: linear-gradient(90deg, #1f2937, #374151); }
     @keyframes slideInRight {
-      from { transform: translateX(24px); opacity: 0; }
-      to { transform: translateX(0); opacity: 1; }
+      from { transform: translate(24px, var(--toast-offset, 0px)); opacity: 0; }
+      to { transform: translate(0, var(--toast-offset, 0px)); opacity: 1; }
     }
     @keyframes slideInLeft {
-      from { transform: translateX(-24px); opacity: 0; }
-      to { transform: translateX(0); opacity: 1; }
+      from { transform: translate(-24px, var(--toast-offset, 0px)); opacity: 0; }
+      to { transform: translate(0, var(--toast-offset, 0px)); opacity: 1; }
     }
     @media (max-width: 900px) {
       .toast {
         top: auto;
-        right: 1rem;
         bottom: 5.5rem;
         width: min(280px, calc(100vw - 2rem));
       }
+      .toast--battle-position { right: 1rem; }
+      .toast--action-position { left: 1rem; bottom: 9.25rem; }
       .toast--turn-position {
         left: 1rem;
         bottom: auto;
@@ -131,69 +168,139 @@ export class NotificationCenterComponent implements OnDestroy {
   readonly toasts = computed(() => this._toasts());
 
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
-  private readonly pollHandle: ReturnType<typeof setInterval>;
+  private queueTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly toastQueue: QueuedToast[] = [];
+  private processedEventCount = 0;
+  private lastToastAt = 0;
+  private lastCombatToastAt = 0;
   private pendingAttack: { attackerId: string; defenderId: string; attackName: string } | null = null;
   private pendingAttackTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
-    let prevEvent: GameEvent | null = null;
-    this.pollHandle = setInterval(() => {
-      const event = this.ws.lastEvent();
-      if (!event || event === prevEvent || !TOAST_EVENTS.has(event.eventType)) return;
-      prevEvent = event;
-      // MULLIGAN for own player is handled by the game-board modal — skip it here
-      if (event.eventType === 'MULLIGAN' && event.payload['playerId'] === this.myUserId()) return;
-      if (event.eventType === 'TURN_START') {
-        const timer = setTimeout(() => {
-          this.push(event);
-          this.playTurnSound();
-        }, TURN_NOTIFICATION_DELAY_MS);
-        this.timers.push(timer);
-        return;
+    effect(() => {
+      const events = this.ws.events();
+      if (this.processedEventCount > events.length) {
+        this.processedEventCount = 0;
       }
-      if (event.eventType === 'ATTACK_DECLARED') {
-        this.pendingAttack = {
-          attackerId: String(event.payload['attackerId'] ?? ''),
-          defenderId: String(event.payload['defenderId'] ?? ''),
-          attackName: String(event.payload['attackName'] ?? ''),
-        };
-        if (this.pendingAttackTimer) clearTimeout(this.pendingAttackTimer);
-        this.pendingAttackTimer = setTimeout(() => {
-          if (!this.pendingAttack) return;
-          const attack = this.pendingAttack;
-          this.pendingAttack = null;
-          this.pushMessage(
-            `${this.pokemonName(attack.attackerId)} ataca a ${this.pokemonName(attack.defenderId)} con ${attack.attackName}.`,
-            'ko'
-          );
-        }, 900);
-        this.timers.push(this.pendingAttackTimer);
-        return;
+
+      const pendingEvents = events.slice(this.processedEventCount);
+      this.processedEventCount = events.length;
+      for (const event of pendingEvents) {
+        this.handleToastEvent(event);
       }
-      this.push(event);
-    }, 100);
+    });
   }
 
   ngOnDestroy(): void {
-    clearInterval(this.pollHandle);
     if (this.pendingAttackTimer) clearTimeout(this.pendingAttackTimer);
+    if (this.queueTimer) clearTimeout(this.queueTimer);
     this.timers.forEach(clearTimeout);
   }
 
-  private push(event: GameEvent): void {
-    this.pushMessage(this.messageFor(event), this.typeFor(event.eventType));
+  private handleToastEvent(event: GameEvent): void {
+    if (!TOAST_EVENTS.has(event.eventType)) return;
+    // MULLIGAN for own player is handled by the game-board modal — skip it here
+    if (event.eventType === 'MULLIGAN' && event.payload['playerId'] === this.myUserId()) return;
+
+    if (event.eventType === 'ATTACK_DECLARED') {
+      this.pendingAttack = {
+        attackerId: String(event.payload['attackerId'] ?? ''),
+        defenderId: String(event.payload['defenderId'] ?? ''),
+        attackName: String(event.payload['attackName'] ?? ''),
+      };
+      if (this.pendingAttackTimer) clearTimeout(this.pendingAttackTimer);
+      this.pendingAttackTimer = setTimeout(() => {
+        if (!this.pendingAttack) return;
+        const attack = this.pendingAttack;
+        this.pendingAttack = null;
+        this.enqueueMessage(
+          `${this.pokemonName(attack.attackerId)} attacks ${this.pokemonName(attack.defenderId)} with ${attack.attackName}.`,
+          'ko',
+          { lane: 'battle' }
+        );
+      }, ATTACK_FALLBACK_DELAY_MS);
+      this.timers.push(this.pendingAttackTimer);
+      return;
+    }
+
+    this.enqueue(event);
   }
 
-  private pushMessage(message: string, type: Toast['type']): void {
+  private enqueue(event: GameEvent): void {
+    const now = Date.now();
+    const isTurnStart = event.eventType === 'TURN_START';
+    const isOpponentAction = this.isOpponentAction(event);
+    this.enqueueMessage(this.messageFor(event), this.typeFor(event.eventType), {
+      lane: this.laneFor(event.eventType),
+      notBefore: isTurnStart ? now + TURN_NOTIFICATION_DELAY_MS : now,
+      afterCombatDelayMs: isTurnStart
+        ? TURN_AFTER_COMBAT_GAP_MS
+        : isOpponentAction
+          ? OPPONENT_ACTION_AFTER_COMBAT_GAP_MS
+          : undefined,
+      playTurnSound: isTurnStart,
+    });
+  }
+
+  private enqueueMessage(
+    message: string,
+    type: Toast['type'],
+    options?: Partial<QueuedToast>
+  ): void {
+    this.toastQueue.push({
+      message,
+      type,
+      lane: options?.lane ?? 'action',
+      notBefore: options?.notBefore ?? Date.now(),
+      afterCombatDelayMs: options?.afterCombatDelayMs,
+      playTurnSound: options?.playTurnSound,
+    });
+    this.scheduleNextToast();
+  }
+
+  private scheduleNextToast(): void {
+    if (this.queueTimer || this.toastQueue.length === 0) return;
+    const next = this.toastQueue[0];
+    const now = Date.now();
+    const dueAt = Math.max(
+      next.notBefore,
+      this.lastToastAt + MESSAGE_GAP_MS,
+      next.afterCombatDelayMs ? this.lastCombatToastAt + next.afterCombatDelayMs : 0
+    );
+    const waitMs = Math.max(0, dueAt - now);
+
+    this.queueTimer = setTimeout(() => {
+      this.queueTimer = null;
+      const item = this.toastQueue.shift();
+      if (!item) {
+        this.scheduleNextToast();
+        return;
+      }
+
+      this.pushMessage(item.message, item.type, item.lane);
+      if (item.playTurnSound) this.playTurnSound();
+      this.scheduleNextToast();
+    }, waitMs);
+    this.timers.push(this.queueTimer);
+  }
+
+  private pushMessage(message: string, type: Toast['type'], lane: Toast['lane']): void {
+    const now = Date.now();
+    this.lastToastAt = now;
+    if (lane === 'battle') {
+      this.lastCombatToastAt = now;
+    }
     const toast: Toast = {
       id: ++toastCounter,
       message,
       type,
+      lane,
+      offsetPx: this.toasts().filter((item) => item.lane === lane).length * TOAST_STACK_GAP_PX,
     };
     this._toasts.update((t) => [...t, toast]);
     const timer = setTimeout(() => {
       this._toasts.update((t) => t.filter((x) => x.id !== toast.id));
-    }, 3000);
+    }, TOAST_LIFETIME_MS);
     this.timers.push(timer);
   }
 
@@ -210,38 +317,50 @@ export class NotificationCenterComponent implements OnDestroy {
     switch (event.eventType) {
       case 'POKEMON_KO':
         return `Pokémon knocked out!`;
+      case 'POKEMON_PLAYED':
+        return `${this.playerLabel(p['playerId'])} played a Pokémon to the Bench.`;
+      case 'ENERGY_ATTACHED':
+        return `${this.playerLabel(p['playerId'])} attached an Energy card.`;
+      case 'TRAINER_PLAYED':
+        return `${this.playerLabel(p['playerId'])} played a ${String(p['trainerType'] ?? 'Trainer').toLowerCase()} card.`;
+      case 'ABILITY_USED':
+        return `${this.playerLabel(p['playerId'])} used ${String(p['abilityName'] ?? 'an ability')}.`;
+      case 'RETREAT':
+        return `${this.playerLabel(p['playerId'])} retreated their Active Pokémon.`;
+      case 'ACTIVE_REPLACED':
+        return `${this.playerLabel(p['playerId'])} promoted a new Active Pokémon.`;
       case 'DAMAGE_DEALT':
         return this.damageMessage(event);
       case 'PRIZE_AVAILABLE':
         return p['playerId'] === this.myUserId()
-          ? `¡KO! Tomá tu premio.`
-          : `El rival debe tomar un premio.`;
+          ? `KO! Take your Prize card.`
+          : `Opponent must take a Prize card.`;
       case 'PRIZE_TAKEN':
         return `Prize card taken!`;
       case 'ENERGY_DISCARDED': {
         const pokemonName = this.pokemonName(String(p['pokemonInstanceId'] ?? ''));
         const count = Array.isArray(p['cardIds']) ? p['cardIds'].length : 1;
-        return `Efecto: ${pokemonName} descarta ${count} energia(s).`;
+        return `Effect: ${pokemonName} discards ${count} Energy card(s).`;
       }
       case 'STATUS_APPLIED': {
         const condition = CONDITION_LABELS[p['condition'] as string] ?? (p['condition'] as string);
         const name = p['pokemonName'] as string | undefined;
-        return name ? `Efecto: ${name} queda ${condition}.` : `Efecto aplicado: ${condition}.`;
+        return name ? `Effect: ${name} is now ${condition}.` : `Effect applied: ${condition}.`;
       }
       case 'STATUS_BLOCKED': {
         const name = (p['targetPokemonName'] as string | undefined) ?? 'Pokémon';
         const condition = CONDITION_LABELS[p['attemptedStatus'] as string] ?? (p['attemptedStatus'] as string);
-        return `Efecto bloqueado: ${condition} no afecta a ${name}.`;
+        return `Effect blocked: ${condition} does not affect ${name}.`;
       }
       case 'STATUS_REMOVED': {
         const name = (p['pokemonName'] as string | undefined) ?? 'Pokémon';
         const condition = CONDITION_LABELS[p['condition'] as string] ?? (p['condition'] as string);
-        return `Efecto: ${name} se recupera de ${condition}.`;
+        return `Effect: ${name} recovered from ${condition}.`;
       }
       case 'BETWEEN_TURNS_DAMAGE': {
         const name = (p['pokemonName'] as string | undefined) ?? this.pokemonName(String(p['targetInstanceId'] ?? ''));
         const source = CONDITION_LABELS[p['source'] as string] ?? (p['source'] as string);
-        return `Efecto entre turnos: ${name} recibe ${p['amount'] ?? 0} de dano por ${source}.`;
+        return `Between-turns effect: ${name} takes ${p['amount'] ?? 0} damage from ${source}.`;
       }
       case 'MULLIGAN':
         return `Opponent reshuffled their hand`;
@@ -261,12 +380,56 @@ export class NotificationCenterComponent implements OnDestroy {
       case 'STATUS_BLOCKED': return 'info';
       case 'STATUS_REMOVED': return 'info';
       case 'DAMAGE_DEALT': return 'ko';
+      case 'POKEMON_PLAYED': return 'info';
+      case 'ENERGY_ATTACHED': return 'info';
+      case 'TRAINER_PLAYED': return 'info';
+      case 'ABILITY_USED': return 'info';
+      case 'RETREAT': return 'info';
+      case 'ACTIVE_REPLACED': return 'info';
       case 'ENERGY_DISCARDED': return 'info';
       case 'BETWEEN_TURNS_DAMAGE': return 'status';
       case 'MULLIGAN': return 'info';
       case 'TURN_START': return 'turn';
       default: return 'info';
     }
+  }
+
+  private laneFor(eventType: string): Toast['lane'] {
+    switch (eventType) {
+      case 'TURN_START':
+        return 'turn';
+      case 'ATTACK_DECLARED':
+      case 'DAMAGE_DEALT':
+      case 'POKEMON_KO':
+      case 'STATUS_APPLIED':
+      case 'STATUS_BLOCKED':
+      case 'STATUS_REMOVED':
+      case 'BETWEEN_TURNS_DAMAGE':
+      case 'ENERGY_DISCARDED':
+        return 'battle';
+      default:
+        return 'action';
+    }
+  }
+
+  private isOpponentAction(event: GameEvent): boolean {
+    const actionEvents = new Set([
+      'POKEMON_PLAYED',
+      'ENERGY_ATTACHED',
+      'TRAINER_PLAYED',
+      'ABILITY_USED',
+      'RETREAT',
+      'ACTIVE_REPLACED',
+      'PRIZE_TAKEN',
+    ]);
+    const playerId = Number(event.payload['playerId']);
+    return actionEvents.has(event.eventType)
+      && this.myUserId() !== null
+      && playerId !== this.myUserId();
+  }
+
+  private playerLabel(playerId: unknown): string {
+    return Number(playerId) === this.myUserId() ? 'You' : 'Opponent';
   }
 
   private damageMessage(event: GameEvent): string {
@@ -280,9 +443,9 @@ export class NotificationCenterComponent implements OnDestroy {
     const defenderName = this.pokemonName(defenderId);
     const modifiers: string[] = [];
 
-    if (p['weaknessApplied']) modifiers.push('debilidad x2');
-    if (p['resistanceApplied']) modifiers.push('resistencia -20');
-    if (p['direct']) modifiers.push('dano directo');
+    if (p['weaknessApplied']) modifiers.push('weakness x2');
+    if (p['resistanceApplied']) modifiers.push('resistance -20');
+    if (p['direct']) modifiers.push('direct damage');
 
     if (attack?.attackerId === attackerId && attack?.defenderId === defenderId) {
       this.pendingAttack = null;
@@ -293,8 +456,8 @@ export class NotificationCenterComponent implements OnDestroy {
     }
 
     const base = attackName
-      ? `${attackerName} ataca a ${defenderName} con ${attackName} y quita ${damage}.`
-      : `${attackerName} quita ${damage} a ${defenderName}.`;
+      ? `${attackerName} attacks ${defenderName} with ${attackName} and deals ${damage} damage.`
+      : `${attackerName} deals ${damage} damage to ${defenderName}.`;
     return modifiers.length > 0 ? `${base} (${modifiers.join(', ')})` : base;
   }
 

@@ -6,7 +6,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { ActionType, GameAction, InPlayPokemonDTO } from '../game-board/game.models';
+import { ActionType, AttachedEnergySummary, GameAction, InPlayPokemonDTO } from '../game-board/game.models';
 import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dialog.component';
 
 /**
@@ -20,14 +20,16 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
   imports: [RetreatDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rail">
-      <!-- Primary CTA: END TURN -->
-      @if (canShowEndTurn()) {
+    <!-- Fixed primary CTA: it appears only on my turn but never changes position. -->
+    @if (canShowEndTurn()) {
+      <div class="end-turn-fixed">
         <button class="btn-hex" type="button" (click)="endTurn()">
           <span class="line1">END</span><span class="line2">TURN</span>
         </button>
-      }
+      </div>
+    }
 
+    <div class="rail">
       <!-- Secondary actions: visible during my own main / attack phase. -->
       @if (canShowSecondaryActions()) {
         @if (selectedPokemon(); as pokemon) {
@@ -121,6 +123,7 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
       <app-retreat-dialog
         [active]="myActive()!"
         [bench]="myBench()!"
+        [energySummaries]="activeEnergySummaries()"
         (confirmed)="onRetreatConfirmed($event)"
         (cancelled)="onRetreatCancelled()"
       />
@@ -129,9 +132,27 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
   styles: [`
     :host { display: block; }
 
-    .rail { display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; }
+    .rail {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: .5rem;
+      padding-top: 7rem;
+    }
 
     /* ── Hexagonal END TURN ────────────────────────────────────────── */
+    .end-turn-fixed {
+      position: fixed;
+      top: calc(50% - 7.5rem);
+      right: 1.05rem;
+      z-index: var(--z-overlays);
+      width: 112px;
+      height: 96px;
+      display: grid;
+      place-items: center;
+      pointer-events: auto;
+    }
+
     .btn-hex {
       width: 112px; height: 96px;
       background: linear-gradient(180deg, #ffffff 0%, #d1d5db 100%);
@@ -152,6 +173,21 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
     .btn-hex .line1, .btn-hex .line2 { line-height: 1; }
     .btn-hex .line1 { font-size: .85rem; }
     .btn-hex .line2 { font-size: 1.1rem; }
+
+    @media (max-width: 900px) {
+      .end-turn-fixed {
+        top: auto;
+        right: .75rem;
+        bottom: 11rem;
+        transform: scale(.9);
+        transform-origin: right bottom;
+      }
+
+      .rail {
+        padding-top: 0;
+        padding-bottom: 6.5rem;
+      }
+    }
 
     /* ── Secondary action buttons ─────────────────────────────────── */
     .btn {
@@ -295,6 +331,7 @@ export class ActionButtonsComponent {
   readonly iAmCoinFlipWinner = input<boolean>(false);
   readonly myActive = input<InPlayPokemonDTO | null>(null);
   readonly myBench = input<InPlayPokemonDTO[] | null>(null);
+  readonly activeEnergySummaries = input<AttachedEnergySummary[]>([]);
   readonly gameFinished = input<boolean>(false);
 
   readonly actionEmitted = output<GameAction>();

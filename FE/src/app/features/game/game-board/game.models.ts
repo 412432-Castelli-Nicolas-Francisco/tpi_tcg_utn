@@ -116,6 +116,8 @@ export interface GameStateDTO {
   retreatedThisTurn: boolean;
   /** ISO-8601 instant when the current turn started. Null before first turn. */
   turnStartedAt: string | null;
+  activeStadiumCardId: string | null;
+  activeStadiumOwnerId: number | null;
   player1: PlayerBoardDTO;
   player2: PlayerBoardDTO;
 }

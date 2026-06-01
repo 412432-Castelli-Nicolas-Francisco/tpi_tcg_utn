@@ -50,6 +50,13 @@ interface HandActionButton {
   label: string;
 }
 
+interface HandHoverPreview {
+  card: Card;
+  left: number;
+  top: number;
+  width: number;
+}
+
 @Component({
   selector: 'app-hand-zone',
   standalone: true,
@@ -76,6 +83,9 @@ interface HandActionButton {
           [attr.aria-label]="handTooltip(card)"
           [style.--hand-enter-delay.ms]="0"
           (click)="onCardPressed($event, card)"
+          (mouseenter)="showHoverPreview($event, card)"
+          (mousemove)="showHoverPreview($event, card)"
+          (mouseleave)="hideHoverPreview(card)"
           (contextmenu)="onContextMenu($event, card)"
           (cdkDragStarted)="onDragStarted(card)"
           (cdkDragEnded)="onDragEnded()"
@@ -115,6 +125,19 @@ interface HandActionButton {
         <span class="empty-label">No cards in hand</span>
       }
     </div>
+
+    @if (hoverPreview(); as preview) {
+      <img
+        class="hand-hover-preview-fixed"
+        [src]="preview.card.imageLargeUrl"
+        [alt]="preview.card.name"
+        [style.left.px]="preview.left"
+        [style.top.px]="preview.top"
+        [style.width.px]="preview.width"
+        draggable="false"
+        aria-hidden="true"
+      />
+    }
   `,
   styles: [`
     :host { display: block; }
@@ -124,15 +147,16 @@ interface HandActionButton {
       align-items: flex-end;
       height: var(--hand-zone-h, 130px);
       background: transparent;
+      --hand-rest-y: calc(var(--hand-card-w, 122px) * .81);
     }
     .hand-card {
       position: relative;
       cursor: pointer;
       border-radius: 6px;
-      transition: transform 200ms ease-out, filter 0.15s;
+      transition: filter 0.15s;
       transform-origin: center bottom;
       margin: 0 -10px;
-      transform: translateY(calc(var(--hand-card-w, 122px) * .91));
+      transform: translateY(var(--hand-rest-y));
       filter: drop-shadow(0 3px 5px rgba(0,0,0,.55));
       animation: hand-card-enter 260ms cubic-bezier(.2,.78,.22,1) backwards;
       animation-delay: var(--hand-enter-delay, 0ms);
@@ -163,20 +187,18 @@ interface HandActionButton {
     }
     .hand-card:hover::after,
     .hand-card:focus-visible::after {
-      opacity: 1;
+      opacity: 0;
       transform: translate(-50%, 0);
     }
     .hand-card--selected::after {
       display: none;
     }
     .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder).playable:hover {
-      transform: translateY(0);
-      z-index: 10;
+      z-index: 80;
       filter: drop-shadow(0 10px 14px rgba(0,0,0,.65)) brightness(1.06);
     }
     .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder):not(.playable):hover {
-      transform: translateY(0);
-      z-index: 10;
+      z-index: 80;
       filter: drop-shadow(0 6px 8px rgba(0,0,0,.5));
     }
     .hand-card.cdk-drag-preview,
@@ -197,15 +219,15 @@ interface HandActionButton {
          sincronizada con el momento en que el vuelo de robo aterriza. */
       from {
         opacity: 0;
-        transform: translateY(calc(var(--hand-card-w, 122px) * .91)) scale(0.82);
+        transform: translateY(var(--hand-rest-y)) scale(0.82);
       }
       60% {
         opacity: 1;
-        transform: translateY(calc(var(--hand-card-w, 122px) * .91)) scale(1.06);
+        transform: translateY(var(--hand-rest-y)) scale(1.06);
       }
       to {
         opacity: 1;
-        transform: translateY(calc(var(--hand-card-w, 122px) * .91)) scale(1);
+        transform: translateY(var(--hand-rest-y)) scale(1);
       }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -220,6 +242,22 @@ interface HandActionButton {
       display: block;
       border-radius: 6px;
       box-shadow: 0 2px 8px rgba(0,0,0,.6);
+    }
+    .hand-hover-preview-fixed {
+      position: fixed;
+      z-index: 10000;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      box-shadow: 0 18px 34px rgba(0,0,0,.72), 0 0 0 2px rgba(251,191,36,.54);
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      animation: hand-preview-in .12s ease-out both;
+    }
+    @keyframes hand-preview-in {
+      from { opacity: 0; transform: scale(.96); }
+      to { opacity: 1; transform: scale(1); }
     }
     .drag-preview-img {
       width: var(--hand-card-w, 122px);
@@ -306,15 +344,18 @@ export class HandZoneComponent {
 
   readonly selectedCardId = signal<string | null>(null);
   readonly draggingCardId = signal<string | null>(null);
+  readonly hoverPreview = signal<HandHoverPreview | null>(null);
 
   onCardPressed(event: MouseEvent, card: Card): void {
     event.preventDefault();
     event.stopPropagation();
+    this.hoverPreview.set(null);
     this.selectedCardId.update((current) => current === card.id ? null : card.id);
   }
 
   onDragStarted(card: Card): void {
     this.selectedCardId.set(null);
+    this.hoverPreview.set(null);
     this.draggingCardId.set(card.id);
   }
 
@@ -322,11 +363,31 @@ export class HandZoneComponent {
     this.draggingCardId.set(null);
   }
 
+  showHoverPreview(event: MouseEvent, card: Card): void {
+    if (this.selectedCardId() === card.id || this.draggingCardId() === card.id) return;
+    const target = event.currentTarget as HTMLElement | null;
+    if (!target) return;
+
+    const rect = target.getBoundingClientRect();
+    const width = rect.width * 1.5;
+    const height = rect.height * 1.5;
+    const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.left + rect.width / 2 - width / 2));
+    const top = Math.max(8, Math.min(window.innerHeight - height - 8, rect.bottom - height));
+    this.hoverPreview.set({ card, left, top, width });
+  }
+
+  hideHoverPreview(card: Card): void {
+    if (this.hoverPreview()?.card.id === card.id) {
+      this.hoverPreview.set(null);
+    }
+  }
+
   onHandAction(event: MouseEvent, actionId: HandActionId, card: Card): void {
     event.preventDefault();
     event.stopPropagation();
     this.playButtonClickSound();
     this.selectedCardId.set(null);
+    this.hoverPreview.set(null);
 
     if (actionId === 'details') {
       this.zoomRequested.emit(card.id);
@@ -353,6 +414,7 @@ export class HandZoneComponent {
     event.preventDefault();
     event.stopPropagation();
     this.selectedCardId.set(null);
+    this.hoverPreview.set(null);
     this.zoomRequested.emit(card.id);
   }
 
@@ -378,29 +440,29 @@ export class HandZoneComponent {
   handTooltip(card: Card): string {
     const name = card.name;
     if (!this.playable()) {
-      return `${name} · No se puede jugar ahora`;
+      return `${name} · Cannot be played now`;
     }
     if (this.highlightMode() === 'BASIC_POKEMON' && this.isCardHighlighted(card)) {
-      return `${name} · Colocar Pokemon basico`;
+      return `${name} · Place Basic Pokemon`;
     }
 
     switch (resolveActionType(card)) {
       case ActionType.ATTACH_ENERGY:
-        return `${name} · Unir energia a un Pokemon`;
+        return `${name} · Attach Energy to a Pokemon`;
       case ActionType.PLAY_BASIC_POKEMON:
-        return `${name} · Jugar Pokemon basico`;
+        return `${name} · Play Basic Pokemon`;
       case ActionType.EVOLVE_POKEMON:
-        return `${name} · Evolucionar un Pokemon`;
+        return `${name} · Evolve a Pokemon`;
       case ActionType.PLAY_ITEM:
-        return `${name} · Jugar Item`;
+        return `${name} · Play Item`;
       case ActionType.PLAY_SUPPORTER:
-        return `${name} · Jugar Supporter`;
+        return `${name} · Play Supporter`;
       case ActionType.PLAY_STADIUM:
-        return `${name} · Jugar Stadium`;
+        return `${name} · Play Stadium`;
       case ActionType.PLAY_TOOL:
-        return `${name} · Unir herramienta a un Pokemon`;
+        return `${name} · Attach Tool to a Pokemon`;
       default:
-        return `${name} · Ver detalle`;
+        return `${name} · View details`;
     }
   }
 
@@ -413,38 +475,38 @@ export class HandZoneComponent {
 
     if (this.playable()) {
       if (this.isSetup() && isBasicPokemon) {
-        if (!this.hasActive()) actions.push({ id: 'place-active', label: 'Activa' });
-        if (this.hasActive() && this.benchSlotsRemaining() > 0) actions.push({ id: 'place-bench', label: 'Banca' });
+        if (!this.hasActive()) actions.push({ id: 'place-active', label: 'Active' });
+        if (this.hasActive() && this.benchSlotsRemaining() > 0) actions.push({ id: 'place-bench', label: 'Bench' });
       } else if (!this.isSetup()) {
         const actionType = resolveActionType(card);
         if (isBasicPokemon && this.benchSlotsRemaining() > 0) {
-          actions.push({ id: 'place-bench', label: 'Banca' });
+          actions.push({ id: 'place-bench', label: 'Bench' });
         } else if (actionType !== null) {
           actions.push({ id: 'play', label: this.playLabel(actionType) });
         }
       }
     }
 
-    actions.push({ id: 'details', label: 'Detalle' });
+    actions.push({ id: 'details', label: 'Details' });
     return actions;
   }
 
   private playLabel(actionType: ActionType): string {
     switch (actionType) {
       case ActionType.ATTACH_ENERGY:
-        return 'Unir';
+        return 'Attach';
       case ActionType.EVOLVE_POKEMON:
-        return 'Evolucionar';
+        return 'Evolve';
       case ActionType.PLAY_TOOL:
-        return 'Herramienta';
+        return 'Tool';
       case ActionType.PLAY_STADIUM:
-        return 'Jugar';
+        return 'Play';
       case ActionType.PLAY_SUPPORTER:
-        return 'Jugar';
+        return 'Play';
       case ActionType.PLAY_ITEM:
-        return 'Jugar';
+        return 'Play';
       default:
-        return 'Jugar';
+        return 'Play';
     }
   }
 

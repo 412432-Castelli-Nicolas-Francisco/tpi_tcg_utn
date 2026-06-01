@@ -217,7 +217,7 @@ export class PrizeStackComponent {
   }
 
   prizeTooltip(): string {
-    if (this.canTake()) return `Tomar carta de premio · ${this.count()} restante(s)`;
-    return `Cartas de premio · ${this.count()} restante(s)`;
+    if (this.canTake()) return `Take Prize card · ${this.count()} remaining`;
+    return `Prize cards · ${this.count()} remaining`;
   }
 }

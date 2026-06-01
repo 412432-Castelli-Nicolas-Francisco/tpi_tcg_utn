@@ -19,8 +19,8 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
 
       <div class="popover" role="menu" aria-label="Settings">
         <div class="popover__header">
-          <span class="popover__title">Partida</span>
-          <button class="popover__close" type="button" (click)="close.emit()" aria-label="Cerrar">×</button>
+          <span class="popover__title">Match</span>
+          <button class="popover__close" type="button" (click)="close.emit()" aria-label="Close">×</button>
         </div>
 
         <div class="popover__body">
@@ -29,10 +29,10 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
             <span class="item__label">Chat</span>
           </button>
 
-          <div class="music-control" role="group" aria-label="Música">
+          <div class="music-control" role="group" aria-label="Music">
             <div class="music-control__row">
               <span class="item__icon">♪</span>
-              <span class="item__label">Música</span>
+              <span class="item__label">Music</span>
               <button
                 class="music-toggle"
                 type="button"
@@ -42,7 +42,7 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
               </button>
             </div>
             <label class="music-slider">
-              <span>Volumen</span>
+              <span>Volume</span>
               <input
                 type="range"
                 min="0"
@@ -53,13 +53,13 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
                 (input)="onVolumeInput($event)" />
               <span>{{ musicVolume() }}%</span>
             </label>
-            <div class="music-track" aria-label="Pista de música">
+            <div class="music-track" aria-label="Music track">
               <button
                 class="music-track__arrow"
                 type="button"
                 [disabled]="!musicEnabled() || !canChangeMusicTrack()"
                 (click)="previousMusicTrack.emit()"
-                aria-label="Canción anterior">
+                aria-label="Previous song">
                 ‹
               </button>
               <span class="music-track__name" [attr.title]="musicTrackName()">
@@ -70,7 +70,7 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
                 type="button"
                 [disabled]="!musicEnabled() || !canChangeMusicTrack()"
                 (click)="nextMusicTrack.emit()"
-                aria-label="Canción siguiente">
+                aria-label="Next song">
                 ›
               </button>
             </div>
@@ -81,13 +81,13 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
           @if (!gameFinished()) {
             <button class="item item--concede" type="button" role="menuitem" (click)="onConcede()">
               <span class="item__icon">⚐</span>
-              <span class="item__label">Rendirse</span>
+              <span class="item__label">Concede</span>
             </button>
           }
 
           <button class="item item--exit" type="button" role="menuitem" (click)="onExit()">
             <span class="item__icon">🚪</span>
-            <span class="item__label">Salir al lobby</span>
+            <span class="item__label">Exit to lobby</span>
           </button>
         </div>
       </div>
@@ -95,10 +95,10 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
 
     @if (showConcedeConfirm()) {
       <app-confirm-modal
-        title="¿Rendirse?"
-        message="Tu rival gana automáticamente. Esta acción no se puede deshacer."
-        confirmLabel="Rendirme"
-        cancelLabel="Cancelar"
+        title="Concede?"
+        message="Your opponent wins automatically. This action cannot be undone."
+        confirmLabel="Concede"
+        cancelLabel="Cancel"
         (confirmed)="onConcedeConfirmed()"
         (cancelled)="showConcedeConfirm.set(false)"
       />

@@ -45,6 +45,9 @@ public class GameStateDTO {
     /** ISO-8601 instant when the current turn started (set in DRAW_PHASE). Null before first turn. */
     private Instant turnStartedAt;
 
+    private String activeStadiumCardId;
+    private Long activeStadiumOwnerId;
+
     private PlayerStateDTO player1;
     private PlayerStateDTO player2;
 
@@ -109,6 +112,8 @@ public class GameStateDTO {
             .supporterPlayedThisTurn(ctx.isSupporterPlayedThisTurn())
             .retreatedThisTurn(ctx.isRetreatedThisTurn())
             .turnStartedAt(ctx.getTurnStartedAt())
+            .activeStadiumCardId(ctx.getBoard() != null ? ctx.getBoard().getActiveStadiumCardId() : null)
+            .activeStadiumOwnerId(ctx.getBoard() != null ? ctx.getBoard().getActiveStadiumOwnerId() : null)
             .player1(p1)
             .player2(p2)
             .build();

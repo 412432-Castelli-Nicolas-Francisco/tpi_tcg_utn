@@ -37,6 +37,9 @@ export class WebSocketService {
   private readonly _lastEvent = signal<GameEvent | null>(null);
   readonly lastEvent = this._lastEvent.asReadonly();
 
+  private readonly _events = signal<GameEvent[]>([]);
+  readonly events = this._events.asReadonly();
+
   /**
    * Last DAMAGE_DEALT event with a monotonically-increasing `tick` so consumers
    * can react to *each* hit, even if two hits in a row have identical payloads.
@@ -56,6 +59,7 @@ export class WebSocketService {
     }
     this._state.set(null);
     this._lastEvent.set(null);
+    this._events.set([]);
     this.activeGameId = gameId;
     const token = localStorage.getItem(ACCESS_TOKEN_KEY) ?? '';
 
@@ -105,6 +109,7 @@ export class WebSocketService {
 
   private handleEvent(event: GameEvent): void {
     this._lastEvent.set(event);
+    this._events.update((events) => [...events, event]);
 
     // Surface combat events to UI signals *before* refreshing state, so animation
     // triggers fire even if state refresh is racing with them.

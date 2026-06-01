@@ -6,7 +6,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { InPlayPokemonDTO } from '../../models/game.models';
+import { AttachedEnergySummary, InPlayPokemonDTO } from '../../models/game.models';
 
 const DCE_ID = 'xy1-130';
 
@@ -65,7 +65,7 @@ function unitFor(cardId: string): number {
                   [class.retreat-chip--selected]="selectedIndices().includes($index)"
                   (click)="toggleIndex($index)"
                 >
-                  {{ energy }}
+                  {{ energyLabel(energy) }}
                 </button>
               }
             </div>
@@ -133,6 +133,7 @@ function unitFor(cardId: string): number {
 export class RetreatDialogComponent {
   readonly bench = input.required<InPlayPokemonDTO[]>();
   readonly active = input.required<InPlayPokemonDTO>();
+  readonly energySummaries = input<AttachedEnergySummary[]>([]);
 
   readonly confirmed = output<{ targetPokemonId: string; energyIndices: number[] }>();
   readonly cancelled = output<void>();
@@ -152,6 +153,11 @@ export class RetreatDialogComponent {
       this.chosenBenchId() !== null &&
       (this.active().retreatCost === 0 || this.paidUnits() >= this.active().retreatCost)
   );
+
+  energyLabel(cardId: string): string {
+    const summary = this.energySummaries().find(s => s.cardId === cardId);
+    return summary?.name ?? cardId;
+  }
 
   toggleIndex(index: number): void {
     const current = this.selectedIndices();

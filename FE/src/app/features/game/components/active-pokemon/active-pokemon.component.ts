@@ -340,6 +340,14 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       display: grid; place-items: center;
       font-size: .72rem;
       line-height: 1;
+      animation: energy-pip-pop .42s cubic-bezier(.2,.78,.22,1) both;
+    }
+    @keyframes energy-pip-pop {
+      0%   { transform: scale(.3); opacity: 0; }
+      45%  { transform: scale(2.1); opacity: 1; filter: brightness(1.7); }
+      70%  { transform: scale(.85); filter: brightness(1); }
+      88%  { transform: scale(1.08); }
+      100% { transform: scale(1); }
     }
 
     /* ── Status chips (bottom-right) ────────────────────────────────── */
@@ -506,12 +514,12 @@ export class ActivePokemonComponent {
   statusColor(s: StatusCondition): string { return STATUS_COLOR[s] ?? '#6b7280'; }
 
   activeTooltip(p: InPlayPokemonDTO): string {
-    const damage = p.damage > 0 ? ` · ${p.damage} dano recibido` : '';
-    const energies = p.attachedEnergies.length > 0 ? ` · ${p.attachedEnergies.length} energia(s)` : '';
+    const damage = p.damage > 0 ? ` · ${p.damage} damage taken` : '';
+    const energies = p.attachedEnergies.length > 0 ? ` · ${p.attachedEnergies.length} Energy card(s)` : '';
     if (this.side() === 'player') {
-      return `${p.name} · Seleccionar activo${damage}${energies}`;
+      return `${p.name} · Select Active${damage}${energies}`;
     }
-    return `${p.name} rival · Ver estado${damage}${energies}`;
+    return `${p.name} opponent · View status${damage}${energies}`;
   }
 
   onContextMenu(event: MouseEvent, cardId: string): void {

@@ -208,8 +208,10 @@ class BotAgentTest {
             ActionType.ATTACH_ENERGY,
             ActionType.DECLARE_ATTACK
         );
-        assertThat(delay.millis).hasSize(2).allSatisfy(millis ->
-            assertThat(millis).isBetween(500L, 1000L));
+        assertThat(delay.millis).hasSize(3);
+        assertThat(delay.millis.get(0)).isBetween(1000L, 1700L);
+        assertThat(delay.millis.get(1)).isBetween(900L, 1600L);
+        assertThat(delay.millis.get(2)).isBetween(900L, 1600L);
     }
 
     @Test

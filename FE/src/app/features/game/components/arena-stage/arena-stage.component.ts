@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 /**
  * Arena layout shell — Pokémon TCG Live-style stage.
@@ -15,8 +15,8 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
  *  - Top-left "AI" label, top-right settings gear, bottom-left chat bubble.
  *
  * Interactive content is projected into named slots:
- *   opp-prizes, opp-bench, opp-deck, opp-hand-count, opp-active,
- *   my-prizes,  my-bench,  my-deck,                   my-active,
+ *   opp-prizes, opp-bench, opp-stadium, opp-deck, opp-hand-count, opp-active,
+ *   my-prizes,  my-bench,  my-stadium,  my-deck,                   my-active,
  *   hand, hud-right, overlays, modals, toasts
  *
  * Empty slots show a permanent red/blue glow outline (guides the user where
@@ -27,7 +27,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="stage-frame">
+    <div class="stage-frame" [class.stage-frame--started]="started()">
 
       <!-- ── Layer 0: deep backdrop ─────────────────────────────────── -->
       <div class="stage-backdrop"></div>
@@ -387,12 +387,17 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       position: relative;
       width: 100%;
       height: 100%;
+      opacity: 0;
+      transform: scale(.97);
+    }
+
+    .stage-frame--started {
       animation: arena-in .45s ease-out both;
     }
 
     @keyframes arena-in {
       from { opacity: 0; transform: scale(.97); }
-      to   { opacity: 1; transform: scale(1); }
+      to   { opacity: 1; transform: none; }
     }
 
     /* Layer 0 — outside-mat backdrop: rich deep space. */
@@ -463,10 +468,10 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
 
     /* Ghost positions mirror the interactive zones. */
     .ghost--opp-prizes { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .ghost--opp-bench  { top: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); }
+    .ghost--opp-bench  { top: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); }
     .ghost--opp-deck   { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
     .ghost--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .ghost--my-bench   { bottom: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); }
+    .ghost--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); }
     .ghost--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
 
     /* Layer 3 — content zones (interactive). Stack above ghosts. */
@@ -479,7 +484,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
     }
 
     .zone--opp-prizes     { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .zone--opp-bench      { top: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); background: rgba(185, 28, 28, 0.15); border-radius: 10px; }
+    .zone--opp-bench      { top: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); background: rgba(185, 28, 28, 0.15); border-radius: 10px; }
     .zone--opp-deck       { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
     .zone--opp-hand-count {
       top: 0;
@@ -504,7 +509,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       display: block;
     }
     .zone--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .zone--my-bench   { bottom: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); background: rgba(14, 58, 138, 0.15); border-radius: 10px; }
+    .zone--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); background: rgba(14, 58, 138, 0.15); border-radius: 10px; }
     .zone--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
 
     .zone--opp-prizes,
@@ -529,7 +534,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
     .zone--my-deck {
       background: rgba(15, 42, 90, .38);
     }
-    .zone--hand       { bottom: 0;  left: 50%; transform: translateX(-50%); width: 62%; align-items: flex-end; height: var(--hand-zone-h); }
+    .zone--hand       { bottom: 0; left: 19%; width: 62%; align-items: flex-end; height: var(--hand-zone-h); }
     /* NO transform here — transform on an ancestor breaks position:fixed descendants
        (the action-buttons overlays would be anchored to this zone instead of the viewport).
        Use top/bottom stretch + align-items instead. */
@@ -607,5 +612,6 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
   host: { class: 'block' },
 })
 export class ArenaStageComponent {
+  readonly started = input(false);
   readonly gearClicked = output<void>();
 }

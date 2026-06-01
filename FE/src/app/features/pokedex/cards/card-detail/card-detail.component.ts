@@ -84,7 +84,6 @@ const RARITY_LABELS: Record<string, string> = {
 
             <aside class="match-detail-panel" aria-label="Card specifications">
               <header class="match-detail-header">
-                <span class="match-detail-id">{{ cardValue.id }}</span>
                 <h2>{{ cardValue.name }}</h2>
                 <div class="match-detail-tags">
                   <span>{{ cardValue.supertype }}</span>

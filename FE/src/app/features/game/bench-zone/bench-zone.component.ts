@@ -70,8 +70,8 @@ const TYPE_ICON: Record<string, string> = {
             <button
               class="bench-zoom"
               type="button"
-              [attr.aria-label]="'Ver detalle de ' + slot.name"
-              title="Ver detalle"
+              [attr.aria-label]="'View details for ' + slot.name"
+              title="View details"
               (click)="onZoomClick($event, slot.cardId)">
               🔍
             </button>
@@ -344,6 +344,14 @@ const TYPE_ICON: Record<string, string> = {
       display: grid; place-items: center;
       font-size: .6rem;
       line-height: 1;
+      animation: energy-pip-pop .42s cubic-bezier(.2,.78,.22,1) both;
+    }
+    @keyframes energy-pip-pop {
+      0%   { transform: scale(.3); opacity: 0; }
+      45%  { transform: scale(2.1); opacity: 1; filter: brightness(1.7); }
+      70%  { transform: scale(.85); filter: brightness(1); }
+      88%  { transform: scale(1.08); }
+      100% { transform: scale(1); }
     }
 
     /* ── Status chips (bottom-right) ────────────────────────────────── */
@@ -447,14 +455,14 @@ export class BenchZoneComponent {
   typeIcon(type: string): string          { return TYPE_ICON[type] ?? '◎'; }
 
   benchTooltip(p: InPlayPokemonDTO): string {
-    const damage = p.damage > 0 ? ` · ${p.damage} dano recibido` : '';
-    const energies = p.attachedEnergies.length > 0 ? ` · ${p.attachedEnergies.length} energia(s)` : '';
-    if (this.highlight()) return `${p.name} · Elegir como reemplazo u objetivo${damage}${energies}`;
-    if (this.side() === 'opponent') return `${p.name} rival · Elegir como objetivo${damage}${energies}`;
-    return `${p.name} · Seleccionar o elegir como objetivo${damage}${energies}`;
+    const damage = p.damage > 0 ? ` · ${p.damage} damage taken` : '';
+    const energies = p.attachedEnergies.length > 0 ? ` · ${p.attachedEnergies.length} Energy card(s)` : '';
+    if (this.highlight()) return `${p.name} · Choose as replacement or target${damage}${energies}`;
+    if (this.side() === 'opponent') return `${p.name} opponent · Choose as target${damage}${energies}`;
+    return `${p.name} · Select or choose as target${damage}${energies}`;
   }
 
   emptyTooltip(): string {
-    return this.side() === 'player' ? 'Espacio libre de banca' : 'Banca rival vacia';
+    return this.side() === 'player' ? 'Open Bench slot' : 'Opponent Bench is empty';
   }
 }

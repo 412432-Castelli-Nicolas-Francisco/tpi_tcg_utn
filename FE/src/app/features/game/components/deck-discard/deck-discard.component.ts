@@ -277,13 +277,13 @@ export class DeckDiscardComponent {
 
   deckTooltip(): string {
     return this.side() === 'player'
-      ? `Tu mazo · ${this.deckSize()} carta(s)`
-      : `Mazo rival · ${this.deckSize()} carta(s)`;
+      ? `Your deck · ${this.deckSize()} card(s)`
+      : `Opponent deck · ${this.deckSize()} card(s)`;
   }
 
   discardTooltip(): string {
     return this.side() === 'player'
-      ? `Tu descarte · ${this.resolvedDiscardSize()} carta(s)`
-      : `Descarte rival · ${this.resolvedDiscardSize()} carta(s)`;
+      ? `Your discard · ${this.resolvedDiscardSize()} card(s)`
+      : `Opponent discard · ${this.resolvedDiscardSize()} card(s)`;
   }
 }

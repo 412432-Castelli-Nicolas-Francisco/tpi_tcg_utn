@@ -120,6 +120,6 @@ export class HandCountComponent {
   readonly cardIndices = computed(() => Array.from({ length: this.visibleCount() }, (_, i) => i));
 
   handTooltip(): string {
-    return `Mano rival · ${this.count()} carta(s)`;
+    return `Opponent hand · ${this.count()} card(s)`;
   }
 }

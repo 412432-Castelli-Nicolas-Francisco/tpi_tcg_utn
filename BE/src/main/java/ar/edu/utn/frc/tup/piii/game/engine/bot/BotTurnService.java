@@ -15,8 +15,14 @@ import java.util.random.RandomGenerator;
 
 public class BotTurnService {
 
-    private static final int MIN_DELAY_MS = 500;
-    private static final int MAX_DELAY_MS = 1000;
+    private static final int INITIAL_MIN_DELAY_MS = 1000;
+    private static final int INITIAL_MAX_DELAY_MS = 1700;
+    private static final int BETWEEN_MIN_DELAY_MS = 900;
+    private static final int BETWEEN_MAX_DELAY_MS = 1600;
+    private static final int AFTER_ATTACK_MIN_DELAY_MS = 1900;
+    private static final int AFTER_ATTACK_MAX_DELAY_MS = 2800;
+    private static final int BEFORE_END_TURN_MIN_DELAY_MS = 1300;
+    private static final int BEFORE_END_TURN_MAX_DELAY_MS = 2100;
     private static final int MAX_ACTIONS_PER_TURN = 16;
 
     private final BotStrategy strategy;
@@ -67,6 +73,7 @@ public class BotTurnService {
         }
         GameContext current = context;
         GameActionResult lastResult = null;
+        GameAction previousAction = null;
         for (int i = 0; i < MAX_ACTIONS_PER_TURN && shouldContinue(current, actingPlayerId); i++) {
             GameAction action = selectNextAction(current);
             if (action == null) {
@@ -75,10 +82,12 @@ public class BotTurnService {
                     : lastResult;
             }
 
+            delay.delay(nextDelayMillis(i, previousAction, action));
             lastResult = executor.execute(current, action);
             if (lastResult == null || !lastResult.success()) {
                 return lastResult == null ? GameActionResult.failure("Bot action returned no result") : lastResult;
             }
+            previousAction = action;
             if (isTurnEndingAction(action)) {
                 return lastResult;
             }
@@ -91,10 +100,6 @@ public class BotTurnService {
                 current = refreshed;
             }
 
-            // Only delay if we are actually going to execute another action.
-            if (shouldContinue(current, actingPlayerId)) {
-                delay.delay(nextDelayMillis());
-            }
         }
         return lastResult == null ? GameActionResult.failure("Bot turn reached action limit") : lastResult;
     }
@@ -167,7 +172,20 @@ public class BotTurnService {
         return action.type() == ActionType.END_TURN;
     }
 
-    private long nextDelayMillis() {
-        return MIN_DELAY_MS + random.nextInt(MAX_DELAY_MS - MIN_DELAY_MS + 1);
+    private long nextDelayMillis(int actionIndex, GameAction previousAction, GameAction nextAction) {
+        if (actionIndex == 0) {
+            return randomDelay(INITIAL_MIN_DELAY_MS, INITIAL_MAX_DELAY_MS);
+        }
+        if (previousAction != null && previousAction.type() == ActionType.DECLARE_ATTACK) {
+            return randomDelay(AFTER_ATTACK_MIN_DELAY_MS, AFTER_ATTACK_MAX_DELAY_MS);
+        }
+        if (nextAction.type() == ActionType.END_TURN) {
+            return randomDelay(BEFORE_END_TURN_MIN_DELAY_MS, BEFORE_END_TURN_MAX_DELAY_MS);
+        }
+        return randomDelay(BETWEEN_MIN_DELAY_MS, BETWEEN_MAX_DELAY_MS);
+    }
+
+    private long randomDelay(int minMillis, int maxMillis) {
+        return minMillis + random.nextInt(maxMillis - minMillis + 1);
     }
 }

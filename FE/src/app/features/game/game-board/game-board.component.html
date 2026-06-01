@@ -34,22 +34,22 @@
 
 @if (amIAwaitingPrize()) {
   <div class="prize-reminder-banner" role="alert" aria-live="assertive">
-    <span class="prize-reminder-banner__eyebrow">KO confirmado</span>
-    <span class="prize-reminder-banner__text">Debés tomar un premio</span>
+    <span class="prize-reminder-banner__eyebrow">KO confirmed</span>
+    <span class="prize-reminder-banner__text">Take a Prize card</span>
   </div>
 }
 
 @if (pendingTargetAction()) {
   <div class="target-select-banner">
-    <span class="target-select-prompt">Elegí un Pokémon objetivo</span>
-    <button class="target-select-cancel" (click)="pendingTargetAction.set(null)">Cancelar</button>
+    <span class="target-select-prompt">Choose a target Pokémon</span>
+    <button class="target-select-cancel" (click)="pendingTargetAction.set(null)">Cancel</button>
   </div>
 }
 
 @if (pendingOpponentTarget()) {
   <div class="target-select-banner target-select-banner--opponent">
-    <span class="target-select-prompt">Elegí un Pokémon de la Banca rival</span>
-    <button class="target-select-cancel" (click)="pendingOpponentTarget.set(null)">Cancelar</button>
+    <span class="target-select-prompt">Choose an opponent Benched Pokémon</span>
+    <button class="target-select-cancel" (click)="pendingOpponentTarget.set(null)">Cancel</button>
   </div>
 }
 
@@ -80,7 +80,7 @@
 }
 
 <!-- ── Arena stage ───────────────────────────────────────────────── -->
-<app-arena-stage (gearClicked)="onSettingsGear()">
+<app-arena-stage [started]="matchStarted()" (gearClicked)="onSettingsGear()">
 
   <!-- Opponent player frame (top-left) -->
   <app-player-frame
@@ -112,15 +112,24 @@
     [canTake]="false"
   />
 
-  <!-- Opponent bench -->
-  <app-bench-zone
-    slot="opp-bench"
-    side="opponent"
-    [bench]="opponentBoard()?.bench ?? []"
-    idPrefix="opp-bench"
-    (slotSelected)="onOpponentBenchSlotSelected($event)"
-    (zoomRequested)="onZoomCard($event)"
-  />
+  <!-- Opponent bench + stadium (combined row, spacer balances stadium so bench is screen-centered) -->
+  <div slot="opp-bench" class="bench-stadium-row">
+    <div class="bench-stadium-spacer"></div>
+    <app-bench-zone
+      side="opponent"
+      [bench]="opponentBoard()?.bench ?? []"
+      idPrefix="opp-bench"
+      (slotSelected)="onOpponentBenchSlotSelected($event)"
+      (zoomRequested)="onZoomCard($event)"
+    />
+    <div class="bench-stadium-divider"></div>
+    <app-stadium-zone
+      side="opponent"
+      ownerLabel="Opponent"
+      [cardId]="opponentStadiumCardId()"
+      (zoomRequested)="onZoomCard($event)"
+    />
+  </div>
 
   <!-- Opponent active -->
   <app-active-pokemon
@@ -149,6 +158,7 @@
       [iAmCoinFlipWinner]="iAmCoinFlipWinner()"
       [myActive]="myBoard()?.active ?? null"
       [myBench]="myBoard()?.bench ?? []"
+      [activeEnergySummaries]="myBoard()?.activeEnergySummaries ?? []"
       [gameFinished]="gameFinished()"
       (actionEmitted)="onAction($event)"
     />
@@ -170,19 +180,28 @@
     (zoomRequested)="onZoomCard($event)"
   />
 
-  <!-- My bench -->
-  <app-bench-zone
-    slot="my-bench"
-    side="player"
-    [bench]="myBoard()?.bench ?? []"
-    [connectedLists]="benchDropListIds()"
-    idPrefix="my-bench"
-    [selectedIndex]="selectedBenchIndex()"
-    [highlight]="amIAwaitingReplacement()"
-    (slotSelected)="onBenchSlotSelected($event)"
-    (cardDropped)="onBenchCardDropped($event)"
-    (zoomRequested)="onZoomCard($event)"
-  />
+  <!-- My bench + stadium (combined row, spacer balances stadium so bench is screen-centered) -->
+  <div slot="my-bench" class="bench-stadium-row">
+    <div class="bench-stadium-spacer"></div>
+    <app-bench-zone
+      side="player"
+      [bench]="myBoard()?.bench ?? []"
+      [connectedLists]="benchDropListIds()"
+      idPrefix="my-bench"
+      [selectedIndex]="selectedBenchIndex()"
+      [highlight]="amIAwaitingReplacement()"
+      (slotSelected)="onBenchSlotSelected($event)"
+      (cardDropped)="onBenchCardDropped($event)"
+      (zoomRequested)="onZoomCard($event)"
+    />
+    <div class="bench-stadium-divider"></div>
+    <app-stadium-zone
+      side="player"
+      ownerLabel="Your Stadium"
+      [cardId]="myStadiumCardId()"
+      (zoomRequested)="onZoomCard($event)"
+    />
+  </div>
 
   <!-- My prizes -->
   <app-prize-stack
@@ -268,15 +287,19 @@
   <div class="match-start-overlay" role="dialog" aria-modal="true" aria-labelledby="match-start-title">
     <div class="match-start-panel">
       <span class="match-start-panel__kicker">CODEMON BATTLE</span>
-      <h2 id="match-start-title">{{ introModeLabel() }}</h2>
+      <h2 id="match-start-title">Battlefield ready</h2>
+      <p class="match-start-panel__copy">
+        Review your setup and enter the arena when you are ready to begin.
+      </p>
       <div class="match-start-panel__facts">
+        <span>Mode: {{ introModeLabel() }}</span>
         @if (matchIntroInfo().botDifficulty; as difficulty) {
-          <span>Dificultad: {{ difficulty }}</span>
+          <span>Difficulty: {{ difficulty }}</span>
         }
-        <span>Mazo: {{ matchIntroInfo().deckName }}</span>
+        <span>Deck: {{ matchIntroInfo().deckName }}</span>
       </div>
       <button class="match-start-panel__button" type="button" (click)="startMatch()">
-        Entrar al combate
+        Start battle
       </button>
     </div>
   </div>
@@ -284,6 +307,6 @@
 
 @if (musicBlocked()) {
   <div class="music-blocked-toast" role="status">
-    No se pudo iniciar la música automáticamente.
+    Music could not start automatically.
   </div>
 }
