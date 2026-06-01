@@ -160,19 +160,27 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
       align-items: center;
       gap: .55rem;
       min-width: 180px;
-      padding: .7rem .95rem;
-      border-radius: 10px;
-      color: #fff;
+      min-height: 44px;
+      padding: .62rem .9rem;
+      border: 1px solid rgba(251, 191, 36, .54);
+      border-radius: 7px;
+      background: rgba(15, 23, 42, .9);
+      color: #f8fafc;
       font-weight: 800;
-      font-size: .9rem;
+      font-size: .84rem;
       letter-spacing: .02em;
       cursor: pointer;
       backdrop-filter: blur(6px);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .08);
-      transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .07);
+      transition: transform .12s ease, background .12s ease, border-color .12s ease, box-shadow .12s ease;
       text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
     }
-    .btn:hover:not(:disabled) { transform: translateX(-3px) scale(1.02); filter: brightness(1.12); }
+    .btn:hover:not(:disabled) {
+      transform: translateX(-3px);
+      background: rgba(251, 191, 36, .14);
+      border-color: rgba(251, 191, 36, .9);
+      box-shadow: 0 7px 18px rgba(0, 0, 0, .46), 0 0 12px rgba(251,191,36,.18);
+    }
     .btn:active:not(:disabled) { transform: translateX(-1px) scale(.99); filter: brightness(.95); }
     .btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     .btn:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.4); box-shadow: none; }
@@ -195,12 +203,10 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
       border: 2px solid #fca5a5;
     }
     .btn--ability {
-      background: linear-gradient(180deg, #a16207 0%, #4a2e07 100%);
-      border: 2px solid var(--gold-light, #fcd34d);
+      border-color: rgba(251, 191, 36, .58);
     }
     .btn--retreat {
-      background: linear-gradient(180deg, #c2410c 0%, #5a1f0a 100%);
-      border: 2px solid #fdba74;
+      border-color: rgba(251, 191, 36, .58);
     }
 
     .hint {
@@ -240,16 +246,23 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
     .card-panel .row { display: flex; gap: .75rem; justify-content: center; margin-top: .75rem; }
 
     .btn-primary {
-      padding: .6rem 1.2rem;
-      background: linear-gradient(180deg, var(--cta-yellow), #d97706);
-      color: #1a0b00;
-      border: 2px solid #fff;
-      border-radius: 6px;
-      font-weight: 800;
+      min-height: 34px;
+      padding: .48rem .9rem;
+      background: rgba(15, 23, 42, .9);
+      color: #fef3c7;
+      border: 1px solid rgba(251, 191, 36, .62);
+      border-radius: 7px;
+      font-weight: 900;
+      font-size: .78rem;
+      line-height: 1.1;
       cursor: pointer;
       margin-top: .5rem;
+      box-shadow: 0 5px 14px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.07);
     }
-    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-primary:hover {
+      background: rgba(251, 191, 36, .14);
+      border-color: rgba(251, 191, 36, .9);
+    }
 
     .opp-turn-pill {
       position: fixed;

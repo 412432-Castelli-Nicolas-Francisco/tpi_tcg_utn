@@ -251,22 +251,23 @@ interface HandActionButton {
     }
     .hand-action {
       min-height: 24px;
-      padding: 0 7px;
-      border: 1px solid rgba(255,255,255,.16);
+      padding: 0 8px;
+      border: 1px solid rgba(251, 191, 36, .48);
       border-radius: 6px;
-      background: rgba(255,255,255,.08);
+      background: rgba(15, 23, 42, .9);
       color: #f8fafc;
       font-size: .62rem;
       font-weight: 900;
       line-height: 1;
       white-space: nowrap;
       cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.06);
     }
     .hand-action:hover,
     .hand-action:focus-visible {
-      border-color: var(--cta-yellow, #fbbf24);
-      background: rgba(251, 191, 36, .92);
-      color: #251200;
+      border-color: rgba(251, 191, 36, .88);
+      background: rgba(251, 191, 36, .14);
+      color: #fef3c7;
       outline: none;
     }
     .drag-placeholder {
@@ -288,6 +289,8 @@ interface HandActionButton {
   host: { class: 'block' },
 })
 export class HandZoneComponent {
+  private readonly buttonClickSound = new Audio('/audio/button-click.m4a');
+
   readonly hand = input<Card[]>([]);
   readonly connectedLists = input<string[]>([]);
   readonly gameId = input.required<number>();
@@ -322,6 +325,7 @@ export class HandZoneComponent {
   onHandAction(event: MouseEvent, actionId: HandActionId, card: Card): void {
     event.preventDefault();
     event.stopPropagation();
+    this.playButtonClickSound();
     this.selectedCardId.set(null);
 
     if (actionId === 'details') {
@@ -353,6 +357,14 @@ export class HandZoneComponent {
   }
 
   private readonly gameService = inject(GameService);
+
+  private playButtonClickSound(): void {
+    this.buttonClickSound.currentTime = 0;
+    this.buttonClickSound.volume = 0.5;
+    this.buttonClickSound.play().catch(() => {
+      // The first browser interaction may still be blocked in some contexts.
+    });
+  }
 
   isCardHighlighted(card: Card): boolean {
     if (this.highlightMode() !== 'BASIC_POKEMON') return false;

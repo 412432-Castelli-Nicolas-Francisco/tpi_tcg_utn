@@ -92,17 +92,18 @@ import {
     }
     .mulligan-ok {
       margin-top: 1.5rem;
-      padding: 0.5rem 2.5rem;
-      background: #c9a227;
-      color: #0a0a0f;
-      border: none;
-      border-radius: 0.375rem;
-      font-weight: 700;
-      font-size: 0.9rem;
+      min-height: 34px;
+      padding: 0.5rem 2rem;
+      background: rgba(15, 23, 42, .9);
+      color: #fef3c7;
+      border: 1px solid rgba(251, 191, 36, .62);
+      border-radius: 7px;
+      font-weight: 900;
+      font-size: 0.82rem;
       cursor: pointer;
-      transition: background 0.15s;
+      transition: background 0.15s, border-color 0.15s;
     }
-    .mulligan-ok:hover { background: #e8c547; }
+    .mulligan-ok:hover { background: rgba(251, 191, 36, .14); border-color: rgba(251, 191, 36, .9); }
   `],
   host: { class: 'block' },
 })

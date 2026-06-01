@@ -124,7 +124,6 @@ const TURN_NOTIFICATION_DELAY_MS = 650;
 export class NotificationCenterComponent implements OnDestroy {
   private readonly ws = inject(WebSocketService);
   private readonly turnSound = new Audio('/audio/turn-notification.m4a');
-  private readonly attackHitSound = new Audio('/audio/attack-hit.m4a');
 
   readonly myUserId = input<number | null>(null);
 
@@ -182,9 +181,6 @@ export class NotificationCenterComponent implements OnDestroy {
   }
 
   private push(event: GameEvent): void {
-    if (this.isDamagingAttack(event)) {
-      this.playAttackHitSound();
-    }
     this.pushMessage(this.messageFor(event), this.typeFor(event.eventType));
   }
 
@@ -207,18 +203,6 @@ export class NotificationCenterComponent implements OnDestroy {
     this.turnSound.play().catch(() => {
       // Browsers may still block this if the match was entered with audio disabled.
     });
-  }
-
-  private playAttackHitSound(): void {
-    this.attackHitSound.currentTime = 0;
-    this.attackHitSound.volume = 0.46;
-    this.attackHitSound.play().catch(() => {
-      // Browsers may still block this if the match was entered with audio disabled.
-    });
-  }
-
-  private isDamagingAttack(event: GameEvent): boolean {
-    return event.eventType === 'DAMAGE_DEALT' && Number(event.payload['finalDamage'] ?? 0) > 0;
   }
 
   private messageFor(event: GameEvent): string {

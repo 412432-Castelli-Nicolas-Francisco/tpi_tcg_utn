@@ -139,19 +139,23 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
       min-width: 72px;
       height: 32px;
       padding: 0 8px;
-      border: 1.5px solid rgba(251, 191, 36, .92);
+      border: 1px solid rgba(251, 191, 36, .58);
       border-radius: 6px;
-      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-      color: #1a0b00;
+      background: rgba(15, 23, 42, .9);
+      color: #fef3c7;
       font-size: .64rem;
       font-weight: 900;
       line-height: 1;
       text-transform: uppercase;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0,0,0,.42), 0 0 12px rgba(251,191,36,.25);
-      transition: transform .12s ease, filter .12s ease, opacity .12s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.07);
+      transition: transform .12s ease, background .12s ease, border-color .12s ease, opacity .12s ease;
     }
-    .take-prize:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
+    .take-prize:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: rgba(251, 191, 36, .14);
+      border-color: rgba(251, 191, 36, .9);
+    }
     .take-prize:active:not(:disabled) { transform: translateY(0) scale(.98); }
     .take-prize:disabled {
       cursor: not-allowed;

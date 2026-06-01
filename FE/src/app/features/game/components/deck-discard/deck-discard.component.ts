@@ -107,18 +107,14 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
     }
 
     .pile__label {
-      padding: 3px 7px;
-      border: 1px solid rgba(255, 255, 255, .12);
-      border-radius: 999px;
-      background: rgba(5, 9, 20, .58);
-      backdrop-filter: blur(7px) saturate(1.16);
-      -webkit-backdrop-filter: blur(7px) saturate(1.16);
+      padding: 0;
+      border: 0;
+      background: transparent;
       font-size: .55rem;
       font-weight: 800;
       letter-spacing: .12em;
       color: rgba(248, 250, 252, .9);
       text-shadow: 0 1px 3px rgba(0,0,0,.9);
-      box-shadow: 0 2px 8px rgba(0,0,0,.28);
     }
 
     /* Card slot — uses the same resource scale as prizes. */

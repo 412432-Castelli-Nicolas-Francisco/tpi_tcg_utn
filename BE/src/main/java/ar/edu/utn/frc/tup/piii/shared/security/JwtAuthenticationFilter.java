@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.shared.security;
 
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.auth.service.JwtBlacklistService;
 import ar.edu.utn.frc.tup.piii.auth.service.JwtTokenProvider;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -23,6 +24,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final JwtBlacklistService jwtBlacklistService;
     private final UserRepository userRepository;
 
     @Override
@@ -31,7 +33,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         String token = extractToken(request);
 
-        if (token != null && jwtTokenProvider.validateToken(token)) {
+        if (token != null && jwtTokenProvider.validateToken(token)
+                && !jwtBlacklistService.isBlacklisted(jwtTokenProvider.extractJti(token))) {
             try {
                 Long userId = jwtTokenProvider.extractUserId(token);
                 UserDetails user = userRepository.findById(userId).orElse(null);

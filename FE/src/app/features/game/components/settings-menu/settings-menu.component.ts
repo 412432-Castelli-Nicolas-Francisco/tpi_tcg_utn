@@ -53,6 +53,27 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
                 (input)="onVolumeInput($event)" />
               <span>{{ musicVolume() }}%</span>
             </label>
+            <div class="music-track" aria-label="Pista de música">
+              <button
+                class="music-track__arrow"
+                type="button"
+                [disabled]="!musicEnabled() || !canChangeMusicTrack()"
+                (click)="previousMusicTrack.emit()"
+                aria-label="Canción anterior">
+                ‹
+              </button>
+              <span class="music-track__name" [attr.title]="musicTrackName()">
+                <span class="music-track__text">{{ musicTrackName() }}</span>
+              </span>
+              <button
+                class="music-track__arrow"
+                type="button"
+                [disabled]="!musicEnabled() || !canChangeMusicTrack()"
+                (click)="nextMusicTrack.emit()"
+                aria-label="Canción siguiente">
+                ›
+              </button>
+            </div>
           </div>
 
           <hr class="divider" />
@@ -96,7 +117,8 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
       top: 3.5rem;
       right: 1rem;
       z-index: 20;
-      min-width: 200px;
+      width: 230px;
+      max-width: calc(100vw - 2rem);
       background: rgba(10, 14, 26, .97);
       border: 1px solid rgba(255, 255, 255, .12);
       border-radius: 12px;
@@ -130,15 +152,15 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
     .popover__close {
       width: 22px; height: 22px;
       display: grid; place-items: center;
-      background: none;
-      border: none;
-      color: #6b7280;
+      background: rgba(15, 23, 42, .9);
+      border: 1px solid rgba(251, 191, 36, .32);
+      color: #cbd5e1;
       font-size: 1.1rem;
       cursor: pointer;
       border-radius: 4px;
       line-height: 1;
     }
-    .popover__close:hover { background: rgba(255,255,255,.08); color: #e5e7eb; }
+    .popover__close:hover { background: rgba(251,191,36,.14); color: #fef3c7; border-color: rgba(251,191,36,.72); }
 
     .popover__body {
       padding: .4rem .5rem;
@@ -153,17 +175,17 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
       gap: .7rem;
       width: 100%;
       padding: .6rem .75rem;
-      border-radius: 8px;
-      background: none;
-      border: none;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, .58);
+      border: 1px solid rgba(251, 191, 36, .2);
       color: #e2e8f0;
       font-size: .9rem;
       font-weight: 600;
       cursor: pointer;
       text-align: left;
-      transition: background .1s;
+      transition: background .1s, border-color .1s, color .1s;
     }
-    .item:hover { background: rgba(255, 255, 255, .07); }
+    .item:hover { background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .52); color: #fef3c7; }
     .item__icon { font-size: 1rem; width: 1.2rem; text-align: center; }
 
     .item--concede { color: #fca5a5; }
@@ -188,10 +210,10 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
       margin-left: auto;
       min-width: 44px;
       height: 24px;
-      border: 1px solid rgba(251, 191, 36, .55);
-      border-radius: 999px;
-      background: rgba(251, 191, 36, .92);
-      color: #241000;
+      border: 1px solid rgba(251, 191, 36, .48);
+      border-radius: 6px;
+      background: rgba(15, 23, 42, .9);
+      color: #fef3c7;
       font-size: .68rem;
       font-weight: 900;
       cursor: pointer;
@@ -200,6 +222,10 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
       border-color: rgba(148, 163, 184, .35);
       background: rgba(15, 23, 42, .95);
       color: #cbd5e1;
+    }
+    .music-toggle:hover {
+      background: rgba(251, 191, 36, .14);
+      border-color: rgba(251, 191, 36, .86);
     }
     .music-slider {
       display: grid;
@@ -213,6 +239,73 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
     .music-slider input {
       min-width: 86px;
       accent-color: #fbbf24;
+    }
+    .music-track {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 126px) 26px;
+      justify-content: center;
+      align-items: center;
+      gap: .45rem;
+      margin-top: .55rem;
+    }
+    .music-track__arrow {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(251, 191, 36, .35);
+      border-radius: 6px;
+      background: rgba(15, 23, 42, .86);
+      color: #facc15;
+      font-size: 1.15rem;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .music-track__arrow:disabled {
+      cursor: default;
+      opacity: .36;
+      color: #64748b;
+      border-color: rgba(148, 163, 184, .16);
+    }
+    .music-track__arrow:not(:disabled):hover {
+      background: rgba(251, 191, 36, .14);
+      border-color: rgba(251, 191, 36, .65);
+    }
+    .music-track__name {
+      min-width: 0;
+      width: 100%;
+      padding: .34rem .5rem;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, .24);
+      color: #e5e7eb;
+      font-size: .72rem;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .music-track__text {
+      display: inline-block;
+      min-width: 100%;
+      padding-inline: .25rem;
+      animation: track-name-marquee 7s ease-in-out infinite;
+    }
+    .music-track__name:hover .music-track__text,
+    .music-track__name:focus-within .music-track__text {
+      animation-duration: 4.8s;
+    }
+    @keyframes track-name-marquee {
+      0%, 18% { transform: translateX(0); }
+      45%, 58% { transform: translateX(calc(-1 * max(0px, calc(100% - 110px)))); }
+      82%, 100% { transform: translateX(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .music-track__text {
+        animation: none;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
 
     .divider {
@@ -228,6 +321,8 @@ export class SettingsMenuComponent {
   readonly gameFinished = input<boolean>(false);
   readonly musicEnabled = input<boolean>(true);
   readonly musicVolume = input<number>(32);
+  readonly musicTrackName = input<string>('Battle Theme');
+  readonly canChangeMusicTrack = input<boolean>(false);
 
   readonly close = output<void>();
   readonly concedeRequested = output<void>();
@@ -235,6 +330,8 @@ export class SettingsMenuComponent {
   readonly exitRequested = output<void>();
   readonly musicEnabledChange = output<boolean>();
   readonly musicVolumeChange = output<number>();
+  readonly previousMusicTrack = output<void>();
+  readonly nextMusicTrack = output<void>();
 
   readonly showConcedeConfirm = signal(false);
 

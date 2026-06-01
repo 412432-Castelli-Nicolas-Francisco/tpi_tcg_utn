@@ -61,13 +61,8 @@ function unitFor(cardId: string): number {
               @for (energy of active().attachedEnergies; track $index) {
                 <button
                   type="button"
-                  class="px-3 py-1 rounded-full text-xs border transition-colors"
-                  [class.bg-blue-500]="selectedIndices().includes($index)"
-                  [class.border-blue-400]="selectedIndices().includes($index)"
-                  [class.text-white]="selectedIndices().includes($index)"
-                  [class.bg-transparent]="!selectedIndices().includes($index)"
-                  [class.border-gray-500]="!selectedIndices().includes($index)"
-                  [class.text-gray-300]="!selectedIndices().includes($index)"
+                  class="retreat-chip"
+                  [class.retreat-chip--selected]="selectedIndices().includes($index)"
                   (click)="toggleIndex($index)"
                 >
                   {{ energy }}
@@ -80,20 +75,14 @@ function unitFor(cardId: string): number {
         <div class="flex justify-end gap-3 mt-6">
           <button
             type="button"
-            class="px-4 py-2 rounded-lg text-sm border border-gray-600 text-gray-300 hover:bg-white/5 transition-colors"
+            class="retreat-button"
             (click)="cancelled.emit()"
           >
             Cancel
           </button>
           <button
             type="button"
-            class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
-            [class.bg-blue-500]="canConfirm()"
-            [class.hover:bg-blue-600]="canConfirm()"
-            [class.text-white]="canConfirm()"
-            [class.bg-gray-700]="!canConfirm()"
-            [class.text-gray-500]="!canConfirm()"
-            [class.cursor-not-allowed]="!canConfirm()"
+            class="retreat-button"
             [disabled]="!canConfirm()"
             (click)="confirm()"
           >
@@ -103,6 +92,43 @@ function unitFor(cardId: string): number {
       </div>
     </div>
   `,
+  styles: [`
+    .retreat-chip,
+    .retreat-button {
+      border: 1px solid rgba(251, 191, 36, .5);
+      border-radius: 7px;
+      background: rgba(15, 23, 42, .9);
+      color: #f8fafc;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.06);
+      transition: background .12s ease, border-color .12s ease, opacity .12s ease;
+    }
+    .retreat-chip {
+      min-height: 26px;
+      padding: .32rem .7rem;
+      font-size: .72rem;
+    }
+    .retreat-button {
+      min-height: 34px;
+      padding: .48rem .9rem;
+      font-size: .78rem;
+    }
+    .retreat-chip:hover,
+    .retreat-button:hover:not(:disabled),
+    .retreat-chip--selected {
+      background: rgba(251, 191, 36, .14);
+      border-color: rgba(251, 191, 36, .9);
+      color: #fef3c7;
+    }
+    .retreat-button:disabled {
+      cursor: not-allowed;
+      opacity: .42;
+      filter: grayscale(.45);
+      box-shadow: none;
+    }
+  `],
 })
 export class RetreatDialogComponent {
   readonly bench = input.required<InPlayPokemonDTO[]>();

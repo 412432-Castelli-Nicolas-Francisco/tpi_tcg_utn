@@ -49,6 +49,66 @@ import { canAttachEnergy } from '../../utils/energy-attach.utils';
 const ACTIVE_DROP_ID = 'active-drop';
 const DEFAULT_MUSIC_VOLUME = 12;
 const MAX_MUSIC_GAIN = 0.28;
+const MUSIC_TRACKS = [
+  {
+    id: 'shredder-neozoic',
+    name: 'Battle song 1',
+    src: '/audio/battle-theme.m4a',
+  },
+  {
+    id: 'battle-arcade',
+    name: 'Battle song 2',
+    src: '/audio/battle-arcade.m4a',
+  },
+  {
+    id: 'battle-super-ancient',
+    name: 'Battle song 3',
+    src: '/audio/battle-super-ancient.m4a',
+  },
+  {
+    id: 'battle-champion',
+    name: 'Battle song 4',
+    src: '/audio/battle-champion.m4a',
+  },
+  {
+    id: 'battle-trainer-kanto',
+    name: 'Battle song 5',
+    src: '/audio/battle-trainer-kanto.m4a',
+  },
+  {
+    id: 'battle-entei',
+    name: 'Battle song 6',
+    src: '/audio/battle-entei.m4a',
+  },
+  {
+    id: 'battle-rival',
+    name: 'Battle song 7',
+    src: '/audio/battle-rival.m4a',
+  },
+  {
+    id: 'battle-team-rocket',
+    name: 'Battle song 8',
+    src: '/audio/battle-team-rocket.m4a',
+  },
+  {
+    id: 'battle-trainer-johto',
+    name: 'Battle song 9',
+    src: '/audio/battle-trainer-johto.m4a',
+  },
+  {
+    id: 'team-rocket-hq',
+    name: 'Battle song 10',
+    src: '/audio/team-rocket-hq.m4a',
+  },
+  {
+    id: 'pokeathlon-finals',
+    name: 'Battle song 11',
+    src: '/audio/pokeathlon-finals.m4a',
+  },
+] as const;
+const DEFAULT_MUSIC_TRACK_ID = MUSIC_TRACKS[0].id;
+
+type MusicTrackId = typeof MUSIC_TRACKS[number]['id'];
 
 interface DrawFlight {
   id: number;
@@ -64,6 +124,12 @@ interface MatchIntroInfo {
   matchType: string;
   botDifficulty: string | null;
   deckName: string;
+}
+
+function validMusicTrackId(id: string | null): MusicTrackId {
+  return MUSIC_TRACKS.some((track) => track.id === id)
+    ? (id as MusicTrackId)
+    : DEFAULT_MUSIC_TRACK_ID;
 }
 
 @Component({
@@ -109,6 +175,9 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly battleMusic = new Audio('/audio/battle-theme.m4a');
   private readonly buttonClickSound = new Audio('/audio/button-click.m4a');
+  private readonly attackHitSound = new Audio('/audio/attack-hit.m4a');
+  private readonly energyAttachSound = new Audio('/audio/energy-attach.m4a');
+  private readonly prizeTakenSound = new Audio('/audio/prize-taken.m4a');
 
   gameId = 0;
 
@@ -174,6 +243,12 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly musicBlocked = signal(false);
   readonly musicEnabled = signal(localStorage.getItem('codemon_music_enabled') !== 'false');
   readonly musicVolume = signal(Number(localStorage.getItem('codemon_music_volume') ?? DEFAULT_MUSIC_VOLUME));
+  readonly musicTrackId = signal<MusicTrackId>(validMusicTrackId(localStorage.getItem('codemon_music_track')));
+  readonly currentMusicTrack = computed(() =>
+    MUSIC_TRACKS.find((track) => track.id === this.musicTrackId()) ?? MUSIC_TRACKS[0]
+  );
+  readonly musicTrackName = computed(() => this.currentMusicTrack().name);
+  readonly canChangeMusicTrack = computed(() => MUSIC_TRACKS.length > 1);
   readonly matchIntroInfo = signal<MatchIntroInfo>({
     matchType: 'Partida',
     botDifficulty: null,
@@ -303,15 +378,35 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     });
   }
 
+  private playAttackHitSound(): void {
+    this.attackHitSound.currentTime = 0;
+    this.attackHitSound.volume = 0.46;
+    this.attackHitSound.play().catch(() => {
+      // The first browser interaction may still be blocked in some contexts.
+    });
+  }
+
+  private playEnergyAttachSound(): void {
+    this.energyAttachSound.currentTime = 0;
+    this.energyAttachSound.volume = 0.42;
+    this.energyAttachSound.play().catch(() => {
+      // The first browser interaction may still be blocked in some contexts.
+    });
+  }
+
+  private playPrizeTakenSound(): void {
+    this.prizeTakenSound.currentTime = 0;
+    this.prizeTakenSound.volume = 0.46;
+    this.prizeTakenSound.play().catch(() => {
+      // The first browser interaction may still be blocked in some contexts.
+    });
+  }
+
   startMatch(): void {
     this.matchStarted.set(true);
     this.musicBlocked.set(false);
     if (!this.musicEnabled()) return;
-    this.battleMusic.loop = true;
-    this.battleMusic.volume = this.musicGain(this.musicVolume());
-    this.battleMusic.play().catch(() => {
-      this.musicBlocked.set(true);
-    });
+    this.playBattleMusic();
   }
 
   onMusicEnabledChange(enabled: boolean): void {
@@ -324,10 +419,8 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.battleMusic.loop = true;
-    this.battleMusic.volume = this.musicGain(this.musicVolume());
     if (this.matchStarted()) {
-      this.battleMusic.play().catch(() => this.musicBlocked.set(true));
+      this.playBattleMusic();
     }
   }
 
@@ -341,6 +434,45 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   private musicGain(volume: number): number {
     const normalized = Math.max(0, Math.min(100, volume)) / 100;
     return normalized * normalized * MAX_MUSIC_GAIN;
+  }
+
+  onPreviousMusicTrack(): void {
+    this.changeMusicTrack(-1);
+  }
+
+  onNextMusicTrack(): void {
+    this.changeMusicTrack(1);
+  }
+
+  private changeMusicTrack(direction: -1 | 1): void {
+    if (MUSIC_TRACKS.length <= 1) return;
+
+    const currentIndex = MUSIC_TRACKS.findIndex((track) => track.id === this.musicTrackId());
+    const nextIndex = (currentIndex + direction + MUSIC_TRACKS.length) % MUSIC_TRACKS.length;
+    const nextTrack = MUSIC_TRACKS[nextIndex];
+    this.musicTrackId.set(nextTrack.id);
+    localStorage.setItem('codemon_music_track', nextTrack.id);
+
+    const shouldPlay = this.matchStarted() && this.musicEnabled();
+    this.battleMusic.pause();
+    this.battleMusic.src = nextTrack.src;
+    this.battleMusic.currentTime = 0;
+    this.battleMusic.loop = true;
+    this.battleMusic.volume = this.musicGain(this.musicVolume());
+    if (shouldPlay) this.playBattleMusic();
+  }
+
+  private playBattleMusic(): void {
+    const track = this.currentMusicTrack();
+    if (!this.battleMusic.src.endsWith(track.src)) {
+      this.battleMusic.src = track.src;
+      this.battleMusic.currentTime = 0;
+    }
+    this.battleMusic.loop = true;
+    this.battleMusic.volume = this.musicGain(this.musicVolume());
+    this.battleMusic.play().catch(() => {
+      this.musicBlocked.set(true);
+    });
   }
 
   onZoomCard(cardId: string): void {
@@ -384,6 +516,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     effect(() => {
       const hit = this.lastDamage();
       if (!hit) return;
+      if (hit.finalDamage > 0) this.playAttackHitSound();
       const tags: string[] = [];
       if (hit.weaknessApplied)  tags.push('×2 weakness');
       if (hit.resistanceApplied) tags.push('−20 resistance');
@@ -398,6 +531,14 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       const event = this.wsService.lastEvent();
       if (!event) return;
       const p = event.payload;
+
+      if (event.eventType === 'ENERGY_ATTACHED') {
+        this.playEnergyAttachSound();
+      }
+
+      if (event.eventType === 'PRIZE_TAKEN' && p['playerId'] === this.myUserId()) {
+        this.playPrizeTakenSound();
+      }
 
       if (event.eventType === 'COIN_FLIP' && p['context'] === 'FIRST_TURN') {
         this.coinFlipData.set({

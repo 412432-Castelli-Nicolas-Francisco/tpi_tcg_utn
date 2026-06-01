@@ -4,11 +4,15 @@
   [gameFinished]="gameFinished()"
   [musicEnabled]="musicEnabled()"
   [musicVolume]="musicVolume()"
+  [musicTrackName]="musicTrackName()"
+  [canChangeMusicTrack]="canChangeMusicTrack()"
   (close)="onSettingsClose()"
   (concedeRequested)="onSettingsConcede()"
   (toggleChatRequested)="onSettingsToggleChat()"
   (musicEnabledChange)="onMusicEnabledChange($event)"
   (musicVolumeChange)="onMusicVolumeChange($event)"
+  (previousMusicTrack)="onPreviousMusicTrack()"
+  (nextMusicTrack)="onNextMusicTrack()"
   (exitRequested)="onSettingsExit()"
 />
 

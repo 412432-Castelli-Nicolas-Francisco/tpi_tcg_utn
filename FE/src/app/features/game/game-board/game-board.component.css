@@ -209,17 +209,22 @@
 }
 .target-select-prompt { font-size: .72rem; line-height: 1.25; }
 .target-select-cancel {
-  padding: .24rem .64rem;
-  border: 1px solid var(--border-hover, rgba(201, 162, 39, 0.5));
-  background: transparent;
-  color: var(--text-primary, #f0e8d0);
-  border-radius: 0.25rem;
+  min-height: 28px;
+  padding: .28rem .72rem;
+  border: 1px solid rgba(251, 191, 36, .5);
+  border-radius: 6px;
+  background: rgba(15, 23, 42, .88);
+  color: #f8fafc;
   cursor: pointer;
-  font-size: .64rem;
+  font-size: .66rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255,255,255,.06);
 }
 .target-select-cancel:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: var(--cta-yellow, #fbbf24);
+  background: rgba(251, 191, 36, .14);
+  border-color: rgba(251, 191, 36, .86);
+  color: #fef3c7;
 }
 
 /* ── Mandatory match start gate: first click unlocks browser audio ── */
@@ -273,20 +278,26 @@
   line-height: 1.35;
 }
 .match-start-panel__button {
-  height: 38px;
-  min-width: 130px;
-  border: 0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
-  color: #241000;
-  font-size: .82rem;
-  font-weight: 950;
+  min-height: 38px;
+  width: min(180px, 100%);
+  padding: .46rem .82rem;
+  border: 1px solid rgba(251, 191, 36, .72);
+  border-radius: 7px;
+  background: rgba(15, 23, 42, .9);
+  color: #fef3c7;
+  font-size: clamp(.62rem, 1.8vw, .72rem);
+  font-weight: 900;
+  line-height: 1.15;
   text-transform: uppercase;
+  letter-spacing: .04em;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, .42), 0 0 14px rgba(251, 191, 36, .28);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255,255,255,.08);
 }
 .match-start-panel__button:hover {
-  filter: brightness(1.07);
+  background: rgba(251, 191, 36, .14);
+  border-color: rgba(251, 191, 36, .92);
   transform: translateY(-1px);
 }
 .music-blocked-toast {
