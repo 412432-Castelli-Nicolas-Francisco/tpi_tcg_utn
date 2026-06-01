@@ -13,9 +13,9 @@ import {
 } from '@angular/core';
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuthService } from '../../../auth/services/auth.service';
-import { Card } from '../../../../shared/models/card.models';
-import { CardService } from '../../../../shared/services/card.service';
+import { AuthService } from '../../auth/shared/auth.service';
+import { Card } from '../../../shared/models/card.models';
+import { CardService } from '../../../shared/services/card.service';
 import {
   ActionType,
   GameAction,
@@ -26,7 +26,7 @@ import {
 } from './game.models';
 import { GameService } from './game.service';
 import { WebSocketService } from './websocket.service';
-import { CardDetailComponent } from '../../pokedex/pages/cards/card-detail/card-detail.component';
+import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
 import { ActionButtonsComponent } from '../action-buttons/action-buttons.component';
 import { ArenaStageComponent } from '../components/arena-stage/arena-stage.component';
 import { BenchZoneComponent } from '../bench-zone/bench-zone.component';
@@ -45,7 +45,7 @@ import { PrizeStackComponent } from '../components/prize-stack/prize-stack.compo
 import { SettingsMenuComponent } from '../components/settings-menu/settings-menu.component';
 import { StadiumZoneComponent } from '../components/stadium-zone/stadium-zone.component';
 import { requiredPromptFor, isEligibleItemTarget } from '../utils/game.utils';
-import { canAttachEnergy } from '../../utils/energy-attach.utils';
+import { canAttachEnergy } from '../utils/energy-attach.utils';
 
 const ACTIVE_DROP_ID = 'active-drop';
 const DEFAULT_MUSIC_VOLUME = 12;
@@ -165,7 +165,7 @@ function validMusicTrackId(id: string | null): MusicTrackId {
     StadiumZoneComponent,
   ],
   templateUrl: './game-board.component.html',
-  styleUrl: './game-board.component.scss',
+  styleUrl: './game-board.component.css',
   host: {
     '(click)': 'onBoardClick($event)',
   },

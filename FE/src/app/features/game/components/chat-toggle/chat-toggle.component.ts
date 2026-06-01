@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, input, signal } from '@angular/core';
-import { ChatWindowComponent } from '../chat-window/chat-window.component';
+import { ChatWindowComponent } from '../../chat-window/chat-window.component';
 
 @Component({
   selector: 'app-chat-toggle',

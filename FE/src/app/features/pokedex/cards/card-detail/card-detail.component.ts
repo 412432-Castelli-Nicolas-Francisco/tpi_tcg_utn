@@ -14,8 +14,8 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Card, Weakness, Resistance } from '../../../../../shared/models/card.models';
-import { CardService } from '../../../../../shared/services/card.service';
+import { Card, Weakness, Resistance } from '../../../../shared/models/card.models';
+import { CardService } from '../../../../shared/services/card.service';
 
 const RARITY_COLORS: Record<string, string> = {
   common: '#9ca3af',

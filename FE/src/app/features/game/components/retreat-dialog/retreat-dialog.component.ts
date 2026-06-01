@@ -6,7 +6,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { AttachedEnergySummary, InPlayPokemonDTO } from '../../models/game.models';
+import { AttachedEnergySummary, InPlayPokemonDTO } from '../../game-board/game.models';
 
 const DCE_ID = 'xy1-130';
 

@@ -8,8 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
-import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../models/game.models';
-import { DamageEventVM } from '../../services/websocket.service';
+import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../game-board/game.models';
+import { DamageEventVM } from '../../game-board/websocket.service';
 
 const TYPE_ICON: Record<string, string> = {
   Fire: '🔥', Water: '💧', Grass: '🌿', Lightning: '⚡',

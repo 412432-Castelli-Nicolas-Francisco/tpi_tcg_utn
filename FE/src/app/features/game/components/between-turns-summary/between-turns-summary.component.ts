@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { WebSocketService } from '../../services/websocket.service';
+import { WebSocketService } from '../../game-board/websocket.service';
 
 interface BetweenTurnsItem {
   id: number;

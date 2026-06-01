@@ -11,7 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Subject, startWith, switchMap } from 'rxjs';
 
-import { AuthService } from '../../../../features/auth/services/auth.service';
+import { AuthService } from '../../../../features/auth/shared/auth.service';
 import { LeaderboardService } from '../../../../shared/services/leaderboard.service';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { LeaderboardEntry, LeaderboardPage } from '../../../../shared/models/leaderboard.models';

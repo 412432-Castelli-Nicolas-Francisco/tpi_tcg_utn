@@ -1,5 +1,5 @@
 import { EnergyProfile } from '../../../shared/models/card.models';
-import { InPlayPokemonDTO } from '../models/game.models';
+import { InPlayPokemonDTO } from '../game-board/game.models';
 
 const COLORLESS = 'Colorless';
 
