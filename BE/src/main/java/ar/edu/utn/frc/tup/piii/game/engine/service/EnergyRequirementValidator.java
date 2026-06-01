@@ -1,23 +1,40 @@
 package ar.edu.utn.frc.tup.piii.game.engine.service;
 
-import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
+/**
+ * Validates whether a set of attached energy cards can afford an attack or retreat cost.
+ * All logic is driven by EnergyProfile — no card IDs are hardcoded here.
+ * Pure POJO per POJO_REGISTRY.
+ */
 public class EnergyRequirementValidator {
 
-    public static final String DOUBLE_COLORLESS_ENERGY_ID = "xy1-130";
-    public static final String RAINBOW_ENERGY_ID = "xy1-131";
     public static final String COLORLESS = "Colorless";
 
-    public boolean canAfford(List<String> attackCost, List<String> attachedEnergyCardIds, Map<String, Card> cardLookup) {
-        EnergyPool pool = expand(attachedEnergyCardIds, cardLookup);
+    /** Card IDs kept as constants for use in tests that set up fixture data. */
+    public static final String DOUBLE_COLORLESS_ENERGY_ID = "xy1-130";
+    public static final String RAINBOW_ENERGY_ID = "xy1-131";
+
+    /**
+     * Returns true if the attached energies can cover the given cost list.
+     * Specific (non-Colorless) costs are paid first; Colorless costs are paid last.
+     */
+    public boolean canAfford(
+            List<String> attackCost,
+            List<String> attachedEnergyCardIds,
+            Map<String, EnergyProfile> profileLookup) {
+
         if (attackCost == null || attackCost.isEmpty()) {
             return true;
         }
+        EnergyPool pool = expand(attachedEnergyCardIds, profileLookup);
 
         for (String required : attackCost) {
             if (isColorless(required)) {
@@ -32,34 +49,61 @@ public class EnergyRequirementValidator {
         return pool.totalRemaining() >= colorlessCost;
     }
 
-    public int providedUnits(String energyCardId, Map<String, Card> cardLookup) {
-        if (DOUBLE_COLORLESS_ENERGY_ID.equals(energyCardId)) {
-            return 2;
+    /**
+     * Returns the number of energy units a single energy card provides (DCE = 2, all others = 1).
+     */
+    public int providedUnits(String energyCardId, Map<String, EnergyProfile> profileLookup) {
+        EnergyProfile profile = profileLookup == null ? null : profileLookup.get(energyCardId);
+        if (profile != null) {
+            return profile.units();
         }
         return 1;
     }
 
-    public String resolvePrimaryType(String energyCardId, Map<String, Card> cardLookup) {
-        Card card = cardLookup == null ? null : cardLookup.get(energyCardId);
-        if (card != null && card.getTypes() != null && !card.getTypes().isEmpty()) {
-            return card.getTypes().get(0);
+    public boolean validateEnergyIndices(
+            List<Integer> indices,
+            int retreatCost,
+            List<String> attachedEnergies,
+            Map<String, EnergyProfile> profileLookup) {
+        if (indices == null || indices.isEmpty()) {
+            return retreatCost == 0;
         }
-        return energyCardId == null || energyCardId.isBlank() ? COLORLESS : energyCardId;
+        Set<Integer> seen = new HashSet<>();
+        for (int idx : indices) {
+            if (idx < 0 || idx >= attachedEnergies.size() || !seen.add(idx)) {
+                return false;
+            }
+        }
+        int paidUnits = 0;
+        for (int idx : indices) {
+            paidUnits += providedUnits(attachedEnergies.get(idx), profileLookup);
+        }
+        return paidUnits >= retreatCost;
     }
 
-    private EnergyPool expand(List<String> attachedEnergyCardIds, Map<String, Card> cardLookup) {
+    private EnergyPool expand(List<String> attachedEnergyCardIds, Map<String, EnergyProfile> profileLookup) {
         EnergyPool pool = new EnergyPool();
         if (attachedEnergyCardIds == null) {
             return pool;
         }
-
-        for (String energyCardId : attachedEnergyCardIds) {
-            if (DOUBLE_COLORLESS_ENERGY_ID.equals(energyCardId)) {
-                pool.add(COLORLESS, 2);
-            } else if (RAINBOW_ENERGY_ID.equals(energyCardId)) {
-                pool.addRainbow(1);
+        for (String cardId : attachedEnergyCardIds) {
+            EnergyProfile profile = profileLookup == null ? null : profileLookup.get(cardId);
+            if (profile == null) {
+                pool.add(COLORLESS, 1);
+                continue;
+            }
+            if (profile.providesAny()) {
+                pool.addRainbow(profile.units());
+            } else if (!profile.provides().isEmpty()) {
+                for (String type : profile.provides()) {
+                    pool.add(type, 1);
+                }
+                // For multi-unit single-type cards that aren't DCE-style, add extra units
+                if (profile.units() > profile.provides().size()) {
+                    pool.add(COLORLESS, profile.units() - profile.provides().size());
+                }
             } else {
-                pool.add(resolvePrimaryType(energyCardId, cardLookup), 1);
+                pool.add(COLORLESS, profile.units());
             }
         }
         return pool;

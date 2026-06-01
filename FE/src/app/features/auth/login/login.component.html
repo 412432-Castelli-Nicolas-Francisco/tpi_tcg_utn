@@ -332,7 +332,7 @@
                 </svg>
               }
             </span>
-            I accept the <a href="#" class="terms-link" (click)="$event.stopPropagation()">Terms and Conditions</a>
+            I accept the <a href="#" class="terms-link" (click)="openTermsModal($event)">Terms and Conditions</a>
           </label>
           @if (regTermsCtrl.invalid && regTermsCtrl.touched) {
             <span class="error-msg">You must accept the terms to continue</span>
@@ -398,3 +398,19 @@
 
   </div>
 </div>
+
+@if (showTermsModal()) {
+  <div class="terms-modal-backdrop" (click)="closeTermsModal()">
+    <div class="terms-modal" (click)="$event.stopPropagation()">
+      <div class="terms-modal-header">
+        <h3>Terms and Conditions</h3>
+        <button type="button" class="terms-close-btn" (click)="closeTermsModal()" aria-label="Close terms and conditions">
+          ×
+        </button>
+      </div>
+      <div class="terms-modal-body">
+        <pre>{{ termsContent() }}</pre>
+      </div>
+    </div>
+  </div>
+}

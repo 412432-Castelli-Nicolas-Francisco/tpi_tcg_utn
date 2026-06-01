@@ -3,6 +3,8 @@ package ar.edu.utn.frc.tup.piii.shop.service;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.EnergyProfileDto;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.cards.entity.UserCollection;
 import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
@@ -319,7 +321,13 @@ public class ShopServiceImpl implements ShopService {
                 card.getResistances(),
                 card.getAbilities(),
                 card.getRetreatCost(),
-                card.getConvertedRetreatCost()
+                card.getConvertedRetreatCost(),
+                EnergyProfileDto.from(EnergyProfileMapper.forCard(card)),
+                card.getRules(),
+                card.getLegalities(),
+                card.getArtist(),
+                card.getFlavorText(),
+                card.getNationalPokedexNumbers()
         );
     }
 }

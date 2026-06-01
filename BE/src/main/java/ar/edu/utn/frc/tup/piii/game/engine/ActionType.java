@@ -18,5 +18,6 @@ public enum ActionType {
     TAKE_PRIZE,
     REPLACE_ACTIVE_AFTER_KO,
     END_TURN,
-    CONCEDE
+    CONCEDE,
+    CHOOSE_FIRST_PLAYER
 }

@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.port.SnapshotRepositoryPort;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.state.SetupState;
 import ar.edu.utn.frc.tup.piii.shared.util.DeterministicRandomizer;
@@ -96,14 +97,24 @@ class GameEngineIntegrationTest {
                 .build();
     }
 
-    /** Minimal Energy card: supertype=Energy, no types → satisfies Colorless cost. */
+    /** Minimal Energy card: supertype=Energy, Colorless type → satisfies Colorless cost. */
     static Card energy(String id) {
+        ObjectMapper m = new ObjectMapper();
+        com.fasterxml.jackson.databind.node.ObjectNode profileNode = m.createObjectNode()
+            .put("kind", "BASIC")
+            .put("units", 1)
+            .put("attachToAny", false)
+            .put("providesAny", false)
+            .put("onAttachDamage", 0);
+        profileNode.putArray("provides").add("Colorless");
         return Card.builder()
                 .id(id)
                 .name("Colorless Energy")
                 .number(id.replaceAll("[^0-9]", ""))
                 .supertype("Energy")
                 .subtypes(List.of("Basic"))
+                .types(List.of("Colorless"))
+                .energyProfile(profileNode)
                 .build();
     }
 
@@ -186,6 +197,7 @@ class GameEngineIntegrationTest {
             .build();
 
         ctx.setRandomizer(rand);
+        ctx.setEnergyProfileLookup(EnergyProfileMapper.buildLookup(ctx.getCardLookup()));
 
         // Captured events & snapshots
         List<GameEvent>        allEvents = new ArrayList<>();
@@ -206,20 +218,25 @@ class GameEngineIntegrationTest {
         allEvents.addAll(ctx.drainEvents());
 
         // Both players confirm setup (second CONFIRM_SETUP triggers completeSetup,
-        // takes prizes, coin-flips first player, and transitions to DrawPhase→MainPhase)
+        // takes prizes, coin-flips, and transitions to AwaitFirstPlayerChoiceState)
         ctx.handleAction(new GameAction(ActionType.CONFIRM_SETUP, PLAYER1, null, null, null, null));
         allEvents.addAll(ctx.drainEvents());
 
         ctx.handleAction(new GameAction(ActionType.CONFIRM_SETUP, PLAYER2, null, null, null, null));
         allEvents.addAll(ctx.drainEvents());
 
+        // Coin flip winner chooses to go first (resolves AwaitFirstPlayerChoiceState → DrawPhase → MainPhase)
+        Long flipWinner = ctx.getCoinFlipWinnerId();
+        ctx.handleAction(new GameAction(ActionType.CHOOSE_FIRST_PLAYER, flipWinner, null, null, null, Map.of("goesFirst", true)));
+        allEvents.addAll(ctx.drainEvents());
+
         snapshots.save(GAME_ID, ctx);
 
         assertThat(ctx.getCurrentStateName())
-            .as("After complete setup, state should be MAIN_PHASE (via DrawPhase auto-transition)")
+            .as("After first-player choice, state should be MAIN_PHASE (via DrawPhase auto-transition)")
             .isEqualTo("MAIN_PHASE");
         assertThat(ctx.getCurrentTurnPlayerId())
-            .as("After setup, current turn player must be set")
+            .as("After first-player choice, current turn player must be set")
             .isNotNull();
 
         // --- Game loop ---------------------------------------------------------

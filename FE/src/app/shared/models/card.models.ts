@@ -22,10 +22,20 @@ export interface Ability {
   type: string;
 }
 
+export interface EnergyProfile {
+  kind: 'BASIC' | 'SPECIAL';
+  provides: string[];
+  units: number;
+  attachToAny: boolean;
+  providesAny: boolean;
+  onAttachDamage: number;
+}
+
 export interface Card {
   id: string;
   cardId?: string;
   name: string;
+  number?: string;
   supertype: 'Pokémon' | 'Trainer' | 'Energy';
   subtypes: string[];
   rarity: string;
@@ -40,6 +50,12 @@ export interface Card {
   convertedRetreatCost?: number;
   imageSmallUrl: string;
   imageLargeUrl: string;
+  energyProfile?: EnergyProfile;
+  rules?: string[];
+  legalities?: Record<string, string>;
+  artist?: string;
+  flavorText?: string;
+  nationalPokedexNumbers?: number[];
 }
 
 export const SUPERTYPE_ORDER: Card['supertype'][] = ['Pokémon', 'Trainer', 'Energy'];

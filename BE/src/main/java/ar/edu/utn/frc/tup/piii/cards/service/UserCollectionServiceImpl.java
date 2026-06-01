@@ -1,7 +1,9 @@
 package ar.edu.utn.frc.tup.piii.cards.service;
 
 import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.EnergyProfileDto;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionItemResponse;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionStatsResponse;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.cards.entity.UserCollection;
@@ -142,7 +144,13 @@ public class UserCollectionServiceImpl implements UserCollectionService {
                 card.getResistances(),
                 card.getAbilities(),
                 card.getRetreatCost(),
-                card.getConvertedRetreatCost()
+                card.getConvertedRetreatCost(),
+                EnergyProfileDto.from(EnergyProfileMapper.forCard(card)),
+                card.getRules(),
+                card.getLegalities(),
+                card.getArtist(),
+                card.getFlavorText(),
+                card.getNationalPokedexNumbers()
         );
     }
 }

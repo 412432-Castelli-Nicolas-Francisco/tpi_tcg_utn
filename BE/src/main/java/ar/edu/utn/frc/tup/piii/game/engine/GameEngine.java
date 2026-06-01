@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotEasyStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotTurnService;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
@@ -14,6 +15,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.game.engine.state.AttackPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.AwaitFirstPlayerChoiceState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.AwaitPrizeState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.DrawPhaseState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.EndPhaseState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
@@ -29,6 +32,7 @@ import org.springframework.integration.support.locks.LockRegistry;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.locks.Lock;
 
@@ -85,10 +89,21 @@ public class GameEngine {
         this.victoryChecker = new VictoryConditionChecker();
         this.energyValidator = new EnergyRequirementValidator();
 
-        // Bot executor calls processAction() via lambda — self-reference is safe after construction
+        // Bot executor calls processActionInternal() via lambda — self-reference is safe after
+        // construction. triggerBot=false prevents each bot action from spawning another async
+        // bot turn (the BotTurnService loop already drives the whole turn).
         this.botTurnService = new BotTurnService(
             new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
-            (ctx, action) -> this.processAction(ctx.getGameId(), ctx.getCurrentTurnPlayerId(), action)
+            (ctx2, action) -> {
+                Long actingId;
+                if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();
+                else if (ctx2.isAwaitingPrize()) actingId = ctx2.getAwaitingPrizePlayerId();
+                else actingId = ctx2.getCurrentTurnPlayerId();
+                return this.processActionInternal(ctx2.getGameId(), actingId, action, false);
+            },
+            new ar.edu.utn.frc.tup.piii.game.engine.bot.ThreadSleepBotDelay(),
+            new java.security.SecureRandom(),
+            this::loadContextForBot
         );
     }
 
@@ -101,21 +116,63 @@ public class GameEngine {
      * Order: lock → load → validate turn → handle → drain events → publish → save snapshot → unlock → trigger bot.
      */
     public GameActionResult processAction(Long gameId, Long playerId, GameAction action) {
+        return processActionInternal(gameId, playerId, action, true);
+    }
+
+    /**
+     * @param triggerBot when true, fires the bot turn (if PVE) after the lock is released.
+     *                   Bot-originated actions pass false to avoid stacking async bot turns.
+     */
+    private GameActionResult processActionInternal(Long gameId, Long playerId, GameAction action, boolean triggerBot) {
         Lock lock = lockRegistry.obtain(lockPrefix + gameId);
         lock.lock();
         GameActionResult result;
         try {
             GameContext ctx = loadContext(gameId);
 
-            validateTurn(ctx, playerId, action);
+            if (ctx.isFinished()) {
+                return GameActionResult.failure("Game is already finished");
+            }
 
-            ctx.handleAction(action);
+            if (action.type() == ActionType.CONCEDE) {
+                victoryChecker.declareWinner(ctx, ctx.getOpponentId(playerId), "CONCEDE");
+            } else {
+                validateTurn(ctx, playerId, action);
+                ctx.handleAction(action);
+            }
 
             // Drain events and publish — clients notified first, then persistence
             List<GameEvent> events = ctx.drainEvents();
             events.forEach(eventPublisher::publish);
 
             snapshotRepo.save(gameId, ctx);
+
+            // PVE fast-path: if the game just entered AWAIT_FIRST_PLAYER_CHOICE and the bot won
+            // the coin flip, resolve the choice synchronously while we still hold the lock.
+            // This avoids the async driveBot timing window that can leave the game stuck.
+            if ("PVE".equals(ctx.getMatchType())
+                && "AWAIT_FIRST_PLAYER_CHOICE".equals(ctx.getCurrentStateName())
+                && ctx.getPlayer2Id() != null
+                && ctx.getPlayer2Id().equals(ctx.getCoinFlipWinnerId())) {
+                ctx.handleAction(new GameAction(
+                    ActionType.CHOOSE_FIRST_PLAYER, ctx.getPlayer2Id(), null, null, null,
+                    Map.of("goesFirst", false)));
+                ctx.drainEvents().forEach(eventPublisher::publish);
+                snapshotRepo.save(gameId, ctx);
+            }
+
+            // PVE fast-path: if the game just entered AWAIT_PRIZE and it's the bot that must take
+            // it, resolve synchronously while we still hold the lock. Mirrors the
+            // AWAIT_FIRST_PLAYER_CHOICE fast-path and eliminates the async driveBot timing window.
+            if ("PVE".equals(ctx.getMatchType())
+                && ctx.isAwaitingPrize()
+                && ctx.getPlayer2Id() != null
+                && ctx.getPlayer2Id().equals(ctx.getAwaitingPrizePlayerId())) {
+                ctx.handleAction(new GameAction(
+                    ActionType.TAKE_PRIZE, ctx.getPlayer2Id(), null, null, null, null));
+                ctx.drainEvents().forEach(eventPublisher::publish);
+                snapshotRepo.save(gameId, ctx);
+            }
 
             if (ctx.isFinished() && ctx.getWinnerId() != null && ctx.getLoserId() != null) {
                 matchClosurePort.closeMatch(
@@ -137,7 +194,9 @@ public class GameEngine {
         // Lock released — fire-and-forget the bot turn if this is a PVE game
         // and the bot is now to move. Runs in a separate thread so the HTTP
         // response returns immediately.
-        triggerBotTurnIfPve(gameId);
+        if (triggerBot) {
+            triggerBotTurnIfPve(gameId);
+        }
 
         return result;
     }
@@ -182,14 +241,24 @@ public class GameEngine {
         player1Deck.forEach(c -> ctx.getCardLookup().put(c.getId(), c));
         player2Deck.forEach(c -> ctx.getCardLookup().put(c.getId(), c));
 
-        // Inject randomizer and transition to setup state
+        // Build energy profile lookup from card data
+        ctx.setEnergyProfileLookup(EnergyProfileMapper.buildLookup(ctx.getCardLookup()));
+
+        // Inject randomizer and AttackPipeline (with real effect repo) so secondary attack effects
+        // fire end-to-end during the very first turn — see rehydrateContext for parity.
         ctx.setRandomizer(new SecureRandomizer());
+        ctx.setAttackPipeline(new ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline(
+            registry, attackEffectRepo, new SecureRandomizer()));
         ctx.transitionTo(new SetupState(new SecureRandomizer(), new CardMapper()));
 
         // Drain and publish initialization events (GAME_START, CARD_DRAWN, etc.)
         ctx.drainEvents().forEach(eventPublisher::publish);
 
         snapshotRepo.save(gameId, ctx);
+
+        // In PVE the bot performs its own setup (place active + bench + confirm)
+        // immediately so the human only has to set up their own side.
+        triggerBotTurnIfPve(gameId);
         return ctx;
     }
 
@@ -200,13 +269,22 @@ public class GameEngine {
     GameContext loadContext(Long gameId) {
         GameContext ctx = snapshotRepo.loadLatest(gameId)
             .orElseThrow(() -> new InvalidActionException("Game not found: " + gameId));
+        rehydrateContext(ctx);
+        return ctx;
+    }
 
-        // Re-inject non-serializable fields after loading from snapshot
+    /** Re-injects all @JsonIgnore fields that are not persisted in the snapshot. */
+    private void rehydrateContext(GameContext ctx) {
         ctx.setRandomizer(new SecureRandomizer());
+        // AttackPipeline must be wired with the real AttackEffectRepositoryPort so attack-defined
+        // secondary effects (status conditions, direct damage counters, energy discards) actually fire.
+        // States transitioning to AttackPhaseState read this from the context.
+        ctx.setAttackPipeline(new ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline(
+            registry, attackEffectRepo, new SecureRandomizer()));
         if (ctx.getCurrentState() == null && ctx.getCurrentStateName() != null) {
             ctx.setCurrentState(buildStateByName(ctx.getCurrentStateName()));
         }
-        return ctx;
+        ctx.setEnergyProfileLookup(EnergyProfileMapper.buildLookup(ctx.getCardLookup()));
     }
 
     // -------------------------------------------------------------------------
@@ -214,6 +292,21 @@ public class GameEngine {
     // -------------------------------------------------------------------------
 
     private void validateTurn(GameContext ctx, Long playerId, GameAction action) {
+        // During SETUP there is no current turn yet — both players place their own
+        // Pokemon and confirm independently. SetupState enforces that each action
+        // only affects the acting player's board (via action.playerId()).
+        if ("SETUP".equals(ctx.getCurrentStateName())) {
+            if (!playerId.equals(ctx.getPlayer1Id()) && !playerId.equals(ctx.getPlayer2Id())) {
+                throw new NotYourTurnException();
+            }
+            return;
+        }
+        if ("AWAIT_FIRST_PLAYER_CHOICE".equals(ctx.getCurrentStateName())) {
+            if (!playerId.equals(ctx.getCoinFlipWinnerId())) {
+                throw new NotYourTurnException("Waiting for coin flip winner to choose who goes first");
+            }
+            return;
+        }
         if (ctx.isAwaitingReplacement()) {
             if (!playerId.equals(ctx.getAwaitingReplacementPlayerId())) {
                 throw new NotYourTurnException("Waiting for replacement from player "
@@ -222,30 +315,122 @@ public class GameEngine {
             if (action.type() != ActionType.REPLACE_ACTIVE_AFTER_KO) {
                 throw new InvalidActionException("Must choose a replacement Pokemon first");
             }
+        } else if (ctx.isAwaitingPrize()) {
+            if (!playerId.equals(ctx.getAwaitingPrizePlayerId())) {
+                throw new NotYourTurnException("Waiting for prize from player "
+                    + ctx.getAwaitingPrizePlayerId());
+            }
+            if (action.type() != ActionType.TAKE_PRIZE) {
+                throw new InvalidActionException("Must take your prize first");
+            }
         } else if (!playerId.equals(ctx.getCurrentTurnPlayerId())) {
             throw new NotYourTurnException();
         }
     }
 
-    /** Triggers bot turn asynchronously AFTER the lock is released. */
+    /** Triggers bot setup / turn asynchronously AFTER the lock is released. */
     void triggerBotTurnIfPve(Long gameId) {
         CompletableFuture.runAsync(() -> {
             try {
-                GameContext freshCtx = snapshotRepo.loadLatest(gameId).orElse(null);
-                if (freshCtx == null || freshCtx.isFinished()) return;
-                if (!"PVE".equals(freshCtx.getMatchType())) return;
-                // In PVE games, player2 is always the bot
-                if (!freshCtx.getPlayer2Id().equals(freshCtx.getCurrentTurnPlayerId())) return;
-
-                freshCtx.setRandomizer(new SecureRandomizer());
-                if (freshCtx.getCurrentStateName() != null) {
-                    freshCtx.setCurrentState(buildStateByName(freshCtx.getCurrentStateName()));
-                }
-                botTurnService.executeBotTurn(freshCtx);
+                driveBot(gameId);
             } catch (Exception e) {
                 log.error("Bot turn failed for game {}: {}", gameId, e.getMessage(), e);
             }
         });
+    }
+
+    /** Drives the bot through setup (if pending) and then its turn (if it's the bot's). */
+    private void driveBot(Long gameId) {
+        GameContext ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+        if (ctx == null || ctx.isFinished() || !"PVE".equals(ctx.getMatchType())) {
+            return;
+        }
+        Long botId = ctx.getPlayer2Id();
+
+        // 1) SETUP — place active + bench + confirm if the bot hasn't yet.
+        if ("SETUP".equals(ctx.getCurrentStateName())
+            && !ctx.getSetupConfirmedPlayerIds().contains(botId)) {
+            runBotSetup(gameId, ctx, botId);
+            ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+            if (ctx == null || ctx.isFinished()) {
+                return;
+            }
+        }
+
+        // 1b) AWAIT_FIRST_PLAYER_CHOICE — bot auto-chooses second (simpler for T1 no-attack rule)
+        if ("AWAIT_FIRST_PLAYER_CHOICE".equals(ctx.getCurrentStateName())
+            && botId.equals(ctx.getCoinFlipWinnerId())) {
+            processAction(gameId, botId, new GameAction(
+                ActionType.CHOOSE_FIRST_PLAYER, botId, null, null, null, Map.of("goesFirst", false)));
+            ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+            if (ctx == null || ctx.isFinished()) {
+                return;
+            }
+        }
+
+        // 2) TURN — only act if it is now the bot's move.
+        boolean botToMove;
+        if (ctx.isAwaitingReplacement()) {
+            botToMove = botId.equals(ctx.getAwaitingReplacementPlayerId());
+        } else if (ctx.isAwaitingPrize()) {
+            botToMove = botId.equals(ctx.getAwaitingPrizePlayerId());
+        } else {
+            botToMove = botId.equals(ctx.getCurrentTurnPlayerId());
+        }
+        if (!botToMove || "SETUP".equals(ctx.getCurrentStateName())) {
+            return;
+        }
+
+        rehydrateContext(ctx);
+        botTurnService.executeBotTurn(ctx);
+    }
+
+    /** Picks one Basic as Active, benches the rest (up to 5), and confirms setup. */
+    private void runBotSetup(Long gameId, GameContext ctx, Long botId) {
+        var board = ctx.getPlayerBoard(botId);
+        List<String> basics = board.getHand().stream()
+            .filter(cardId -> isBasicPokemon(ctx.getCardLookup().get(cardId)))
+            .toList();
+        if (basics.isEmpty()) {
+            log.error("Bot has no Basic Pokemon to set up in game {}", gameId);
+            return;
+        }
+
+        if (board.getActive() == null) {
+            processActionInternal(gameId, botId,
+                new GameAction(ActionType.PLACE_ACTIVE, botId, basics.get(0), null, null, null), false);
+        }
+        for (int i = 1; i < basics.size() && i <= 5; i++) {
+            processActionInternal(gameId, botId,
+                new GameAction(ActionType.PLACE_BENCH, botId, basics.get(i), null, null, null), false);
+        }
+        processActionInternal(gameId, botId,
+            new GameAction(ActionType.CONFIRM_SETUP, botId, null, null, null, null), false);
+    }
+
+    private boolean isBasicPokemon(ar.edu.utn.frc.tup.piii.cards.entity.Card card) {
+        if (card == null) {
+            return false;
+        }
+        boolean pokemon = "Pokemon".equalsIgnoreCase(card.getSupertype())
+            || "Pokémon".equalsIgnoreCase(card.getSupertype());
+        boolean basic = card.getSubtypes() != null
+            && card.getSubtypes().stream().anyMatch("Basic"::equalsIgnoreCase);
+        boolean restored = card.getSubtypes() != null
+            && card.getSubtypes().stream().anyMatch("Restored"::equalsIgnoreCase);
+        boolean noPreEvolution = card.getEvolvesFrom() == null
+            || card.getEvolvesFrom().isBlank();
+        return pokemon && basic && !restored && noPreEvolution;
+    }
+
+    /** Loads a fresh context with non-serializable fields re-injected, for the bot loop. */
+    private GameContext loadContextForBot(long gameId) {
+        GameContext ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+        if (ctx == null) {
+            return null;
+        }
+        rehydrateContext(ctx);
+        return ctx;
     }
 
     private GameState buildStateByName(String name) {
@@ -261,6 +446,8 @@ public class GameEngine {
                 registry,
                 statusEffectManager);
             case "END_PHASE" -> new EndPhaseState(statusEffectManager, registry);
+            case "AWAIT_PRIZE" -> new AwaitPrizeState(statusEffectManager, registry);
+            case "AWAIT_FIRST_PLAYER_CHOICE" -> new AwaitFirstPlayerChoiceState();
             default -> {
                 log.warn("Unknown state name '{}' — defaulting to MAIN_PHASE", name);
                 yield new MainPhaseState(new CardMapper(), registry, statusEffectManager);

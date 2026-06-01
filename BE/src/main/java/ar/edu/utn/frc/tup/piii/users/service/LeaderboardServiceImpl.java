@@ -1,0 +1,126 @@
+package ar.edu.utn.frc.tup.piii.users.service;
+
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.game.entity.Game;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
+import ar.edu.utn.frc.tup.piii.users.dto.LeaderboardEntryResponse;
+import ar.edu.utn.frc.tup.piii.users.dto.RecentGameResponse;
+import ar.edu.utn.frc.tup.piii.users.dto.UserStatsResponse;
+import ar.edu.utn.frc.tup.piii.users.entity.LeaderboardViewEntry;
+import ar.edu.utn.frc.tup.piii.users.repository.LeaderboardRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class LeaderboardServiceImpl implements LeaderboardService {
+
+    private final LeaderboardRepository leaderboardRepository;
+    private final GameRepository gameRepository;
+    private final UserRepository userRepository;
+    private final SkillRatingRepository skillRatingRepository;
+
+    @Override
+    public Page<LeaderboardEntryResponse> getLeaderboard(String filter, int page, int size) {
+        log.debug("getLeaderboard filter={} page={} size={}", filter, page, size);
+        PageRequest pageable = PageRequest.of(page, size);
+
+        Page<LeaderboardViewEntry> entries = "pvp".equalsIgnoreCase(filter)
+                ? leaderboardRepository.findPvpLeaderboard(pageable)
+                : leaderboardRepository.findAllLeaderboard(pageable);
+
+        int offset = page * size;
+        List<LeaderboardEntryResponse> responses = new ArrayList<>();
+        List<LeaderboardViewEntry> content = entries.getContent();
+        for (int i = 0; i < content.size(); i++) {
+            responses.add(toEntryResponse(content.get(i), offset + i + 1));
+        }
+        return new PageImpl<>(responses, pageable, entries.getTotalElements());
+    }
+
+    @Override
+    public UserStatsResponse getUserStats(Long userId) {
+        log.debug("getUserStats userId={}", userId);
+        LeaderboardViewEntry entry = leaderboardRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId));
+
+        int rankingPoints = skillRatingRepository.findByUserId(userId)
+                .map(sr -> sr.getCurrentRating())
+                .orElse(entry.getSkillRating());
+
+        return new UserStatsResponse(
+                entry.getWins(),
+                entry.getLosses(),
+                entry.getDraws(),
+                computeWinRate(entry.getWins(), entry.getLosses()),
+                entry.getSkillRating(),
+                rankingPoints,
+                null
+        );
+    }
+
+    @Override
+    public List<RecentGameResponse> getRecentGames(Long userId) {
+        log.debug("getRecentGames userId={}", userId);
+        return gameRepository.findByPlayer1IdOrPlayer2Id(userId, userId).stream()
+                .filter(g -> "FINISHED".equals(g.getStatus()))
+                .sorted(Comparator.comparing(Game::getEndedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(10)
+                .map(g -> toRecentGameResponse(g, userId))
+                .toList();
+    }
+
+    private LeaderboardEntryResponse toEntryResponse(LeaderboardViewEntry entry, int rank) {
+        return new LeaderboardEntryResponse(
+                rank,
+                entry.getUserId(),
+                entry.getUsername(),
+                entry.getWins(),
+                entry.getLosses(),
+                entry.getDraws(),
+                computeWinRate(entry.getWins(), entry.getLosses()),
+                entry.getSkillRating(),
+                null
+        );
+    }
+
+    private RecentGameResponse toRecentGameResponse(Game game, Long userId) {
+        Long opponentId = userId.equals(game.getPlayer1Id()) ? game.getPlayer2Id() : game.getPlayer1Id();
+        String opponentUsername = opponentId != null
+                ? userRepository.findById(opponentId).map(User::getUsername).orElse("Unknown")
+                : "Bot";
+
+        String result;
+        if (game.getWinnerId() == null) {
+            result = "DRAW";
+        } else if (game.getWinnerId().equals(userId)) {
+            result = "WIN";
+        } else {
+            result = "LOSS";
+        }
+
+        String date = game.getEndedAt() != null
+                ? game.getEndedAt().toString()
+                : game.getCreatedAt().toString();
+
+        return new RecentGameResponse(opponentUsername, result, date, game.getMatchType());
+    }
+
+    private double computeWinRate(int wins, int losses) {
+        if (wins + losses == 0) return 0.0;
+        return Math.round((wins * 100.0 / (wins + losses)) * 100.0) / 10000.0;
+    }
+}

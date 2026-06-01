@@ -21,6 +21,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.Marker;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.shared.util.DeterministicRandomizer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -110,6 +112,11 @@ class MainPhaseStateTest {
 
     private void registerCard(Card card) {
         ctx.getCardLookup().put(card.getId(), card);
+    }
+
+    private void registerEnergy(Card card, EnergyProfile profile) {
+        ctx.getCardLookup().put(card.getId(), card);
+        ctx.getEnergyProfileLookup().put(card.getId(), profile);
     }
 
     private InPlayPokemon inPlay(String cardId, String name) {
@@ -243,6 +250,7 @@ class MainPhaseStateTest {
 
         InPlayPokemon activeCharizard = inPlay("xy1-ex", "Charizard-EX");
         activeCharizard.setTurnsInPlay(2);
+        activeCharizard.setEx(true);
         pb1.setActive(activeCharizard);
         pb2.setActive(inPlay("xy1-opponent", "Squirtle"));
         pb1.getHand().add("xy1-mega");
@@ -258,10 +266,12 @@ class MainPhaseStateTest {
     @Test
     void attach_energy_once_per_turn() {
         Card fireEnergy = energyCard("xy1-e1", "Fire Energy", List.of("Fire"));
-        registerCard(fireEnergy);
+        EnergyProfile fireProfile = new EnergyProfile(EnergyKind.BASIC, List.of("Fire"), 1, false, false, 0);
+        registerEnergy(fireEnergy, fireProfile);
         pb1.getHand().add("xy1-e1");
 
         InPlayPokemon active = inPlay("xy1-10", "Charmander");
+        active.setTypes(new ArrayList<>(List.of("Fire")));
         pb1.setActive(active);
 
         state.handleAction(ctx, new GameAction(
@@ -291,11 +301,12 @@ class MainPhaseStateTest {
     }
 
     @Test
-    void double_colorless_attaches_two_colorless() {
+    void double_colorless_attaches_to_any_pokemon() {
         Card dce = Card.builder()
             .id("xy1-130").name("Double Colorless Energy").supertype("Energy")
             .types(List.of("Colorless")).build();
-        registerCard(dce);
+        EnergyProfile dceProfile = new EnergyProfile(EnergyKind.SPECIAL, List.of("Colorless"), 2, true, false, 0);
+        registerEnergy(dce, dceProfile);
         pb1.getHand().add("xy1-130");
 
         InPlayPokemon active = inPlay("xy1-10", "Eevee");

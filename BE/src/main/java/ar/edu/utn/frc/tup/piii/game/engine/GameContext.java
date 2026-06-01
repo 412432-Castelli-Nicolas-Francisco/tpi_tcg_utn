@@ -3,6 +3,8 @@ package ar.edu.utn.frc.tup.piii.game.engine;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -11,6 +13,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -29,6 +32,15 @@ public class GameContext {
     @JsonIgnore
     private RandomizerPort randomizer;
 
+    /**
+     * Pre-built AttackPipeline wired with the real AttackEffectRepositoryPort.
+     * Set by GameEngine on context initialize/rehydrate. States that need to construct
+     * an AttackPhaseState (MainPhaseState, AttackPhaseState fallback) should prefer
+     * this instance over building a NoOp-backed pipeline locally.
+     */
+    @JsonIgnore
+    private AttackPipeline attackPipeline;
+
     @JsonIgnore
     private GameState currentState;
 
@@ -42,11 +54,15 @@ public class GameContext {
     private int turnNumber;
     private boolean firstTurn;
     private boolean firstTurnAttackBlocked;
+    private Long coinFlipWinnerId;
     private boolean energyAttachedThisTurn;
     private boolean supporterPlayedThisTurn;
     private boolean retreatedThisTurn;
     private boolean awaitingReplacement;
     private Long awaitingReplacementPlayerId;
+    private boolean awaitingPrize;
+    private Long awaitingPrizePlayerId;
+    private int pendingPrizesCount;
 
     @Builder.Default
     private Map<String, Integer> paralyzedOnTurn = new HashMap<>();
@@ -57,8 +73,16 @@ public class GameContext {
     private Long loserId;
     private String endReason;
 
+    /** Timestamp when the current turn's DRAW_PHASE started. Used by FE for the turn timer. */
+    private Instant turnStartedAt;
+
     @Builder.Default
     private Map<String, Card> cardLookup = new HashMap<>();
+
+    /** Derived from cardLookup — not serialized in snapshots; rebuilt on every context load. */
+    @JsonIgnore
+    @Builder.Default
+    private Map<String, EnergyProfile> energyProfileLookup = new HashMap<>();
 
     @Builder.Default
     private Set<Long> setupConfirmedPlayerIds = new HashSet<>();

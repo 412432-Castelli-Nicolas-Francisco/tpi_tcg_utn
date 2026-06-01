@@ -1,5 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine.state;
 
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
@@ -10,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -56,6 +59,7 @@ public class DrawPhaseState extends AbstractEmptyState {
 
         Long activePlayerId = context.getCurrentTurnPlayerId();
         context.setTurnNumber(context.getTurnNumber() + 1);
+        context.setTurnStartedAt(Instant.now());
         context.resetTurnFlags();
         preparePokemonForTurn(activePlayerBoard.getAllPokemonInPlay());
         publishTurnStart(context, activePlayerId);
@@ -79,6 +83,22 @@ public class DrawPhaseState extends AbstractEmptyState {
             return;
         }
         context.transitionTo(new MainPhaseState(cardMapper, handlerRegistry, statusEffectManager));
+    }
+
+    @Override
+    public void handleAction(GameContext context, GameAction action) {
+        if (action.type() != ActionType.CONFIRM_DRAW) {
+            context.setLastResult(GameActionResult.failure("Action not supported in DRAW_PHASE: " + action.type()));
+            return;
+        }
+        if (!context.getCurrentTurnPlayerId().equals(action.playerId())) {
+            context.setLastResult(GameActionResult.failure("Not your turn"));
+            return;
+        }
+        // Idempotent ack: if onEnter already transitioned to MAIN_PHASE this handler never runs.
+        // On reconnection edge cases where the motor is still here, re-emit TURN_START.
+        publishTurnStart(context, context.getCurrentTurnPlayerId());
+        context.setLastResult(GameActionResult.success(List.of()));
     }
 
     @Override
@@ -120,6 +140,7 @@ public class DrawPhaseState extends AbstractEmptyState {
         pokemonInPlay.forEach(pokemon -> {
             pokemon.setTurnsInPlay(pokemon.getTurnsInPlay() + 1);
             pokemon.setEvolvedThisTurn(false);
+            pokemon.getAbilitiesUsedThisTurn().clear();
         });
     }
 

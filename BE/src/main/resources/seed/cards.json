@@ -7364,6 +7364,16 @@
     "images": {
       "small": "https://images.pokemontcg.io/xy1/130.png",
       "large": "https://images.pokemontcg.io/xy1/130_hires.png"
+    },
+    "energyProfile": {
+      "kind": "SPECIAL",
+      "provides": [
+        "Colorless"
+      ],
+      "units": 2,
+      "attachToAny": true,
+      "providesAny": false,
+      "onAttachDamage": 0
     }
   },
   {
@@ -7386,6 +7396,14 @@
     "images": {
       "small": "https://images.pokemontcg.io/xy1/131.png",
       "large": "https://images.pokemontcg.io/xy1/131_hires.png"
+    },
+    "energyProfile": {
+      "kind": "SPECIAL",
+      "provides": [],
+      "units": 1,
+      "attachToAny": true,
+      "providesAny": true,
+      "onAttachDamage": 10
     }
   },
   {
@@ -7405,7 +7423,20 @@
     "images": {
       "small": "https://images.pokemontcg.io/xy1/132.png",
       "large": "https://images.pokemontcg.io/xy1/132_hires.png"
-    }
+    },
+    "energyProfile": {
+      "kind": "BASIC",
+      "provides": [
+        "Grass"
+      ],
+      "units": 1,
+      "attachToAny": false,
+      "providesAny": false,
+      "onAttachDamage": 0
+    },
+    "types": [
+      "Grass"
+    ]
   },
   {
     "id": "xy1-133",
@@ -7424,7 +7455,20 @@
     "images": {
       "small": "https://images.pokemontcg.io/xy1/133.png",
       "large": "https://images.pokemontcg.io/xy1/133_hires.png"
-    }
+    },
+    "energyProfile": {
+      "kind": "BASIC",
+      "provides": [
+        "Fire"
+      ],
+      "units": 1,
+      "attachToAny": false,
+      "providesAny": false,
+      "onAttachDamage": 0
+    },
+    "types": [
+      "Fire"
+    ]
   },
   {
     "id": "xy1-134",
@@ -7443,7 +7487,20 @@
     "images": {
       "small": "https://images.pokemontcg.io/xy1/134.png",
       "large": "https://images.pokemontcg.io/xy1/134_hires.png"
-    }
+    },
+    "energyProfile": {
+      "kind": "BASIC",
+      "provides": [
+        "Water"
+      ],
+      "units": 1,
+      "attachToAny": false,
+      "providesAny": false,
+      "onAttachDamage": 0
+    },
+    "types": [
+      "Water"
+    ]
   },
   {
     "id": "xy1-135",
@@ -7462,7 +7519,20 @@
     "images": {
       "small": "https://images.pokemontcg.io/xy1/135.png",
       "large": "https://images.pokemontcg.io/xy1/135_hires.png"
-    }
+    },
+    "energyProfile": {
+      "kind": "BASIC",
+      "provides": [
+        "Lightning"
+      ],
+      "units": 1,
+      "attachToAny": false,
+      "providesAny": false,
+      "onAttachDamage": 0
+    },
+    "types": [
+      "Lightning"
+    ]
   },
   {
     "id": "xy1-136",
@@ -7481,7 +7551,20 @@
     "images": {
       "small": "https://images.pokemontcg.io/xy1/136.png",
       "large": "https://images.pokemontcg.io/xy1/136_hires.png"
-    }
+    },
+    "energyProfile": {
+      "kind": "BASIC",
+      "provides": [
+        "Psychic"
+      ],
+      "units": 1,
+      "attachToAny": false,
+      "providesAny": false,
+      "onAttachDamage": 0
+    },
+    "types": [
+      "Psychic"
+    ]
   },
   {
     "id": "xy1-137",
@@ -7500,7 +7583,20 @@
     "images": {
       "small": "https://images.pokemontcg.io/xy1/137.png",
       "large": "https://images.pokemontcg.io/xy1/137_hires.png"
-    }
+    },
+    "energyProfile": {
+      "kind": "BASIC",
+      "provides": [
+        "Fighting"
+      ],
+      "units": 1,
+      "attachToAny": false,
+      "providesAny": false,
+      "onAttachDamage": 0
+    },
+    "types": [
+      "Fighting"
+    ]
   },
   {
     "id": "xy1-138",
@@ -7519,7 +7615,20 @@
     "images": {
       "small": "https://images.pokemontcg.io/xy1/138.png",
       "large": "https://images.pokemontcg.io/xy1/138_hires.png"
-    }
+    },
+    "energyProfile": {
+      "kind": "BASIC",
+      "provides": [
+        "Darkness"
+      ],
+      "units": 1,
+      "attachToAny": false,
+      "providesAny": false,
+      "onAttachDamage": 0
+    },
+    "types": [
+      "Darkness"
+    ]
   },
   {
     "id": "xy1-139",
@@ -7538,7 +7647,20 @@
     "images": {
       "small": "https://images.pokemontcg.io/xy1/139.png",
       "large": "https://images.pokemontcg.io/xy1/139_hires.png"
-    }
+    },
+    "energyProfile": {
+      "kind": "BASIC",
+      "provides": [
+        "Metal"
+      ],
+      "units": 1,
+      "attachToAny": false,
+      "providesAny": false,
+      "onAttachDamage": 0
+    },
+    "types": [
+      "Metal"
+    ]
   },
   {
     "id": "xy1-140",
@@ -7556,7 +7678,20 @@
     "images": {
       "small": "https://images.pokemontcg.io/xy1/140.png",
       "large": "https://images.pokemontcg.io/xy1/140_hires.png"
-    }
+    },
+    "energyProfile": {
+      "kind": "BASIC",
+      "provides": [
+        "Fairy"
+      ],
+      "units": 1,
+      "attachToAny": false,
+      "providesAny": false,
+      "onAttachDamage": 0
+    },
+    "types": [
+      "Fairy"
+    ]
   },
   {
     "id": "xy1-141",

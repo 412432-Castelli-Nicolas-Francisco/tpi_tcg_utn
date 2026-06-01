@@ -17,6 +17,7 @@ export enum ActionType {
   REPLACE_ACTIVE_AFTER_KO = 'REPLACE_ACTIVE_AFTER_KO',
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
+  CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
 }
 
 export enum StatusCondition {
@@ -43,9 +44,26 @@ export interface AttackDefinition {
   text: string;
 }
 
+export interface AbilityDef {
+  name: string;
+  text: string;
+  activated: boolean;
+  oncePerTurn: boolean;
+}
+
+export interface AttachedEnergySummary {
+  cardId: string;
+  name: string;
+  kind: 'BASIC' | 'SPECIAL' | 'UNKNOWN';
+  provides: string[];
+  units: number;
+  providesAny: boolean;
+}
+
 export interface InPlayPokemonDTO {
   instanceId: string;
   cardId: string;
+  imageSmallUrl?: string;
   name: string;
   maxHp: number;
   currentHp: number;
@@ -55,6 +73,8 @@ export interface InPlayPokemonDTO {
   resistances: WeaknessRule[];
   retreatCost: number;
   attacks: AttackDefinition[];
+  abilities: AbilityDef[];
+  abilitiesUsedThisTurn: string[];
   attachedEnergies: string[];
   attachedTool: string | null;
   statusConditions: StatusCondition[];
@@ -73,6 +93,7 @@ export interface PlayerBoardDTO {
   active: InPlayPokemonDTO | null;
   bench: InPlayPokemonDTO[];
   discardPile: string[];
+  activeEnergySummaries?: AttachedEnergySummary[];
 }
 
 export interface GameStateDTO {
@@ -82,9 +103,21 @@ export interface GameStateDTO {
   turnNumber: number;
   awaitingReplacement: boolean;
   awaitingReplacementPlayerId: number | null;
+  awaitingPrize: boolean;
+  awaitingPrizePlayerId: number | null;
   finished: boolean;
   winnerId: number | null;
   matchType: string;
+  firstTurnAttackBlocked: boolean;
+  coinFlipWinnerId: number | null;
+  setupConfirmedPlayerIds: number[];
+  energyAttachedThisTurn: boolean;
+  supporterPlayedThisTurn: boolean;
+  retreatedThisTurn: boolean;
+  /** ISO-8601 instant when the current turn started. Null before first turn. */
+  turnStartedAt: string | null;
+  activeStadiumCardId: string | null;
+  activeStadiumOwnerId: number | null;
   player1: PlayerBoardDTO;
   player2: PlayerBoardDTO;
 }
@@ -101,9 +134,15 @@ export interface GameEvent {
 export interface GameAction {
   type: ActionType;
   cardId?: string;
-  targetInstanceId?: string;
+  targetPokemonId?: string;
   attackName?: string;
   extra?: Record<string, unknown>;
+}
+
+export interface GameActionResult {
+  success: boolean;
+  error: string | null;
+  events: GameEvent[];
 }
 
 export interface CreateGameRequest {

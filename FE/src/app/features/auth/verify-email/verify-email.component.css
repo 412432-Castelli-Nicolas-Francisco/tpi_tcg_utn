@@ -99,7 +99,7 @@
 }
 
 .logo-title {
-  font-family: 'Cinzel Decorative', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 22px;
   font-weight: 900;
   letter-spacing: 0.04em;
@@ -112,7 +112,7 @@
 }
 
 .logo-subtitle {
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.15em;
@@ -139,7 +139,7 @@
   height: 56px;
   text-align: center;
   font-size: 22px;
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-weight: 700;
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.03);
@@ -174,7 +174,7 @@
 }
 
 .expiry-text {
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 11px;
   letter-spacing: 0.1em;
   color: var(--text-secondary);
@@ -186,7 +186,7 @@
 .field-group { display: flex; flex-direction: column; gap: 6px; }
 
 .field-label {
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -218,7 +218,7 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 13px 14px 13px 42px;
-  font-family: 'Nunito', sans-serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 14px;
   color: var(--text-primary);
   outline: none;
@@ -265,7 +265,7 @@
   border-radius: 12px;
   background: linear-gradient(135deg, #b8891f 0%, #c9a227 40%, #e8c547 70%, #c9a227 100%);
   background-size: 200% auto;
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -310,7 +310,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   letter-spacing: 0.05em;
   transition: color 0.2s;
   padding: 0;

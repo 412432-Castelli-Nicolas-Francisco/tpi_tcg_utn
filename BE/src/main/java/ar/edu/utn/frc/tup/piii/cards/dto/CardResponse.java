@@ -42,6 +42,12 @@ public record CardResponse(
         JsonNode resistances,
         JsonNode abilities,
         List<String> retreatCost,
-        Integer convertedRetreatCost
+        Integer convertedRetreatCost,
+        EnergyProfileDto energyProfile,
+        JsonNode rules,
+        JsonNode legalities,
+        String artist,
+        String flavorText,
+        List<Integer> nationalPokedexNumbers
 ) {
 }

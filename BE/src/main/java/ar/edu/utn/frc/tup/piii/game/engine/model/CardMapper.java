@@ -14,6 +14,7 @@ public class CardMapper {
         int hp = parseHp(card.getHp());
         return InPlayPokemon.builder()
             .cardId(card.getId())
+            .imageSmallUrl(card.getImageSmallUrl())
             .name(card.getName())
             .maxHp(hp)
             .currentHp(hp)
@@ -22,6 +23,7 @@ public class CardMapper {
             .resistances(parseResistances(card.getResistances()))
             .retreatCost(orZero(card.getConvertedRetreatCost()))
             .attacks(parseAttacks(card.getAttacks()))
+            .abilities(parseAbilities(card.getAbilities()))
             .evolvesFrom(card.getEvolvesFrom())
             .ex(hasSubtype(card, "EX"))
             .mega(hasSubtype(card, "MEGA"))
@@ -84,6 +86,25 @@ public class CardMapper {
             }
         }
         return rules;
+    }
+
+    private List<AbilityDef> parseAbilities(JsonNode raw) {
+        if (raw == null || !raw.isArray()) {
+            return List.of();
+        }
+        List<AbilityDef> result = new ArrayList<>();
+        for (JsonNode node : raw) {
+            String name = node.path("name").asText("");
+            String text = node.path("text").asText("");
+            boolean activated = text.contains("Once during your turn") || text.contains("you may");
+            result.add(AbilityDef.builder()
+                .name(name)
+                .text(text)
+                .activated(activated)
+                .oncePerTurn(activated)
+                .build());
+        }
+        return result;
     }
 
     private List<AttackDefinition> parseAttacks(JsonNode raw) {

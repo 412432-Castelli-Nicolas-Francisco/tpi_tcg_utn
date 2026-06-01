@@ -9,8 +9,10 @@
   border-radius: 0.5rem;
   border: 2px dashed #374151;
 }
-.hand-card { cursor: grab; border-radius: 0.25rem; }
+.hand-card { cursor: grab; border-radius: 0.25rem; transition: transform 0.12s; }
 .hand-card:active { cursor: grabbing; }
+.hand-card.playable:hover { transform: translateY(-8px); box-shadow: 0 0 0 2px #3b82f6; }
+.hand-card.card-highlight { box-shadow: 0 0 0 2px #f59e0b; }
 .card-img { width: 72px; height: auto; display: block; border-radius: 0.25rem; }
 .drag-placeholder {
   width: 72px;

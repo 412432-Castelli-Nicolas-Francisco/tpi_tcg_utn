@@ -22,6 +22,7 @@ public class InPlayPokemon {
     private String instanceId = UUID.randomUUID().toString();
 
     private String cardId;
+    private String imageSmallUrl;
     private String name;
     private int maxHp;
     private int currentHp;
@@ -40,6 +41,12 @@ public class InPlayPokemon {
 
     @Builder.Default
     private List<AttackDefinition> attacks = new ArrayList<>();
+
+    @Builder.Default
+    private List<AbilityDef> abilities = new ArrayList<>();
+
+    @Builder.Default
+    private Set<String> abilitiesUsedThisTurn = new HashSet<>();
 
     private String evolvesFrom;
     private boolean ex;

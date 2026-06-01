@@ -1,0 +1,176 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { WebSocketService } from '../../game-board/websocket.service';
+
+interface BetweenTurnsItem {
+  id: number;
+  label: string;
+  detail: string;
+}
+
+let itemCounter = 0;
+
+function formatSource(source: string): string {
+  switch (source) {
+    case 'BURNED': return 'Burn';
+    case 'POISONED': return 'Poison';
+    default: return source;
+  }
+}
+
+function formatCondition(condition: string): string {
+  switch (condition) {
+    case 'PARALYZED': return 'Paralysis';
+    case 'ASLEEP': return 'Sleep';
+    case 'BURNED': return 'Burn';
+    case 'POISONED': return 'Poison';
+    case 'CONFUSED': return 'Confusion';
+    default: return condition;
+  }
+}
+
+@Component({
+  selector: 'app-between-turns-summary',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (visible()) {
+      <div class="bts-panel">
+        <p class="bts-heading">Between turns</p>
+        <ul class="bts-list">
+          @for (item of items(); track item.id) {
+            <li class="bts-item">
+              <span class="bts-label">{{ item.label }}</span>
+              <span class="bts-detail">{{ item.detail }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  `,
+  styles: [`
+    .bts-panel {
+      position: fixed;
+      top: calc(var(--message-lane-top, calc(50% - 4.5rem)) + 5.25rem);
+      right: var(--message-lane-right, 20rem);
+      transform: none;
+      z-index: var(--z-modals, 40);
+      background: linear-gradient(180deg, rgba(15,15,26,.96), rgba(10,10,15,.96));
+      border: 2px solid var(--gold, #c9a227);
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      width: var(--message-lane-width, 260px);
+      min-width: 180px;
+      max-width: calc(100vw - 2rem);
+      color: var(--text-primary, #f0e8d0);
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,.7), 0 0 24px rgba(201,162,39,.25);
+      animation: btsIn 0.25s ease-out;
+    }
+    @keyframes btsIn {
+      from { opacity: 0; transform: translateX(8px) scale(.96); }
+      to   { opacity: 1; transform: none; }
+    }
+    .bts-heading {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #9ca3af;
+      margin: 0 0 0.5rem;
+    }
+    .bts-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .bts-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      font-size: 0.875rem;
+    }
+    .bts-label { color: #d1d5db; }
+    .bts-detail { color: #f59e0b; font-weight: 600; white-space: nowrap; }
+    @media (max-width: 900px) {
+      .bts-panel {
+        top: auto;
+        right: 1rem;
+        bottom: 1rem;
+        width: min(280px, calc(100vw - 2rem));
+      }
+    }
+  `],
+  host: { class: 'block' },
+})
+export class BetweenTurnsSummaryComponent {
+  private readonly ws = inject(WebSocketService);
+
+  private readonly _items = signal<BetweenTurnsItem[]>([]);
+  readonly items = computed(() => this._items());
+  readonly visible = computed(() => this._items().length > 0);
+
+  constructor() {
+    effect(() => {
+      const event = this.ws.lastEvent();
+      if (!event) return;
+      const p = event.payload;
+
+      switch (event.eventType) {
+        case 'BETWEEN_TURNS_DAMAGE': {
+          const source = p['source'] as string;
+          const name = p['pokemonName'] as string;
+          const amount = p['amount'] as number;
+          this._items.update(list => [...list, {
+            id: ++itemCounter,
+            label: name,
+            detail: `-${amount} HP (${formatSource(source)})`,
+          }]);
+          break;
+        }
+        case 'COIN_FLIP': {
+          const source = p['source'] as string | undefined;
+          if (source === 'BURNED' || source === 'ASLEEP') {
+            const result = p['result'] as string;
+            const sourceLabel = source === 'BURNED' ? 'Burn' : 'Sleep';
+            const resultText = source === 'BURNED'
+              ? (result === 'HEADS' ? 'Cured!' : 'Burn remains')
+              : (result === 'HEADS' ? 'Woke up!' : 'Still asleep');
+            this._items.update(list => [...list, {
+              id: ++itemCounter,
+              label: `${sourceLabel} check: ${result}`,
+              detail: resultText,
+            }]);
+          }
+          break;
+        }
+        case 'STATUS_REMOVED': {
+          const reason = p['reason'] as string;
+          if (reason === 'WOKE_UP' || reason === 'PARALYSIS_EXPIRED') {
+            const name = p['pokemonName'] as string;
+            const condition = p['condition'] as string;
+            this._items.update(list => [...list, {
+              id: ++itemCounter,
+              label: name,
+              detail: `Recovered from ${formatCondition(condition)}`,
+            }]);
+          }
+          break;
+        }
+        case 'TURN_START':
+          this._items.set([]);
+          break;
+      }
+    });
+  }
+}

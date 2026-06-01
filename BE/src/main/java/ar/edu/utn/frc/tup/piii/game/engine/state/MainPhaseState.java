@@ -13,6 +13,9 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlayItemContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlaySupporterContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.RetreatContext;
 import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
+import ar.edu.utn.frc.tup.piii.shared.exception.InvalidActionException;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AbilityDef;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
@@ -23,6 +26,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -176,6 +180,10 @@ public class MainPhaseState extends AbstractEmptyState {
             fail(ctx, "Cannot evolve " + target.getName() + " with " + evolutionCard.getName());
             return;
         }
+        if (hasSubtype(evolutionCard, "MEGA") && !target.isEx()) {
+            fail(ctx, "Mega Evolution can only be placed on a Pokemon-EX");
+            return;
+        }
 
         pb.getHand().remove(cardId);
 
@@ -235,6 +243,16 @@ public class MainPhaseState extends AbstractEmptyState {
             fail(ctx, "Card not found in lookup: " + cardId);
             return;
         }
+        if (!"Energy".equalsIgnoreCase(energyCard.getSupertype())) {
+            fail(ctx, "Card is not an Energy card: " + cardId);
+            return;
+        }
+
+        EnergyProfile profile = ctx.getEnergyProfileLookup().get(cardId);
+        if (profile == null) {
+            fail(ctx, "No energy profile found for card: " + cardId);
+            return;
+        }
 
         String targetId = action.targetPokemonId();
         InPlayPokemon target = findPokemonByInstanceId(pb, targetId);
@@ -247,10 +265,13 @@ public class MainPhaseState extends AbstractEmptyState {
         }
 
         pb.getHand().remove(cardId);
-
         target.getAttachedEnergies().add(cardId);
-
         ctx.setEnergyAttachedThisTurn(true);
+
+        // Rainbow Energy deals 10 damage to the Pokemon it is attached to
+        if (profile.onAttachDamage() > 0) {
+            target.applyDamage(profile.onAttachDamage());
+        }
 
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("ENERGY_ATTACHED")
@@ -464,7 +485,7 @@ public class MainPhaseState extends AbstractEmptyState {
         for (int i = 0; i < retreatCost; i++) {
             colorlessCost.add(EnergyRequirementValidator.COLORLESS);
         }
-        if (!energyRequirementValidator.canAfford(colorlessCost, energies, ctx.getCardLookup())) {
+        if (!energyRequirementValidator.canAfford(colorlessCost, energies, ctx.getEnergyProfileLookup())) {
             fail(ctx, "Insufficient energy to retreat (cost=" + retreatCost + ")");
             return;
         }
@@ -475,11 +496,28 @@ public class MainPhaseState extends AbstractEmptyState {
             h.onBeforeRetreat(retreatCtx, ctx);
         }
 
-        int paidUnits = 0;
-        while (paidUnits < retreatCost && !energies.isEmpty()) {
-            String removed = energies.remove(energies.size() - 1);
-            paidUnits += energyRequirementValidator.providedUnits(removed, ctx.getCardLookup());
-            pb.getDiscardPile().add(removed);
+        @SuppressWarnings("unchecked")
+        List<Integer> energyIndices = action.extra() != null
+            ? (List<Integer>) action.extra().get("energyIndices")
+            : null;
+
+        if (energyIndices != null && !energyIndices.isEmpty()) {
+            if (!energyRequirementValidator.validateEnergyIndices(energyIndices, retreatCost, energies, ctx.getEnergyProfileLookup())) {
+                fail(ctx, "Selected energies do not cover retreat cost");
+                return;
+            }
+            List<Integer> sorted = new ArrayList<>(energyIndices);
+            Collections.sort(sorted, Collections.reverseOrder());
+            for (int idx : sorted) {
+                pb.getDiscardPile().add(energies.remove((int) idx));
+            }
+        } else {
+            int paidUnits = 0;
+            while (paidUnits < retreatCost && !energies.isEmpty()) {
+                String removed = energies.remove(energies.size() - 1);
+                paidUnits += energyRequirementValidator.providedUnits(removed, ctx.getEnergyProfileLookup());
+                pb.getDiscardPile().add(removed);
+            }
         }
 
         pb.getBench().remove(replacement);
@@ -505,6 +543,20 @@ public class MainPhaseState extends AbstractEmptyState {
         String abilityName = action.attackName() != null ? action.attackName() : "";
 
         InPlayPokemon targetPokemon = findPokemonByInstanceIdOrActive(pb, action.targetPokemonId());
+
+        AbilityDef ability = targetPokemon.getAbilities().stream()
+            .filter(a -> a.getName().equals(abilityName))
+            .findFirst()
+            .orElseThrow(() -> new InvalidActionException("Unknown ability: " + abilityName));
+
+        if (!ability.isActivated()) {
+            throw new InvalidActionException("Passive abilities cannot be activated manually");
+        }
+        if (ability.isOncePerTurn() && targetPokemon.getAbilitiesUsedThisTurn().contains(abilityName)) {
+            throw new InvalidActionException("Ability already used this turn: " + abilityName);
+        }
+        targetPokemon.getAbilitiesUsedThisTurn().add(abilityName);
+
         UseAbilityContext abilityCtx = new UseAbilityContext(abilityName, targetPokemon);
         List<CardHandler> handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());
         for (CardHandler h : handlers) {
@@ -534,7 +586,11 @@ public class MainPhaseState extends AbstractEmptyState {
             h.onBeforeAttackDeclared(attackCtx, ctx);
         }
 
-        ctx.transitionTo(new AttackPhaseState(action, attackPipeline, handlerRegistry, statusEffectManager));
+        // Prefer the engine-wired pipeline (real AttackEffectRepository) over the local default
+        // (NoOp repo). Without this, secondary attack effects — Poison/Burn/Sleep/Paralyze/Confuse,
+        // direct-counter damage, energy discards — are silently dropped because findByCardId returns [].
+        AttackPipeline pipeline = ctx.getAttackPipeline() != null ? ctx.getAttackPipeline() : attackPipeline;
+        ctx.transitionTo(new AttackPhaseState(action, pipeline, handlerRegistry, statusEffectManager));
         if (ctx.getLastResult() == null) {
             ctx.setLastResult(GameActionResult.success(List.of()));
         }
@@ -549,10 +605,22 @@ public class MainPhaseState extends AbstractEmptyState {
         String name = card.getName();
         if (name == null) return;
         if (name.equalsIgnoreCase("Potion")) {
+            if (action.targetPokemonId() == null) {
+                fail(ctx, "MISSING_PROMPT:targetInstanceId");
+                return;
+            }
             applyPotion(pb, action.targetPokemonId(), 30);
         } else if (name.equalsIgnoreCase("Super Potion")) {
+            if (action.targetPokemonId() == null) {
+                fail(ctx, "MISSING_PROMPT:targetInstanceId");
+                return;
+            }
             applyPotion(pb, action.targetPokemonId(), 60);
         } else if (name.equalsIgnoreCase("Switch")) {
+            if (action.targetPokemonId() == null) {
+                fail(ctx, "MISSING_PROMPT:targetInstanceId");
+                return;
+            }
             applySwitch(ctx, pb, action.targetPokemonId());
         }
     }
@@ -651,7 +719,10 @@ public class MainPhaseState extends AbstractEmptyState {
     }
 
     private boolean isBasicPokemon(Card card) {
-        return isPokemon(card) && hasSubtype(card, "Basic") && !hasSubtype(card, "Restored");
+        return isPokemon(card)
+            && hasSubtype(card, "Basic")
+            && !hasSubtype(card, "Restored")
+            && (card.getEvolvesFrom() == null || card.getEvolvesFrom().isBlank());
     }
 
     private boolean isEvolutionPokemon(Card card) {

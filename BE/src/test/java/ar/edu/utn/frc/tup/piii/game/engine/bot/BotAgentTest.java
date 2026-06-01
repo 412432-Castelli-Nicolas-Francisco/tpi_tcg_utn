@@ -14,6 +14,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
 import org.junit.jupiter.api.Test;
@@ -206,8 +208,10 @@ class BotAgentTest {
             ActionType.ATTACH_ENERGY,
             ActionType.DECLARE_ATTACK
         );
-        assertThat(delay.millis).hasSize(2).allSatisfy(millis ->
-            assertThat(millis).isBetween(500L, 1000L));
+        assertThat(delay.millis).hasSize(3);
+        assertThat(delay.millis.get(0)).isBetween(1000L, 1700L);
+        assertThat(delay.millis.get(1)).isBetween(900L, 1600L);
+        assertThat(delay.millis.get(2)).isBetween(900L, 1600L);
     }
 
     @Test
@@ -231,6 +235,40 @@ class BotAgentTest {
         assertThat(executed).extracting(GameAction::type).containsExactly(ActionType.END_TURN);
     }
 
+    @Test
+    void bot_turn_service_prioritizes_replacement_when_human_prize_is_also_pending() {
+        // Given
+        PlayerBoard botBoard = botBoard(null);
+        InPlayPokemon replacement = benchPokemon("bot-replacement");
+        botBoard.getBench().add(replacement);
+        GameContext context = contextWithBotBoard(botBoard);
+        context.setAwaitingPrize(true);
+        context.setAwaitingPrizePlayerId(HUMAN_ID);
+        context.setPendingPrizesCount(1);
+        context.setAwaitingReplacement(true);
+        context.setAwaitingReplacementPlayerId(BOT_ID);
+
+        List<GameAction> executed = new ArrayList<>();
+        BotTurnService service = new BotTurnService(
+            new BotEasyStrategy(new Random(1)),
+            (ctx, action) -> executeAndMutate(ctx, action, executed),
+            millis -> {
+            },
+            new Random(1)
+        );
+
+        // When
+        GameActionResult result = service.executeBotTurn(context);
+
+        // Then
+        assertThat(result.success()).isTrue();
+        assertThat(executed).extracting(GameAction::type)
+            .containsExactly(ActionType.REPLACE_ACTIVE_AFTER_KO);
+        assertThat(context.isAwaitingReplacement()).isFalse();
+        assertThat(context.isAwaitingPrize()).isTrue();
+        assertThat(context.getPlayerBoard(BOT_ID).getActive()).isEqualTo(replacement);
+    }
+
     private static GameActionResult executeAndMutate(
         GameContext context,
         GameAction action,
@@ -245,6 +283,15 @@ class BotAgentTest {
             board.getHand().remove(action.cardId());
             board.getActive().getAttachedEnergies().add(action.cardId());
             context.setEnergyAttachedThisTurn(true);
+        } else if (action.type() == ActionType.REPLACE_ACTIVE_AFTER_KO) {
+            InPlayPokemon replacement = board.getBench().stream()
+                .filter(pokemon -> pokemon.getInstanceId().equals(action.targetPokemonId()))
+                .findFirst()
+                .orElseThrow();
+            board.getBench().remove(replacement);
+            board.setActive(replacement);
+            context.setAwaitingReplacement(false);
+            context.setAwaitingReplacementPlayerId(null);
         } else if (action.type() == ActionType.END_TURN || action.type() == ActionType.DECLARE_ATTACK) {
             context.setFinished(true);
         }
@@ -354,6 +401,22 @@ class BotAgentTest {
 
     private static void register(GameContext context, Card card) {
         context.getCardLookup().put(card.getId(), card);
+        if ("Energy".equalsIgnoreCase(card.getSupertype()) && card.getTypes() != null && !card.getTypes().isEmpty()) {
+            String type = card.getTypes().get(0);
+            boolean isColorless = "Colorless".equalsIgnoreCase(type);
+            // DCE: "Colorless" type registered means 2 units; regular energy = 1 unit
+            boolean isDce = EnergyRequirementValidator.DOUBLE_COLORLESS_ENERGY_ID.equals(card.getId());
+            boolean isRainbow = EnergyRequirementValidator.RAINBOW_ENERGY_ID.equals(card.getId());
+            EnergyProfile profile;
+            if (isRainbow) {
+                profile = new EnergyProfile(EnergyKind.SPECIAL, List.of(), 1, true, true, 10);
+            } else if (isDce) {
+                profile = new EnergyProfile(EnergyKind.SPECIAL, List.of("Colorless"), 2, true, false, 0);
+            } else {
+                profile = new EnergyProfile(EnergyKind.BASIC, card.getTypes(), 1, false, false, 0);
+            }
+            context.getEnergyProfileLookup().put(card.getId(), profile);
+        }
     }
 
     private static final class RecordingDelay implements BotDelay {

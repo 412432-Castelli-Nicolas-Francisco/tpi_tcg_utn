@@ -102,6 +102,7 @@ public class CardSeedRunner implements CommandLineRunner {
             .nationalPokedexNumbers(dto.nationalPokedexNumbers())
             .imageSmallUrl(smallUrl)
             .imageLargeUrl(largeUrl)
+            .energyProfile(dto.energyProfile() != null ? objectMapper.valueToTree(dto.energyProfile()) : null)
             .build();
     }
 

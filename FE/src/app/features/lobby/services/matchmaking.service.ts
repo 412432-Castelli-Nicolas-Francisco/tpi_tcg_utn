@@ -58,7 +58,7 @@ export class MatchmakingService {
       return of({ code: 'ABC123' }).pipe(delay(environment.mockDelayMs));
     }
     this.connectMatchmakingWs();
-    return this.http.post<RoomCodeResponse>(`${this.base}/private/create`, { deckId });
+    return this.http.post<RoomCodeResponse>(`${environment.apiUrl}/rooms`, { deckId });
   }
 
   joinRoom(code: string, deckId: number): Observable<CreateGameResponse> {
@@ -67,7 +67,7 @@ export class MatchmakingService {
         delay(environment.mockDelayMs)
       );
     }
-    return this.http.post<CreateGameResponse>(`${this.base}/private/join`, { code, deckId });
+    return this.http.post<CreateGameResponse>(`${environment.apiUrl}/rooms/${code}/join`, { deckId });
   }
 
   disconnectWs(): void {

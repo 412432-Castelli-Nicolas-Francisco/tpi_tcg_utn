@@ -6,6 +6,7 @@ import {
   CreateGameRequest,
   CreateGameResponse,
   GameAction,
+  GameActionResult,
   GameStateDTO,
 } from './game.models';
 
@@ -22,7 +23,7 @@ export class GameService {
     return this.http.get<GameStateDTO>(`${this.base}/${gameId}/state`);
   }
 
-  processAction(gameId: number, action: GameAction): Observable<unknown> {
-    return this.http.post(`${this.base}/${gameId}/action`, action);
+  processAction(gameId: number, action: GameAction): Observable<GameActionResult> {
+    return this.http.post<GameActionResult>(`${this.base}/${gameId}/action`, action);
   }
 }

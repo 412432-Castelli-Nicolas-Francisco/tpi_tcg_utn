@@ -126,12 +126,18 @@ public class AttackPhaseState extends AbstractEmptyState {
                 .defender(defender)
                 .attack(attack)
                 .attackerCardId(attacker.getCardId())
+                .extra(action.extra() != null ? action.extra() : Map.of())
                 .build());
 
             ctx.setLastResult(GameActionResult.success(List.of()));
             finishAttack(ctx);
         } catch (GameActionBlockedException e) {
             failAndReturnToMain(ctx, e.getMessage());
+        } catch (RuntimeException e) {
+            // Defense against bugs inside the attack pipeline (NPE, invalid data, etc.):
+            // we don't want a single bad attack to leave the match stuck in ATTACK_PHASE
+            // with un-drained events. Surface a generic message and return control to MAIN.
+            failAndReturnToMain(ctx, "Internal error processing attack: " + e.getMessage());
         }
     }
 
@@ -173,9 +179,13 @@ public class AttackPhaseState extends AbstractEmptyState {
     }
 
     private void finishAttack(GameContext ctx) {
-        if (!ctx.isFinished() && !ctx.isAwaitingReplacement()) {
-            ctx.transitionTo(new EndPhaseState(statusEffectManager, registry));
+        if (ctx.isFinished()) return;
+        if (ctx.isAwaitingReplacement()) return;
+        if (ctx.isAwaitingPrize()) {
+            ctx.transitionTo(new AwaitPrizeState(statusEffectManager, registry));
+            return;
         }
+        ctx.transitionTo(new EndPhaseState(statusEffectManager, registry));
     }
 
     private void handleReplaceActiveAfterKnockOut(GameContext ctx, GameAction action) {

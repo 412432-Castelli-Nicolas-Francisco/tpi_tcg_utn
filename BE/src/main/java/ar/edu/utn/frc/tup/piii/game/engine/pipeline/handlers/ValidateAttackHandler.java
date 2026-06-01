@@ -38,7 +38,7 @@ public class ValidateAttackHandler extends AttackHandler {
         if (!energyRequirementValidator.canAfford(
             request.getAttack().getCost(),
             request.getAttacker().getAttachedEnergies(),
-            request.getContext() == null ? null : request.getContext().getCardLookup()
+            request.getContext() == null ? null : request.getContext().getEnergyProfileLookup()
         )) {
             throw new GameActionBlockedException("Insufficient energy for attack");
         }

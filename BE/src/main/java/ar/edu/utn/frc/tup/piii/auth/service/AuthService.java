@@ -33,6 +33,7 @@ public class AuthService {
     private final DeckService deckService;
     private final EmailVerificationService emailVerificationService;
     private final TwoFactorService twoFactorService;
+    private final JwtBlacklistService jwtBlacklistService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -103,13 +104,19 @@ public class AuthService {
     }
 
     @Transactional
-    public void logout(String rawRefreshToken) {
+    public void logout(String rawRefreshToken, String rawAccessToken) {
         String tokenHash = authTokenService.hashToken(rawRefreshToken);
         refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(token -> {
             token.setRevokedAt(LocalDateTime.now());
             refreshTokenRepository.save(token);
             log.info("Revoked refresh token for user id: {}", token.getUser().getId());
         });
+
+        if (rawAccessToken != null && jwtTokenProvider.validateToken(rawAccessToken)) {
+            String jti = jwtTokenProvider.extractJti(rawAccessToken);
+            long remainingMs = jwtTokenProvider.extractExpiration(rawAccessToken).getTime() - System.currentTimeMillis();
+            jwtBlacklistService.blacklist(jti, remainingMs);
+        }
     }
 
     private User resolveUser(String usernameOrEmail) {

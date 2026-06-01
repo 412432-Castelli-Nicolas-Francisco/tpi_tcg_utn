@@ -56,10 +56,18 @@ export class PvEModeComponent implements OnInit {
   onPlay(): void {
     const deckId = this.selectedDeckId();
     if (deckId === null) return;
+    const selectedDeck = this.decks().find((deck) => deck.id === deckId);
     this.loading.set(true);
     this.error.set(null);
     this.matchmakingService.startPve(deckId, this.difficulty()).subscribe({
-      next: (res) => this.router.navigate(['/game', res.gameId]),
+      next: (res) => {
+        sessionStorage.setItem(`codemon_game_intro_${res.gameId}`, JSON.stringify({
+          matchType: 'PVE',
+          botDifficulty: this.difficulty(),
+          deckName: selectedDeck?.name ?? 'Mazo seleccionado',
+        }));
+        this.router.navigate(['/game', res.gameId]);
+      },
       error: (err) => {
         this.error.set(err?.error?.message ?? 'Could not start game.');
         this.loading.set(false);

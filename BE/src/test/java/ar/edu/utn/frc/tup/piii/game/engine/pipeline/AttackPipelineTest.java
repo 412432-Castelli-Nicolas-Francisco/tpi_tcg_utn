@@ -17,6 +17,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.WeaknessRule;
 import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.service.DamageCalculator;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
@@ -251,15 +253,18 @@ class AttackPipelineTest {
         fixture.attack.setBaseDamage(100);
         fixture.defender.getAttachedEnergies().add(FIRE_ENERGY);
         fixture.defender.setAttachedTool("tool-card");
+        // Add a bench so explicit prize flow triggers (no-bench → auto-take path)
+        fixture.context.getPlayerBoard(P2).getBench().add(pokemon("p2-bench", "Water", 60));
 
         fixture.pipeline.process(fixture.request());
 
         PlayerBoard defenderBoard = fixture.context.getPlayerBoard(P2);
-        PlayerBoard attackerBoard = fixture.context.getPlayerBoard(P1);
         assertThat(defenderBoard.getActive()).isNull();
         assertThat(defenderBoard.getDiscardPile()).containsExactly(FIRE_ENERGY, "tool-card", "defender-card");
-        assertThat(attackerBoard.getHand()).contains("p1-prize-1");
-        assertThat(attackerBoard.getPrizesCount()).isEqualTo(1);
+        // Prize is now pending explicit TAKE_PRIZE action — not yet in hand
+        assertThat(fixture.context.isAwaitingPrize()).isTrue();
+        assertThat(fixture.context.getAwaitingPrizePlayerId()).isEqualTo(P1);
+        assertThat(fixture.context.getPendingPrizesCount()).isEqualTo(1);
     }
 
     @Test
@@ -267,13 +272,16 @@ class AttackPipelineTest {
         Fixture fixture = fixture(List.of(), new DeterministicRandomizer());
         fixture.attack.setBaseDamage(100);
         fixture.defender.setEx(true);
+        // Add a bench so explicit prize flow triggers (no-bench → auto-take path)
+        fixture.context.getPlayerBoard(P2).getBench().add(pokemon("p2-bench", "Water", 60));
 
         fixture.pipeline.process(fixture.request());
 
-        assertThat(fixture.context.getPlayerBoard(P1).getHand())
-            .contains("p1-prize-1", "p1-prize-2");
-        assertThat(fixture.context.getPlayerBoard(P1).getPrizesCount()).isZero();
-        assertThat(fixture.context.isFinished()).isTrue();
+        // EX KO schedules 2 prizes — game pauses for explicit TAKE_PRIZE
+        assertThat(fixture.context.isAwaitingPrize()).isTrue();
+        assertThat(fixture.context.getAwaitingPrizePlayerId()).isEqualTo(P1);
+        assertThat(fixture.context.getPendingPrizesCount()).isEqualTo(2);
+        assertThat(fixture.context.isFinished()).isFalse();
     }
 
     @Test
@@ -360,7 +368,9 @@ class AttackPipelineTest {
         assertThat(fixture.context.isAwaitingReplacement()).isFalse();
         assertThat(fixture.context.getPlayerBoard(P2).getActive().getInstanceId())
             .isEqualTo(replacement.getInstanceId());
-        assertThat(fixture.context.getCurrentTurnPlayerId()).isEqualTo(P2);
+        // After replacement, prize-taking is pending — turn flips only after TAKE_PRIZE
+        assertThat(fixture.context.isAwaitingPrize()).isTrue();
+        assertThat(fixture.context.getCurrentStateName()).isEqualTo("AWAIT_PRIZE");
     }
 
     private static Fixture fixture(
@@ -413,6 +423,12 @@ class AttackPipelineTest {
                 .build())
             .build();
         context.getCardLookup().put(FIRE_ENERGY, energy(FIRE_ENERGY, "Fire"));
+        context.getEnergyProfileLookup().put(FIRE_ENERGY,
+            new EnergyProfile(EnergyKind.BASIC, List.of("Fire"), 1, false, false, 0));
+        context.getEnergyProfileLookup().put(EnergyRequirementValidator.DOUBLE_COLORLESS_ENERGY_ID,
+            new EnergyProfile(EnergyKind.SPECIAL, List.of("Colorless"), 2, true, false, 0));
+        context.getEnergyProfileLookup().put(EnergyRequirementValidator.RAINBOW_ENERGY_ID,
+            new EnergyProfile(EnergyKind.SPECIAL, List.of(), 1, true, true, 10));
 
         return new Fixture(context, pipeline, registry, statusEffectManager, attacker, defender, attack);
     }
@@ -489,6 +505,8 @@ class AttackPipelineTest {
 
         void attachEnergy(String energyCardId, String type) {
             context.getCardLookup().put(energyCardId, energy(energyCardId, type));
+            context.getEnergyProfileLookup().put(energyCardId,
+                new EnergyProfile(EnergyKind.BASIC, List.of(type), 1, false, false, 0));
             attacker.getAttachedEnergies().add(energyCardId);
         }
     }

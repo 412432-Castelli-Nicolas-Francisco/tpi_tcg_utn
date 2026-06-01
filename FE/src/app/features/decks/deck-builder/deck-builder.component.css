@@ -32,7 +32,7 @@
 }
 
 .builder-pane-title {
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.25em;
@@ -48,7 +48,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text-primary);
-  font-family: 'Nunito', sans-serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 12px;
   outline: none;
   transition: border-color 0.2s;
@@ -73,7 +73,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   background: rgba(255,255,255,0.03);
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -140,7 +140,7 @@
   background: rgba(0,0,0,0.75);
   border: 1px solid var(--gold-dim);
   color: var(--gold-light);
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 9px;
   font-weight: 700;
   padding: 2px 7px;
@@ -155,7 +155,7 @@
 
 .builder-card-name {
   padding: 6px 4px;
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 9px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -171,7 +171,7 @@
   grid-column: 1 / -1;
   text-align: center;
   color: var(--text-dim);
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 11px;
   padding: 40px 0;
 }
@@ -193,7 +193,7 @@
   width: 100%;
   background: transparent;
   border: none;
-  font-family: 'Cinzel Decorative', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 18px;
   font-weight: 900;
   color: var(--gold-light);
@@ -212,7 +212,7 @@
 }
 
 .deck-count {
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 10px;
   color: var(--text-dim);
   letter-spacing: 0.15em;
@@ -223,13 +223,13 @@
   color: var(--gold-light);
   font-weight: 700;
   margin-right: 4px;
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
 }
 .deck-count.valid strong { color: #10b981; }
 .deck-count.over strong  { color: #f43f5e; }
 
 .deck-format {
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 9px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -266,7 +266,7 @@
 .deck-msg {
   font-size: 9px;
   color: var(--text-dim);
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   letter-spacing: 0.05em;
 }
 
@@ -285,7 +285,7 @@
   align-items: center;
   justify-content: center;
   font-size: 10px;
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: rgba(0,0,0,0.7);
@@ -313,7 +313,7 @@
 .deck-slots::-webkit-scrollbar-thumb { background: rgba(201,162,39,0.2); border-radius: 2px; }
 
 .deck-section-label {
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.2em;
@@ -362,7 +362,7 @@
 }
 
 .slot-name {
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 11px;
   color: var(--text-primary);
   font-weight: 600;
@@ -403,7 +403,7 @@
 .qty-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
 .qty-num {
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 12px;
   font-weight: 700;
   color: var(--gold-light);
@@ -420,7 +420,7 @@
   color: var(--text-dim);
   font-size: 10px;
   text-align: center;
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   line-height: 1.6;
@@ -449,7 +449,7 @@
   border-radius: 10px;
   background: linear-gradient(135deg, #b8891f, #c9a227, #e8c547, #c9a227);
   background-size: 200% auto;
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.2em;
@@ -471,7 +471,7 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   background: rgba(255,255,255,0.03);
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -518,7 +518,7 @@
   flex: 1;
   gap: 12px;
   color: var(--text-dim);
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 11px;
   padding: 40px 0;
 }
@@ -537,7 +537,7 @@
   background: rgba(99,102,241,0.12);
   border-bottom: 1px solid rgba(99,102,241,0.3);
   color: rgba(165,180,252,0.9);
-  font-family: 'Cinzel', serif;
+  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;

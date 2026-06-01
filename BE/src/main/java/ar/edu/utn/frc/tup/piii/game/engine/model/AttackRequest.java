@@ -7,7 +7,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 @Data
@@ -52,6 +54,9 @@ public class AttackRequest {
 
     @Builder.Default
     private AttackResult result = new AttackResult();
+
+    @Builder.Default
+    private Map<String, Object> extra = new HashMap<>();
 
     public String getAttackerCardId() {
         if (attackerCardId != null && !attackerCardId.isBlank()) {
