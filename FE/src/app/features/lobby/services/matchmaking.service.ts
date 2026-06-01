@@ -5,9 +5,9 @@ import { delay, take } from 'rxjs/operators';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from '../../../../environments/environment';
-import { ACCESS_TOKEN_KEY } from '../../auth/services/auth.service';
-import { GameService } from '../../game/services/game.service';
-import { CreateGameResponse } from '../../game/models/game.models';
+import { ACCESS_TOKEN_KEY } from '../../auth/shared/auth.service';
+import { GameService } from '../../game/game-board/game.service';
+import { CreateGameResponse } from '../../game/game-board/game.models';
 import {
   DifficultyLevel,
   MatchmakingEvent,

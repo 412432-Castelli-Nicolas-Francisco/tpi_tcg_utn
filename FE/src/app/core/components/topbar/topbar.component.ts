@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 
-import { AuthService } from '../../../features/auth/services/auth.service';
+import { AuthService } from '../../../features/auth/shared/auth.service';
 import { ShopService } from '../../../shared/services/shop.service';
 import { SidebarService } from '../../services/sidebar.service';
 import { LogoutModalService } from '../../services/logout-modal.service';

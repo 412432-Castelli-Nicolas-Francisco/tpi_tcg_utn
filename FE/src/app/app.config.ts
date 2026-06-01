@@ -5,9 +5,9 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { catchError, of, tap } from 'rxjs';
 
 import { routes } from './app.routes';
-import { jwtInterceptor } from './features/auth/interceptors/jwt.interceptor';
-import { mockAuthInterceptor } from './features/auth/interceptors/mock-auth.interceptor';
-import { AuthService } from './features/auth/services/auth.service';
+import { jwtInterceptor } from './features/auth/shared/jwt.interceptor';
+import { mockAuthInterceptor } from './features/auth/shared/mock-auth.interceptor';
+import { AuthService } from './features/auth/shared/auth.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [

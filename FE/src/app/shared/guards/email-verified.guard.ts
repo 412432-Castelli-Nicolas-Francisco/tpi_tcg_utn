@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
-import { AuthService } from '../../features/auth/services/auth.service';
+import { AuthService } from '../../features/auth/shared/auth.service';
 
 export const emailVerifiedGuard: CanActivateFn = () => {
   const authService = inject(AuthService);

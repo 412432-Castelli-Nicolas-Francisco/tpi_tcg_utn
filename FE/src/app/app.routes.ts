@@ -13,14 +13,14 @@ export const routes: Routes = [
   {
     path: 'auth/login',
     loadComponent: () =>
-      import('./features/auth/pages/login/login.component').then(
+      import('./features/auth/login/login.component').then(
         (m) => m.LoginComponent
       ),
   },
   {
     path: 'auth/register',
     loadComponent: () =>
-      import('./features/auth/pages/login/login.component').then(
+      import('./features/auth/login/login.component').then(
         (m) => m.LoginComponent
       ),
   },
@@ -28,21 +28,21 @@ export const routes: Routes = [
     path: 'auth/verify-email',
     loadComponent: () =>
       import(
-        './features/auth/pages/verify-email/verify-email.component'
+        './features/auth/verify-email/verify-email.component'
       ).then((m) => m.VerifyEmailComponent),
   },
   {
     path: 'auth/2fa',
     loadComponent: () =>
       import(
-        './features/auth/pages/two-factor/two-factor.component'
+        './features/auth/two-factor/two-factor.component'
       ).then((m) => m.TwoFactorComponent),
   },
   {
     path: 'auth/callback',
     loadComponent: () =>
       import(
-        './features/auth/pages/oauth-callback/oauth-callback.component'
+        './features/auth/oauth-callback/oauth-callback.component'
       ).then((m) => m.OAuthCallbackComponent),
   },
   {
@@ -54,14 +54,15 @@ export const routes: Routes = [
       {
         path: 'play',
         loadComponent: () =>
-          import('./features/lobby/pages/lobby-play/lobby-play.component').then(
+          import('./features/lobby/lobby-play/lobby-play.component')
+.then(
             (m) => m.LobbyPlayComponent
           ),
       },
       {
         path: 'cards',
         loadComponent: () =>
-          import('./features/pokedex/pages/cards/cards.component').then((m) => m.CardsComponent),
+          import('./features/pokedex/cards/cards.component').then((m) => m.CardsComponent),
       },
       {
         path: 'decks',
@@ -75,26 +76,30 @@ export const routes: Routes = [
       {
         path: 'shop',
         loadComponent: () =>
-          import('./features/shop/pages/shop/shop.component').then((m) => m.ShopComponent),
+          import('./features/shop/shop/shop.component')
+.then((m) => m.ShopComponent),
       },
       {
         path: 'leaderboard',
         loadComponent: () =>
-          import('./features/leaderboard/pages/leaderboard/leaderboard.component').then(
+          import('./features/leaderboard/leaderboard/leaderboard.component')
+.then(
             (m) => m.LeaderboardComponent
           ),
       },
       {
         path: 'settings',
         loadComponent: () =>
-          import('./features/profile/pages/settings/settings.component').then(
+          import('./features/profile/settings/settings.component')
+.then(
             (m) => m.SettingsComponent
           ),
       },
       {
         path: 'profile',
         loadComponent: () =>
-          import('./features/profile/pages/profile/profile.component').then(
+          import('./features/profile/profile/profile.component')
+.then(
             (m) => m.ProfileComponent
           ),
       },
@@ -104,7 +109,7 @@ export const routes: Routes = [
     path: 'game/:id',
     canActivate: [authGuard, emailVerifiedGuard],
     loadComponent: () =>
-      import('./features/game/pages/game-board/game-board.component').then(
+        import('./features/game/game-board/game-board.component').then(
         (m) => m.GameBoardComponent
       ),
   },

@@ -1,0 +1,24 @@
+<div
+  cdkDropList
+  id="hand-zone"
+  [cdkDropListConnectedTo]="connectedLists()"
+  [cdkDropListData]="hand()"
+  (cdkDropListDropped)="onDrop($event)"
+  class="hand-zone"
+>
+  @for (card of hand(); track card.id) {
+    <div cdkDrag [cdkDragData]="card" class="hand-card">
+      <img
+        [src]="card.imageSmallUrl"
+        [alt]="card.name"
+        class="card-img"
+        loading="lazy"
+        draggable="false"
+      />
+      <div cdkDragPlaceholder class="drag-placeholder"></div>
+    </div>
+  }
+  @if (hand().length === 0) {
+    <span class="empty-label">No cards in hand</span>
+  }
+</div>

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
-import { AuthService } from '../../features/auth/services/auth.service';
+import { AuthService } from '../../features/auth/shared/auth.service';
 import { authGuard } from './auth.guard';
 
 describe('authGuard', () => {
