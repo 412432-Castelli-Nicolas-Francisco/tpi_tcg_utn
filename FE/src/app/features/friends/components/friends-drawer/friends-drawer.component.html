@@ -1,0 +1,127 @@
+<aside class="drawer" role="complementary" aria-label="Friends panel">
+  <div class="drawer-search">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <input class="search-input" type="text" placeholder="Search friend..." aria-label="Search friends" />
+  </div>
+
+  <button type="button" class="add-friend-btn" aria-label="Add friend">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+      <circle cx="9" cy="7" r="4"></circle>
+      <line x1="23" y1="11" x2="23" y2="17"></line>
+      <line x1="20" y1="14" x2="26" y2="14"></line>
+    </svg>
+    Add Friend
+  </button>
+
+  <div class="drawer-separator"></div>
+
+  <div class="drawer-body">
+    <!-- ONLINE -->
+    @if (onlineFriends().length > 0) {
+      <div class="friend-group">
+        <button type="button" class="group-header" (click)="showOnline.update(v => !v)">
+          <span class="group-arrow" [class.rotated]="showOnline()">▶</span>
+          <span class="group-icon status-online-dot"></span>
+          <span class="group-label">ONLINE</span>
+          <span class="group-count">({{ onlineFriends().length }})</span>
+        </button>
+        @if (showOnline()) {
+          <div class="group-content">
+            @for (friend of onlineFriends(); track friend.id) {
+              <div class="friend-row status-online">
+                <span class="friend-avatar">{{ friend.avatarInitials }}</span>
+                <div class="friend-info">
+                  <span class="friend-name">{{ friend.username }}</span>
+                  <span class="friend-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot"></span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- IN GAME -->
+    @if (inGameFriends().length > 0) {
+      <div class="friend-group">
+        <button type="button" class="group-header" (click)="showInGame.update(v => !v)">
+          <span class="group-arrow" [class.rotated]="showInGame()">▶</span>
+          <span class="group-icon status-in-game-dot"></span>
+          <span class="group-label">IN GAME</span>
+          <span class="group-count">({{ inGameFriends().length }})</span>
+        </button>
+        @if (showInGame()) {
+          <div class="group-content">
+            @for (friend of inGameFriends(); track friend.id) {
+              <div class="friend-row status-in-game">
+                <span class="friend-avatar">{{ friend.avatarInitials }}</span>
+                <div class="friend-info">
+                  <span class="friend-name">{{ friend.username }}</span>
+                  <span class="friend-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot"></span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- AWAY -->
+    @if (awayFriends().length > 0) {
+      <div class="friend-group">
+        <button type="button" class="group-header" (click)="showAway.update(v => !v)">
+          <span class="group-arrow" [class.rotated]="showAway()">▶</span>
+          <span class="group-icon status-away-dot"></span>
+          <span class="group-label">AWAY</span>
+          <span class="group-count">({{ awayFriends().length }})</span>
+        </button>
+        @if (showAway()) {
+          <div class="group-content">
+            @for (friend of awayFriends(); track friend.id) {
+              <div class="friend-row status-away">
+                <span class="friend-avatar">{{ friend.avatarInitials }}</span>
+                <div class="friend-info">
+                  <span class="friend-name">{{ friend.username }}</span>
+                  <span class="friend-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot"></span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- OFFLINE -->
+    @if (offlineFriends().length > 0) {
+      <div class="friend-group">
+        <button type="button" class="group-header" (click)="showOffline.update(v => !v)">
+          <span class="group-arrow" [class.rotated]="showOffline()">▶</span>
+          <span class="group-icon status-offline-dot"></span>
+          <span class="group-label">OFFLINE</span>
+          <span class="group-count">({{ offlineFriends().length }})</span>
+        </button>
+        @if (showOffline()) {
+          <div class="group-content">
+            @for (friend of offlineFriends(); track friend.id) {
+              <div class="friend-row status-offline">
+                <span class="friend-avatar">{{ friend.avatarInitials }}</span>
+                <div class="friend-info">
+                  <span class="friend-name">{{ friend.username }}</span>
+                  <span class="friend-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot"></span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</aside>
