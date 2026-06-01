@@ -1,27 +1,22 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { filter, map, startWith } from 'rxjs';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 
 import { AuthService } from '../../../features/auth/shared/auth.service';
+import { FriendService } from '../../../shared/services/friend.service';
 import { ShopService } from '../../../shared/services/shop.service';
-import { SidebarService } from '../../services/sidebar.service';
 import { LogoutModalService } from '../../services/logout-modal.service';
 
-const SECTION_TITLES: Record<string, string> = {
-  play: 'Play',
-  cards: 'Cards',
-  decks: 'Decks',
-  collection: 'Collection',
-  shop: 'Shop',
-  leaderboard: 'Leaderboard',
-  settings: 'Settings',
-  profile: 'Profile',
-};
+interface NavItem {
+  id: string;
+  label: string;
+  route: string;
+  prominent?: boolean;
+}
 
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink],
+  imports: [RouterLink, RouterLinkActive],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,27 +24,21 @@ const SECTION_TITLES: Record<string, string> = {
     '(document:click)': 'onDocumentClick()',
   },
 })
-export class TopbarComponent implements OnInit {
-  private readonly router = inject(Router);
+export class TopbarComponent {
   private readonly authService = inject(AuthService);
+  private readonly friendService = inject(FriendService);
   private readonly shopService = inject(ShopService);
-  private readonly sidebarService = inject(SidebarService);
   private readonly logoutModalService = inject(LogoutModalService);
 
   readonly showUserMenu = signal(false);
   readonly showCoinsModal = signal(false);
+  readonly showFriendsDropdown = signal(false);
+  readonly showNotificationsDropdown = signal(false);
+
   readonly currentUser = toSignal(this.authService.currentUser$, { initialValue: null });
   readonly coins = computed(() => this.shopService.balance());
   readonly coinDelta = computed(() => this.shopService.coinDelta());
   readonly addingCoins = signal(false);
-  readonly currentSection = toSignal(
-    this.router.events.pipe(
-      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-      startWith(null),
-      map(() => this.sectionFromUrl(this.router.url))
-    ),
-    { initialValue: this.sectionFromUrl(this.router.url) }
-  );
 
   readonly displayName = computed(() => this.currentUser()?.username ?? 'Trainer');
   readonly userInitials = computed(() =>
@@ -61,26 +50,54 @@ export class TopbarComponent implements OnInit {
       .join('') || 'T'
   );
 
-  ngOnInit(): void {
-    this.shopService.getBalance().subscribe({ error: () => {} });
-  }
+  readonly navItems: NavItem[] = [
+    { id: 'home', label: 'Home', route: '/launcher/home' },
+    { id: 'cards', label: 'Cards', route: '/launcher/cards' },
+    { id: 'decks', label: 'Decks', route: '/launcher/decks' },
+    { id: 'collection', label: 'Collection', route: '/launcher/collection' },
+    { id: 'shop', label: 'Shop', route: '/launcher/shop' },
+    { id: 'leaderboard', label: 'Leaderboard', route: '/launcher/leaderboard' },
+  ];
 
-  openSidebar(): void {
-    this.sidebarService.open();
-  }
+  readonly pendingRequests = computed(() => this.friendService.requests());
+  readonly pendingInvitations = computed(() => this.friendService.invitations());
+  readonly requestsBadgeCount = computed(() => this.friendService.pendingRequestsCount());
+  readonly invitationsBadgeCount = computed(() => this.friendService.pendingInvitationsCount());
 
   toggleUserMenu(event: MouseEvent): void {
     event.stopPropagation();
     this.showUserMenu.update((value) => !value);
   }
 
-  keepUserMenuOpen(event: MouseEvent): void {
-    event.stopPropagation();
-  }
-
   toggleCoinsModal(event: MouseEvent): void {
     event.stopPropagation();
-    this.showCoinsModal.update(v => !v);
+    this.showCoinsModal.update((v) => !v);
+  }
+
+  toggleFriendsDropdown(event: MouseEvent): void {
+    event.stopPropagation();
+    this.showFriendsDropdown.update((v) => !v);
+  }
+
+  toggleNotificationsDropdown(event: MouseEvent): void {
+    event.stopPropagation();
+    this.showNotificationsDropdown.update((v) => !v);
+  }
+
+  acceptRequest(id: number): void {
+    this.friendService.acceptRequest(id);
+  }
+
+  declineRequest(id: number): void {
+    this.friendService.declineRequest(id);
+  }
+
+  acceptInvitation(id: number): void {
+    this.friendService.acceptInvitation(id);
+  }
+
+  declineInvitation(id: number): void {
+    this.friendService.declineInvitation(id);
   }
 
   addCoins(amount: number): void {
@@ -95,15 +112,12 @@ export class TopbarComponent implements OnInit {
   onDocumentClick(): void {
     this.showUserMenu.set(false);
     this.showCoinsModal.set(false);
+    this.showFriendsDropdown.set(false);
+    this.showNotificationsDropdown.set(false);
   }
 
   logout(): void {
     this.showUserMenu.set(false);
     this.logoutModalService.show();
-  }
-
-  private sectionFromUrl(url: string): string {
-    const section = url.split('?')[0].split('/')[2] ?? 'play';
-    return SECTION_TITLES[section] ?? 'Launcher';
   }
 }

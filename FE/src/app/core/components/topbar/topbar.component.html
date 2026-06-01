@@ -1,94 +1,184 @@
-<header class="topbar relative z-20 flex h-16 shrink-0 items-center gap-4 border-b border-[var(--border)] bg-[rgba(10,10,15,0.72)] px-6 backdrop-blur-xl">
-  <button type="button" class="hamburger-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-white/[0.03] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)] lg:hidden" aria-label="Open menu" (click)="openSidebar()">
-    <svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current stroke-2" aria-hidden="true">
-      <path d="M4 6h16M4 12h16M4 18h16" />
-    </svg>
-  </button>
-
-  <h1 class="topbar-title m-0 bg-gradient-to-br from-white via-[var(--gold-light)] to-[var(--gold)] bg-clip-text font-serif text-base font-black uppercase tracking-[0.06em] text-transparent">{{ currentSection() }}</h1>
-
-  <div class="topbar-spacer flex-1"></div>
-
-  <div class="coin-counter-wrap relative" (click)="$event.stopPropagation()">
-    <div class="coin-counter flex items-center gap-1.5 rounded-full border border-[rgba(201,162,39,0.25)] bg-[rgba(201,162,39,0.07)] py-1.5 pl-2.5 pr-1.5" aria-label="Coins">
-      <span class="coin-icon flex h-5 w-5 text-[var(--gold)] drop-shadow-[0_0_4px_rgba(201,162,39,0.5)]" aria-hidden="true">
-        <svg viewBox="0 0 24 24" class="h-full w-full" style="fill: none; stroke: currentColor; stroke-width: 2;">
-          <circle cx="12" cy="12" r="8" />
-          <circle cx="12" cy="12" r="4" />
-        </svg>
-      </span>
-      <span class="coin-amount min-w-[52px] font-serif text-[13px] font-bold tracking-[0.04em] text-[var(--gold-light)]">{{ coins() }}</span>
-      @if (coinDelta(); as delta) {
-        <span class="coin-delta-topbar" [class.positive]="delta > 0" [class.negative]="delta < 0">{{ delta > 0 ? '+' : '' }}{{ delta }}</span>
-      }
-      <button type="button" class="coin-add flex h-[22px] w-[22px] items-center justify-center rounded-full border border-[rgba(201,162,39,0.4)] bg-[rgba(201,162,39,0.12)] text-sm font-bold leading-none text-[var(--gold)] transition-colors hover:border-[var(--gold)] hover:bg-[rgba(201,162,39,0.25)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]" aria-label="Add coins" (click)="toggleCoinsModal($event)">+</button>
-    </div>
-
-    @if (showCoinsModal()) {
-      <div class="coins-modal absolute right-0 top-[calc(100%+8px)] z-50 flex min-w-48 flex-col gap-1.5 rounded-xl border border-[rgba(201,162,39,0.2)] bg-[rgba(13,13,22,0.97)] p-2 shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-xl" style="animation: fadeUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;">
-        <div class="coins-modal-title px-2 pb-1 font-serif text-[10px] font-bold uppercase tracking-[0.2em] text-[rgba(240,232,208,0.4)]">Obtener coins</div>
-        <button type="button" class="coins-option flex w-full items-center justify-between gap-3 rounded-lg border border-[rgba(201,162,39,0.15)] bg-transparent px-3 py-2.5 text-left transition-all cursor-pointer hover:border-[rgba(201,162,39,0.4)] hover:bg-[rgba(201,162,39,0.08)] disabled:opacity-50 disabled:cursor-not-allowed" [disabled]="addingCoins()" (click)="addCoins(500)">
-          <span class="coins-option-amount font-serif text-[13px] font-bold text-[var(--gold)]">+500</span>
-          <span class="coins-option-label text-[11px] text-[var(--text-secondary)]">Pack básico</span>
-        </button>
-        <button type="button" class="coins-option flex w-full items-center justify-between gap-3 rounded-lg border border-[rgba(201,162,39,0.15)] bg-transparent px-3 py-2.5 text-left transition-all cursor-pointer hover:border-[rgba(201,162,39,0.4)] hover:bg-[rgba(201,162,39,0.08)] disabled:opacity-50 disabled:cursor-not-allowed" [disabled]="addingCoins()" (click)="addCoins(1000)">
-          <span class="coins-option-amount font-serif text-[13px] font-bold text-[var(--gold)]">+1000</span>
-          <span class="coins-option-label text-[11px] text-[var(--text-secondary)]">Recompensa diaria</span>
-        </button>
-        <button type="button" class="coins-option featured flex w-full items-center justify-between gap-3 rounded-lg border border-[rgba(201,162,39,0.35)] bg-[rgba(201,162,39,0.06)] px-3 py-2.5 text-left transition-all cursor-pointer hover:border-[rgba(201,162,39,0.4)] hover:bg-[rgba(201,162,39,0.08)] disabled:opacity-50 disabled:cursor-not-allowed" [disabled]="addingCoins()" (click)="addCoins(2000)">
-          <span class="coins-option-amount font-serif text-[13px] font-bold text-[var(--gold)]">+2000</span>
-          <span class="coins-option-label text-[11px] text-[var(--text-secondary)]">Bono especial</span>
-        </button>
-      </div>
-    }
+<header class="topbar">
+  <div class="topbar-left">
+    <a class="topbar-logo" routerLink="/launcher/home" aria-label="Codemon home">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3" />
+        <path d="M4 32h20M40 32h20" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+        <circle cx="32" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="3" />
+        <circle cx="32" cy="32" r="4" fill="currentColor" />
+      </svg>
+    </a>
   </div>
 
-  <button type="button" class="notification-btn relative flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--border)] bg-white/[0.03] text-[var(--text-secondary)] opacity-70" disabled aria-label="Notifications">
-    <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-none stroke-current stroke-2" aria-hidden="true">
-      <path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2Z" />
-      <path d="M10 20a2 2 0 0 0 4 0" />
-    </svg>
-    <span class="notification-badge absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-[var(--bg-deep)] bg-rose-500 px-1 text-[10px] font-bold leading-none text-white">3</span>
-  </button>
-
-  <div class="trainer-menu-wrap relative" (click)="keepUserMenuOpen($event)">
-    <button type="button" class="trainer-chip flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-white/[0.04] py-1.5 pl-1.5 pr-3 text-left transition-colors hover:border-[var(--border-hover)] hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]" aria-haspopup="menu" [attr.aria-expanded]="showUserMenu()" (click)="toggleUserMenu($event)">
-      <span class="trainer-avatar flex h-8 w-8 items-center justify-center rounded-full border border-[var(--gold-dim)] bg-gradient-to-br from-[rgba(201,162,39,0.3)] to-[rgba(124,58,237,0.3)] text-xs font-bold text-[var(--text-primary)]">{{ userInitials() }}</span>
-      <span class="trainer-info hidden flex-col gap-px sm:flex">
-        <span class="trainer-name max-w-32 truncate font-serif text-[11px] font-bold text-[var(--text-primary)]">{{ displayName() }}</span>
-        <span class="trainer-rank text-[10px] text-[var(--gold-dim)]">Rookie</span>
-      </span>
-      <svg class="chevron h-4 w-4 text-[var(--text-secondary)]" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2;" aria-hidden="true">
-        <path d="m6 9 6 6 6-6" />
-      </svg>
-    </button>
-
-    @if (showUserMenu()) {
-      <div class="trainer-dropdown absolute right-0 top-[calc(100%+8px)] z-50 min-w-44 rounded-xl border border-[var(--border)] bg-[rgba(13,13,22,0.97)] p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-xl" role="menu" style="animation: fadeUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;">
-        <a class="menu-item flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-white/[0.05] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]" routerLink="/launcher/profile" role="menuitem" (click)="showUserMenu.set(false)">
-          <svg viewBox="0 0 24 24" class="h-4 w-4" style="fill: none; stroke: currentColor; stroke-width: 2;" aria-hidden="true">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
-          Profile
-        </a>
-        <a class="menu-item flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-white/[0.05] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]" routerLink="/launcher/settings" role="menuitem" (click)="showUserMenu.set(false)">
-          <svg viewBox="0 0 24 24" class="h-4 w-4" style="fill: none; stroke: currentColor; stroke-width: 2;" aria-hidden="true">
-            <path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z" />
-            <path d="m19 13.5 1.5 1.2-2 3.5-1.8-.7a7.8 7.8 0 0 1-2 1.1L14.4 21h-4.8l-.3-2.4a7.8 7.8 0 0 1-2-1.1l-1.8.7-2-3.5L5 13.5a7.5 7.5 0 0 1 0-2.3L3.5 10l2-3.5 1.8.7a7.8 7.8 0 0 1 2-1.1L9.6 4h4.8l.3 2.1a7.8 7.8 0 0 1 2 1.1l1.8-.7 2 3.5-1.5 1.2a7.5 7.5 0 0 1 0 2.3Z" />
-          </svg>
-          Settings
-        </a>
-        <div class="dropdown-sep my-1 h-px bg-[var(--border)]"></div>
-        <button type="button" class="menu-item danger cursor-pointer flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-rose-500/10 hover:text-rose-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]" role="menuitem" (click)="logout()">
-          <svg viewBox="0 0 24 24" class="h-4 w-4" style="fill: none; stroke: currentColor; stroke-width: 2;" aria-hidden="true">
-            <path d="M10 17l5-5-5-5" />
-            <path d="M15 12H3" />
-            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
-          </svg>
-          Sign Out
-        </button>
-      </div>
+  <nav class="nav-desktop" aria-label="Main navigation">
+    @for (item of navItems; track item.id) {
+      <a
+        class="nav-item"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: false }"
+      >
+        {{ item.label }}
+      </a>
     }
+  </nav>
+
+  <div class="topbar-right">
+    <div class="friends-menu-wrap" (click)="$event.stopPropagation()">
+      <button
+        type="button"
+        class="friends-btn"
+        aria-label="Friend requests"
+        [attr.aria-expanded]="showFriendsDropdown()"
+        (click)="toggleFriendsDropdown($event)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+        @if (requestsBadgeCount() > 0) {
+          <span class="friends-badge">{{ requestsBadgeCount() }}</span>
+        }
+      </button>
+
+      @if (showFriendsDropdown()) {
+        <div class="dropdown-panel" role="menu">
+          <div class="dropdown-title">Solicitudes de amistad</div>
+          @if (pendingRequests().length > 0) {
+            @for (req of pendingRequests(); track req.id) {
+              <div class="dropdown-row">
+                <span class="dropdown-avatar">{{ req.fromInitials }}</span>
+                <div class="dropdown-info">
+                  <span class="dropdown-name">{{ req.fromUsername }}</span>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="action-btn accept" aria-label="Aceptar" (click)="acceptRequest(req.id)">✓</button>
+                  <button type="button" class="action-btn decline" aria-label="Rechazar" (click)="declineRequest(req.id)">✕</button>
+                </div>
+              </div>
+            }
+          } @else {
+            <div class="dropdown-empty">Sin solicitudes pendientes</div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="notifications-menu-wrap" (click)="$event.stopPropagation()">
+      <button
+        type="button"
+        class="notification-btn"
+        aria-label="Invitations"
+        [attr.aria-expanded]="showNotificationsDropdown()"
+        (click)="toggleNotificationsDropdown($event)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2Z" />
+          <path d="M10 20a2 2 0 0 0 4 0" />
+        </svg>
+        @if (invitationsBadgeCount() > 0) {
+          <span class="notification-badge">{{ invitationsBadgeCount() }}</span>
+        }
+      </button>
+
+      @if (showNotificationsDropdown()) {
+        <div class="dropdown-panel" role="menu">
+          <div class="dropdown-title">Invitaciones a partida</div>
+          @if (pendingInvitations().length > 0) {
+            @for (inv of pendingInvitations(); track inv.id) {
+              <div class="dropdown-row">
+                <span class="dropdown-avatar">{{ inv.fromInitials }}</span>
+                <div class="dropdown-info">
+                  <span class="dropdown-name">{{ inv.fromUsername }}</span>
+                  <span class="dropdown-meta">{{ inv.mode }}</span>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="action-btn accept" aria-label="Aceptar" (click)="acceptInvitation(inv.id)">✓</button>
+                  <button type="button" class="action-btn decline" aria-label="Rechazar" (click)="declineInvitation(inv.id)">✕</button>
+                </div>
+              </div>
+            }
+          } @else {
+            <div class="dropdown-empty">Sin invitaciones pendientes</div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="coin-counter-wrap" (click)="$event.stopPropagation()">
+      <div class="coin-counter" aria-label="Coins">
+        <span class="coin-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8" />
+            <circle cx="12" cy="12" r="4" />
+          </svg>
+        </span>
+        <span class="coin-amount">{{ coins() }}</span>
+        @if (coinDelta(); as delta) {
+          <span class="coin-delta" [class.positive]="delta > 0" [class.negative]="delta < 0">{{ delta > 0 ? '+' : '' }}{{ delta }}</span>
+        }
+        <button type="button" class="coin-add-btn" aria-label="Add coins" (click)="toggleCoinsModal($event)">+</button>
+      </div>
+
+      @if (showCoinsModal()) {
+        <div class="coins-modal">
+          <div class="coins-modal-title">Obtener coins</div>
+          <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(500)">
+            <span class="coins-amount">+500</span>
+            <span class="coins-label">Pack básico</span>
+          </button>
+          <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(1000)">
+            <span class="coins-amount">+1000</span>
+            <span class="coins-label">Recompensa diaria</span>
+          </button>
+          <button type="button" class="coins-option featured" [disabled]="addingCoins()" (click)="addCoins(2000)">
+            <span class="coins-amount">+2000</span>
+            <span class="coins-label">Bono especial</span>
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="trainer-menu-wrap" (click)="$event.stopPropagation()">
+      <button
+        type="button"
+        class="trainer-avatar-btn"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="showUserMenu()"
+        (click)="toggleUserMenu($event)"
+      >
+        {{ userInitials() }}
+      </button>
+
+      @if (showUserMenu()) {
+        <div class="trainer-dropdown" role="menu">
+          <a class="menu-item" routerLink="/launcher/profile" role="menuitem" (click)="showUserMenu.set(false)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            Profile
+          </a>
+          <a class="menu-item" routerLink="/launcher/settings" role="menuitem" (click)="showUserMenu.set(false)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z" />
+              <path d="m19 13.5 1.5 1.2-2 3.5-1.8-.7a7.8 7.8 0 0 1-2 1.1L14.4 21h-4.8l-.3-2.4a7.8 7.8 0 0 1-2-1.1l-1.8.7-2-3.5L5 13.5a7.5 7.5 0 0 1 0-2.3L3.5 10l2-3.5 1.8.7a7.8 7.8 0 0 1 2-1.1L9.6 4h4.8l.3 2.1a7.8 7.8 0 0 1 2 1.1l1.8-.7 2 3.5-1.5 1.2a7.5 7.5 0 0 1 0 2.3Z" />
+            </svg>
+            Settings
+          </a>
+          <div class="dropdown-sep"></div>
+          <button type="button" class="menu-item danger" role="menuitem" (click)="logout()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 17l5-5-5-5" />
+              <path d="M15 12H3" />
+              <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+            </svg>
+            Sign Out
+          </button>
+        </div>
+      }
+    </div>
   </div>
 </header>
