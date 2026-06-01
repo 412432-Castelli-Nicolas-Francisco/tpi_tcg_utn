@@ -379,8 +379,8 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       --hand-zone-h: clamp(133px, 13.8vh, 159px);
       --resource-zone-h: 20.1%;
       --active-lateral-offset: clamp(28px, 3.8vw, 72px);
-      /* 20% de la altura de las zonas de deck/prize (20.1vh × 0.2) */
-      --deck-prize-offset: 4.02vh;
+      /* 30% de la altura de las zonas de deck/prize (20.1vh × 0.3) */
+      --deck-prize-offset: 6.03vh;
     }
 
     .stage-frame {
@@ -479,7 +479,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
     }
 
     .zone--opp-prizes     { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .zone--opp-bench      { top: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); }
+    .zone--opp-bench      { top: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); background: rgba(185, 28, 28, 0.15); border-radius: 10px; }
     .zone--opp-deck       { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
     .zone--opp-hand-count {
       top: 0;
@@ -504,8 +504,31 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
       display: block;
     }
     .zone--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .zone--my-bench   { bottom: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); }
+    .zone--my-bench   { bottom: calc(var(--hand-zone-h) - 10vh); left: 18.5%; width: 63%; height: var(--resource-zone-h); background: rgba(14, 58, 138, 0.15); border-radius: 10px; }
     .zone--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
+
+    .zone--opp-prizes,
+    .zone--opp-deck,
+    .zone--my-prizes,
+    .zone--my-deck {
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      backdrop-filter: blur(9px) saturate(1.18);
+      -webkit-backdrop-filter: blur(9px) saturate(1.18);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, .06) inset,
+        0 12px 24px rgba(0, 0, 0, .18);
+    }
+
+    .zone--opp-prizes,
+    .zone--opp-deck {
+      background: rgba(80, 18, 24, .38);
+    }
+
+    .zone--my-prizes,
+    .zone--my-deck {
+      background: rgba(15, 42, 90, .38);
+    }
     .zone--hand       { bottom: 0;  left: 50%; transform: translateX(-50%); width: 62%; align-items: flex-end; height: var(--hand-zone-h); }
     /* NO transform here — transform on an ancestor breaks position:fixed descendants
        (the action-buttons overlays would be anchored to this zone instead of the viewport).

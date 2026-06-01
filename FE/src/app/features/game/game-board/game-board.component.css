@@ -6,24 +6,52 @@
   overflow: hidden;
   background: var(--bg-deep);
   color: var(--text-primary);
+  --message-lane-top: calc(50% - 4.5rem);
+  --message-lane-left: clamp(300px, 21vw, 430px);
+  --message-lane-right: clamp(300px, 18vw, 380px);
+  --message-lane-width: clamp(220px, 15vw, 280px);
+  --action-message-lane-width: calc(var(--message-lane-width) * .8);
 }
 
 /* ── Action error toast (HTTP errors from processAction) ───────────── */
 .action-error-toast {
   position: fixed;
-  top: calc(50% + 1.6rem);
-  left: 0.75rem;
+  top: calc(var(--message-lane-top) + 5.25rem);
+  left: var(--message-lane-left);
   z-index: var(--z-toasts, 60);
-  max-width: 230px;
-  padding: .6rem 1rem;
+  width: var(--action-message-lane-width);
+  max-width: calc(100vw - 2rem);
+  padding: .48rem .8rem;
   background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
   border: 2px solid #fca5a5;
   border-left: 3px solid #fca5a5;
   border-radius: 8px;
   color: #fff;
   font-weight: 700;
-  font-size: .8rem;
+  font-size: .64rem;
+  text-align: center;
+  line-height: 1.25;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .55);
+  animation: action-error-in .18s ease-out;
+}
+.action-feedback-toast {
+  position: fixed;
+  top: calc(var(--message-lane-top) + 5.25rem);
+  left: var(--message-lane-left);
+  z-index: var(--z-toasts, 60);
+  width: var(--action-message-lane-width);
+  max-width: calc(100vw - 2rem);
+  padding: .48rem .8rem;
+  background: linear-gradient(180deg, rgba(15, 23, 42, .96), rgba(8, 13, 28, .96));
+  border: 2px solid rgba(251, 191, 36, .78);
+  border-left: 3px solid rgba(251, 191, 36, .92);
+  border-radius: 8px;
+  color: #fef3c7;
+  font-weight: 800;
+  font-size: .64rem;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .55), 0 0 14px rgba(251, 191, 36, .24);
   animation: action-error-in .18s ease-out;
 }
 @keyframes action-error-in {
@@ -34,10 +62,10 @@
 /* ── Combat banner (attack name + damage modifiers) ─────────────── */
 .combat-banner {
   position: fixed;
-  top: 6.5rem;
-  left: 50%;
-  transform: translateX(-50%);
+  top: calc(var(--message-lane-top) - 3.4rem);
+  right: var(--message-lane-right);
   z-index: var(--z-toasts, 60);
+  width: var(--message-lane-width);
   padding: .5rem 1.1rem;
   background: linear-gradient(180deg, #1f2937 0%, #0b1220 100%);
   border: 2px solid #fcd34d;
@@ -46,37 +74,129 @@
   font-weight: 800;
   font-size: .85rem;
   letter-spacing: .03em;
+  text-align: center;
   text-shadow: 0 1px 2px rgba(0,0,0,.7);
   box-shadow: 0 10px 26px rgba(0,0,0,.55), 0 0 18px rgba(252, 211, 77, .35);
   animation: combat-banner-in .22s ease-out, combat-banner-out .35s ease-in 1.85s both;
   pointer-events: none;
 }
 @keyframes combat-banner-in {
-  from { opacity: 0; transform: translate(-50%, -10px) scale(.92); }
-  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  from { opacity: 0; transform: translateX(8px) scale(.96); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
 }
 @keyframes combat-banner-out {
-  from { opacity: 1; transform: translate(-50%, 0); }
-  to   { opacity: 0; transform: translate(-50%, -8px); }
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(8px); }
+}
+
+/* ── Prize reminder: persistent CTA while the engine waits for TAKE_PRIZE ── */
+.prize-reminder-banner {
+  position: fixed;
+  top: var(--message-lane-top);
+  left: var(--message-lane-left);
+  z-index: var(--z-toasts, 60);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .45rem;
+  width: var(--action-message-lane-width);
+  max-width: calc(100vw - 2rem);
+  padding: .44rem .6rem .44rem .76rem;
+  border: 2px solid rgba(251, 191, 36, .95);
+  border-radius: 10px;
+  background: rgba(18, 13, 5, .88);
+  color: #fff7d6;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, .55),
+    0 0 22px rgba(251, 191, 36, .42);
+  animation: prize-reminder-in .2s ease-out, prize-reminder-pulse 1.25s ease-in-out infinite;
+  backdrop-filter: blur(8px) saturate(1.2);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+}
+.prize-reminder-banner__eyebrow {
+  flex: 0 0 auto;
+  padding: .18rem .5rem;
+  border-radius: 999px;
+  background: #fbbf24;
+  color: #251200;
+  font-size: .51rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.prize-reminder-banner__text {
+  min-width: 0;
+  font-size: .74rem;
+  font-weight: 900;
+  white-space: normal;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .75);
+}
+@keyframes prize-reminder-in {
+  from { opacity: 0; transform: translateX(-8px) scale(.96); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes prize-reminder-pulse {
+  0%, 100% { box-shadow: 0 12px 30px rgba(0, 0, 0, .55), 0 0 18px rgba(251, 191, 36, .30); }
+  50%      { box-shadow: 0 12px 30px rgba(0, 0, 0, .55), 0 0 28px rgba(251, 191, 36, .60); }
+}
+@media (max-width: 640px) {
+  .action-error-toast,
+  .action-feedback-toast,
+  .target-select-banner {
+    left: 1rem;
+    width: min(280px, calc(100vw - 2rem));
+  }
+
+  .action-error-toast,
+  .action-feedback-toast {
+    top: 10rem;
+  }
+
+  .target-select-banner {
+    top: 5.8rem;
+  }
+
+  .combat-banner {
+    top: auto;
+    right: 1rem;
+    bottom: 9.5rem;
+    width: min(280px, calc(100vw - 2rem));
+  }
+
+  .prize-reminder-banner {
+    top: 5.8rem;
+    left: 1rem;
+    gap: .45rem;
+    width: min(280px, calc(100vw - 2rem));
+    padding: .5rem;
+  }
+  .prize-reminder-banner__eyebrow {
+    display: none;
+  }
+  .prize-reminder-banner__text {
+    font-size: .8rem;
+  }
 }
 
 /* ── Target select banner (Plan 09 prompts) ───────────────────────── */
 .target-select-banner {
   position: fixed;
-  top: calc(50% + 1.6rem);
-  left: 0.75rem;
+  top: var(--message-lane-top);
+  left: var(--message-lane-left);
   z-index: var(--z-overlays, 30);
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.5rem;
-  padding: 0.6rem 0.9rem;
-  max-width: 230px;
+  padding: .48rem .72rem;
+  width: var(--action-message-lane-width);
+  max-width: calc(100vw - 2rem);
   background: rgba(20, 20, 30, 0.95);
   border: 2px solid var(--cta-yellow, #fbbf24);
   border-radius: 0.5rem;
   color: var(--text-primary, #f0e8d0);
   font-weight: 600;
+  text-align: center;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
   animation: slide-in-left .18s ease-out;
 }
@@ -87,19 +207,108 @@
   from { opacity: 0; transform: translateX(-8px); }
   to   { opacity: 1; transform: translateX(0); }
 }
-.target-select-prompt { font-size: 0.9rem; }
+.target-select-prompt { font-size: .72rem; line-height: 1.25; }
 .target-select-cancel {
-  padding: 0.3rem 0.8rem;
+  padding: .24rem .64rem;
   border: 1px solid var(--border-hover, rgba(201, 162, 39, 0.5));
   background: transparent;
   color: var(--text-primary, #f0e8d0);
   border-radius: 0.25rem;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: .64rem;
 }
 .target-select-cancel:hover {
   background: rgba(255, 255, 255, 0.05);
   border-color: var(--cta-yellow, #fbbf24);
+}
+
+/* ── Mandatory match start gate: first click unlocks browser audio ── */
+.match-start-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(15, 23, 42, .42), rgba(3, 7, 18, .86) 58%),
+    rgba(0, 0, 0, .34);
+  backdrop-filter: blur(7px) saturate(1.1);
+  -webkit-backdrop-filter: blur(7px) saturate(1.1);
+}
+.match-start-panel {
+  width: min(360px, calc(100vw - 2rem));
+  padding: 1.1rem 1.2rem 1.2rem;
+  border: 2px solid rgba(251, 191, 36, .86);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(17, 24, 39, .96), rgba(8, 13, 28, .98));
+  color: #f8fafc;
+  text-align: center;
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, .62),
+    0 0 28px rgba(251, 191, 36, .24);
+  animation: match-start-in .2s ease-out;
+}
+.match-start-panel__kicker {
+  display: inline-block;
+  margin-bottom: .45rem;
+  color: #fbbf24;
+  font-size: .66rem;
+  font-weight: 900;
+  letter-spacing: .14em;
+}
+.match-start-panel h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+.match-start-panel__facts {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  margin: .7rem 0 1rem;
+  color: #cbd5e1;
+  font-size: .86rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.match-start-panel__button {
+  height: 38px;
+  min-width: 130px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  color: #241000;
+  font-size: .82rem;
+  font-weight: 950;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .42), 0 0 14px rgba(251, 191, 36, .28);
+}
+.match-start-panel__button:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+.music-blocked-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  z-index: 101;
+  transform: translateX(-50%);
+  max-width: min(320px, calc(100vw - 2rem));
+  padding: .55rem .85rem;
+  border: 1px solid rgba(251, 191, 36, .72);
+  border-radius: 8px;
+  background: rgba(8, 13, 28, .94);
+  color: #fef3c7;
+  font-size: .78rem;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .55);
+}
+@keyframes match-start-in {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* ── Wrappers passed into arena-stage slots ───────────────────────── */

@@ -29,6 +29,32 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
             <span class="item__label">Chat</span>
           </button>
 
+          <div class="music-control" role="group" aria-label="Música">
+            <div class="music-control__row">
+              <span class="item__icon">♪</span>
+              <span class="item__label">Música</span>
+              <button
+                class="music-toggle"
+                type="button"
+                [class.music-toggle--off]="!musicEnabled()"
+                (click)="onMusicToggle()">
+                {{ musicEnabled() ? 'On' : 'Off' }}
+              </button>
+            </div>
+            <label class="music-slider">
+              <span>Volumen</span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                [value]="musicVolume()"
+                [disabled]="!musicEnabled()"
+                (input)="onVolumeInput($event)" />
+              <span>{{ musicVolume() }}%</span>
+            </label>
+          </div>
+
           <hr class="divider" />
 
           @if (!gameFinished()) {
@@ -146,6 +172,49 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
     .item--exit { color: #94a3b8; }
     .item--exit:hover { background: rgba(255, 255, 255, .05); }
 
+    .music-control {
+      padding: .6rem .75rem .7rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .035);
+      color: #e2e8f0;
+    }
+    .music-control__row {
+      display: flex;
+      align-items: center;
+      gap: .7rem;
+      margin-bottom: .55rem;
+    }
+    .music-toggle {
+      margin-left: auto;
+      min-width: 44px;
+      height: 24px;
+      border: 1px solid rgba(251, 191, 36, .55);
+      border-radius: 999px;
+      background: rgba(251, 191, 36, .92);
+      color: #241000;
+      font-size: .68rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .music-toggle--off {
+      border-color: rgba(148, 163, 184, .35);
+      background: rgba(15, 23, 42, .95);
+      color: #cbd5e1;
+    }
+    .music-slider {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: .55rem;
+      color: #94a3b8;
+      font-size: .7rem;
+      font-weight: 800;
+    }
+    .music-slider input {
+      min-width: 86px;
+      accent-color: #fbbf24;
+    }
+
     .divider {
       border: none;
       border-top: 1px solid rgba(255, 255, 255, .07);
@@ -157,11 +226,15 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
 export class SettingsMenuComponent {
   readonly open = input<boolean>(false);
   readonly gameFinished = input<boolean>(false);
+  readonly musicEnabled = input<boolean>(true);
+  readonly musicVolume = input<number>(32);
 
   readonly close = output<void>();
   readonly concedeRequested = output<void>();
   readonly toggleChatRequested = output<void>();
   readonly exitRequested = output<void>();
+  readonly musicEnabledChange = output<boolean>();
+  readonly musicVolumeChange = output<number>();
 
   readonly showConcedeConfirm = signal(false);
 
@@ -178,6 +251,15 @@ export class SettingsMenuComponent {
   onToggleChat(): void {
     this.close.emit();
     this.toggleChatRequested.emit();
+  }
+
+  onMusicToggle(): void {
+    this.musicEnabledChange.emit(!this.musicEnabled());
+  }
+
+  onVolumeInput(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    this.musicVolumeChange.emit(Number(input?.value ?? 0));
   }
 
   onExit(): void {

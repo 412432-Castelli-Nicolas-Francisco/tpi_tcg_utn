@@ -64,8 +64,18 @@ const TYPE_ICON: Record<string, string> = {
           [attr.data-tooltip]="slot ? benchTooltip(slot) : emptyTooltip()"
           [attr.aria-label]="slot ? benchTooltip(slot) : emptyTooltip()"
           (click)="slot && slotSelected.emit({ pokemon: slot, index: $index })"
+          (contextmenu)="slot && onContextMenu($event, slot.cardId)"
         >
           @if (slot) {
+            <button
+              class="bench-zoom"
+              type="button"
+              [attr.aria-label]="'Ver detalle de ' + slot.name"
+              title="Ver detalle"
+              (click)="onZoomClick($event, slot.cardId)">
+              🔍
+            </button>
+
             <!-- Card image -->
             @if (!imageErrors()[$index]) {
               <img
@@ -280,7 +290,7 @@ const TYPE_ICON: Record<string, string> = {
 
     /* ── Damage indicator ───────────────────────────────────────────── */
     .bench-damage {
-      position: absolute; top: 6px; right: 4px;
+      position: absolute; top: 28px; right: 4px;
       background: rgba(0,0,0,.75);
       border: 1px solid #f87171;
       border-radius: 4px;
@@ -289,6 +299,35 @@ const TYPE_ICON: Record<string, string> = {
       font-weight: 800;
       padding: 1px 3px;
       z-index: 3;
+    }
+
+    /* ── Card detail action ─────────────────────────────────────────── */
+    .bench-zoom {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      z-index: 5;
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.32);
+      border-radius: 999px;
+      background: rgba(5, 9, 20, .82);
+      color: #f8fafc;
+      font-size: .68rem;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,.42);
+      opacity: .84;
+      transition: opacity .12s ease, transform .12s ease, border-color .12s ease;
+    }
+    .bench-zoom:hover,
+    .bench-zoom:focus-visible {
+      opacity: 1;
+      transform: scale(1.08);
+      border-color: var(--cta-yellow, #fbbf24);
+      outline: none;
     }
 
     /* ── Energies (bottom-left) ─────────────────────────────────────── */
@@ -341,6 +380,7 @@ export class BenchZoneComponent {
 
   readonly slotSelected = output<{ pokemon: InPlayPokemonDTO; index: number }>();
   readonly cardDropped  = output<{ event: CdkDragDrop<unknown>; slotIndex: number }>();
+  readonly zoomRequested = output<string>();
 
   readonly imageErrors = signal<boolean[]>(Array(BENCH_SIZE).fill(false));
 
@@ -372,6 +412,18 @@ export class BenchZoneComponent {
       next[index] = true;
       return next;
     });
+  }
+
+  onZoomClick(event: MouseEvent, cardId: string): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.zoomRequested.emit(cardId);
+  }
+
+  onContextMenu(event: MouseEvent, cardId: string): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.zoomRequested.emit(cardId);
   }
 
   cardImageUrl(p: InPlayPokemonDTO): string {

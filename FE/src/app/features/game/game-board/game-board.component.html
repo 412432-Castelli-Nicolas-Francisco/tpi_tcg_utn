@@ -2,9 +2,13 @@
 <app-settings-menu
   [open]="showSettings()"
   [gameFinished]="gameFinished()"
+  [musicEnabled]="musicEnabled()"
+  [musicVolume]="musicVolume()"
   (close)="onSettingsClose()"
   (concedeRequested)="onSettingsConcede()"
   (toggleChatRequested)="onSettingsToggleChat()"
+  (musicEnabledChange)="onMusicEnabledChange($event)"
+  (musicVolumeChange)="onMusicVolumeChange($event)"
   (exitRequested)="onSettingsExit()"
 />
 
@@ -16,8 +20,19 @@
   <div class="action-error-toast" role="alert">{{ msg }}</div>
 }
 
+@if (actionFeedback(); as msg) {
+  <div class="action-feedback-toast" role="status" aria-live="polite">{{ msg }}</div>
+}
+
 @if (combatBanner(); as banner) {
   <div class="combat-banner" role="status" aria-live="polite">{{ banner }}</div>
+}
+
+@if (amIAwaitingPrize()) {
+  <div class="prize-reminder-banner" role="alert" aria-live="assertive">
+    <span class="prize-reminder-banner__eyebrow">KO confirmado</span>
+    <span class="prize-reminder-banner__text">Debés tomar un premio</span>
+  </div>
 }
 
 @if (pendingTargetAction()) {
@@ -100,6 +115,7 @@
     [bench]="opponentBoard()?.bench ?? []"
     idPrefix="opp-bench"
     (slotSelected)="onOpponentBenchSlotSelected($event)"
+    (zoomRequested)="onZoomCard($event)"
   />
 
   <!-- Opponent active -->
@@ -161,6 +177,7 @@
     [highlight]="amIAwaitingReplacement()"
     (slotSelected)="onBenchSlotSelected($event)"
     (cardDropped)="onBenchCardDropped($event)"
+    (zoomRequested)="onZoomCard($event)"
   />
 
   <!-- My prizes -->
@@ -202,6 +219,9 @@
       [gameId]="gameId"
       [playable]="handPlayable()"
       [highlightMode]="handHighlightMode()"
+      [hasActive]="hasActive()"
+      [benchSlotsRemaining]="benchSlotsRemaining()"
+      [isSetup]="isSetup()"
       (actionEmitted)="onHandAction($event)"
       (cardClicked)="onHandCardClicked($event)"
       (zoomRequested)="onZoomCard($event)"
@@ -238,4 +258,28 @@
 
 @if (zoomCardId(); as id) {
   <app-card-detail [cardId]="id" displayMode="match" (close)="closeZoom()" />
+}
+
+@if (!matchStarted()) {
+  <div class="match-start-overlay" role="dialog" aria-modal="true" aria-labelledby="match-start-title">
+    <div class="match-start-panel">
+      <span class="match-start-panel__kicker">CODEMON BATTLE</span>
+      <h2 id="match-start-title">{{ introModeLabel() }}</h2>
+      <div class="match-start-panel__facts">
+        @if (matchIntroInfo().botDifficulty; as difficulty) {
+          <span>Dificultad: {{ difficulty }}</span>
+        }
+        <span>Mazo: {{ matchIntroInfo().deckName }}</span>
+      </div>
+      <button class="match-start-panel__button" type="button" (click)="startMatch()">
+        Entrar al combate
+      </button>
+    </div>
+  </div>
+}
+
+@if (musicBlocked()) {
+  <div class="music-blocked-toast" role="status">
+    No se pudo iniciar la música automáticamente.
+  </div>
 }

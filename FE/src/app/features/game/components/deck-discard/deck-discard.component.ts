@@ -81,10 +81,10 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
       content: attr(data-tooltip);
       position: absolute;
       left: 50%;
-      bottom: calc(100% + 8px);
+      top: calc(100% + 8px);
       width: max-content;
       max-width: 220px;
-      transform: translate(-50%, 8px);
+      transform: translate(-50%, -8px);
       padding: 6px 8px;
       border: 1px solid rgba(251, 191, 36, .65);
       border-radius: 6px;
@@ -101,22 +101,24 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
       white-space: normal;
       z-index: 30;
     }
-    .dd--opponent .pile::after {
-      top: calc(100% + 8px);
-      bottom: auto;
-      transform: translate(-50%, -8px);
-    }
     .pile:hover::after {
       opacity: 1;
       transform: translate(-50%, 0);
     }
 
     .pile__label {
+      padding: 3px 7px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 999px;
+      background: rgba(5, 9, 20, .58);
+      backdrop-filter: blur(7px) saturate(1.16);
+      -webkit-backdrop-filter: blur(7px) saturate(1.16);
       font-size: .55rem;
       font-weight: 800;
       letter-spacing: .12em;
-      color: rgba(229, 231, 235, .75);
-      text-shadow: 0 1px 2px rgba(0,0,0,.8);
+      color: rgba(248, 250, 252, .9);
+      text-shadow: 0 1px 3px rgba(0,0,0,.9);
+      box-shadow: 0 2px 8px rgba(0,0,0,.28);
     }
 
     /* Card slot — uses the same resource scale as prizes. */

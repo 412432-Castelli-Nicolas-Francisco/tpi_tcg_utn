@@ -46,10 +46,10 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
       content: attr(data-tooltip);
       position: absolute;
       left: 50%;
-      bottom: calc(100% + 8px);
+      top: calc(100% + 8px);
       width: max-content;
       max-width: 210px;
-      transform: translate(-50%, 8px);
+      transform: translate(-50%, -8px);
       padding: 6px 8px;
       border: 1px solid rgba(251, 191, 36, .65);
       border-radius: 6px;
@@ -65,11 +65,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
       transition: opacity .14s ease, transform .14s ease;
       white-space: normal;
       z-index: 30;
-    }
-    :host(.side--opponent) .stack::after {
-      top: calc(100% + 8px);
-      bottom: auto;
-      transform: translate(-50%, -8px);
     }
     .stack:hover::after,
     .stack:focus-within::after {

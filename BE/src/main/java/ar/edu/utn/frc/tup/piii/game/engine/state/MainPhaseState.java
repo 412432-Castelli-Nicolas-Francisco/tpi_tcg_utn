@@ -719,7 +719,10 @@ public class MainPhaseState extends AbstractEmptyState {
     }
 
     private boolean isBasicPokemon(Card card) {
-        return isPokemon(card) && hasSubtype(card, "Basic") && !hasSubtype(card, "Restored");
+        return isPokemon(card)
+            && hasSubtype(card, "Basic")
+            && !hasSubtype(card, "Restored")
+            && (card.getEvolvesFrom() == null || card.getEvolvesFrom().isBlank());
     }
 
     private boolean isEvolutionPokemon(Card card) {

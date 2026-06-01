@@ -193,7 +193,8 @@ public class BotEasyStrategy implements BotStrategy {
         return card != null
             && isPokemon(card)
             && hasSubtype(card, "Basic")
-            && !hasSubtype(card, "Restored");
+            && !hasSubtype(card, "Restored")
+            && (card.getEvolvesFrom() == null || card.getEvolvesFrom().isBlank());
     }
 
     private boolean isPokemon(Card card) {

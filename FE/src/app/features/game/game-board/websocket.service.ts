@@ -150,6 +150,7 @@ export class WebSocketService {
       case 'PRIZE_AVAILABLE':
       case 'PRIZE_TAKEN':
       case 'ACTIVE_REPLACEMENT_REQUIRED':
+      case 'ACTIVE_REPLACED':
       case 'STATUS_APPLIED':
       case 'STATUS_REMOVED':
       case 'STATUS_BLOCKED':

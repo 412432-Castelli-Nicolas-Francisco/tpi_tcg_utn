@@ -5,8 +5,9 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
-import { CdkDropList, CdkDrag, CdkDragDrop } from '@angular/cdk/drag-drop';
+import { CdkDropList, CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDragPreview } from '@angular/cdk/drag-drop';
 import { Card } from '../../../shared/models/card.models';
 import { ActionType, GameAction } from '../game-board/game.models';
 import { GameService } from '../game-board/game.service';
@@ -42,10 +43,17 @@ function resolveActionType(card: Card): ActionType | null {
   return null;
 }
 
+type HandActionId = 'place-active' | 'place-bench' | 'play' | 'details';
+
+interface HandActionButton {
+  id: HandActionId;
+  label: string;
+}
+
 @Component({
   selector: 'app-hand-zone',
   standalone: true,
-  imports: [CdkDropList, CdkDrag],
+  imports: [CdkDropList, CdkDrag, CdkDragPlaceholder, CdkDragPreview],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -63,11 +71,14 @@ function resolveActionType(card: Card): ActionType | null {
           class="hand-card"
           [class.playable]="playable()"
           [class.card-highlight]="isCardHighlighted(card)"
+          [class.hand-card--selected]="selectedCardId() === card.id"
           [attr.data-tooltip]="handTooltip(card)"
           [attr.aria-label]="handTooltip(card)"
-          [style.--hand-enter-delay.ms]="i * 70"
-          (click)="cardClicked.emit(card)"
+          [style.--hand-enter-delay.ms]="0"
+          (click)="onCardPressed($event, card)"
           (contextmenu)="onContextMenu($event, card)"
+          (cdkDragStarted)="onDragStarted(card)"
+          (cdkDragEnded)="onDragEnded()"
         >
           <img
             [src]="card.imageSmallUrl"
@@ -76,7 +87,28 @@ function resolveActionType(card: Card): ActionType | null {
             loading="lazy"
             draggable="false"
           />
-          <div cdkDragPlaceholder class="drag-placeholder"></div>
+          @if (selectedCardId() === card.id) {
+            <div class="hand-actions" (click)="$event.stopPropagation()">
+              @for (action of handActions(card); track action.id) {
+                <button
+                  class="hand-action"
+                  type="button"
+                  (click)="onHandAction($event, action.id, card)">
+                  {{ action.label }}
+                </button>
+              }
+            </div>
+          }
+          <ng-template cdkDragPreview>
+            <img
+              class="drag-preview-img"
+              [src]="card.imageSmallUrl"
+              [alt]="card.name"
+              draggable="false" />
+          </ng-template>
+          <ng-template cdkDragPlaceholder>
+            <div class="drag-placeholder"></div>
+          </ng-template>
         </div>
       }
       @if (hand().length === 0) {
@@ -94,6 +126,7 @@ function resolveActionType(card: Card): ActionType | null {
       background: transparent;
     }
     .hand-card {
+      position: relative;
       cursor: pointer;
       border-radius: 6px;
       transition: transform 200ms ease-out, filter 0.15s;
@@ -133,6 +166,9 @@ function resolveActionType(card: Card): ActionType | null {
       opacity: 1;
       transform: translate(-50%, 0);
     }
+    .hand-card--selected::after {
+      display: none;
+    }
     .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder).playable:hover {
       transform: translateY(0);
       z-index: 10;
@@ -148,10 +184,24 @@ function resolveActionType(card: Card): ActionType | null {
     .hand-card.card-highlight {
       filter: drop-shadow(0 0 6px rgba(251,191,36,.9)) drop-shadow(0 3px 5px rgba(0,0,0,.55));
     }
+    .hand-card.cdk-drag-dragging {
+      opacity: .28;
+      filter: none;
+      transition: opacity .08s linear;
+    }
+    .hand-zone.cdk-drop-list-dragging .hand-card:not(.cdk-drag-placeholder) {
+      transition: transform 180ms cubic-bezier(.2,.8,.2,1);
+    }
     @keyframes hand-card-enter {
+      /* La carta aparece en su posición de reposo final con un leve pop de escala,
+         sincronizada con el momento en que el vuelo de robo aterriza. */
       from {
         opacity: 0;
-        transform: translateY(calc(var(--hand-card-w, 122px) * .72)) scale(.92);
+        transform: translateY(calc(var(--hand-card-w, 122px) * .91)) scale(0.82);
+      }
+      60% {
+        opacity: 1;
+        transform: translateY(calc(var(--hand-card-w, 122px) * .91)) scale(1.06);
       }
       to {
         opacity: 1;
@@ -171,16 +221,67 @@ function resolveActionType(card: Card): ActionType | null {
       border-radius: 6px;
       box-shadow: 0 2px 8px rgba(0,0,0,.6);
     }
-    .drag-placeholder {
-      display: none;
+    .drag-preview-img {
+      width: var(--hand-card-w, 122px);
+      height: auto;
+      display: block;
+      border-radius: 6px;
+      box-shadow: none;
+      outline: 0;
+      border: 0;
+      pointer-events: none;
+      user-select: none;
     }
-    .cdk-drag-placeholder .drag-placeholder {
+    .hand-actions {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: max-content;
+      max-width: min(260px, 82vw);
+      padding: 5px;
+      border: 1px solid rgba(251, 191, 36, .72);
+      border-radius: 8px;
+      background: rgba(6, 10, 24, .94);
+      box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 14px rgba(251,191,36,.22);
+      transform: translateX(-50%);
+    }
+    .hand-action {
+      min-height: 24px;
+      padding: 0 7px;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 6px;
+      background: rgba(255,255,255,.08);
+      color: #f8fafc;
+      font-size: .62rem;
+      font-weight: 900;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .hand-action:hover,
+    .hand-action:focus-visible {
+      border-color: var(--cta-yellow, #fbbf24);
+      background: rgba(251, 191, 36, .92);
+      color: #251200;
+      outline: none;
+    }
+    .drag-placeholder {
       display: block;
       width: var(--hand-card-w, 122px);
       height: calc(var(--hand-card-w, 122px) * 1.4);
-      background: rgba(30, 41, 59, .6);
-      border: 2px dashed #4b5563;
+      background: rgba(251, 191, 36, .06);
+      border: 1px dashed rgba(251, 191, 36, .24);
       border-radius: 6px;
+      box-shadow: none;
+      animation: drag-slot-pulse 900ms ease-in-out infinite;
+    }
+    @keyframes drag-slot-pulse {
+      0%, 100% { opacity: .28; }
+      50% { opacity: .52; }
     }
     .empty-label { color: #6b7280; font-size: 0.8rem; align-self: center; padding-bottom: 1rem; }
   `],
@@ -192,14 +293,62 @@ export class HandZoneComponent {
   readonly gameId = input.required<number>();
   readonly playable = input<boolean>(false);
   readonly highlightMode = input<'BASIC_POKEMON' | 'NONE'>('NONE');
+  readonly hasActive = input<boolean>(false);
+  readonly benchSlotsRemaining = input<number>(0);
+  readonly isSetup = input<boolean>(false);
 
   readonly actionEmitted = output<GameAction>();
   readonly cardClicked = output<Card>();
   readonly zoomRequested = output<string>();
 
+  readonly selectedCardId = signal<string | null>(null);
+  readonly draggingCardId = signal<string | null>(null);
+
+  onCardPressed(event: MouseEvent, card: Card): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.selectedCardId.update((current) => current === card.id ? null : card.id);
+  }
+
+  onDragStarted(card: Card): void {
+    this.selectedCardId.set(null);
+    this.draggingCardId.set(card.id);
+  }
+
+  onDragEnded(): void {
+    this.draggingCardId.set(null);
+  }
+
+  onHandAction(event: MouseEvent, actionId: HandActionId, card: Card): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.selectedCardId.set(null);
+
+    if (actionId === 'details') {
+      this.zoomRequested.emit(card.id);
+      return;
+    }
+
+    if (actionId === 'place-active') {
+      this.actionEmitted.emit({ type: ActionType.PLACE_ACTIVE, cardId: card.id });
+      return;
+    }
+
+    if (actionId === 'place-bench') {
+      this.actionEmitted.emit({
+        type: this.isSetup() ? ActionType.PLACE_BENCH : ActionType.PLAY_BASIC_POKEMON,
+        cardId: card.id,
+      });
+      return;
+    }
+
+    this.cardClicked.emit(card);
+  }
+
   onContextMenu(event: MouseEvent, card: Card): void {
     event.preventDefault();
     event.stopPropagation();
+    this.selectedCardId.set(null);
     this.zoomRequested.emit(card.id);
   }
 
@@ -210,7 +359,8 @@ export class HandZoneComponent {
     const subs = card.subtypes ?? [];
     return card.supertype === 'Pokémon'
       && subs.includes('Basic')
-      && !subs.includes('Restored');
+      && !subs.includes('Restored')
+      && !card.evolvesFrom;
   }
 
   handTooltip(card: Card): string {
@@ -239,6 +389,50 @@ export class HandZoneComponent {
         return `${name} · Unir herramienta a un Pokemon`;
       default:
         return `${name} · Ver detalle`;
+    }
+  }
+
+  handActions(card: Card): HandActionButton[] {
+    const actions: HandActionButton[] = [];
+    const subs = card.subtypes ?? [];
+    const isBasicPokemon = card.supertype === 'Pokémon'
+      && subs.includes('Basic')
+      && !subs.includes('Restored');
+
+    if (this.playable()) {
+      if (this.isSetup() && isBasicPokemon) {
+        if (!this.hasActive()) actions.push({ id: 'place-active', label: 'Activa' });
+        if (this.hasActive() && this.benchSlotsRemaining() > 0) actions.push({ id: 'place-bench', label: 'Banca' });
+      } else if (!this.isSetup()) {
+        const actionType = resolveActionType(card);
+        if (isBasicPokemon && this.benchSlotsRemaining() > 0) {
+          actions.push({ id: 'place-bench', label: 'Banca' });
+        } else if (actionType !== null) {
+          actions.push({ id: 'play', label: this.playLabel(actionType) });
+        }
+      }
+    }
+
+    actions.push({ id: 'details', label: 'Detalle' });
+    return actions;
+  }
+
+  private playLabel(actionType: ActionType): string {
+    switch (actionType) {
+      case ActionType.ATTACH_ENERGY:
+        return 'Unir';
+      case ActionType.EVOLVE_POKEMON:
+        return 'Evolucionar';
+      case ActionType.PLAY_TOOL:
+        return 'Herramienta';
+      case ActionType.PLAY_STADIUM:
+        return 'Jugar';
+      case ActionType.PLAY_SUPPORTER:
+        return 'Jugar';
+      case ActionType.PLAY_ITEM:
+        return 'Jugar';
+      default:
+        return 'Jugar';
     }
   }
 

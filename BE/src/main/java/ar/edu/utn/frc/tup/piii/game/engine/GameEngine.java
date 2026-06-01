@@ -161,6 +161,19 @@ public class GameEngine {
                 snapshotRepo.save(gameId, ctx);
             }
 
+            // PVE fast-path: if the game just entered AWAIT_PRIZE and it's the bot that must take
+            // it, resolve synchronously while we still hold the lock. Mirrors the
+            // AWAIT_FIRST_PLAYER_CHOICE fast-path and eliminates the async driveBot timing window.
+            if ("PVE".equals(ctx.getMatchType())
+                && ctx.isAwaitingPrize()
+                && ctx.getPlayer2Id() != null
+                && ctx.getPlayer2Id().equals(ctx.getAwaitingPrizePlayerId())) {
+                ctx.handleAction(new GameAction(
+                    ActionType.TAKE_PRIZE, ctx.getPlayer2Id(), null, null, null, null));
+                ctx.drainEvents().forEach(eventPublisher::publish);
+                snapshotRepo.save(gameId, ctx);
+            }
+
             if (ctx.isFinished() && ctx.getWinnerId() != null && ctx.getLoserId() != null) {
                 matchClosurePort.closeMatch(
                     gameId,
@@ -405,7 +418,9 @@ public class GameEngine {
             && card.getSubtypes().stream().anyMatch("Basic"::equalsIgnoreCase);
         boolean restored = card.getSubtypes() != null
             && card.getSubtypes().stream().anyMatch("Restored"::equalsIgnoreCase);
-        return pokemon && basic && !restored;
+        boolean noPreEvolution = card.getEvolvesFrom() == null
+            || card.getEvolvesFrom().isBlank();
+        return pokemon && basic && !restored && noPreEvolution;
     }
 
     /** Loads a fresh context with non-serializable fields re-injected, for the bot loop. */

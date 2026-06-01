@@ -47,6 +47,8 @@ import { requiredPromptFor, isEligibleItemTarget } from '../utils/game.utils';
 import { canAttachEnergy } from '../../utils/energy-attach.utils';
 
 const ACTIVE_DROP_ID = 'active-drop';
+const DEFAULT_MUSIC_VOLUME = 12;
+const MAX_MUSIC_GAIN = 0.28;
 
 interface DrawFlight {
   id: number;
@@ -56,6 +58,12 @@ interface DrawFlight {
   deltaY: number;
   midX: number;
   midY: number;
+}
+
+interface MatchIntroInfo {
+  matchType: string;
+  botDifficulty: string | null;
+  deckName: string;
 }
 
 @Component({
@@ -83,6 +91,9 @@ interface DrawFlight {
   ],
   templateUrl: './game-board.component.html',
   styleUrl: './game-board.component.scss',
+  host: {
+    '(click)': 'onBoardClick($event)',
+  },
 })
 export class GameBoardComponent implements OnInit, OnDestroy {
   @ViewChild('myDeckAnchor', { read: ElementRef })
@@ -96,6 +107,8 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   private readonly gameService = inject(GameService);
   private readonly wsService = inject(WebSocketService);
   private readonly authService = inject(AuthService);
+  private readonly battleMusic = new Audio('/audio/battle-theme.m4a');
+  private readonly buttonClickSound = new Audio('/audio/button-click.m4a');
 
   gameId = 0;
 
@@ -157,6 +170,22 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   readonly showGameOver = signal(false);
   readonly gameOverPayload = signal<{ winnerId: number; reason: string } | null>(null);
+  readonly matchStarted = signal(false);
+  readonly musicBlocked = signal(false);
+  readonly musicEnabled = signal(localStorage.getItem('codemon_music_enabled') !== 'false');
+  readonly musicVolume = signal(Number(localStorage.getItem('codemon_music_volume') ?? DEFAULT_MUSIC_VOLUME));
+  readonly matchIntroInfo = signal<MatchIntroInfo>({
+    matchType: 'Partida',
+    botDifficulty: null,
+    deckName: 'Mazo seleccionado',
+  });
+  readonly introModeLabel = computed(() => {
+    const type = this.matchIntroInfo().matchType || this.gameState()?.matchType || 'Partida';
+    if (type === 'PVE') return 'Modo vs Bot';
+    if (type === 'ROOM') return 'Sala privada';
+    if (type === 'QUEUE') return 'Ranked PvP';
+    return type;
+  });
 
   readonly iConfirmedSetup = computed<boolean>(() => {
     const uid = this.myUserId();
@@ -204,6 +233,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   private _initialHandAnimationDone = false;
   private _lastAutoConfirmedDrawKey: string | null = null;
   readonly actionError = signal<string | null>(null);
+  readonly actionFeedback = signal<string | null>(null);
   /** Transient combat banner (e.g. "Vine Whip · ×2 weakness"). Cleared after 2.2s. */
   readonly combatBanner = signal<string | null>(null);
   readonly megaEvolutionEndedTurn = signal(false);
@@ -257,6 +287,61 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   onSettingsConcede(): void { this.onAction({ type: ActionType.CONCEDE }); }
   onSettingsToggleChat(): void { this.chatToggleTick.update(n => n + 1); }
   onSettingsExit(): void { this.router.navigate(['/launcher/play']); }
+
+  onBoardClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    const button = target?.closest('button');
+    if (!button || !event.currentTarget || !(event.currentTarget as HTMLElement).contains(button)) return;
+    this.playButtonClickSound();
+  }
+
+  private playButtonClickSound(): void {
+    this.buttonClickSound.currentTime = 0;
+    this.buttonClickSound.volume = 0.5;
+    this.buttonClickSound.play().catch(() => {
+      // The first browser interaction may still be blocked in some contexts.
+    });
+  }
+
+  startMatch(): void {
+    this.matchStarted.set(true);
+    this.musicBlocked.set(false);
+    if (!this.musicEnabled()) return;
+    this.battleMusic.loop = true;
+    this.battleMusic.volume = this.musicGain(this.musicVolume());
+    this.battleMusic.play().catch(() => {
+      this.musicBlocked.set(true);
+    });
+  }
+
+  onMusicEnabledChange(enabled: boolean): void {
+    this.musicEnabled.set(enabled);
+    localStorage.setItem('codemon_music_enabled', String(enabled));
+    this.musicBlocked.set(false);
+
+    if (!enabled) {
+      this.battleMusic.pause();
+      return;
+    }
+
+    this.battleMusic.loop = true;
+    this.battleMusic.volume = this.musicGain(this.musicVolume());
+    if (this.matchStarted()) {
+      this.battleMusic.play().catch(() => this.musicBlocked.set(true));
+    }
+  }
+
+  onMusicVolumeChange(volume: number): void {
+    const clamped = Math.max(0, Math.min(100, volume));
+    this.musicVolume.set(clamped);
+    localStorage.setItem('codemon_music_volume', String(clamped));
+    this.battleMusic.volume = this.musicGain(clamped);
+  }
+
+  private musicGain(volume: number): number {
+    const normalized = Math.max(0, Math.min(100, volume)) / 100;
+    return normalized * normalized * MAX_MUSIC_GAIN;
+  }
 
   onZoomCard(cardId: string): void {
     this.zoomCardId.set(cardId);
@@ -371,6 +456,8 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.loadMatchIntroInfo();
+
     this.authService.getMe().subscribe((user) => {
       this.myUserId.set(user.id);
     });
@@ -384,9 +471,26 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.wsService.disconnect();
+    this.battleMusic.pause();
+    this.battleMusic.currentTime = 0;
     if (this._timerHandle !== null) clearInterval(this._timerHandle);
     this._drawFlightHandles.forEach((handle) => clearTimeout(handle));
     this._drawFlightHandles = [];
+  }
+
+  private loadMatchIntroInfo(): void {
+    const raw = sessionStorage.getItem(`codemon_game_intro_${this.gameId}`);
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw) as Partial<MatchIntroInfo>;
+      this.matchIntroInfo.set({
+        matchType: parsed.matchType ?? 'Partida',
+        botDifficulty: parsed.botDifficulty ?? null,
+        deckName: parsed.deckName ?? 'Mazo seleccionado',
+      });
+    } catch {
+      sessionStorage.removeItem(`codemon_game_intro_${this.gameId}`);
+    }
   }
 
   private syncHandFromState(state: GameStateDTO, uid: number): void {
@@ -397,7 +501,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
     const isFirstHandSync = this._lastHandSyncKey === '';
     const previousIds = this._lastHandIds;
-    const addedCount = this.countAddedCards(previousIds, cardIds);
+    const addedCardIds = this.getAddedCardIds(previousIds, cardIds);
     const isInitialSetupHand =
       !this._initialHandAnimationDone &&
       state.currentStateName === 'SETUP' &&
@@ -406,35 +510,93 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
     this._lastHandSyncKey = handKey;
     this._lastHandIds = [...cardIds];
-    untracked(() => this.refreshHand(state));
 
-    if (isFirstHandSync && !isInitialSetupHand) return;
-
-    if (isInitialSetupHand) {
-      this._initialHandAnimationDone = true;
-      this.triggerMyDrawSequence(Math.min(cardIds.length, 7), 220);
+    // Reconexión o primer sync sin repartida inicial: mostrar todo de golpe sin animación.
+    if (isFirstHandSync && !isInitialSetupHand) {
+      untracked(() => this.refreshHand(state));
       return;
     }
 
-    if (addedCount > 0) {
-      this.triggerMyDrawSequence(addedCount, 180);
+    // Repartida inicial (7 cartas en SETUP): vaciar mano y animar carta por carta.
+    if (isInitialSetupHand) {
+      this._initialHandAnimationDone = true;
+      const count = Math.min(cardIds.length, 7);
+      untracked(() => {
+        this.myHand.set([]);
+        this.animateCardsIntoHand(cardIds.slice(0, count), 220);
+      });
+      this.triggerMyDrawSequence(count, 220);
+      return;
     }
+
+    // Cartas nuevas durante la partida (robo de turno, etc.): animación carta por carta.
+    if (addedCardIds.length > 0) {
+      untracked(() => {
+        const cardIdsSet = new Set(cardIds);
+        this.myHand.update(hand => hand.filter(c => cardIdsSet.has(c.id)));
+        this.animateCardsIntoHand(addedCardIds, 180);
+      });
+      this.triggerMyDrawSequence(addedCardIds.length, 180);
+      return;
+    }
+
+    // Sin cartas nuevas (se jugó una carta, se adjuntó energía, etc.): refresh inmediato.
+    untracked(() => this.refreshHand(state));
   }
 
-  private countAddedCards(previousIds: string[], nextIds: string[]): number {
+  /** Devuelve los IDs de las cartas que se agregaron (están en nextIds pero no en previousIds). */
+  private getAddedCardIds(previousIds: string[], nextIds: string[]): string[] {
     const remaining = new Map<string, number>();
-    previousIds.forEach((id) => remaining.set(id, (remaining.get(id) ?? 0) + 1));
+    previousIds.forEach(id => remaining.set(id, (remaining.get(id) ?? 0) + 1));
 
-    let added = 0;
-    nextIds.forEach((id) => {
+    const added: string[] = [];
+    nextIds.forEach(id => {
       const count = remaining.get(id) ?? 0;
       if (count > 0) {
         remaining.set(id, count - 1);
       } else {
-        added++;
+        added.push(id);
       }
     });
     return added;
+  }
+
+  /**
+   * Agrega las cartas de `newCardIds` a `myHand` una por vez, sincronizadas con el
+   * vuelo de robo: cada carta aparece exactamente cuando su flight "aterriza" (87 % de
+   * 900 ms = 783 ms desde el inicio de ese vuelo individual).
+   */
+  private animateCardsIntoHand(newCardIds: string[], stepMs: number): void {
+    const LAND_MS = 783; // 87 % de la duración del vuelo (900 ms)
+    const existingMap = new Map(this.myHand().map(c => [c.id, c]));
+    const toFetch = newCardIds.filter(id => !existingMap.has(id));
+
+    const schedule = (cardMap: Map<string, Card>): void => {
+      newCardIds.forEach((id, i) => {
+        const card = cardMap.get(id);
+        if (!card) return;
+        const delay = i * stepMs + LAND_MS;
+        const handle = setTimeout(() => {
+          this.myHand.update(hand => [...hand, card]);
+          this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
+        }, delay);
+        this._drawFlightHandles.push(handle);
+      });
+    };
+
+    if (toFetch.length === 0) {
+      schedule(existingMap);
+      return;
+    }
+
+    const fetched = new Map(existingMap);
+    let pending = toFetch.length;
+    toFetch.forEach(id => {
+      this.cardService.getCardById(id).subscribe({
+        next: card => { fetched.set(id, card); if (--pending === 0) schedule(fetched); },
+        error: ()   => {                         if (--pending === 0) schedule(fetched); },
+      });
+    });
   }
 
   private triggerMyDrawSequence(count: number, stepMs = 170): void {
@@ -580,7 +742,12 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const card = this.cardFromDrop(event);
     if (!card) return;
     const action = this.resolveDropAction(card, 'active', this.myBoard()?.active ?? null);
-    if (action) this.onAction(action);
+    if (action) {
+      this.showActionFeedback('Aplicando acción...');
+      this.onAction(action);
+    } else {
+      this.showActionFeedback('No se puede jugar ahí');
+    }
   }
 
   onBenchCardDropped(event: { event: CdkDragDrop<unknown>; slotIndex: number }): void {
@@ -588,7 +755,17 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     if (!card) return;
     const target = this.myBoard()?.bench[event.slotIndex] ?? null;
     const action = this.resolveDropAction(card, 'bench', target);
-    if (action) this.onAction(action);
+    if (action) {
+      this.showActionFeedback('Aplicando acción...');
+      this.onAction(action);
+    } else {
+      this.showActionFeedback('No se puede jugar ahí');
+    }
+  }
+
+  private showActionFeedback(message: string): void {
+    this.actionFeedback.set(message);
+    setTimeout(() => this.actionFeedback.set(null), 1200);
   }
 
   /** Builds and sends the right action when a hand card is tapped, based on phase. */
@@ -624,7 +801,8 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const subs = card.subtypes ?? [];
     const isBasicPokemon = card.supertype === 'Pokémon'
       && subs.includes('Basic')
-      && !subs.includes('Restored');
+      && !subs.includes('Restored')
+      && !card.evolvesFrom;
 
     if (this.isSetup()) {
       if (!isBasicPokemon) return null;
@@ -641,10 +819,12 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       return { type: ActionType.ATTACH_ENERGY, cardId: card.id, targetPokemonId: activeId };
     }
     if (card.supertype === 'Pokémon') {
-      return {
-        type: isBasicPokemon ? ActionType.PLAY_BASIC_POKEMON : ActionType.EVOLVE_POKEMON,
-        cardId: card.id,
-      };
+      if (isBasicPokemon) {
+        return { type: ActionType.PLAY_BASIC_POKEMON, cardId: card.id };
+      }
+      // Evolution: only actionable if there is at least one eligible target in play
+      if (!this.hasEligibleEvolveTarget(card)) return null;
+      return { type: ActionType.EVOLVE_POKEMON, cardId: card.id };
     }
     if (card.supertype === 'Trainer') {
       const sub = card.subtypes ?? [];
@@ -657,6 +837,20 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     return null;
   }
 
+  /** Returns true if at least one of my in-play Pokémon is a valid evolution target for this card. */
+  private hasEligibleEvolveTarget(card: Card): boolean {
+    const board = this.myBoard();
+    if (!board) return false;
+    const isMega = (card.subtypes ?? []).some(s => s.toLowerCase() === 'mega');
+    const all = [...(board.active ? [board.active] : []), ...(board.bench ?? [])];
+    return all.some(p =>
+      p.name === card.evolvesFrom &&
+      p.turnsInPlay >= 1 &&
+      !p.evolvedThisTurn &&
+      (!isMega || p.ex)
+    );
+  }
+
   private resolveDropAction(
     card: Card,
     destination: 'active' | 'bench',
@@ -667,7 +861,8 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const subs = card.subtypes ?? [];
     const isBasicPokemon = card.supertype === 'Pokémon'
       && subs.includes('Basic')
-      && !subs.includes('Restored');
+      && !subs.includes('Restored')
+      && !card.evolvesFrom;
 
     if (this.isSetup()) {
       if (!isBasicPokemon) return null;
@@ -694,9 +889,9 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     }
 
     if (card.supertype === 'Pokémon' && !isBasicPokemon) {
-      const isMega = subs.includes('MEGA');
+      const isMega = subs.some(s => s.toLowerCase() === 'mega');
       if (isMega && !target.ex) return null;
-      if (card.evolvesFrom && target.name !== card.evolvesFrom) return null;
+      if (!card.evolvesFrom || target.name !== card.evolvesFrom) return null;
       if (target.turnsInPlay < 1) return null;
       if (target.evolvedThisTurn) return null;
       return { type: ActionType.EVOLVE_POKEMON, cardId: card.id, targetPokemonId: target.instanceId };
@@ -770,8 +965,9 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         return canAttachEnergy(profile, target);
       }
       case ActionType.EVOLVE_POKEMON: {
-        const isMega = pending.card.subtypes?.includes('MEGA') ?? false;
+        const isMega = (pending.card.subtypes ?? []).some(s => s.toLowerCase() === 'mega');
         if (isMega && !target.ex) return false;
+        if (!pending.card.evolvesFrom) return false;
         return (
           target.name === pending.card.evolvesFrom &&
           target.turnsInPlay >= 1 &&
