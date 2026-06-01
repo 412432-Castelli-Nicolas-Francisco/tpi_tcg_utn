@@ -1,0 +1,260 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.home {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ── Hero ── */
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Animated gradient layer */
+.hero-gradient-animated {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    135deg,
+    #050505 0%,
+    #0a0a12 18%,
+    #7c2d12 30%,
+    #0c4a6e 40%,
+    #854d0e 50%,
+    #581c87 60%,
+    #14532d 72%,
+    #334155 82%,
+    #0a0a12 92%,
+    #050505 100%
+  );
+  background-size: 600% 600%;
+  animation: gradientShift 60s ease infinite;
+  opacity: 0.15;
+}
+
+@keyframes gradientShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  16% {
+    background-position: 20% 40%;
+  }
+  33% {
+    background-position: 40% 60%;
+  }
+  50% {
+    background-position: 60% 40%;
+  }
+  66% {
+    background-position: 80% 60%;
+  }
+  83% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* ── Particles ── */
+
+.hero-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  animation: float var(--duration) ease-in-out var(--delay) infinite;
+  opacity: 0;
+}
+
+@keyframes float {
+  0% {
+    transform: translate(0, 0) scale(0.5);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.3;
+  }
+  25% {
+    transform: translate(8px, -18px) scale(1);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translate(-4px, -36px) scale(0.8);
+    opacity: 0.2;
+  }
+  75% {
+    transform: translate(12px, -18px) scale(1);
+    opacity: 0.35;
+  }
+  90% {
+    opacity: 0.15;
+  }
+  100% {
+    transform: translate(0, -48px) scale(0.5);
+    opacity: 0;
+  }
+}
+
+/* ── Hero Content ── */
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+}
+
+/* ── Play Button ── */
+
+.play-main-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 26px 84px;
+  border: 1px solid #06b6d4;
+  border-radius: 4px 20px 4px 20px;
+  background: transparent;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.13);
+  transition: all 0.25s ease;
+  overflow: hidden;
+}
+
+.play-main-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 182, 212, 0.03);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.play-main-btn:hover {
+  transform: scale(1.02);
+  box-shadow: 0 0 20px rgba(6, 182, 212, 0.27);
+}
+
+.play-main-btn:hover::after {
+  opacity: 1;
+}
+
+.play-main-btn:active {
+  transform: scale(0.98);
+  animation: btnFlash 0.1s ease;
+}
+
+@keyframes btnFlash {
+  0% {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.play-main-label {
+  position: relative;
+  z-index: 1;
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #e2e8f0;
+  text-transform: uppercase;
+}
+
+/* ── Secondary Options ── */
+
+.secondary-options {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+}
+
+.secondary-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  text-decoration: none;
+  color: inherit;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.secondary-option::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  height: 1px;
+  background: #06b6d4;
+  transition: all 0.2s ease;
+  transform: translateX(-50%);
+}
+
+.secondary-option:hover::after {
+  width: 100%;
+}
+
+.secondary-option:hover .secondary-icon {
+  color: #e2e8f0;
+}
+
+.secondary-option:hover .secondary-label {
+  color: #94a3b8;
+}
+
+.secondary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: #475569;
+  transition: color 0.2s ease;
+}
+
+.secondary-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.secondary-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  transition: color 0.2s ease;
+}
