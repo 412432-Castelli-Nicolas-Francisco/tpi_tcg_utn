@@ -10,7 +10,9 @@ import {
 } from '@angular/core';
 import { CdkDropList, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { CdkDrag, CdkDropList, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { InPlayPokemonDTO, StatusCondition } from '../game-board/game.models';
+import { Card } from '../../../shared/models/card.models';
 
 const BENCH_SIZE = 5;
 
@@ -57,6 +59,7 @@ const TYPE_ICON: Record<string, string> = {
           cdkDropList
           [id]="dropListId($index)"
           [cdkDropListConnectedTo]="side() === 'player' ? connectedLists() : []"
+          [cdkDropListEnterPredicate]="dropPredicates()[$index]"
           (cdkDropListDropped)="onDrop($event, $index)"
           class="bench-slot"
           [class.bench-slot--occupied]="!!slot"
@@ -213,22 +216,60 @@ const TYPE_ICON: Record<string, string> = {
       transform: translate(-50%, 0);
     }
     .bench-slot--occupied { cursor: pointer; }
-    .bench-slot--occupied:hover { transform: scale(1.07); }
-    .bench-slot--occupied:hover.bench-slot--player {
-      border-color: #93c5fd;
-      box-shadow: 0 0 14px rgba(147, 197, 253, 0.6);
-    }
-    .bench-slot--occupied:hover.bench-slot--opponent {
-      border-color: #fca5a5;
-      box-shadow: 0 0 14px rgba(252, 165, 165, 0.6);
-    }
 
-    /* Occupied slot border glow per side */
+    /* Occupied slot — 3D card thickness (lighter multi-layer shadow) */
     .bench-slot--occupied.bench-slot--player {
-      border-color: rgba(147, 197, 253, 0.55);
+      border-color: rgba(147, 197, 253, 0.65);
+      box-shadow:
+        0 1px 0 0 #a07c18,
+        0 3px 0 0 rgba(0,0,0,.80),
+        0 7px 16px rgba(0,0,0,.55);
+      animation: bench-enter-player 300ms cubic-bezier(.2,.78,.22,1) both;
     }
     .bench-slot--occupied.bench-slot--opponent {
-      border-color: rgba(252, 165, 165, 0.55);
+      border-color: rgba(252, 165, 165, 0.65);
+      box-shadow:
+        0 -1px 0 0 #8b1a1a,
+        0 -3px 0 0 rgba(0,0,0,.65),
+        0 -6px 12px rgba(0,0,0,.42);
+      animation: bench-enter-opponent 300ms cubic-bezier(.2,.78,.22,1) both;
+    }
+
+    /* Hover: elevación direccional (Fase 3) */
+    .bench-slot--occupied:hover.bench-slot--player {
+      transform: translateY(4px) scale(1.09);
+      border-color: #93c5fd;
+      box-shadow:
+        0 2px 0 0 #a07c18,
+        0 4px 0 0 rgba(0,0,0,.80),
+        0 8px 20px rgba(0,0,0,.60),
+        0 0 20px rgba(147,197,253,0.80);
+      z-index: 10;
+    }
+    .bench-slot--occupied:hover.bench-slot--opponent {
+      transform: translateY(-4px) scale(1.09);
+      border-color: #fca5a5;
+      box-shadow:
+        0 -1px 0 0 #8b1a1a,
+        0 -3px 0 0 rgba(0,0,0,.65),
+        0 -7px 14px rgba(0,0,0,.48),
+        0 0 20px rgba(252,165,165,0.80);
+      z-index: 10;
+    }
+
+    /* Entry animations (Fase 7a) */
+    @keyframes bench-enter-player {
+      from { opacity: 0; transform: translateY(18px) scale(.88); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes bench-enter-opponent {
+      from { opacity: 0; transform: translateY(-18px) scale(.88); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bench-slot--occupied.bench-slot--player,
+      .bench-slot--occupied.bench-slot--opponent { animation: none; }
     }
 
     /* Selected (my bench, awaiting replacement) */
@@ -389,6 +430,7 @@ export class BenchZoneComponent {
   readonly idPrefix       = input<string>('bench');
   readonly highlight      = input<boolean>(false);
   readonly side           = input<'player' | 'opponent'>('player');
+  readonly dropAllowed    = input<(card: Card, slotIndex: number) => boolean>(() => false);
 
   readonly slotSelected = output<{ pokemon: InPlayPokemonDTO; index: number }>();
   readonly cardDropped  = output<{ event: CdkDragDrop<unknown>; slotIndex: number }>();
@@ -408,6 +450,13 @@ export class BenchZoneComponent {
     const b = this.bench();
     return Array.from({ length: BENCH_SIZE }, (_, i) => b[i] ?? null);
   });
+
+  readonly dropPredicates = computed(() =>
+    Array.from({ length: BENCH_SIZE }, (_, index) => (drag: CdkDrag<unknown>): boolean => {
+      const card = drag.data as Card | undefined;
+      return this.side() === 'player' && !!card?.id && this.dropAllowed()(card, index);
+    })
+  );
 
   dropListId(index: number): string {
     const pokemon = this.bench()[index];

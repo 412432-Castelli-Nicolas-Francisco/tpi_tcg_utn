@@ -27,8 +27,6 @@ import {
 } from './game.models';
 import { GameService } from './game.service';
 import { WebSocketService } from './websocket.service';
-import { AnimationService } from '../../../core/services/animation.service';
-import { DURATIONS, LAND_PROGRESS } from '../../../core/constants/animation.constants';
 import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
 import { ActionButtonsComponent } from '../action-buttons/action-buttons.component';
 import { ArenaStageComponent } from '../components/arena-stage/arena-stage.component';
@@ -181,7 +179,9 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   @ViewChild('myHandAnchor', { read: ElementRef })
   private myHandAnchor?: ElementRef<HTMLElement>;
 
-  private readonly anim = inject(AnimationService);
+  @ViewChild('myPrizesAnchor', { read: ElementRef })
+  private myPrizesAnchor?: ElementRef<HTMLElement>;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly gameService = inject(GameService);
@@ -344,12 +344,15 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly oppDrawTrigger    = signal(0);
   readonly oppShuffleTrigger = signal(0);
   readonly myDrawFlights = signal<DrawFlight[]>([]);
+  readonly myPrizeFlights = signal<DrawFlight[]>([]);
+  readonly prizeCardIds = signal<Set<string>>(new Set());
 
   static readonly TURN_LIMIT_SECONDS = 90;
   readonly turnSecondsLeft = signal<number>(GameBoardComponent.TURN_LIMIT_SECONDS);
   private _timerHandle: ReturnType<typeof setInterval> | null = null;
-  private _drawTL: gsap.core.Timeline | null = null;
+  private _drawFlightHandles: ReturnType<typeof setTimeout>[] = [];
   private _drawFlightId = 0;
+  private _nextAddFromPrize = false;
   private _lastHandSyncKey = '';
   private _lastHandIds: string[] = [];
   private _initialHandAnimationDone = false;
@@ -397,6 +400,14 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   });
 
   readonly handDropListIds = computed<string[]>(() => ['hand-zone']);
+
+  readonly canDropOnActive = (card: Card, target: InPlayPokemonDTO | null): boolean =>
+    this.resolveDropAction(card, 'active', target) !== null;
+
+  readonly canDropOnBench = (card: Card, slotIndex: number): boolean => {
+    const target = this.myBoard()?.bench[slotIndex] ?? null;
+    return this.resolveDropAction(card, 'bench', target) !== null;
+  };
 
   readonly pendingTargetAction = signal<{ card: Card; actionType: ActionType } | null>(null);
   readonly pendingOpponentTarget = signal<{ card: Card; actionType: ActionType } | null>(null);
@@ -694,7 +705,8 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     this.battleMusic.pause();
     this.battleMusic.currentTime = 0;
     if (this._timerHandle !== null) clearInterval(this._timerHandle);
-    this.anim.kill(this._drawTL);
+    this._drawFlightHandles.forEach((handle) => clearTimeout(handle));
+    this._drawFlightHandles = [];
   }
 
   private loadMatchIntroInfo(): void {
@@ -716,7 +728,11 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const board = state.player1.userId === uid ? state.player1 : state.player2;
     const cardIds = board.hand ?? [];
     const handKey = `${uid}:${cardIds.join('|')}`;
-    if (handKey === this._lastHandSyncKey) return;
+    if (handKey === this._lastHandSyncKey) {
+      if (this.sameCardSequence(this.myHand().map(card => card.id), cardIds)) return;
+      untracked(() => this.refreshHand(state));
+      return;
+    }
 
     const isFirstHandSync = this._lastHandSyncKey === '';
     const previousIds = this._lastHandIds;
@@ -750,16 +766,22 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         this.myHand.set([]);
         this.animateCardsIntoHand(cardIds.slice(0, count), 220);
       });
+      this.triggerMyDrawSequence(count, 220);
       return;
     }
 
-    // Cartas nuevas durante la partida (robo de turno, etc.): animación carta por carta.
+    // Cartas nuevas durante la partida (robo de turno, prize, etc.): animación carta por carta.
     if (addedCardIds.length > 0) {
+      const fromPrize = this._nextAddFromPrize;
+      this._nextAddFromPrize = false;
       untracked(() => {
         const cardIdsSet = new Set(cardIds);
         this.myHand.update(hand => hand.filter(c => cardIdsSet.has(c.id)));
-        this.animateCardsIntoHand(addedCardIds, 180);
+        this.animateCardsIntoHand(addedCardIds, 180, fromPrize);
       });
+      if (!fromPrize) {
+        this.triggerMyDrawSequence(addedCardIds.length, 180);
+      }
       return;
     }
 
@@ -777,6 +799,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       this.myHand.set([]);
       this.animateCardsIntoHand(pending, 220);
     });
+    this.triggerMyDrawSequence(pending.length, 220);
   }
 
   /** Devuelve los IDs de las cartas que se agregaron (están en nextIds pero no en previousIds). */
@@ -800,39 +823,40 @@ export class GameBoardComponent implements OnInit, OnDestroy {
    * Agrega las cartas de `newCardIds` a `myHand` una por vez, sincronizadas con el
    * vuelo de robo: cada carta aparece exactamente cuando su flight "aterriza" (87 % de
    * 900 ms = 783 ms desde el inicio de ese vuelo individual).
+   * `fromPrize = true` inserta al inicio del array y marca la carta para animación izquierda.
    */
-  private animateCardsIntoHand(newCardIds: string[], stepMs: number): void {
-    const addCards = (cardMap: Map<string, Card>): void => {
-      if (this.anim.isMotionReduced()) {
-        newCardIds.forEach((id) => {
-          const card = cardMap.get(id);
-          if (card) this.myHand.update(hand => [...hand, card]);
-        });
-        return;
-      }
-
-      this.anim.kill(this._drawTL);
-      this._drawTL = this.anim.timeline();
-
-      newCardIds.forEach((id, i) => {
-        const card = cardMap.get(id);
-        if (!card) return;
-        const staggerPos = (i * stepMs) / 1000;
-        const landPos = staggerPos + DURATIONS.flight * LAND_PROGRESS;
-
-        this._drawTL!.call(() => this.addDrawFlight(), undefined, staggerPos);
-        this._drawTL!.call(() => {
-          this.myHand.update(hand => [...hand, card]);
-        }, undefined, landPos);
-        this._drawTL!.call(() => this.removeDrawFlight(), undefined, staggerPos + DURATIONS.flight + 0.06);
-      });
-    };
-
+  private animateCardsIntoHand(newCardIds: string[], stepMs: number, fromPrize = false): void {
+    const LAND_MS = 783; // 87 % de la duración del vuelo (900 ms)
     const existingMap = new Map(this.myHand().map(c => [c.id, c]));
     const toFetch = newCardIds.filter(id => !existingMap.has(id));
 
+    const schedule = (cardMap: Map<string, Card>): void => {
+      newCardIds.forEach((id, i) => {
+        const card = cardMap.get(id);
+        if (!card) return;
+        const delay = i * stepMs + LAND_MS;
+        const handle = setTimeout(() => {
+          if (fromPrize) {
+            this.myHand.update(hand => [card, ...hand]);
+            this.prizeCardIds.update(ids => new Set([...ids, id]));
+            setTimeout(() => {
+              this.prizeCardIds.update(ids => {
+                const next = new Set(ids);
+                next.delete(id);
+                return next;
+              });
+            }, 500);
+          } else {
+            this.myHand.update(hand => [...hand, card]);
+          }
+          this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
+        }, delay);
+        this._drawFlightHandles.push(handle);
+      });
+    };
+
     if (toFetch.length === 0) {
-      addCards(existingMap);
+      schedule(existingMap);
       return;
     }
 
@@ -840,13 +864,28 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     let pending = toFetch.length;
     toFetch.forEach(id => {
       this.cardService.getCardById(id).subscribe({
-        next: card => { fetched.set(id, card); if (--pending === 0) addCards(fetched); },
-        error: ()   => {                         if (--pending === 0) addCards(fetched); },
+        next: card => { fetched.set(id, card); if (--pending === 0) schedule(fetched); },
+        error: ()   => {                         if (--pending === 0) schedule(fetched); },
       });
     });
   }
 
-  private addDrawFlight(): void {
+  private triggerMyDrawSequence(count: number, stepMs = 170): void {
+    for (let i = 0; i < count; i++) {
+      this.triggerMyDrawFlight(i * stepMs);
+    }
+  }
+
+  private triggerMyDrawFlight(delayMs = 0): void {
+    if (delayMs > 0) {
+      const handle = setTimeout(() => {
+        this._drawFlightHandles = this._drawFlightHandles.filter((h) => h !== handle);
+        this.triggerMyDrawFlight();
+      }, delayMs);
+      this._drawFlightHandles.push(handle);
+      return;
+    }
+
     const deckEl = this.myDeckAnchor?.nativeElement;
     const handEl = this.myHandAnchor?.nativeElement;
     if (!deckEl || !handEl) return;
@@ -865,19 +904,51 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
     this.myDrawFlights.update((flights) => [
       ...flights,
+      {
+        id,
+        startX,
+        startY,
+        deltaX,
+        deltaY,
+        midX: deltaX * 0.48,
+        midY: deltaY * 0.44 - 90,
+      },
+    ]);
+
+    const handle = setTimeout(() => {
+      this.myDrawFlights.update((flights) => flights.filter((flight) => flight.id !== id));
+      this._drawFlightHandles = this._drawFlightHandles.filter((h) => h !== handle);
+    }, 960);
+    this._drawFlightHandles.push(handle);
+  }
+
+  private triggerMyPrizeFlight(): void {
+    const prizeEl = this.myPrizesAnchor?.nativeElement;
+    const handEl = this.myHandAnchor?.nativeElement;
+    if (!prizeEl || !handEl) return;
+
+    const prizeRect = prizeEl.getBoundingClientRect();
+    const handRect = handEl.getBoundingClientRect();
+
+    const startX = prizeRect.left + prizeRect.width * 0.5;
+    const startY = prizeRect.top + prizeRect.height * 0.45;
+    const endX = handRect.left + handRect.width * 0.25;
+    const endY = handRect.top + handRect.height * 0.76;
+    const deltaX = endX - startX;
+    const deltaY = endY - startY;
+    const id = ++this._drawFlightId;
+
+    this.myPrizeFlights.update(flights => [
+      ...flights,
       { id, startX, startY, deltaX, deltaY, midX: deltaX * 0.48, midY: deltaY * 0.44 - 90 },
     ]);
+
+    const handle = setTimeout(() => {
+      this.myPrizeFlights.update(flights => flights.filter(f => f.id !== id));
+      this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
+    }, 960);
+    this._drawFlightHandles.push(handle);
   }
-
-  private removeDrawFlight(): void {
-    // remove the earliest flight remaining (FIFO)
-    this.myDrawFlights.update((flights) => {
-      if (flights.length === 0) return flights;
-      return flights.slice(1);
-    });
-  }
-
-
 
   private _resetTimer(turnStartedAt: string | null): void {
     if (this._timerHandle !== null) {
@@ -949,6 +1020,8 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   }
 
   onTakePrize(): void {
+    this._nextAddFromPrize = true;
+    this.triggerMyPrizeFlight();
     this.onAction({ type: ActionType.TAKE_PRIZE });
   }
 
@@ -1059,7 +1132,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       let type = ActionType.PLAY_ITEM;
       if (sub.includes('Supporter')) type = ActionType.PLAY_SUPPORTER;
       else if (sub.includes('Stadium')) type = ActionType.PLAY_STADIUM;
-      else if (sub.includes('Pokemon Tool')) type = ActionType.PLAY_TOOL;
+      else if (sub.includes('Pokémon Tool')) type = ActionType.PLAY_TOOL;
       return { type, cardId: card.id };
     }
     return null;
@@ -1136,6 +1209,21 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     if (event.previousContainer.id !== 'hand-zone') return null;
     const card = event.item.data as Card | undefined;
     return card?.id ? card : null;
+  }
+
+  private optimisticallyRemoveHandCard(cardId: string): void {
+    let removed = false;
+    this.myHand.update(hand => hand.filter(card => {
+      if (!removed && card.id === cardId) {
+        removed = true;
+        return false;
+      }
+      return true;
+    }));
+  }
+
+  private sameCardSequence(a: string[], b: string[]): boolean {
+    return a.length === b.length && a.every((id, index) => id === b[index]);
   }
 
   onActivePokemonSelected(pokemon: InPlayPokemonDTO): void {

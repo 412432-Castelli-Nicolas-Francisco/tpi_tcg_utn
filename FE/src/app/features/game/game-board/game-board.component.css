@@ -389,9 +389,9 @@
   gap: 4px;
 
   /* Phantom spacer on the left mirrors the stadium width on the right,
-     so the bench flex area ends up centered within the zone. */
+     reduced to 90% so the bench shifts 10% toward the stadium side. */
   .bench-stadium-spacer {
-    flex: 0 0 var(--bench-card-w, 100px);
+    flex: 0 0 calc(var(--bench-card-w, 100px) * 0.9);
     height: 100%;
   }
 
@@ -494,6 +494,15 @@
       scale(1.0)
       rotate(0deg);
   }
+}
+
+.prize-flight-card {
+  background: linear-gradient(135deg, #c9a227 0%, #7a5c00 60%, #2d1e00 100%);
+  border-color: #fbbf24;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.18) inset,
+    0 14px 24px rgba(0, 0, 0, 0.55),
+    0 0 20px rgba(251, 191, 36, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {

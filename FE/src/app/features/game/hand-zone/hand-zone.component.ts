@@ -80,9 +80,11 @@ interface HandHoverPreview {
           [class.playable]="playable()"
           [class.card-highlight]="isCardHighlighted(card)"
           [class.hand-card--selected]="selectedCardId() === card.id"
+          [class.hand-card--from-prize]="prizeCardIds().has(card.id)"
           [attr.data-tooltip]="handTooltip(card)"
           [attr.aria-label]="handTooltip(card)"
           [style.--hand-enter-delay.ms]="0"
+          [style.--fan-angle.deg]="fanAngles()[$index]"
           (click)="onCardPressed($event, card)"
           (mouseenter)="showHoverPreview($event, card)"
           (mousemove)="showHoverPreview($event, card)"
@@ -157,7 +159,7 @@ interface HandHoverPreview {
       transition: filter 0.15s;
       transform-origin: center bottom;
       margin: 0 -10px;
-      transform: translateY(var(--hand-rest-y));
+      transform: translateY(var(--hand-rest-y)) rotate(var(--fan-angle, 0deg));
       filter: drop-shadow(0 3px 5px rgba(0,0,0,.55));
       animation: hand-card-enter 260ms cubic-bezier(.2,.78,.22,1) backwards;
       animation-delay: var(--hand-enter-delay, 0ms);
@@ -215,20 +217,35 @@ interface HandHoverPreview {
     .hand-zone.cdk-drop-list-dragging .hand-card:not(.cdk-drag-placeholder) {
       transition: transform 180ms cubic-bezier(.2,.8,.2,1);
     }
+    .hand-card--from-prize {
+      animation-name: hand-card-enter-left;
+    }
     @keyframes hand-card-enter {
-      /* La carta aparece en su posición de reposo final con un leve pop de escala,
-         sincronizada con el momento en que el vuelo de robo aterriza. */
       from {
         opacity: 0;
-        transform: translateY(var(--hand-rest-y)) scale(0.82);
+        transform: translateY(var(--hand-rest-y)) translateX(60px) rotate(var(--fan-angle, 0deg)) scale(0.86);
       }
       60% {
         opacity: 1;
-        transform: translateY(var(--hand-rest-y)) scale(1.06);
+        transform: translateY(var(--hand-rest-y)) translateX(-6px) rotate(var(--fan-angle, 0deg)) scale(1.06);
       }
       to {
         opacity: 1;
-        transform: translateY(var(--hand-rest-y)) scale(1);
+        transform: translateY(var(--hand-rest-y)) translateX(0) rotate(var(--fan-angle, 0deg)) scale(1);
+      }
+    }
+    @keyframes hand-card-enter-left {
+      from {
+        opacity: 0;
+        transform: translateY(var(--hand-rest-y)) translateX(-60px) rotate(var(--fan-angle, 0deg)) scale(0.86);
+      }
+      60% {
+        opacity: 1;
+        transform: translateY(var(--hand-rest-y)) translateX(6px) rotate(var(--fan-angle, 0deg)) scale(1.06);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(var(--hand-rest-y)) translateX(0) rotate(var(--fan-angle, 0deg)) scale(1);
       }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -338,6 +355,7 @@ export class HandZoneComponent {
   readonly hasActive = input<boolean>(false);
   readonly benchSlotsRemaining = input<number>(0);
   readonly isSetup = input<boolean>(false);
+  readonly prizeCardIds = input<Set<string>>(new Set());
 
   readonly actionEmitted = output<GameAction>();
   readonly cardClicked = output<Card>();
@@ -346,6 +364,16 @@ export class HandZoneComponent {
   readonly selectedCardId = signal<string | null>(null);
   readonly draggingCardId = signal<string | null>(null);
   readonly hoverPreview = signal<HandHoverPreview | null>(null);
+
+  readonly fanAngles = computed(() => {
+    const n = this.hand().length;
+    if (n <= 1) return this.hand().map(() => 0);
+    const maxAngle = Math.min(4, n * 0.7);
+    return this.hand().map((_, i) => {
+      const t = (i / (n - 1)) * 2 - 1;
+      return t * maxAngle;
+    });
+  });
 
   onCardPressed(event: MouseEvent, card: Card): void {
     event.preventDefault();

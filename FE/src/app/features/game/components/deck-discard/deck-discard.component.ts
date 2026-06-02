@@ -134,12 +134,20 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       border-radius: 8px;
       background: var(--deck-back, linear-gradient(135deg, #1a1c2e, #0a0a14));
       border: 2px solid #c9a227;
-      box-shadow: 0 4px 10px rgba(0,0,0,.45);
+      box-shadow: 0 4px 10px rgba(0,0,0,.45), var(--card-edge-shadow, 3px 3px 0 rgba(0,0,0,.50));
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      transform: translateY(calc(var(--i) * -2px));
+      transform: translateY(calc(var(--i) * -3px));
+    }
+    .card-back::before {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: 6px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.09) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 1;
     }
     .card-back img {
       width: calc(var(--resource-card-w, 64px) * .78);
@@ -149,15 +157,17 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     }
     .dd:not(.dd--opponent) .card-back {
       --deck-back: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 60%, #0f172a 100%);
+      --card-edge-shadow: 3px 3px 0 rgba(0,0,0,.55);
     }
     .dd--opponent .card-back {
       --deck-back: linear-gradient(135deg, #7f1d1d 0%, #450a0a 60%, #1a0a0a 100%);
+      --card-edge-shadow: -3px -3px 0 rgba(0,0,0,.50);
     }
 
     @keyframes draw-card-off {
-      0%   { transform: translateY(calc(var(--i) * -2px)) scale(1);      opacity: 1; }
-      35%  { transform: translateY(calc(var(--i) * -2px - 14px)) scale(1.07); opacity: 1; }
-      100% { transform: translateY(calc(var(--i) * -2px + var(--draw-lift))) scale(0.86); opacity: 0; }
+      0%   { transform: translateY(calc(var(--i) * -3px)) scale(1);           opacity: 1; }
+      35%  { transform: translateY(calc(var(--i) * -3px - 14px)) scale(1.07); opacity: 1; }
+      100% { transform: translateY(calc(var(--i) * -3px + var(--draw-lift))) scale(0.86); opacity: 0; }
     }
     .card-back--draw {
       animation: draw-card-off 520ms cubic-bezier(.22,.61,.36,1) forwards;
@@ -165,11 +175,11 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     }
 
     @keyframes shuffle-riffle {
-      0%   { transform: translateY(calc(var(--i) * -2px)); }
-      25%  { transform: translateY(calc(var(--i) * -2px + var(--i) * -9px - 6px)); }
-      55%  { transform: translateY(calc(var(--i) * -2px + var(--i) * -13px - 10px)); }
-      80%  { transform: translateY(calc(var(--i) * -2px + var(--i) * -5px - 3px)); }
-      100% { transform: translateY(calc(var(--i) * -2px)); }
+      0%   { transform: translateY(calc(var(--i) * -3px)); }
+      25%  { transform: translateY(calc(var(--i) * -3px + var(--i) * -9px - 6px)); }
+      55%  { transform: translateY(calc(var(--i) * -3px + var(--i) * -13px - 10px)); }
+      80%  { transform: translateY(calc(var(--i) * -3px + var(--i) * -5px - 3px)); }
+      100% { transform: translateY(calc(var(--i) * -3px)); }
     }
     .card-back--shuffle {
       animation: shuffle-riffle 700ms cubic-bezier(.34,1.56,.64,1) both;

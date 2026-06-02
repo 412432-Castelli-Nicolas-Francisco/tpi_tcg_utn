@@ -29,6 +29,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   template: `
     <div class="stage-frame" [class.stage-frame--started]="started()">
 
+      <!-- ╔══ 3D tiltable board surface (excludes hud-right which has  ══╗
+           ║   position:fixed descendants — those would mis-anchor if    ║
+           ║   any ancestor has transform applied to it)                  ║
+           ╚════════════════════════════════════════════════════════════╝ -->
+      <div class="stage-tilt">
+
       <!-- ── Layer 0: deep backdrop ─────────────────────────────────── -->
       <div class="stage-backdrop"></div>
 
@@ -140,6 +146,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
             <rect x="126" cy="51" width="8" height="8" fill="none" stroke="#60a5fa" stroke-width="0.9" stroke-opacity="0.4"/>
           </pattern>
 
+          <!-- Arena oval clip for perspective lines -->
+          <clipPath id="arenaClip">
+            <path d="M 220,310 H 1700 C 1810,310 1880,470 1880,540
+                     C 1880,610 1810,770 1700,770 H 220
+                     C 110,770 40,610 40,540 C 40,470 110,310 220,310 Z"/>
+          </clipPath>
+
           <!-- Clip: blue panel shape for circuit overlay -->
           <clipPath id="blueClip">
             <path d="M 0,1080
@@ -174,6 +187,22 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
           </filter>
           <filter id="fArena" x="-5%" y="-10%" width="110%" height="120%">
             <feDropShadow dx="0" dy="4" stdDeviation="12" flood-color="rgba(0,0,0,0.6)"/>
+          </filter>
+
+          <!-- Divider gradient: bright center, fades to transparent at edges -->
+          <linearGradient id="dividerGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%"   stop-color="#6b7280" stop-opacity="0"/>
+            <stop offset="25%"  stop-color="#9ca3af" stop-opacity="0.7"/>
+            <stop offset="50%"  stop-color="#f3f4f6" stop-opacity="1"/>
+            <stop offset="75%"  stop-color="#9ca3af" stop-opacity="0.7"/>
+            <stop offset="100%" stop-color="#6b7280" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="fDivider" x="-2%" y="-800%" width="104%" height="1700%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
           </filter>
 
         </defs>
@@ -287,9 +316,36 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
              Z"
           fill="none" stroke="url(#bevel)" stroke-width="7"/>
 
-        <!-- ── Horizontal divider line on the arena ───────────────────── -->
+        <!-- ── Inner glow on arena border ─────────────────────────────── -->
+        <path
+          d="M 220,310
+             H 1700
+             C 1810,310 1880,470 1880,540
+             C 1880,610 1810,770 1700,770
+             H 220
+             C 110,770 40,610 40,540
+             C 40,470 110,310 220,310
+             Z"
+          fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="20"
+          pointer-events="none" filter="url(#fArena)"/>
+
+        <!-- ── Horizontal divider line on the arena (gradient + glow) ── -->
         <line x1="60" y1="540" x2="1860" y2="540"
-              stroke="#6b7280" stroke-width="1.5" stroke-opacity="0.5"/>
+              stroke="url(#dividerGrad)" stroke-width="2.5" filter="url(#fDivider)"/>
+
+        <!-- ── Perspective lines converging to pokeball center ──────── -->
+        <g clip-path="url(#arenaClip)" stroke="rgba(255,255,255,0.06)" stroke-width="1" fill="none" pointer-events="none">
+          <line x1="220"  y1="310" x2="960" y2="540"/>
+          <line x1="590"  y1="310" x2="960" y2="540"/>
+          <line x1="960"  y1="310" x2="960" y2="540"/>
+          <line x1="1330" y1="310" x2="960" y2="540"/>
+          <line x1="1700" y1="310" x2="960" y2="540"/>
+          <line x1="220"  y1="770" x2="960" y2="540"/>
+          <line x1="590"  y1="770" x2="960" y2="540"/>
+          <line x1="960"  y1="770" x2="960" y2="540"/>
+          <line x1="1330" y1="770" x2="960" y2="540"/>
+          <line x1="1700" y1="770" x2="960" y2="540"/>
+        </g>
 
         <!-- ── Side rails: diagonal metallic accents with LED strips ──── -->
         <!-- Left rail -->
@@ -332,15 +388,27 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       <div class="zone zone--opp-prizes">     <ng-content select="[slot=opp-prizes]"/></div>
       <div class="zone zone--opp-bench">      <ng-content select="[slot=opp-bench]"/></div>
       <div class="zone zone--opp-deck">       <ng-content select="[slot=opp-deck]"/></div>
-      <div class="zone zone--opp-hand-count"> <ng-content select="[slot=opp-hand-count]"/></div>
       <div class="zone zone--opp-active">     <ng-content select="[slot=opp-active]"/></div>
       <div class="zone zone--my-active">      <ng-content select="[slot=my-active]"/></div>
       <div class="zone zone--my-prizes">      <ng-content select="[slot=my-prizes]"/></div>
       <div class="zone zone--my-bench">       <ng-content select="[slot=my-bench]"/></div>
       <div class="zone zone--my-deck">        <ng-content select="[slot=my-deck]"/></div>
-      <div class="zone zone--hand">           <ng-content select="[slot=hand]"/></div>
-      <div class="zone zone--hud-right">      <ng-content select="[slot=hud-right]"/></div>
       <div class="zone zone--turn-pill">      <ng-content select="[slot=turn-pill]"/></div>
+
+      </div><!-- /stage-tilt -->
+
+      <!-- ── Out of the 3D tilt frame ────────────────────────────────
+         These sit flat at the viewport plane:
+         · zone--hand: the player's own cards — held in the player's
+           hands, NOT part of the table being viewed in perspective.
+         · zone--opp-hand-count: opponent's hand peek — mirror of the
+           player's hand; must touch the top edge cleanly (inside the
+           tilt the perspective foreshortening pushed it ~1% down).
+         · zone--hud-right: action-buttons component uses position:fixed
+           descendants which break under any transform ancestor. -->
+      <div class="zone zone--hand">           <ng-content select="[slot=hand]"/></div>
+      <div class="zone zone--opp-hand-count"> <ng-content select="[slot=opp-hand-count]"/></div>
+      <div class="zone zone--hud-right">      <ng-content select="[slot=hud-right]"/></div>
 
       <!-- ── Layer 4: static chrome (decorations) ───────────────────── -->
       <button class="chrome chrome--gear" type="button" aria-label="Settings" (click)="gearClicked.emit()">
@@ -389,6 +457,10 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       height: 100%;
       opacity: 0;
       transform: scale(.97);
+      /* perspective context — safe: perspective alone does NOT create a
+         containing block for position:fixed descendants, only transform does */
+      perspective: 1100px;
+      perspective-origin: 50% 42%;
     }
 
     .stage-frame--started {
@@ -400,10 +472,31 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       to   { opacity: 1; transform: none; }
     }
 
-    /* Layer 0 — outside-mat backdrop: rich deep space. */
+    /* ── 3D board tilt ─────────────────────────────────────────────── */
+    .stage-tilt {
+      position: absolute; inset: 0;
+      /* Rotate around the bottom edge: the player's hand stays anchored
+         at the bottom of the viewport; the opponent's side tilts away.
+         This is the "sitting at the near edge of the table" perspective.
+         transform-origin: center bottom keeps bottom fixed so the hand
+         zone never gets clipped by :host { overflow: hidden }. */
+      transform-origin: center bottom;
+      transform: rotateX(8deg);
+      transform-style: preserve-3d;
+    }
+
+    /* Layer 0 — outside-mat backdrop: rich deep space.
+       Bottom 8% extends the blueGrad's deepest stop (#050f2b) so the
+       5% gap left by the upward-shifted .stage-mat blends seamlessly
+       with the blue panel above. */
     .stage-backdrop {
       position: absolute; inset: 0;
       background:
+        linear-gradient(180deg,
+          transparent 0%,
+          transparent 92%,
+          #050f2b 96%,
+          #050f2b 100%),
         radial-gradient(ellipse 80% 55% at 50% 50%, #0e0e1a 0%, #04040a 100%);
       z-index: 0;
     }
@@ -433,9 +526,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         0 0 60px 12px rgba(59, 130, 246, 0.30);
     }
 
-    /* Layer 1 — the play mat SVG fills the frame. */
+    /* Layer 1 — the play mat SVG fills the frame.
+       Shifted up 5% to simulate the player's perspective (more blue visible
+       toward the bottom). The resulting 5% gap at the viewport bottom is
+       filled by the .stage-backdrop blue extension below. */
     .stage-mat {
-      position: absolute; inset: 0;
+      position: absolute;
+      top: -5%; left: 0;
       width: 100%; height: 100%;
       pointer-events: none;
       z-index: 1;
@@ -467,12 +564,16 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     }
 
     /* Ghost positions mirror the interactive zones. */
-    .ghost--opp-prizes { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .ghost--opp-bench  { top: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); }
-    .ghost--opp-deck   { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
-    .ghost--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .ghost--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); }
-    .ghost--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
+    /* Oponente (~82%): boxes más chicos = zona lejana en perspectiva.
+       Todos los tops descontados 5vh para acompañar el .stage-mat
+       desplazado 5% hacia arriba. */
+    .ghost--opp-prizes { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); left:  2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
+    .ghost--opp-bench  { top: calc(var(--hand-zone-h) - 13vh); left: 50%; transform: translateX(-50%); width: 50%; height: calc(var(--resource-zone-h) * 0.85); }
+    .ghost--opp-deck   { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); right: 2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
+    /* Jugador (~108%): boxes más grandes = zona cercana */
+    .ghost--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); }
+    .ghost--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 57%; height: calc(var(--resource-zone-h) * 1.10); }
+    .ghost--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); }
 
     /* Layer 3 — content zones (interactive). Stack above ghosts. */
     .zone {
@@ -483,9 +584,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       justify-content: center;
     }
 
-    .zone--opp-prizes     { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .zone--opp-bench      { top: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); background: rgba(185, 28, 28, 0.15); border-radius: 10px; }
-    .zone--opp-deck       { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
+    .zone--opp-prizes     { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); left:  2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
+    .zone--opp-bench      { top: calc(var(--hand-zone-h) - 13vh); left: 50%; transform: translateX(-50%); width: 50%; height: calc(var(--resource-zone-h) * 0.85); background: rgba(185, 28, 28, 0.15); border-radius: 10px; }
+    .zone--opp-deck       { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); right: 2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
     .zone--opp-hand-count {
       top: 0;
       left: 50%;
@@ -495,22 +596,33 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       align-items: flex-start;
     }
     .zone--opp-active {
-      top: 34%;
-      left: calc(50% - var(--active-lateral-offset));
+      top: 29%;
+      left: 40%;
       transform: translateX(-50%);
       width: var(--active-card-w);
       display: block;
     }
     .zone--my-active  {
-      bottom: 34%;
-      left: calc(50% + var(--active-lateral-offset));
+      bottom: 39%;
+      left: 60%;
       transform: translateX(-50%);
       width: var(--active-card-w);
       display: block;
     }
-    .zone--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .zone--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); background: rgba(14, 58, 138, 0.15); border-radius: 10px; }
-    .zone--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
+    .zone--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); }
+    .zone--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 57%; height: calc(var(--resource-zone-h) * 1.10); background: rgba(14, 58, 138, 0.15); border-radius: 10px; }
+    .zone--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); }
+
+    /* ── Fase 1: perspectiva simulada — escala por zona ─────────────── */
+    /* Oponente: ~82% (zona lejana) */
+    .zone--opp-bench  { --bench-card-w: clamp(81px, 4.90vw, 102px); }
+    .zone--opp-active { --active-card-w: clamp(163px, 10.62vw, 210px); }
+    .zone--opp-prizes { --resource-card-w: clamp(81px, 4.90vw, 102px); }
+    .zone--opp-deck   { --resource-card-w: clamp(81px, 4.90vw, 102px); }
+
+    /* Jugador: ~108% (zona cercana) */
+    .zone--my-bench   { --bench-card-w: clamp(107px, 6.46vw, 134px); }
+    .zone--my-active  { --active-card-w: clamp(172px, 11.18vw, 221px); }
 
     .zone--opp-prizes,
     .zone--opp-deck,
@@ -597,9 +709,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       pointer-events: none;
       background:
         radial-gradient(ellipse 85% 70% at 50% 50%,
-          transparent 40%,
-          rgba(0, 0, 0, 0.22) 75%,
-          rgba(0, 0, 0, 0.55) 100%);
+          transparent 38%,
+          rgba(0, 0, 0, 0.28) 70%,
+          rgba(0, 0, 0, 0.62) 100%);
     }
 
     /* Layer 6 — overlays / modals / toasts. */

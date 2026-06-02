@@ -175,6 +175,7 @@
     [dropListId]="activeDropListId()"
     [connectedLists]="handDropListIds()"
     [dropEnabled]="handPlayable()"
+    [dropAllowed]="canDropOnActive"
     (select)="onActivePokemonSelected($event)"
     (cardDropped)="onActiveCardDropped($event)"
     (zoomRequested)="onZoomCard($event)"
@@ -187,6 +188,7 @@
       side="player"
       [bench]="myBoard()?.bench ?? []"
       [connectedLists]="benchDropListIds()"
+      [dropAllowed]="canDropOnBench"
       idPrefix="my-bench"
       [selectedIndex]="selectedBenchIndex()"
       [highlight]="amIAwaitingReplacement()"
@@ -204,13 +206,14 @@
   </div>
 
   <!-- My prizes -->
-  <app-prize-stack
-    slot="my-prizes"
-    side="player"
-    [count]="myBoard()?.prizesCount ?? 0"
-    [canTake]="amIAwaitingPrize()"
-    (takePrize)="onTakePrize()"
-  />
+  <div slot="my-prizes" #myPrizesAnchor class="board-slot-anchor">
+    <app-prize-stack
+      side="player"
+      [count]="myBoard()?.prizesCount ?? 0"
+      [canTake]="amIAwaitingPrize()"
+      (takePrize)="onTakePrize()"
+    />
+  </div>
 
   <!-- Bottom-left: player frame + chat -->
   <div slot="bottom-left" class="bottom-left-wrap">
@@ -245,6 +248,7 @@
       [hasActive]="hasActive()"
       [benchSlotsRemaining]="benchSlotsRemaining()"
       [isSetup]="isSetup()"
+      [prizeCardIds]="prizeCardIds()"
       (actionEmitted)="onHandAction($event)"
       (cardClicked)="onHandCardClicked($event)"
       (zoomRequested)="onZoomCard($event)"
@@ -269,6 +273,19 @@
 @for (flight of myDrawFlights(); track flight.id) {
   <div
     class="draw-flight-card"
+    aria-hidden="true"
+    [style.left.px]="flight.startX"
+    [style.top.px]="flight.startY"
+    [style.--draw-dx]="flight.deltaX + 'px'"
+    [style.--draw-dy]="flight.deltaY + 'px'"
+    [style.--draw-mid-x]="flight.midX + 'px'"
+    [style.--draw-mid-y]="flight.midY + 'px'"
+  ></div>
+}
+
+@for (flight of myPrizeFlights(); track flight.id) {
+  <div
+    class="draw-flight-card prize-flight-card"
     aria-hidden="true"
     [style.left.px]="flight.startX"
     [style.top.px]="flight.startY"

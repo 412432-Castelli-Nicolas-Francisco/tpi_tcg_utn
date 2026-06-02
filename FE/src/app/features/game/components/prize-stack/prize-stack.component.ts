@@ -87,13 +87,21 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       border-radius: 8px;
       background: var(--prize-back, linear-gradient(135deg, #1a1c2e, #0a0a14));
       border: 2px solid #c9a227;
-      transform: translateX(calc(var(--i) * 12px));
+      transform: translateX(calc(var(--i) * 12px)) translateY(calc(var(--i) * -1.5px));
       animation: prize-spread 600ms ease-out both;
-      box-shadow: 0 4px 10px rgba(0,0,0,.45);
+      box-shadow: 0 4px 10px rgba(0,0,0,.45), var(--prize-edge-shadow, 3px 3px 0 rgba(0,0,0,.50));
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
+    }
+    .card-back::before {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: 6px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.09) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 1;
     }
     .card-back img {
       width: calc(var(--resource-card-w, 56px) * .78);
@@ -104,9 +112,11 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     .card-back.leaving { animation: prize-leave 500ms ease-out forwards; z-index: 10; }
     :host(.side--player) .card-back {
       --prize-back: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 60%, #0f172a 100%);
+      --prize-edge-shadow: 3px 3px 0 rgba(0,0,0,.55);
     }
     :host(.side--opponent) .card-back {
       --prize-back: linear-gradient(135deg, #7f1d1d 0%, #450a0a 60%, #1a0a0a 100%);
+      --prize-edge-shadow: -3px -3px 0 rgba(0,0,0,.50);
     }
     .empty {
       width: var(--resource-card-w, 56px);
@@ -171,11 +181,11 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       50% { filter: brightness(1.4) drop-shadow(0 0 8px var(--cta-yellow)); }
     }
     @keyframes prize-spread {
-      from { transform: translateX(0); }
-      to { transform: translateX(calc(var(--i) * 12px)); }
+      from { transform: translateX(0) translateY(0); }
+      to   { transform: translateX(calc(var(--i) * 12px)) translateY(calc(var(--i) * -1.5px)); }
     }
     @keyframes prize-leave {
-      to { transform: translateX(60px) translateY(-40px); opacity: 0; }
+      to { transform: translateX(52px) translateY(32px) scale(1.1); opacity: 0; }
     }
   `],
   host: { class: 'block', '[class.side--player]': 'side() === "player"', '[class.side--opponent]': 'side() === "opponent"' },

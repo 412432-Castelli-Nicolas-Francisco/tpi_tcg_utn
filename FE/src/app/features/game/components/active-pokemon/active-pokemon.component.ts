@@ -7,9 +7,10 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../game-board/game.models';
 import { DamageEventVM } from '../../game-board/websocket.service';
+import { Card } from '../../../../shared/models/card.models';
 
 const TYPE_ICON: Record<string, string> = {
   Fire: '🔥', Water: '💧', Grass: '🌿', Lightning: '⚡',
@@ -55,6 +56,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         [id]="dropListId()"
         [cdkDropListDisabled]="!dropEnabled()"
         [cdkDropListConnectedTo]="dropEnabled() ? connectedLists() : []"
+        [cdkDropListEnterPredicate]="dropEnterPredicate"
         (cdkDropListDropped)="onDrop($event)"
         class="active-card"
         [class.selected]="selected()"
@@ -164,6 +166,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         [id]="dropListId()"
         [cdkDropListDisabled]="!dropEnabled()"
         [cdkDropListConnectedTo]="dropEnabled() ? connectedLists() : []"
+        [cdkDropListEnterPredicate]="dropEnterPredicate"
         (cdkDropListDropped)="onDrop($event)"
         class="active-empty"
         [class.side-player]="side() === 'player'"
@@ -189,7 +192,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       user-select: none;
       background: #111827;
       border: 3px solid transparent;
-      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+      transition: transform .18s ease, box-shadow .35s ease, border-color .18s ease;
     }
     .active-card::before {
       content: attr(data-tooltip);
@@ -226,14 +229,52 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       transform: translate(-50%, 0);
     }
 
-    /* Side-specific glow: green for opponent, red for player (matches photo) */
-    .active-card.side-opponent {
-      border-color: #4ade80;
-      box-shadow: 0 0 20px rgba(74, 222, 128, 0.65), 0 8px 24px rgba(0, 0, 0, .55);
-    }
+    /* Side-specific 3D thickness + glow (lighter than before) */
     .active-card.side-player {
       border-color: #f87171;
-      box-shadow: 0 0 20px rgba(248, 113, 113, 0.65), 0 8px 24px rgba(0, 0, 0, .55);
+      box-shadow:
+        0 2px 0 0 #c9a227,
+        0 5px 0 0 rgba(0,0,0,.85),
+        0 9px 24px rgba(0,0,0,.60),
+        0 0 22px rgba(248,113,113,.65);
+      animation: active-breathe-player 2.8s ease-in-out infinite;
+    }
+    .active-card.side-opponent {
+      border-color: #4ade80;
+      box-shadow:
+        0 -2px 0 0 #c9a227,
+        0 -4px 0 0 rgba(0,0,0,.65),
+        0 -8px 18px rgba(0,0,0,.45),
+        0 0 22px rgba(74,222,128,.65);
+      animation: active-breathe-opponent 3.2s ease-in-out infinite;
+    }
+    .active-card.is-hit { animation: hit-shake .55s ease-out; }
+
+    /* Breathing: animates only the outer glow; thickness layers stay constant */
+    @keyframes active-breathe-player {
+      0%, 100% { box-shadow:
+        0 2px 0 0 #c9a227, 0 5px 0 0 rgba(0,0,0,.85),
+        0 9px 24px rgba(0,0,0,.60), 0 0 22px rgba(248,113,113,.65); }
+      50%       { box-shadow:
+        0 2px 0 0 #c9a227, 0 5px 0 0 rgba(0,0,0,.85),
+        0 9px 24px rgba(0,0,0,.60), 0 0 40px rgba(248,113,113,.95),
+        0 0 70px rgba(248,113,113,.35); }
+    }
+    @keyframes active-breathe-opponent {
+      0%, 100% { box-shadow:
+        0 -2px 0 0 #c9a227, 0 -4px 0 0 rgba(0,0,0,.65),
+        0 -8px 18px rgba(0,0,0,.45), 0 0 22px rgba(74,222,128,.65); }
+      50%       { box-shadow:
+        0 -2px 0 0 #c9a227, 0 -4px 0 0 rgba(0,0,0,.65),
+        0 -8px 18px rgba(0,0,0,.45), 0 0 40px rgba(74,222,128,.95),
+        0 0 70px rgba(74,222,128,.35); }
+    }
+
+    /* Stop breathing while selected; hit-shake takes priority via specificity */
+    .active-card.selected.side-player { animation: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .active-card.side-player, .active-card.side-opponent { animation: none; }
     }
 
     /* Highlight when player taps their own active */
@@ -242,7 +283,17 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       box-shadow: 0 0 28px rgba(251, 191, 36, 0.8), 0 8px 24px rgba(0, 0, 0, .55);
       transform: scale(1.05);
     }
-    .active-card:hover:not(.selected) { transform: scale(1.03); }
+
+    /* Hover: elevación direccional (Fase 3) */
+    .active-card.side-player:hover:not(.selected):not(.is-hit) {
+      transform: translateY(4px) scale(1.04);
+      z-index: 10;
+    }
+    .active-card.side-opponent:hover:not(.selected):not(.is-hit) {
+      transform: translateY(-4px) scale(1.04);
+      z-index: 10;
+    }
+    .active-card.is-hit:hover { transform: none; }
     .active-card:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
     .active-card.drop-enabled.cdk-drop-list-dragging,
     .active-empty.drop-enabled.cdk-drop-list-dragging {
@@ -386,8 +437,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     .active-empty.side-player   { border-color: rgba(248, 113, 113, 0.5); }
     .active-empty__label { font-size: .65rem; color: #6b7280; }
 
-    /* ── Hit animation: shake + red flash overlay ──────────────────── */
-    .active-card.is-hit { animation: hit-shake .55s ease-out both; }
+    /* ── Hit animation: shake + red flash overlay (Fase 7b) ────────── */
     .active-card.is-hit::after {
       content: '';
       position: absolute; inset: 0;
@@ -398,11 +448,11 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     }
     @keyframes hit-shake {
       0%   { transform: translate(0,0) rotate(0); }
-      15%  { transform: translate(-6px,2px) rotate(-2deg); }
-      30%  { transform: translate(6px,-2px) rotate(2deg); }
-      45%  { transform: translate(-4px,1px) rotate(-1deg); }
-      60%  { transform: translate(4px,-1px) rotate(1deg); }
-      80%  { transform: translate(-2px,0) rotate(0); }
+      10%  { transform: translate(-6px,2px) rotate(-2deg); border-color: #ffffff; }
+      25%  { transform: translate(6px,-2px) rotate(2deg); }
+      40%  { transform: translate(-4px,1px) rotate(-1deg); }
+      55%  { transform: translate(4px,-1px) rotate(1deg); }
+      75%  { transform: translate(-2px,0) rotate(0); }
       100% { transform: translate(0,0) rotate(0); }
     }
     @keyframes hit-flash {
@@ -452,6 +502,7 @@ export class ActivePokemonComponent {
   readonly dropListId      = input<string>('active-drop');
   readonly connectedLists  = input<string[]>([]);
   readonly dropEnabled     = input<boolean>(false);
+  readonly dropAllowed     = input<(card: Card, target: InPlayPokemonDTO | null) => boolean>(() => false);
   /** Last damage event from WebSocketService. Component triggers a hit animation
    *  when tick changes AND defenderId === this pokemon's instanceId. */
   readonly incomingHit     = input<DamageEventVM | null>(null);
@@ -461,6 +512,11 @@ export class ActivePokemonComponent {
   readonly cardDropped    = output<CdkDragDrop<unknown>>();
 
   readonly imageError = signal(false);
+
+  readonly dropEnterPredicate = (drag: CdkDrag<unknown>): boolean => {
+    const card = drag.data as Card | undefined;
+    return this.dropEnabled() && !!card?.id && this.dropAllowed()(card, this.pokemon());
+  };
 
   // Currently-displayed hit (cleared after the animation window).
   private readonly _activeHit = signal<DamageEventVM | null>(null);
