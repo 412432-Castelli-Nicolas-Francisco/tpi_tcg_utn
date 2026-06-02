@@ -216,22 +216,27 @@ const TYPE_ICON: Record<string, string> = {
       transform: translate(-50%, 0);
     }
     .bench-slot--occupied { cursor: pointer; }
+    /* Force every descendant (img, badges, HP bar, energies, statuses)
+       to inherit the slot's pointer cursor — some browsers reset cursor
+       on <img> and absolutely-positioned overlays. <button> excluded so
+       the bench-zoom button keeps its own explicit cursor. */
+    .bench-slot--occupied *:not(button) { cursor: inherit; }
 
-    /* Occupied slot — 3D card thickness (lighter multi-layer shadow) */
+    /* Occupied slot — 3D thickness reduced ~10% from previous pass */
     .bench-slot--occupied.bench-slot--player {
       border-color: rgba(147, 197, 253, 0.65);
       box-shadow:
         0 1px 0 0 #a07c18,
-        0 3px 0 0 rgba(0,0,0,.80),
-        0 7px 16px rgba(0,0,0,.55);
+        0 2px 0 0 rgba(0,0,0,.75),
+        0 5px 13px rgba(0,0,0,.50);
       animation: bench-enter-player 300ms cubic-bezier(.2,.78,.22,1) both;
     }
     .bench-slot--occupied.bench-slot--opponent {
       border-color: rgba(252, 165, 165, 0.65);
       box-shadow:
         0 -1px 0 0 #8b1a1a,
-        0 -3px 0 0 rgba(0,0,0,.65),
-        0 -6px 12px rgba(0,0,0,.42);
+        0 -2px 0 0 rgba(0,0,0,.60),
+        0 -5px 10px rgba(0,0,0,.38);
       animation: bench-enter-opponent 300ms cubic-bezier(.2,.78,.22,1) both;
     }
 
@@ -240,9 +245,9 @@ const TYPE_ICON: Record<string, string> = {
       transform: translateY(4px) scale(1.09);
       border-color: #93c5fd;
       box-shadow:
-        0 2px 0 0 #a07c18,
-        0 4px 0 0 rgba(0,0,0,.80),
-        0 8px 20px rgba(0,0,0,.60),
+        0 1px 0 0 #a07c18,
+        0 3px 0 0 rgba(0,0,0,.75),
+        0 7px 17px rgba(0,0,0,.55),
         0 0 20px rgba(147,197,253,0.80);
       z-index: 10;
     }
@@ -251,8 +256,8 @@ const TYPE_ICON: Record<string, string> = {
       border-color: #fca5a5;
       box-shadow:
         0 -1px 0 0 #8b1a1a,
-        0 -3px 0 0 rgba(0,0,0,.65),
-        0 -7px 14px rgba(0,0,0,.48),
+        0 -2px 0 0 rgba(0,0,0,.60),
+        0 -6px 12px rgba(0,0,0,.43),
         0 0 20px rgba(252,165,165,0.80);
       z-index: 10;
     }
@@ -305,6 +310,9 @@ const TYPE_ICON: Record<string, string> = {
       position: absolute; top: 0; left: 0; right: 0;
       height: 4px;
       background: rgba(0,0,0,.7);
+      /* Match the slot's inner corner (border-radius 8px − border 2px = 6px). */
+      border-radius: 6px 6px 0 0;
+      overflow: hidden;
       z-index: 2;
     }
     .bench-hp-fill {

@@ -173,6 +173,23 @@ class DrawPhaseStateTest {
     }
 
     @Test
+    void first_turn_does_not_draw_a_card() {
+        // Given
+        GameContext context = context(List.of("p1-card-1", "p1-card-2"), List.of("p2-card-1"));
+        context.setFirstTurn(true);
+        PlayerBoard player1 = context.getPlayerBoard(PLAYER_1);
+
+        // When
+        enterDrawPhase(context);
+
+        // Then - hand stays empty, deck unchanged, no CARD_DRAWN event
+        assertThat(player1.getHand()).isEmpty();
+        assertThat(player1.getDeck()).containsExactly("p1-card-1", "p1-card-2");
+        assertThat(context.getPendingEvents()).extracting(GameEvent::getEventType)
+            .doesNotContain("CARD_DRAWN");
+    }
+
+    @Test
     void first_turn_keeps_attack_blocked() {
         // Given
         GameContext context = context(List.of("p1-card-1"), List.of("p2-card-1"));

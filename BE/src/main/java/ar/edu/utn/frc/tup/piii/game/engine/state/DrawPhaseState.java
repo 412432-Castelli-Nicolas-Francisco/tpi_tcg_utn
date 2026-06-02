@@ -64,19 +64,19 @@ public class DrawPhaseState extends AbstractEmptyState {
         preparePokemonForTurn(activePlayerBoard.getAllPokemonInPlay());
         publishTurnStart(context, activePlayerId);
 
-        if (activePlayerBoard.getDeck().isEmpty()) {
-            victoryConditionChecker.checkDeckEmpty(context);
-            return;
-        }
-
-        String cardId = activePlayerBoard.getDeck().remove(0);
-        activePlayerBoard.getHand().add(cardId);
-
         if (context.isFirstTurn()) {
+            // The player who goes first does not draw a card on their first turn (official rule).
             context.setFirstTurnAttackBlocked(true);
+        } else {
+            if (activePlayerBoard.getDeck().isEmpty()) {
+                victoryConditionChecker.checkDeckEmpty(context);
+                return;
+            }
+            String cardId = activePlayerBoard.getDeck().remove(0);
+            activePlayerBoard.getHand().add(cardId);
+            publishCardDrawn(context, activePlayerId, cardId, activePlayerBoard.getDeck().size());
         }
 
-        publishCardDrawn(context, activePlayerId, cardId, activePlayerBoard.getDeck().size());
         context.setLastResult(GameActionResult.success(List.of()));
         if (handlerRegistry == null || statusEffectManager == null) {
             context.transitionTo(new MainPhaseState());

@@ -118,6 +118,11 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       color: rgba(248, 250, 252, .9);
       text-shadow: 0 1px 3px rgba(0,0,0,.9);
     }
+    /* Player side: nudge the DECK/DISCARD label 3vh up without affecting
+       the rest of the pile layout. */
+    .dd:not(.dd--opponent) .pile__label {
+      transform: translateY(-3vh);
+    }
 
     /* Card slot — uses the same resource scale as prizes. */
     .card-slot {

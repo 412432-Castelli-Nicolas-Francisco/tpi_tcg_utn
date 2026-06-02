@@ -51,6 +51,10 @@ import { canAttachEnergy } from '../utils/energy-attach.utils';
 const ACTIVE_DROP_ID = 'active-drop';
 const DEFAULT_MUSIC_VOLUME = 12;
 const MAX_MUSIC_GAIN = 0.28;
+const HAND_CARD_FALLBACK_WIDTH = 122;
+const HAND_CARD_OVERLAP_PX = 20;
+const CARD_FLIGHT_LAND_MS = 783;
+const CARD_FLIGHT_TOTAL_MS = 960;
 const MUSIC_TRACKS = [
   {
     id: 'shredder-neozoic',
@@ -762,11 +766,13 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
       this._initialHandAnimationDone = true;
       const count = Math.min(cardIds.length, 7);
+      let baseHandCount = 0;
       untracked(() => {
         this.myHand.set([]);
+        baseHandCount = this.myHand().length;
         this.animateCardsIntoHand(cardIds.slice(0, count), 220);
       });
-      this.triggerMyDrawSequence(count, 220);
+      this.triggerMyDrawSequence(count, 220, baseHandCount);
       return;
     }
 
@@ -774,18 +780,23 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     if (addedCardIds.length > 0) {
       const fromPrize = this._nextAddFromPrize;
       this._nextAddFromPrize = false;
+      let baseHandCount = 0;
       untracked(() => {
         const cardIdsSet = new Set(cardIds);
         this.myHand.update(hand => hand.filter(c => cardIdsSet.has(c.id)));
+        baseHandCount = this.myHand().length;
         this.animateCardsIntoHand(addedCardIds, 180, fromPrize);
       });
-      if (!fromPrize) {
-        this.triggerMyDrawSequence(addedCardIds.length, 180);
+      if (fromPrize) {
+        this.triggerMyPrizeSequence(addedCardIds.length, 180, baseHandCount);
+      } else {
+        this.triggerMyDrawSequence(addedCardIds.length, 180, baseHandCount);
       }
       return;
     }
 
     // Sin cartas nuevas (se jugó una carta, se adjuntó energía, etc.): refresh inmediato.
+    this._nextAddFromPrize = false;
     untracked(() => this.refreshHand(state));
   }
 
@@ -795,11 +806,13 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
     this._pendingInitialHandIds = null;
     this._initialHandAnimationDone = true;
+    let baseHandCount = 0;
     untracked(() => {
       this.myHand.set([]);
+      baseHandCount = this.myHand().length;
       this.animateCardsIntoHand(pending, 220);
     });
-    this.triggerMyDrawSequence(pending.length, 220);
+    this.triggerMyDrawSequence(pending.length, 220, baseHandCount);
   }
 
   /** Devuelve los IDs de las cartas que se agregaron (están en nextIds pero no en previousIds). */
@@ -826,7 +839,6 @@ export class GameBoardComponent implements OnInit, OnDestroy {
    * `fromPrize = true` inserta al inicio del array y marca la carta para animación izquierda.
    */
   private animateCardsIntoHand(newCardIds: string[], stepMs: number, fromPrize = false): void {
-    const LAND_MS = 783; // 87 % de la duración del vuelo (900 ms)
     const existingMap = new Map(this.myHand().map(c => [c.id, c]));
     const toFetch = newCardIds.filter(id => !existingMap.has(id));
 
@@ -834,7 +846,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       newCardIds.forEach((id, i) => {
         const card = cardMap.get(id);
         if (!card) return;
-        const delay = i * stepMs + LAND_MS;
+        const delay = i * stepMs + CARD_FLIGHT_LAND_MS;
         const handle = setTimeout(() => {
           if (fromPrize) {
             this.myHand.update(hand => [card, ...hand]);
@@ -870,17 +882,17 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     });
   }
 
-  private triggerMyDrawSequence(count: number, stepMs = 170): void {
+  private triggerMyDrawSequence(count: number, stepMs = 170, baseHandCount = this.myHand().length): void {
     for (let i = 0; i < count; i++) {
-      this.triggerMyDrawFlight(i * stepMs);
+      this.triggerMyDrawFlight(i * stepMs, baseHandCount, i);
     }
   }
 
-  private triggerMyDrawFlight(delayMs = 0): void {
+  private triggerMyDrawFlight(delayMs = 0, baseHandCount = this.myHand().length, sequenceIndex = 0): void {
     if (delayMs > 0) {
       const handle = setTimeout(() => {
         this._drawFlightHandles = this._drawFlightHandles.filter((h) => h !== handle);
-        this.triggerMyDrawFlight();
+        this.triggerMyDrawFlight(0, baseHandCount, sequenceIndex);
       }, delayMs);
       this._drawFlightHandles.push(handle);
       return;
@@ -896,7 +908,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
     const startX = deckRect.left + deckRect.width * 0.5;
     const startY = deckRect.top + deckRect.height * 0.45;
-    const endX = handRect.left + handRect.width * 0.5;
+    const endX = this.handInsertionX(handRect, baseHandCount, sequenceIndex, 'right');
     const endY = handRect.top + handRect.height * 0.76;
     const deltaX = endX - startX;
     const deltaY = endY - startY;
@@ -918,11 +930,26 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const handle = setTimeout(() => {
       this.myDrawFlights.update((flights) => flights.filter((flight) => flight.id !== id));
       this._drawFlightHandles = this._drawFlightHandles.filter((h) => h !== handle);
-    }, 960);
+    }, CARD_FLIGHT_TOTAL_MS);
     this._drawFlightHandles.push(handle);
   }
 
-  private triggerMyPrizeFlight(): void {
+  private triggerMyPrizeSequence(count: number, stepMs = 170, baseHandCount = this.myHand().length): void {
+    for (let i = 0; i < count; i++) {
+      this.triggerMyPrizeFlight(i * stepMs, baseHandCount, i);
+    }
+  }
+
+  private triggerMyPrizeFlight(delayMs = 0, baseHandCount = this.myHand().length, sequenceIndex = 0): void {
+    if (delayMs > 0) {
+      const handle = setTimeout(() => {
+        this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
+        this.triggerMyPrizeFlight(0, baseHandCount, sequenceIndex);
+      }, delayMs);
+      this._drawFlightHandles.push(handle);
+      return;
+    }
+
     const prizeEl = this.myPrizesAnchor?.nativeElement;
     const handEl = this.myHandAnchor?.nativeElement;
     if (!prizeEl || !handEl) return;
@@ -932,7 +959,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
     const startX = prizeRect.left + prizeRect.width * 0.5;
     const startY = prizeRect.top + prizeRect.height * 0.45;
-    const endX = handRect.left + handRect.width * 0.25;
+    const endX = this.handInsertionX(handRect, baseHandCount, sequenceIndex, 'left');
     const endY = handRect.top + handRect.height * 0.76;
     const deltaX = endX - startX;
     const deltaY = endY - startY;
@@ -946,8 +973,30 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const handle = setTimeout(() => {
       this.myPrizeFlights.update(flights => flights.filter(f => f.id !== id));
       this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
-    }, 960);
+    }, CARD_FLIGHT_TOTAL_MS);
     this._drawFlightHandles.push(handle);
+  }
+
+  private handInsertionX(
+    handRect: DOMRect,
+    baseHandCount: number,
+    sequenceIndex: number,
+    side: 'left' | 'right'
+  ): number {
+    const countAfterInsert = Math.max(1, baseHandCount + sequenceIndex + 1);
+    const index = side === 'right' ? countAfterInsert - 1 : 0;
+    const step = this.handCardStepPx();
+    return handRect.left + handRect.width * 0.5 + (index - (countAfterInsert - 1) / 2) * step;
+  }
+
+  private handCardStepPx(): number {
+    const handEl = this.myHandAnchor?.nativeElement;
+    const cardImg = handEl?.querySelector('.hand-card .card-img') as HTMLElement | null;
+    const measuredWidth = cardImg?.getBoundingClientRect().width ?? 0;
+    const width = measuredWidth > 0
+      ? measuredWidth
+      : Math.max(110, Math.min(window.innerWidth * 0.0713, 140)) || HAND_CARD_FALLBACK_WIDTH;
+    return Math.max(1, width - HAND_CARD_OVERLAP_PX);
   }
 
   private _resetTimer(turnStartedAt: string | null): void {
@@ -989,6 +1038,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         // wrong phase, etc). Surface those as a toast so the user gets feedback.
         if (result && result.success === false) {
           this.megaEvolutionEndedTurn.set(false);
+          if (action.type === ActionType.TAKE_PRIZE) this._nextAddFromPrize = false;
           this.actionError.set(result.error ?? this.translate.instant('GAME.BOARD.ACTION_ERROR'));
           setTimeout(() => this.actionError.set(null), 4000);
         }
@@ -996,6 +1046,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.megaEvolutionEndedTurn.set(false);
+        if (action.type === ActionType.TAKE_PRIZE) this._nextAddFromPrize = false;
         this.showActionError(err);
         this.refreshState();
       },
@@ -1021,7 +1072,6 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   onTakePrize(): void {
     this._nextAddFromPrize = true;
-    this.triggerMyPrizeFlight();
     this.onAction({ type: ActionType.TAKE_PRIZE });
   }
 
@@ -1198,7 +1248,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       return { type: ActionType.EVOLVE_POKEMON, cardId: card.id, targetPokemonId: target.instanceId };
     }
 
-    if (card.supertype === 'Trainer' && subs.includes('Pokemon Tool')) {
+    if (card.supertype === 'Trainer' && subs.includes('Pokémon Tool')) {
       return { type: ActionType.PLAY_TOOL, cardId: card.id, targetPokemonId: target.instanceId };
     }
 

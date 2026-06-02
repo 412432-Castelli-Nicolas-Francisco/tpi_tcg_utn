@@ -114,6 +114,19 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       --prize-back: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 60%, #0f172a 100%);
       --prize-edge-shadow: 3px 3px 0 rgba(0,0,0,.55);
     }
+    /* Player side: center the spread horizontally inside the stack (the
+       stack is full-zone width; the .pile box has explicit width and was
+       left-aligned, leaving the controls floating off-center) and push
+       the pile downward so it sits closer to the player edge of the zone. */
+    :host(.side--player) .stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    :host(.side--player) .pile {
+      margin-top: auto;
+      transform: translateY(3vh);
+    }
     :host(.side--opponent) .card-back {
       --prize-back: linear-gradient(135deg, #7f1d1d 0%, #450a0a 60%, #1a0a0a 100%);
       --prize-edge-shadow: -3px -3px 0 rgba(0,0,0,.50);
