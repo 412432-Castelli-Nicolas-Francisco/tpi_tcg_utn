@@ -53,16 +53,15 @@ export class TopbarComponent {
   readonly navItems: NavItem[] = [
     { id: 'home', label: 'Home', route: '/launcher/home' },
     { id: 'cards', label: 'Cards', route: '/launcher/cards' },
-    { id: 'decks', label: 'Decks', route: '/launcher/decks' },
-    { id: 'collection', label: 'Collection', route: '/launcher/collection' },
+    { id: 'play', label: 'JUGAR', route: '/launcher/play', prominent: true },
     { id: 'shop', label: 'Shop', route: '/launcher/shop' },
     { id: 'leaderboard', label: 'Leaderboard', route: '/launcher/leaderboard' },
   ];
 
   readonly pendingRequests = computed(() => this.friendService.requests());
   readonly pendingInvitations = computed(() => this.friendService.invitations());
-  readonly requestsBadgeCount = computed(() => this.friendService.pendingRequestsCount());
-  readonly invitationsBadgeCount = computed(() => this.friendService.pendingInvitationsCount());
+  readonly requestsBadgeCount = computed(() => this.friendService.unseenRequestsCount());
+  readonly invitationsBadgeCount = computed(() => this.friendService.unseenInvitationsCount());
 
   toggleUserMenu(event: MouseEvent): void {
     event.stopPropagation();
@@ -76,12 +75,26 @@ export class TopbarComponent {
 
   toggleFriendsDropdown(event: MouseEvent): void {
     event.stopPropagation();
-    this.showFriendsDropdown.update((v) => !v);
+    const opening = !this.showFriendsDropdown();
+    this.showFriendsDropdown.set(opening);
+    if (opening) {
+      this.showNotificationsDropdown.set(false);
+      this.showUserMenu.set(false);
+      this.showCoinsModal.set(false);
+      this.friendService.markRequestsAsSeen();
+    }
   }
 
   toggleNotificationsDropdown(event: MouseEvent): void {
     event.stopPropagation();
-    this.showNotificationsDropdown.update((v) => !v);
+    const opening = !this.showNotificationsDropdown();
+    this.showNotificationsDropdown.set(opening);
+    if (opening) {
+      this.showFriendsDropdown.set(false);
+      this.showUserMenu.set(false);
+      this.showCoinsModal.set(false);
+      this.friendService.markInvitationsAsSeen();
+    }
   }
 
   acceptRequest(id: number): void {

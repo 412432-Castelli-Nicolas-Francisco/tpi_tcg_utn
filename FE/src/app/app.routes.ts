@@ -70,15 +70,6 @@ export const routes: Routes = [
           import('./features/pokedex/cards/cards.component').then((m) => m.CardsComponent),
       },
       {
-        path: 'decks',
-        loadChildren: () => import('./features/decks/decks.routes').then((m) => m.decksRoutes),
-      },
-      {
-        path: 'collection',
-        loadChildren: () =>
-          import('./features/collection/collection.routes').then((m) => m.collectionRoutes),
-      },
-      {
         path: 'shop',
         loadComponent: () =>
           import('./features/shop/shop/shop.component')
@@ -101,6 +92,8 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/profile/profile/profile.component')
             .then((m) => m.ProfileComponent),
+        loadChildren: () =>
+          import('./features/profile/profile.routes').then((m) => m.profileRoutes),
       },
     ],
   },
