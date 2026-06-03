@@ -47,8 +47,7 @@
 
 .auth-card {
   position: relative;
-  width: 100%;
-  max-width: 440px;
+  width: min(380px, 90vw);
   background: var(--bg-card);
   border-radius: 24px;
   border: 1px solid var(--border);
@@ -56,7 +55,7 @@
     0 0 0 1px rgba(201, 162, 39, 0.05),
     0 40px 80px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(201, 162, 39, 0.1);
-  padding: 48px 44px 40px;
+  padding: 32px 32px 28px;
   animation: cardReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
   color: var(--text-primary);
   font-family: 'Nunito', sans-serif;
@@ -88,19 +87,19 @@
   pointer-events: none;
 }
 
-.logo-area { text-align: center; margin-bottom: 36px; }
+.logo-area { text-align: center; margin-bottom: 20px; }
 
 .logo-emblem {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
+  margin-bottom: clamp(12px, 1.5vw, 16px);
   filter: drop-shadow(0 0 12px rgba(201, 162, 39, 0.4));
 }
 
 .logo-title {
   font-family: 'Cinzel Decorative', serif;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 900;
   letter-spacing: 0.04em;
   background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dim) 100%);
@@ -123,15 +122,15 @@
 .digits-row {
   display: flex;
   justify-content: center;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .digit-box {
-  width: 48px;
-  height: 56px;
+  width: 40px;
+  height: 48px;
   text-align: center;
-  font-size: 22px;
+  font-size: 18px;
   font-family: 'Cinzel', serif;
   font-weight: 700;
   color: var(--text-primary);
@@ -187,7 +186,7 @@
 
 .submit-btn {
   width: 100%;
-  padding: 15px;
+  padding: 12px;
   border: none;
   border-radius: 12px;
   background: linear-gradient(135deg, #b8891f 0%, #c9a227 40%, #e8c547 70%, #c9a227 100%);
@@ -218,7 +217,7 @@
   animation: spin 0.7s linear infinite;
 }
 
-.card-footer { margin-top: 24px; text-align: center; font-size: 12px; }
+.card-footer {   margin-top: 16px; text-align: center; font-size: 12px; }
 
 .footer-link {
   color: var(--gold);

@@ -1,0 +1,18 @@
+.profile-info {
+  text-align: center;
+  padding: 48px 24px;
+}
+
+.profile-info-title {
+  font-family: 'Cinzel', serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 12px;
+}
+
+.profile-info-desc {
+  font-family: 'Nunito', sans-serif;
+  font-size: 14px;
+  color: var(--text-secondary);
+}

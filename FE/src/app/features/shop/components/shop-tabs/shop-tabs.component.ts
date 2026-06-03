@@ -13,7 +13,7 @@ export interface ShopTab {
   standalone: true,
   imports: [],
   templateUrl: './shop-tabs.component.html',
-  styleUrl: './shop-tabs.component.scss',
+  styleUrl: './shop-tabs.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShopTabsComponent {

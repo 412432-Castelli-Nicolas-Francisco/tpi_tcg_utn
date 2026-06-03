@@ -18,7 +18,7 @@ interface RevealedCard {
   standalone: true,
   imports: [CardRevealComponent, PackSummaryComponent],
   templateUrl: './pack-opening-overlay.component.html',
-  styleUrl: './pack-opening-overlay.component.scss',
+  styleUrl: './pack-opening-overlay.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'onEsc()',

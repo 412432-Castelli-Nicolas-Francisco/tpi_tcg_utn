@@ -22,7 +22,7 @@ import { MatchFoundData, QueueUpdateData } from '../../models/matchmaking.models
   standalone: true,
   imports: [],
   templateUrl: './ranked-mode.component.html',
-  styleUrl: './ranked-mode.component.scss',
+  styleUrl: './ranked-mode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RankedModeComponent implements OnInit {

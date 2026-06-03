@@ -1,0 +1,235 @@
+.grid-section {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 16px 0;
+}
+
+/* Balance Header - Wallet Card */
+.balance-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(232, 197, 71, 0.08) 0%, rgba(168, 85, 247, 0.06) 100%);
+  border: 1px solid rgba(232, 197, 71, 0.25);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.balance-visual {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+}
+
+.balance-coin-stack {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 8px rgba(232, 197, 71, 0.25));
+}
+
+.balance-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.balance-label {
+  font-size: 10px;
+  color: rgba(240, 232, 208, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+
+.balance-amount {
+  font-family: 'Cinzel', serif;
+  font-size: 18px;
+  font-weight: 900;
+  color: #e8c547;
+  line-height: 1.1;
+}
+
+/* How it works Section */
+.how-section {
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: rgba(22, 22, 34, 0.5);
+  border: 1px solid rgba(201, 162, 39, 0.2);
+}
+
+.how-title {
+  font-family: 'Cinzel', serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: rgba(240, 232, 208, 0.85);
+  text-align: center;
+  margin: 0 0 12px 0;
+  letter-spacing: 0.06em;
+}
+
+.how-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.how-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  min-width: 110px;
+  flex: 1;
+  max-width: 200px;
+  transition: all 0.25s ease;
+}
+
+.how-step:hover {
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-2px);
+}
+
+.step-num {
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: #e8c547;
+  background: rgba(232, 197, 71, 0.12);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-icon {
+  width: 32px;
+  height: 32px;
+  color: rgba(232, 197, 71, 0.9);
+}
+
+.step-text {
+  font-size: 18px;
+  color: rgba(240, 232, 208, 0.85);
+  text-align: center;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Coin Grid */
+.coin-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.coin-grid.asymmetric {
+  grid-template-columns: 1fr 1.15fr 1fr;
+}
+
+.grid-loading {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.loading-skeleton {
+  height: 200px;
+  border-radius: 16px;
+  background: linear-gradient(
+    90deg,
+    rgba(22, 22, 34, 0.6) 0%,
+    rgba(40, 40, 60, 0.6) 50%,
+    rgba(22, 22, 34, 0.6) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes skeletonPulse {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+/* Security Badge */
+.security-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 12px;
+  color: rgba(240, 232, 208, 0.55);
+  text-align: center;
+  background: rgba(22, 22, 34, 0.5);
+  border: 1px solid rgba(201, 162, 39, 0.12);
+  border-radius: 12px;
+}
+
+.security-icon {
+  width: 16px;
+  height: 16px;
+  color: rgba(16, 185, 129, 0.7);
+}
+
+.security-sep {
+  color: rgba(240, 232, 208, 0.2);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .coin-grid,
+  .grid-loading {
+    grid-template-columns: 1fr !important;
+    gap: 12px;
+  }
+
+  .how-steps {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .how-step {
+    max-width: 100%;
+    min-width: auto;
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .step-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .step-text {
+    font-size: 16px;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .balance-header {
+    padding: 8px 12px;
+  }
+
+  .balance-amount {
+    font-size: 18px;
+  }
+
+  .security-badge {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

@@ -13,7 +13,7 @@ type ElementType = (typeof ELEMENT_TYPES)[number];
   standalone: true,
   imports: [PackCardComponent],
   templateUrl: './elemental-pack-grid.component.html',
-  styleUrl: './elemental-pack-grid.component.scss',
+  styleUrl: './elemental-pack-grid.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ElementalPackGridComponent implements OnInit, OnDestroy {

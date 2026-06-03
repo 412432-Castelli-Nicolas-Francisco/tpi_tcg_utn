@@ -1,0 +1,72 @@
+<div class="hero">
+  <div class="hero-particles">
+    @for (i of particleArray; track i) {
+      <div
+        class="particle"
+        [style.--delay]="(i * 0.4) + 's'"
+        [style.--duration]="(4 + (i % 5)) + 's'"
+        [style.--size]="(1 + (i % 3)) + 'px'"
+        [style.--left]="((i * 4.2) % 100) + '%'"
+        [style.--top]="((i * 7.3) % 100) + '%'"
+      ></div>
+    }
+  </div>
+
+  <div class="hero-content">
+    <h1 class="welcome-title">
+      Bienvenido, <span class="welcome-name">{{ displayName() }}</span>
+    </h1>
+
+    <div class="tiles">
+      <a class="tile" routerLink="/launcher/decks">
+        <span class="tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+            <circle cx="9" cy="9" r="2"></circle>
+            <circle cx="15" cy="9" r="2"></circle>
+          </svg>
+        </span>
+        <div class="tile-text">
+          <span class="tile-label">My Deck</span>
+          <span class="tile-desc">Armá tu mazo</span>
+        </div>
+        <span class="tile-arrow" aria-hidden="true">→</span>
+      </a>
+
+      <a class="tile" routerLink="/launcher/cards">
+        <span class="tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <line x1="8" y1="7" x2="14" y2="7"></line>
+            <line x1="8" y1="10" x2="12" y2="10"></line>
+          </svg>
+        </span>
+        <div class="tile-text">
+          <span class="tile-label">Catalog</span>
+          <span class="tile-desc">Todas las cartas</span>
+        </div>
+        <span class="tile-arrow" aria-hidden="true">→</span>
+      </a>
+
+      <a class="tile" routerLink="/launcher/shop">
+        <span class="tile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+            <circle cx="9" cy="6" r="1"></circle>
+            <circle cx="15" cy="6" r="1"></circle>
+          </svg>
+        </span>
+        <div class="tile-text">
+          <span class="tile-label">Shop</span>
+          <span class="tile-desc">Comprá sobres</span>
+        </div>
+        <span class="tile-arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+  </div>
+</div>

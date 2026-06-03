@@ -6,7 +6,7 @@ export type PackCategory = 'classic' | 'elemental';
   selector: 'app-pack-category-selector',
   standalone: true,
   templateUrl: './pack-category-selector.component.html',
-  styleUrl: './pack-category-selector.component.scss',
+  styleUrl: './pack-category-selector.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PackCategorySelectorComponent {

@@ -21,7 +21,7 @@ type RoomMode = 'create' | 'join';
   standalone: true,
   imports: [],
   templateUrl: './private-room.component.html',
-  styleUrl: './private-room.component.scss',
+  styleUrl: './private-room.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PrivateRoomComponent implements OnInit {

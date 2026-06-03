@@ -11,7 +11,7 @@ export interface QuantityOption {
   standalone: true,
   imports: [],
   templateUrl: './quantity-selector-modal.component.html',
-  styleUrl: './quantity-selector-modal.component.scss',
+  styleUrl: './quantity-selector-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'onCancel()' },
 })

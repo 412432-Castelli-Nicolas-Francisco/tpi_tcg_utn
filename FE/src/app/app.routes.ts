@@ -7,7 +7,7 @@ import { MainLayoutComponent } from './core/layouts/main-layout/main-layout.comp
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: '/launcher/play',
+    redirectTo: '/launcher/home',
     pathMatch: 'full',
   },
   {
@@ -50,14 +50,19 @@ export const routes: Routes = [
     component: MainLayoutComponent,
     canActivate: [authGuard, emailVerifiedGuard],
     children: [
-      { path: '', redirectTo: 'play', pathMatch: 'full' },
+      { path: '', redirectTo: 'home', pathMatch: 'full' },
+      {
+        path: 'home',
+        loadComponent: () =>
+          import('./features/home/home.component').then(
+            (m) => m.HomeComponent
+          ),
+      },
       {
         path: 'play',
         loadComponent: () =>
           import('./features/lobby/lobby-play/lobby-play.component')
-.then(
-            (m) => m.LobbyPlayComponent
-          ),
+            .then((m) => m.LobbyPlayComponent),
       },
       {
         path: 'cards',
@@ -65,43 +70,30 @@ export const routes: Routes = [
           import('./features/pokedex/cards/cards.component').then((m) => m.CardsComponent),
       },
       {
-        path: 'decks',
-        loadChildren: () => import('./features/decks/decks.routes').then((m) => m.decksRoutes),
-      },
-      {
-        path: 'collection',
-        loadChildren: () =>
-          import('./features/collection/collection.routes').then((m) => m.collectionRoutes),
-      },
-      {
         path: 'shop',
         loadComponent: () =>
           import('./features/shop/shop/shop.component')
-.then((m) => m.ShopComponent),
+            .then((m) => m.ShopComponent),
       },
       {
         path: 'leaderboard',
         loadComponent: () =>
           import('./features/leaderboard/leaderboard/leaderboard.component')
-.then(
-            (m) => m.LeaderboardComponent
-          ),
+            .then((m) => m.LeaderboardComponent),
       },
       {
         path: 'settings',
         loadComponent: () =>
           import('./features/profile/settings/settings.component')
-.then(
-            (m) => m.SettingsComponent
-          ),
+            .then((m) => m.SettingsComponent),
       },
       {
         path: 'profile',
         loadComponent: () =>
           import('./features/profile/profile/profile.component')
-.then(
-            (m) => m.ProfileComponent
-          ),
+            .then((m) => m.ProfileComponent),
+        loadChildren: () =>
+          import('./features/profile/profile.routes').then((m) => m.profileRoutes),
       },
     ],
   },
@@ -122,6 +114,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: '/launcher/play',
+    redirectTo: '/launcher/home',
   },
 ];

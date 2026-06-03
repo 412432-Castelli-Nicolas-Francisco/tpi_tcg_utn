@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
   selector: 'app-shop-hero-banner',
   standalone: true,
   templateUrl: './shop-hero-banner.component.html',
-  styleUrl: './shop-hero-banner.component.scss',
+  styleUrl: './shop-hero-banner.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShopHeroBannerComponent {

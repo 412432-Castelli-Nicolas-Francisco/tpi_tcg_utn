@@ -8,7 +8,7 @@ import { PackCardComponent } from '../pack-card/pack-card.component';
   standalone: true,
   imports: [PackCardComponent],
   templateUrl: './pack-carousel.component.html',
-  styleUrl: './pack-carousel.component.scss',
+  styleUrl: './pack-carousel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PackCarouselComponent implements OnInit, OnDestroy {
@@ -20,9 +20,12 @@ export class PackCarouselComponent implements OnInit, OnDestroy {
 
   private readonly themeService: ShopThemeService;
   private autoRotateInterval: ReturnType<typeof setInterval> | null = null;
+  private readonly mq1440 = window.matchMedia('(min-width: 1440px)');
+  private readonly mq1024 = window.matchMedia('(min-width: 1024px)');
 
   readonly activeIndex = signal(0);
   readonly maxCarouselPacks = 6;
+  readonly cardWidth = signal(115);
 
   constructor(themeService: ShopThemeService) {
     this.themeService = themeService;
@@ -30,11 +33,22 @@ export class PackCarouselComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.startAutoRotate();
+    this.updateCardWidth();
+    this.mq1024.addEventListener('change', this.updateCardWidth);
+    this.mq1440.addEventListener('change', this.updateCardWidth);
   }
 
   ngOnDestroy(): void {
     this.stopAutoRotate();
+    this.mq1024.removeEventListener('change', this.updateCardWidth);
+    this.mq1440.removeEventListener('change', this.updateCardWidth);
   }
+
+  private updateCardWidth = (): void => {
+    if (this.mq1440.matches) this.cardWidth.set(150);
+    else if (this.mq1024.matches) this.cardWidth.set(130);
+    else this.cardWidth.set(115);
+  };
 
   get visiblePacks(): BoosterPack[] {
     return this.packs().slice(0, this.maxCarouselPacks);
@@ -48,13 +62,13 @@ export class PackCarouselComponent implements OnInit, OnDestroy {
     const count = this.visiblePacks.length;
     const offset = index - this.activeIndex();
     const absOffset = Math.abs(offset);
-    
-    // Snap style: more dramatic differences between active and inactive
-    const translateX = offset * 200;
-    const translateZ = absOffset === 0 ? 140 : absOffset === 1 ? 50 : 0;
+    const cw = this.cardWidth();
+
+    const translateX = offset * cw;
+    const translateZ = absOffset === 0 ? 60 : absOffset === 1 ? 20 : 0;
     const rotateY = offset * -25;
     const opacity = absOffset === 0 ? '1' : absOffset === 1 ? '0.5' : '0.25';
-    const scale = absOffset === 0 ? '1.15' : absOffset === 1 ? '0.9' : '0.75';
+    const scale = absOffset === 0 ? '1.0' : absOffset === 1 ? '0.8' : '0.65';
 
     return {
       transform: `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,

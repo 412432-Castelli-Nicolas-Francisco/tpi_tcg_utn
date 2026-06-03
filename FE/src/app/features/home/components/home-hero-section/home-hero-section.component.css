@@ -1,0 +1,200 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.hero {
+  position: relative;
+  height: 100%;
+}
+
+/* ── Floating Particles ── */
+
+.hero-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  animation: float var(--duration) ease-in-out var(--delay) infinite;
+  opacity: 0;
+}
+
+@keyframes float {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  10% { opacity: 0.4; }
+  25% { transform: translate(8px, -18px) scale(1); opacity: 0.6; }
+  50% { transform: translate(-4px, -36px) scale(0.8); opacity: 0.3; }
+  75% { transform: translate(12px, -18px) scale(1); opacity: 0.5; }
+  90% { opacity: 0.2; }
+  100% { transform: translate(0, -48px) scale(0.5); opacity: 0; }
+}
+
+/* ── Hero Content ── */
+
+.hero-content {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+/* ── Welcome Title ── */
+
+.welcome-title {
+  position: absolute;
+  top: clamp(80px, 18vh, 30%);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Cinzel', serif;
+  font-size: clamp(14px, 1.4vw, 28px);
+  font-weight: 600;
+  letter-spacing: clamp(1px, 0.2vw, 3px);
+  color: rgba(240, 232, 208, 0.6);
+  text-transform: uppercase;
+  text-align: center;
+  margin: 0;
+  white-space: normal;
+  max-width: min(80vw, 600px);
+  line-height: 1.3;
+  padding: 0 16px;
+}
+
+.welcome-name {
+  color: var(--gold);
+  font-weight: 700;
+  text-shadow: 0 0 clamp(4px, 1vw, 20px) rgba(201, 162, 39, 0.4);
+}
+
+/* ── Tiles ── */
+
+.tiles {
+  position: absolute;
+  bottom: clamp(12px, 2vw, 40px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: clamp(8px, 0.8vw, 16px);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.6vw, 12px);
+  padding: clamp(8px, 0.8vw, 16px) clamp(14px, 1.4vw, 28px);
+  min-width: clamp(110px, 8vw, 170px);
+  border-radius: clamp(8px, 0.7vw, 12px);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.08), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.tile:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(220, 38, 38, 0.7);
+  transform: translateY(-6px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+.tile:hover::before {
+  opacity: 1;
+}
+
+.tile:active {
+  transform: translateY(-3px);
+}
+
+.tile-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(18px, 1.4vw, 32px);
+  height: clamp(18px, 1.4vw, 32px);
+  color: #94a3b8;
+  flex-shrink: 0;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.tile-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.tile:hover .tile-icon {
+  color: #dc2626;
+  transform: scale(1.1);
+}
+
+.tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tile-label {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(9px, 0.55vw, 12px);
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #e2e8f0;
+  text-transform: uppercase;
+}
+
+.tile-desc {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(8px, 0.5vw, 11px);
+  font-weight: 400;
+  color: #94a3b8;
+  letter-spacing: 0.3px;
+  font-style: italic;
+}
+
+.tile-arrow {
+  margin-left: auto;
+  font-size: clamp(10px, 0.8vw, 16px);
+  color: rgba(255, 255, 255, 0.15);
+  transition: transform 0.3s ease, color 0.3s ease;
+  flex-shrink: 0;
+}
+
+.tile:hover .tile-arrow {
+  color: #dc2626;
+  transform: translateX(4px);
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 640px) {
+  .tiles {
+    bottom: 16px;
+  }
+
+  .tile-label {
+    letter-spacing: 1px;
+  }
+}

@@ -1,0 +1,35 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.home {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.home-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url('/images/estadio.png');
+  background-size: cover;
+  background-position: center;
+  z-index: 0;
+}
+
+.home-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    rgba(0, 0, 0, 0.65),
+    rgba(0, 0, 0, 0.85)
+  );
+}
+
+.home-hero {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}

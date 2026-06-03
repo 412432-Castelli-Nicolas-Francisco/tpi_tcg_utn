@@ -15,7 +15,7 @@ function detectRarity(packName: string): PackRarity {
   selector: 'app-pack-card',
   standalone: true,
   templateUrl: './pack-card.component.html',
-  styleUrl: './pack-card.component.scss',
+  styleUrl: './pack-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PackCardComponent {

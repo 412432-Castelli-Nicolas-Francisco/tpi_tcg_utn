@@ -1,0 +1,110 @@
+.elemental-filter {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.type-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 8px 0 16px;
+}
+
+.pill {
+  --pill-color: rgba(255, 255, 255, 0.15);
+
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s ease;
+  padding: 0;
+}
+
+.pill:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.07);
+  transform: translateY(-2px);
+}
+
+.pill.active {
+  border-color: var(--pill-color);
+  background: color-mix(in srgb, var(--pill-color) 18%, transparent);
+  box-shadow: 0 0 16px var(--pill-color), inset 0 0 8px color-mix(in srgb, var(--pill-color) 30%, transparent);
+  transform: translateY(-2px);
+  cursor: default;
+  animation: pillPulse 2s ease-in-out infinite;
+}
+
+@keyframes pillPulse {
+  0%, 100% { box-shadow: 0 0 16px var(--pill-color); }
+  50% { box-shadow: 0 0 24px var(--pill-color), 0 0 40px color-mix(in srgb, var(--pill-color) 50%, transparent); }
+}
+
+.pill-skeleton {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: linear-gradient(
+    90deg,
+    rgba(22, 22, 34, 0.6) 0%,
+    rgba(40, 40, 60, 0.6) 50%,
+    rgba(22, 22, 34, 0.6) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes skeletonPulse {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+.pack-stage {
+  --pack-glow: rgba(201, 162, 39, 0.2);
+
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.pack-stage::before {
+  content: '';
+  position: absolute;
+  width: 450px;
+  height: 450px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--pack-glow) 0%, transparent 70%);
+  pointer-events: none;
+  transition: background 0.4s ease;
+}
+
+.pack-stage.slide-right > * {
+  animation: slideInRight 0.2s ease-out;
+}
+
+.pack-stage.slide-left > * {
+  animation: slideInLeft 0.2s ease-out;
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(60px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-60px); }
+  to { opacity: 1; transform: translateX(0); }
+}

@@ -12,7 +12,7 @@
   --error: #f43f5e;
 
   display: block;
-  height: 100vh;
+  height: 100dvh;
   width: 100vw;
   overflow: hidden;
   font-family: 'Nunito', sans-serif;
@@ -88,8 +88,8 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 700px;
-  height: 700px;
+  width: clamp(200px, 40vw, 450px);
+  height: clamp(200px, 40vw, 450px);
   border-radius: 50%;
   background: radial-gradient(circle, transparent 40%, rgba(201, 162, 39, 0.03) 70%, transparent 100%);
   border: 1px solid rgba(201, 162, 39, 0.06);
@@ -104,14 +104,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
+  padding: 16px 12px;
   overflow-y: auto;
 }
 
 .login-card {
   position: relative;
-  width: 440px;
-  max-width: 100%;
+  width: min(380px, 90vw);
   background: var(--bg-card);
   border-radius: 24px;
   border: 1px solid var(--border);
@@ -120,12 +119,12 @@
     0 40px 80px rgba(0, 0, 0, 0.6),
     0 0 40px rgba(201, 162, 39, 0.04),
     inset 0 1px 0 rgba(201, 162, 39, 0.1);
-  padding: 48px 44px 40px;
+  padding: 32px 32px 28px;
 }
 
 @media (max-width: 480px) {
   .login-card {
-    padding: 32px 24px 28px;
+    padding: 24px 16px 20px;
   }
 }
 
@@ -192,27 +191,27 @@
 
 .logo-area {
   text-align: center;
-  margin-bottom: 36px;
+  margin-bottom: 24px;
 }
 
 .logo-area .logo-emblem {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 16px;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
 }
 
 .logo-area .logo-emblem svg {
-  width: 64px;
-  height: 64px;
+  width: 48px;
+  height: 48px;
   filter: drop-shadow(0 0 12px rgba(201, 162, 39, 0.4));
 }
 
 .logo-area .logo-title {
   font-family: 'Cinzel Decorative', serif;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 900;
   letter-spacing: 0.04em;
   background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dim) 100%);
@@ -238,7 +237,7 @@
   background: rgba(255, 255, 255, 0.03);
   border-radius: 10px;
   padding: 3px;
-  margin-bottom: 28px;
+  margin-bottom: 20px;
 }
 
 .tab-btn {
@@ -265,7 +264,7 @@
 .form-fields {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .field-group {
@@ -308,7 +307,7 @@
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 13px 14px 13px 42px;
+  padding: 11px 12px 11px 36px;
   font-family: 'Nunito', sans-serif;
   font-size: 14px;
   color: var(--text-primary);
@@ -433,7 +432,7 @@
 
 .submit-btn {
   width: 100%;
-  padding: 15px;
+  padding: 12px;
   border: none;
   border-radius: 12px;
   background: linear-gradient(135deg, #b8891f 0%, #c9a227 40%, #e8c547 70%, #c9a227 100%);
@@ -444,7 +443,7 @@
   letter-spacing: 0.15em;
   color: #0a0a0f;
   cursor: pointer;
-  margin-top: 20px;
+  margin-top: 14px;
   position: relative;
   overflow: hidden;
   transition: all 0.3s ease;
@@ -523,7 +522,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 20px 0 16px;
+  margin: 14px 0 12px;
 }
 
 .divider .divider-line {
@@ -576,7 +575,7 @@
 }
 
 .card-footer {
-  margin-top: 24px;
+  margin-top: 16px;
   text-align: center;
   font-size: 12px;
   color: var(--text-secondary);
