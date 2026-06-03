@@ -24,6 +24,14 @@
   <div class="action-error-toast" role="alert">{{ msg }}</div>
 }
 
+<!-- Frente C — visible warning when an action is taking longer than expected -->
+@if (warnSlowNetwork()) {
+  <div class="slow-network-badge" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    Esperando respuesta del servidor…
+  </div>
+}
+
 @if (actionFeedback(); as msg) {
   <div class="action-feedback-toast" role="status" aria-live="polite">{{ msg }}</div>
 }
@@ -160,6 +168,7 @@
       [myBench]="myBoard()?.bench ?? []"
       [activeEnergySummaries]="myBoard()?.activeEnergySummaries ?? []"
       [gameFinished]="gameFinished()"
+      [actionLocked]="isActionLocked()"
       (actionEmitted)="onAction($event)"
     />
   </div>

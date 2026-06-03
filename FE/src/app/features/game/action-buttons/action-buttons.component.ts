@@ -26,6 +26,13 @@ import { TranslatePipe } from '@ngx-translate/core';
       <div class="end-turn-fixed">
         <button class="btn-hex" type="button" (click)="endTurn()">
           <span class="line1">{{ 'GAME.BOARD.END_TURN_LINE1' | translate }}</span><span class="line2">{{ 'GAME.BOARD.END_TURN_LINE2' | translate }}</span>
+        <button
+          class="btn-hex"
+          type="button"
+          [disabled]="actionLocked()"
+          [attr.aria-busy]="actionLocked()"
+          (click)="endTurn()">
+          <span class="line1">END</span><span class="line2">TURN</span>
         </button>
       </div>
     }
@@ -41,6 +48,10 @@ import { TranslatePipe } from '@ngx-translate/core';
               [disabled]="firstTurnAttackBlocked()"
               [attr.aria-disabled]="firstTurnAttackBlocked()"
               [title]="firstTurnAttackBlocked() ? ('GAME.BOARD.FIRST_TURN_NO_ATTACK' | translate) : attack.name"
+              [disabled]="firstTurnAttackBlocked() || actionLocked()"
+              [attr.aria-disabled]="firstTurnAttackBlocked() || actionLocked()"
+              [attr.aria-busy]="actionLocked()"
+              [title]="firstTurnAttackBlocked() ? 'Cannot attack on the first turn' : attack.name"
               (click)="declareAttack(attack.name)">
               <span class="btn__icon" aria-hidden="true">⚔</span>
               <span class="btn__label">{{ attack.name }}</span>
@@ -52,13 +63,20 @@ import { TranslatePipe } from '@ngx-translate/core';
               <button
                 class="btn btn--ability"
                 type="button"
+                [disabled]="actionLocked()"
+                [attr.aria-busy]="actionLocked()"
                 (click)="useAbility(pokemon.instanceId, ab.name)">
                 <span class="btn__icon" aria-hidden="true">★</span>
                 <span class="btn__label">{{ ab.name }}</span>
               </button>
             }
           }
-          <button class="btn btn--retreat" type="button" (click)="retreat()">
+          <button
+            class="btn btn--retreat"
+            type="button"
+            [disabled]="actionLocked()"
+            [attr.aria-busy]="actionLocked()"
+            (click)="retreat()">
             <span class="btn__icon" aria-hidden="true">↩</span>
             <span class="btn__label">{{ 'GAME.BOARD.RETREAT' | translate }}</span>
           </button>
@@ -80,6 +98,12 @@ import { TranslatePipe } from '@ngx-translate/core';
           } @else {
             <p>{{ 'GAME.BOARD.SETUP_CHOOSE_BENCH' | translate }}</p>
             <button class="btn-primary" (click)="confirmSetup()">{{ 'GAME.BOARD.SETUP_CONFIRM' | translate }}</button>
+            <p>Tap more Basics to add to your Bench, then confirm.</p>
+            <button
+              class="btn-primary"
+              [disabled]="actionLocked()"
+              [attr.aria-busy]="actionLocked()"
+              (click)="confirmSetup()">Confirm Setup</button>
           }
         </div>
       </div>
@@ -104,8 +128,8 @@ import { TranslatePipe } from '@ngx-translate/core';
           <div class="card-panel">
             <p class="hl">{{ 'GAME.BOARD.COIN_FLIP_WIN' | translate }}</p>
             <div class="row">
-              <button class="btn-primary" (click)="chooseFirst(true)">{{ 'GAME.BOARD.GO_FIRST' | translate }}</button>
-              <button class="btn-primary" (click)="chooseFirst(false)">{{ 'GAME.BOARD.GO_SECOND' | translate }}</button>
+              <button class="btn-primary" [disabled]="actionLocked()" (click)="chooseFirst(true)">{{ 'GAME.BOARD.GO_FIRST' | translate }}</button>
+              <button class="btn-primary" [disabled]="actionLocked()" (click)="chooseFirst(false)">{{ 'GAME.BOARD.GO_SECOND' | translate }}</button>
             </div>
           </div>
         </div>
@@ -132,6 +156,13 @@ import { TranslatePipe } from '@ngx-translate/core';
   `,
   styles: [`
     :host { display: block; }
+
+    /* Frente C — busy state visual feedback while an action is in-flight. */
+    button[aria-busy='true'],
+    button[disabled][aria-busy='true'] {
+      cursor: wait !important;
+      opacity: .55;
+    }
 
     .rail {
       display: flex;
@@ -334,6 +365,8 @@ export class ActionButtonsComponent {
   readonly myBench = input<InPlayPokemonDTO[] | null>(null);
   readonly activeEnergySummaries = input<AttachedEnergySummary[]>([]);
   readonly gameFinished = input<boolean>(false);
+  /** Frente C — when true, an action is in flight and controls are locked. */
+  readonly actionLocked = input<boolean>(false);
 
   readonly actionEmitted = output<GameAction>();
 

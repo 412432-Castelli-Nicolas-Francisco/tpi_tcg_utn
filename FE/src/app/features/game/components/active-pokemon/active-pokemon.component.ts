@@ -122,7 +122,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
             @if (energySummaries().length > 0) {
               @for (s of energySummaries(); track s.cardId) {
                 <span class="energy-pip" [title]="s.name + (s.providesAny ? ' (any type)' : '')">
-                  {{ typeIcon(s.provides[0] ?? 'Colorless') }}
+                  {{ typeIcon(primaryProvidedType(s)) }}
                 </span>
               }
             } @else {
@@ -191,8 +191,8 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       cursor: pointer;
       user-select: none;
       background: #111827;
-      border: 3px solid transparent;
-      transition: transform .18s ease, box-shadow .35s ease, border-color .18s ease;
+      border: 0;
+      transition: transform .18s ease, box-shadow .35s ease;
     }
     /* Force every descendant (img, badges, HP bar, energies, statuses) to
        inherit the card's pointer cursor — some browsers reset cursor on
@@ -233,23 +233,19 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       transform: translate(-50%, 0);
     }
 
-    /* Side-specific 3D thickness + glow — reduced ~10% from previous pass */
+    /* Side-specific depth: shadows only, no artificial coloured border. */
     .active-card.side-player {
-      border-color: #f87171;
       box-shadow:
-        0 2px 0 0 #c9a227,
-        0 4px 0 0 rgba(0,0,0,.80),
-        0 7px 20px rgba(0,0,0,.55),
-        0 0 22px rgba(248,113,113,.65);
+        0 3px 0 rgba(0,0,0,.62),
+        0 9px 22px rgba(0,0,0,.58),
+        0 18px 34px rgba(0,0,0,.32);
       animation: active-breathe-player 2.8s ease-in-out infinite;
     }
     .active-card.side-opponent {
-      border-color: #4ade80;
       box-shadow:
-        0 -2px 0 0 #c9a227,
-        0 -3px 0 0 rgba(0,0,0,.60),
-        0 -6px 15px rgba(0,0,0,.40),
-        0 0 22px rgba(74,222,128,.65);
+        0 3px 0 rgba(0,0,0,.62),
+        0 9px 22px rgba(0,0,0,.58),
+        0 18px 34px rgba(0,0,0,.32);
       animation: active-breathe-opponent 3.2s ease-in-out infinite;
     }
     .active-card.is-hit { animation: hit-shake .55s ease-out; }
@@ -257,21 +253,23 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     /* Breathing: animates only the outer glow; thickness layers stay constant */
     @keyframes active-breathe-player {
       0%, 100% { box-shadow:
-        0 2px 0 0 #c9a227, 0 4px 0 0 rgba(0,0,0,.80),
-        0 7px 20px rgba(0,0,0,.55), 0 0 22px rgba(248,113,113,.65); }
+        0 3px 0 rgba(0,0,0,.62),
+        0 9px 22px rgba(0,0,0,.58),
+        0 18px 34px rgba(0,0,0,.32); }
       50%       { box-shadow:
-        0 2px 0 0 #c9a227, 0 4px 0 0 rgba(0,0,0,.80),
-        0 7px 20px rgba(0,0,0,.55), 0 0 40px rgba(248,113,113,.95),
-        0 0 70px rgba(248,113,113,.35); }
+        0 4px 0 rgba(0,0,0,.66),
+        0 12px 28px rgba(0,0,0,.62),
+        0 24px 44px rgba(0,0,0,.36); }
     }
     @keyframes active-breathe-opponent {
       0%, 100% { box-shadow:
-        0 -2px 0 0 #c9a227, 0 -3px 0 0 rgba(0,0,0,.60),
-        0 -6px 15px rgba(0,0,0,.40), 0 0 22px rgba(74,222,128,.65); }
+        0 3px 0 rgba(0,0,0,.62),
+        0 9px 22px rgba(0,0,0,.58),
+        0 18px 34px rgba(0,0,0,.32); }
       50%       { box-shadow:
-        0 -2px 0 0 #c9a227, 0 -3px 0 0 rgba(0,0,0,.60),
-        0 -6px 15px rgba(0,0,0,.40), 0 0 40px rgba(74,222,128,.95),
-        0 0 70px rgba(74,222,128,.35); }
+        0 4px 0 rgba(0,0,0,.66),
+        0 12px 28px rgba(0,0,0,.62),
+        0 24px 44px rgba(0,0,0,.36); }
     }
 
     /* Stop breathing while selected; hit-shake takes priority via specificity */
@@ -283,8 +281,10 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
 
     /* Highlight when player taps their own active */
     .active-card.selected.side-player {
-      border-color: #fbbf24;
-      box-shadow: 0 0 28px rgba(251, 191, 36, 0.8), 0 8px 24px rgba(0, 0, 0, .55);
+      box-shadow:
+        0 4px 0 rgba(0,0,0,.66),
+        0 14px 30px rgba(0,0,0,.64),
+        0 26px 48px rgba(0,0,0,.38);
       transform: scale(1.05);
     }
 
@@ -340,9 +340,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       position: absolute; top: 0; left: 0; right: 0;
       height: 5px;
       background: rgba(17, 24, 39, .85);
-      /* Match the card's inner corner (border-radius 10px − border 3px = 7px)
-         so the bar's top edge follows the card's rounded corners. */
-      border-radius: 7px 7px 0 0;
+      border-radius: 10px 10px 0 0;
       overflow: hidden;
       z-index: 2;
     }
@@ -456,7 +454,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     }
     @keyframes hit-shake {
       0%   { transform: translate(0,0) rotate(0); }
-      10%  { transform: translate(-6px,2px) rotate(-2deg); border-color: #ffffff; }
+      10%  { transform: translate(-6px,2px) rotate(-2deg); }
       25%  { transform: translate(6px,-2px) rotate(2deg); }
       40%  { transform: translate(-4px,1px) rotate(-1deg); }
       55%  { transform: translate(4px,-1px) rotate(1deg); }
@@ -534,8 +532,16 @@ export class ActivePokemonComponent {
 
   constructor() {
     effect(() => {
-      this.pokemon();
+      const p = this.pokemon();
       this.imageError.set(false);
+      // TEMPORAL HP-DEBUG — print HP on every change so we can see whether the
+      // BE state update is reaching this component.
+      if (p) {
+        // eslint-disable-next-line no-console
+        console.log(
+          `[HP-DEBUG ${this.side()}] ${p.name} (${p.instanceId.slice(0, 8)}) hp=${p.currentHp}/${p.maxHp} damage=${p.damage}`
+        );
+      }
     });
 
     // Damage trigger: when a new tick arrives addressed to this pokemon, fire the animation.
@@ -556,6 +562,10 @@ export class ActivePokemonComponent {
 
   typeIcon(type: string): string {
     return TYPE_ICON[type] ?? '◎';
+  }
+
+  primaryProvidedType(summary: AttachedEnergySummary): string {
+    return summary.provides[0] || 'Colorless';
   }
 
   cardImageUrl(p: InPlayPokemonDTO): string {

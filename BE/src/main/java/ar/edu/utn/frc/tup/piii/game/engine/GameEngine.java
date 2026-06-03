@@ -134,11 +134,19 @@ public class GameEngine {
                 return GameActionResult.failure("Game is already finished");
             }
 
-            if (action.type() == ActionType.CONCEDE) {
-                victoryChecker.declareWinner(ctx, ctx.getOpponentId(playerId), "CONCEDE");
-            } else {
-                validateTurn(ctx, playerId, action);
-                ctx.handleAction(action);
+            try {
+                if (action.type() == ActionType.CONCEDE) {
+                    victoryChecker.declareWinner(ctx, ctx.getOpponentId(playerId), "CONCEDE");
+                } else {
+                    validateTurn(ctx, playerId, action);
+                    ctx.handleAction(action);
+                }
+            } catch (NotYourTurnException | InvalidActionException ex) {
+                // Frente B — notify the originating client so optimistic overlays can
+                // roll back and the pending lock is released. The HTTP layer still
+                // returns the error via GlobalExceptionHandler.
+                publishActionRejected(gameId, playerId, action, ex.getMessage());
+                throw ex;
             }
 
             // Drain events and publish — clients notified first, then persistence
@@ -182,6 +190,13 @@ public class GameEngine {
                     ctx.getMatchType(),
                     ctx.isSuddenDeath());
             }
+
+            // Frente A — emit private STATE_SYNC to each player so the FE can refresh
+            // its state without an HTTP GET /state round-trip.
+            // Frente C — echo the client-supplied txId (action.extra["txId"]) so the
+            // FE can release its pending lock when the matching STATE_SYNC arrives.
+            String txId = extractTxId(action);
+            publishStateSyncToBothPlayers(ctx, txId);
 
             result = ctx.getLastResult() != null
                 ? ctx.getLastResult()
@@ -255,6 +270,10 @@ public class GameEngine {
         ctx.drainEvents().forEach(eventPublisher::publish);
 
         snapshotRepo.save(gameId, ctx);
+
+        // Frente A — emit STATE_SYNC so the FE has the initial board without an
+        // extra HTTP GET /state on game creation.
+        publishStateSyncToBothPlayers(ctx);
 
         // In PVE the bot performs its own setup (place active + bench + confirm)
         // immediately so the human only has to set up their own side.
@@ -453,6 +472,78 @@ public class GameEngine {
                 yield new MainPhaseState(new CardMapper(), registry, statusEffectManager);
             }
         };
+    }
+
+    /**
+     * Frente A — Publishes a private STATE_SYNC event to each player carrying the
+     * sanitized GameStateDTO for their viewpoint. Lets the FE refresh its game state
+     * without doing an HTTP GET /state after every WS event.
+     *
+     * Sanitization is per-viewer (opponent hand/decks/prizes are hidden), so we emit
+     * one private event per player. STOMP discards messages for users without an active
+     * subscription, so emitting to the PVE bot is harmless.
+     *
+     * Frente C — When {@code txId} is non-null it is echoed in the payload so the FE
+     * can correlate the response with the originating action and release its pending lock.
+     */
+    private void publishStateSyncToBothPlayers(GameContext ctx) {
+        publishStateSyncToBothPlayers(ctx, null);
+    }
+
+    private void publishStateSyncToBothPlayers(GameContext ctx, String txId) {
+        if (ctx.getPlayer1Id() != null) {
+            publishStateSync(ctx, ctx.getPlayer1Id(), txId);
+        }
+        if (ctx.getPlayer2Id() != null) {
+            publishStateSync(ctx, ctx.getPlayer2Id(), txId);
+        }
+    }
+
+    private void publishStateSync(GameContext ctx, Long viewerId, String txId) {
+        GameStateDTO state = sanitizeForPlayer(ctx, viewerId);
+        java.util.Map<String, Object> payload = new java.util.HashMap<>();
+        payload.put("state", state);
+        if (txId != null) {
+            payload.put("txId", txId);
+        }
+        GameEvent event = new GameEvent();
+        event.setEventType("STATE_SYNC");
+        event.setGameId(ctx.getGameId());
+        event.setPayload(payload);
+        event.setPrivateEvent(true);
+        event.setPrivateTargetUserId(viewerId);
+        eventPublisher.publish(event);
+    }
+
+    /** Extracts the optional Frente C correlation id from an action's extras map. */
+    private String extractTxId(GameAction action) {
+        if (action == null || action.extra() == null) return null;
+        Object raw = action.extra().get("txId");
+        return raw == null ? null : raw.toString();
+    }
+
+    /**
+     * Frente B — Privately notifies the originating player that an action was
+     * rejected (validation failed, etc.) so its optimistic overlay can be rolled
+     * back and the pending UI lock released. Payload carries the same txId the
+     * client supplied plus a human-readable reason.
+     */
+    private void publishActionRejected(Long gameId, Long playerId, GameAction action, String reason) {
+        if (playerId == null) return;
+        String txId = extractTxId(action);
+        java.util.Map<String, Object> payload = new java.util.HashMap<>();
+        if (txId != null) payload.put("txId", txId);
+        if (reason != null) payload.put("reason", reason);
+        if (action != null && action.type() != null) {
+            payload.put("actionType", action.type().name());
+        }
+        GameEvent ev = new GameEvent();
+        ev.setEventType("ACTION_REJECTED");
+        ev.setGameId(gameId);
+        ev.setPayload(payload);
+        ev.setPrivateEvent(true);
+        ev.setPrivateTargetUserId(playerId);
+        eventPublisher.publish(ev);
     }
 
     private GameStateDTO sanitizeForPlayer(GameContext ctx, Long viewerId) {

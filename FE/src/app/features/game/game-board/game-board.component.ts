@@ -27,6 +27,9 @@ import {
 } from './game.models';
 import { GameService } from './game.service';
 import { WebSocketService } from './websocket.service';
+import { PendingActionService, PendingScope } from '../services/pending-action.service';
+import { OptimisticGameStore } from '../services/optimistic-game-store.service';
+import { predictorFor } from '../services/optimistic-predictors';
 import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
 import { ActionButtonsComponent } from '../action-buttons/action-buttons.component';
 import { ArenaStageComponent } from '../components/arena-stage/arena-stage.component';
@@ -192,6 +195,10 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   private readonly wsService = inject(WebSocketService);
   private readonly authService = inject(AuthService);
   private readonly translate = inject(TranslateService);
+  private readonly pendingAction = inject(PendingActionService);
+  private readonly optimisticStore = inject(OptimisticGameStore);
+  readonly isActionLocked = this.pendingAction.isLocked;
+  readonly warnSlowNetwork = this.pendingAction.warnSlowNetwork;
   private readonly battleMusic = new Audio('/audio/battle-theme.m4a');
   private readonly buttonClickSound = new Audio('/audio/button-click.m4a');
   private readonly attackHitSound = new Audio('/audio/attack-hit.m4a');
@@ -697,17 +704,34 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       this.myUserId.set(user.id);
     });
 
-    this.gameService.getState(this.gameId).subscribe((state) => {
-      this.wsService.setState(state);
-    });
-
+    // Frente A — el bootstrap del state se hace dentro de wsService.connect()
+    // (onConnect dispara un único getState post-suscripción). Antes había dos
+    // llamadas paralelas redundantes; ahora una sola.
     this.wsService.connect(this.gameId);
   }
 
   ngOnDestroy(): void {
     this.wsService.disconnect();
-    this.battleMusic.pause();
-    this.battleMusic.currentTime = 0;
+    // Stop and rewind ALL audio elements so navigating away (e.g. to lobby
+    // after a win) doesn't leave the victory music — or any cached effect —
+    // playing in the background.
+    [
+      this.battleMusic,
+      this.victorySound,
+      this.buttonClickSound,
+      this.attackHitSound,
+      this.energyAttachSound,
+      this.prizeTakenSound,
+      this.evolutionSound,
+    ].forEach((audio) => {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.src = '';
+      } catch {
+        /* defensive */
+      }
+    });
     if (this._timerHandle !== null) clearInterval(this._timerHandle);
     this._drawFlightHandles.forEach((handle) => clearTimeout(handle));
     this._drawFlightHandles = [];
@@ -1030,9 +1054,33 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   }
 
   onAction(action: GameAction): void {
-    // Some actions (e.g. setup placements) don't emit WebSocket events, so refresh
-    // state explicitly once the action resolves to keep the board in sync.
-    this.gameService.processAction(this.gameId, action).subscribe({
+    // Frente C — gate this action behind a pending lock so the UI can block
+    // double-submits and show "waiting" feedback. The txId travels in `extra`
+    // and is echoed back by the BE in the STATE_SYNC payload.
+    if (this.pendingAction.isLocked()) {
+      return;
+    }
+    const scope = this.scopeForAction(action.type);
+    const txId = this.pendingAction.begin(action.type, scope);
+    const wired: GameAction = {
+      ...action,
+      extra: { ...(action.extra ?? {}), txId },
+    };
+
+    // Frente B — if a predictor exists for this action type, apply it now so the
+    // UI updates instantly. The STATE_SYNC (or ACTION_REJECTED) will commit/rollback
+    // the overlay when the BE confirms.
+    const uid = this.myUserId();
+    if (uid !== null) {
+      const predictor = predictorFor(uid, wired);
+      if (predictor) {
+        this.optimisticStore.applyOptimistic(txId, predictor);
+      }
+    }
+
+    // Frente A — el state se actualiza vía STATE_SYNC por WebSocket después de cada
+    // acción procesada por el BE. Ya no hace falta refrescar con HTTP getState.
+    this.gameService.processAction(this.gameId, wired).subscribe({
       next: (result: GameActionResult) => {
         // BE returns HTTP 200 even on domain failures (insufficient energy, asleep,
         // wrong phase, etc). Surface those as a toast so the user gets feedback.
@@ -1041,16 +1089,45 @@ export class GameBoardComponent implements OnInit, OnDestroy {
           if (action.type === ActionType.TAKE_PRIZE) this._nextAddFromPrize = false;
           this.actionError.set(result.error ?? this.translate.instant('GAME.BOARD.ACTION_ERROR'));
           setTimeout(() => this.actionError.set(null), 4000);
+          // Action rejected → roll back any optimistic overlay + release lock.
+          this.optimisticStore.rollback(txId);
+          this.pendingAction.resolve(txId);
         }
-        this.refreshState();
+        // success === true: the matching STATE_SYNC will commit + resolve the pending.
       },
       error: (err) => {
         this.megaEvolutionEndedTurn.set(false);
         if (action.type === ActionType.TAKE_PRIZE) this._nextAddFromPrize = false;
         this.showActionError(err);
-        this.refreshState();
+        // HTTP failure → roll back optimism and release the lock; the action
+        // never reached the engine in a useful way.
+        this.optimisticStore.rollback(txId);
+        this.pendingAction.resolve(txId);
       },
     });
+  }
+
+  /**
+   * Frente C — classifies which controls a given action's pending lock should affect.
+   * 'global' blocks every control; 'action' blocks only action-emitters; 'target-specific'
+   * blocks just the originating Pokémon's controls. Conservative default: 'action'.
+   */
+  private scopeForAction(type: ActionType): PendingScope {
+    switch (type) {
+      case ActionType.END_TURN:
+      case ActionType.CONCEDE:
+      case ActionType.REPLACE_ACTIVE_AFTER_KO:
+      case ActionType.CONFIRM_SETUP:
+      case ActionType.CHOOSE_FIRST_PLAYER:
+      case ActionType.TAKE_PRIZE:
+        return 'global';
+      case ActionType.DECLARE_ATTACK:
+      case ActionType.USE_ABILITY:
+      case ActionType.RETREAT:
+        return 'target-specific';
+      default:
+        return 'action';
+    }
   }
 
   private showActionError(err: unknown): void {
@@ -1077,12 +1154,6 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   onMulliganDismissed(): void {
     this.showMulliganModal.set(false);
-  }
-
-  private refreshState(): void {
-    this.gameService.getState(this.gameId).subscribe((state) => {
-      this.wsService.setState(state);
-    });
   }
 
   onHandAction(action: GameAction): void {

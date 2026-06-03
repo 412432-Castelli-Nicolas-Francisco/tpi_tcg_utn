@@ -54,6 +54,40 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, .55), 0 0 14px rgba(251, 191, 36, .24);
   animation: action-error-in .18s ease-out;
 }
+/* Frente C — "Esperando respuesta del servidor" badge */
+.slow-network-badge {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-toasts, 60);
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .5rem .9rem;
+  background: linear-gradient(180deg, rgba(15, 23, 42, .96), rgba(8, 13, 28, .96));
+  border: 2px solid rgba(251, 191, 36, .8);
+  border-radius: 999px;
+  color: #fef3c7;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .55), 0 0 14px rgba(251, 191, 36, .22);
+  animation: action-error-in .18s ease-out;
+  pointer-events: none;
+}
+.slow-network-badge .spinner {
+  width: .78rem;
+  height: .78rem;
+  border-radius: 50%;
+  border: 2px solid rgba(251, 191, 36, .35);
+  border-top-color: #fbbf24;
+  animation: slow-network-spin 0.9s linear infinite;
+}
+@keyframes slow-network-spin {
+  to { transform: rotate(360deg); }
+}
+
 @keyframes action-error-in {
   from { opacity: 0; transform: translateX(-8px); }
   to   { opacity: 1; transform: translateX(0); }

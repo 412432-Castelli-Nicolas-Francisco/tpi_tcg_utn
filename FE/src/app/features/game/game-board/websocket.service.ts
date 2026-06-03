@@ -1,10 +1,12 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from '../../../../environments/environment';
 import { ACCESS_TOKEN_KEY } from '../../auth/shared/auth.service';
 import { GameAction, GameEvent, GameStateDTO } from './game.models';
 import { GameService } from './game.service';
+import { PendingActionService } from '../services/pending-action.service';
+import { OptimisticGameStore } from '../services/optimistic-game-store.service';
 
 export interface DamageEventVM {
   tick: number;
@@ -27,12 +29,19 @@ export interface AttackDeclaredVM {
 @Injectable({ providedIn: 'root' })
 export class WebSocketService {
   private readonly gameService = inject(GameService);
+  private readonly pendingAction = inject(PendingActionService);
+  private readonly optimisticStore = inject(OptimisticGameStore);
 
   private client: Client | null = null;
   private activeGameId: number | null = null;
 
-  private readonly _state = signal<GameStateDTO | null>(null);
-  readonly state = this._state.asReadonly();
+  /**
+   * Frente B — Game state lives in OptimisticGameStore now. This signal is a
+   * passthrough so existing consumers (`wsService.state()`) keep working while
+   * the store decides whether to expose raw server state or apply optimistic
+   * overlays on top.
+   */
+  readonly state = this.optimisticStore.state;
 
   private readonly _lastEvent = signal<GameEvent | null>(null);
   readonly lastEvent = this._lastEvent.asReadonly();
@@ -53,11 +62,31 @@ export class WebSocketService {
 
   private _damageTick = 0;
 
+  constructor() {
+    // Frente B + C safety net — if a pending action gets auto-cancelled because
+    // no STATE_SYNC/ACTION_REJECTED arrived within the timeout, also drop the
+    // matching optimistic overlay so the UI doesn't show a phantom prediction.
+    effect(() => {
+      const txId = this.pendingAction.autoCancelled();
+      if (txId) {
+        this.optimisticStore.rollback(txId);
+        console.warn('[WebSocketService] auto-cancelled pending action', txId);
+        // Resync with the BE so any missed state mutations are recovered.
+        if (this.activeGameId !== null) {
+          this.gameService
+            .getState(this.activeGameId)
+            .subscribe((s) => this.optimisticStore.setServerState(s));
+        }
+      }
+    });
+  }
+
   connect(gameId: number): void {
     if (this.client?.active) {
       this.disconnect();
     }
-    this._state.set(null);
+    this.optimisticStore.setServerState(null);
+    this.optimisticStore.clearAllOverlays();
     this._lastEvent.set(null);
     this._events.set([]);
     this.activeGameId = gameId;
@@ -75,12 +104,24 @@ export class WebSocketService {
           '/user/queue/game',
           (msg: IMessage) => this.handleEvent(JSON.parse(msg.body) as GameEvent)
         );
+
+        // Frente A — fetch initial state once after subscribing. STATE_SYNC keeps it
+        // fresh from now on; this HTTP call covers the case where the client missed
+        // events emitted before its subscription was active.
+        this.gameService
+          .getState(gameId)
+          .subscribe((s) => this.optimisticStore.setServerState(s));
       },
       onDisconnect: () => {
+        // Frente C — release any in-flight pending so a momentary disconnect
+        // doesn't leave the UI locked forever.
+        this.pendingAction.cancel();
+        // Frente B — drop any optimistic overlays; the reconnect fetches fresh state.
+        this.optimisticStore.clearAllOverlays();
         if (this.activeGameId !== null) {
           this.gameService
             .getState(this.activeGameId)
-            .subscribe((s) => this._state.set(s));
+            .subscribe((s) => this.optimisticStore.setServerState(s));
         }
       },
       reconnectDelay: 5000,
@@ -104,15 +145,44 @@ export class WebSocketService {
   }
 
   setState(state: GameStateDTO): void {
-    this._state.set(state);
+    this.optimisticStore.setServerState(state);
   }
 
   private handleEvent(event: GameEvent): void {
     this._lastEvent.set(event);
     this._events.update((events) => [...events, event]);
 
-    // Surface combat events to UI signals *before* refreshing state, so animation
-    // triggers fire even if state refresh is racing with them.
+    // Frente A — STATE_SYNC carries the sanitized GameStateDTO in the payload.
+    // The FE no longer refetches via HTTP after each semantic event: it just
+    // applies the state from the WS event directly.
+    // Frente C — STATE_SYNC may also echo the txId of the originating action so the
+    // pending lock can be released.
+    // Frente B — when a txId is present, also commit the matching optimistic
+    // overlay so the predicted change is dropped in favor of the real server state.
+    if (event.eventType === 'STATE_SYNC') {
+      const next = event.payload?.['state'] as GameStateDTO | undefined;
+      if (next) this.optimisticStore.setServerState(next);
+      const txId = event.payload?.['txId'] as string | undefined;
+      if (txId) {
+        this.optimisticStore.commit(txId);
+        this.pendingAction.resolve(txId);
+      }
+      return;
+    }
+
+    // Frente B — BE rejected the action (validation failed): drop the overlay,
+    // release the pending lock, and surface the reason. ACTION_REJECTED is private.
+    if (event.eventType === 'ACTION_REJECTED') {
+      const txId = event.payload?.['txId'] as string | undefined;
+      if (txId) {
+        this.optimisticStore.rollback(txId);
+        this.pendingAction.resolve(txId);
+      }
+      return;
+    }
+
+    // Surface combat events to UI signals so animation triggers fire reactively
+    // regardless of when the STATE_SYNC arrives.
     if (event.eventType === 'DAMAGE_DEALT') {
       const p = event.payload ?? {};
       this._damageTick++;
@@ -136,48 +206,7 @@ export class WebSocketService {
       });
     }
 
-    const current = this._state();
-    if (current === null) return;
-
-    switch (event.eventType) {
-      case 'GAME_START':
-      case 'TURN_START':
-      case 'POKEMON_PLAYED':
-      case 'POKEMON_EVOLVED':
-      case 'ENERGY_ATTACHED':
-      case 'ENERGY_DISCARDED':
-      case 'TRAINER_PLAYED':
-      case 'ABILITY_USED':
-      case 'RETREAT':
-      case 'ATTACK_DECLARED':
-      case 'DAMAGE_DEALT':
-      case 'POKEMON_KO':
-      case 'PRIZE_AVAILABLE':
-      case 'PRIZE_TAKEN':
-      case 'ACTIVE_REPLACEMENT_REQUIRED':
-      case 'ACTIVE_REPLACED':
-      case 'STATUS_APPLIED':
-      case 'STATUS_REMOVED':
-      case 'STATUS_BLOCKED':
-      case 'BETWEEN_TURNS_DAMAGE':
-      case 'COIN_FLIP':
-      case 'MULLIGAN':
-      case 'PRIZES_SET':
-      case 'SUDDEN_DEATH_START':
-      case 'GAME_OVER':
-      case 'GAME_CONCEDED':
-      case 'TURN_TIMEOUT':
-      case 'RECONNECT_SUCCESS':
-      case 'RECONNECT_FAILED':
-      case 'CARD_DRAWN':
-        if (this.activeGameId !== null) {
-          this.gameService
-            .getState(this.activeGameId)
-            .subscribe((s) => this._state.set(s));
-        }
-        break;
-      default:
-        break;
-    }
+    // Semantic events (POKEMON_PLAYED, TURN_START, etc.) no longer trigger a state
+    // refetch — the STATE_SYNC published by the BE right after carries the new state.
   }
 }

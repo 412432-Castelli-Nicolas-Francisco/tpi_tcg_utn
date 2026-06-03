@@ -136,6 +136,10 @@ export interface GameAction {
   cardId?: string;
   targetPokemonId?: string;
   attackName?: string;
+  /**
+   * Free-form bag for action-specific data. Frente C piggybacks a `txId` here so
+   * the BE can echo it in STATE_SYNC and the FE can release its pending lock.
+   */
   extra?: Record<string, unknown>;
 }
 
