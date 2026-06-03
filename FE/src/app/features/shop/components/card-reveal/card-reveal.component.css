@@ -1,7 +1,7 @@
 .reveal-card-stack {
   position: relative;
-  width: 260px;
-  height: 380px;
+  width: 220px;
+  height: 320px;
   perspective: 1200px;
   cursor: pointer;
 }
@@ -35,14 +35,14 @@
   justify-content: center;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   animation: cardBackFloat 3s ease-in-out infinite;
+}
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 6px;
-    border: 1px solid rgba(201, 162, 39, 0.2);
-    border-radius: 10px;
-  }
+.reveal-back::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(201, 162, 39, 0.2);
+  border-radius: 10px;
 }
 
 @keyframes cardBackFloat {
@@ -51,8 +51,8 @@
 }
 
 .reveal-back-pb {
-  width: 140px;
-  height: 140px;
+  width: 120px;
+  height: 120px;
   filter: drop-shadow(0 0 20px rgba(201, 162, 39, 0.4));
   animation: backLogoSpin 8s linear infinite;
 }
@@ -73,24 +73,24 @@
   background: linear-gradient(165deg, #1a1c2e, #0a0a14);
   border: 2px solid var(--rarity-color);
   box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), 0 0 40px var(--rarity-glow);
+}
 
-  &.has-shimmer::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      115deg,
-      transparent 30%,
-      rgba(255, 255, 255, 0.2) 45%,
-      var(--rarity-color) 50%,
-      rgba(255, 255, 255, 0.2) 55%,
-      transparent 70%
-    );
-    background-size: 200% auto;
-    animation: shimmer 3s linear infinite;
-    pointer-events: none;
-    mix-blend-mode: overlay;
-  }
+.reveal-face.has-shimmer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.2) 45%,
+    var(--rarity-color) 50%,
+    rgba(255, 255, 255, 0.2) 55%,
+    transparent 70%
+  );
+  background-size: 200% auto;
+  animation: shimmer 3s linear infinite;
+  pointer-events: none;
+  mix-blend-mode: overlay;
 }
 
 @keyframes shimmer {
@@ -189,15 +189,15 @@
   align-items: center;
   justify-content: center;
   animation: rarityBurst 1.2s ease-out both;
+}
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle, var(--rarity-color, #c9a227) 0%, transparent 60%);
-    border-radius: 50%;
-    opacity: 0.5;
-  }
+.rarity-burst::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--rarity-color, #c9a227) 0%, transparent 60%);
+  border-radius: 50%;
+  opacity: 0.5;
 }
 
 @keyframes rarityBurst {

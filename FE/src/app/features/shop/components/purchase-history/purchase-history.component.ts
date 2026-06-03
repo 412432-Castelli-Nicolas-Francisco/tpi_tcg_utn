@@ -9,7 +9,7 @@ import { ArrayToDatePipe } from '../../../../shared/pipes/array-to-date.pipe';
   standalone: true,
   imports: [DatePipe, CurrencyByTypePipe, ArrayToDatePipe],
   templateUrl: './purchase-history.component.html',
-  styleUrl: './purchase-history.component.scss',
+  styleUrl: './purchase-history.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PurchaseHistoryComponent {

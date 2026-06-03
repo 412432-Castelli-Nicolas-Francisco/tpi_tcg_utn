@@ -5,47 +5,47 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 200px;
+  min-height: 170px;
   padding: 10px 12px 12px;
   border-radius: 16px;
   background: rgba(22, 22, 34, 0.9);
   border: 1px solid rgba(201, 162, 39, 0.15);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
 
-  &:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
-  }
+.coin-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
+}
 
-  /* Tiers */
-  &.tier-bronze {
-    border-color: rgba(139, 90, 43, 0.35);
+/* Tiers */
+.coin-card.tier-bronze {
+  border-color: rgba(139, 90, 43, 0.35);
+}
 
-    &:hover {
-      border-color: rgba(139, 90, 43, 0.6);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 16px rgba(205, 127, 50, 0.1);
-    }
-  }
+.coin-card.tier-bronze:hover {
+  border-color: rgba(139, 90, 43, 0.6);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 16px rgba(205, 127, 50, 0.1);
+}
 
-  &.tier-silver {
-    border-color: rgba(192, 192, 192, 0.35);
+.coin-card.tier-silver {
+  border-color: rgba(192, 192, 192, 0.35);
+}
 
-    &:hover {
-      border-color: rgba(192, 192, 192, 0.7);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 24px rgba(192, 192, 192, 0.12);
-    }
-  }
+.coin-card.tier-silver:hover {
+  border-color: rgba(192, 192, 192, 0.7);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 24px rgba(192, 192, 192, 0.12);
+}
 
-  &.tier-platinum {
-    border-color: rgba(168, 85, 247, 0.45);
-    background: linear-gradient(180deg, rgba(22, 22, 34, 0.95) 0%, rgba(35, 25, 60, 0.95) 100%);
+.coin-card.tier-platinum {
+  border-color: rgba(168, 85, 247, 0.45);
+  background: linear-gradient(180deg, rgba(22, 22, 34, 0.95) 0%, rgba(35, 25, 60, 0.95) 100%);
+}
 
-    &:hover {
-      border-color: rgba(232, 197, 71, 0.6);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 32px rgba(168, 85, 247, 0.25);
-    }
-  }
+.coin-card.tier-platinum:hover {
+  border-color: rgba(232, 197, 71, 0.6);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 32px rgba(168, 85, 247, 0.25);
 }
 
 /* Tag flotante de bonus (arriba izquierda) */
@@ -197,17 +197,17 @@
   justify-content: center;
   gap: 8px;
   text-transform: uppercase;
+}
 
-  &:hover:not(:disabled) {
-    filter: brightness(1.15);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0, 158, 227, 0.3);
-  }
+.mp-btn:hover:not(:disabled) {
+  filter: brightness(1.15);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 158, 227, 0.3);
+}
 
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+.mp-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .mp-logo {

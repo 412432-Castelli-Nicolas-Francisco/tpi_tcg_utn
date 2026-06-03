@@ -21,23 +21,23 @@
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+}
 
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    inset: -50%;
-    background:
-      radial-gradient(ellipse 60% 40% at 30% 40%, rgba(124, 58, 237, 0.15) 0%, transparent 60%),
-      radial-gradient(ellipse 50% 50% at 70% 60%, rgba(201, 162, 39, 0.1) 0%, transparent 60%);
-    animation: cosmosRotate 30s linear infinite;
-  }
+.pack-cosmos::before,
+.pack-cosmos::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background:
+    radial-gradient(ellipse 60% 40% at 30% 40%, rgba(124, 58, 237, 0.15) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 70% 60%, rgba(201, 162, 39, 0.1) 0%, transparent 60%);
+  animation: cosmosRotate 30s linear infinite;
+}
 
-  &::after {
-    animation-direction: reverse;
-    animation-duration: 50s;
-    opacity: 0.5;
-  }
+.pack-cosmos::after {
+  animation-direction: reverse;
+  animation-duration: 50s;
+  opacity: 0.5;
 }
 
 @keyframes cosmosRotate {
@@ -81,12 +81,12 @@
   justify-content: center;
   transition: all 0.2s ease;
   backdrop-filter: blur(8px);
+}
 
-  &:hover {
-    border-color: rgba(244, 63, 94, 0.5);
-    color: #f43f5e;
-    background: rgba(244, 63, 94, 0.1);
-  }
+.pack-close:hover {
+  border-color: rgba(244, 63, 94, 0.5);
+  color: #f43f5e;
+  background: rgba(244, 63, 94, 0.1);
 }
 
 .pack-stage {
@@ -94,7 +94,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 32px;
+  gap: 24px;
   z-index: 5;
 }
 
@@ -110,7 +110,7 @@
 
 .pack-title-main {
   font-family: 'Cinzel Decorative', serif;
-  font-size: 36px;
+  font-size: 28px;
   font-weight: 900;
   background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
   -webkit-background-clip: text;
@@ -138,11 +138,11 @@
   cursor: pointer;
   animation: packIdle 4s ease-in-out infinite, packEntrance 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   transform-style: preserve-3d;
+}
 
-  &.tearing {
-    animation: packTear 1.5s cubic-bezier(0.4, 0, 0.2, 1) both;
-    pointer-events: none;
-  }
+.pack-3d.tearing {
+  animation: packTear 1.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+  pointer-events: none;
 }
 
 @keyframes packIdle {
@@ -175,23 +175,23 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      115deg,
-      transparent 30%,
-      rgba(255, 255, 255, 0.15) 45%,
-      rgba(201, 162, 39, 0.2) 50%,
-      rgba(255, 255, 255, 0.15) 55%,
-      transparent 70%
-    );
-    background-size: 200% auto;
-    animation: packShimmer 3s ease-in-out infinite;
-    pointer-events: none;
-  }
+.pack-front::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.15) 45%,
+    rgba(201, 162, 39, 0.2) 50%,
+    rgba(255, 255, 255, 0.15) 55%,
+    transparent 70%
+  );
+  background-size: 200% auto;
+  animation: packShimmer 3s ease-in-out infinite;
+  pointer-events: none;
 }
 
 @keyframes packShimmer {
@@ -291,31 +291,31 @@
   height: 0;
   pointer-events: none;
   z-index: 6;
+}
 
-  &.active::before,
-  &.active::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    animation: lightBurst 1.5s ease-out both;
-  }
+.pack-burst.active::before,
+.pack-burst.active::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  animation: lightBurst 1.5s ease-out both;
+}
 
-  &.active::before {
-    width: 600px;
-    height: 600px;
-    background: radial-gradient(circle, var(--rarity-color, #c9a227) 0%, transparent 70%);
-    opacity: 0;
-  }
+.pack-burst.active::before {
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, var(--rarity-color, #c9a227) 0%, transparent 70%);
+  opacity: 0;
+}
 
-  &.active::after {
-    width: 800px;
-    height: 800px;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, transparent 60%);
-    opacity: 0;
-  }
+.pack-burst.active::after {
+  width: 800px;
+  height: 800px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, transparent 60%);
+  opacity: 0;
 }
 
 @keyframes lightBurst {
@@ -333,8 +333,8 @@
   gap: 24px;
   animation: fadeIn 0.5s ease both;
   width: 100%;
-  max-width: 800px;
-  padding: 0 40px;
+  max-width: min(650px, 92vw);
+  padding: 0 24px;
 }
 
 .reveal-counter {
@@ -343,11 +343,11 @@
   letter-spacing: 0.3em;
   color: rgba(240, 232, 208, 0.5);
   text-transform: uppercase;
+}
 
-  span {
-    color: #e8c547;
-    font-weight: 700;
-  }
+.reveal-counter span {
+  color: #e8c547;
+  font-weight: 700;
 }
 
 .pending-stack {
@@ -363,18 +363,18 @@
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.1);
   transition: all 0.3s;
+}
 
-  &.revealed {
-    background: #c9a227;
-    box-shadow: 0 0 6px #c9a227;
-  }
+.pending-pip.revealed {
+  background: #c9a227;
+  box-shadow: 0 0 6px #c9a227;
+}
 
-  &.current {
-    background: #e8c547;
-    width: 10px;
-    height: 14px;
-    animation: pulseGlow 1s ease-in-out infinite;
-  }
+.pending-pip.current {
+  background: #e8c547;
+  width: 10px;
+  height: 14px;
+  animation: pulseGlow 1s ease-in-out infinite;
 }
 
 @keyframes pulseGlow {

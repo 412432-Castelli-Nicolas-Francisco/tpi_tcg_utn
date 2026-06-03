@@ -22,52 +22,52 @@
   transition: all 0.25s ease;
   position: relative;
   overflow: hidden;
+}
 
-  // Subtle bottom highlight
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 10%;
-    right: 10%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.3), transparent);
-    opacity: 0;
-    transition: opacity 0.25s ease;
-  }
+/* Subtle bottom highlight */
+.shield::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.3), transparent);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
 
-  &:hover:not(.active) {
-    border-color: rgba(201, 162, 39, 0.35);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+.shield:hover:not(.active) {
+  border-color: rgba(201, 162, 39, 0.35);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
 
-    &::after {
-      opacity: 0.5;
-    }
-  }
+.shield:hover:not(.active)::after {
+  opacity: 0.5;
+}
 
-  &.active {
-    transform: translateY(-6px);
-    border: 2px solid rgba(201, 162, 39, 0.6);
-    box-shadow:
-      0 12px 32px rgba(0, 0, 0, 0.5),
-      0 0 24px rgba(201, 162, 39, 0.2);
-    background: linear-gradient(165deg, #2a1f08, #1a0f00);
+.shield.active {
+  transform: translateY(-6px);
+  border: 2px solid rgba(201, 162, 39, 0.6);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.5),
+    0 0 24px rgba(201, 162, 39, 0.2);
+  background: linear-gradient(165deg, #2a1f08, #1a0f00);
+}
 
-    &::after {
-      opacity: 1;
-      background: linear-gradient(90deg, transparent, #c9a227, transparent);
-    }
+.shield.active::after {
+  opacity: 1;
+  background: linear-gradient(90deg, transparent, #c9a227, transparent);
+}
 
-    .shield-emoji {
-      filter: drop-shadow(0 0 12px rgba(232, 197, 71, 0.5));
-      animation: float 2.5s ease-in-out infinite;
-    }
+.shield.active .shield-emoji {
+  filter: drop-shadow(0 0 12px rgba(232, 197, 71, 0.5));
+  animation: float 2.5s ease-in-out infinite;
+}
 
-    .shield-label {
-      color: #e8c547;
-    }
-  }
+.shield.active .shield-label {
+  color: #e8c547;
 }
 
 .shield-divider {

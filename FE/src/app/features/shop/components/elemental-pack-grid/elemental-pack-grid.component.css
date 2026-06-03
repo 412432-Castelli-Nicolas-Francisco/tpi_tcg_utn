@@ -27,21 +27,21 @@
   justify-content: center;
   transition: all 0.25s ease;
   padding: 0;
+}
 
-  &:hover {
-    border-color: rgba(255, 255, 255, 0.25);
-    background: rgba(255, 255, 255, 0.07);
-    transform: translateY(-2px);
-  }
+.pill:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.07);
+  transform: translateY(-2px);
+}
 
-  &.active {
-    border-color: var(--pill-color);
-    background: color-mix(in srgb, var(--pill-color) 18%, transparent);
-    box-shadow: 0 0 16px var(--pill-color), inset 0 0 8px color-mix(in srgb, var(--pill-color) 30%, transparent);
-    transform: translateY(-2px);
-    cursor: default;
-    animation: pillPulse 2s ease-in-out infinite;
-  }
+.pill.active {
+  border-color: var(--pill-color);
+  background: color-mix(in srgb, var(--pill-color) 18%, transparent);
+  box-shadow: 0 0 16px var(--pill-color), inset 0 0 8px color-mix(in srgb, var(--pill-color) 30%, transparent);
+  transform: translateY(-2px);
+  cursor: default;
+  animation: pillPulse 2s ease-in-out infinite;
 }
 
 @keyframes pillPulse {
@@ -78,17 +78,17 @@
   min-height: 0;
   overflow: hidden;
   position: relative;
+}
 
-  &::before {
-    content: '';
-    position: absolute;
-    width: 450px;
-    height: 450px;
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--pack-glow) 0%, transparent 70%);
-    pointer-events: none;
-    transition: background 0.4s ease;
-  }
+.pack-stage::before {
+  content: '';
+  position: absolute;
+  width: 450px;
+  height: 450px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--pack-glow) 0%, transparent 70%);
+  pointer-events: none;
+  transition: background 0.4s ease;
 }
 
 .pack-stage.slide-right > * {

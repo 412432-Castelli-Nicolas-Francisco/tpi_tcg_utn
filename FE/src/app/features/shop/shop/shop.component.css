@@ -36,14 +36,14 @@
 .featured-only { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; flex: 1; gap: 0; }
 
 .featured-title, .packs-title, .coins-title, .history-title {
-  font-family: 'Cinzel Decorative', serif; font-size: 18px; font-weight: 900;
+  font-family: 'Cinzel Decorative', serif; font-size: 16px; font-weight: 900;
   background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-  margin: 0 0 24px 0; text-align: center; width: 100%;
+  margin: 0 0 16px 0; text-align: center; width: 100%;
 }
 
 .featured-wrapper { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; gap: 16px; width: 100%; }
-.featured-wrapper app-shop-hero-banner { max-width: 700px; width: 100%; flex-shrink: 0; }
+.featured-wrapper app-shop-hero-banner {   max-width: min(560px, 92vw); width: 100%; flex-shrink: 0; }
 .featured-wrapper app-pack-carousel { width: 100%; display: flex; flex-direction: column; }
 
 @keyframes tabEnter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
@@ -62,3 +62,10 @@
 @keyframes viewEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (max-width: 768px) { .shop-page { padding: 16px; gap: 16px; } }
+
+@media (min-width: 1024px) {
+  .featured-wrapper {
+    justify-content: flex-start;
+    gap: 12px;
+  }
+}

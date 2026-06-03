@@ -8,7 +8,7 @@ import { ShopThemeService, PackTheme } from '../../services/shop-theme.service';
   standalone: true,
   imports: [PackCardComponent],
   templateUrl: './classic-pack-shelf.component.html',
-  styleUrl: './classic-pack-shelf.component.scss',
+  styleUrl: './classic-pack-shelf.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClassicPackShelfComponent {

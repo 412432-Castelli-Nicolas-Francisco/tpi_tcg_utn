@@ -47,13 +47,13 @@
 
 .balance-amount {
   font-family: 'Cinzel', serif;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 900;
   color: #e8c547;
   line-height: 1.1;
 }
 
-/* How it works Section - grande y llamativo */
+/* How it works Section */
 .how-section {
   padding: 14px 20px;
   border-radius: 16px;
@@ -86,15 +86,15 @@
   padding: 14px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.03);
-  min-width: 140px;
+  min-width: 110px;
   flex: 1;
   max-width: 200px;
   transition: all 0.25s ease;
+}
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.06);
-    transform: translateY(-2px);
-  }
+.how-step:hover {
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-2px);
 }
 
 .step-num {
@@ -131,10 +131,10 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   align-items: start;
+}
 
-  &.asymmetric {
-    grid-template-columns: 1fr 1.15fr 1fr;
-  }
+.coin-grid.asymmetric {
+  grid-template-columns: 1fr 1.15fr 1fr;
 }
 
 .grid-loading {

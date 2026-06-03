@@ -8,7 +8,7 @@ import { CoinsFormatPipe } from '../../pipes/coins-format.pipe';
   standalone: true,
   imports: [CoinPackageCardComponent, CoinsFormatPipe],
   templateUrl: './coin-package-grid.component.html',
-  styleUrl: './coin-package-grid.component.scss',
+  styleUrl: './coin-package-grid.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoinPackageGridComponent {

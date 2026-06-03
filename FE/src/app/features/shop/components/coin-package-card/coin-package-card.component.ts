@@ -10,7 +10,7 @@ type CoinTier = 'bronze' | 'silver' | 'platinum';
   standalone: true,
   imports: [ArsCurrencyPipe, CoinsFormatPipe],
   templateUrl: './coin-package-card.component.html',
-  styleUrl: './coin-package-card.component.scss',
+  styleUrl: './coin-package-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoinPackageCardComponent {

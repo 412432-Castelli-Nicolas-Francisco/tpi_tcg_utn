@@ -11,7 +11,7 @@ export interface SummaryCard {
   standalone: true,
   imports: [],
   templateUrl: './pack-summary.component.html',
-  styleUrl: './pack-summary.component.scss',
+  styleUrl: './pack-summary.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PackSummaryComponent {

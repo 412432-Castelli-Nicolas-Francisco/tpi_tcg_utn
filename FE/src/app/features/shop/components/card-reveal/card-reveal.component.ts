@@ -14,7 +14,7 @@ interface Particle {
   selector: 'app-card-reveal',
   standalone: true,
   templateUrl: './card-reveal.component.html',
-  styleUrl: './card-reveal.component.scss',
+  styleUrl: './card-reveal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CardRevealComponent {
