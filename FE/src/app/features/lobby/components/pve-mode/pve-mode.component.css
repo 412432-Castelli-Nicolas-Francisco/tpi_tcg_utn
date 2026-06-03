@@ -1,6 +1,6 @@
 :host { @apply block; }
 
-/* ── Shared mode layout ── */
+/* Shared mode layout */
 .pve-mode { display: flex; flex-direction: column; height: 100%; }
 
 .mode-header {
@@ -23,8 +23,9 @@
   cursor: pointer;
   transition: all 0.2s;
   margin-bottom: 12px;
-  &:hover { border-color: var(--border-hover); color: var(--text-primary); }
 }
+
+.btn-back:hover { border-color: var(--border-hover); color: var(--text-primary); }
 
 .mode-heading {
   font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
@@ -70,8 +71,9 @@
   font-size: 13px;
   color: var(--text-secondary);
   margin: 0;
-  a { color: var(--gold-dim); text-decoration: underline; }
 }
+
+.field-empty a { color: var(--gold-dim); text-decoration: underline; }
 
 .field-error {
   font-size: 12px;
@@ -98,9 +100,11 @@
   cursor: pointer;
   text-align: left;
   transition: all 0.2s;
-  &:hover { border-color: var(--border-hover); }
-  &.selected { border-color: var(--gold-dim); background: rgba(201,162,39,0.06); }
 }
+
+.deck-item:hover { border-color: var(--border-hover); }
+
+.deck-item.selected { border-color: var(--gold-dim); background: rgba(201,162,39,0.06); }
 
 .deck-name {
   font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
@@ -128,11 +132,13 @@
   transition: all 0.25s;
   text-transform: uppercase;
   align-self: flex-start;
-  &:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(201,162,39,0.4); }
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 
-/* ── Difficulty ── */
+.action-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(201,162,39,0.4); }
+
+.action-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Difficulty */
 .difficulty-row { display: flex; gap: 10px; }
 
 .diff-btn {
@@ -149,6 +155,8 @@
   cursor: pointer;
   transition: all 0.2s;
   text-transform: uppercase;
-  &:hover { border-color: var(--border-hover); color: var(--text-primary); }
-  &.active { border-color: var(--gold-dim); background: rgba(201,162,39,0.08); color: var(--gold-light); }
 }
+
+.diff-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+.diff-btn.active { border-color: var(--gold-dim); background: rgba(201,162,39,0.08); color: var(--gold-light); }

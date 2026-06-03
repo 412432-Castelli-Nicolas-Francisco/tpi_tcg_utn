@@ -22,8 +22,9 @@
   cursor: pointer;
   transition: all 0.2s;
   margin-bottom: 12px;
-  &:hover { border-color: var(--border-hover); color: var(--text-primary); }
 }
+
+.btn-back:hover { border-color: var(--border-hover); color: var(--text-primary); }
 
 .mode-heading {
   font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
@@ -59,8 +60,9 @@
 
 .field-empty {
   font-size: 13px; color: var(--text-secondary); margin: 0;
-  a { color: var(--gold-dim); text-decoration: underline; }
 }
+
+.field-empty a { color: var(--gold-dim); text-decoration: underline; }
 
 .field-error { font-size: 12px; color: #f87171; margin: 0; }
 
@@ -77,11 +79,17 @@
   cursor: pointer;
   text-align: left;
   transition: all 0.2s;
-  &:hover { border-color: var(--border-hover); }
-  &.selected { border-color: var(--gold-dim); background: rgba(201,162,39,0.06); }
 }
 
+<<<<<<< HEAD:FE/src/app/features/lobby/components/ranked-mode/ranked-mode.component.scss
 .deck-name { font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 12px; font-weight: 700; color: var(--text-primary); }
+=======
+.deck-item:hover { border-color: var(--border-hover); }
+
+.deck-item.selected { border-color: var(--gold-dim); background: rgba(201,162,39,0.06); }
+
+.deck-name { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: var(--text-primary); }
+>>>>>>> 8a81f42 (refactor(lobby): migrate lobby components from scss to css):FE/src/app/features/lobby/components/ranked-mode/ranked-mode.component.css
 .deck-count { font-size: 11px; color: var(--text-dim); }
 
 .action-primary {
@@ -98,9 +106,11 @@
   transition: all 0.25s;
   text-transform: uppercase;
   align-self: flex-start;
-  &:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(201,162,39,0.4); }
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
 }
+
+.action-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(201,162,39,0.4); }
+
+.action-primary:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .action-secondary {
   padding: 10px 24px;
@@ -115,10 +125,11 @@
   cursor: pointer;
   transition: all 0.2s;
   text-transform: uppercase;
-  &:hover { border-color: var(--border-hover); color: var(--text-primary); }
 }
 
-/* ── Stats ── */
+.action-secondary:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+/* Stats */
 .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
 
 .stat-card {
@@ -140,7 +151,7 @@
 
 .stat-value { font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 15px; font-weight: 700; color: var(--gold-light); }
 
-/* ── Overlay ── */
+/* Overlay */
 .overlay {
   position: fixed;
   inset: 0;

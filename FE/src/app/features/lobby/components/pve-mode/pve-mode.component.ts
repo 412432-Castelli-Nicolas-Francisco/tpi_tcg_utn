@@ -19,7 +19,7 @@ import { DifficultyLevel } from '../../models/matchmaking.models';
   standalone: true,
   imports: [],
   templateUrl: './pve-mode.component.html',
-  styleUrl: './pve-mode.component.scss',
+  styleUrl: './pve-mode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PvEModeComponent implements OnInit {

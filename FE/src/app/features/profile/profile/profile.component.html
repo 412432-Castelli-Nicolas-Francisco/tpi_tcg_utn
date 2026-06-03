@@ -1,3 +1,17 @@
-<section class="p-8 text-center">
-  <h2 class="text-2xl font-semibold text-[var(--text-primary)]">Profile</h2>
-</section>
+<div class="profile-page">
+  <nav class="profile-tabs" aria-label="Profile navigation">
+    @for (tab of tabs; track tab.id) {
+      <a
+        class="profile-tab"
+        [routerLink]="tab.route"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        {{ tab.label }}
+      </a>
+    }
+  </nav>
+  <div class="profile-content">
+    <router-outlet />
+  </div>
+</div>

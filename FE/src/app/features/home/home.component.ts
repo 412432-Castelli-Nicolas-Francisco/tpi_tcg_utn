@@ -1,19 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { HomeHeroSectionComponent } from './components/home-hero-section/home-hero-section.component';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [
+    HomeHeroSectionComponent,
+  ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HomeComponent {
-  private readonly router = inject(Router);
-
-  readonly particleArray = Array.from({ length: 25 }, (_, i) => i);
-
-  play(): void {
-    this.router.navigate(['/launcher/play']);
-  }
-}
+export class HomeComponent {}

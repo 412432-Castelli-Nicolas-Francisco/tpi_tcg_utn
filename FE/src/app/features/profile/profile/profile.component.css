@@ -1,1 +1,56 @@
-/* placeholder */
+:host {
+  display: block;
+  height: 100%;
+}
+
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ── Tabs ── */
+
+.profile-tabs {
+  display: flex;
+  gap: 0;
+  padding: 0 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+
+.profile-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 24px;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #888888;
+  text-decoration: none;
+  transition: color 0.2s;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.profile-tab:hover {
+  color: #e2e8f0;
+}
+
+.profile-tab.active {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+}
+
+/* ── Content ── */
+
+.profile-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+}
