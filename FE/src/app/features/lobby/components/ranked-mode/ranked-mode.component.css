@@ -1,4 +1,4 @@
-:host { @apply block; }
+:host { display: block; }
 
 .ranked-mode { display: flex; flex-direction: column; height: 100%; }
 
@@ -81,15 +81,11 @@
   transition: all 0.2s;
 }
 
-<<<<<<< HEAD:FE/src/app/features/lobby/components/ranked-mode/ranked-mode.component.scss
-.deck-name { font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 12px; font-weight: 700; color: var(--text-primary); }
-=======
 .deck-item:hover { border-color: var(--border-hover); }
 
 .deck-item.selected { border-color: var(--gold-dim); background: rgba(201,162,39,0.06); }
 
 .deck-name { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: var(--text-primary); }
->>>>>>> 8a81f42 (refactor(lobby): migrate lobby components from scss to css):FE/src/app/features/lobby/components/ranked-mode/ranked-mode.component.css
 .deck-count { font-size: 11px; color: var(--text-dim); }
 
 .action-primary {

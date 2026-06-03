@@ -25,10 +25,10 @@ export class FriendsDrawerComponent {
   readonly awayFriends = computed(() => this.friends().filter(f => f.status === 'away'));
   readonly offlineFriends = computed(() => this.friends().filter(f => f.status === 'offline'));
 
-  readonly showOnline = signal(false);
-  readonly showInGame = signal(false);
-  readonly showAway = signal(false);
-  readonly showOffline = signal(false);
+  readonly showOnline = signal(true);
+  readonly showInGame = signal(true);
+  readonly showAway = signal(true);
+  readonly showOffline = signal(true);
 
   readonly statusLabel = STATUS_LABEL;
 }

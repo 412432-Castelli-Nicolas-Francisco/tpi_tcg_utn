@@ -1,4 +1,4 @@
-:host { @apply block; }
+:host { display: block; }
 
 .private-room { display: flex; flex-direction: column; height: 100%; }
 
@@ -16,13 +16,9 @@
   color: var(--text-secondary); cursor: pointer; transition: all 0.2s; margin-bottom: 12px;
 }
 
-<<<<<<< HEAD:FE/src/app/features/lobby/components/private-room/private-room.component.scss
-.mode-heading { font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 24px; font-weight: 700; color: var(--text-primary); margin: 0; letter-spacing: 0.05em; }
-=======
 .btn-back:hover { border-color: var(--border-hover); color: var(--text-primary); }
 
 .mode-heading { font-family: 'Cinzel', serif; font-size: 24px; font-weight: 700; color: var(--text-primary); margin: 0; letter-spacing: 0.05em; }
->>>>>>> 8a81f42 (refactor(lobby): migrate lobby components from scss to css):FE/src/app/features/lobby/components/private-room/private-room.component.css
 .mode-sub { font-size: 13px; color: var(--text-secondary); margin: 0; }
 
 .mode-body {
@@ -53,15 +49,11 @@
   border-radius: 10px; cursor: pointer; text-align: left; transition: all 0.2s;
 }
 
-<<<<<<< HEAD:FE/src/app/features/lobby/components/private-room/private-room.component.scss
-.deck-name { font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 12px; font-weight: 700; color: var(--text-primary); }
-=======
 .deck-item:hover { border-color: var(--border-hover); }
 
 .deck-item.selected { border-color: var(--gold-dim); background: rgba(201,162,39,0.06); }
 
 .deck-name { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: var(--text-primary); }
->>>>>>> 8a81f42 (refactor(lobby): migrate lobby components from scss to css):FE/src/app/features/lobby/components/private-room/private-room.component.css
 .deck-count { font-size: 11px; color: var(--text-dim); }
 
 .action-primary {

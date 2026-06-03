@@ -11,11 +11,11 @@ const MOCK_FRIENDS: Friend[] = [
 ];
 
 const MOCK_REQUESTS: FriendRequest[] = [
-  { id: 1, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString() },
+  { id: 1, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
 ];
 
 const MOCK_INVITATIONS: GameInvitation[] = [
-  { id: 1, fromUsername: 'Gary', fromInitials: 'GA', mode: 'Ranked PvP', sentAt: new Date().toISOString() },
+  { id: 1, fromUsername: 'Gary', fromInitials: 'GA', mode: 'Ranked PvP', sentAt: new Date().toISOString(), isSeen: false },
 ];
 
 @Injectable({ providedIn: 'root' })
@@ -27,6 +27,17 @@ export class FriendService {
   readonly pendingRequestsCount = computed(() => this.requests().length);
   readonly pendingInvitationsCount = computed(() => this.invitations().length);
   readonly totalBadgeCount = computed(() => this.pendingRequestsCount() + this.pendingInvitationsCount());
+
+  readonly unseenRequestsCount = computed(() => this.requests().filter(r => !r.isSeen).length);
+  readonly unseenInvitationsCount = computed(() => this.invitations().filter(i => !i.isSeen).length);
+
+  markRequestsAsSeen(): void {
+    this.requests.update((reqs) => reqs.map((r) => ({ ...r, isSeen: true })));
+  }
+
+  markInvitationsAsSeen(): void {
+    this.invitations.update((inv) => inv.map((i) => ({ ...i, isSeen: true })));
+  }
 
   acceptRequest(id: number): void {
     this.requests.update((reqs) => reqs.filter((r) => r.id !== id));

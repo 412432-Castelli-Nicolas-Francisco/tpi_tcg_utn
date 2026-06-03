@@ -10,6 +10,7 @@ export interface FriendRequest {
   fromUsername: string;
   fromInitials: string;
   sentAt: string;
+  isSeen: boolean;
 }
 
 export interface GameInvitation {
@@ -18,4 +19,5 @@ export interface GameInvitation {
   fromInitials: string;
   mode: string;
   sentAt: string;
+  isSeen: boolean;
 }
