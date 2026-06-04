@@ -532,16 +532,8 @@ export class ActivePokemonComponent {
 
   constructor() {
     effect(() => {
-      const p = this.pokemon();
+      this.pokemon();
       this.imageError.set(false);
-      // TEMPORAL HP-DEBUG — print HP on every change so we can see whether the
-      // BE state update is reaching this component.
-      if (p) {
-        // eslint-disable-next-line no-console
-        console.log(
-          `[HP-DEBUG ${this.side()}] ${p.name} (${p.instanceId.slice(0, 8)}) hp=${p.currentHp}/${p.maxHp} damage=${p.damage}`
-        );
-      }
     });
 
     // Damage trigger: when a new tick arrives addressed to this pokemon, fire the animation.

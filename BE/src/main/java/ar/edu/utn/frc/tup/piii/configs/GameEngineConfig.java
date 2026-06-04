@@ -21,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.LunatoneMoonblastHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.MalamarMentalPanicHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.MalamarPunctureHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.QuilladinScrunchHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.RaichuCircleCircuitHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.RhyperiorRockWreckerHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ScolipedePoisonRingHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.SimisageTormentHandler;
@@ -80,7 +81,8 @@ public class GameEngineConfig {
             new FurfrouFurCoatHandler(),
             new ChesnaughtSpikyShieldHandler(),
             new VoltorbDestinyBurstHandler(),
-            new BeedrillFlashNeedleHandler()
+            new BeedrillFlashNeedleHandler(),
+            new RaichuCircleCircuitHandler()
         );
     }
 }

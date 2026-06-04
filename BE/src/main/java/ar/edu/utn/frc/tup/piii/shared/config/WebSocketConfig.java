@@ -72,10 +72,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                             && user.getId() != null) {
                         String userIdName = user.getId().toString();
                         accessor.setUser(new UserIdPrincipal(userIdName, auth));
-                        log.info("[FRENTE-C] STOMP CONNECT: remapped principal '{}' → '{}'",
+                        log.debug("STOMP CONNECT: remapped principal '{}' → '{}'",
                             current.getName(), userIdName);
                     } else if (current != null) {
-                        log.warn("[FRENTE-C] STOMP CONNECT: unexpected principal type {} (name={})",
+                        log.warn("STOMP CONNECT: unexpected principal type {} (name={})",
                             current.getClass().getSimpleName(), current.getName());
                     }
                 }

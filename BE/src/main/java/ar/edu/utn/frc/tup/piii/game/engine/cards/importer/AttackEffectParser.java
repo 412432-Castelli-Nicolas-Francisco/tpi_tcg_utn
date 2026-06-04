@@ -15,6 +15,16 @@ public class AttackEffectParser {
 
     private static final Pattern DAMAGE_AMOUNT = Pattern.compile("(\\d+)\\s+damage");
     private static final Pattern DAMAGE_COUNTERS = Pattern.compile("(\\d+)\\s+damage counters?");
+    /**
+     * Matches ONLY genuine "damage to ... benched" attacks (e.g. "Does 20 damage to 1
+     * of your opponent's Benched Pokémon"). Filters out multiplier attacks such as
+     * Circle Circuit's "20 damage times the number of your Benched Pokémon" — that
+     * text contains "benched" + "damage" but is a TIMES attack against the active,
+     * not a flat bench attack. See plan-latencia/06-bug-circle-circuit-bench-damage.md
+     */
+    private static final Pattern DAMAGE_TO_BENCHED = Pattern.compile(
+        "\\d+\\s+damage\\s+to\\s+(?:1|2|3|each)\\s+of\\s+(?:your\\s+opponent'?s?\\s+|your\\s+)?benched",
+        Pattern.CASE_INSENSITIVE);
 
     private final ObjectMapper objectMapper;
 
@@ -42,7 +52,11 @@ public class AttackEffectParser {
         String normalized = normalize(text);
         List<ParsedAttackEffect> effects = new ArrayList<>();
 
-        if (normalized.contains("benched") && normalized.contains("damage")) {
+        // Strict bench-damage detection: only when the text says "damage to ... benched".
+        // Avoids false positives for multiplier attacks like Circle Circuit
+        // ("20 damage times the number of your Benched Pokémon"), which mention
+        // "benched" + "damage" but target the active.
+        if (DAMAGE_TO_BENCHED.matcher(normalized).find()) {
             int amount = firstNumber(DAMAGE_AMOUNT, normalized, 0);
             ObjectNode params = objectMapper.createObjectNode()
                 .put("amount", amount)
