@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 export type ShopTabId = 'featured' | 'packs' | 'coins' | 'history';
 
@@ -11,21 +12,25 @@ export interface ShopTab {
 @Component({
   selector: 'app-shop-tabs',
   standalone: true,
-  imports: [],
+  imports: [TranslatePipe],
   templateUrl: './shop-tabs.component.html',
   styleUrl: './shop-tabs.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShopTabsComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly activeTab = input.required<ShopTabId>();
   readonly tabChange = output<ShopTabId>();
 
-  readonly tabs: ShopTab[] = [
-    { id: 'featured', label: 'Featured', icon: '🏠' },
-    { id: 'packs', label: 'Card Packs', icon: '🃏' },
-    { id: 'coins', label: 'Coins', icon: '🪙' },
-    { id: 'history', label: 'Purchase History', icon: '📋' },
-  ];
+  get tabs(): ShopTab[] {
+    return [
+      { id: 'featured', label: this.translate.instant('SHOP.TABS.FEATURED'), icon: '🏠' },
+      { id: 'packs', label: this.translate.instant('SHOP.TABS.PACKS'), icon: '🃏' },
+      { id: 'coins', label: this.translate.instant('SHOP.TABS.COINS'), icon: '🪙' },
+      { id: 'history', label: this.translate.instant('SHOP.TABS.HISTORY'), icon: '📋' },
+    ];
+  }
 
   selectTab(tabId: ShopTabId): void {
     this.tabChange.emit(tabId);

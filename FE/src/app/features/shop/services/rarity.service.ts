@@ -1,10 +1,11 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
 
-export const RARITY_LABELS: Record<string, string> = {
-  common: 'Common', uncommon: 'Uncommon', rare: 'Rare',
-  epic: 'Epic', holo: 'Holographic', legendary: 'Legendary',
-  'Common': 'Common', 'Uncommon': 'Uncommon', 'Rare': 'Rare',
-  'Rare Holo': 'Holographic', 'Rare Holo EX': 'Holo EX', 'Rare Ultra': 'Ultra Rare',
+const RARITY_I18N_KEYS: Record<string, string> = {
+  common: 'SHOP.RARITY.COMMON', uncommon: 'SHOP.RARITY.UNCOMMON', rare: 'SHOP.RARITY.RARE',
+  epic: 'SHOP.RARITY.EPIC', holo: 'SHOP.RARITY.HOLOGRAPHIC', legendary: 'SHOP.RARITY.LEGENDARY',
+  'Common': 'SHOP.RARITY.COMMON', 'Uncommon': 'SHOP.RARITY.UNCOMMON', 'Rare': 'SHOP.RARITY.RARE',
+  'Rare Holo': 'SHOP.RARITY.HOLOGRAPHIC', 'Rare Holo EX': 'SHOP.RARITY.HOLO_EX', 'Rare Ultra': 'SHOP.RARITY.ULTRA_RARE',
 };
 
 export const RARITY_COLORS: Record<string, string> = {
@@ -26,8 +27,11 @@ const EPIC_RARITIES = new Set(['epic', 'holo', 'legendary', 'Rare Holo', 'Rare H
 
 @Injectable({ providedIn: 'root' })
 export class RarityService {
+  private readonly translate = inject(TranslateService);
+
   getLabel(rarity: string): string {
-    return RARITY_LABELS[rarity] ?? rarity;
+    const key = RARITY_I18N_KEYS[rarity];
+    return key ? this.translate.instant(key) : rarity;
   }
 
   getColor(rarity: string): string {

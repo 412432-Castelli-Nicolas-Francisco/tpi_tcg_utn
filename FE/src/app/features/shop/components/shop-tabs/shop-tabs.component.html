@@ -1,4 +1,4 @@
-<nav class="shop-tabs" role="tablist" aria-label="Shop sections">
+<nav class="shop-tabs" role="tablist" [attr.aria-label]="'SHOP.TABS.ARIA' | translate">
   @for (tab of tabs; track tab.id) {
     <button
       role="tab"

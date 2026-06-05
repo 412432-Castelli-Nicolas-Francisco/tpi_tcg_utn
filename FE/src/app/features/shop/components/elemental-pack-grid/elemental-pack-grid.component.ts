@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy,
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { PackCardComponent } from '../pack-card/pack-card.component';
 import { ShopThemeService, PackTheme } from '../../services/shop-theme.service';
+import { TranslatePipe } from '@ngx-translate/core';
 
 const ELEMENT_TYPES = ['Fire', 'Water', 'Grass', 'Lightning', 'Psychic',
   'Fighting', 'Darkness', 'Metal', 'Colorless', 'Fairy'] as const;
@@ -11,7 +12,7 @@ type ElementType = (typeof ELEMENT_TYPES)[number];
 @Component({
   selector: 'app-elemental-pack-grid',
   standalone: true,
-  imports: [PackCardComponent],
+  imports: [PackCardComponent, TranslatePipe],
   templateUrl: './elemental-pack-grid.component.html',
   styleUrl: './elemental-pack-grid.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

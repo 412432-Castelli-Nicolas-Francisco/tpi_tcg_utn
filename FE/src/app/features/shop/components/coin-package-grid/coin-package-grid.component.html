@@ -1,4 +1,4 @@
-<section class="grid-section" aria-label="Coin packages">
+<section class="grid-section" [attr.aria-label]="'SHOP.COIN_GRID.ARIA' | translate">
   <!-- Balance Header -->
   <div class="balance-header">
     <div class="balance-visual">
@@ -16,22 +16,22 @@
       </svg>
     </div>
     <div class="balance-info">
-      <span class="balance-label">Your balance</span>
-      <span class="balance-amount">{{ balance() | coinsFormat }} coins</span>
+      <span class="balance-label">{{ 'SHOP.COIN_GRID.BALANCE_LABEL' | translate }}</span>
+      <span class="balance-amount">{{ 'SHOP.COIN_GRID.BALANCE_AMOUNT' | translate: {amount: balance() | coinsFormat} }}</span>
 
     </div>
   </div>
 
   <!-- How it works (now on top) -->
   <div class="how-section">
-    <h3 class="how-title">How it works</h3>
+    <h3 class="how-title">{{ 'SHOP.COIN_GRID.HOW_TITLE' | translate }}</h3>
     <div class="how-steps">
       <div class="how-step">
         <span class="step-num">1</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-icon">
           <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/>
         </svg>
-        <span class="step-text">Choose your pack</span>
+        <span class="step-text">{{ 'SHOP.COIN_GRID.STEP_1' | translate }}</span>
       </div>
       <div class="step-connector"></div>
       <div class="how-step">
@@ -40,7 +40,7 @@
           <rect x="2" y="5" width="20" height="14" rx="2"/>
           <path d="M2 10h20"/>
         </svg>
-        <span class="step-text">Pay with Mercado Pago</span>
+        <span class="step-text">{{ 'SHOP.COIN_GRID.STEP_2' | translate }}</span>
       </div>
       <div class="step-connector"></div>
       <div class="how-step">
@@ -48,7 +48,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-icon">
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
         </svg>
-        <span class="step-text">Receive your coins</span>
+        <span class="step-text">{{ 'SHOP.COIN_GRID.STEP_3' | translate }}</span>
       </div>
     </div>
   </div>
@@ -81,8 +81,8 @@
       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
       <path d="M9 12l2 2 4-4"/>
     </svg>
-    <span>Secure payments with Mercado Pago</span>
+    <span>{{ 'SHOP.COIN_GRID.SECURE' | translate }}</span>
     <span class="security-sep">•</span>
-    <span>Instant delivery</span>
+    <span>{{ 'SHOP.COIN_GRID.INSTANT' | translate }}</span>
   </div>
 </section>

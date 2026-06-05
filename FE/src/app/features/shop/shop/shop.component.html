@@ -2,13 +2,13 @@
   <app-shop-tabs [activeTab]="activeTab()" (tabChange)="onTabChange($event)" />
 
   @if (paymentStatus() === 'success') {
-    <div class="payment-toast success" role="alert">✅ Payment approved! Your coins have been credited.</div>
+    <div class="payment-toast success" role="alert">{{ 'SHOP.PAYMENT_TOAST.SUCCESS' | translate }}</div>
   }
   @if (paymentStatus() === 'pending') {
-    <div class="payment-toast pending" role="alert">⏳ Payment pending. We'll credit your coins once confirmed.</div>
+    <div class="payment-toast pending" role="alert">{{ 'SHOP.PAYMENT_TOAST.PENDING' | translate }}</div>
   }
   @if (paymentStatus() === 'failure') {
-    <div class="payment-toast failure" role="alert">❌ Payment failed. Please try again.</div>
+    <div class="payment-toast failure" role="alert">{{ 'SHOP.PAYMENT_TOAST.FAILURE' | translate }}</div>
   }
 
   @if (errorMsg()) {
@@ -19,7 +19,7 @@
     <!-- FEATURED TAB -->
     @if (activeTab() === 'featured') {
       <div class="tab-content featured-content featured-only">
-        <h2 class="featured-title">🃏 Featured Packs</h2>
+        <h2 class="featured-title">{{ 'SHOP.SECTION_TITLES.FEATURED' | translate }}</h2>
         <div class="featured-wrapper">
           <app-pack-carousel
             [packs]="packs()"
@@ -35,7 +35,7 @@
     <!-- CARD PACKS TAB -->
     @if (activeTab() === 'packs') {
       <div class="tab-content packs-content">
-        <h2 class="packs-title">🃏 Card Packs</h2>
+        <h2 class="packs-title">{{ 'SHOP.SECTION_TITLES.PACKS' | translate }}</h2>
         <div class="packs-wrapper">
           <app-pack-category-selector
             [selected]="selectedPackCategory()"
@@ -71,7 +71,7 @@
     <!-- COINS TAB -->
     @if (activeTab() === 'coins') {
       <div class="tab-content coins-content">
-        <h2 class="coins-title">🪙 Coins</h2>
+        <h2 class="coins-title">{{ 'SHOP.SECTION_TITLES.COINS' | translate }}</h2>
         <app-coin-package-grid
           [packages]="coinPackages()"
           [loading]="coinPackagesLoading()"
@@ -85,7 +85,7 @@
     <!-- HISTORY TAB -->
     @if (activeTab() === 'history') {
       <div class="tab-content history-content">
-        <h2 class="history-title">📋 Purchase History</h2>
+        <h2 class="history-title">{{ 'SHOP.SECTION_TITLES.HISTORY' | translate }}</h2>
         <app-purchase-history
           [history]="paymentHistory()"
           [loading]="historyLoading()"

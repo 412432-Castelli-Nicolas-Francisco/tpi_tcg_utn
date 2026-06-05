@@ -1,6 +1,6 @@
-<section class="classic-shelf" aria-label="Classic series packs">
+<section class="classic-shelf" [attr.aria-label]="'SHOP.CLASSIC_SHELF.ARIA' | translate">
   <div class="shelf-header">
-    <h2 class="shelf-title">⚔️ Classic Series</h2>
+    <h2 class="shelf-title">{{ 'SHOP.CLASSIC_SHELF.TITLE' | translate }}</h2>
   </div>
 
   @if (loading()) {

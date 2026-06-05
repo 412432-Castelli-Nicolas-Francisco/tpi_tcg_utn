@@ -1,17 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { CoinPackage } from '../../../../shared/models/shop.models';
 import { CoinPackageCardComponent } from '../coin-package-card/coin-package-card.component';
 import { CoinsFormatPipe } from '../../pipes/coins-format.pipe';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-coin-package-grid',
   standalone: true,
-  imports: [CoinPackageCardComponent, CoinsFormatPipe],
+  imports: [CoinPackageCardComponent, CoinsFormatPipe, TranslatePipe],
   templateUrl: './coin-package-grid.component.html',
   styleUrl: './coin-package-grid.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoinPackageGridComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly packages = input.required<CoinPackage[]>();
   readonly loading = input<boolean>(false);
   readonly purchasingId = input<string | null>(null);
@@ -37,8 +40,8 @@ export class CoinPackageGridComponent {
 
   getBadge(pkg: CoinPackage): string | null {
     const coins = pkg.coins;
-    if (coins >= 50000) return '⭐ BEST VALUE';
-    if (coins >= 5000 && coins < 25000) return '🔥 MOST POPULAR';
+    if (coins >= 50000) return this.translate.instant('SHOP.COIN_GRID.BEST_VALUE');
+    if (coins >= 5000 && coins < 25000) return this.translate.instant('SHOP.COIN_GRID.MOST_POPULAR');
     return null;
   }
 

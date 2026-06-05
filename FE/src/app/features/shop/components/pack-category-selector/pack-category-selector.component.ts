@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export type PackCategory = 'classic' | 'elemental';
 
 @Component({
   selector: 'app-pack-category-selector',
   standalone: true,
+  imports: [TranslatePipe],
   templateUrl: './pack-category-selector.component.html',
   styleUrl: './pack-category-selector.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

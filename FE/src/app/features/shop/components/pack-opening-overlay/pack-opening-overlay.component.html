@@ -1,18 +1,18 @@
-<div class="pack-overlay" (click)="onOverlayClick($event)" role="dialog" aria-modal="true" aria-label="Pack opening">
+<div class="pack-overlay" (click)="onOverlayClick($event)" role="dialog" aria-modal="true" [attr.aria-label]="'SHOP.PACK_OVERLAY.ARIA' | translate">
   <div class="pack-cosmos"></div>
-  <button class="pack-close" (click)="onClose()" type="button" aria-label="Close">✕</button>
+  <button class="pack-close" (click)="onClose()" type="button" [attr.aria-label]="'SHOP.PACK_OVERLAY.ARIA_CLOSE' | translate">✕</button>
 
   <!-- Pack counter for multiple packs -->
   @if (totalPacks() > 1) {
     <div class="pack-counter">
-      Pack {{ packIndex() + 1 }} of {{ totalPacks() }}
+      {{ 'SHOP.PACK_OVERLAY.COUNTER' | translate: {current: packIndex() + 1, total: totalPacks()} }}
     </div>
   }
 
   <!-- INTRO -->
   @if (phase() === 'intro') {
     <div class="pack-stage" (click)="startOpening()">
-      <div class="pack-title-eyebrow">New Pack</div>
+      <div class="pack-title-eyebrow">{{ 'SHOP.PACK_OVERLAY.INTRO_EYEBROW' | translate }}</div>
       <div class="pack-title-main">{{ pack().name }}</div>
       <div class="pack-3d"
         [style.--pack-c1]="theme().packColors.c1"
@@ -27,11 +27,11 @@
           </div>
           <div class="pack-art">{{ theme().emoji }}</div>
           <div class="pack-footer">
-            <div class="pack-seal">⭐ {{ pack().cardsPerPack }} Cards</div>
+            <div class="pack-seal">{{ 'SHOP.PACK_OVERLAY.SEAL' | translate: {count: pack().cardsPerPack} }}</div>
           </div>
         </div>
       </div>
-      <div class="pack-cta">⟶ Click to open ⟵</div>
+      <div class="pack-cta">{{ 'SHOP.PACK_OVERLAY.CTA' | translate }}</div>
     </div>
   }
 
@@ -52,7 +52,7 @@
           </div>
           <div class="pack-art">{{ theme().emoji }}</div>
           <div class="pack-footer">
-            <div class="pack-seal">⭐ {{ pack().cardsPerPack }} Cards</div>
+            <div class="pack-seal">{{ 'SHOP.PACK_OVERLAY.SEAL' | translate: {count: pack().cardsPerPack} }}</div>
           </div>
         </div>
       </div>
@@ -64,7 +64,7 @@
   @if (phase() === 'reveal' && currentCard) {
     <div class="cards-reveal-stage">
       <div class="reveal-counter">
-        Card <span>{{ revealedCount() + 1 }}</span> of <span>{{ cards().length }}</span>
+        {{ 'SHOP.PACK_OVERLAY.REVEAL_COUNTER' | translate: {current: revealedCount() + 1, total: cards().length} }}
       </div>
 
       <app-card-reveal
@@ -83,7 +83,7 @@
         }
       </div>
       <div class="tap-hint">
-        {{ flipped() ? (isLast ? 'Click to see summary' : 'Click for next') : 'Click to reveal' }}
+        {{ flipped() ? (isLast ? ('SHOP.PACK_OVERLAY.HINT_SUMMARY' | translate) : ('SHOP.PACK_OVERLAY.HINT_NEXT' | translate)) : ('SHOP.PACK_OVERLAY.HINT_REVEAL' | translate) }}
       </div>
     </div>
   }
