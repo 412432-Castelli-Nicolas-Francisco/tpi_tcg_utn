@@ -51,3 +51,13 @@ export interface LoginResponseChallenge {
 }
 
 export type LoginResponse = LoginResponseTokens | LoginResponseChallenge;
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  code: string;
+  newPassword: string;
+}
