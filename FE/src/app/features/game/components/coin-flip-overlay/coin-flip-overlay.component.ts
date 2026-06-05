@@ -7,11 +7,13 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-coin-flip-overlay',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/75">
       <div class="coin-scene">
@@ -39,7 +41,7 @@ import {
         <div class="mt-10 text-center">
           <p class="text-3xl font-bold text-yellow-300 tracking-wide">{{ result() }}</p>
           <p class="mt-2 text-lg text-gray-200">
-            {{ winnerPlayerId() === myUserId() ? 'You won the flip!' : 'Opponent won the flip!' }}
+            {{ winnerPlayerId() === myUserId() ? ('GAME.BOARD.YOU_WON_FLIP' | translate) : ('GAME.BOARD.OPPONENT_WON_FLIP' | translate) }}
           </p>
         </div>
       }

@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-prize-stack',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div
       class="stack"
@@ -21,16 +23,16 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
 
       <div class="prize-controls">
         <div class="badge">
-          <span class="label">PRIZE</span>
+          <span class="label">{{ 'GAME.BOARD.PRIZE_CARDS' | translate }}</span>
           <span class="count">{{ count() }}</span>
         </div>
         <button
           class="take-prize"
           type="button"
           [disabled]="!canTake()"
-          [attr.aria-label]="canTake() ? 'Take prize' : 'Take prize unavailable'"
+          [attr.aria-label]="canTake() ? ('GAME.BOARD.TAKE_PRIZE' | translate) : ('GAME.BOARD.TAKE_PRIZE_UNAVAILABLE' | translate)"
           (click)="onTakePrize()">
-          Take Prize
+          {{ 'GAME.BOARD.TAKE_PRIZE' | translate }}
         </button>
       </div>
     </div>
@@ -179,6 +181,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
   host: { class: 'block', '[class.side--player]': 'side() === "player"', '[class.side--opponent]': 'side() === "opponent"' },
 })
 export class PrizeStackComponent {
+  private readonly translate = inject(TranslateService);
   readonly count = input<number>(0);
   readonly canTake = input<boolean>(false);
   readonly side = input<'player' | 'opponent'>('opponent');
@@ -217,7 +220,7 @@ export class PrizeStackComponent {
   }
 
   prizeTooltip(): string {
-    if (this.canTake()) return `Take Prize card · ${this.count()} remaining`;
-    return `Prize cards · ${this.count()} remaining`;
+    if (this.canTake()) return this.translate.instant('GAME.BOARD.PRIZE_TOOLTIP_TAKE', { count: this.count() });
+    return this.translate.instant('GAME.BOARD.PRIZE_TOOLTIP', { count: this.count() });
   }
 }

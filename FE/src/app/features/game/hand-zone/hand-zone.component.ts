@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { CdkDropList, CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDragPreview } from '@angular/cdk/drag-drop';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Card } from '../../../shared/models/card.models';
 import { ActionType, GameAction } from '../game-board/game.models';
 import { GameService } from '../game-board/game.service';
@@ -60,7 +61,7 @@ interface HandHoverPreview {
 @Component({
   selector: 'app-hand-zone',
   standalone: true,
-  imports: [CdkDropList, CdkDrag, CdkDragPlaceholder, CdkDragPreview],
+  imports: [TranslatePipe, CdkDropList, CdkDrag, CdkDragPlaceholder, CdkDragPreview],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -122,7 +123,7 @@ interface HandHoverPreview {
         </div>
       }
       @if (hand().length === 0) {
-        <span class="empty-label">No cards in hand</span>
+        <span class="empty-label">{{ 'GAME.HAND.NO_CARDS' | translate }}</span>
       }
     </div>
 
@@ -418,6 +419,7 @@ export class HandZoneComponent {
     this.zoomRequested.emit(card.id);
   }
 
+  private readonly translate = inject(TranslateService);
   private readonly gameService = inject(GameService);
 
   private playButtonClickSound(): void {
@@ -440,29 +442,28 @@ export class HandZoneComponent {
   handTooltip(card: Card): string {
     const name = card.name;
     if (!this.playable()) {
-      return `${name} · Cannot be played now`;
+      return `${name} · ${this.translate.instant('GAME.HAND.CANNOT_PLAY')}`;
     }
     if (this.highlightMode() === 'BASIC_POKEMON' && this.isCardHighlighted(card)) {
-      return `${name} · Place Basic Pokemon`;
+      return `${name} · ${this.translate.instant('GAME.HAND.PLACE_BASIC')}`;
     }
-
     switch (resolveActionType(card)) {
       case ActionType.ATTACH_ENERGY:
-        return `${name} · Attach Energy to a Pokemon`;
+        return `${name} · ${this.translate.instant('GAME.HAND.ATTACH_ENERGY_TOOLTIP')}`;
       case ActionType.PLAY_BASIC_POKEMON:
-        return `${name} · Play Basic Pokemon`;
+        return `${name} · ${this.translate.instant('GAME.HAND.PLAY_BASIC_TOOLTIP')}`;
       case ActionType.EVOLVE_POKEMON:
-        return `${name} · Evolve a Pokemon`;
+        return `${name} · ${this.translate.instant('GAME.HAND.EVOLVE_TOOLTIP')}`;
       case ActionType.PLAY_ITEM:
-        return `${name} · Play Item`;
+        return `${name} · ${this.translate.instant('GAME.HAND.PLAY_ITEM_TOOLTIP')}`;
       case ActionType.PLAY_SUPPORTER:
-        return `${name} · Play Supporter`;
+        return `${name} · ${this.translate.instant('GAME.HAND.PLAY_SUPPORTER_TOOLTIP')}`;
       case ActionType.PLAY_STADIUM:
-        return `${name} · Play Stadium`;
+        return `${name} · ${this.translate.instant('GAME.HAND.PLAY_STADIUM_TOOLTIP')}`;
       case ActionType.PLAY_TOOL:
-        return `${name} · Attach Tool to a Pokemon`;
+        return `${name} · ${this.translate.instant('GAME.HAND.PLAY_TOOL_TOOLTIP')}`;
       default:
-        return `${name} · View details`;
+        return `${name} · ${this.translate.instant('GAME.HAND.VIEW_DETAILS_TOOLTIP')}`;
     }
   }
 
@@ -475,38 +476,38 @@ export class HandZoneComponent {
 
     if (this.playable()) {
       if (this.isSetup() && isBasicPokemon) {
-        if (!this.hasActive()) actions.push({ id: 'place-active', label: 'Active' });
-        if (this.hasActive() && this.benchSlotsRemaining() > 0) actions.push({ id: 'place-bench', label: 'Bench' });
+        if (!this.hasActive()) actions.push({ id: 'place-active', label: this.translate.instant('GAME.HAND.ACTIVE') });
+        if (this.hasActive() && this.benchSlotsRemaining() > 0) actions.push({ id: 'place-bench', label: this.translate.instant('GAME.HAND.BENCH') });
       } else if (!this.isSetup()) {
         const actionType = resolveActionType(card);
         if (isBasicPokemon && this.benchSlotsRemaining() > 0) {
-          actions.push({ id: 'place-bench', label: 'Bench' });
+          actions.push({ id: 'place-bench', label: this.translate.instant('GAME.HAND.BENCH') });
         } else if (actionType !== null) {
           actions.push({ id: 'play', label: this.playLabel(actionType) });
         }
       }
     }
 
-    actions.push({ id: 'details', label: 'Details' });
+    actions.push({ id: 'details', label: this.translate.instant('GAME.HAND.DETAILS') });
     return actions;
   }
 
   private playLabel(actionType: ActionType): string {
     switch (actionType) {
       case ActionType.ATTACH_ENERGY:
-        return 'Attach';
+        return this.translate.instant('GAME.HAND.ATTACH');
       case ActionType.EVOLVE_POKEMON:
-        return 'Evolve';
+        return this.translate.instant('GAME.HAND.EVOLVE');
       case ActionType.PLAY_TOOL:
-        return 'Tool';
+        return this.translate.instant('GAME.HAND.TOOL');
       case ActionType.PLAY_STADIUM:
-        return 'Play';
+        return this.translate.instant('GAME.HAND.PLAY');
       case ActionType.PLAY_SUPPORTER:
-        return 'Play';
+        return this.translate.instant('GAME.HAND.PLAY');
       case ActionType.PLAY_ITEM:
-        return 'Play';
+        return this.translate.instant('GAME.HAND.PLAY');
       default:
-        return 'Play';
+        return this.translate.instant('GAME.HAND.PLAY');
     }
   }
 

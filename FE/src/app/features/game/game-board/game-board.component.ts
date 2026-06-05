@@ -11,6 +11,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../auth/shared/auth.service';
@@ -145,6 +146,7 @@ function validMusicTrackId(id: string | null): MusicTrackId {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TranslatePipe,
     ActionButtonsComponent,
     ArenaStageComponent,
     CardDetailComponent,
@@ -182,6 +184,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   private readonly gameService = inject(GameService);
   private readonly wsService = inject(WebSocketService);
   private readonly authService = inject(AuthService);
+  private readonly translate = inject(TranslateService);
   private readonly battleMusic = new Audio('/audio/battle-theme.m4a');
   private readonly buttonClickSound = new Audio('/audio/button-click.m4a');
   private readonly attackHitSound = new Audio('/audio/attack-hit.m4a');
@@ -195,6 +198,10 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly gameState = this.wsService.state;
   readonly lastDamage = this.wsService.lastDamage;
   readonly lastAttackDeclared = this.wsService.lastAttackDeclared;
+
+  readonly opponentLabel = this.translate.instant('GAME.BOARD.OPPONENT_LABEL');
+  readonly youLabel = this.translate.instant('GAME.BOARD.YOU_LABEL');
+  readonly yourStadiumLabel = this.translate.instant('GAME.BOARD.YOUR_STADIUM');
 
   readonly myUserId = signal<number | null>(null);
 
@@ -233,6 +240,17 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   });
 
   readonly currentState = computed<string>(() => this.gameState()?.currentStateName ?? '');
+
+  readonly stateLabel = computed(() => {
+    const stateMap: Record<string, string> = {
+      'SETUP': 'GAME.BOARD.STATE_SETUP',
+      'MAIN_PHASE': 'GAME.BOARD.STATE_MAIN_PHASE',
+      'ATTACK_PHASE': 'GAME.BOARD.STATE_ATTACK_PHASE',
+      'AWAIT_FIRST_PLAYER_CHOICE': 'GAME.BOARD.STATE_AWAIT_FIRST_PLAYER_CHOICE',
+    };
+    const key = stateMap[this.currentState()] ?? 'GAME.BOARD.STATE_UNKNOWN';
+    return this.translate.instant(key);
+  });
   readonly gameFinished = computed<boolean>(() => this.gameState()?.finished ?? false);
   readonly awaitingReplacement = computed<boolean>(() => this.gameState()?.awaitingReplacement ?? false);
 
@@ -276,15 +294,15 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly musicTrackName = computed(() => this.currentMusicTrack().name);
   readonly canChangeMusicTrack = computed(() => MUSIC_TRACKS.length > 1);
   readonly matchIntroInfo = signal<MatchIntroInfo>({
-    matchType: 'Match',
+    matchType: 'PVE',
     botDifficulty: null,
-    deckName: 'Selected deck',
+    deckName: '',
   });
   readonly introModeLabel = computed(() => {
-    const type = this.matchIntroInfo().matchType || this.gameState()?.matchType || 'Match';
-    if (type === 'PVE') return 'Bot match';
-    if (type === 'ROOM') return 'Private room';
-    if (type === 'QUEUE') return 'Ranked PvP';
+    const type = this.matchIntroInfo().matchType || this.gameState()?.matchType || this.translate.instant('LOBBY.MODE.PVE.TITLE');
+    if (type === 'PVE') return this.translate.instant('PVE.TITLE');
+    if (type === 'ROOM') return this.translate.instant('PRIVATE.TITLE');
+    if (type === 'QUEUE') return this.translate.instant('RANKED.TITLE');
     return type;
   });
 
@@ -567,12 +585,12 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       if (!hit) return;
       if (hit.finalDamage > 0) this.playAttackHitSound();
       const tags: string[] = [];
-      if (hit.weaknessApplied)  tags.push('×2 weakness');
-      if (hit.resistanceApplied) tags.push('−20 resistance');
-      if (hit.direct) tags.push('direct');
-      if (tags.length === 0 && hit.finalDamage === 0) tags.push('no damage');
+      if (hit.weaknessApplied)  tags.push(this.translate.instant('GAME.BOARD.WEAKNESS_X2'));
+      if (hit.resistanceApplied) tags.push(this.translate.instant('GAME.BOARD.RESISTANCE_MINUS_20'));
+      if (hit.direct) tags.push(this.translate.instant('GAME.BOARD.DIRECT_DAMAGE'));
+      if (tags.length === 0 && hit.finalDamage === 0) tags.push(this.translate.instant('GAME.BOARD.NO_DAMAGE'));
       if (tags.length === 0) return;
-      this.combatBanner.set(`${hit.finalDamage} dmg · ${tags.join(' · ')}`);
+      this.combatBanner.set(this.translate.instant('GAME.BOARD.COMBAT_BANNER', { damage: hit.finalDamage, tags: tags.join(' · ') }));
       setTimeout(() => this.combatBanner.set(null), 2200);
     });
 
@@ -683,9 +701,9 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     try {
       const parsed = JSON.parse(raw) as Partial<MatchIntroInfo>;
       this.matchIntroInfo.set({
-        matchType: parsed.matchType ?? 'Match',
+        matchType: parsed.matchType ?? 'PVE',
         botDifficulty: parsed.botDifficulty ?? null,
-        deckName: parsed.deckName ?? 'Selected deck',
+        deckName: parsed.deckName ?? '',
       });
     } catch {
       sessionStorage.removeItem(`codemon_game_intro_${this.gameId}`);
@@ -908,7 +926,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         // wrong phase, etc). Surface those as a toast so the user gets feedback.
         if (result && result.success === false) {
           this.megaEvolutionEndedTurn.set(false);
-          this.actionError.set(result.error ?? 'The action could not be completed');
+          this.actionError.set(result.error ?? this.translate.instant('GAME.BOARD.ACTION_ERROR'));
           setTimeout(() => this.actionError.set(null), 4000);
         }
         this.refreshState();
@@ -923,14 +941,14 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   private showActionError(err: unknown): void {
     const body = (err as { error?: { message?: string; error?: string } } | null)?.error;
-    const message = body?.message ?? body?.error ?? 'The action could not be completed';
+    const message = body?.message ?? body?.error ?? this.translate.instant('GAME.BOARD.ACTION_ERROR');
     this.actionError.set(message);
     setTimeout(() => this.actionError.set(null), 4000);
   }
 
   private notifyMegaEvolutionTurnEnd(): void {
     this.megaEvolutionEndedTurn.set(true);
-    this.combatBanner.set('Mega Evolution — your turn ends!');
+    this.combatBanner.set(this.translate.instant('GAME.NOTIFICATION.MEGA_EVOLUTION'));
     setTimeout(() => this.combatBanner.set(null), 3000);
   }
 
@@ -961,10 +979,10 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     if (!card) return;
     const action = this.resolveDropAction(card, 'active', this.myBoard()?.active ?? null);
     if (action) {
-      this.showActionFeedback('Applying action...');
+      this.showActionFeedback(this.translate.instant('GAME.BOARD.APPLYING_ACTION'));
       this.onAction(action);
     } else {
-      this.showActionFeedback('Cannot play there');
+      this.showActionFeedback(this.translate.instant('GAME.BOARD.CANNOT_PLAY_THERE'));
     }
   }
 
@@ -974,10 +992,10 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const target = this.myBoard()?.bench[event.slotIndex] ?? null;
     const action = this.resolveDropAction(card, 'bench', target);
     if (action) {
-      this.showActionFeedback('Applying action...');
+      this.showActionFeedback(this.translate.instant('GAME.BOARD.APPLYING_ACTION'));
       this.onAction(action);
     } else {
-      this.showActionFeedback('Cannot play there');
+      this.showActionFeedback(this.translate.instant('GAME.BOARD.CANNOT_PLAY_THERE'));
     }
   }
 

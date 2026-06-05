@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   output,
   signal,
 } from '@angular/core';
 import { AttachedEnergySummary, InPlayPokemonDTO } from '../../game-board/game.models';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 const DCE_ID = 'xy1-130';
 
@@ -18,15 +20,16 @@ function unitFor(cardId: string): number {
   selector: 'app-retreat-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div class="fixed inset-0 z-[200] flex items-center justify-center bg-black/65">
       <div class="bg-[var(--bg-card,#1e2536)] border border-[var(--border-hover,#4a5568)] rounded-xl p-6 w-full max-w-md shadow-2xl text-[var(--text-primary,#e2e8f0)]">
-        <h2 class="text-lg font-bold mb-4">Retreat</h2>
+        <h2 class="text-lg font-bold mb-4">{{ 'GAME.BOARD.RETREAT' | translate }}</h2>
 
         <section class="mb-5">
-          <p class="text-sm font-semibold mb-2 text-[var(--text-secondary,#a0aec0)]">Choose your replacement</p>
+          <p class="text-sm font-semibold mb-2 text-[var(--text-secondary,#a0aec0)]">{{ 'GAME.BOARD.RETREAT_CHOOSE_REPLACEMENT' | translate }}</p>
           @if (bench().length === 0) {
-            <p class="text-sm italic text-red-400">No Pokémon on bench.</p>
+            <p class="text-sm italic text-red-400">{{ 'GAME.BOARD.RETREAT_NO_BENCH' | translate }}</p>
           }
           @for (pokemon of bench(); track pokemon.instanceId) {
             <label class="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-white/5 transition-colors">
@@ -45,17 +48,17 @@ function unitFor(cardId: string): number {
         @if (active().retreatCost > 0) {
           <section class="mb-5">
             <p class="text-sm font-semibold mb-1 text-[var(--text-secondary,#a0aec0)]">
-              Choose energies to discard
+              {{ 'GAME.BOARD.RETREAT_CHOOSE_ENERGIES' | translate }}
               <span
                 class="ml-2 text-xs font-normal"
                 [class.text-green-400]="paidUnits() >= active().retreatCost"
                 [class.text-yellow-400]="paidUnits() < active().retreatCost"
               >
-                (covers {{ paidUnits() }}/{{ active().retreatCost }})
+                ({{ 'GAME.BOARD.RETREAT_COVERS' | translate: { paid: paidUnits(), cost: active().retreatCost } }})
               </span>
             </p>
             @if (active().attachedEnergies.length === 0) {
-              <p class="text-sm italic text-red-400">No energies attached.</p>
+              <p class="text-sm italic text-red-400">{{ 'GAME.BOARD.RETREAT_NO_ENERGIES' | translate }}</p>
             }
             <div class="flex flex-wrap gap-2">
               @for (energy of active().attachedEnergies; track $index) {
@@ -78,7 +81,7 @@ function unitFor(cardId: string): number {
             class="retreat-button"
             (click)="cancelled.emit()"
           >
-            Cancel
+            {{ 'COMMON.CANCEL' | translate }}
           </button>
           <button
             type="button"
@@ -86,7 +89,7 @@ function unitFor(cardId: string): number {
             [disabled]="!canConfirm()"
             (click)="confirm()"
           >
-            Confirm Retreat
+            {{ 'GAME.BOARD.RETREAT_CONFIRM' | translate }}
           </button>
         </div>
       </div>
@@ -131,6 +134,8 @@ function unitFor(cardId: string): number {
   `],
 })
 export class RetreatDialogComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly bench = input.required<InPlayPokemonDTO[]>();
   readonly active = input.required<InPlayPokemonDTO>();
   readonly energySummaries = input<AttachedEnergySummary[]>([]);

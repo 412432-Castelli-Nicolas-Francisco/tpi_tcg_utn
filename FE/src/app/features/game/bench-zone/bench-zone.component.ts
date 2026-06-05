@@ -3,11 +3,13 @@ import {
   Component,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
 } from '@angular/core';
 import { CdkDropList, CdkDragDrop } from '@angular/cdk/drag-drop';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { InPlayPokemonDTO, StatusCondition } from '../game-board/game.models';
 
 const BENCH_SIZE = 5;
@@ -46,7 +48,7 @@ const TYPE_ICON: Record<string, string> = {
 @Component({
   selector: 'app-bench-zone',
   standalone: true,
-  imports: [CdkDropList],
+  imports: [TranslatePipe, CdkDropList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="bench" [class.bench--highlight]="highlight()">
@@ -70,8 +72,8 @@ const TYPE_ICON: Record<string, string> = {
             <button
               class="bench-zoom"
               type="button"
-              [attr.aria-label]="'View details for ' + slot.name"
-              title="View details"
+              [attr.aria-label]="('GAME.BOARD.VIEW_DETAILS' | translate) + ' ' + slot.name"
+              title="{{ 'GAME.BOARD.VIEW_DETAILS' | translate }}"
               (click)="onZoomClick($event, slot.cardId)">
               🔍
             </button>
@@ -134,7 +136,7 @@ const TYPE_ICON: Record<string, string> = {
           } @else {
             <!-- Empty slot placeholder -->
             <div class="bench-empty">
-              <span class="bench-empty__label">Bench</span>
+              <span class="bench-empty__label">{{ 'GAME.BOARD.BENCH' | translate }}</span>
             </div>
           }
         </div>
@@ -379,6 +381,8 @@ const TYPE_ICON: Record<string, string> = {
   host: { class: 'block h-full' },
 })
 export class BenchZoneComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly bench          = input<InPlayPokemonDTO[]>([]);
   readonly connectedLists = input<string[]>([]);
   readonly selectedIndex  = input<number>(-1);
@@ -455,14 +459,16 @@ export class BenchZoneComponent {
   typeIcon(type: string): string          { return TYPE_ICON[type] ?? '◎'; }
 
   benchTooltip(p: InPlayPokemonDTO): string {
-    const damage = p.damage > 0 ? ` · ${p.damage} damage taken` : '';
-    const energies = p.attachedEnergies.length > 0 ? ` · ${p.attachedEnergies.length} Energy card(s)` : '';
-    if (this.highlight()) return `${p.name} · Choose as replacement or target${damage}${energies}`;
-    if (this.side() === 'opponent') return `${p.name} opponent · Choose as target${damage}${energies}`;
-    return `${p.name} · Select or choose as target${damage}${energies}`;
+    const damage = p.damage > 0 ? ' · ' + this.translate.instant('GAME.BOARD.DAMAGE_TAKEN', { damage: p.damage }) : '';
+    const energies = p.attachedEnergies.length > 0 ? ' · ' + this.translate.instant('GAME.BOARD.ENERGIES_ATTACHED', { count: p.attachedEnergies.length }) : '';
+    if (this.highlight()) return `${p.name} · ${this.translate.instant('GAME.BOARD.CHOOSE_REPLACEMENT_OR_TARGET')}${damage}${energies}`;
+    if (this.side() === 'opponent') return `${p.name} · ${this.translate.instant('GAME.BOARD.CHOOSE_AS_TARGET')}${damage}${energies}`;
+    return `${p.name} · ${this.translate.instant('GAME.BOARD.SELECT_OR_CHOOSE_TARGET')}${damage}${energies}`;
   }
 
   emptyTooltip(): string {
-    return this.side() === 'player' ? 'Open Bench slot' : 'Opponent Bench is empty';
+    return this.side() === 'player'
+      ? this.translate.instant('GAME.BOARD.OPEN_BENCH_SLOT')
+      : this.translate.instant('GAME.BOARD.OPPONENT_BENCH_EMPTY');
   }
 }

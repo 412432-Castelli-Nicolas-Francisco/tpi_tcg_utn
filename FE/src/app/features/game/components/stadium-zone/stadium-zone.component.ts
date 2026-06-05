@@ -10,17 +10,19 @@ import {
 } from '@angular/core';
 import { Card } from '../../../../shared/models/card.models';
 import { CardService } from '../../../../shared/services/card.service';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-stadium-zone',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <section class="stadium-zone" [class.stadium-zone--opponent]="side() === 'opponent'">
       @if (card(); as stadium) {
         <button
           class="stadium-card"
           type="button"
-          [attr.aria-label]="'View Stadium details for ' + stadium.name"
+          [attr.aria-label]="('GAME.BOARD.VIEW_STADIUM_DETAILS' | translate) + ' ' + stadium.name"
           (click)="zoomRequested.emit(stadium.id)">
           <img
             class="stadium-card__image"
@@ -34,7 +36,7 @@ import { CardService } from '../../../../shared/services/card.service';
         </button>
       } @else {
         <div class="stadium-empty" [class.stadium-empty--loading]="isLoading()">
-          <span class="stadium-empty__label">STADIUM</span>
+          <span class="stadium-empty__label">{{ 'GAME.BOARD.STADIUM' | translate }}</span>
           @if (isLoading()) {
             <span class="stadium-empty__hint">...</span>
           }
@@ -175,7 +177,7 @@ export class StadiumZoneComponent {
 
   readonly cardId = input<string | null>(null);
   readonly side = input<'player' | 'opponent'>('player');
-  readonly ownerLabel = input('Stadium');
+  readonly ownerLabel = input<string>('');
   readonly zoomRequested = output<string>();
 
   readonly card = signal<Card | null>(null);

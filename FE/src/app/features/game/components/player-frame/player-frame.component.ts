@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 const AVATARS = [
   'ace-trainer', 'cooltrainer', 'hex-maniac', 'bug-catcher',
@@ -9,6 +10,7 @@ const AVATARS = [
   selector: 'app-player-frame',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div class="frame" [class.frame--top]="side() === 'top'" [class.frame--bottom]="side() === 'bottom'" [class.frame--active]="isActive()">
       <div class="avatar">
@@ -19,8 +21,8 @@ const AVATARS = [
         }
       </div>
       <div class="nametag">
-        <span class="nick">{{ nickname() || 'Player' }}</span>
-        @if (isActive()) { <span class="turn-pill">● TURN</span> }
+        <span class="nick">{{ nickname() || ('GAME.BOARD.PLAYER_DEFAULT' | translate) }}</span>
+        @if (isActive()) { <span class="turn-pill">● {{ 'GAME.BOARD.TURN' | translate }}</span> }
       </div>
     </div>
   `,

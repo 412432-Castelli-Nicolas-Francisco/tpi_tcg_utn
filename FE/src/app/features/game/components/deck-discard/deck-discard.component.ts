@@ -1,17 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-deck-discard',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div class="dd" [class.dd--opponent]="side() === 'opponent'">
 
       <!-- Discard pile (inside, closer to centre) -->
       <div class="pile pile--discard"
            [attr.data-tooltip]="discardTooltip()"
-           [attr.aria-label]="'Discard: ' + resolvedDiscardSize() + ' cards'">
-        <span class="pile__label">DISCARD</span>
+           [attr.aria-label]="'GAME.BOARD.DISCARD_COUNT' | translate: { count: resolvedDiscardSize() }">
+        <span class="pile__label">{{ 'GAME.BOARD.DISCARD_PILE' | translate }}</span>
         <div class="card-slot">
           @if (topDiscardUrl(); as url) {
             <img
@@ -33,8 +35,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
       <div class="pile pile--deck"
            [class.deck-shuffling]="isShuffleAnimating()"
            [attr.data-tooltip]="deckTooltip()"
-           [attr.aria-label]="'Deck: ' + deckSize() + ' cards'">
-        <span class="pile__label">DECK</span>
+           [attr.aria-label]="'GAME.BOARD.DECK_COUNT' | translate: { count: deckSize() }">
+        <span class="pile__label">{{ 'GAME.BOARD.PLAYER_DECK' | translate }}</span>
         <div class="card-slot">
           @if (deckSize() > 0) {
             @for (i of deckLayers(); track i) {
@@ -223,6 +225,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, signal } f
   host: { class: 'block' },
 })
 export class DeckDiscardComponent {
+  private readonly translate = inject(TranslateService);
   readonly deckSize = input<number>(0);
   /** Card IDs in discard order; last item is the top card shown. */
   readonly discardPile = input<readonly string[]>([]);
@@ -277,13 +280,13 @@ export class DeckDiscardComponent {
 
   deckTooltip(): string {
     return this.side() === 'player'
-      ? `Your deck · ${this.deckSize()} card(s)`
-      : `Opponent deck · ${this.deckSize()} card(s)`;
+      ? this.translate.instant('GAME.BOARD.DECK_TOOLTIP_PLAYER', { size: this.deckSize() })
+      : this.translate.instant('GAME.BOARD.DECK_TOOLTIP_OPPONENT', { size: this.deckSize() });
   }
 
   discardTooltip(): string {
     return this.side() === 'player'
-      ? `Your discard · ${this.resolvedDiscardSize()} card(s)`
-      : `Opponent discard · ${this.resolvedDiscardSize()} card(s)`;
+      ? this.translate.instant('GAME.BOARD.DISCARD_TOOLTIP_PLAYER', { size: this.resolvedDiscardSize() })
+      : this.translate.instant('GAME.BOARD.DISCARD_TOOLTIP_OPPONENT', { size: this.resolvedDiscardSize() });
   }
 }

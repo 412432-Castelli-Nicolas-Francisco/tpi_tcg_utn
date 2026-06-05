@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { WebSocketService } from '../../game-board/websocket.service';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 interface BetweenTurnsItem {
   id: number;
@@ -16,21 +17,21 @@ interface BetweenTurnsItem {
 
 let itemCounter = 0;
 
-function formatSource(source: string): string {
+function formatSource(translate: TranslateService, source: string): string {
   switch (source) {
-    case 'BURNED': return 'Burn';
-    case 'POISONED': return 'Poison';
+    case 'BURNED': return translate.instant('GAME.BOARD.BURNED');
+    case 'POISONED': return translate.instant('GAME.BOARD.POISONED');
     default: return source;
   }
 }
 
-function formatCondition(condition: string): string {
+function formatCondition(translate: TranslateService, condition: string): string {
   switch (condition) {
-    case 'PARALYZED': return 'Paralysis';
-    case 'ASLEEP': return 'Sleep';
-    case 'BURNED': return 'Burn';
-    case 'POISONED': return 'Poison';
-    case 'CONFUSED': return 'Confusion';
+    case 'PARALYZED': return translate.instant('GAME.BOARD.PARALYZED');
+    case 'ASLEEP': return translate.instant('GAME.BOARD.ASLEEP');
+    case 'BURNED': return translate.instant('GAME.BOARD.BURNED');
+    case 'POISONED': return translate.instant('GAME.BOARD.POISONED');
+    case 'CONFUSED': return translate.instant('GAME.BOARD.CONFUSED');
     default: return condition;
   }
 }
@@ -39,10 +40,11 @@ function formatCondition(condition: string): string {
   selector: 'app-between-turns-summary',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     @if (visible()) {
       <div class="bts-panel">
-        <p class="bts-heading">Between turns</p>
+        <p class="bts-heading">{{ 'GAME.BOARD.BETWEEN_TURNS' | translate }}</p>
         <ul class="bts-list">
           @for (item of items(); track item.id) {
             <li class="bts-item">
@@ -115,6 +117,7 @@ function formatCondition(condition: string): string {
 })
 export class BetweenTurnsSummaryComponent {
   private readonly ws = inject(WebSocketService);
+  private readonly translate = inject(TranslateService);
 
   private readonly _items = signal<BetweenTurnsItem[]>([]);
   readonly items = computed(() => this._items());
@@ -134,7 +137,7 @@ export class BetweenTurnsSummaryComponent {
           this._items.update(list => [...list, {
             id: ++itemCounter,
             label: name,
-            detail: `-${amount} HP (${formatSource(source)})`,
+            detail: this.translate.instant('GAME.BOARD.DAMAGE_FORMAT', { amount, source: formatSource(this.translate, source) }),
           }]);
           break;
         }
@@ -142,13 +145,13 @@ export class BetweenTurnsSummaryComponent {
           const source = p['source'] as string | undefined;
           if (source === 'BURNED' || source === 'ASLEEP') {
             const result = p['result'] as string;
-            const sourceLabel = source === 'BURNED' ? 'Burn' : 'Sleep';
+            const sourceLabel = source === 'BURNED' ? this.translate.instant('GAME.BOARD.BURNED') : this.translate.instant('GAME.BOARD.ASLEEP');
             const resultText = source === 'BURNED'
-              ? (result === 'HEADS' ? 'Cured!' : 'Burn remains')
-              : (result === 'HEADS' ? 'Woke up!' : 'Still asleep');
+              ? (result === 'HEADS' ? this.translate.instant('GAME.BOARD.CURED') : this.translate.instant('GAME.BOARD.BURN_REMAINS'))
+              : (result === 'HEADS' ? this.translate.instant('GAME.BOARD.WOKE_UP') : this.translate.instant('GAME.BOARD.STILL_ASLEEP'));
             this._items.update(list => [...list, {
               id: ++itemCounter,
-              label: `${sourceLabel} check: ${result}`,
+              label: this.translate.instant('GAME.BOARD.CHECK_RESULT', { source: sourceLabel, result }),
               detail: resultText,
             }]);
           }
@@ -162,7 +165,7 @@ export class BetweenTurnsSummaryComponent {
             this._items.update(list => [...list, {
               id: ++itemCounter,
               label: name,
-              detail: `Recovered from ${formatCondition(condition)}`,
+              detail: this.translate.instant('GAME.NOTIFICATION.EFFECT_RECOVERED', { name, condition: formatCondition(this.translate, condition) }),
             }]);
           }
           break;

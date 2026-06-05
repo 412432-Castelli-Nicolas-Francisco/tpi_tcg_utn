@@ -67,7 +67,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly canvasService = inject(BackgroundCanvasService);
   private readonly translate = inject(TranslateService);
-  private returnUrl = '/launcher/play';
+  private returnUrl = '/launcher/home';
 
   // ── Forms ────────────────────────────────────────────────────────────────
   readonly loginForm = this.fb.group({
@@ -111,7 +111,7 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   // ── Lifecycle ────────────────────────────────────────────────────────────
   ngOnInit(): void {
-    this.returnUrl = this.route.snapshot.queryParams['returnUrl'] ?? '/launcher/play';
+    this.returnUrl = this.route.snapshot.queryParams['returnUrl'] ?? '/launcher/home';
     if (this.router.url.startsWith('/auth/register')) {
       this.activeTab.set('register');
     }
