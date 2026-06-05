@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DeckService } from '../../../shared/services/deck.service';
 import { DeckDraftService } from '../../../shared/services/deck-draft.service';
 import { DeckListItem } from '../../../shared/models/card.models';
@@ -9,7 +10,7 @@ import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/
 @Component({
   selector: 'app-deck-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmModalComponent],
+  imports: [ConfirmModalComponent, TranslatePipe],
   templateUrl: './deck-list.component.html',
   styleUrl: './deck-list.component.css',
 })
@@ -17,6 +18,7 @@ export class DeckListComponent implements OnInit {
   private readonly deckService = inject(DeckService);
   private readonly draftService = inject(DeckDraftService);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly DECK_GRADIENTS = [
@@ -37,12 +39,14 @@ export class DeckListComponent implements OnInit {
   pendingDeleteDeck = signal<DeckListItem | null>(null);
   showDraftModal = signal(false);
 
-  readonly draftModalConfig = {
-    title: 'Resume Draft?',
-    message: 'You have an unfinished deck saved. Would you like to continue where you left off?',
-    confirmLabel: 'Resume Draft',
-    cancelLabel: 'Create New Deck',
-  } as const;
+  get draftModalConfig() {
+    return {
+      title: this.translate.instant('DECKS.DRAFT.TITLE'),
+      message: this.translate.instant('DECKS.DRAFT.MESSAGE'),
+      confirmLabel: this.translate.instant('DECKS.DRAFT.RESUME'),
+      cancelLabel: this.translate.instant('DECKS.DRAFT.CREATE_NEW'),
+    };
+  }
 
   ngOnInit() {
     this.deckService.getMyDecks().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

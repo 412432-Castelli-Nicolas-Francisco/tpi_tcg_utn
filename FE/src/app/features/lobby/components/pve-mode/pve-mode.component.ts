@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 import { DeckListItem } from '../../../../shared/models/card.models';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { MatchmakingService } from '../../services/matchmaking.service';
@@ -17,7 +18,7 @@ import { DifficultyLevel } from '../../models/matchmaking.models';
 @Component({
   selector: 'app-pve-mode',
   standalone: true,
-  imports: [],
+  imports: [TranslatePipe],
   templateUrl: './pve-mode.component.html',
   styleUrl: './pve-mode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

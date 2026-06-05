@@ -1,8 +1,8 @@
 <div class="private-room">
   <div class="mode-header">
-    <button type="button" class="btn-back" (click)="onBack()">← Back</button>
-    <h2 class="mode-heading">Private Room</h2>
-    <p class="mode-sub">Play with friends using a room code</p>
+    <button type="button" class="btn-back" (click)="onBack()">{{ 'COMMON.BACK' | translate }}</button>
+    <h2 class="mode-heading">{{ 'PRIVATE.TITLE' | translate }}</h2>
+    <p class="mode-sub">{{ 'PRIVATE.SUBTITLE' | translate }}</p>
   </div>
 
   <div class="mode-body">
@@ -14,7 +14,7 @@
         [class.active]="roomMode() === 'create'"
         (click)="roomMode.set('create')"
       >
-        Create Room
+        {{ 'PRIVATE.CREATE_ROOM' | translate }}
       </button>
       <button
         type="button"
@@ -22,15 +22,15 @@
         [class.active]="roomMode() === 'join'"
         (click)="roomMode.set('join')"
       >
-        Join Room
+        {{ 'PRIVATE.JOIN_ROOM' | translate }}
       </button>
     </div>
 
     <!-- Deck selector (shared) -->
     <div class="field-group">
-      <label class="field-label">Select Deck</label>
+      <label class="field-label">{{ 'PRIVATE.SELECT_DECK' | translate }}</label>
       @if (decks().length === 0) {
-        <p class="field-empty">No valid decks (60 cards required). <a href="/launcher/decks">Build one →</a></p>
+        <p class="field-empty">{{ 'PRIVATE.NO_DECKS' | translate }} <a href="/launcher/decks">{{ 'PRIVATE.BUILD_ONE' | translate }}</a></p>
       } @else {
         <div class="deck-list">
           @for (deck of decks(); track deck.id) {
@@ -41,7 +41,7 @@
               (click)="selectedDeckId.set(deck.id)"
             >
               <span class="deck-name">{{ deck.name }}</span>
-              <span class="deck-count">{{ deck.cardCount }} cards</span>
+              <span class="deck-count">{{ deck.cardCount }} {{ 'COMMON.CARDS' | translate }}</span>
             </button>
           }
         </div>
@@ -56,16 +56,16 @@
           [disabled]="selectedDeckId() === null"
           (click)="onCreateRoom()"
         >
-          Create Private Room
+          {{ 'PRIVATE.CREATE_PRIVATE_ROOM' | translate }}
         </button>
       } @else {
         <div class="room-code-panel">
-          <span class="room-code-label">Your Room Code</span>
+          <span class="room-code-label">{{ 'PRIVATE.YOUR_ROOM_CODE' | translate }}</span>
           <div class="room-code">{{ roomCode() }}</div>
           <button type="button" class="btn-copy" (click)="onCopyCode()">
-            @if (copied()) { ✓ Copied! } @else { Copy Code }
+            @if (copied()) { ✓ {{ 'PRIVATE.COPIED' | translate }} } @else { {{ 'PRIVATE.COPY_CODE' | translate }} }
           </button>
-          <p class="room-waiting">Waiting for opponent to join...</p>
+          <p class="room-waiting">{{ 'PRIVATE.WAITING' | translate }}</p>
           <div class="spinner" aria-hidden="true"></div>
         </div>
       }
@@ -73,7 +73,7 @@
 
     @if (roomMode() === 'join') {
       <div class="field-group">
-        <label class="field-label" for="room-code-input">Room Code</label>
+        <label class="field-label" for="room-code-input">{{ 'PRIVATE.ROOM_CODE_LABEL' | translate }}</label>
         <input
           id="room-code-input"
           type="text"
@@ -91,7 +91,7 @@
         [disabled]="selectedDeckId() === null || inputCode().length < 6 || isJoining()"
         (click)="onJoinRoom()"
       >
-        @if (isJoining()) { Joining... } @else { Join Room }
+        @if (isJoining()) { {{ 'PRIVATE.JOINING' | translate }} } @else { {{ 'PRIVATE.JOIN' | translate }} }
       </button>
     }
 

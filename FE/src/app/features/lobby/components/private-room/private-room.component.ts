@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 import { DeckListItem } from '../../../../shared/models/card.models';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { MatchmakingService } from '../../services/matchmaking.service';
@@ -19,7 +20,7 @@ type RoomMode = 'create' | 'join';
 @Component({
   selector: 'app-private-room',
   standalone: true,
-  imports: [],
+  imports: [TranslatePipe],
   templateUrl: './private-room.component.html',
   styleUrl: './private-room.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

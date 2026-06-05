@@ -1,32 +1,32 @@
 <div class="ranked-mode">
   <div class="mode-header">
-    <button type="button" class="btn-back" (click)="onBack()">← Back</button>
-    <h2 class="mode-heading">Ranked PVP</h2>
-    <p class="mode-sub">Compete for ranking points</p>
+    <button type="button" class="btn-back" (click)="onBack()">{{ 'COMMON.BACK' | translate }}</button>
+    <h2 class="mode-heading">{{ 'RANKED.TITLE' | translate }}</h2>
+    <p class="mode-sub">{{ 'RANKED.SUBTITLE' | translate }}</p>
   </div>
 
   <div class="mode-body">
     <!-- Stats -->
     <div class="stats-row">
       <div class="stat-card">
-        <span class="stat-label">Current Rank</span>
+        <span class="stat-label">{{ 'RANKED.CURRENT_RANK' | translate }}</span>
         <span class="stat-value">{{ currentRank() }}</span>
       </div>
       <div class="stat-card">
-        <span class="stat-label">W/L Record</span>
+        <span class="stat-label">{{ 'RANKED.WL_RECORD' | translate }}</span>
         <span class="stat-value">{{ wins() }}W — {{ losses() }}L</span>
       </div>
       <div class="stat-card">
-        <span class="stat-label">Points</span>
+        <span class="stat-label">{{ 'RANKED.POINTS' | translate }}</span>
         <span class="stat-value">{{ points() }}</span>
       </div>
     </div>
 
     <!-- Deck selector -->
     <div class="field-group">
-      <label class="field-label">Select Deck</label>
+      <label class="field-label">{{ 'RANKED.SELECT_DECK' | translate }}</label>
       @if (decks().length === 0) {
-        <p class="field-empty">No valid decks (60 cards required). <a href="/launcher/decks">Build one →</a></p>
+        <p class="field-empty">{{ 'RANKED.NO_DECKS' | translate }} <a href="/launcher/decks">{{ 'RANKED.BUILD_ONE' | translate }}</a></p>
       } @else {
         <div class="deck-list">
           @for (deck of decks(); track deck.id) {
@@ -37,7 +37,7 @@
               (click)="selectedDeckId.set(deck.id)"
             >
               <span class="deck-name">{{ deck.name }}</span>
-              <span class="deck-count">{{ deck.cardCount }} cards</span>
+              <span class="deck-count">{{ deck.cardCount }} {{ 'COMMON.CARDS' | translate }}</span>
             </button>
           }
         </div>
@@ -54,7 +54,7 @@
       [disabled]="selectedDeckId() === null || isSearching()"
       (click)="onFindMatch()"
     >
-      @if (isSearching()) { Searching... } @else { Find Match }
+      @if (isSearching()) { {{ 'RANKED.SEARCHING' | translate }} } @else { {{ 'RANKED.FIND_MATCH' | translate }} }
     </button>
   </div>
 
@@ -63,21 +63,21 @@
     <div class="overlay">
       <div class="overlay-content">
         <div class="spinner" aria-hidden="true"></div>
-        <h3 class="overlay-title">Searching for opponent...</h3>
+        <h3 class="overlay-title">{{ 'RANKED.SEARCHING_OPPONENT' | translate }}</h3>
 
         <div class="queue-stats">
           <div class="queue-stat">
-            <span class="queue-label">Position in Queue</span>
+            <span class="queue-label">{{ 'RANKED.QUEUE_POSITION' | translate }}</span>
             <span class="queue-value">#{{ queuePosition() }}</span>
           </div>
           <div class="queue-stat">
-            <span class="queue-label">Estimated Wait</span>
+            <span class="queue-label">{{ 'RANKED.ESTIMATED_WAIT' | translate }}</span>
             <span class="queue-value">{{ estimatedWait() }}s</span>
           </div>
         </div>
 
         <button type="button" class="action-secondary" (click)="onCancelSearch()">
-          Cancel
+          {{ 'COMMON.CANCEL' | translate }}
         </button>
       </div>
     </div>
@@ -87,21 +87,21 @@
   @if (matchFound()) {
     <div class="overlay overlay--match">
       <div class="overlay-content">
-        <h2 class="match-title">Match Found!</h2>
+        <h2 class="match-title">{{ 'RANKED.MATCH_FOUND' | translate }}</h2>
 
         <div class="match-vs">
           <div class="match-player">
-            <div class="match-avatar">You</div>
+            <div class="match-avatar">{{ 'RANKED.YOU' | translate }}</div>
             <div class="match-rank">{{ currentRank() }}</div>
           </div>
-          <div class="vs-badge">VS</div>
+          <div class="vs-badge">{{ 'RANKED.VS' | translate }}</div>
           <div class="match-player">
             <div class="match-avatar">{{ opponentName() }}</div>
             <div class="match-rank">{{ opponentRank() }}</div>
           </div>
         </div>
 
-        <p class="countdown-label">Starting in...</p>
+        <p class="countdown-label">{{ 'RANKED.STARTING_IN' | translate }}</p>
         <div class="countdown">{{ countdown() }}</div>
       </div>
     </div>
