@@ -19,3 +19,7 @@
     (cancelled)="logoutModalService.hide()"
   />
 }
+
+@if (settingsModalService.isOpen()) {
+  <app-settings-modal [open]="true" (close)="settingsModalService.hide()" />
+}

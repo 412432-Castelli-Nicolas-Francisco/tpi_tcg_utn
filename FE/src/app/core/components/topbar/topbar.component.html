@@ -13,8 +13,13 @@
   <nav class="nav-desktop" aria-label="Main navigation">
     @for (item of navItems; track item.id) {
       @if (item.prominent) {
+<<<<<<< HEAD
         <a class="nav-play-btn" [routerLink]="item.route" routerLinkActive="play-active" aria-label="Jugar">
           <span class="nav-play-label">{{ item.label }}</span>
+=======
+        <a class="nav-play-btn" [routerLink]="item.route" routerLinkActive="play-active" aria-label="Play">
+          <span class="nav-play-label">{{ item.label | translate }}</span>
+>>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
         </a>
       } @else {
         <a
@@ -23,7 +28,7 @@
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: false }"
         >
-          {{ item.label }}
+          {{ item.label | translate }}
         </a>
       }
     }
@@ -51,7 +56,11 @@
 
       @if (showFriendsDropdown()) {
         <div class="dropdown-panel" role="menu">
+<<<<<<< HEAD
           <div class="dropdown-title">Solicitudes de amistad</div>
+=======
+          <div class="dropdown-title">{{ 'TOPBAR.FRIEND_REQUESTS' | translate }}</div>
+>>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
           @if (pendingRequests().length > 0) {
             @for (req of pendingRequests(); track req.id) {
               <div class="dropdown-row">
@@ -66,7 +75,11 @@
               </div>
             }
           } @else {
+<<<<<<< HEAD
             <div class="dropdown-empty">Sin solicitudes pendientes</div>
+=======
+            <div class="dropdown-empty">{{ 'TOPBAR.NO_REQUESTS' | translate }}</div>
+>>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
           }
         </div>
       }
@@ -91,7 +104,11 @@
 
       @if (showNotificationsDropdown()) {
         <div class="dropdown-panel" role="menu">
+<<<<<<< HEAD
           <div class="dropdown-title">Invitaciones a partida</div>
+=======
+          <div class="dropdown-title">{{ 'TOPBAR.INVITATIONS' | translate }}</div>
+>>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
           @if (pendingInvitations().length > 0) {
             @for (inv of pendingInvitations(); track inv.id) {
               <div class="dropdown-row">
@@ -107,7 +124,11 @@
               </div>
             }
           } @else {
+<<<<<<< HEAD
             <div class="dropdown-empty">Sin invitaciones pendientes</div>
+=======
+            <div class="dropdown-empty">{{ 'TOPBAR.NO_INVITATIONS' | translate }}</div>
+>>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
           }
         </div>
       }
@@ -131,6 +152,7 @@
       <!-- Modal de coins hardcodeado (deshabilitado — el + ahora navega a /launcher/shop?tab=coins)
       @if (showCoinsModal()) {
         <div class="coins-modal">
+<<<<<<< HEAD
           <div class="coins-modal-title">Obtener coins</div>
           <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(500)">
             <span class="coins-amount">+500</span>
@@ -143,6 +165,20 @@
           <button type="button" class="coins-option featured" [disabled]="addingCoins()" (click)="addCoins(2000)">
             <span class="coins-amount">+2000</span>
             <span class="coins-label">Bono especial</span>
+=======
+          <div class="coins-modal-title">{{ 'TOPBAR.GET_COINS' | translate }}</div>
+          <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(500)">
+            <span class="coins-amount">+500</span>
+            <span class="coins-label">{{ 'TOPBAR.COINS_BASIC' | translate }}</span>
+          </button>
+          <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(1000)">
+            <span class="coins-amount">+1000</span>
+            <span class="coins-label">{{ 'TOPBAR.COINS_DAILY' | translate }}</span>
+          </button>
+          <button type="button" class="coins-option featured" [disabled]="addingCoins()" (click)="addCoins(2000)">
+            <span class="coins-amount">+2000</span>
+            <span class="coins-label">{{ 'TOPBAR.COINS_SPECIAL' | translate }}</span>
+>>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
           </button>
         </div>
       }
@@ -167,15 +203,15 @@
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
               <circle cx="12" cy="7" r="4" />
             </svg>
-            Profile
+            {{ 'TOPBAR.PROFILE' | translate }}
           </a>
-          <a class="menu-item" routerLink="/launcher/settings" role="menuitem" (click)="showUserMenu.set(false)">
+          <button type="button" class="menu-item" role="menuitem" (click)="openSettings()">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z" />
               <path d="m19 13.5 1.5 1.2-2 3.5-1.8-.7a7.8 7.8 0 0 1-2 1.1L14.4 21h-4.8l-.3-2.4a7.8 7.8 0 0 1-2-1.1l-1.8.7-2-3.5L5 13.5a7.5 7.5 0 0 1 0-2.3L3.5 10l2-3.5 1.8.7a7.8 7.8 0 0 1 2-1.1L9.6 4h4.8l.3 2.1a7.8 7.8 0 0 1 2 1.1l1.8-.7 2 3.5-1.5 1.2a7.5 7.5 0 0 1 0 2.3Z" />
             </svg>
-            Settings
-          </a>
+            {{ 'TOPBAR.SETTINGS' | translate }}
+          </button>
           <div class="dropdown-sep"></div>
           <button type="button" class="menu-item danger" role="menuitem" (click)="logout()">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -183,7 +219,7 @@
               <path d="M15 12H3" />
               <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
             </svg>
-            Sign Out
+            {{ 'TOPBAR.SIGN_OUT' | translate }}
           </button>
         </div>
       }
