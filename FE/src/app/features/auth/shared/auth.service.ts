@@ -17,6 +17,7 @@ export const REFRESH_TOKEN_KEY = 'codemon_refresh_token';
 export const REMEMBERED_USERNAME_KEY = 'codemon_remembered_username';
 export const PENDING_VERIFICATION_EMAIL_KEY = 'codemon_pending_verification_email';
 export const PENDING_2FA_TOKEN_KEY = 'codemon_pending_2fa_token';
+export const PENDING_RESET_EMAIL_KEY = 'codemon_pending_reset_email';
 
 export interface RegisterResponse {
   message: string;
@@ -156,6 +157,20 @@ export class AuthService {
     return this.http.post<void>(
       `${environment.apiUrl}/auth/resend-code`,
       { email }
+    );
+  }
+
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiUrl}/auth/forgot-password`,
+      { email }
+    );
+  }
+
+  resetPassword(email: string, code: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiUrl}/auth/reset-password`,
+      { email, code, newPassword }
     );
   }
 
