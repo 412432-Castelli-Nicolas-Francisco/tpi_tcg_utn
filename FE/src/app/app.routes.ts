@@ -91,12 +91,7 @@ export const routes: Routes = [
           import('./features/leaderboard/leaderboard/leaderboard.component')
             .then((m) => m.LeaderboardComponent),
       },
-      {
-        path: 'settings',
-        loadComponent: () =>
-          import('./features/profile/settings/settings.component')
-            .then((m) => m.SettingsComponent),
-      },
+
       {
         path: 'profile',
         loadComponent: () =>

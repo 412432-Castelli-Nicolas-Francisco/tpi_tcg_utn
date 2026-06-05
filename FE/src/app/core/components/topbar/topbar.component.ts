@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from '../../../features/auth/shared/auth.service';
 import { FriendService } from '../../../shared/services/friend.service';
 import { ShopService } from '../../../shared/services/shop.service';
 import { LogoutModalService } from '../../services/logout-modal.service';
+import { SettingsModalService } from '../../services/settings-modal.service';
 
 interface NavItem {
   id: string;
@@ -16,7 +18,7 @@ interface NavItem {
 
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +31,7 @@ export class TopbarComponent {
   private readonly friendService = inject(FriendService);
   private readonly shopService = inject(ShopService);
   private readonly logoutModalService = inject(LogoutModalService);
+  private readonly settingsModalService = inject(SettingsModalService);
 
   readonly showUserMenu = signal(false);
   readonly showCoinsModal = signal(false);
@@ -51,11 +54,11 @@ export class TopbarComponent {
   );
 
   readonly navItems: NavItem[] = [
-    { id: 'home', label: 'Home', route: '/launcher/home' },
-    { id: 'decks', label: 'Decks', route: '/launcher/decks' },
-    { id: 'play', label: 'Play', route: '/launcher/play', prominent: true },
-    { id: 'collection', label: 'Collection', route: '/launcher/collection' },
-    { id: 'shop', label: 'Shop', route: '/launcher/shop' },
+    { id: 'home', label: 'TOPBAR.HOME', route: '/launcher/home' },
+    { id: 'decks', label: 'TOPBAR.DECKS', route: '/launcher/decks' },
+    { id: 'play', label: 'TOPBAR.PLAY', route: '/launcher/play', prominent: true },
+    { id: 'collection', label: 'TOPBAR.COLLECTION', route: '/launcher/collection' },
+    { id: 'shop', label: 'TOPBAR.SHOP', route: '/launcher/shop' },
   ];
 
   readonly pendingRequests = computed(() => this.friendService.requests());
@@ -127,6 +130,11 @@ export class TopbarComponent {
     this.showCoinsModal.set(false);
     this.showFriendsDropdown.set(false);
     this.showNotificationsDropdown.set(false);
+  }
+
+  openSettings(): void {
+    this.showUserMenu.set(false);
+    this.settingsModalService.show();
   }
 
   logout(): void {
