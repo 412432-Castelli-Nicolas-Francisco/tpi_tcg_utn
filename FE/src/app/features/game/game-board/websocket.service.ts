@@ -20,10 +20,30 @@ export interface DamageEventVM {
 }
 
 export interface AttackDeclaredVM {
+  /** Monotonic counter so component-side effects can dedup. */
+  tick: number;
   attackerId: string;
   defenderId: string;
   attackName: string;
   at: number;
+}
+
+export interface KoEventVM {
+  /** Monotonic counter so consumers can react to each KO even with identical payloads. */
+  tick: number;
+  targetInstanceId: string;
+  ownerId: number;
+  prizesToTake: number;
+}
+
+export interface StatusTickVM {
+  /** Monotonic counter so consumers can react to each tick even with identical payloads. */
+  tick: number;
+  targetInstanceId: string;
+  /** 'POISONED' | 'BURNED' (POISONED ticks every between-turns; BURNED only on tails). */
+  source: string;
+  /** 0 for BURNED-heads safe outcome; positive otherwise. */
+  amount: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -60,7 +80,16 @@ export class WebSocketService {
   private readonly _lastAttackDeclared = signal<AttackDeclaredVM | null>(null);
   readonly lastAttackDeclared = this._lastAttackDeclared.asReadonly();
 
+  private readonly _lastKO = signal<KoEventVM | null>(null);
+  readonly lastKO = this._lastKO.asReadonly();
+
+  private readonly _lastStatusTick = signal<StatusTickVM | null>(null);
+  readonly lastStatusTick = this._lastStatusTick.asReadonly();
+
   private _damageTick = 0;
+  private _koTick = 0;
+  private _statusTickCounter = 0;
+  private _attackTick = 0;
 
   constructor() {
     // Frente B + C safety net — if a pending action gets auto-cancelled because
@@ -165,7 +194,7 @@ export class WebSocketService {
       const txId = event.payload?.['txId'] as string | undefined;
       if (txId) {
         this.optimisticStore.commit(txId);
-        this.pendingAction.resolve(txId);
+        this.pendingAction.commit(txId);
       }
       return;
     }
@@ -176,7 +205,7 @@ export class WebSocketService {
       const txId = event.payload?.['txId'] as string | undefined;
       if (txId) {
         this.optimisticStore.rollback(txId);
-        this.pendingAction.resolve(txId);
+        this.pendingAction.reject(txId);
       }
       return;
     }
@@ -198,11 +227,31 @@ export class WebSocketService {
       });
     } else if (event.eventType === 'ATTACK_DECLARED') {
       const p = event.payload ?? {};
+      this._attackTick++;
       this._lastAttackDeclared.set({
+        tick: this._attackTick,
         attackerId: String(p['attackerId'] ?? ''),
         defenderId: String(p['defenderId'] ?? ''),
         attackName: String(p['attackName'] ?? ''),
         at: Date.now(),
+      });
+    } else if (event.eventType === 'POKEMON_KO') {
+      const p = event.payload ?? {};
+      this._koTick++;
+      this._lastKO.set({
+        tick: this._koTick,
+        targetInstanceId: String(p['targetInstanceId'] ?? ''),
+        ownerId: Number(p['ownerId'] ?? 0),
+        prizesToTake: Number(p['prizesToTake'] ?? 0),
+      });
+    } else if (event.eventType === 'BETWEEN_TURNS_DAMAGE') {
+      const p = event.payload ?? {};
+      this._statusTickCounter++;
+      this._lastStatusTick.set({
+        tick: this._statusTickCounter,
+        targetInstanceId: String(p['targetInstanceId'] ?? ''),
+        source: String(p['source'] ?? ''),
+        amount: Number(p['amount'] ?? 0),
       });
     }
 

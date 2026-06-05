@@ -40,6 +40,17 @@ export class PendingActionService {
   private _warnHandle: ReturnType<typeof setTimeout> | null = null;
   private _autoCancelHandle: ReturnType<typeof setTimeout> | null = null;
 
+  /**
+   * Per-txId outcome listeners. Resolves to 'committed' when the matching
+   * STATE_SYNC arrives, 'rejected' when ACTION_REJECTED arrives or an HTTP
+   * failure path is taken, 'timeout' when the auto-cancel safety net fires.
+   * Cleared after firing.
+   */
+  private readonly _outcomeListeners = new Map<
+    string,
+    (outcome: 'committed' | 'rejected' | 'timeout') => void
+  >();
+
   begin(actionType: ActionType, scope: PendingScope = 'action'): string {
     const txId =
       typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -61,6 +72,43 @@ export class PendingActionService {
       this._warnSlowNetwork.set(false);
       this.clearTimeouts();
     }
+  }
+
+  /** Release lock + signal a successful outcome to any awaiting caller. */
+  commit(txId: string): void {
+    this.resolve(txId);
+    const listener = this._outcomeListeners.get(txId);
+    if (listener) {
+      this._outcomeListeners.delete(txId);
+      listener('committed');
+    }
+  }
+
+  /** Release lock + signal a rejection outcome to any awaiting caller. */
+  reject(txId: string): void {
+    this.resolve(txId);
+    const listener = this._outcomeListeners.get(txId);
+    if (listener) {
+      this._outcomeListeners.delete(txId);
+      listener('rejected');
+    }
+  }
+
+  /**
+   * Returns a promise that resolves once the action is committed, rejected, or
+   * times out (whichever happens first). Callers use this to coordinate
+   * latency-masking animations with the BE's verdict.
+   */
+  awaitOutcome(txId: string, timeoutMs = 12_000): Promise<'committed' | 'rejected' | 'timeout'> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (this._outcomeListeners.delete(txId)) resolve('timeout');
+      }, timeoutMs);
+      this._outcomeListeners.set(txId, (outcome) => {
+        clearTimeout(timer);
+        resolve(outcome);
+      });
+    });
   }
 
   /** Forced release — used on disconnect or explicit error. */

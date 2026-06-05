@@ -70,12 +70,20 @@
   />
 }
 
-@if (showMulliganModal() && mulliganPayload(); as data) {
-  <app-mulligan-modal
-    [isOwnMulligan]="data.isOwn"
-    [mulliganCount]="data.count"
-    [extraCardsDrawn]="data.extra"
-    (dismissed)="onMulliganDismissed()"
+@if (mulliganCeremony.currentBanner(); as ev) {
+  <app-mulligan-banner
+    [side]="ev.side"
+    [count]="ev.count"
+    [extra]="ev.extra"
+    (done)="onMulliganBannerDone()"
+  />
+}
+
+@if (matchStartOverlay.currentBanner(); as ms) {
+  <app-match-start-banner
+    [firstSide]="ms.firstSide"
+    [turnNumber]="ms.turnNumber"
+    (done)="onMatchStartBannerDone()"
   />
 }
 
@@ -100,25 +108,29 @@
   />
 
   <!-- Opponent deck + discard -->
-  <app-deck-discard
-    slot="opp-deck"
-    side="opponent"
-    [deckSize]="opponentBoard()?.deckSize ?? 0"
-    [discardPile]="opponentBoard()?.discardPile ?? []"
-    [drawTrigger]="oppDrawTrigger()"
-    [shuffleTrigger]="oppShuffleTrigger()"
-  />
+  <div slot="opp-deck" #oppDeckAnchor class="board-slot-anchor">
+    <app-deck-discard
+      side="opponent"
+      [deckSize]="opponentBoard()?.deckSize ?? 0"
+      [discardPile]="opponentBoard()?.discardPile ?? []"
+      [drawTrigger]="oppDrawTrigger()"
+      [shuffleTrigger]="oppShuffleTrigger()"
+    />
+  </div>
 
   <!-- Opponent hand count (top centre chip) -->
-  <app-hand-count slot="opp-hand-count" [count]="opponentBoard()?.handCount ?? 0" />
+  <div slot="opp-hand-count" #oppHandAnchor class="board-slot-anchor">
+    <app-hand-count [count]="opponentBoard()?.handCount ?? 0" />
+  </div>
 
   <!-- Opponent prizes -->
-  <app-prize-stack
-    slot="opp-prizes"
-    side="opponent"
-    [count]="opponentBoard()?.prizesCount ?? 0"
-    [canTake]="false"
-  />
+  <div slot="opp-prizes" #oppPrizesAnchor class="board-slot-anchor">
+    <app-prize-stack
+      side="opponent"
+      [count]="opponentBoard()?.prizesCount ?? 0"
+      [canTake]="false"
+    />
+  </div>
 
   <!-- Opponent bench + stadium (combined row, spacer balances stadium so bench is screen-centered) -->
   <div slot="opp-bench" class="bench-stadium-row">
@@ -127,6 +139,8 @@
       side="opponent"
       [bench]="opponentBoard()?.bench ?? []"
       idPrefix="opp-bench"
+      [incomingHit]="lastDamage()"
+      [incomingKO]="lastKO()"
       (slotSelected)="onOpponentBenchSlotSelected($event)"
       (zoomRequested)="onZoomCard($event)"
     />
@@ -146,6 +160,9 @@
     [pokemon]="opponentBoard()?.active ?? null"
     [energySummaries]="opponentBoard()?.activeEnergySummaries ?? []"
     [incomingHit]="lastDamage()"
+    [incomingKO]="lastKO()"
+    [incomingStatusTick]="lastStatusTick()"
+    [incomingAttack]="lastAttackDeclared()"
     dropListId="opp-active-drop"
     (zoomRequested)="onZoomCard($event)"
   />
@@ -181,6 +198,9 @@
     [energySummaries]="myBoard()?.activeEnergySummaries ?? []"
     [selected]="selectedActivePokemon()?.instanceId === myBoard()?.active?.instanceId"
     [incomingHit]="lastDamage()"
+    [incomingKO]="lastKO()"
+    [incomingStatusTick]="lastStatusTick()"
+    [incomingAttack]="lastAttackDeclared()"
     [dropListId]="activeDropListId()"
     [connectedLists]="handDropListIds()"
     [dropEnabled]="handPlayable()"
@@ -201,6 +221,9 @@
       idPrefix="my-bench"
       [selectedIndex]="selectedBenchIndex()"
       [highlight]="amIAwaitingReplacement()"
+      [landingSlotIndex]="landingBenchSlotIndex()"
+      [incomingHit]="lastDamage()"
+      [incomingKO]="lastKO()"
       (slotSelected)="onBenchSlotSelected($event)"
       (cardDropped)="onBenchCardDropped($event)"
       (zoomRequested)="onZoomCard($event)"

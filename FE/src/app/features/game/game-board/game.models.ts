@@ -111,6 +111,9 @@ export interface GameStateDTO {
   firstTurnAttackBlocked: boolean;
   coinFlipWinnerId: number | null;
   setupConfirmedPlayerIds: number[];
+  /** Per-player redraw count during SETUP. Used to replay the mulligan
+   * ceremony for clients that subscribed after the live MULLIGAN events. */
+  mulliganCounts?: Record<number, number> | null;
   energyAttachedThisTurn: boolean;
   supporterPlayedThisTurn: boolean;
   retreatedThisTurn: boolean;

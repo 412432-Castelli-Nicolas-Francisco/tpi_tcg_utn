@@ -73,3 +73,81 @@ html, body {
     -webkit-user-drag: none;
   }
 }
+
+/* ── Card flight overlay (GSAP) ─────────────────────────────────────────── */
+#card-flight-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  overflow: hidden;
+}
+#card-flight-layer .card-flight-clone {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  will-change: transform;
+  object-fit: cover;
+  display: block;
+}
+
+/* ── Attack projectile (energy orb tweened from attacker → defender) ──── */
+#card-flight-layer .attack-projectile {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform-origin: center center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(253, 224, 71, 0.92) 35%,
+      rgba(249, 115, 22, 0.85) 65%,
+      rgba(239, 68, 68, 0.6) 100%);
+  box-shadow:
+    0 0 16px rgba(253, 224, 71, 0.95),
+    0 0 32px rgba(249, 115, 22, 0.7),
+    0 0 56px rgba(239, 68, 68, 0.4);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* Expanding ring on impact, anchored on the defender's center. */
+#card-flight-layer .attack-impact {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform-origin: center center;
+  border-radius: 50%;
+  border: 3px solid rgba(253, 224, 71, 0.9);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 70%);
+  box-shadow:
+    0 0 24px rgba(253, 224, 71, 0.85),
+    inset 0 0 12px rgba(255, 255, 255, 0.6);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* ── Drag preview lift (GSAP iter 2 — CSS-only) ─────────────────────────
+   CDK owns the transform on .cdk-drag-preview (translate to follow cursor).
+   We tilt the inner <img> instead — different element, no collision. The
+   global selector is fine because the wrapper is appended to <body> outside
+   any component's view encapsulation. */
+.cdk-drag-preview img.drag-preview-img {
+  transform: perspective(900px) rotateX(-9deg) scale(1.08);
+  transform-origin: center bottom;
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.6));
+  transition: transform 0.18s ease-out, filter 0.18s ease-out;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdk-drag-preview img.drag-preview-img {
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+}

@@ -76,6 +76,7 @@ interface HandHoverPreview {
         <div
           cdkDrag
           [cdkDragData]="card"
+          [attr.data-card-id]="card.id"
           class="hand-card"
           [class.playable]="playable()"
           [class.card-highlight]="isCardHighlighted(card)"
@@ -156,7 +157,7 @@ interface HandHoverPreview {
       position: relative;
       cursor: pointer;
       border-radius: 6px;
-      transition: filter 0.15s;
+      transition: filter 0.15s ease, transform 0.18s cubic-bezier(.2,.78,.22,1);
       transform-origin: center bottom;
       margin: 0 -10px;
       transform: translateY(var(--hand-rest-y)) rotate(var(--fan-angle, 0deg));
@@ -198,11 +199,24 @@ interface HandHoverPreview {
     }
     .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder).playable:hover {
       z-index: 80;
-      filter: drop-shadow(0 10px 14px rgba(0,0,0,.65)) brightness(1.06);
+      filter: drop-shadow(0 12px 18px rgba(0,0,0,.7)) brightness(1.08);
+      transform:
+        translateY(calc(var(--hand-rest-y) - 28px))
+        rotate(var(--fan-angle, 0deg))
+        scale(1.06);
     }
     .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder):not(.playable):hover {
       z-index: 80;
-      filter: drop-shadow(0 6px 8px rgba(0,0,0,.5));
+      filter: drop-shadow(0 8px 12px rgba(0,0,0,.55));
+      transform:
+        translateY(calc(var(--hand-rest-y) - 14px))
+        rotate(var(--fan-angle, 0deg))
+        scale(1.02);
+    }
+    /* Suppress hover lift while the user is dragging anything from the hand,
+       otherwise the source card jumps as the cursor leaves its bounds. */
+    .hand-zone.cdk-drop-list-dragging .hand-card:hover {
+      transform: translateY(var(--hand-rest-y)) rotate(var(--fan-angle, 0deg));
     }
     .hand-card.cdk-drag-preview,
     .hand-card.cdk-drag-placeholder { transform: none !important; margin: 0; }

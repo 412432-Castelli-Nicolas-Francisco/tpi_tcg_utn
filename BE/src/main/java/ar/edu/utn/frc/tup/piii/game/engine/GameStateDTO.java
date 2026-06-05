@@ -38,6 +38,12 @@ public class GameStateDTO {
     private boolean firstTurnAttackBlocked;
     private Long coinFlipWinnerId;
     private Set<Long> setupConfirmedPlayerIds;
+    /**
+     * Per-player count of redraws during SETUP. Persisted so clients that
+     * connect after the live MULLIGAN events were emitted can still replay
+     * the ceremony from the snapshot (turnNumber=0 gate on the FE).
+     */
+    private Map<Long, Integer> mulliganCounts;
     private boolean energyAttachedThisTurn;
     private boolean supporterPlayedThisTurn;
     private boolean retreatedThisTurn;
@@ -108,6 +114,7 @@ public class GameStateDTO {
             .firstTurnAttackBlocked(ctx.isFirstTurnAttackBlocked())
             .coinFlipWinnerId(ctx.getCoinFlipWinnerId())
             .setupConfirmedPlayerIds(ctx.getSetupConfirmedPlayerIds())
+            .mulliganCounts(ctx.getMulliganCounts())
             .energyAttachedThisTurn(ctx.isEnergyAttachedThisTurn())
             .supporterPlayedThisTurn(ctx.isSupporterPlayedThisTurn())
             .retreatedThisTurn(ctx.isRetreatedThisTurn())

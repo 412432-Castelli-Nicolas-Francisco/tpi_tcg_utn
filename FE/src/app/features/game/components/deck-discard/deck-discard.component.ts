@@ -179,24 +179,36 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       z-index: 10;
     }
 
+    /* Casino shuffle: 3 riffle peaks with progressive amplification + rotation
+       jitter on each pass. Each peak spreads the cards further than the last
+       before snapping back, reading as 3 fast riffles like a dealer working
+       the deck. Total: 1200ms. */
     @keyframes shuffle-riffle {
-      0%   { transform: translateY(calc(var(--i) * -3px)); }
-      25%  { transform: translateY(calc(var(--i) * -3px + var(--i) * -9px - 6px)); }
-      55%  { transform: translateY(calc(var(--i) * -3px + var(--i) * -13px - 10px)); }
-      80%  { transform: translateY(calc(var(--i) * -3px + var(--i) * -5px - 3px)); }
-      100% { transform: translateY(calc(var(--i) * -3px)); }
+      0%   { transform: translateY(calc(var(--i) * -3px)) rotate(0deg); }
+      14%  { transform: translateY(calc(var(--i) * -3px + var(--i) * -7px - 5px)) rotate(calc(var(--i) * -2deg)); }
+      28%  { transform: translateY(calc(var(--i) * -3px + var(--i) * 2px - 1px)) rotate(calc(var(--i) * 1deg)); }
+      45%  { transform: translateY(calc(var(--i) * -3px + var(--i) * -11px - 8px)) rotate(calc(var(--i) * 3deg)); }
+      60%  { transform: translateY(calc(var(--i) * -3px + var(--i) * 1px)) rotate(calc(var(--i) * -2deg)); }
+      78%  { transform: translateY(calc(var(--i) * -3px + var(--i) * -14px - 11px)) rotate(calc(var(--i) * -3deg)); }
+      92%  { transform: translateY(calc(var(--i) * -3px + var(--i) * -4px - 2px)) rotate(calc(var(--i) * 1deg)); }
+      100% { transform: translateY(calc(var(--i) * -3px)) rotate(0deg); }
     }
     .card-back--shuffle {
-      animation: shuffle-riffle 700ms cubic-bezier(.34,1.56,.64,1) both;
+      animation: shuffle-riffle 1200ms cubic-bezier(.34,1.56,.64,1) both;
       animation-delay: var(--delay, 0ms);
     }
 
+    /* Deck glow pulses 3 times during the shuffle for casino-strip vibes. */
     @keyframes deck-glow-pulse {
       0%, 100% { filter: drop-shadow(0 0 0px rgba(251,191,36,0)); }
-      50%       { filter: drop-shadow(0 0 8px rgba(251,191,36,.6)); }
+      18%      { filter: drop-shadow(0 0 12px rgba(251,191,36,.78)); }
+      36%      { filter: drop-shadow(0 0 4px rgba(251,191,36,.3)); }
+      54%      { filter: drop-shadow(0 0 14px rgba(251,191,36,.88)); }
+      72%      { filter: drop-shadow(0 0 6px rgba(251,191,36,.4)); }
+      88%      { filter: drop-shadow(0 0 16px rgba(251,191,36,.95)); }
     }
     .deck-shuffling {
-      animation: deck-glow-pulse 700ms ease-in-out;
+      animation: deck-glow-pulse 1200ms ease-in-out;
     }
     .card-img {
       position: absolute; inset: 0;
@@ -287,7 +299,9 @@ export class DeckDiscardComponent {
     effect(() => {
       if (this.shuffleTrigger() === 0) return;
       this.isShuffleAnimating.set(true);
-      setTimeout(() => this.isShuffleAnimating.set(false), 750);
+      // Matches the 1200ms shuffle-riffle keyframe + a small tail so the
+      // .card-back--shuffle class isn't removed mid-animation.
+      setTimeout(() => this.isShuffleAnimating.set(false), 1250);
     });
   }
 

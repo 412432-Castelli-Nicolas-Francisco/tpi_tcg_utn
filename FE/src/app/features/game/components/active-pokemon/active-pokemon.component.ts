@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../game-board/game.models';
-import { DamageEventVM } from '../../game-board/websocket.service';
+import { AttackDeclaredVM, DamageEventVM, KoEventVM, StatusTickVM } from '../../game-board/websocket.service';
 import { Card } from '../../../../shared/models/card.models';
 
 const TYPE_ICON: Record<string, string> = {
@@ -60,6 +60,8 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         (cdkDropListDropped)="onDrop($event)"
         class="active-card"
         [class.selected]="selected()"
+        [class.is-koing]="koing()"
+        [class.is-attacking]="attacking()"
         [class.side-player]="side() === 'player'"
         [class.side-opponent]="side() === 'opponent'"
         [class.drop-enabled]="dropEnabled()"
@@ -147,6 +149,12 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         @if (p.mega) { <span class="badge badge--mega">M</span> }
         @if (p.attachedTool) { <span class="badge badge--tool" [title]="p.attachedTool">🔧</span> }
 
+        <!-- KO white flash overlay -->
+        @if (koing()) {
+          <div class="ko-flash"></div>
+          <div class="ko-text">KO!</div>
+        }
+
         <!-- Damage floater (-XX) shown for ~900ms after a hit -->
         @if (hitVisible(); as h) {
           <div class="damage-floater"
@@ -155,6 +163,15 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
             -{{ h.finalDamage }}
             @if (h.weaknessApplied) { <span class="dmg-tag">×2</span> }
             @if (h.resistanceApplied) { <span class="dmg-tag">−20</span> }
+          </div>
+        }
+
+        <!-- Status tick floater (POISONED purple / BURNED orange) -->
+        @if (statusTickVisible(); as s) {
+          <div class="status-tick-tint" [attr.data-source]="s.source"></div>
+          <div class="status-floater" [attr.data-source]="s.source">
+            <span class="status-floater__src">{{ s.source === 'POISONED' ? 'PSN' : 'BRN' }}</span>
+            -{{ s.amount }}
           </div>
         }
       </div>
@@ -233,19 +250,26 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       transform: translate(-50%, 0);
     }
 
-    /* Side-specific depth: shadows only, no artificial coloured border. */
+    /* Side-specific depth: 3D tilt + lift so the card pops off the table. The
+       perspective() lives in the card's own transform so we don't depend on a
+       preserve-3d chain through every wrapper. */
     .active-card.side-player {
+      /* --evolve-lift-y is tweened by EvolutionOverlayService during evolutions. */
+      transform: perspective(900px) rotateX(-7deg) translateZ(12px) translateY(var(--evolve-lift-y, 0px));
       box-shadow:
-        0 3px 0 rgba(0,0,0,.62),
-        0 9px 22px rgba(0,0,0,.58),
-        0 18px 34px rgba(0,0,0,.32);
+        0 4px 0 rgba(0,0,0,.66),
+        0 12px 26px -2px rgba(0,0,0,.68),
+        0 24px 44px -8px rgba(0,0,0,.45),
+        0 36px 60px -14px rgba(0,0,0,.30);
       animation: active-breathe-player 2.8s ease-in-out infinite;
     }
     .active-card.side-opponent {
+      transform: perspective(900px) rotateX(7deg) translateZ(12px) translateY(var(--evolve-lift-y, 0px));
       box-shadow:
-        0 3px 0 rgba(0,0,0,.62),
-        0 9px 22px rgba(0,0,0,.58),
-        0 18px 34px rgba(0,0,0,.32);
+        0 -4px 0 rgba(0,0,0,.62),
+        0 -12px 24px -2px rgba(0,0,0,.60),
+        0 -22px 40px -8px rgba(0,0,0,.40),
+        0 -34px 56px -14px rgba(0,0,0,.26);
       animation: active-breathe-opponent 3.2s ease-in-out infinite;
     }
     .active-card.is-hit { animation: hit-shake .55s ease-out; }
@@ -279,22 +303,23 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       .active-card.side-player, .active-card.side-opponent { animation: none; }
     }
 
-    /* Highlight when player taps their own active */
+    /* Highlight when player taps their own active. translateY var so the
+       EvolutionOverlay lift composes if the active is selected at tap-time. */
     .active-card.selected.side-player {
       box-shadow:
         0 4px 0 rgba(0,0,0,.66),
-        0 14px 30px rgba(0,0,0,.64),
-        0 26px 48px rgba(0,0,0,.38);
-      transform: scale(1.05);
+        0 16px 34px -2px rgba(0,0,0,.70),
+        0 30px 52px -8px rgba(0,0,0,.45);
+      transform: perspective(900px) rotateX(-7deg) translateZ(22px) scale(1.06) translateY(var(--evolve-lift-y, 0px));
     }
 
-    /* Hover: elevación direccional (Fase 3) */
+    /* Hover: aumenta el lift 3D (mantiene el tilt base). */
     .active-card.side-player:hover:not(.selected):not(.is-hit) {
-      transform: translateY(4px) scale(1.04);
+      transform: perspective(900px) rotateX(-7deg) translateZ(24px) scale(1.05) translateY(var(--evolve-lift-y, 0px));
       z-index: 10;
     }
     .active-card.side-opponent:hover:not(.selected):not(.is-hit) {
-      transform: translateY(-4px) scale(1.04);
+      transform: perspective(900px) rotateX(7deg) translateZ(24px) scale(1.05) translateY(var(--evolve-lift-y, 0px));
       z-index: 10;
     }
     .active-card.is-hit:hover { transform: none; }
@@ -390,21 +415,21 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       z-index: 3;
     }
     .energy-pip {
-      width: 18px; height: 18px;
+      width: 24px; height: 24px;
       background: rgba(17, 24, 39, .85);
       border: 1px solid rgba(255,255,255,.25);
       border-radius: 50%;
       display: grid; place-items: center;
-      font-size: .72rem;
+      font-size: .94rem;
       line-height: 1;
-      animation: energy-pip-pop .42s cubic-bezier(.2,.78,.22,1) both;
+      animation: energy-pip-pop .55s cubic-bezier(.2,.78,.22,1) both;
     }
     @keyframes energy-pip-pop {
-      0%   { transform: scale(.3); opacity: 0; }
-      45%  { transform: scale(2.1); opacity: 1; filter: brightness(1.7); }
-      70%  { transform: scale(.85); filter: brightness(1); }
-      88%  { transform: scale(1.08); }
-      100% { transform: scale(1); }
+      0%   { transform: scale(.3) rotate(0deg); opacity: 0; }
+      45%  { transform: scale(2.1) rotate(180deg); opacity: 1; filter: brightness(1.7); }
+      70%  { transform: scale(.85) rotate(290deg); filter: brightness(1); }
+      88%  { transform: scale(1.08) rotate(345deg); }
+      100% { transform: scale(1) rotate(360deg); }
     }
 
     /* ── Status chips (bottom-right) ────────────────────────────────── */
@@ -497,6 +522,153 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       60%  { opacity: 1; transform: translate(-50%, -65%) scale(1); }
       100% { opacity: 0; transform: translate(-50%, -110%) scale(.95); }
     }
+
+    /* ── KO fainting effect ────────────────────────────────────────────
+       Big shake → white flash + KO! text → tilt/grayscale/fade. The BE
+       removes the pokemon from state right after, so the card unmounts
+       once the effect concludes. */
+    .active-card.is-koing {
+      animation: ko-faint .85s ease-in forwards;
+      pointer-events: none;
+    }
+    .active-card.is-koing.selected { animation: ko-faint .85s ease-in forwards; }
+    @keyframes ko-faint {
+      0%   { transform: translate(0,0) rotate(0); filter: none; }
+      6%   { transform: translate(-7px,2px) rotate(-3deg); filter: brightness(1.4); }
+      14%  { transform: translate(7px,-2px) rotate(3deg); filter: brightness(1.4); }
+      22%  { transform: translate(-6px,1px) rotate(-2deg); filter: brightness(1.2); }
+      30%  { transform: translate(5px,-1px) rotate(2deg); filter: brightness(1.1); }
+      40%  { transform: translate(0,0) rotate(0); filter: none; }
+      55%  { transform: translate(0,4px) rotate(-2deg) scale(.98); filter: grayscale(.3) brightness(.9); }
+      80%  { transform: translate(0,18px) rotate(-8deg) scale(.9); filter: grayscale(.7) brightness(.6); opacity: .6; }
+      100% { transform: translate(0,28px) rotate(-12deg) scale(.85); filter: grayscale(1) brightness(.4); opacity: 0; }
+    }
+    .ko-flash {
+      position: absolute;
+      inset: 0;
+      background: white;
+      border-radius: inherit;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 6;
+      animation: ko-flash-anim .42s ease-out forwards;
+      mix-blend-mode: screen;
+    }
+    @keyframes ko-flash-anim {
+      0%   { opacity: 0; }
+      30%  { opacity: .95; }
+      100% { opacity: 0; }
+    }
+    .ko-text {
+      position: absolute;
+      top: 32%; left: 50%;
+      transform: translate(-50%, -50%) scale(.5);
+      font-family: 'Cinzel', 'Georgia', serif;
+      font-weight: 900;
+      font-size: 2.8rem;
+      color: #fff;
+      letter-spacing: 3px;
+      text-shadow:
+        0 0 14px rgba(239, 68, 68, .95),
+        0 0 32px rgba(239, 68, 68, .7),
+        0 3px 0 rgba(0, 0, 0, .8);
+      pointer-events: none;
+      z-index: 7;
+      opacity: 0;
+      animation: ko-text-anim .85s ease-out forwards;
+    }
+    @keyframes ko-text-anim {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+      20%  { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
+      45%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -90%) scale(.9); }
+    }
+
+    /* ── Status tick (POISONED / BURNED) ──────────────────────────────
+       Tint overlay washes the card in source color for ~1s; floater shows
+       PSN/BRN tag + the damage amount. Floater path mirrors dmg-float but
+       starts lower and arcs higher to keep it distinct visually. */
+    .status-tick-tint {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 4;
+      mix-blend-mode: multiply;
+      opacity: 0;
+      animation: status-tint-anim 1s ease-out forwards;
+    }
+    .status-tick-tint[data-source="POISONED"] { background: #a855f7; }
+    .status-tick-tint[data-source="BURNED"]   { background: #f97316; }
+    @keyframes status-tint-anim {
+      0%   { opacity: 0; }
+      18%  { opacity: .55; }
+      55%  { opacity: .35; }
+      100% { opacity: 0; }
+    }
+
+    .status-floater {
+      position: absolute;
+      top: 46%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.55rem; font-weight: 900;
+      color: #fff;
+      pointer-events: none;
+      z-index: 5;
+      white-space: nowrap;
+      display: flex; align-items: baseline; gap: .35rem;
+      animation: status-float 1s ease-out both;
+    }
+    .status-floater[data-source="POISONED"] {
+      text-shadow:
+        0 0 10px rgba(168, 85, 247, .95),
+        0 0 22px rgba(168, 85, 247, .65),
+        0 2px 0 rgba(0, 0, 0, .7);
+    }
+    .status-floater[data-source="BURNED"] {
+      text-shadow:
+        0 0 10px rgba(249, 115, 22, .95),
+        0 0 22px rgba(249, 115, 22, .65),
+        0 2px 0 rgba(0, 0, 0, .7);
+    }
+    .status-floater__src {
+      font-size: .68rem; font-weight: 800;
+      padding: 2px 5px; border-radius: 4px;
+      background: rgba(0, 0, 0, .58);
+      letter-spacing: .04em;
+    }
+    @keyframes status-float {
+      0%   { opacity: 0; transform: translate(-50%, -20%) scale(.65); }
+      22%  { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+      65%  { opacity: 1; transform: translate(-50%, -75%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -125%) scale(.92); }
+    }
+
+    /* ── Attacker lunge ─────────────────────────────────────────────────
+       The lunge takes the card forward (toward the opponent side of the
+       board), brightens it, then snaps back. Side-specific keyframes so
+       the player's pokemon lunges UP and the opponent's lunges DOWN.
+       Overrides the base side-* transform via specificity. */
+    .active-card.side-player.is-attacking {
+      animation: attack-lunge-player .46s cubic-bezier(.4, 0, .25, 1.45) both !important;
+      z-index: 10;
+    }
+    .active-card.side-opponent.is-attacking {
+      animation: attack-lunge-opponent .46s cubic-bezier(.4, 0, .25, 1.45) both !important;
+      z-index: 10;
+    }
+    @keyframes attack-lunge-player {
+      0%   { transform: perspective(900px) rotateX(-7deg) translateZ(12px) translateY(0)     scale(1);    filter: brightness(1); }
+      35%  { transform: perspective(900px) rotateX(-7deg) translateZ(22px) translateY(-22px) scale(1.05); filter: brightness(1.25); }
+      55%  { transform: perspective(900px) rotateX(-7deg) translateZ(24px) translateY(-26px) scale(1.06); filter: brightness(1.35); }
+      100% { transform: perspective(900px) rotateX(-7deg) translateZ(12px) translateY(0)     scale(1);    filter: brightness(1); }
+    }
+    @keyframes attack-lunge-opponent {
+      0%   { transform: perspective(900px) rotateX(7deg)  translateZ(12px) translateY(0)    scale(1);    filter: brightness(1); }
+      35%  { transform: perspective(900px) rotateX(7deg)  translateZ(22px) translateY(22px) scale(1.05); filter: brightness(1.25); }
+      55%  { transform: perspective(900px) rotateX(7deg)  translateZ(24px) translateY(26px) scale(1.06); filter: brightness(1.35); }
+      100% { transform: perspective(900px) rotateX(7deg)  translateZ(12px) translateY(0)    scale(1);    filter: brightness(1); }
+    }
   `],
   host: { class: 'block' },
 })
@@ -512,6 +684,16 @@ export class ActivePokemonComponent {
   /** Last damage event from WebSocketService. Component triggers a hit animation
    *  when tick changes AND defenderId === this pokemon's instanceId. */
   readonly incomingHit     = input<DamageEventVM | null>(null);
+  /** Last KO event. Plays a fainting effect (intense shake + white flash +
+   *  scale-down/desaturate) when targetInstanceId matches this pokemon. */
+  readonly incomingKO      = input<KoEventVM | null>(null);
+  /** Last between-turns status tick (POISONED/BURNED). Plays a tinted floater
+   *  + brief color flash on the matching active pokemon. */
+  readonly incomingStatusTick = input<StatusTickVM | null>(null);
+  /** Last ATTACK_DECLARED event. Plays a forward-lunge animation when
+   *  attackerId === this pokemon's instanceId (give the attacker visible
+   *  presence — previously only the defender reacted via the damage floater). */
+  readonly incomingAttack  = input<AttackDeclaredVM | null>(null);
 
   readonly select         = output<InPlayPokemonDTO>();
   readonly zoomRequested  = output<string>();
@@ -530,6 +712,24 @@ export class ActivePokemonComponent {
   private _lastAppliedTick = -1;
   private _hitTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // KO animation state (cleared after the fainting animation window).
+  private readonly _koing = signal(false);
+  readonly koing = this._koing.asReadonly();
+  private _lastAppliedKoTick = -1;
+  private _koTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // Status tick animation state.
+  private readonly _statusTick = signal<StatusTickVM | null>(null);
+  readonly statusTickVisible = this._statusTick.asReadonly();
+  private _lastAppliedStatusTickN = -1;
+  private _statusTickTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // Attacker lunge animation state.
+  private readonly _attacking = signal(false);
+  readonly attacking = this._attacking.asReadonly();
+  private _lastAppliedAttackTick = -1;
+  private _attackTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor() {
     effect(() => {
       this.pokemon();
@@ -547,6 +747,52 @@ export class ActivePokemonComponent {
       this._activeHit.set(hit);
       if (this._hitTimer) clearTimeout(this._hitTimer);
       this._hitTimer = setTimeout(() => this._activeHit.set(null), 900);
+    });
+
+    // KO trigger: when a KO event addressed to this pokemon arrives, play
+    // the fainting effect for ~750ms. The BE removes the pokemon from state
+    // shortly after, so the effect runs over the brief render window where
+    // the slot still shows the doomed sprite.
+    effect(() => {
+      const ko = this.incomingKO();
+      const p = this.pokemon();
+      if (!ko || !p) return;
+      if (ko.tick === this._lastAppliedKoTick) return;
+      if (ko.targetInstanceId !== p.instanceId) return;
+      this._lastAppliedKoTick = ko.tick;
+      this._koing.set(true);
+      if (this._koTimer) clearTimeout(this._koTimer);
+      this._koTimer = setTimeout(() => this._koing.set(false), 850);
+    });
+
+    // Status tick: POISONED/BURNED damage between turns. Tinted floater +
+    // colored flash. Skip amount=0 (BURNED heads — safe outcome).
+    effect(() => {
+      const tick = this.incomingStatusTick();
+      const p = this.pokemon();
+      if (!tick || !p) return;
+      if (tick.tick === this._lastAppliedStatusTickN) return;
+      if (tick.targetInstanceId !== p.instanceId) return;
+      if (tick.amount <= 0) return;
+      this._lastAppliedStatusTickN = tick.tick;
+      this._statusTick.set(tick);
+      if (this._statusTickTimer) clearTimeout(this._statusTickTimer);
+      this._statusTickTimer = setTimeout(() => this._statusTick.set(null), 1000);
+    });
+
+    // Attacker lunge: when this pokemon is the attacker, animate a forward
+    // lunge ("charges in then snaps back"). Player and opponent sides lunge
+    // in opposite vertical directions thanks to the .side-* base transforms.
+    effect(() => {
+      const atk = this.incomingAttack();
+      const p = this.pokemon();
+      if (!atk || !p) return;
+      if (atk.tick === this._lastAppliedAttackTick) return;
+      if (atk.attackerId !== p.instanceId) return;
+      this._lastAppliedAttackTick = atk.tick;
+      this._attacking.set(true);
+      if (this._attackTimer) clearTimeout(this._attackTimer);
+      this._attackTimer = setTimeout(() => this._attacking.set(false), 460);
     });
   }
 
