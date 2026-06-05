@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { BoosterPack } from '../../../../shared/models/shop.models';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export interface QuantityOption {
   value: number;
@@ -9,7 +10,7 @@ export interface QuantityOption {
 @Component({
   selector: 'app-quantity-selector-modal',
   standalone: true,
-  imports: [],
+  imports: [TranslatePipe],
   templateUrl: './quantity-selector-modal.component.html',
   styleUrl: './quantity-selector-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

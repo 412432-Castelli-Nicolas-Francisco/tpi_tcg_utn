@@ -1,4 +1,4 @@
-<section class="elemental-filter" aria-label="Elemental forces packs">
+<section class="elemental-filter" [attr.aria-label]="'SHOP.ELEMENTAL_GRID.ARIA' | translate">
   @if (loading()) {
     <div class="type-pills">
       @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
@@ -30,7 +30,7 @@
           [style.--pill-color]="getPillColor(type)"
           type="button"
           (click)="selectType(type)"
-          [attr.aria-label]="type + ' packs'"
+          [attr.aria-label]="'SHOP.ELEMENTAL_GRID.ARIA_PILL' | translate: {type: type}"
           [attr.aria-pressed]="selectedType() === type"
         >
           {{ getEmoji(type) }}

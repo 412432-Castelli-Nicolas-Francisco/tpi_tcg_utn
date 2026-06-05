@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { CoinPackage } from '../../../../shared/models/shop.models';
 import { ArsCurrencyPipe } from '../../pipes/ars-currency.pipe';
 import { CoinsFormatPipe } from '../../pipes/coins-format.pipe';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type CoinTier = 'bronze' | 'silver' | 'platinum';
 
 @Component({
   selector: 'app-coin-package-card',
   standalone: true,
-  imports: [ArsCurrencyPipe, CoinsFormatPipe],
+  imports: [ArsCurrencyPipe, CoinsFormatPipe, TranslatePipe],
   templateUrl: './coin-package-card.component.html',
   styleUrl: './coin-package-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

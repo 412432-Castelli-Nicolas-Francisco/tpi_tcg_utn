@@ -1,4 +1,4 @@
-<section class="carousel-section" aria-label="Card packs carousel">
+<section class="carousel-section" [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA' | translate">
   @if (loading()) {
     <div class="carousel-loading">
       <div class="loading-skeleton"></div>
@@ -10,7 +10,7 @@
       <button
         class="nav-arrow nav-prev"
         type="button"
-        aria-label="Previous pack"
+        [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA_PREV' | translate"
         (click)="prev()"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -43,7 +43,7 @@
       <button
         class="nav-arrow nav-next"
         type="button"
-        aria-label="Next pack"
+        [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA_NEXT' | translate"
         (click)="next()"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -60,7 +60,7 @@
           class="dot"
           [class.active]="i === activeIndex()"
           (click)="selectPack(i)"
-          [attr.aria-label]="'Go to pack ' + (i + 1)"
+          [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA_GOTO' | translate: {index: i + 1}"
         ></button>
       }
     </div>

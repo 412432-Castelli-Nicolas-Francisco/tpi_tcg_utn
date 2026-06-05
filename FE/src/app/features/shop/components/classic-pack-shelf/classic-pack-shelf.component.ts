@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { PackCardComponent } from '../pack-card/pack-card.component';
 import { ShopThemeService, PackTheme } from '../../services/shop-theme.service';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-classic-pack-shelf',
   standalone: true,
-  imports: [PackCardComponent],
+  imports: [PackCardComponent, TranslatePipe],
   templateUrl: './classic-pack-shelf.component.html',
   styleUrl: './classic-pack-shelf.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

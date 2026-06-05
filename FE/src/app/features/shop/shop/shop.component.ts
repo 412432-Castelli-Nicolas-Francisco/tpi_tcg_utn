@@ -5,6 +5,7 @@ import { ShopService } from '../../../shared/services/shop.service';
 import { BoosterPack, CoinPackage, PageResponse, PaymentHistory } from '../../../shared/models/shop.models';
 import { Card } from '../../../shared/models/card.models';
 import { ShopThemeService } from '../services/shop-theme.service';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { ShopTabsComponent, ShopTabId } from '../components/shop-tabs/shop-tabs.component';
 import { ShopHeroBannerComponent } from '../components/shop-hero-banner/shop-hero-banner.component';
@@ -50,12 +51,14 @@ function cardToRevealed(card: Card): RevealedCard {
     PurchaseHistoryComponent,
     PackOpeningOverlayComponent,
     QuantitySelectorModalComponent,
+    TranslatePipe,
   ],
   templateUrl: './shop.component.html',
   styleUrl: './shop.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShopComponent implements OnInit, OnDestroy {
+  private readonly translate = inject(TranslateService);
   private readonly shopService = inject(ShopService);
   private readonly themeService = inject(ShopThemeService);
   private readonly route = inject(ActivatedRoute);
@@ -114,7 +117,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   private loadPacks(): void {
     this.shopService.getPacks().subscribe({
       next: p => { this.packs.set(p); this.packsLoading.set(false); },
-      error: () => { this.packsLoading.set(false); this.errorMsg.set('Failed to load packs.'); },
+      error: () => { this.packsLoading.set(false); this.errorMsg.set(this.translate.instant('SHOP.ERROR.LOAD_PACKS')); },
     });
     this.shopService.getBalance().subscribe({ error: () => {} });
   }
@@ -171,7 +174,7 @@ export class ShopComponent implements OnInit, OnDestroy {
         this.shopService.confirmPayment(paymentId).subscribe({
           next: () => this.shopService.getBalance().subscribe({ error: () => {} }),
           error: () => {
-            this.errorMsg.set('Payment approved but coins could not be credited yet.');
+            this.errorMsg.set(this.translate.instant('SHOP.ERROR.PAYMENT_CREDIT'));
             this.shopService.getBalance().subscribe({ error: () => {} });
           },
         });
@@ -253,7 +256,7 @@ export class ShopComponent implements OnInit, OnDestroy {
         this.openingPackIndex.set(index);
       },
       error: (err) => {
-        const msg = err?.error?.message ?? err?.message ?? 'Failed to open pack';
+        const msg = err?.error?.message ?? err?.message ?? this.translate.instant('SHOP.ERROR.OPEN_PACK');
         this.errorMsg.set(msg);
         this.openingPack.set(null);
       },
@@ -289,21 +292,21 @@ export class ShopComponent implements OnInit, OnDestroy {
 
     this.shopService.createPreference(pkg.id).pipe(take(1)).subscribe({
       next: ({ checkoutUrl, localPaymentId }) => {
-        if (!checkoutUrl || !mpTab) {
-          this.errorMsg.set('Could not open Mercado Pago.');
+        if (!checkoutUrl) {
+          this.errorMsg.set(this.translate.instant('SHOP.ERROR.MERCADO_PAGO'));
           this.buyingPackageId.set(null);
           mpTab?.close();
           return;
         }
         // Navegar la pestaña ya abierta a la URL de checkout
-        mpTab.location.href = checkoutUrl;
+        mpTab?.location && (mpTab.location.href = checkoutUrl);
         this.confirmingPayment.set(true);
         this.startPaymentPolling(localPaymentId);
       },
       error: (err) => {
         mpTab?.close();
         const detail = err?.error?.message ?? err?.message;
-        this.errorMsg.set(detail ? `Payment initiation failed: ${detail}` : 'Payment initiation failed.');
+        this.errorMsg.set(detail ? this.translate.instant('SHOP.ERROR.INIT_FAIL_DETAIL', {detail}) : this.translate.instant('SHOP.ERROR.INIT_FAIL'));
         this.buyingPackageId.set(null);
       },
     });
@@ -318,7 +321,7 @@ export class ShopComponent implements OnInit, OnDestroy {
       stopPoll$.next();
       this.confirmingPayment.set(false);
       this.buyingPackageId.set(null);
-      this.errorMsg.set('Payment timeout. If you paid, your balance will update shortly.');
+      this.errorMsg.set(this.translate.instant('SHOP.ERROR.TIMEOUT'));
     }, 120000);
 
     interval(3000).pipe(

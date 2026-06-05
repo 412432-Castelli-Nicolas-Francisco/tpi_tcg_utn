@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RarityService } from '../../services/rarity.service';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export interface SummaryCard {
   id: string; name: string; emoji: string; rarity: string;
@@ -9,7 +10,7 @@ export interface SummaryCard {
 @Component({
   selector: 'app-pack-summary',
   standalone: true,
-  imports: [],
+  imports: [TranslatePipe],
   templateUrl: './pack-summary.component.html',
   styleUrl: './pack-summary.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

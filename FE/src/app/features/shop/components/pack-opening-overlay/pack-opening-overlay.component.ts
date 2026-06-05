@@ -5,6 +5,7 @@ import { PackTheme } from '../../services/shop-theme.service';
 import { RarityService } from '../../services/rarity.service';
 import { CardRevealComponent } from '../card-reveal/card-reveal.component';
 import { PackSummaryComponent, SummaryCard } from '../pack-summary/pack-summary.component';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export type OpeningPhase = 'intro' | 'opening' | 'reveal' | 'summary';
 
@@ -16,7 +17,7 @@ interface RevealedCard {
 @Component({
   selector: 'app-pack-opening-overlay',
   standalone: true,
-  imports: [CardRevealComponent, PackSummaryComponent],
+  imports: [CardRevealComponent, PackSummaryComponent, TranslatePipe],
   templateUrl: './pack-opening-overlay.component.html',
   styleUrl: './pack-opening-overlay.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

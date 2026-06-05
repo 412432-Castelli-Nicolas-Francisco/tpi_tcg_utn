@@ -1,4 +1,4 @@
-<nav class="category-selector" aria-label="Pack category selector">
+<nav class="category-selector" [attr.aria-label]="'SHOP.PACK_CATEGORY.ARIA' | translate">
   <button
     class="shield"
     [class.active]="selected() === 'classic'"
@@ -7,8 +7,8 @@
     [attr.aria-pressed]="selected() === 'classic'"
   >
     <span class="shield-emoji">🎴</span>
-    <span class="shield-label">Classic</span>
-    <span class="shield-sub">Series</span>
+    <span class="shield-label">{{ 'SHOP.PACK_CATEGORY.CLASSIC' | translate }}</span>
+    <span class="shield-sub">{{ 'SHOP.PACK_CATEGORY.SERIES' | translate }}</span>
   </button>
 
   <div class="shield-divider"></div>
@@ -21,7 +21,7 @@
     [attr.aria-pressed]="selected() === 'elemental'"
   >
     <span class="shield-emoji">🔥</span>
-    <span class="shield-label">Elemental</span>
-    <span class="shield-sub">Forces</span>
+    <span class="shield-label">{{ 'SHOP.PACK_CATEGORY.ELEMENTAL' | translate }}</span>
+    <span class="shield-sub">{{ 'SHOP.PACK_CATEGORY.FORCES' | translate }}</span>
   </button>
 </nav>

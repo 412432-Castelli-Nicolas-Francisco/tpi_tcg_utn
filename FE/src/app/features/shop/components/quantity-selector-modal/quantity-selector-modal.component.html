@@ -1,15 +1,15 @@
-<div class="modal-overlay" role="dialog" aria-modal="true" aria-label="Select quantity">
+<div class="modal-overlay" role="dialog" aria-modal="true" [attr.aria-label]="'SHOP.QUANTITY_MODAL.ARIA' | translate">
   <div class="modal-content">
-    <button class="modal-close" (click)="onCancel()" type="button" aria-label="Close">✕</button>
+    <button class="modal-close" (click)="onCancel()" type="button" [attr.aria-label]="'COMMON.CLOSE' | translate">✕</button>
 
     <div class="modal-header">
       <div class="modal-icon">🃏</div>
       <h2 class="modal-title">{{ pack().name }}</h2>
-      <p class="modal-subtitle">{{ pack().cardsPerPack }} cards per pack</p>
+      <p class="modal-subtitle">{{ 'SHOP.QUANTITY_MODAL.SUBTITLE' | translate: {count: pack().cardsPerPack} }}</p>
     </div>
 
     <div class="modal-body">
-      <div class="quantity-label">How many packs?</div>
+      <div class="quantity-label">{{ 'SHOP.QUANTITY_MODAL.LABEL' | translate }}</div>
       <div class="quantity-options">
         @for (opt of options; track opt.value) {
           <button
@@ -25,7 +25,7 @@
 
       <div class="cost-summary">
         <div class="cost-row">
-          <span>Total:</span>
+          <span>{{ 'SHOP.QUANTITY_MODAL.TOTAL' | translate }}</span>
           <span class="cost-value">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
               <defs>
@@ -41,7 +41,7 @@
           </span>
         </div>
         <div class="cost-row">
-          <span>Your balance:</span>
+          <span>{{ 'SHOP.QUANTITY_MODAL.BALANCE' | translate }}</span>
           <span class="balance-value">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
               <defs>
@@ -59,7 +59,7 @@
       </div>
 
       @if (!canAfford()) {
-        <div class="error-text">Insufficient balance</div>
+        <div class="error-text">{{ 'SHOP.QUANTITY_MODAL.INSUFFICIENT' | translate }}</div>
       }
     </div>
 
@@ -70,10 +70,10 @@
         [disabled]="!canAfford()"
         (click)="onConfirm()"
       >
-        Confirm Purchase
+        {{ 'SHOP.QUANTITY_MODAL.CONFIRM' | translate }}
       </button>
       <button class="cancel-btn" type="button" (click)="onCancel()">
-        Cancel
+        {{ 'COMMON.CANCEL' | translate }}
       </button>
     </div>
   </div>

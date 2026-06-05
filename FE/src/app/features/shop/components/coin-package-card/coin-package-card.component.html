@@ -3,7 +3,7 @@
     <span class="tier-badge">{{ badge() }}</span>
   }
   @if (extraPercent() !== null) {
-    <span class="bonus-tag-flotante">+{{ extraPercent() }}% FREE</span>
+    <span class="bonus-tag-flotante">{{ 'SHOP.COIN_CARD.FREE' | translate: {percent: extraPercent()} }}</span>
   }
 
   <div class="coin-visual">
@@ -47,13 +47,13 @@
     type="button"
     [disabled]="loading()"
     (click)="onPurchase()"
-    [attr.aria-label]="'Purchase ' + pkg().name + ' for ' + (pkg().priceArs | arsCurrency)"
+    [attr.aria-label]="'SHOP.COIN_CARD.ARIA_PURCHASE' | translate: {name: pkg().name, price: pkg().priceArs | arsCurrency}"
   >
     @if (loading()) {
-      <span>Processing...</span>
+      <span>{{ 'SHOP.COIN_CARD.PROCESSING' | translate }}</span>
     } @else {
-      <img src="assets/mp-logo.svg" alt="Mercado Pago" class="mp-logo" onerror="this.style.display='none'" />
-      <span>Purchase</span>
+      <img src="assets/mp-logo.svg" [alt]="'SHOP.COIN_CARD.ALT_MP' | translate" class="mp-logo" onerror="this.style.display='none'" />
+      <span>{{ 'SHOP.COIN_CARD.PURCHASE' | translate }}</span>
     }
   </button>
 </article>
