@@ -24,7 +24,7 @@
 }
 
 .coll-header-stat-label {
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-size: 12px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -32,7 +32,7 @@
 }
 
 .coll-header-stat-value {
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-size: 28px;
   font-weight: 700;
   color: #e8c547;
@@ -48,7 +48,7 @@
 .coll-progress-labels {
   display: flex;
   justify-content: space-between;
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-size: 12px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -85,7 +85,7 @@
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 999px;
   background: rgba(255,255,255,0.03);
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -165,7 +165,7 @@
   position: absolute;
   top: 8px;
   right: 8px;
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-size: 10px;
   font-weight: 700;
   padding: 3px 7px;
@@ -195,7 +195,7 @@
   font-size: 22px;
   color: rgba(255,255,255,0.3);
   font-weight: 700;
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
 }
 
 .coll-card-missing-label {
@@ -203,7 +203,7 @@
   color: rgba(255,255,255,0.25);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
 }
 
 .cards-empty {
@@ -323,7 +323,7 @@
 @keyframes cosmosRotate { to{transform:rotate(360deg)} }
 .card-spotlight-stage { position:relative; display:flex; flex-direction:column; align-items:center; gap:26px; z-index:2; animation:spotStageIn 0.5s 0.15s ease both; }
 @keyframes spotStageIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
-.spot-eyebrow { font-family:'Cinzel',serif; font-size:10px; font-weight:600; letter-spacing:0.4em; text-transform:uppercase; color:var(--rarity-color,rgba(201,162,39,0.7)); }
+.spot-eyebrow { font-family:inherit; font-size:10px; font-weight:600; letter-spacing:0.4em; text-transform:uppercase; color:var(--rarity-color,rgba(201,162,39,0.7)); }
 .spotlight-card { position:relative; width:260px; height:380px; border-radius:18px; display:flex; flex-direction:column; padding:12px; gap:8px; background:linear-gradient(165deg,#1a1c2e,#0a0a14); border:2.5px solid var(--rarity-color); box-shadow:0 50px 100px rgba(0,0,0,0.85),0 0 100px var(--rarity-glow),inset 0 1px 0 rgba(255,255,255,0.06); cursor:pointer; transform-style:preserve-3d; animation:spotCardIn 0.7s cubic-bezier(0.34,1.56,0.64,1) both; transition:transform 0.18s ease-out; will-change:transform; }
 @keyframes spotCardIn { 0%{opacity:0;transform:perspective(1000px) translateY(80px) scale(0.6) rotateY(-30deg)} 60%{opacity:1} 100%{opacity:1;transform:perspective(1000px) translateY(0) scale(1) rotateY(0)} }
 .spotlight-card.has-shimmer::before { content:''; position:absolute; inset:0; border-radius:16px; background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,0.35) 0%,transparent 35%),linear-gradient(115deg,transparent 30%,rgba(255,255,255,0.18) 45%,var(--rarity-color) 50%,rgba(255,255,255,0.18) 55%,transparent 70%); background-size:100% 100%,200% auto; animation:cardShimmer 3s linear infinite; pointer-events:none; mix-blend-mode:overlay; }
@@ -331,18 +331,18 @@
 .spotlight-card.locked-card { border-color:rgba(255,255,255,0.1)!important; }
 .spotlight-card.locked-card .spot-card-art { filter:grayscale(1) brightness(0.35) blur(2px); }
 .spot-card-header { display:flex; justify-content:space-between; align-items:flex-start; }
-.spot-card-name { font-family:'Cinzel',serif; font-size:14px; font-weight:700; color:#f0e8d0; max-width:65%; line-height:1.2; }
-.spot-card-hp { font-family:'Cinzel',serif; font-size:14px; font-weight:700; color:#10b981; }
+.spot-card-name { font-family:inherit; font-size:14px; font-weight:700; color:#f0e8d0; max-width:65%; line-height:1.2; }
+.spot-card-hp { font-family:inherit; font-size:14px; font-weight:700; color:#10b981; }
 .spot-card-art { flex:1; display:flex; align-items:center; justify-content:center; border-radius:10px; overflow:hidden; filter:drop-shadow(0 0 20px var(--rarity-color)); }
 .spot-card-img { width:100%; height:100%; object-fit:contain; animation:cardArtFloat 2.8s ease-in-out infinite; }
 @keyframes cardArtFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
 .spot-card-info { display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px solid rgba(255,255,255,0.08); }
-.spot-card-rarity { font-family:'Cinzel',serif; font-size:10px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:var(--rarity-color); }
-.spot-card-set { font-family:'Cinzel',serif; font-size:10px; color:rgba(240,232,208,0.4); }
-.spotlight-meta { display:flex; align-items:center; gap:10px; font-family:'Cinzel',serif; font-size:10px; letter-spacing:0.1em; color:rgba(240,232,208,0.55); text-transform:uppercase; }
+.spot-card-rarity { font-family:inherit; font-size:10px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:var(--rarity-color); }
+.spot-card-set { font-family:inherit; font-size:10px; color:rgba(240,232,208,0.4); }
+.spotlight-meta { display:flex; align-items:center; gap:10px; font-family:inherit; font-size:10px; letter-spacing:0.1em; color:rgba(240,232,208,0.55); text-transform:uppercase; }
 .spotlight-meta-item { display:flex; align-items:center; gap:6px; padding:5px 12px; border:1px solid rgba(255,255,255,0.1); border-radius:999px; background:rgba(255,255,255,0.03); }
 .spotlight-meta-item strong { color:var(--rarity-color); font-size:12px; font-weight:700; }
-.spotlight-caption { font-family:'Cinzel',serif; font-size:9px; letter-spacing:0.25em; text-transform:uppercase; color:rgba(240,232,208,0.3); animation:ctaPulse 1.6s ease-in-out infinite; }
+.spotlight-caption { font-family:inherit; font-size:9px; letter-spacing:0.25em; text-transform:uppercase; color:rgba(240,232,208,0.3); animation:ctaPulse 1.6s ease-in-out infinite; }
 @keyframes ctaPulse { 0%,100%{opacity:.4} 50%{opacity:1} }
 .spotlight-close { position:absolute; top:24px; right:24px; width:42px; height:42px; border-radius:50%; border:1px solid rgba(255,255,255,0.15); background:rgba(0,0,0,0.55); color:rgba(255,255,255,0.75); cursor:pointer; font-size:18px; display:flex; align-items:center; justify-content:center; transition:all 0.2s; z-index:20; backdrop-filter:blur(8px); }
 .spotlight-close:hover { border-color:rgba(244,63,94,0.5); color:#f43f5e; background:rgba(244,63,94,0.1); }

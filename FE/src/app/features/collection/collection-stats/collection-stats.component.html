@@ -32,7 +32,7 @@
   </div>
 
   @if (isLoading()) {
-    <app-loading-spinner message="Colección" />
+    <app-loading-spinner message="Collection" />
   } @else if (filteredItems().length === 0) {
     <div class="cards-empty">
       <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -78,7 +78,7 @@
 
       <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
         <div class="spot-eyebrow">
-          {{ item.count === 0 ? '◆ Not discovered' : '★ ' + rarityLabel(rk) }}
+          {{ item.count === 0 ? 'Not discovered' : rarityLabel(rk) }}
         </div>
 
         <div
@@ -97,21 +97,21 @@
             <img [src]="item.card.imageLargeUrl || item.card.imageSmallUrl" [alt]="item.card.name" class="spot-card-img" draggable="false" />
           </div>
           <div class="spot-card-info">
-            <div class="spot-card-rarity">★ {{ item.count === 0 ? '???' : rarityLabel(rk) }}</div>
+            <div class="spot-card-rarity">{{ item.count === 0 ? '???' : rarityLabel(rk) }}</div>
             <div class="spot-card-set">{{ item.card.supertype }}</div>
           </div>
         </div>
 
         <div class="spotlight-meta">
           @if (item.card.types?.length && item.count > 0) {
-            <div class="spotlight-meta-item">Type · <strong>{{ item.card.types![0] }}</strong></div>
+            <div class="spotlight-meta-item">Type / <strong>{{ item.card.types![0] }}</strong></div>
           }
           <div class="spotlight-meta-item">
-            Copies · <strong>{{ item.count === 0 ? '0' : 'x' + item.count }}</strong>
+            Copies / <strong>{{ item.count === 0 ? '0' : 'x' + item.count }}</strong>
           </div>
         </div>
         <div class="spotlight-caption">
-          {{ item.count === 0 ? 'Open packs to discover · Esc to close' : 'Move cursor to tilt · Esc to close' }}
+          {{ item.count === 0 ? 'Open packs to discover / Esc to close' : 'Move cursor to tilt / Esc to close' }}
         </div>
       </div>
     </div>

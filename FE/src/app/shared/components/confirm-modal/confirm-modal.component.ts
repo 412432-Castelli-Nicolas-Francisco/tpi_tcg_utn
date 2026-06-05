@@ -31,18 +31,17 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     .modal-box {
       background: var(--bg-card);
       border: 1px solid var(--border-hover);
-      border-radius: 16px;
+      border-radius: 8px;
       padding: 28px 24px;
       max-width: 360px;
       width: calc(100% - 32px);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
     }
 
     .modal-title {
-      font-family: 'Cinzel', serif;
+      font-family: inherit;
       font-size: 16px;
       font-weight: 700;
-      color: var(--text-primary);
+      color: var(--terra-100);
       margin-bottom: 12px;
     }
 
@@ -61,30 +60,31 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 
     .modal-btn {
       padding: 8px 16px;
-      border-radius: 8px;
+      border-radius: 6px;
       border: 1px solid var(--border-hover);
       background: transparent;
       color: var(--text-secondary);
+      font-family: inherit;
       font-size: 13px;
       cursor: pointer;
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
 
     .modal-btn:hover {
-      background: rgba(255, 255, 255, 0.06);
+      background: var(--bg-hover);
       color: var(--text-primary);
     }
 
     .modal-btn.danger {
-      background: rgba(185, 28, 28, 0.15);
-      border-color: rgba(185, 28, 28, 0.4);
-      color: #f87171;
+      background: var(--terra-500);
+      border-color: var(--terra-900);
+      color: var(--bg-editor);
     }
 
     .modal-btn.danger:hover {
-      background: rgba(185, 28, 28, 0.3);
-      border-color: #f87171;
-      color: #fca5a5;
+      background: var(--terra-300);
+      border-color: var(--terra-700);
+      color: var(--bg-editor);
     }
   `],
 })
