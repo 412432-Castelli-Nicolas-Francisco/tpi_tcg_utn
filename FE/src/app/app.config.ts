@@ -1,13 +1,16 @@
-import { APP_INITIALIZER, ApplicationConfig, inject, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
+import { APP_INITIALIZER, ApplicationConfig, importProvidersFrom, inject, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { catchError, of, tap } from 'rxjs';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
 import { routes } from './app.routes';
 import { jwtInterceptor } from './features/auth/shared/jwt.interceptor';
 import { mockAuthInterceptor } from './features/auth/shared/mock-auth.interceptor';
 import { AuthService } from './features/auth/shared/auth.service';
+import { SettingsService } from './shared/services/settings.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -16,6 +19,15 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideAnimations(),
     provideHttpClient(withInterceptors([jwtInterceptor, mockAuthInterceptor])),
+    importProvidersFrom(
+      TranslateModule.forRoot({
+        defaultLanguage: 'es',
+      })
+    ),
+    ...provideTranslateHttpLoader({
+      prefix: './i18n/',
+      suffix: '.json',
+    }),
     {
       provide: APP_INITIALIZER,
       useFactory: () => {
@@ -28,6 +40,16 @@ export const appConfig: ApplicationConfig = {
               )
             : of(null);
       },
+      multi: true,
+    },
+    {
+      provide: APP_INITIALIZER,
+      useFactory: () => {
+        const settingsService = inject(SettingsService);
+        const translate = inject(TranslateService);
+        return () => translate.use(settingsService.language());
+      },
+      deps: [SettingsService, TranslateService],
       multi: true,
     },
   ]
