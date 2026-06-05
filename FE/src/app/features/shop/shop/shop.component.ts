@@ -105,12 +105,10 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.loadHistory();
     this.handlePaymentCallback();
 
-    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
-      const tabParam = params.get('tab') as ShopTabId | null;
-      if (tabParam && ['featured', 'packs', 'coins', 'history'].includes(tabParam)) {
-        this.activeTab.set(tabParam);
-      }
-    });
+    const initialTab = this.route.snapshot.queryParamMap.get('tab') as ShopTabId | null;
+    if (initialTab && (['featured', 'packs', 'coins', 'history'] as const).includes(initialTab)) {
+      this.activeTab.set(initialTab);
+    }
   }
 
   private loadPacks(): void {
@@ -204,7 +202,6 @@ export class ShopComponent implements OnInit, OnDestroy {
 
   onTabChange(tabId: ShopTabId): void {
     this.activeTab.set(tabId);
-    this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tabId }, replaceUrl: true });
   }
 
   onBrowsePacks(): void {

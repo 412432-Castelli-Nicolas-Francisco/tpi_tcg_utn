@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 
 export type ShopTabId = 'featured' | 'packs' | 'coins' | 'history';
 
@@ -14,7 +14,6 @@ export interface ShopTab {
   imports: [],
   templateUrl: './shop-tabs.component.html',
   styleUrl: './shop-tabs.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShopTabsComponent {
   readonly activeTab = input.required<ShopTabId>();
