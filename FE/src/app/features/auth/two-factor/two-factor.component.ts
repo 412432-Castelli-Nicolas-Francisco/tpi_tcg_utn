@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService, PENDING_2FA_TOKEN_KEY } from '../shared/auth.service';
 
 @Component({
@@ -20,13 +21,14 @@ import { AuthService, PENDING_2FA_TOKEN_KEY } from '../shared/auth.service';
   templateUrl: './two-factor.component.html',
   styleUrl: './two-factor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, TranslatePipe],
 })
 export class TwoFactorComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChildren('digitInput') digitInputs!: QueryList<ElementRef<HTMLInputElement>>;
 
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   readonly digits = Array.from({ length: 6 }, () => signal(''));
   readonly verificationToken = signal('');
@@ -132,12 +134,12 @@ export class TwoFactorComponent implements OnInit, AfterViewInit, OnDestroy {
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
         if (err.status === 423) {
-          this.errorMessage.set('Too many attempts. 2FA is blocked for 15 minutes.');
+          this.errorMessage.set(this.translate.instant('2FA.ERROR_BLOCKED'));
         } else if (err.status === 410) {
-          this.errorMessage.set('Code expired. Please log in again.');
+          this.errorMessage.set(this.translate.instant('2FA.ERROR_EXPIRED'));
         } else {
           const msg = (err.error as { message?: string })?.message ?? '';
-          this.errorMessage.set(msg || 'Invalid code. Please try again.');
+          this.errorMessage.set(msg || this.translate.instant('2FA.ERROR_INVALID'));
         }
         this.digits.forEach((d) => d.set(''));
         this.focusDigit(0);

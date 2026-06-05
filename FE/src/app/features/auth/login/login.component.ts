@@ -20,6 +20,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { loginAnimations } from './login.animations';
 import { AuthService, PENDING_2FA_TOKEN_KEY, PENDING_VERIFICATION_EMAIL_KEY } from '../shared/auth.service';
@@ -51,7 +52,7 @@ export function calcPasswordStrength(password: string): number {
   styleUrl: './login.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: loginAnimations,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TranslatePipe],
   host: {
     '(window:resize)': 'onResize()',
   },
@@ -65,6 +66,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly canvasService = inject(BackgroundCanvasService);
+  private readonly translate = inject(TranslateService);
   private returnUrl = '/launcher/play';
 
   // ── Forms ────────────────────────────────────────────────────────────────
@@ -278,8 +280,9 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   get strengthLabel(): string {
-    const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
-    return labels[this.passwordStrength()] ?? '';
+    const labels = ['', 'AUTH.PASSWORD.WEAK', 'AUTH.PASSWORD.FAIR', 'AUTH.PASSWORD.GOOD', 'AUTH.PASSWORD.STRONG'];
+    const key = labels[this.passwordStrength()] ?? '';
+    return key ? this.translate.instant(key) : '';
   }
 
   // Form control accessors for template

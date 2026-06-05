@@ -28,8 +28,8 @@
           </defs>
         </svg>
       </div>
-      <h1 class="logo-title">VERIFY EMAIL</h1>
-      <p class="logo-subtitle">Enter the 6-digit code sent to your email</p>
+      <h1 class="logo-title">{{ 'VERIFY.TITLE' | translate }}</h1>
+      <p class="logo-subtitle">{{ 'VERIFY.SUBTITLE' | translate }}</p>
       @if (email()) {
         <p class="logo-email">{{ email() }}</p>
       }
@@ -58,9 +58,9 @@
     <!-- Code expiry -->
     <div class="expiry-area">
       @if (expiryCountdown() > 0) {
-        <span class="expiry-text">Code expires in {{ expiryMinutes() }}:{{ expirySeconds() }}</span>
+        <span class="expiry-text">{{ 'VERIFY.CODE_EXPIRES_IN' | translate }} {{ expiryMinutes() }}:{{ expirySeconds() }}</span>
       } @else {
-        <span class="expiry-text expiry-text--expired">Code expired. Please resend.</span>
+        <span class="expiry-text expiry-text--expired">{{ 'VERIFY.CODE_EXPIRED' | translate }}</span>
       }
     </div>
 
@@ -79,16 +79,16 @@
       <span class="btn-inner">
         @if (isLoading()) {
           <span class="spinner"></span>
-          Verifying…
+          {{ 'VERIFY.VERIFYING' | translate }}
         } @else {
-          ✓ VERIFY EMAIL
+          {{ 'VERIFY.SUBMIT' | translate }}
         }
       </span>
     </button>
 
     <!-- Resend -->
     <div class="resend-area">
-      <span class="resend-text">Didn't receive the code?</span>
+      <span class="resend-text">{{ 'VERIFY.NO_CODE' | translate }}</span>
       <button
         type="button"
         class="resend-btn"
@@ -96,18 +96,18 @@
         (click)="resendCode()"
       >
         @if (isResending()) {
-          Resending…
+          {{ 'VERIFY.RESENDING' | translate }}
         } @else if (resendCountdown() > 0) {
-          Resend in {{ resendCountdown() }}s
+          {{ 'VERIFY.RESEND_IN' | translate:{seconds: resendCountdown()} }}
         } @else {
-          Resend code
+          {{ 'VERIFY.RESEND' | translate }}
         }
       </button>
     </div>
 
     <!-- Footer -->
     <p class="card-footer">
-      <a routerLink="/auth/login" class="footer-link">← Back to login</a>
+      <a routerLink="/auth/login" class="footer-link">{{ 'VERIFY.BACK_TO_LOGIN' | translate }}</a>
     </p>
   </div>
 </div>

@@ -20,10 +20,10 @@
           </svg>
         </div>
         <p class="success-title">
-          @if (activeTab() === 'login') { Welcome! } @else { Account Created! }
+          @if (activeTab() === 'login') { {{ 'AUTH.LOGIN.WELCOME' | translate }} } @else { {{ 'AUTH.REGISTER.ACCOUNT_CREATED' | translate }} }
         </p>
         <p class="success-sub">
-          @if (activeTab() === 'login') { Signing in... } @else { Signing in automatically... }
+          @if (activeTab() === 'login') { {{ 'AUTH.LOGIN.SIGNING_IN' | translate }} } @else { {{ 'AUTH.REGISTER.SIGNING_IN_AUTO' | translate }} }
         </p>
       </div>
     }
@@ -57,7 +57,7 @@
         [class.active]="activeTab() === 'login'"
         (click)="switchTab('login')"
       >
-        LOG IN
+        {{ 'AUTH.LOGIN.TAB' | translate }}
       </button>
       <button
         type="button"
@@ -65,7 +65,7 @@
         [class.active]="activeTab() === 'register'"
         (click)="switchTab('register')"
       >
-        REGISTER
+        {{ 'AUTH.REGISTER.TAB' | translate }}
       </button>
     </div>
 
@@ -76,7 +76,7 @@
 
           <!-- Username or Email -->
           <div class="field-group">
-            <label class="field-label" for="usernameOrEmail">Username or Email</label>
+            <label class="field-label" for="usernameOrEmail">{{ 'AUTH.LOGIN.USERNAME_OR_EMAIL' | translate }}</label>
             <div class="field-wrapper">
               <span class="field-icon">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -94,14 +94,14 @@
                 autocomplete="username"
               />
             </div>
-            @if (loginUsernameCtrl.invalid && loginUsernameCtrl.touched) {
-              <span class="error-msg">This field is required</span>
+              @if (loginUsernameCtrl.invalid && loginUsernameCtrl.touched) {
+              <span class="error-msg">{{ 'AUTH.ERROR.REQUIRED' | translate }}</span>
             }
           </div>
 
           <!-- Password -->
           <div class="field-group">
-            <label class="field-label" for="loginPassword">Password</label>
+            <label class="field-label" for="loginPassword">{{ 'AUTH.LOGIN.PASSWORD' | translate }}</label>
             <div class="field-wrapper">
               <span class="field-icon">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -115,7 +115,7 @@
                 class="field-input"
                 [class.error]="loginPasswordCtrl.invalid && loginPasswordCtrl.touched"
                 formControlName="password"
-                placeholder="Minimum 8 characters"
+                [placeholder]="'AUTH.ERROR.MIN_LENGTH_8' | translate"
                 autocomplete="current-password"
               />
               <button type="button" class="eye-btn" (click)="togglePassword()" aria-label="Toggle password visibility">
@@ -133,9 +133,9 @@
               </button>
             </div>
             @if (loginPasswordCtrl.errors?.['minlength'] && loginPasswordCtrl.touched) {
-              <span class="error-msg">Minimum 8 characters</span>
+              <span class="error-msg">{{ 'AUTH.ERROR.MIN_LENGTH_8' | translate }}</span>
             } @else if (loginPasswordCtrl.errors?.['required'] && loginPasswordCtrl.touched) {
-              <span class="error-msg">Password is required</span>
+              <span class="error-msg">{{ 'AUTH.ERROR.PASSWORD_REQUIRED' | translate }}</span>
             }
           </div>
 
@@ -149,9 +149,13 @@
                   </svg>
                 }
               </span>
-              Remember me
+              {{ 'AUTH.LOGIN.REMEMBER_ME' | translate }}
             </label>
+<<<<<<< HEAD
             <a href="#" class="forgot-link" (click)="$event.preventDefault(); navigateToForgotPassword()">Forgot password?</a>
+=======
+            <a href="#" class="forgot-link" (click)="$event.preventDefault()">{{ 'AUTH.LOGIN.FORGOT_PASSWORD' | translate }}</a>
+>>>>>>> e099529 (feat(i18n): translate auth and profile components)
           </div>
 
         </div>
@@ -171,9 +175,9 @@
           <span class="btn-inner">
             @if (isLoading()) {
               <span class="spinner"></span>
-              Signing in...
+              {{ 'AUTH.LOGIN.SIGNING_IN' | translate }}
             } @else {
-              Sign In
+              {{ 'COMMON.SIGN_IN' | translate }}
             }
           </span>
         </button>
@@ -187,7 +191,7 @@
 
           <!-- Trainer Name -->
           <div class="field-group">
-            <label class="field-label" for="regUsername">Trainer Name</label>
+            <label class="field-label" for="regUsername">{{ 'AUTH.REGISTER.TRAINER_NAME' | translate }}</label>
             <div class="field-wrapper">
               <span class="field-icon">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -206,17 +210,17 @@
               />
             </div>
             @if (regUsernameCtrl.errors?.['required'] && regUsernameCtrl.touched) {
-              <span class="error-msg">Trainer name is required</span>
+              <span class="error-msg">{{ 'AUTH.ERROR.USERNAME_REQUIRED' | translate }}</span>
             } @else if (regUsernameCtrl.errors?.['minlength'] && regUsernameCtrl.touched) {
-              <span class="error-msg">Minimum 3 characters</span>
+              <span class="error-msg">{{ 'AUTH.ERROR.MIN_LENGTH_3' | translate }}</span>
             } @else if (regUsernameCtrl.errors?.['maxlength'] && regUsernameCtrl.touched) {
-              <span class="error-msg">Maximum 20 characters</span>
+              <span class="error-msg">{{ 'AUTH.ERROR.MAX_LENGTH_20' | translate }}</span>
             }
           </div>
 
           <!-- Email -->
           <div class="field-group">
-            <label class="field-label" for="regEmail">Email</label>
+            <label class="field-label" for="regEmail">{{ 'AUTH.REGISTER.EMAIL' | translate }}</label>
             <div class="field-wrapper">
               <span class="field-icon">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -235,15 +239,15 @@
               />
             </div>
             @if (regEmailCtrl.errors?.['required'] && regEmailCtrl.touched) {
-              <span class="error-msg">Email is required</span>
+              <span class="error-msg">{{ 'AUTH.ERROR.EMAIL_REQUIRED' | translate }}</span>
             } @else if (regEmailCtrl.errors?.['email'] && regEmailCtrl.touched) {
-              <span class="error-msg">Enter a valid email address</span>
+              <span class="error-msg">{{ 'AUTH.ERROR.EMAIL_INVALID' | translate }}</span>
             }
           </div>
 
           <!-- Password -->
           <div class="field-group">
-            <label class="field-label" for="regPassword">Password</label>
+            <label class="field-label" for="regPassword">{{ 'AUTH.REGISTER.PASSWORD' | translate }}</label>
             <div class="field-wrapper">
               <span class="field-icon">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -257,7 +261,7 @@
                 class="field-input"
                 [class.error]="regPasswordCtrl.invalid && regPasswordCtrl.touched"
                 formControlName="password"
-                placeholder="Minimum 8 characters"
+                [placeholder]="'AUTH.ERROR.MIN_LENGTH_8' | translate"
                 autocomplete="new-password"
               />
               <button type="button" class="eye-btn" (click)="togglePassword()" aria-label="Toggle password visibility">
@@ -275,9 +279,9 @@
               </button>
             </div>
             @if (regPasswordCtrl.errors?.['required'] && regPasswordCtrl.touched) {
-              <span class="error-msg">Password is required</span>
+              <span class="error-msg">{{ 'AUTH.ERROR.PASSWORD_REQUIRED' | translate }}</span>
             } @else if (regPasswordCtrl.errors?.['minlength'] && regPasswordCtrl.touched) {
-              <span class="error-msg">Minimum 8 characters</span>
+              <span class="error-msg">{{ 'AUTH.ERROR.MIN_LENGTH_8' | translate }}</span>
             }
             <!-- Strength bar — shown while typing -->
             @if (registerPasswordValue()) {
@@ -292,7 +296,7 @@
 
           <!-- Confirm Password -->
           <div class="field-group">
-            <label class="field-label" for="regConfirm">Confirm Password</label>
+            <label class="field-label" for="regConfirm">{{ 'AUTH.REGISTER.CONFIRM_PASSWORD' | translate }}</label>
             <div class="field-wrapper">
               <span class="field-icon">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -306,7 +310,7 @@
                 class="field-input"
                 [class.error]="regConfirmCtrl.touched && (regConfirmCtrl.invalid || !!registerForm.errors?.['passwordMismatch'])"
                 formControlName="confirmPassword"
-                placeholder="Repeat your password"
+                [placeholder]="'AUTH.REGISTER.CONFIRM_PASSWORD' | translate"
                 autocomplete="new-password"
               />
               <button type="button" class="eye-btn" (click)="toggleConfirmPassword()" aria-label="Toggle confirm password visibility">
@@ -324,7 +328,7 @@
               </button>
             </div>
             @if (regConfirmCtrl.touched && registerForm.errors?.['passwordMismatch']) {
-              <span class="error-msg">Passwords do not match</span>
+              <span class="error-msg">{{ 'AUTH.ERROR.PASSWORDS_DONT_MATCH' | translate }}</span>
             }
           </div>
 
@@ -337,11 +341,11 @@
                 </svg>
               }
             </span>
-            I accept the <a href="#" class="terms-link" (click)="openTermsModal($event)">Terms and Conditions</a>
+            {{ 'AUTH.REGISTER.TERMS' | translate }} <a href="#" class="terms-link" (click)="openTermsModal($event)">{{ 'AUTH.REGISTER.TERMS_LINK' | translate }}</a>
           </label>
-          @if (regTermsCtrl.invalid && regTermsCtrl.touched) {
-            <span class="error-msg">You must accept the terms to continue</span>
-          }
+            @if (regTermsCtrl.invalid && regTermsCtrl.touched) {
+              <span class="error-msg">{{ 'AUTH.ERROR.TERMS_REQUIRED' | translate }}</span>
+            }
 
         </div>
 
@@ -355,9 +359,9 @@
           <span class="btn-inner">
             @if (isLoading()) {
               <span class="spinner"></span>
-              Creating account...
+              {{ 'AUTH.REGISTER.CREATING' | translate }}
             } @else {
-              Create Account
+              {{ 'AUTH.REGISTER.SUBMIT' | translate }}
             }
           </span>
         </button>
@@ -367,7 +371,7 @@
     <!-- Divider -->
     <div class="divider">
       <span class="divider-line"></span>
-      <span class="divider-text">Or continue with</span>
+      <span class="divider-text">{{ 'AUTH.OR_CONTINUE_WITH' | translate }}</span>
       <span class="divider-line"></span>
     </div>
 
@@ -380,24 +384,24 @@
           <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
           <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
         </svg>
-        Continue with Google
+        {{ 'AUTH.GOOGLE.CONTINUE' | translate }}
       </button>
       <button type="button" class="social-btn" disabled>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
         </svg>
-        Continue with GitHub
+        {{ 'AUTH.GITHUB.CONTINUE' | translate }}
       </button>
     </div>
 
     <!-- Footer -->
     <div class="card-footer">
       @if (activeTab() === 'login') {
-        Don't have an account?
-        <a href="#" (click)="$event.preventDefault(); switchTab('register')">Sign up for free</a>
+        {{ 'AUTH.LOGIN.NO_ACCOUNT' | translate }}
+        <a href="#" (click)="$event.preventDefault(); switchTab('register')">{{ 'AUTH.LOGIN.SIGN_UP_FREE' | translate }}</a>
       } @else {
-        Already have an account?
-        <a href="#" (click)="$event.preventDefault(); switchTab('login')">Sign in</a>
+        {{ 'AUTH.REGISTER.HAVE_ACCOUNT' | translate }}
+        <a href="#" (click)="$event.preventDefault(); switchTab('login')">{{ 'AUTH.REGISTER.SIGN_IN' | translate }}</a>
       }
     </div>
 
@@ -408,7 +412,7 @@
   <div class="terms-modal-backdrop" (click)="closeTermsModal()">
     <div class="terms-modal" (click)="$event.stopPropagation()">
       <div class="terms-modal-header">
-        <h3>Terms and Conditions</h3>
+        <h3>{{ 'AUTH.TERMS.TITLE' | translate }}</h3>
         <button type="button" class="terms-close-btn" (click)="closeTermsModal()" aria-label="Close terms and conditions">
           ×
         </button>

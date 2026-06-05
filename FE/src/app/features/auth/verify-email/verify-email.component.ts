@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService, PENDING_VERIFICATION_EMAIL_KEY } from '../shared/auth.service';
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from '../shared/auth.service';
 
@@ -21,13 +22,14 @@ import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from '../shared/auth.service';
   templateUrl: './verify-email.component.html',
   styleUrl: './verify-email.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, TranslatePipe],
 })
 export class VerifyEmailComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChildren('digitInput') digitInputs!: QueryList<ElementRef<HTMLInputElement>>;
 
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   readonly digits = Array.from({ length: 6 }, () => signal(''));
 
@@ -152,7 +154,7 @@ export class VerifyEmailComponent implements OnInit, AfterViewInit, OnDestroy {
     const code = this.digits.map((d) => d()).join('');
     if (code.length < 6) return;
     if (!this.email()) {
-      this.errorMessage.set('Email not found. Please go back and log in again.');
+      this.errorMessage.set(this.translate.instant('VERIFY.ERROR_EMAIL_NOT_FOUND'));
       return;
     }
 
@@ -172,7 +174,7 @@ export class VerifyEmailComponent implements OnInit, AfterViewInit, OnDestroy {
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
         const msg = (err.error as { message?: string })?.message ?? '';
-        this.errorMessage.set(msg || 'Invalid or expired code. Please try again.');
+        this.errorMessage.set(msg || this.translate.instant('VERIFY.ERROR_INVALID_CODE'));
         this.digits.forEach((d) => d.set(''));
         this.focusDigit(0);
       },
@@ -189,14 +191,14 @@ export class VerifyEmailComponent implements OnInit, AfterViewInit, OnDestroy {
     this.authService.resendCode(this.email()).subscribe({
       next: () => {
         this.isResending.set(false);
-        this.successMessage.set('Code resent! Check your email.');
+        this.successMessage.set(this.translate.instant('VERIFY.SUCCESS_RESENT'));
         this.startResendCountdown();
         this.startExpiryCountdown();
       },
       error: (err: HttpErrorResponse) => {
         this.isResending.set(false);
         const msg = (err.error as { message?: string })?.message ?? '';
-        this.errorMessage.set(msg || 'Could not resend the code. Please try again.');
+        this.errorMessage.set(msg || this.translate.instant('VERIFY.ERROR_RESEND'));
       },
     });
   }
