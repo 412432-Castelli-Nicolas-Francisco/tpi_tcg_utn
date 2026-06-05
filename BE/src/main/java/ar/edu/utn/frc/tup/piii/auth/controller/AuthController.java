@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.auth.controller;
 
 import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.ForgotPasswordRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.VerifyResetCodeRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.RefreshTokenRequest;
@@ -82,6 +83,12 @@ public class AuthController {
     @PostMapping("/resend-code")
     public ResponseEntity<Void> resendCode(@Valid @RequestBody ResendCodeRequest request) {
         emailVerificationService.resendCode(request.email());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/verify-reset-code")
+    public ResponseEntity<Void> verifyResetCode(@Valid @RequestBody VerifyResetCodeRequest request) {
+        passwordResetService.verifyCode(request.email(), request.code());
         return ResponseEntity.ok().build();
     }
 

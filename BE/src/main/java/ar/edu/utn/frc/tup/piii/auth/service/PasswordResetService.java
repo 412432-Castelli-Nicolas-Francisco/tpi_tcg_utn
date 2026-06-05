@@ -62,6 +62,37 @@ public class PasswordResetService {
     }
 
     @Transactional(noRollbackFor = {BadCredentialsException.class, TooManyVerificationAttemptsException.class})
+    public void verifyCode(String email, String rawCode) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new BadCredentialsException("Invalid reset request"));
+
+        PasswordReset reset = passwordResetRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new BadCredentialsException("Invalid reset request"));
+
+        if (reset.isBlocked()) {
+            throw new TooManyVerificationAttemptsException(
+                    "Account is temporarily blocked. Please try again later.");
+        }
+
+        if (reset.isExpired()) {
+            throw new EmailCodeExpiredException("CODE_EXPIRED");
+        }
+
+        if (!passwordEncoder.matches(rawCode, reset.getCodeHash())) {
+            reset.setAttemptsCount(reset.getAttemptsCount() + 1);
+            if (reset.getAttemptsCount() >= MAX_ATTEMPTS) {
+                reset.setBlockedUntil(LocalDateTime.now().plusMinutes(BLOCK_MINUTES));
+                passwordResetRepository.save(reset);
+                throw new TooManyVerificationAttemptsException("TOO_MANY_ATTEMPTS");
+            }
+            passwordResetRepository.save(reset);
+            throw new BadCredentialsException("Invalid reset request");
+        }
+
+        log.info("Reset code verified for user id={}", user.getId());
+    }
+
+    @Transactional(noRollbackFor = {BadCredentialsException.class, TooManyVerificationAttemptsException.class})
     public void resetPassword(String email, String rawCode, String newPassword) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadCredentialsException("Invalid reset request"));
