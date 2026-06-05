@@ -78,7 +78,8 @@ springdoc:
   packages-to-scan: >
     ar.edu.utn.frc.tup.piii.controllers,
     ar.edu.utn.frc.tup.piii.cards.controller,
-    ar.edu.utn.frc.tup.piii.auth.controller
+    ar.edu.utn.frc.tup.piii.auth.controller,
+    ar.edu.utn.frc.tup.piii.friends.controller
   show-actuator: true
 
 app:
