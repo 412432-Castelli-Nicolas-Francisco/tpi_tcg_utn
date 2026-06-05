@@ -40,6 +40,26 @@ public class EmailService {
     }
 
     @Async
+    public void sendPasswordResetCode(String toEmail, String username, String code) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromAddress);
+            message.setTo(toEmail);
+            message.setSubject("Codemon — Password Reset Code");
+            message.setText(
+                    "Hi " + username + ",\n\n" +
+                    "Your password reset code is: " + code + "\n\n" +
+                    "This code expires in 30 minutes.\n" +
+                    "If you did not request this, please ignore this email."
+            );
+            mailSender.send(message);
+            log.info("Password reset email sent to {}", toEmail);
+        } catch (MailException e) {
+            log.error("Failed to send password reset email to {}: {}", toEmail, e.getMessage());
+        }
+    }
+
+    @Async
     public void sendVerificationCode(String toEmail, String code) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();

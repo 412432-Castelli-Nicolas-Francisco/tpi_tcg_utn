@@ -371,6 +371,17 @@
   border-radius: 8px;
 }
 
+.reset-success-banner {
+  font-size: 13px;
+  color: #10b981;
+  margin-top: 12px;
+  text-align: center;
+  padding: 8px 12px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  border-radius: 8px;
+}
+
 .options-row {
   display: flex;
   align-items: center;

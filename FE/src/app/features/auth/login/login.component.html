@@ -151,10 +151,15 @@
               </span>
               Remember me
             </label>
-            <a href="#" class="forgot-link" (click)="$event.preventDefault()">Forgot password?</a>
+            <a href="#" class="forgot-link" (click)="$event.preventDefault(); navigateToForgotPassword()">Forgot password?</a>
           </div>
 
         </div>
+
+        <!-- Password reset success -->
+        @if (resetSuccessMessage()) {
+          <div class="reset-success-banner" role="status">✓ {{ resetSuccessMessage() }}</div>
+        }
 
         <!-- Error message -->
         @if (errorMessage()) {

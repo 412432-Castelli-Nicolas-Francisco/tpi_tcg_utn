@@ -89,6 +89,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   readonly activeTab = signal<'login' | 'register'>('login');
   readonly isLoading = signal(false);
   readonly showSuccess = signal(false);
+  readonly resetSuccessMessage = signal('');
   readonly shake = signal(false);
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
@@ -125,6 +126,13 @@ export class LoginComponent implements OnInit, OnDestroy {
       this.errorMessage.set(decodeURIComponent(oauthError));
     }
 
+    const passwordReset = this.route.snapshot.queryParams['passwordReset'];
+    const resetEmail = this.route.snapshot.queryParams['email'];
+    if (passwordReset === 'true' && resetEmail) {
+      this.loginForm.patchValue({ usernameOrEmail: resetEmail });
+      this.resetSuccessMessage.set('Password reset successfully! You can now log in.');
+    }
+
     void this.loadTermsContent();
   }
 
@@ -134,6 +142,10 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   onResize(): void {
     this.canvasService.onResize();
+  }
+
+  navigateToForgotPassword(): void {
+    this.router.navigate(['/auth/forgot-password']);
   }
 
   // ── Tab ──────────────────────────────────────────────────────────────────
