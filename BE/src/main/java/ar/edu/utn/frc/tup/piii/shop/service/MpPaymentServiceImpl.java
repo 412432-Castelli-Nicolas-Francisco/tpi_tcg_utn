@@ -27,6 +27,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -261,21 +263,37 @@ public class MpPaymentServiceImpl implements MpPaymentService {
     @Override
     @Transactional(readOnly = true)
     public List<PaymentHistoryResponse> getPaymentHistory(Long userId) {
-        java.util.Map<String, String> packageNames = coinPackageRepository.findAll().stream()
+        java.util.Map<String, String> packageNames = buildPackageNameMap();
+        return mpPaymentRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, STATUS_APPROVED)
+                .stream()
+                .map(p -> toHistoryResponse(p, packageNames))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PaymentHistoryResponse> getPaymentHistory(Long userId, Pageable pageable) {
+        java.util.Map<String, String> packageNames = buildPackageNameMap();
+        return mpPaymentRepository
+                .findByUserIdAndStatusOrderByCreatedAtDesc(userId, STATUS_APPROVED, pageable)
+                .map(p -> toHistoryResponse(p, packageNames));
+    }
+
+    private java.util.Map<String, String> buildPackageNameMap() {
+        return coinPackageRepository.findAll().stream()
                 .collect(java.util.stream.Collectors.toMap(
                         CoinPackage::getId,
                         CoinPackage::getName,
                         (a, b) -> a));
+    }
 
-        return mpPaymentRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, STATUS_APPROVED)
-                .stream()
-                .map(p -> new PaymentHistoryResponse(
-                        p.getId(),
-                        packageNames.getOrDefault(p.getCoinPackageId(), p.getCoinPackageId()),
-                        p.getCoinsAmount(),
-                        p.getPriceArs(),
-                        p.getCreatedAt()))
-                .toList();
+    private PaymentHistoryResponse toHistoryResponse(MpPayment p, java.util.Map<String, String> packageNames) {
+        return new PaymentHistoryResponse(
+                p.getId(),
+                packageNames.getOrDefault(p.getCoinPackageId(), p.getCoinPackageId()),
+                p.getCoinsAmount(),
+                p.getPriceArs(),
+                p.getCreatedAt());
     }
 
     private String mercadoPagoErrorDetail(MPApiException e) {

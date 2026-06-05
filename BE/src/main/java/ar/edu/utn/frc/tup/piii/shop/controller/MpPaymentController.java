@@ -9,6 +9,9 @@ import ar.edu.utn.frc.tup.piii.shop.service.MpPaymentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -91,9 +94,12 @@ public class MpPaymentController {
 
     @GetMapping("/history")
     @PreAuthorize("isAuthenticated()")
-    public List<PaymentHistoryResponse> getPaymentHistory(
-            @AuthenticationPrincipal UserDetails principal) {
-        return mpPaymentService.getPaymentHistory(extractUserId(principal));
+    public Page<PaymentHistoryResponse> getPaymentHistory(
+            @AuthenticationPrincipal UserDetails principal,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return mpPaymentService.getPaymentHistory(extractUserId(principal), pageable);
     }
 
     private Long extractUserId(UserDetails principal) {

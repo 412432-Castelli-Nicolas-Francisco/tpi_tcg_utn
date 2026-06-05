@@ -104,6 +104,13 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.loadCoinPackages();
     this.loadHistory();
     this.handlePaymentCallback();
+
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      const tabParam = params.get('tab') as ShopTabId | null;
+      if (tabParam && ['featured', 'packs', 'coins', 'history'].includes(tabParam)) {
+        this.activeTab.set(tabParam);
+      }
+    });
   }
 
   private loadPacks(): void {
@@ -197,6 +204,7 @@ export class ShopComponent implements OnInit, OnDestroy {
 
   onTabChange(tabId: ShopTabId): void {
     this.activeTab.set(tabId);
+    this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tabId }, replaceUrl: true });
   }
 
   onBrowsePacks(): void {
@@ -276,18 +284,27 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.buyingPackageId.set(pkg.id);
     this.errorMsg.set('');
 
+    // Abrir la pestaña en blanco de forma síncrona (dentro del handler del click)
+    // para evitar que el bloqueador de popups del browser la bloquee.
+    // Si se llama window.open dentro del callback async del HTTP, los browsers modernos
+    // lo bloquean silenciosamente para usuarios que no tienen excepción guardada.
+    const mpTab = window.open('', '_blank');
+
     this.shopService.createPreference(pkg.id).pipe(take(1)).subscribe({
       next: ({ checkoutUrl, localPaymentId }) => {
-        if (!checkoutUrl) {
+        if (!checkoutUrl || !mpTab) {
           this.errorMsg.set('Could not open Mercado Pago.');
           this.buyingPackageId.set(null);
+          mpTab?.close();
           return;
         }
-        window.open(checkoutUrl, '_blank');
+        // Navegar la pestaña ya abierta a la URL de checkout
+        mpTab.location.href = checkoutUrl;
         this.confirmingPayment.set(true);
         this.startPaymentPolling(localPaymentId);
       },
       error: (err) => {
+        mpTab?.close();
         const detail = err?.error?.message ?? err?.message;
         this.errorMsg.set(detail ? `Payment initiation failed: ${detail}` : 'Payment initiation failed.');
         this.buyingPackageId.set(null);
