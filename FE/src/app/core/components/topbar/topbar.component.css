@@ -19,18 +19,18 @@
 
 .topbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 56px;
-  padding: 0 20px;
-  gap: 16px;
+  flex-direction: column;
+  align-items: stretch;
+  height: 74px;
+  padding: 0;
+  gap: 0;
   border-bottom: 1px solid var(--border);
   background: var(--bg-sidebar);
 }
 
-.topbar-left,
+.topbar-tab-row,
 .topbar-right,
-.nav-desktop,
+.editor-tabs,
 .coin-counter,
 .row-actions,
 .menu-item,
@@ -39,100 +39,100 @@
   align-items: center;
 }
 
-.topbar-left {
-  gap: 12px;
-  min-width: 0;
+.topbar-tab-row {
+  min-height: 36px;
+  border-bottom: 1px solid #3c3c3c;
+  background: #2d2d2d;
 }
 
 .topbar-right {
+  height: 100%;
+  padding: 0 12px;
   gap: 8px;
   flex-shrink: 0;
 }
 
-.topbar-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--terra-700);
-  border-radius: 8px;
-  color: var(--terra-100);
-  text-decoration: none;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-
-.topbar-logo:hover {
-  border-color: var(--terra-500);
-  background: var(--bg-hover);
-  color: var(--terra-300);
-}
-
-.topbar-logo svg {
-  width: 21px;
-  height: 21px;
-}
-
-.nav-desktop {
+.editor-tabs {
   flex: 1;
-  justify-content: center;
-  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
-.nav-item {
+.editor-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.editor-tab {
   display: flex;
   align-items: center;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: var(--warm-500);
+  gap: 12px;
+  height: 36px;
+  min-width: 122px;
+  padding: 0 12px 0 16px;
+  border-right: 1px solid #3c3c3c;
+  background: #252526;
+  color: var(--text-secondary);
   font-size: 12px;
-  font-weight: 600;
   text-decoration: none;
-  text-transform: uppercase;
   white-space: nowrap;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.nav-item:hover,
-.nav-item.active {
-  border-color: var(--border);
-  background: var(--bg-hover);
+.editor-tab:hover {
+  background: #2a2a2a;
+  color: var(--text-primary);
+}
+
+.editor-tab.active {
+  background: var(--bg-editor);
+  color: var(--text-primary);
+}
+
+.editor-tab.primary-tab.active {
   color: var(--terra-100);
 }
 
-.nav-play-btn {
+.tab-file {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab-close {
+  margin-left: auto;
+  color: var(--text-line-number);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.editor-tab:hover .tab-close,
+.editor-tab.active .tab-close {
+  color: var(--warm-100);
+}
+
+.breadcrumb-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-height: 38px;
-  min-width: 92px;
-  margin: 0 8px;
+  min-height: 37px;
   padding: 0 16px;
-  border: 1px solid var(--terra-900);
-  border-radius: 6px;
-  background: var(--terra-500);
-  color: var(--bg-editor);
-  text-decoration: none;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-
-.nav-play-btn:hover {
-  border-color: var(--terra-700);
-  background: var(--terra-300);
-  transform: translateY(-1px);
-}
-
-.nav-play-btn:active {
-  background: var(--terra-700);
-  transform: translateY(0);
-}
-
-.nav-play-label {
+  gap: 8px;
+  border-bottom: 1px solid #2d2d2d;
+  background: var(--bg-editor);
+  color: var(--text-secondary);
   font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
+}
+
+.breadcrumb-segment {
+  color: var(--text-secondary);
+}
+
+.breadcrumb-segment.current {
+  color: var(--terra-100);
+  font-weight: 700;
+}
+
+.breadcrumb-separator {
+  color: var(--terra-300);
 }
 
 .coin-counter-wrap,
@@ -144,7 +144,7 @@
 
 .coin-counter {
   gap: 6px;
-  min-height: 36px;
+  min-height: 28px;
   padding: 0 6px 0 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -243,8 +243,8 @@
 .friends-btn,
 .notification-btn,
 .trainer-avatar-btn {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg-panel);
@@ -263,8 +263,8 @@
 
 .friends-btn svg,
 .notification-btn svg {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -503,18 +503,8 @@
 }
 
 @media (max-width: 880px) {
-  .topbar {
-    padding: 0 12px;
-  }
-
-  .nav-item {
-    padding: 0 8px;
-    font-size: 11px;
-  }
-
-  .nav-play-btn {
-    min-width: 76px;
-    margin: 0 4px;
-    padding: 0 12px;
+  .editor-tab {
+    min-width: 104px;
+    padding: 0 10px;
   }
 }

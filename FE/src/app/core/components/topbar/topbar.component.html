@@ -1,35 +1,21 @@
 <header class="topbar">
-  <div class="topbar-left">
-    <a class="topbar-logo" routerLink="/launcher/home" aria-label="Codemon home">
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3" />
-        <path d="M4 32h20M40 32h20" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
-        <circle cx="32" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="3" />
-        <circle cx="32" cy="32" r="4" fill="currentColor" />
-      </svg>
-    </a>
-  </div>
-
-  <nav class="nav-desktop" aria-label="Main navigation">
-    @for (item of navItems; track item.id) {
-      @if (item.prominent) {
-        <a class="nav-play-btn" [routerLink]="item.route" routerLinkActive="play-active" aria-label="Play">
-          <span class="nav-play-label">{{ item.label }}</span>
-        </a>
-      } @else {
+  <div class="topbar-tab-row">
+    <nav class="editor-tabs" aria-label="Main navigation">
+      @for (item of navItems; track item.id) {
         <a
-          class="nav-item"
+          class="editor-tab"
+          [class.primary-tab]="item.prominent"
           [routerLink]="item.route"
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: false }"
         >
-          {{ item.label }}
+          <span class="tab-file">{{ item.fileName }}</span>
+          <span class="tab-close" aria-hidden="true">x</span>
         </a>
       }
-    }
-  </nav>
+    </nav>
 
-  <div class="topbar-right">
+    <div class="topbar-right">
     <div class="friends-menu-wrap" (click)="$event.stopPropagation()">
       <button
         type="button"
@@ -186,5 +172,15 @@
         </div>
       }
     </div>
+    </div>
+  </div>
+
+  <div class="breadcrumb-row" aria-label="Current route">
+    @for (crumb of breadcrumbs(); track crumb; let last = $last) {
+      <span class="breadcrumb-segment" [class.current]="last">{{ crumb }}</span>
+      @if (!last) {
+        <span class="breadcrumb-separator" aria-hidden="true">&gt;</span>
+      }
+    }
   </div>
 </header>

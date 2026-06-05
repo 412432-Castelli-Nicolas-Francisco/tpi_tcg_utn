@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter, map } from 'rxjs';
 
 import { AuthService } from '../../../features/auth/shared/auth.service';
 import { FriendService } from '../../../shared/services/friend.service';
@@ -10,6 +11,7 @@ import { LogoutModalService } from '../../services/logout-modal.service';
 interface NavItem {
   id: string;
   label: string;
+  fileName: string;
   route: string;
   prominent?: boolean;
 }
@@ -29,6 +31,7 @@ export class TopbarComponent {
   private readonly friendService = inject(FriendService);
   private readonly shopService = inject(ShopService);
   private readonly logoutModalService = inject(LogoutModalService);
+  private readonly router = inject(Router);
 
   readonly showUserMenu = signal(false);
   readonly showCoinsModal = signal(false);
@@ -51,12 +54,27 @@ export class TopbarComponent {
   );
 
   readonly navItems: NavItem[] = [
-    { id: 'home', label: 'Home', route: '/launcher/home' },
-    { id: 'decks', label: 'Decks', route: '/launcher/decks' },
-    { id: 'play', label: 'Play', route: '/launcher/play', prominent: true },
-    { id: 'collection', label: 'Collection', route: '/launcher/collection' },
-    { id: 'shop', label: 'Shop', route: '/launcher/shop' },
+    { id: 'home', label: 'Home', fileName: 'welcome.md', route: '/launcher/home' },
+    { id: 'decks', label: 'Decks', fileName: 'decks.json', route: '/launcher/decks' },
+    { id: 'play', label: 'Play', fileName: 'play.ts', route: '/launcher/play', prominent: true },
+    { id: 'collection', label: 'Collection', fileName: 'collection.db', route: '/launcher/collection' },
+    { id: 'shop', label: 'Shop', fileName: 'shop.ts', route: '/launcher/shop' },
   ];
+
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects)
+    ),
+    { initialValue: this.router.url }
+  );
+
+  readonly breadcrumbs = computed(() => {
+    const path = this.currentUrl().split('?')[0].split('#')[0];
+    const segments = path.split('/').filter(Boolean);
+
+    return ['codemon-tcg', ...segments];
+  });
 
   readonly pendingRequests = computed(() => this.friendService.requests());
   readonly pendingInvitations = computed(() => this.friendService.invitations());
