@@ -1,0 +1,540 @@
+{
+  "SETTINGS": {
+    "TITLE": "Settings",
+    "GENERAL": "General",
+    "AUDIO": "Audio",
+    "SECURITY": "Security"
+  },
+  "LANGUAGE": {
+    "LABEL": "Language",
+    "DESC": "Choose your preferred interface language.",
+    "ES": "Spanish",
+    "EN": "English"
+  },
+  "MUSIC": {
+    "LABEL": "Music",
+    "DESC": "Enable background music during matches and menus."
+  },
+  "SFX": {
+    "LABEL": "Sound Effects",
+    "DESC": "Enable game sound effects (attacks, clicks, prizes)."
+  },
+  "VOLUME": "Volume",
+  "MUSIC_VOLUME": "Music Volume",
+  "SFX_VOLUME": "Sound Effects Volume",
+  "ENABLED": "On",
+  "DISABLED": "Off",
+  "TWOFA": {
+    "LABEL": "Two-Factor Authentication",
+    "DESC": "Require an email code on every login to protect your account."
+  },
+  "FEEDBACK": {
+    "2FA_ENABLED": "Two-factor authentication enabled.",
+    "2FA_DISABLED": "Two-factor authentication disabled.",
+    "ERROR": "Failed to update settings. Please try again."
+  },
+  "COMMON": {
+    "BACK": "← Back",
+    "SIGN_IN": "Sign In",
+    "SIGN_OUT": "Sign Out",
+    "CANCEL": "Cancel",
+    "STARTING": "Starting...",
+    "SEARCHING": "Searching...",
+    "CARDS": "cards",
+    "COPY": "Copy",
+    "COPIED": "Copied!",
+    "JOINING": "Joining...",
+    "CLOSE": "Close",
+    "DELETE": "Delete",
+    "EDIT": "Edit",
+    "VIEW": "View",
+    "LEAVE": "Leave",
+    "KEEP_EDITING": "Keep Editing",
+    "NONE": "None",
+    "ALL": "All",
+    "LOADING": "Loading...",
+    "CONFIRM": "Confirm"
+  },
+  "AUTH": {
+    "LOGIN": {
+      "TAB": "LOG IN",
+      "WELCOME": "Welcome!",
+      "SIGNING_IN": "Signing in...",
+      "USERNAME_OR_EMAIL": "Username or Email",
+      "PASSWORD": "Password",
+      "REMEMBER_ME": "Remember me",
+      "FORGOT_PASSWORD": "Forgot password?",
+      "NO_ACCOUNT": "Don't have an account?",
+      "SIGN_UP_FREE": "Sign up for free"
+    },
+    "REGISTER": {
+      "TAB": "REGISTER",
+      "ACCOUNT_CREATED": "Account Created!",
+      "SIGNING_IN_AUTO": "Signing in automatically...",
+      "TRAINER_NAME": "Trainer Name",
+      "EMAIL": "Email",
+      "PASSWORD": "Password",
+      "CONFIRM_PASSWORD": "Confirm Password",
+      "TERMS": "I accept the",
+      "TERMS_LINK": "Terms and Conditions",
+      "HAVE_ACCOUNT": "Already have an account?",
+      "SIGN_IN": "Sign in",
+      "CREATING": "Creating account...",
+      "SUBMIT": "Create Account"
+    },
+    "TERMS": {
+      "TITLE": "Terms and Conditions"
+    },
+    "OR_CONTINUE_WITH": "Or continue with",
+    "GOOGLE": {
+      "CONTINUE": "Continue with Google"
+    },
+    "GITHUB": {
+      "CONTINUE": "Continue with GitHub"
+    },
+    "ERROR": {
+      "REQUIRED": "This field is required",
+      "MIN_LENGTH_8": "Minimum 8 characters",
+      "MIN_LENGTH_3": "Minimum 3 characters",
+      "MAX_LENGTH_20": "Maximum 20 characters",
+      "PASSWORD_REQUIRED": "Password is required",
+      "EMAIL_REQUIRED": "Email is required",
+      "EMAIL_INVALID": "Enter a valid email address",
+      "PASSWORDS_DONT_MATCH": "Passwords do not match",
+      "TERMS_REQUIRED": "You must accept the terms to continue",
+      "USERNAME_REQUIRED": "Trainer name is required"
+    },
+    "PASSWORD": {
+      "WEAK": "Weak",
+      "FAIR": "Fair",
+      "GOOD": "Good",
+      "STRONG": "Strong"
+    }
+  },
+  "HOME": {
+    "WELCOME": "Welcome,",
+    "MY_DECK": "My Deck",
+    "MY_DECK_DESC": "Build your deck",
+    "CATALOG": "Catalog",
+    "CATALOG_DESC": "Browse every card",
+    "SHOP": "Shop",
+    "SHOP_DESC": "Buy booster packs"
+  },
+  "TOPBAR": {
+    "HOME": "Home",
+    "DECKS": "Decks",
+    "PLAY": "Play",
+    "COLLECTION": "Collection",
+    "SHOP": "Shop",
+    "FRIEND_REQUESTS": "Friend Requests",
+    "NO_REQUESTS": "No pending requests",
+    "INVITATIONS": "Game Invitations",
+    "NO_INVITATIONS": "No pending invitations",
+    "GET_COINS": "Get Coins",
+    "COINS_BASIC": "Basic Pack",
+    "COINS_DAILY": "Daily Reward",
+    "COINS_SPECIAL": "Special Bonus",
+    "PROFILE": "Profile",
+    "SETTINGS": "Settings",
+    "SIGN_OUT": "Sign Out"
+  },
+  "LOBBY": {
+    "EYEBROW": "Season 4 / Shadows of Time",
+    "TITLE": "Choose Game Mode",
+    "SUBTITLE": "Select how you want to play",
+    "MODE": {
+      "PVE": {
+        "TITLE": "Play vs AI",
+        "DESC": "Practice against computer opponents"
+      },
+      "RANKED": {
+        "TITLE": "Ranked PVP",
+        "DESC": "Compete in ranked matchmaking"
+      },
+      "PRIVATE": {
+        "TITLE": "Private Room",
+        "DESC": "Play with friends using room codes"
+      }
+    }
+  },
+  "PVE": {
+    "TITLE": "Play vs AI",
+    "SUBTITLE": "Choose your difficulty and deck",
+    "DIFFICULTY": "Difficulty",
+    "SELECT_DECK": "Select Deck",
+    "NO_DECKS": "No valid decks (60 cards required).",
+    "BUILD_ONE": "Build one →",
+    "PLAY": "Play vs AI",
+    "STARTING": "Starting..."
+  },
+  "RANKED": {
+    "TITLE": "Ranked PVP",
+    "SUBTITLE": "Compete for ranking points",
+    "CURRENT_RANK": "Current Rank",
+    "WL_RECORD": "W/L Record",
+    "POINTS": "Points",
+    "SELECT_DECK": "Select Deck",
+    "NO_DECKS": "No valid decks (60 cards required).",
+    "BUILD_ONE": "Build one →",
+    "FIND_MATCH": "Find Match",
+    "SEARCHING": "Searching...",
+    "SEARCHING_OPPONENT": "Searching for opponent...",
+    "QUEUE_POSITION": "Position in Queue",
+    "ESTIMATED_WAIT": "Estimated Wait",
+    "CANCEL": "Cancel",
+    "MATCH_FOUND": "Match Found!",
+    "YOU": "You",
+    "VS": "VS",
+    "STARTING_IN": "Starting in..."
+  },
+  "PRIVATE": {
+    "TITLE": "Private Room",
+    "SUBTITLE": "Play with friends using a room code",
+    "CREATE_ROOM": "Create Room",
+    "JOIN_ROOM": "Join Room",
+    "SELECT_DECK": "Select Deck",
+    "NO_DECKS": "No valid decks (60 cards required).",
+    "BUILD_ONE": "Build one →",
+    "CREATE_PRIVATE_ROOM": "Create Private Room",
+    "YOUR_ROOM_CODE": "Your Room Code",
+    "COPY_CODE": "Copy Code",
+    "COPIED": "Copied!",
+    "WAITING": "Waiting for opponent to join...",
+    "ROOM_CODE_LABEL": "Room Code",
+    "JOINING": "Joining...",
+    "JOIN": "Join Room"
+  },
+  "VERIFY": {
+    "TITLE": "Verify Email",
+    "SUBTITLE": "Enter the 6-digit code sent to your email",
+    "CODE_EXPIRES_IN": "Code expires in",
+    "CODE_EXPIRED": "Code expired. Please resend.",
+    "VERIFYING": "Verifying...",
+    "SUBMIT": "Verify Email",
+    "NO_CODE": "Didn't receive the code?",
+    "RESENDING": "Resending...",
+    "RESEND_IN": "Resend in {{seconds}}s",
+    "RESEND": "Resend code",
+    "BACK_TO_LOGIN": "← Back to login",
+    "ERROR_EMAIL_NOT_FOUND": "Email not found. Please go back and log in again.",
+    "ERROR_INVALID_CODE": "Invalid or expired code. Please try again.",
+    "SUCCESS_RESENT": "Code resent! Check your email.",
+    "ERROR_RESEND": "Could not resend the code. Please try again."
+  },
+  "2FA": {
+    "TITLE": "Two-Factor Auth",
+    "SUBTITLE": "Enter the 6-digit code sent to your email",
+    "CODE_EXPIRES_IN": "Code expires in",
+    "CODE_EXPIRED": "Code expired. Please log in again.",
+    "VERIFYING": "Verifying...",
+    "SUBMIT": "Verify Code",
+    "BACK_TO_LOGIN": "← Back to login",
+    "ERROR_BLOCKED": "Too many attempts. 2FA is blocked for 15 minutes.",
+    "ERROR_EXPIRED": "Code expired. Please log in again.",
+    "ERROR_INVALID": "Invalid code. Please try again."
+  },
+  "OAUTH": {
+    "SIGNING_IN": "Signing you in..."
+  },
+  "PROFILE": {
+    "TAB_INFO": "Profile",
+    "INFO": {
+      "TITLE": "Trainer Profile",
+      "DESC": "You will be able to see your information and statistics here soon."
+    }
+  },
+  "POKEDEX": {
+    "TITLE": "Card Catalog",
+    "SEARCH_PLACEHOLDER": "Search cards...",
+    "FILTER": {
+      "ALL_TYPES": "All Types",
+      "POKEMON": "Pokémon",
+      "TRAINER": "Trainer",
+      "ENERGY": "Energy",
+      "ALL_RARITIES": "All Rarities",
+      "COMMON": "Common",
+      "UNCOMMON": "Uncommon",
+      "RARE": "Rare",
+      "ULTRA_RARE": "Ultra Rare"
+    },
+    "LOADING": "Cards",
+    "COUNT_FILTERED": "{{filtered}} of {{total}} cards",
+    "COUNT_TOTAL": "{{total}} cards",
+    "EMPTY": {
+      "TITLE": "No cards found",
+      "HINT": "Try changing the filters or searching a different name."
+    },
+    "DETAIL": {
+      "LOADING": "Loading card details...",
+      "ERROR_HINT": "Close this panel and try another card.",
+      "CAPTION": "Move cursor to tilt · Esc to close",
+      "SUPERTYPE": "Supertype",
+      "TYPES": "Types",
+      "SUBTYPES": "Subtypes",
+      "EVOLVES_FROM": "Evolves From",
+      "RETREAT_COST": "Retreat Cost",
+      "CONVERTED_RETREAT": "Converted Retreat Cost",
+      "ATTACKS": "Attacks",
+      "ABILITIES": "Abilities",
+      "WEAKNESSES": "Weaknesses",
+      "RESISTANCES": "Resistances",
+      "NUMBER": "Number",
+      "HP": "HP",
+      "ENERGY": "Energy",
+      "ENERGY_RULES": "Energy Rules",
+      "ARTIST": "Artist",
+      "NATIONAL_POKEDEX": "National Pokédex",
+      "RULES": "Rules",
+      "DESCRIPTION": "Description",
+      "LEGALITIES": "Legalities",
+      "RETREAT": "Retreat",
+      "RETREAT_VALUE": "Retreat Value",
+      "CARD_DETAILS": "card details"
+    }
+  },
+  "DECKS": {
+    "TITLE": "My Decks",
+    "CREATE_NEW": "Create New Deck",
+    "LABEL_STARTER": "Starter",
+    "LABEL_STANDARD": "Standard",
+    "CARD_COUNT": "{{count}}/60 cards",
+    "FAVORITE": {
+      "MARK": "Mark as favorite",
+      "UNMARK": "Unmark as favorite"
+    },
+    "EMPTY": "You don't have any decks yet. Create your first one!",
+    "DELETE": {
+      "TITLE": "Delete Deck",
+      "MESSAGE": "Delete \"{{name}}\"? This action cannot be undone."
+    },
+    "DRAFT": {
+      "TITLE": "Resume Draft?",
+      "MESSAGE": "You have an unfinished deck saved. Would you like to continue where you left off?",
+      "RESUME": "Resume Draft",
+      "CREATE_NEW": "Create New Deck"
+    },
+    "BUILDER": {
+      "UNTITLED": "Untitled Deck",
+      "COLLECTION_TITLE": "My Collection · {{count}} cards",
+      "SEARCH_PLACEHOLDER": "Search card...",
+      "LOADING_CARDS": "Loading cards...",
+      "NO_CARDS": "No cards match those filters.",
+      "AVAILABLE": "{{available}}/{{owned}} available",
+      "READONLY_BANNER": "Starter Deck — read only",
+      "NAME_PLACEHOLDER": "Deck name...",
+      "DECK_CARD_COUNT": "{{count}}/60 CARDS",
+      "FORMAT_STANDARD": "Standard",
+      "VALID": "Valid deck",
+      "ERROR_NAME_REQUIRED": "Deck name is required",
+      "ERROR_NO_BASIC": "Must contain at least 1 Basic Pokémon",
+      "ERROR_DUPLICATES": "Some cards exceed 4 copies",
+      "ERROR_MISSING": "{{count}} cards missing",
+      "ERROR_OVER": "{{count}} cards over",
+      "INCOMPLETE": "Deck incomplete",
+      "SECTION_POKEMON": "Pokémon · {{count}}",
+      "SECTION_TRAINERS": "Trainers · {{count}}",
+      "SECTION_ENERGY": "Energy · {{count}}",
+      "EMPTY_DECK": "Drag or click cards from the left panel",
+      "SAVE": "Save Deck",
+      "AUTOFILL": "Auto-fill",
+      "MODAL_DISCARD": {
+        "TITLE": "Discard Changes",
+        "MESSAGE": "Are you sure you want to leave? Unsaved changes will be lost."
+      },
+      "MODAL_INCOMPLETE": {
+        "TITLE": "Incomplete Deck",
+        "MESSAGE": "Deck is incomplete: {{msg}}. Complete the deck before leaving."
+      },
+      "ERROR_SAVE": "Failed to save deck. Please try again."
+    }
+  },
+  "COLLECTION": {
+    "UNIQUE_CARDS": "Unique Cards",
+    "TOTAL_COPIES": "Total Copies",
+    "PROGRESS_LABEL": "Pokédex Progress",
+    "FILTER_ALL": "All ({{count}})",
+    "FILTER_OWNED": "Owned ({{count}})",
+    "FILTER_MISSING": "Missing ({{count}})",
+    "LOADING": "Collection",
+    "EMPTY": {
+      "TITLE": "No cards found",
+      "HINT": "Try changing the filters."
+    },
+    "NOT_DISCOVERED": "Not discovered",
+    "RARITY": {
+      "EPIC": "Epic",
+      "HOLO_RARE": "Holo Rare",
+      "LEGENDARY": "Legendary"
+    },
+    "SPOTLIGHT_NOT_DISCOVERED": "Not discovered",
+    "SPOTLIGHT_TYPE": "Type · {{type}}",
+    "SPOTLIGHT_COPIES": "Copies · {{count}}",
+    "SPOTLIGHT_CAPTION_LOCKED": "Open packs to discover · Esc to close"
+  },
+  "FRIENDS": {
+    "SEARCH_PLACEHOLDER": "Search friend...",
+    "ADD_FRIEND": "Add Friend",
+    "ARIA_PANEL": "Friends panel",
+    "ARIA_SEARCH": "Search friends",
+    "ARIA_ADD_FRIEND": "Add friend",
+    "STATUS": {
+      "ONLINE": "Online",
+      "IN_GAME": "In Game",
+      "AWAY": "Away",
+      "OFFLINE": "Offline"
+    }
+  },
+  "LEADERBOARD": {
+    "TITLE": "Leaderboard"
+  },
+  "SHOP": {
+    "TABS": {
+      "FEATURED": "Featured",
+      "PACKS": "Card Packs",
+      "COINS": "Coins",
+      "HISTORY": "Purchase History",
+      "ARIA": "Shop sections"
+    },
+    "HERO": {
+      "TITLE": "Level Up Your Collection!",
+      "SUBTITLE": "Get powerful cards and dominate the battlefield.",
+      "BROWSE": "Browse Packs"
+    },
+    "PACK_CATEGORY": {
+      "ARIA": "Pack category selector",
+      "CLASSIC": "Classic",
+      "SERIES": "Series",
+      "ELEMENTAL": "Elemental",
+      "FORCES": "Forces"
+    },
+    "PACK_DESC": {
+      "ELEMENTAL": "A thematic pack with {{count}} {{type}}-type cards.",
+      "XY1_BASIC": "A standard booster pack from the XY Base Set. 10 cards per pack.",
+      "XY1_HOLO": "A premium booster pack with a guaranteed holographic rare. 10 cards per pack.",
+      "XY1_EX": "An elite booster pack with a chance at EX and Ultra Rare cards. 10 cards per pack."
+    },
+    "PACK_CAROUSEL": {
+      "ARIA": "Card packs carousel",
+      "ARIA_PREV": "Previous pack",
+      "ARIA_NEXT": "Next pack",
+      "ARIA_GOTO": "Go to pack {{index}}"
+    },
+    "PACK_CARD": {
+      "HOT": "🔥 HOT",
+      "BUY": "BUY",
+      "LOADING": "Loading...",
+      "ARIA_BUY": "Buy {{name}} pack for {{price}} coins",
+      "CARDS_PER_PACK": "{{count}} cards per pack"
+    },
+    "PACK_SUMMARY": {
+      "TITLE": "{{name}} opened!",
+      "NEW": "NEW",
+      "CLOSE": "Close",
+      "GO_COLLECTION": "🃏 Go to Collection"
+    },
+    "PACK_OVERLAY": {
+      "ARIA": "Pack opening",
+      "ARIA_CLOSE": "Close",
+      "COUNTER": "Pack {{current}} of {{total}}",
+      "INTRO_EYEBROW": "New Pack",
+      "SEAL": "⭐ {{count}} Cards",
+      "CTA": "⟶ Click to open ⟵",
+      "REVEAL_COUNTER": "Card {{current}} of {{total}}",
+      "HINT_REVEAL": "Click to reveal",
+      "HINT_NEXT": "Click for next",
+      "HINT_SUMMARY": "Click to see summary"
+    },
+    "ELEMENTAL_GRID": {
+      "ARIA": "Elemental forces packs",
+      "ARIA_PILL": "{{type}} packs"
+    },
+    "CLASSIC_SHELF": {
+      "ARIA": "Classic series packs",
+      "TITLE": "⚔️ Classic Series"
+    },
+    "QUANTITY_MODAL": {
+      "ARIA": "Select quantity",
+      "SUBTITLE": "{{count}} cards per pack",
+      "LABEL": "How many packs?",
+      "TOTAL": "Total:",
+      "BALANCE": "Your balance:",
+      "INSUFFICIENT": "Insufficient balance",
+      "CONFIRM": "Confirm Purchase"
+    },
+    "HISTORY": {
+      "ARIA": "Purchase history",
+      "EMPTY": "No purchases yet",
+      "COL_DESC": "Description",
+      "COL_AMOUNT": "Amount",
+      "COL_STATUS": "Status",
+      "COL_DATE": "Date",
+      "ARIA_PREV": "Previous page",
+      "PREV": "Previous",
+      "PAGE_INFO": "Page {{current}} of {{total}}",
+      "ARIA_NEXT": "Next page",
+      "PREV": "Previous",
+      "PAGE_INFO": "Page {{current}} of {{total}}",
+      "ARIA_NEXT": "Next page",
+      "NEXT": "Next",
+      "STATUS": {
+        "APPROVED": "Approved",
+        "PENDING": "Pending",
+        "REJECTED": "Rejected",
+        "COMPLETED": "Completed"
+      },
+      "DESC_MP": "{{name}} ({{amount}} coins)",
+      "DESC_PACK": "Opened pack: {{name}}",
+      "DESC_FALLBACK": "Pack purchase"
+    },
+    "COIN_GRID": {
+      "ARIA": "Coin packages",
+      "BALANCE_LABEL": "Your balance",
+      "BALANCE_AMOUNT": "{{amount}} coins",
+      "HOW_TITLE": "How it works",
+      "STEP_1": "Choose your pack",
+      "STEP_2": "Pay with Mercado Pago",
+      "STEP_3": "Receive your coins",
+      "SECURE": "Secure payments with Mercado Pago",
+      "INSTANT": "Instant delivery",
+      "BEST_VALUE": "⭐ BEST VALUE",
+      "MOST_POPULAR": "🔥 MOST POPULAR"
+    },
+    "COIN_CARD": {
+      "FREE": "+{{percent}}% FREE",
+      "ARIA_PURCHASE": "Purchase {{name}} for {{price}}",
+      "PROCESSING": "Processing...",
+      "PURCHASE": "Purchase",
+      "ALT_MP": "Mercado Pago"
+    },
+    "RARITY": {
+      "COMMON": "Common",
+      "UNCOMMON": "Uncommon",
+      "RARE": "Rare",
+      "EPIC": "Epic",
+      "HOLOGRAPHIC": "Holographic",
+      "LEGENDARY": "Legendary",
+      "HOLO_EX": "Holo EX",
+      "ULTRA_RARE": "Ultra Rare"
+    },
+    "ERROR": {
+      "LOAD_PACKS": "Failed to load packs.",
+      "OPEN_PACK": "Failed to open pack",
+      "PAYMENT_CREDIT": "Payment approved but coins could not be credited yet.",
+      "MERCADO_PAGO": "Could not open Mercado Pago.",
+      "INIT_FAIL_DETAIL": "Payment initiation failed: {{detail}}",
+      "INIT_FAIL": "Payment initiation failed.",
+      "TIMEOUT": "Payment timeout. If you paid, your balance will update shortly."
+    },
+    "PAYMENT_TOAST": {
+      "SUCCESS": "✅ Payment approved! Your coins have been credited.",
+      "PENDING": "⏳ Payment pending. We'll credit your coins once confirmed.",
+      "FAILURE": "❌ Payment failed. Please try again."
+    },
+    "SECTION_TITLES": {
+      "FEATURED": "🃏 Featured Packs",
+      "PACKS": "🃏 Card Packs",
+      "COINS": "🪙 Coins",
+      "HISTORY": "📋 Purchase History"
+    }
+  }
+}

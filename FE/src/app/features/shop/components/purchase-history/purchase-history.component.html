@@ -1,4 +1,4 @@
-<section class="history-section" aria-label="Purchase history">
+<section class="history-section" [attr.aria-label]="'SHOP.HISTORY.ARIA' | translate">
   @if (loading()) {
     <div class="history-loading">
       @for (i of [1, 2, 3]; track i) {
@@ -13,17 +13,17 @@
           <polyline points="22,6 12,13 2,6"/>
         </svg>
       </span>
-      <span class="empty-text">No purchases yet</span>
+      <span class="empty-text">{{ 'SHOP.HISTORY.EMPTY' | translate }}</span>
     </div>
   } @else {
     <div class="history-table-wrapper">
       <div class="history-list">
         <div class="history-row header-row">
           <span class="col-type"></span>
-          <span class="col-desc">Description</span>
-          <span class="col-amount">Amount</span>
-          <span class="col-status">Status</span>
-          <span class="col-date">Date</span>
+          <span class="col-desc">{{ 'SHOP.HISTORY.COL_DESC' | translate }}</span>
+          <span class="col-amount">{{ 'SHOP.HISTORY.COL_AMOUNT' | translate }}</span>
+          <span class="col-status">{{ 'SHOP.HISTORY.COL_STATUS' | translate }}</span>
+          <span class="col-date">{{ 'SHOP.HISTORY.COL_DATE' | translate }}</span>
         </div>
 
         @for (item of history(); track item.paymentId) {
@@ -43,12 +43,12 @@
                 </svg>
               }
             </span>
-            <span class="col-desc">{{ item.description }}</span>
+            <span class="col-desc">{{ getDescriptionLabel(item) }}</span>
             <span class="col-amount">{{ item.amount | currencyByType:item.currency }}</span>
             <span class="col-status">
               <span class="status-badge" [class]="getStatusClass(item.status)">
                 <span class="status-dot"></span>
-                <span class="status-text">{{ item.status }}</span>
+                <span class="status-text">{{ getStatusKey(item.status) | translate }}</span>
               </span>
             </span>
             <span class="col-date">{{ item.createdAt | arrayToDate | date:'dd MMM yyyy' }}</span>
@@ -63,24 +63,24 @@
             type="button"
             [disabled]="isFirstPage()"
             (click)="prevPage.emit()"
-            aria-label="Previous page"
+            [attr.aria-label]="'SHOP.HISTORY.ARIA_PREV' | translate"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="page-icon">
               <polyline points="15 18 9 12 15 6"/>
             </svg>
-            <span>Previous</span>
+            <span>{{ 'SHOP.HISTORY.PREV' | translate }}</span>
           </button>
 
-          <span class="page-info">Page {{ currentPage() + 1 }} of {{ totalPages() }}</span>
+          <span class="page-info">{{ 'SHOP.HISTORY.PAGE_INFO' | translate: {current: currentPage() + 1, total: totalPages()} }}</span>
 
           <button
             class="page-btn"
             type="button"
             [disabled]="isLastPage()"
             (click)="nextPage.emit()"
-            aria-label="Next page"
+            [attr.aria-label]="'SHOP.HISTORY.ARIA_NEXT' | translate"
           >
-            <span>Next</span>
+            <span>{{ 'SHOP.HISTORY.NEXT' | translate }}</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="page-icon">
               <polyline points="9 18 15 12 9 6"/>
             </svg>

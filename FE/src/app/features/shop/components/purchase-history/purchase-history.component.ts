@@ -1,18 +1,21 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { PaymentHistory } from '../../../../shared/models/shop.models';
 import { CurrencyByTypePipe } from '../../pipes/currency-by-type.pipe';
 import { ArrayToDatePipe } from '../../../../shared/pipes/array-to-date.pipe';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-purchase-history',
   standalone: true,
-  imports: [DatePipe, CurrencyByTypePipe, ArrayToDatePipe],
+  imports: [DatePipe, CurrencyByTypePipe, ArrayToDatePipe, TranslatePipe],
   templateUrl: './purchase-history.component.html',
   styleUrl: './purchase-history.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PurchaseHistoryComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly history = input.required<PaymentHistory[]>();
   readonly loading = input<boolean>(false);
   readonly totalElements = input<number>(0);
@@ -24,6 +27,34 @@ export class PurchaseHistoryComponent {
 
   readonly nextPage = output<void>();
   readonly prevPage = output<void>();
+
+  getStatusKey(status: string): string {
+    const map: Record<string, string> = {
+      APPROVED: 'SHOP.HISTORY.STATUS.APPROVED',
+      PENDING: 'SHOP.HISTORY.STATUS.PENDING',
+      REJECTED: 'SHOP.HISTORY.STATUS.REJECTED',
+      COMPLETED: 'SHOP.HISTORY.STATUS.COMPLETED',
+    };
+    return map[status.toUpperCase()] ?? status;
+  }
+
+  getDescriptionLabel(item: PaymentHistory): string {
+    if (item.currency === 'ARS') {
+      const m = item.description.match(/^(.+) \((\d+) coins\)$/);
+      if (m) return this.translate.instant('SHOP.HISTORY.DESC_MP', { name: m[1], amount: m[2] });
+    }
+
+    if (item.description.startsWith('Opened pack: ')) {
+      const name = item.description.slice('Opened pack: '.length);
+      return this.translate.instant('SHOP.HISTORY.DESC_PACK', { name });
+    }
+
+    if (item.description === 'Pack purchase') {
+      return this.translate.instant('SHOP.HISTORY.DESC_FALLBACK');
+    }
+
+    return item.description;
+  }
 
   getStatusClass(status: string): string {
     const s = status.toUpperCase();
