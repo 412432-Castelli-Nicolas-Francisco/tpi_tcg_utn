@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.friends.controller;
 
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import jakarta.validation.Valid;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendListItemResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestBody;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestsResponse;
@@ -11,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +30,7 @@ import java.util.Map;
 @RequestMapping("/api/friends")
 @RequiredArgsConstructor
 @PreAuthorize("isAuthenticated()")
+@Validated
 public class FriendsController {
 
     private final FriendsService friendsService;
@@ -35,7 +38,7 @@ public class FriendsController {
     @PostMapping("/request")
     @ResponseStatus(HttpStatus.CREATED)
     public FriendshipCreatedResponse sendRequest(@AuthenticationPrincipal UserDetails principal,
-                                                 @RequestBody FriendRequestBody body) {
+                                                 @Valid @RequestBody FriendRequestBody body) {
         return friendsService.sendRequest(extractUserId(principal), body);
     }
 
