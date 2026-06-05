@@ -58,7 +58,7 @@
   border-radius: 99px;
   background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%);
   color: #0a0a0f;
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-size: 9px;
   font-weight: 900;
   letter-spacing: 0.06em;
@@ -77,7 +77,7 @@
   transform: translateY(-50%);
   padding: 5px 14px;
   border-radius: 0 0 10px 10px;
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -126,7 +126,7 @@
 }
 
 .coin-total {
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-size: 18px;
   font-weight: 900;
   color: #e8c547;
@@ -139,7 +139,7 @@
   color: #f0e8d0;
   text-align: center;
   font-weight: 900;
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
 }
 
 /* Datos económicos en 1 línea horizontal */
@@ -153,7 +153,7 @@
 }
 
 .ppk-value {
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-weight: 700;
   color: rgba(240, 232, 208, 0.75);
 }
@@ -185,7 +185,7 @@
   border: none;
   border-radius: 10px;
   background: linear-gradient(135deg, #009ee3 0%, #0075c4 100%);
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;

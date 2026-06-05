@@ -84,7 +84,7 @@
 }
 
 .shield-label {
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-size: 13px;
   font-weight: 700;
   color: rgba(240, 232, 208, 0.7);
@@ -93,7 +93,7 @@
 }
 
 .shield-sub {
-  font-family: 'Cinzel', serif;
+  font-family: inherit;
   font-size: 10px;
   font-weight: 400;
   color: rgba(240, 232, 208, 0.35);

@@ -2,7 +2,7 @@
   display: block;
   height: 100vh;
   overflow: hidden;
-  background: var(--bg-editor);
+  background: #1e1e1e;
   color: var(--text-primary);
 }
 
@@ -25,6 +25,11 @@
   min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  background:
+    linear-gradient(rgba(197, 139, 92, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(197, 139, 92, 0.045) 1px, transparent 1px),
+    var(--bg-editor);
+  background-size: 40px 40px;
 }
 
 .content-area::-webkit-scrollbar {
@@ -33,5 +38,5 @@
 
 .content-area::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  background: rgba(197, 139, 92, 0.36);
+  background: rgba(197, 139, 92, 0.35);
 }

@@ -15,7 +15,7 @@
   50% { background-position: 2% -1%, -1% 2%, 1% -2%, -2% 1%, 1% 2%; }
 }
 
-.payment-toast { padding: 12px 16px; border-radius: 10px; font-size: 12px; font-family: 'Cinzel', serif; animation: fadeUp 0.4s ease both; }
+.payment-toast { padding: 12px 16px; border-radius: 10px; font-size: 12px; font-family: inherit; animation: fadeUp 0.4s ease both; }
 .payment-toast.success { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); color: #10b981; }
 .payment-toast.pending { background: rgba(234,179,8,0.12); border: 1px solid rgba(234,179,8,0.35); color: #eab308; }
 .payment-toast.failure { background: rgba(244,63,94,0.12); border: 1px solid rgba(244,63,94,0.35); color: #f43f5e; }
@@ -36,7 +36,7 @@
 .featured-only { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; flex: 1; gap: 0; }
 
 .featured-title, .packs-title, .coins-title, .history-title {
-  font-family: 'Cinzel Decorative', serif; font-size: 16px; font-weight: 900;
+  font-family: inherit; font-size: 16px; font-weight: 900;
   background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
   margin: 0 0 16px 0; text-align: center; width: 100%;
