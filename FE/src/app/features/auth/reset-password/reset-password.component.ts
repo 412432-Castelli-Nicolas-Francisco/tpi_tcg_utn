@@ -33,6 +33,7 @@ export class ResetPasswordComponent implements OnInit, AfterViewInit, OnDestroy 
   readonly email = signal('');
   readonly newPassword = signal('');
   readonly confirmPassword = signal('');
+  readonly codeVerified = signal(false);
   readonly isLoading = signal(false);
   readonly isResending = signal(false);
   readonly errorMessage = signal('');
@@ -125,6 +126,9 @@ export class ResetPasswordComponent implements OnInit, AfterViewInit, OnDestroy 
     if (val && index < 5) {
       this.focusDigit(index + 1);
     }
+    if (this.digits.every((d) => d())) {
+      this.verifyCode();
+    }
   }
 
   onKeyDown(index: number, event: KeyboardEvent): void {
@@ -139,12 +143,21 @@ export class ResetPasswordComponent implements OnInit, AfterViewInit, OnDestroy 
     const nums = text.replace(/\D/g, '').slice(0, 6);
     nums.split('').forEach((ch, i) => this.digits[i]?.set(ch));
     this.focusDigit(Math.min(nums.length, 5));
+    if (nums.length === 6) {
+      this.verifyCode();
+    }
+  }
+
+  verifyCode(): void {
+    const code = this.digits.map((d) => d()).join('');
+    if (code.length < 6) return;
+    this.errorMessage.set('');
+    this.codeVerified.set(true);
   }
 
   onSubmit(): void {
     if (this.isLoading()) return;
     const code = this.digits.map((d) => d()).join('');
-    if (code.length < 6) { this.errorMessage.set('Please enter the 6-digit code.'); return; }
     if (!this.newPassword()) { this.errorMessage.set('Please enter a new password.'); return; }
     if (this.newPassword().length < 8) { this.errorMessage.set('Password must be at least 8 characters.'); return; }
     if (this.newPassword() !== this.confirmPassword()) { this.errorMessage.set('Passwords do not match.'); return; }
@@ -156,7 +169,7 @@ export class ResetPasswordComponent implements OnInit, AfterViewInit, OnDestroy 
       next: () => {
         this.isLoading.set(false);
         sessionStorage.removeItem(PENDING_RESET_EMAIL_KEY);
-        this.router.navigate(['/auth/login'], { queryParams: { passwordReset: 'true' } });
+        this.router.navigate(['/auth/login'], { queryParams: { passwordReset: 'true', email: this.email() } });
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
@@ -168,6 +181,7 @@ export class ResetPasswordComponent implements OnInit, AfterViewInit, OnDestroy 
         } else {
           this.errorMessage.set(msg || 'Invalid code. Please try again.');
         }
+        this.codeVerified.set(false);
         this.digits.forEach((d) => d.set(''));
         this.focusDigit(0);
       },
