@@ -156,6 +156,11 @@
 
         </div>
 
+        <!-- Password reset success -->
+        @if (resetSuccessMessage()) {
+          <div class="reset-success-banner" role="status">✓ {{ resetSuccessMessage() }}</div>
+        }
+
         <!-- Error message -->
         @if (errorMessage()) {
           <p class="global-error">{{ errorMessage() }}</p>

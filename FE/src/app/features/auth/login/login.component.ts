@@ -89,6 +89,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   readonly activeTab = signal<'login' | 'register'>('login');
   readonly isLoading = signal(false);
   readonly showSuccess = signal(false);
+  readonly resetSuccessMessage = signal('');
   readonly shake = signal(false);
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
@@ -123,6 +124,13 @@ export class LoginComponent implements OnInit, OnDestroy {
     const oauthError = this.route.snapshot.queryParams['error'];
     if (oauthError) {
       this.errorMessage.set(decodeURIComponent(oauthError));
+    }
+
+    const passwordReset = this.route.snapshot.queryParams['passwordReset'];
+    const resetEmail = this.route.snapshot.queryParams['email'];
+    if (passwordReset === 'true' && resetEmail) {
+      this.loginForm.patchValue({ usernameOrEmail: resetEmail });
+      this.resetSuccessMessage.set('Password reset successfully! You can now log in.');
     }
 
     void this.loadTermsContent();
