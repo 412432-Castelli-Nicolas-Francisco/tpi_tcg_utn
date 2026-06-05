@@ -7,6 +7,7 @@
     <input class="search-input" type="text" [placeholder]="'FRIENDS.SEARCH_PLACEHOLDER' | translate" [attr.aria-label]="'FRIENDS.ARIA_SEARCH' | translate" />
   </div>
 
+<<<<<<< HEAD
   @if (pendingRequests().length > 0) {
     <button type="button" class="requests-trigger-btn" (click)="showRequestsModal.set(true)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -21,6 +22,9 @@
   }
 
   <button type="button" class="add-friend-btn" [attr.aria-label]="'FRIENDS.ARIA_ADD_FRIEND' | translate">
+=======
+  <button type="button" class="add-friend-btn" aria-label="Add friend" (click)="openAddFriendModal()">
+>>>>>>> f637fa1 (feat(friends): connect friends drawer to API with add-friend modal (HU-09-03))
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
       <circle cx="9" cy="7" r="4"></circle>
@@ -29,6 +33,34 @@
     </svg>
     {{ 'FRIENDS.ADD_FRIEND' | translate }}
   </button>
+
+  <!-- PENDING REQUESTS -->
+  @if (requests().length > 0) {
+    <div class="friend-group">
+      <button type="button" class="group-header" (click)="showRequests.update(v => !v)">
+        <span class="group-arrow" [class.rotated]="showRequests()">▶</span>
+        <span class="group-icon status-online-dot"></span>
+        <span class="group-label">Requests</span>
+        <span class="group-count">({{ requests().length }})</span>
+      </button>
+      @if (showRequests()) {
+        <div class="group-content">
+          @for (req of requests(); track req.id) {
+            <div class="friend-row request-row">
+              <span class="friend-avatar">{{ req.fromInitials }}</span>
+              <div class="friend-info">
+                <span class="friend-name">{{ req.fromUsername }}</span>
+                <div class="request-actions">
+                  <button type="button" class="btn-accept" (click)="onAccept(req.friendshipId)">Accept</button>
+                  <button type="button" class="btn-decline" (click)="onDecline(req.friendshipId)">Decline</button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
 
   <div class="drawer-separator"></div>
 
@@ -39,7 +71,11 @@
         <button type="button" class="group-header" (click)="showOnline.update(v => !v)">
           <span class="group-arrow" [class.rotated]="showOnline()">▶</span>
           <span class="group-icon status-online-dot"></span>
+<<<<<<< HEAD
           <span class="group-label">{{ 'FRIENDS.STATUS.ONLINE' | translate | uppercase }}</span>
+=======
+          <span class="group-label">Online</span>
+>>>>>>> f637fa1 (feat(friends): connect friends drawer to API with add-friend modal (HU-09-03))
           <span class="group-count">({{ onlineFriends().length }})</span>
         </button>
         @if (showOnline()) {
@@ -65,7 +101,11 @@
         <button type="button" class="group-header" (click)="showInGame.update(v => !v)">
           <span class="group-arrow" [class.rotated]="showInGame()">▶</span>
           <span class="group-icon status-in-game-dot"></span>
+<<<<<<< HEAD
           <span class="group-label">{{ 'FRIENDS.STATUS.IN_GAME' | translate | uppercase }}</span>
+=======
+          <span class="group-label">In Game</span>
+>>>>>>> f637fa1 (feat(friends): connect friends drawer to API with add-friend modal (HU-09-03))
           <span class="group-count">({{ inGameFriends().length }})</span>
         </button>
         @if (showInGame()) {
@@ -91,7 +131,11 @@
         <button type="button" class="group-header" (click)="showAway.update(v => !v)">
           <span class="group-arrow" [class.rotated]="showAway()">▶</span>
           <span class="group-icon status-away-dot"></span>
+<<<<<<< HEAD
           <span class="group-label">{{ 'FRIENDS.STATUS.AWAY' | translate | uppercase }}</span>
+=======
+          <span class="group-label">Away</span>
+>>>>>>> f637fa1 (feat(friends): connect friends drawer to API with add-friend modal (HU-09-03))
           <span class="group-count">({{ awayFriends().length }})</span>
         </button>
         @if (showAway()) {
@@ -117,7 +161,11 @@
         <button type="button" class="group-header" (click)="showOffline.update(v => !v)">
           <span class="group-arrow" [class.rotated]="showOffline()">▶</span>
           <span class="group-icon status-offline-dot"></span>
+<<<<<<< HEAD
           <span class="group-label">{{ 'FRIENDS.STATUS.OFFLINE' | translate | uppercase }}</span>
+=======
+          <span class="group-label">Offline</span>
+>>>>>>> f637fa1 (feat(friends): connect friends drawer to API with add-friend modal (HU-09-03))
           <span class="group-count">({{ offlineFriends().length }})</span>
         </button>
         @if (showOffline()) {
@@ -135,6 +183,10 @@
           </div>
         }
       </div>
+    }
+
+    @if (friends().length === 0) {
+      <p class="empty-state">No friends yet. Add someone!</p>
     }
   </div>
 
@@ -161,3 +213,7 @@
     </div>
   }
 </aside>
+
+@if (showAddFriendModal()) {
+  <app-add-friend-modal (closed)="closeAddFriendModal()" />
+}

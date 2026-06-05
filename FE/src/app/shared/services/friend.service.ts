@@ -1,48 +1,58 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, of, tap } from 'rxjs';
+import { delay } from 'rxjs/operators';
 
-import { Friend, FriendRequest, GameInvitation } from '../../features/friends/models/friends.models';
+import {
+  ApiFriendListItem,
+  ApiFriendSummary,
+  ApiPendingRequestItem,
+  ApiPendingRequestsResponse,
+  Friend,
+  FriendRequest,
+  FriendshipCreatedResponse,
+  GameInvitation,
+} from '../../features/friends/models/friends.models';
+import { environment } from '../../../environments/environment';
 
 const MOCK_FRIENDS: Friend[] = [
   { id: 1, username: 'AshKetchum', status: 'in-game', avatarInitials: 'AK' },
   { id: 2, username: 'Misty', status: 'online', avatarInitials: 'MI' },
-  { id: 3, username: 'Brock', status: 'away', avatarInitials: 'BR' },
+  { id: 3, username: 'Brock', status: 'offline', avatarInitials: 'BR' },
   { id: 4, username: 'Gary', status: 'offline', avatarInitials: 'GA' },
-  { id: 5, username: 'TeamRocket', status: 'offline', avatarInitials: 'TR' },
 ];
 
 const MOCK_REQUESTS: FriendRequest[] = [
-  { id: 1, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 2, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 3, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 4, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 5, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 6, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 7, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 8, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 9, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 10, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 11, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 12, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 13, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 14, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 15, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 16, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 17, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 18, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 19, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
-  { id: 20, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  {
+    id: 1,
+    friendshipId: 1,
+    fromUsername: 'ProfOak',
+    fromInitials: 'PO',
+    sentAt: new Date().toISOString(),
+    isSeen: false,
+  },
 ];
 
 const MOCK_INVITATIONS: GameInvitation[] = [
-  { id: 1, fromUsername: 'Gary', fromInitials: 'GA', mode: 'Ranked PvP', sentAt: new Date().toISOString(), isSeen: false },
+  {
+    id: 1,
+    fromUsername: 'Gary',
+    fromInitials: 'GA',
+    mode: 'Ranked PvP',
+    sentAt: new Date().toISOString(),
+    isSeen: false,
+  },
 ];
 
 @Injectable({ providedIn: 'root' })
 export class FriendService {
   readonly isDrawerOpen = signal(false);
 
-  readonly friends = signal<Friend[]>(MOCK_FRIENDS);
-  readonly requests = signal<FriendRequest[]>(MOCK_REQUESTS);
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = `${environment.apiUrl}/friends`;
+
+  readonly friends = signal<Friend[]>([]);
+  readonly requests = signal<FriendRequest[]>([]);
   readonly invitations = signal<GameInvitation[]>(MOCK_INVITATIONS);
 
   readonly pendingRequestsCount = computed(() => this.requests().length);
@@ -60,27 +70,103 @@ export class FriendService {
     this.isDrawerOpen.set(false);
   }
 
+  loadFriends(): void {
+    if (environment.useMocks) {
+      of(MOCK_FRIENDS)
+        .pipe(delay(environment.mockDelayMs))
+        .subscribe(data => this.friends.set(data));
+      return;
+    }
+    this.http.get<ApiFriendListItem[]>(this.apiUrl).subscribe(items =>
+      this.friends.set(items.map(item => this.mapToFriend(item.friendshipId, item.friend)))
+    );
+  }
+
+  loadPendingRequests(): void {
+    if (environment.useMocks) {
+      of(MOCK_REQUESTS)
+        .pipe(delay(environment.mockDelayMs))
+        .subscribe(data => this.requests.set(data));
+      return;
+    }
+    this.http.get<ApiPendingRequestsResponse>(`${this.apiUrl}/requests`).subscribe(res =>
+      this.requests.set(res.received.map(item => this.mapToFriendRequest(item)))
+    );
+  }
+
+  sendRequest(username: string): Observable<FriendshipCreatedResponse> {
+    if (environment.useMocks) {
+      return of({ friendshipId: Date.now(), status: 'PENDING' }).pipe(delay(environment.mockDelayMs));
+    }
+    return this.http.post<FriendshipCreatedResponse>(`${this.apiUrl}/request`, { username });
+  }
+
+  acceptRequest(friendshipId: number): void {
+    if (environment.useMocks) {
+      this.requests.update(reqs => reqs.filter(r => r.friendshipId !== friendshipId));
+      return;
+    }
+    this.http.put(`${this.apiUrl}/${friendshipId}/accept`, {}).subscribe(() => {
+      this.loadPendingRequests();
+      this.loadFriends();
+    });
+  }
+
+  declineRequest(friendshipId: number): void {
+    if (environment.useMocks) {
+      this.requests.update(reqs => reqs.filter(r => r.friendshipId !== friendshipId));
+      return;
+    }
+    this.http.put(`${this.apiUrl}/${friendshipId}/reject`, {}).subscribe(() =>
+      this.loadPendingRequests()
+    );
+  }
+
+  removeFriend(friendshipId: number): void {
+    if (environment.useMocks) {
+      this.friends.update(list => list.filter(f => f.id !== friendshipId));
+      return;
+    }
+    this.http.delete(`${this.apiUrl}/${friendshipId}`).subscribe(() =>
+      this.loadFriends()
+    );
+  }
+
   markRequestsAsSeen(): void {
-    this.requests.update((reqs) => reqs.map((r) => ({ ...r, isSeen: true })));
+    this.requests.update(reqs => reqs.map(r => ({ ...r, isSeen: true })));
   }
 
   markInvitationsAsSeen(): void {
-    this.invitations.update((inv) => inv.map((i) => ({ ...i, isSeen: true })));
-  }
-
-  acceptRequest(id: number): void {
-    this.requests.update((reqs) => reqs.filter((r) => r.id !== id));
-  }
-
-  declineRequest(id: number): void {
-    this.requests.update((reqs) => reqs.filter((r) => r.id !== id));
+    this.invitations.update(inv => inv.map(i => ({ ...i, isSeen: true })));
   }
 
   acceptInvitation(id: number): void {
-    this.invitations.update((inv) => inv.filter((i) => i.id !== id));
+    this.invitations.update(inv => inv.filter(i => i.id !== id));
   }
 
   declineInvitation(id: number): void {
-    this.invitations.update((inv) => inv.filter((i) => i.id !== id));
+    this.invitations.update(inv => inv.filter(i => i.id !== id));
+  }
+
+  // -------------------------------------------------------------------------
+
+  private mapToFriend(friendshipId: number, summary: ApiFriendSummary): Friend {
+    return {
+      id: friendshipId,
+      username: summary.username,
+      status: summary.online ? 'online' : 'offline',
+      avatarInitials: summary.username.substring(0, 2).toUpperCase(),
+    };
+  }
+
+  private mapToFriendRequest(item: ApiPendingRequestItem): FriendRequest {
+    return {
+      id: item.friendshipId,
+      friendshipId: item.friendshipId,
+      fromUsername: item.from.username,
+      fromInitials: item.from.username.substring(0, 2).toUpperCase(),
+      sentAt: item.sentAt,
+      isSeen: false,
+    };
   }
 }
