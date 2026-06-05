@@ -104,6 +104,13 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.loadCoinPackages();
     this.loadHistory();
     this.handlePaymentCallback();
+
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      const tabParam = params.get('tab') as ShopTabId | null;
+      if (tabParam && ['featured', 'packs', 'coins', 'history'].includes(tabParam)) {
+        this.activeTab.set(tabParam);
+      }
+    });
   }
 
   private loadPacks(): void {

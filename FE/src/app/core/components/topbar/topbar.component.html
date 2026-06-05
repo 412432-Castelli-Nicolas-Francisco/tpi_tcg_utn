@@ -125,9 +125,10 @@
         @if (coinDelta(); as delta) {
           <span class="coin-delta" [class.positive]="delta > 0" [class.negative]="delta < 0">{{ delta > 0 ? '+' : '' }}{{ delta }}</span>
         }
-        <button type="button" class="coin-add-btn" aria-label="Add coins" (click)="toggleCoinsModal($event)">+</button>
+        <button type="button" class="coin-add-btn" aria-label="Add coins" (click)="goToShopCoins()">+</button>
       </div>
 
+      <!-- Modal de coins hardcodeado (deshabilitado — el + ahora navega a /launcher/shop?tab=coins)
       @if (showCoinsModal()) {
         <div class="coins-modal">
           <div class="coins-modal-title">Obtener coins</div>
@@ -145,6 +146,7 @@
           </button>
         </div>
       }
+      -->
     </div>
 
     <div class="trainer-menu-wrap" (click)="$event.stopPropagation()">
