@@ -6,25 +6,21 @@ import {
   input,
 } from '@angular/core';
 import { Router } from '@angular/router';
-
-const REASON_LABELS: Record<string, string> = {
-  PRIZES: 'All prize cards taken',
-  DECK_EMPTY: 'Deck ran out of cards',
-  NO_POKEMON: 'No Pokémon left in play',
-};
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-game-over-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div class="go-backdrop">
       <div class="go-box">
         <p class="go-result" [class.go-win]="isWinner()" [class.go-loss]="!isWinner()">
-          {{ isWinner() ? 'You Win!' : 'You Lose' }}
+          {{ isWinner() ? ('GAME.OVER.YOU_WIN' | translate) : ('GAME.OVER.YOU_LOSE' | translate) }}
         </p>
         <p class="go-reason">{{ reasonLabel() }}</p>
-        <button class="go-btn" (click)="exit()">Back to Lobby</button>
+        <button class="go-btn" (click)="exit()">{{ 'GAME.OVER.BACK_TO_LOBBY' | translate }}</button>
       </div>
     </div>
   `,
@@ -83,6 +79,7 @@ const REASON_LABELS: Record<string, string> = {
 })
 export class GameOverModalComponent {
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   readonly winnerId = input.required<number>();
   readonly reason = input.required<string>();
@@ -93,9 +90,13 @@ export class GameOverModalComponent {
   readonly reasonLabel = computed(() => {
     const r = this.reason();
     if (r === 'CONCEDE') {
-      return this.isWinner() ? 'Opponent conceded' : 'You conceded';
+      return this.isWinner()
+        ? this.translate.instant('GAME.OVER.REASON_CONCEDED')
+        : this.translate.instant('GAME.OVER.REASON_CONCEDED_YOU');
     }
-    return REASON_LABELS[r] ?? r;
+    const key = `GAME.OVER.REASON_${r}`;
+    const translated = this.translate.instant(key);
+    return translated !== key ? translated : r;
   });
 
   exit(): void {

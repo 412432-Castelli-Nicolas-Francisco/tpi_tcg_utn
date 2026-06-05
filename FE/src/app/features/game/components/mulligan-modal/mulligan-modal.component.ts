@@ -6,41 +6,43 @@ import {
   input,
   output,
 } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-mulligan-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div class="mulligan-backdrop">
       <div class="mulligan-box">
-        <h2 class="mulligan-title">Mulligan</h2>
+        <h2 class="mulligan-title">{{ 'GAME.BOARD.MULLIGAN' | translate }}</h2>
         @if (isOwnMulligan()) {
           <p class="mulligan-body">
-            Your hand had no Basic Pokémon and was reshuffled
+            {{ 'GAME.BOARD.MULLIGAN_OWN' | translate }}
             @if (mulliganCount() > 1) {
               <span class="mulligan-count">(×{{ mulliganCount() }})</span>
             }.
           </p>
           @if (extraCardsDrawn() > 0) {
             <p class="mulligan-extra">
-              Your opponent draws {{ extraCardsDrawn() }} extra card(s).
+              {{ 'GAME.BOARD.MULLIGAN_OPPONENT_DRAWS' | translate: { count: extraCardsDrawn() } }}
             </p>
           }
         } @else {
           <p class="mulligan-body">
-            Opponent reshuffled their hand
+            {{ 'GAME.BOARD.MULLIGAN_OPPONENT' | translate }}
             @if (mulliganCount() > 1) {
               <span class="mulligan-count">(×{{ mulliganCount() }})</span>
             }.
           </p>
           @if (extraCardsDrawn() > 0) {
             <p class="mulligan-extra">
-              You draw {{ extraCardsDrawn() }} extra card(s).
+              {{ 'GAME.BOARD.MULLIGAN_YOU_DRAW' | translate: { count: extraCardsDrawn() } }}
             </p>
           }
         }
-        <button class="mulligan-ok" (click)="dismissed.emit()">OK</button>
+        <button class="mulligan-ok" (click)="dismissed.emit()">{{ 'COMMON.CONFIRM' | translate }}</button>
       </div>
     </div>
   `,

@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { ActionType, AttachedEnergySummary, GameAction, InPlayPokemonDTO } from '../game-board/game.models';
 import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dialog.component';
+import { TranslatePipe } from '@ngx-translate/core';
 
 /**
  * Action rail — hexagonal END TURN as the primary CTA, secondary buttons stacked.
@@ -17,14 +18,14 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
 @Component({
   selector: 'app-action-buttons',
   standalone: true,
-  imports: [RetreatDialogComponent],
+  imports: [TranslatePipe, RetreatDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Fixed primary CTA: it appears only on my turn but never changes position. -->
     @if (canShowEndTurn()) {
       <div class="end-turn-fixed">
         <button class="btn-hex" type="button" (click)="endTurn()">
-          <span class="line1">END</span><span class="line2">TURN</span>
+          <span class="line1">{{ 'GAME.BOARD.END_TURN_LINE1' | translate }}</span><span class="line2">{{ 'GAME.BOARD.END_TURN_LINE2' | translate }}</span>
         </button>
       </div>
     }
@@ -39,7 +40,7 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
               type="button"
               [disabled]="firstTurnAttackBlocked()"
               [attr.aria-disabled]="firstTurnAttackBlocked()"
-              [title]="firstTurnAttackBlocked() ? 'Cannot attack on the first turn' : attack.name"
+              [title]="firstTurnAttackBlocked() ? ('GAME.BOARD.FIRST_TURN_NO_ATTACK' | translate) : attack.name"
               (click)="declareAttack(attack.name)">
               <span class="btn__icon" aria-hidden="true">⚔</span>
               <span class="btn__label">{{ attack.name }}</span>
@@ -59,10 +60,10 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
           }
           <button class="btn btn--retreat" type="button" (click)="retreat()">
             <span class="btn__icon" aria-hidden="true">↩</span>
-            <span class="btn__label">Retreat</span>
+            <span class="btn__label">{{ 'GAME.BOARD.RETREAT' | translate }}</span>
           </button>
         } @else if (hasActive()) {
-          <div class="hint">Tap your Active Pokémon to see its actions</div>
+          <div class="hint">{{ 'GAME.BOARD.TAP_ACTIVE_HINT' | translate }}</div>
         }
       }
     </div>
@@ -71,14 +72,14 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
     @if (currentState() === 'SETUP') {
       <div class="overlay overlay--setup">
         <div class="card-panel">
-          <div class="counter">Active: {{ hasActive() ? '✓' : '–' }} · Bench: {{ benchCount() }}/5</div>
+          <div class="counter">{{ 'GAME.BOARD.ACTIVE' | translate }}: {{ hasActive() ? '✓' : '–' }} · {{ 'GAME.BOARD.BENCH' | translate }}: {{ benchCount() }}/5</div>
           @if (confirmed()) {
-            <p>Setup ready — waiting for the opponent…</p>
+            <p>{{ 'GAME.BOARD.SETUP_READY' | translate }}</p>
           } @else if (!hasActive()) {
-            <p>Tap a Basic Pokémon in your hand to set your Active.</p>
+            <p>{{ 'GAME.BOARD.SETUP_CHOOSE_ACTIVE' | translate }}</p>
           } @else {
-            <p>Tap more Basics to add to your Bench, then confirm.</p>
-            <button class="btn-primary" (click)="confirmSetup()">Confirm Setup</button>
+            <p>{{ 'GAME.BOARD.SETUP_CHOOSE_BENCH' | translate }}</p>
+            <button class="btn-primary" (click)="confirmSetup()">{{ 'GAME.BOARD.SETUP_CONFIRM' | translate }}</button>
           }
         </div>
       </div>
@@ -87,13 +88,13 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
     @if (amIAwaitingReplacement()) {
       <div class="overlay overlay--replace">
         <div class="card-panel">
-          <p class="hl">Your Active Pokémon was knocked out.</p>
-          <p>Choose a replacement from your bench.</p>
+          <p class="hl">{{ 'GAME.BOARD.KO_ACTIVE' | translate }}</p>
+          <p>{{ 'GAME.BOARD.CHOOSE_REPLACEMENT' | translate }}</p>
         </div>
       </div>
     } @else if (awaitingReplacement()) {
       <div class="overlay overlay--wait">
-        <div class="card-panel"><p>Waiting for opponent to choose a replacement…</p></div>
+        <div class="card-panel"><p>{{ 'GAME.BOARD.WAITING_REPLACEMENT' | translate }}</p></div>
       </div>
     }
 
@@ -101,22 +102,22 @@ import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dia
       @if (iAmCoinFlipWinner()) {
         <div class="overlay overlay--choice">
           <div class="card-panel">
-            <p class="hl">You won the coin flip! Who goes first?</p>
+            <p class="hl">{{ 'GAME.BOARD.COIN_FLIP_WIN' | translate }}</p>
             <div class="row">
-              <button class="btn-primary" (click)="chooseFirst(true)">Go First</button>
-              <button class="btn-primary" (click)="chooseFirst(false)">Go Second</button>
+              <button class="btn-primary" (click)="chooseFirst(true)">{{ 'GAME.BOARD.GO_FIRST' | translate }}</button>
+              <button class="btn-primary" (click)="chooseFirst(false)">{{ 'GAME.BOARD.GO_SECOND' | translate }}</button>
             </div>
           </div>
         </div>
       } @else {
         <div class="overlay overlay--wait">
-          <div class="card-panel"><p>Waiting for opponent to decide who goes first…</p></div>
+          <div class="card-panel"><p>{{ 'GAME.BOARD.WAITING_COIN_FLIP' | translate }}</p></div>
         </div>
       }
     }
 
     @if (!isMyTurn() && !awaitingReplacement() && !amIAwaitingPrize() && currentState() !== 'SETUP' && currentState() !== 'AWAIT_FIRST_PLAYER_CHOICE' && !gameFinished()) {
-      <div class="opp-turn-pill">Opponent's turn…</div>
+      <div class="opp-turn-pill">{{ 'GAME.BOARD.OPPONENT_TURN_WAIT' | translate }}</div>
     }
 
     @if (showRetreatDialog() && myActive() && myBench()) {

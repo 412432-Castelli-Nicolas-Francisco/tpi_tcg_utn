@@ -8,6 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from '../game-board/websocket.service';
 import { GameEvent } from '../game-board/game.models';
 
@@ -70,6 +71,7 @@ const TOAST_STACK_GAP_PX = 58;
   selector: 'app-notification-center',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div class="notification-center">
       @for (toast of toasts(); track toast.id) {
@@ -160,6 +162,7 @@ const TOAST_STACK_GAP_PX = 58;
 })
 export class NotificationCenterComponent implements OnDestroy {
   private readonly ws = inject(WebSocketService);
+  private readonly translate = inject(TranslateService);
   private readonly turnSound = new Audio('/audio/turn-notification.m4a');
 
   readonly myUserId = input<number | null>(null);
@@ -214,7 +217,7 @@ export class NotificationCenterComponent implements OnDestroy {
         const attack = this.pendingAttack;
         this.pendingAttack = null;
         this.enqueueMessage(
-          `${this.pokemonName(attack.attackerId)} attacks ${this.pokemonName(attack.defenderId)} with ${attack.attackName}.`,
+          this.translate.instant('GAME.NOTIFICATION.ATTACK_DEALS', { attacker: this.pokemonName(attack.attackerId), defender: this.pokemonName(attack.defenderId), attack: attack.attackName, damage: '' }),
           'ko',
           { lane: 'battle' }
         );
@@ -316,56 +319,58 @@ export class NotificationCenterComponent implements OnDestroy {
     const p = event.payload;
     switch (event.eventType) {
       case 'POKEMON_KO':
-        return `Pokémon knocked out!`;
+        return this.translate.instant('GAME.NOTIFICATION.KNOCKED_OUT');
       case 'POKEMON_PLAYED':
-        return `${this.playerLabel(p['playerId'])} played a Pokémon to the Bench.`;
+        return this.translate.instant('GAME.NOTIFICATION.PLAYED_BENCH', { label: this.playerLabel(p['playerId']) });
       case 'ENERGY_ATTACHED':
-        return `${this.playerLabel(p['playerId'])} attached an Energy card.`;
+        return this.translate.instant('GAME.NOTIFICATION.ATTACHED_ENERGY', { label: this.playerLabel(p['playerId']) });
       case 'TRAINER_PLAYED':
-        return `${this.playerLabel(p['playerId'])} played a ${String(p['trainerType'] ?? 'Trainer').toLowerCase()} card.`;
+        return this.translate.instant('GAME.NOTIFICATION.PLAYED_TYPE', { label: this.playerLabel(p['playerId']), type: String(p['trainerType'] ?? 'Trainer').toLowerCase() });
       case 'ABILITY_USED':
-        return `${this.playerLabel(p['playerId'])} used ${String(p['abilityName'] ?? 'an ability')}.`;
+        return this.translate.instant('GAME.NOTIFICATION.USED_ABILITY', { label: this.playerLabel(p['playerId']), ability: String(p['abilityName'] ?? this.translate.instant('GAME.NOTIFICATION.AN_ABILITY')) });
       case 'RETREAT':
-        return `${this.playerLabel(p['playerId'])} retreated their Active Pokémon.`;
+        return this.translate.instant('GAME.NOTIFICATION.RETREATED', { label: this.playerLabel(p['playerId']) });
       case 'ACTIVE_REPLACED':
-        return `${this.playerLabel(p['playerId'])} promoted a new Active Pokémon.`;
+        return this.translate.instant('GAME.NOTIFICATION.PROMOTED', { label: this.playerLabel(p['playerId']) });
       case 'DAMAGE_DEALT':
         return this.damageMessage(event);
       case 'PRIZE_AVAILABLE':
         return p['playerId'] === this.myUserId()
-          ? `KO! Take your Prize card.`
-          : `Opponent must take a Prize card.`;
+          ? this.translate.instant('GAME.NOTIFICATION.TAKE_PRIZE')
+          : this.translate.instant('GAME.NOTIFICATION.OPPONENT_TAKE_PRIZE');
       case 'PRIZE_TAKEN':
-        return `Prize card taken!`;
+        return this.translate.instant('GAME.NOTIFICATION.PRIZE_TAKEN');
       case 'ENERGY_DISCARDED': {
         const pokemonName = this.pokemonName(String(p['pokemonInstanceId'] ?? ''));
         const count = Array.isArray(p['cardIds']) ? p['cardIds'].length : 1;
-        return `Effect: ${pokemonName} discards ${count} Energy card(s).`;
+        return this.translate.instant('GAME.NOTIFICATION.EFFECT_DISCARD_ENERGY', { name: pokemonName, count });
       }
       case 'STATUS_APPLIED': {
         const condition = CONDITION_LABELS[p['condition'] as string] ?? (p['condition'] as string);
         const name = p['pokemonName'] as string | undefined;
-        return name ? `Effect: ${name} is now ${condition}.` : `Effect applied: ${condition}.`;
+        return name
+          ? this.translate.instant('GAME.NOTIFICATION.EFFECT_CONDITION', { name, condition })
+          : this.translate.instant('GAME.NOTIFICATION.EFFECT_CONDITION', { name: this.translate.instant('GAME.NOTIFICATION.A_POKEMON'), condition });
       }
       case 'STATUS_BLOCKED': {
         const name = (p['targetPokemonName'] as string | undefined) ?? 'Pokémon';
         const condition = CONDITION_LABELS[p['attemptedStatus'] as string] ?? (p['attemptedStatus'] as string);
-        return `Effect blocked: ${condition} does not affect ${name}.`;
+        return this.translate.instant('GAME.NOTIFICATION.EFFECT_BLOCKED', { condition, name });
       }
       case 'STATUS_REMOVED': {
         const name = (p['pokemonName'] as string | undefined) ?? 'Pokémon';
         const condition = CONDITION_LABELS[p['condition'] as string] ?? (p['condition'] as string);
-        return `Effect: ${name} recovered from ${condition}.`;
+        return this.translate.instant('GAME.NOTIFICATION.EFFECT_RECOVERED', { name, condition });
       }
       case 'BETWEEN_TURNS_DAMAGE': {
         const name = (p['pokemonName'] as string | undefined) ?? this.pokemonName(String(p['targetInstanceId'] ?? ''));
         const source = CONDITION_LABELS[p['source'] as string] ?? (p['source'] as string);
-        return `Between-turns effect: ${name} takes ${p['amount'] ?? 0} damage from ${source}.`;
+        return this.translate.instant('GAME.NOTIFICATION.EFFECT_BETWEEN_TURNS', { name, amount: p['amount'] ?? 0, source });
       }
       case 'MULLIGAN':
-        return `Opponent reshuffled their hand`;
+        return this.translate.instant('GAME.NOTIFICATION.OPPONENT_RESHUFFLED');
       case 'TURN_START':
-        return `Turn ${p['turnNumber'] ?? ''} started`;
+        return this.translate.instant('GAME.NOTIFICATION.TURN_STARTED', { turnNumber: p['turnNumber'] ?? '' });
       default:
         return event.eventType;
     }
@@ -429,7 +434,9 @@ export class NotificationCenterComponent implements OnDestroy {
   }
 
   private playerLabel(playerId: unknown): string {
-    return Number(playerId) === this.myUserId() ? 'You' : 'Opponent';
+    return Number(playerId) === this.myUserId()
+      ? this.translate.instant('GAME.NOTIFICATION.YOU_LABEL')
+      : this.translate.instant('GAME.NOTIFICATION.OPPONENT_LABEL');
   }
 
   private damageMessage(event: GameEvent): string {
@@ -443,9 +450,9 @@ export class NotificationCenterComponent implements OnDestroy {
     const defenderName = this.pokemonName(defenderId);
     const modifiers: string[] = [];
 
-    if (p['weaknessApplied']) modifiers.push('weakness x2');
-    if (p['resistanceApplied']) modifiers.push('resistance -20');
-    if (p['direct']) modifiers.push('direct damage');
+    if (p['weaknessApplied']) modifiers.push(this.translate.instant('GAME.BOARD.WEAKNESS_X2'));
+    if (p['resistanceApplied']) modifiers.push(this.translate.instant('GAME.BOARD.RESISTANCE_MINUS_20'));
+    if (p['direct']) modifiers.push(this.translate.instant('GAME.BOARD.DIRECT_DAMAGE'));
 
     if (attack?.attackerId === attackerId && attack?.defenderId === defenderId) {
       this.pendingAttack = null;
@@ -456,8 +463,8 @@ export class NotificationCenterComponent implements OnDestroy {
     }
 
     const base = attackName
-      ? `${attackerName} attacks ${defenderName} with ${attackName} and deals ${damage} damage.`
-      : `${attackerName} deals ${damage} damage to ${defenderName}.`;
+      ? this.translate.instant('GAME.NOTIFICATION.ATTACK_DEALS', { attacker: attackerName, defender: defenderName, attack: attackName, damage })
+      : this.translate.instant('GAME.NOTIFICATION.ATTACK_DEALS_FALLBACK', { attacker: attackerName, defender: defenderName, damage });
     return modifiers.length > 0 ? `${base} (${modifiers.join(', ')})` : base;
   }
 

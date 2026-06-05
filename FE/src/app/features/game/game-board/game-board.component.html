@@ -34,22 +34,22 @@
 
 @if (amIAwaitingPrize()) {
   <div class="prize-reminder-banner" role="alert" aria-live="assertive">
-    <span class="prize-reminder-banner__eyebrow">KO confirmed</span>
-    <span class="prize-reminder-banner__text">Take a Prize card</span>
+    <span class="prize-reminder-banner__eyebrow">{{ 'GAME.BOARD.KO_CONFIRMED' | translate }}</span>
+    <span class="prize-reminder-banner__text">{{ 'GAME.BOARD.TAKE_PRIZE' | translate }}</span>
   </div>
 }
 
 @if (pendingTargetAction()) {
   <div class="target-select-banner">
-    <span class="target-select-prompt">Choose a target Pokémon</span>
-    <button class="target-select-cancel" (click)="pendingTargetAction.set(null)">Cancel</button>
+    <span class="target-select-prompt">{{ 'GAME.BOARD.CHOOSE_TARGET' | translate }}</span>
+    <button class="target-select-cancel" (click)="pendingTargetAction.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
   </div>
 }
 
 @if (pendingOpponentTarget()) {
   <div class="target-select-banner target-select-banner--opponent">
-    <span class="target-select-prompt">Choose an opponent Benched Pokémon</span>
-    <button class="target-select-cancel" (click)="pendingOpponentTarget.set(null)">Cancel</button>
+    <span class="target-select-prompt">{{ 'GAME.BOARD.CHOOSE_BENCHED' | translate }}</span>
+    <button class="target-select-cancel" (click)="pendingOpponentTarget.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
   </div>
 }
 
@@ -85,7 +85,7 @@
   <!-- Opponent player frame (top-left) -->
   <app-player-frame
     slot="top-left"
-    [nickname]="'Opponent'"
+    [nickname]="opponentLabel"
     [avatarId]="'hex-maniac'"
     [side]="'top'"
     [isActive]="!isMyTurn() && !!currentState() && currentState() !== 'SETUP'"
@@ -125,7 +125,7 @@
     <div class="bench-stadium-divider"></div>
     <app-stadium-zone
       side="opponent"
-      ownerLabel="Opponent"
+      [ownerLabel]="opponentLabel"
       [cardId]="opponentStadiumCardId()"
       (zoomRequested)="onZoomCard($event)"
     />
@@ -197,7 +197,7 @@
     <div class="bench-stadium-divider"></div>
     <app-stadium-zone
       side="player"
-      ownerLabel="Your Stadium"
+      [ownerLabel]="yourStadiumLabel"
       [cardId]="myStadiumCardId()"
       (zoomRequested)="onZoomCard($event)"
     />
@@ -215,7 +215,7 @@
   <!-- Bottom-left: player frame + chat -->
   <div slot="bottom-left" class="bottom-left-wrap">
     <app-player-frame
-      [nickname]="'You'"
+      [nickname]="youLabel"
       [avatarId]="'ace-trainer'"
       [side]="'bottom'"
       [isActive]="isMyTurn()"
@@ -253,13 +253,13 @@
 
   <!-- Turn indicator pill (inside stage overlay) -->
   <div slot="turn-pill" class="turn-pill" aria-live="polite">
-    <span class="turn-pill__t">Turn {{ gameState()?.turnNumber ?? 0 }}</span>
-    <span class="turn-pill__s">{{ currentState() }}</span>
+    <span class="turn-pill__t">{{ 'GAME.BOARD.TURN' | translate }} {{ gameState()?.turnNumber ?? 0 }}</span>
+    <span class="turn-pill__s">{{ stateLabel() }}</span>
     @if (gameState()?.turnStartedAt && !gameFinished()) {
       <span class="turn-pill__timer"
             [class.turn-pill__timer--warn]="turnSecondsLeft() <= 20"
             [class.turn-pill__timer--crit]="turnSecondsLeft() <= 10">
-        {{ turnSecondsLeft() }}s
+        {{ turnSecondsLeft() }}{{ 'GAME.BOARD.SECONDS' | translate }}
       </span>
     }
   </div>
@@ -286,20 +286,20 @@
 @if (!matchStarted()) {
   <div class="match-start-overlay" role="dialog" aria-modal="true" aria-labelledby="match-start-title">
     <div class="match-start-panel">
-      <span class="match-start-panel__kicker">CODEMON BATTLE</span>
-      <h2 id="match-start-title">Battlefield ready</h2>
+      <span class="match-start-panel__kicker">{{ 'GAME.BOARD.CODEMON_BATTLE' | translate }}</span>
+      <h2 id="match-start-title">{{ 'GAME.BOARD.BATTLEFIELD_READY' | translate }}</h2>
       <p class="match-start-panel__copy">
-        Review your setup and enter the arena when you are ready to begin.
+        {{ 'GAME.BOARD.REVIEW_SETUP' | translate }}
       </p>
       <div class="match-start-panel__facts">
-        <span>Mode: {{ introModeLabel() }}</span>
+        <span>{{ 'GAME.BOARD.MODE_LABEL' | translate: { mode: introModeLabel() } }}</span>
         @if (matchIntroInfo().botDifficulty; as difficulty) {
-          <span>Difficulty: {{ difficulty }}</span>
+          <span>{{ 'GAME.BOARD.DIFFICULTY_LABEL' | translate: { difficulty } }}</span>
         }
-        <span>Deck: {{ matchIntroInfo().deckName }}</span>
+        <span>{{ 'GAME.BOARD.DECK_LABEL' | translate: { name: matchIntroInfo().deckName } }}</span>
       </div>
       <button class="match-start-panel__button" type="button" (click)="startMatch()">
-        Start battle
+        {{ 'GAME.BOARD.START_BATTLE' | translate }}
       </button>
     </div>
   </div>
@@ -307,6 +307,6 @@
 
 @if (musicBlocked()) {
   <div class="music-blocked-toast" role="status">
-    Music could not start automatically.
+    {{ 'GAME.BOARD.MUSIC_BLOCKED' | translate }}
   </div>
 }
