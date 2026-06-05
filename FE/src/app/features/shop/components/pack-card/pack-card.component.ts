@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { PackTheme } from '../../services/shop-theme.service';
+import { TranslatePipe } from '@ngx-translate/core';
+
+const PACK_DESC_KEYS: Record<string, string> = {
+  'XY1 Basic Pack': 'SHOP.PACK_DESC.XY1_BASIC',
+  'XY1 Holo Pack': 'SHOP.PACK_DESC.XY1_HOLO',
+  'XY1 EX Pack': 'SHOP.PACK_DESC.XY1_EX',
+};
 
 export type PackVariant = 'classic' | 'elemental';
 export type PackRarity = 'common' | 'uncommon' | 'rare';
@@ -14,6 +21,7 @@ function detectRarity(packName: string): PackRarity {
 @Component({
   selector: 'app-pack-card',
   standalone: true,
+  imports: [TranslatePipe],
   templateUrl: './pack-card.component.html',
   styleUrl: './pack-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +36,20 @@ export class PackCardComponent {
   readonly large = input<boolean>(false);
 
   readonly buy = output<BoosterPack>();
+
+  readonly descriptionKey = computed<string | null>(() => {
+    const pack = this.pack();
+    if (pack.elementType) return 'SHOP.PACK_DESC.ELEMENTAL';
+    return PACK_DESC_KEYS[pack.name] ?? null;
+  });
+
+  readonly descriptionParams = computed<Record<string, unknown>>(() => {
+    const pack = this.pack();
+    if (pack.elementType) {
+      return { count: pack.cardsPerPack, type: pack.elementType };
+    }
+    return {};
+  });
 
   readonly rarity = computed<PackRarity | null>(() =>
     this.variant() === 'classic' ? detectRarity(this.pack().name) : null
