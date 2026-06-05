@@ -13,7 +13,7 @@
   <nav class="nav-desktop" aria-label="Main navigation">
     @for (item of navItems; track item.id) {
       @if (item.prominent) {
-        <a class="nav-play-btn" [routerLink]="item.route" routerLinkActive="play-active" aria-label="Jugar">
+        <a class="nav-play-btn" [routerLink]="item.route" routerLinkActive="play-active" aria-label="Play">
           <span class="nav-play-label">{{ item.label }}</span>
         </a>
       } @else {
@@ -51,7 +51,7 @@
 
       @if (showFriendsDropdown()) {
         <div class="dropdown-panel" role="menu">
-          <div class="dropdown-title">Solicitudes de amistad</div>
+          <div class="dropdown-title">Friend Requests</div>
           @if (pendingRequests().length > 0) {
             @for (req of pendingRequests(); track req.id) {
               <div class="dropdown-row">
@@ -60,13 +60,13 @@
                   <span class="dropdown-name">{{ req.fromUsername }}</span>
                 </div>
                 <div class="row-actions">
-                  <button type="button" class="action-btn accept" aria-label="Aceptar" (click)="acceptRequest(req.id)">✓</button>
-                  <button type="button" class="action-btn decline" aria-label="Rechazar" (click)="declineRequest(req.id)">✕</button>
+                  <button type="button" class="action-btn accept" aria-label="Accept" (click)="acceptRequest(req.id)">OK</button>
+                  <button type="button" class="action-btn decline" aria-label="Decline" (click)="declineRequest(req.id)">No</button>
                 </div>
               </div>
             }
           } @else {
-            <div class="dropdown-empty">Sin solicitudes pendientes</div>
+            <div class="dropdown-empty">No pending requests</div>
           }
         </div>
       }
@@ -91,7 +91,7 @@
 
       @if (showNotificationsDropdown()) {
         <div class="dropdown-panel" role="menu">
-          <div class="dropdown-title">Invitaciones a partida</div>
+          <div class="dropdown-title">Game Invitations</div>
           @if (pendingInvitations().length > 0) {
             @for (inv of pendingInvitations(); track inv.id) {
               <div class="dropdown-row">
@@ -101,13 +101,13 @@
                   <span class="dropdown-meta">{{ inv.mode }}</span>
                 </div>
                 <div class="row-actions">
-                  <button type="button" class="action-btn accept" aria-label="Aceptar" (click)="acceptInvitation(inv.id)">✓</button>
-                  <button type="button" class="action-btn decline" aria-label="Rechazar" (click)="declineInvitation(inv.id)">✕</button>
+                  <button type="button" class="action-btn accept" aria-label="Accept" (click)="acceptInvitation(inv.id)">OK</button>
+                  <button type="button" class="action-btn decline" aria-label="Decline" (click)="declineInvitation(inv.id)">No</button>
                 </div>
               </div>
             }
           } @else {
-            <div class="dropdown-empty">Sin invitaciones pendientes</div>
+            <div class="dropdown-empty">No pending invitations</div>
           }
         </div>
       }
@@ -130,18 +130,18 @@
 
       @if (showCoinsModal()) {
         <div class="coins-modal">
-          <div class="coins-modal-title">Obtener coins</div>
+          <div class="coins-modal-title">Get Coins</div>
           <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(500)">
             <span class="coins-amount">+500</span>
-            <span class="coins-label">Pack básico</span>
+            <span class="coins-label">Basic Pack</span>
           </button>
           <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(1000)">
             <span class="coins-amount">+1000</span>
-            <span class="coins-label">Recompensa diaria</span>
+            <span class="coins-label">Daily Reward</span>
           </button>
           <button type="button" class="coins-option featured" [disabled]="addingCoins()" (click)="addCoins(2000)">
             <span class="coins-amount">+2000</span>
-            <span class="coins-label">Bono especial</span>
+            <span class="coins-label">Special Bonus</span>
           </button>
         </div>
       }

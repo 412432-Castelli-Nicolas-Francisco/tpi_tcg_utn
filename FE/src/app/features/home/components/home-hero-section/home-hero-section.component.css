@@ -11,11 +11,7 @@
 /* ── Floating Particles ── */
 
 .hero-particles {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  overflow: hidden;
+  display: none;
 }
 
 .particle {
@@ -55,11 +51,9 @@
   top: clamp(80px, 18vh, 30%);
   left: 50%;
   transform: translate(-50%, -50%);
-  font-family: 'Cinzel', serif;
   font-size: clamp(14px, 1.4vw, 28px);
   font-weight: 600;
-  letter-spacing: clamp(1px, 0.2vw, 3px);
-  color: rgba(240, 232, 208, 0.6);
+  color: var(--warm-100);
   text-transform: uppercase;
   text-align: center;
   margin: 0;
@@ -70,9 +64,8 @@
 }
 
 .welcome-name {
-  color: var(--gold);
+  color: var(--terra-300);
   font-weight: 700;
-  text-shadow: 0 0 clamp(4px, 1vw, 20px) rgba(201, 162, 39, 0.4);
 }
 
 /* ── Tiles ── */
@@ -94,10 +87,9 @@
   gap: clamp(6px, 0.6vw, 12px);
   padding: clamp(8px, 0.8vw, 16px) clamp(14px, 1.4vw, 28px);
   min-width: clamp(110px, 8vw, 170px);
-  border-radius: clamp(8px, 0.7vw, 12px);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
   text-decoration: none;
   color: inherit;
   transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -106,23 +98,13 @@
 }
 
 .tile::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(220, 38, 38, 0.08), transparent 60%);
-  opacity: 0;
-  transition: opacity 0.3s ease;
+  content: none;
 }
 
 .tile:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(220, 38, 38, 0.7);
-  transform: translateY(-6px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
-}
-
-.tile:hover::before {
-  opacity: 1;
+  background: var(--bg-hover);
+  border-color: var(--terra-500);
+  transform: translateY(-2px);
 }
 
 .tile:active {
@@ -135,7 +117,7 @@
   justify-content: center;
   width: clamp(18px, 1.4vw, 32px);
   height: clamp(18px, 1.4vw, 32px);
-  color: #94a3b8;
+  color: var(--warm-500);
   flex-shrink: 0;
   transition: color 0.3s ease, transform 0.3s ease;
 }
@@ -146,7 +128,7 @@
 }
 
 .tile:hover .tile-icon {
-  color: #dc2626;
+  color: var(--terra-300);
   transform: scale(1.1);
 }
 
@@ -157,33 +139,28 @@
 }
 
 .tile-label {
-  font-family: 'Cinzel', serif;
   font-size: clamp(9px, 0.55vw, 12px);
   font-weight: 700;
-  letter-spacing: 1.5px;
-  color: #e2e8f0;
+  color: var(--text-main);
   text-transform: uppercase;
 }
 
 .tile-desc {
-  font-family: 'Playfair Display', serif;
   font-size: clamp(8px, 0.5vw, 11px);
   font-weight: 400;
-  color: #94a3b8;
-  letter-spacing: 0.3px;
-  font-style: italic;
+  color: var(--warm-500);
 }
 
 .tile-arrow {
   margin-left: auto;
   font-size: clamp(10px, 0.8vw, 16px);
-  color: rgba(255, 255, 255, 0.15);
+  color: var(--text-line-number);
   transition: transform 0.3s ease, color 0.3s ease;
   flex-shrink: 0;
 }
 
 .tile:hover .tile-arrow {
-  color: #dc2626;
+  color: var(--terra-300);
   transform: translateX(4px);
 }
 

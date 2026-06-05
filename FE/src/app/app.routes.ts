@@ -65,6 +65,16 @@ export const routes: Routes = [
             .then((m) => m.LobbyPlayComponent),
       },
       {
+        path: 'decks',
+        loadChildren: () =>
+          import('./features/decks/decks.routes').then((m) => m.decksRoutes),
+      },
+      {
+        path: 'collection',
+        loadChildren: () =>
+          import('./features/collection/collection.routes').then((m) => m.collectionRoutes),
+      },
+      {
         path: 'cards',
         loadComponent: () =>
           import('./features/pokedex/cards/cards.component').then((m) => m.CardsComponent),

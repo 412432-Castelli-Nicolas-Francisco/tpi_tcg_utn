@@ -13,11 +13,12 @@ export const profileRoutes: Routes = [
   },
   {
     path: 'decks',
-    loadChildren: () => import('../decks/decks.routes').then((m) => m.decksRoutes),
+    redirectTo: '/launcher/decks',
+    pathMatch: 'full',
   },
   {
     path: 'collection',
-    loadChildren: () =>
-      import('../collection/collection.routes').then((m) => m.collectionRoutes),
+    redirectTo: '/launcher/collection',
+    pathMatch: 'full',
   },
 ];

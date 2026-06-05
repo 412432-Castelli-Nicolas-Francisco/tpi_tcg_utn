@@ -1,5 +1,4 @@
 <div class="lobby-page">
-
   @switch (selectedMode()) {
     @case ('pve') {
       <app-pve-mode (back)="goBack()" />
@@ -13,7 +12,7 @@
     @default {
       <div class="mode-selector">
         <div class="lobby-header">
-          <div class="lobby-eyebrow">Temporada 4 — Sombras del Tiempo</div>
+          <div class="lobby-eyebrow">Season 4 / Shadows of Time</div>
           <h1 class="lobby-title">Choose Game Mode</h1>
           <p class="lobby-sub">Select how you want to play</p>
         </div>
@@ -28,12 +27,11 @@
               <div class="mode-icon" aria-hidden="true">{{ mode.icon }}</div>
               <h3 class="mode-title">{{ mode.title }}</h3>
               <p class="mode-desc">{{ mode.description }}</p>
-              <span class="mode-arrow">→</span>
+              <span class="mode-arrow">-&gt;</span>
             </button>
           }
         </div>
       </div>
     }
   }
-
 </div>

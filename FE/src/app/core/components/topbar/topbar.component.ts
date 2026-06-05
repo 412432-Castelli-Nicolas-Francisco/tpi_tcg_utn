@@ -52,10 +52,10 @@ export class TopbarComponent {
 
   readonly navItems: NavItem[] = [
     { id: 'home', label: 'Home', route: '/launcher/home' },
-    { id: 'cards', label: 'Cards', route: '/launcher/cards' },
-    { id: 'play', label: 'JUGAR', route: '/launcher/play', prominent: true },
+    { id: 'decks', label: 'Decks', route: '/launcher/decks' },
+    { id: 'play', label: 'Play', route: '/launcher/play', prominent: true },
+    { id: 'collection', label: 'Collection', route: '/launcher/collection' },
     { id: 'shop', label: 'Shop', route: '/launcher/shop' },
-    { id: 'leaderboard', label: 'Leaderboard', route: '/launcher/leaderboard' },
   ];
 
   readonly pendingRequests = computed(() => this.friendService.requests());

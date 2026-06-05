@@ -1,43 +1,71 @@
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ── Global CSS variables ────────────────────────────────────────────────── */
+/* Global design tokens: Code Editor + Terra + Sage. */
 :root {
-  --bg-deep: #0a0a0f;
-  --bg-card: #0f0f1a;
-  --gold: #c9a227;
-  --gold-light: #e8c547;
-  --gold-dim: #8a6e1a;
-  --text-primary: #f0e8d0;
-  --text-secondary: #8a8090;
-  --text-dim: #4a4456;
-  --border: rgba(201, 162, 39, 0.2);
-  --border-hover: rgba(201, 162, 39, 0.5);
+  --bg-editor: #1E1E1E;
+  --bg-sidebar: #181818;
+  --bg-panel: #252526;
+  --bg-hover: #2A2A2A;
+
+  --terra-50: #F4E9DC;
+  --terra-100: #E7D7C1;
+  --terra-300: #D9A878;
+  --terra-500: #C58B5C;
+  --terra-600: #A8714A;
+  --terra-700: #8C5A3C;
+  --terra-900: #5A3A26;
+
+  --sage-100: #C8D8BE;
+  --sage-300: #87A878;
+  --sage-500: #5A8050;
+  --sage-700: #344830;
+
+  --warm-100: #EDE2CC;
+  --warm-300: #C8B898;
+  --warm-500: #8C8070;
+
+  --text-main: #D4D4D4;
+  --text-muted: var(--warm-500);
+  --text-line-number: #6A6A6A;
+  --border: rgba(197, 139, 92, 0.24);
+  --border-hover: rgba(197, 139, 92, 0.54);
   --error: #f43f5e;
 
-  /* ── Arena theme ── */
-  --arena-warp-from: #c026d3;
-  --arena-warp-mid:  #7c2d12;
-  --arena-warp-to:   #0a0a0f;
-  --arena-rim:       #1e1b4b;
-  --player-blue:     #2563eb;
-  --player-red:      #b91c1c;
-  --cta-yellow:      #fbbf24;
-  --cta-yellow-glow: 0 0 24px rgba(251, 191, 36, 0.6);
-  --card-tilt:       4deg;
+  /* Compatibility aliases used by existing components. */
+  --bg-deep: var(--bg-editor);
+  --bg-card: var(--bg-panel);
+  --bg-primary: var(--bg-editor);
+  --bg-secondary: var(--bg-panel);
+  --gold: var(--terra-500);
+  --gold-light: var(--terra-100);
+  --gold-dim: var(--terra-700);
+  --accent-primary: var(--terra-500);
+  --text-primary: var(--text-main);
+  --text-secondary: var(--warm-500);
+  --text-dim: var(--text-line-number);
+  --border-color: var(--border);
 
-  /* ── Arena z-index stack ── */
-  --z-stage:    10;
-  --z-zones:    20;
+  /* Arena theme */
+  --arena-warp-from: var(--bg-sidebar);
+  --arena-warp-mid: var(--terra-900);
+  --arena-warp-to: var(--bg-editor);
+  --arena-rim: var(--bg-panel);
+  --player-blue: #3F6FA8;
+  --player-red: var(--terra-700);
+  --cta-yellow: var(--terra-500);
+  --cta-yellow-glow: none;
+  --card-tilt: 4deg;
+
+  /* Arena z-index stack */
+  --z-stage: 10;
+  --z-zones: 20;
   --z-overlays: 30;
-  --z-modals:   40;
-  --z-toasts:   50;
+  --z-modals: 40;
+  --z-toasts: 50;
 }
 
-/* ── Base reset ──────────────────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -46,19 +74,28 @@ html, body {
   height: 100%;
   margin: 0;
   padding: 0;
-  background: var(--bg-deep);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  color: var(--text-primary);
+  background: var(--bg-editor);
+  font-family:
+    "CaskaydiaCove Nerd Font",
+    "CaskaydiaMono Nerd Font",
+    "JetBrainsMono Nerd Font",
+    "FiraCode Nerd Font",
+    "Cascadia Code",
+    Consolas,
+    monospace;
+  color: var(--text-main);
 }
 
 @layer base {
   body {
     @apply select-none;
   }
+
   input,
   textarea {
     @apply select-text;
   }
+
   img {
     -webkit-user-drag: none;
   }

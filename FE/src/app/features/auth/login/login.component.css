@@ -1,23 +1,10 @@
 :host {
-  --bg-deep: #0a0a0f;
-  --bg-card: #0f0f1a;
-  --gold: #c9a227;
-  --gold-light: #e8c547;
-  --gold-dim: #8a6e1a;
-  --text-primary: #f0e8d0;
-  --text-secondary: #8a8090;
-  --text-dim: #4a4456;
-  --border: rgba(201, 162, 39, 0.2);
-  --border-hover: rgba(201, 162, 39, 0.5);
-  --error: #f43f5e;
-
   display: block;
   height: 100dvh;
   width: 100vw;
   overflow: hidden;
-  font-family: 'Nunito', sans-serif;
   color: var(--text-primary);
-  background: var(--bg-deep);
+  background: var(--bg-editor);
 }
 
 @property --holo-angle {
@@ -65,21 +52,14 @@
 .bg-layer .bg-radial {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 80% 60% at 20% 50%, rgba(124, 58, 237, 0.08) 0%, transparent 60%),
-    radial-gradient(ellipse 60% 80% at 80% 30%, rgba(14, 165, 233, 0.07) 0%, transparent 60%),
-    radial-gradient(ellipse 50% 50% at 50% 100%, rgba(201, 162, 39, 0.06) 0%, transparent 50%);
+  background: var(--bg-editor);
   pointer-events: none;
 }
 
 .bg-layer .bg-grid {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(201, 162, 39, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(201, 162, 39, 0.04) 1px, transparent 1px);
-  background-size: 60px 60px;
-  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 20%, transparent 80%);
+  background-image: none;
   pointer-events: none;
 }
 
@@ -91,8 +71,8 @@
   width: clamp(200px, 40vw, 450px);
   height: clamp(200px, 40vw, 450px);
   border-radius: 50%;
-  background: radial-gradient(circle, transparent 40%, rgba(201, 162, 39, 0.03) 70%, transparent 100%);
-  border: 1px solid rgba(201, 162, 39, 0.06);
+  background: transparent;
+  border: 1px solid rgba(197, 139, 92, 0.08);
   animation: pulseOrb 4s ease-in-out infinite;
   pointer-events: none;
 }
@@ -112,13 +92,9 @@
   position: relative;
   width: min(380px, 90vw);
   background: var(--bg-card);
-  border-radius: 24px;
+  border-radius: 8px;
   border: 1px solid var(--border);
-  box-shadow:
-    0 0 0 1px rgba(201, 162, 39, 0.05),
-    0 40px 80px rgba(0, 0, 0, 0.6),
-    0 0 40px rgba(201, 162, 39, 0.04),
-    inset 0 1px 0 rgba(201, 162, 39, 0.1);
+  box-shadow: none;
   padding: 32px 32px 28px;
 }
 
@@ -129,36 +105,14 @@
 }
 
 .login-card::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: 25px;
-  background: conic-gradient(
-    from var(--holo-angle, 0deg),
-    rgba(124, 58, 237, 0) 0%,
-    rgba(124, 58, 237, 0.4) 10%,
-    rgba(14, 165, 233, 0.4) 20%,
-    rgba(16, 185, 129, 0.3) 30%,
-    rgba(201, 162, 39, 0.5) 40%,
-    rgba(244, 63, 94, 0.3) 50%,
-    rgba(124, 58, 237, 0.4) 60%,
-    rgba(14, 165, 233, 0) 70%,
-    rgba(201, 162, 39, 0) 100%
-  );
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  -webkit-mask-composite: xor;
-  padding: 1px;
-  animation: holoSpin 8s linear infinite;
-  opacity: 0.5;
-  pointer-events: none;
+  content: none;
 }
 
 .success-overlay {
   position: absolute;
   inset: 0;
   background: var(--bg-card);
-  border-radius: 24px;
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -171,17 +125,16 @@
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(201, 162, 39, 0.15), rgba(16, 185, 129, 0.1));
-  border: 2px solid var(--gold-dim);
+  background: rgba(90, 128, 80, 0.18);
+  border: 2px solid var(--sage-500);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .success-overlay .success-title {
-  font-family: 'Cinzel Decorative', serif;
   font-size: 18px;
-  color: var(--gold-light);
+  color: var(--sage-100);
 }
 
 .success-overlay .success-sub {
@@ -206,25 +159,18 @@
 .logo-area .logo-emblem svg {
   width: 48px;
   height: 48px;
-  filter: drop-shadow(0 0 12px rgba(201, 162, 39, 0.4));
 }
 
 .logo-area .logo-title {
-  font-family: 'Cinzel Decorative', serif;
   font-size: 24px;
   font-weight: 900;
   letter-spacing: 0.04em;
-  background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dim) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  filter: drop-shadow(0 2px 8px rgba(201, 162, 39, 0.3));
+  color: var(--terra-100);
   line-height: 1;
   margin-bottom: 6px;
 }
 
 .logo-area .logo-subtitle {
-  font-family: 'Cinzel', serif;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.3em;
@@ -234,8 +180,9 @@
 
 .tab-row {
   display: flex;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 10px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: 6px;
   padding: 3px;
   margin-bottom: 20px;
 }
@@ -245,20 +192,18 @@
   padding: 9px 0;
   border: none;
   background: transparent;
-  font-family: 'Cinzel', serif;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
   color: var(--text-dim);
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: 4px;
   transition: all 0.25s ease;
 }
 
 .tab-btn.active {
-  background: linear-gradient(135deg, rgba(201, 162, 39, 0.15), rgba(201, 162, 39, 0.08));
-  color: var(--gold-light);
-  box-shadow: 0 1px 0 rgba(201, 162, 39, 0.2), inset 0 1px 0 rgba(201, 162, 39, 0.1);
+  background: var(--terra-700);
+  color: var(--terra-50);
 }
 
 .form-fields {
@@ -274,7 +219,6 @@
 }
 
 .field-label {
-  font-family: 'Cinzel', serif;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -299,21 +243,20 @@
 }
 
 .field-wrapper:focus-within .field-icon {
-  color: var(--gold-dim);
+  color: var(--terra-500);
 }
 
 .field-input {
   width: 100%;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 11px 12px 11px 36px;
-  font-family: 'Nunito', sans-serif;
   font-size: 14px;
   color: var(--text-primary);
   outline: none;
   transition: all 0.25s ease;
-  caret-color: var(--gold);
+  caret-color: var(--terra-500);
 }
 
 .field-input::placeholder {
@@ -326,9 +269,9 @@
 }
 
 .field-input:focus {
-  border-color: var(--gold-dim);
+  border-color: var(--terra-500);
   background: rgba(255, 255, 255, 0.05);
-  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.1);
+  box-shadow: 0 0 0 3px rgba(197, 139, 92, 0.16);
 }
 
 .field-input.error {
@@ -352,7 +295,7 @@
 }
 
 .eye-btn:hover {
-  color: var(--gold);
+  color: var(--terra-300);
 }
 
 .error-msg {
@@ -403,57 +346,52 @@
 }
 
 .remember-box.checked {
-  background: linear-gradient(135deg, rgba(201, 162, 39, 0.2), rgba(201, 162, 39, 0.1));
-  border-color: var(--gold-dim);
+  background: var(--terra-700);
+  border-color: var(--terra-500);
 }
 
 .forgot-link {
   font-size: 12px;
-  color: var(--gold-dim);
+  color: var(--terra-300);
   text-decoration: none;
-  font-family: 'Cinzel', serif;
   letter-spacing: 0.05em;
   transition: color 0.2s;
 }
 
 .forgot-link:hover {
-  color: var(--gold-light);
+  color: var(--terra-100);
 }
 
 .terms-link {
-  color: var(--gold);
+  color: var(--terra-300);
   text-decoration: none;
   font-weight: 700;
 }
 
 .terms-link:hover {
-  color: var(--gold-light);
+  color: var(--terra-100);
 }
 
 .submit-btn {
   width: 100%;
   padding: 12px;
   border: none;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #b8891f 0%, #c9a227 40%, #e8c547 70%, #c9a227 100%);
-  background-size: 200% auto;
-  font-family: 'Cinzel', serif;
+  border-radius: 6px;
+  background: var(--terra-500);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.15em;
-  color: #0a0a0f;
+  color: var(--bg-editor);
   cursor: pointer;
   margin-top: 14px;
   position: relative;
   overflow: hidden;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 20px rgba(201, 162, 39, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: background 0.2s ease, transform 0.2s ease;
   text-transform: uppercase;
 }
 
 .submit-btn:hover:not(:disabled) {
-  background-position: right center;
-  box-shadow: 0 6px 28px rgba(201, 162, 39, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  background: var(--terra-300);
   transform: translateY(-1px);
 }
 
@@ -467,13 +405,7 @@
 }
 
 .submit-btn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.15) 50%, transparent 100%);
-  transform: translateX(-100%);
-  transition: transform 0.5s ease;
-  pointer-events: none;
+  content: none;
 }
 
 .submit-btn:hover:not(:disabled)::after {
@@ -528,11 +460,10 @@
 .divider .divider-line {
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  background: var(--border);
 }
 
 .divider .divider-text {
-  font-family: 'Cinzel', serif;
   font-size: 9px;
   letter-spacing: 0.25em;
   color: var(--text-dim);
@@ -549,12 +480,11 @@
   padding: 11px 8px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-family: 'Nunito', sans-serif;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -582,12 +512,12 @@
 }
 
 .card-footer a {
-  color: var(--gold);
+  color: var(--terra-300);
   text-decoration: none;
   font-weight: 700;
   transition: color 0.2s;
 }
 
 .card-footer a:hover {
-  color: var(--gold-light);
+  color: var(--terra-100);
 }

@@ -2,7 +2,7 @@
   display: block;
   height: 100vh;
   overflow: hidden;
-  background: var(--bg-deep);
+  background: var(--bg-editor);
   color: var(--text-primary);
 }
 
@@ -33,13 +33,5 @@
 
 .content-area::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  background: rgba(201, 162, 39, 0.25);
-}
-
-.bg-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  height: 100%;
-  width: 100%;
+  background: rgba(197, 139, 92, 0.36);
 }
