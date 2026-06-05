@@ -160,6 +160,13 @@ export class AuthService {
     );
   }
 
+  verifyResetCode(email: string, code: string): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiUrl}/auth/verify-reset-code`,
+      { email, code }
+    );
+  }
+
   forgotPassword(email: string): Observable<void> {
     return this.http.post<void>(
       `${environment.apiUrl}/auth/forgot-password`,

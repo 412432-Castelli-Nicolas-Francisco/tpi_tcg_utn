@@ -150,9 +150,30 @@ export class ResetPasswordComponent implements OnInit, AfterViewInit, OnDestroy 
 
   verifyCode(): void {
     const code = this.digits.map((d) => d()).join('');
-    if (code.length < 6) return;
+    if (code.length < 6 || this.isLoading()) return;
+
+    this.isLoading.set(true);
     this.errorMessage.set('');
-    this.codeVerified.set(true);
+
+    this.authService.verifyResetCode(this.email(), code).subscribe({
+      next: () => {
+        this.isLoading.set(false);
+        this.codeVerified.set(true);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isLoading.set(false);
+        const msg = (err.error as { message?: string })?.message ?? '';
+        if (msg === 'CODE_EXPIRED') {
+          this.errorMessage.set('Code expired. Please request a new one.');
+        } else if (msg === 'TOO_MANY_ATTEMPTS') {
+          this.errorMessage.set('Too many attempts. Please try again later.');
+        } else {
+          this.errorMessage.set('Invalid code. Please try again.');
+        }
+        this.digits.forEach((d) => d.set(''));
+        this.focusDigit(0);
+      },
+    });
   }
 
   onSubmit(): void {
