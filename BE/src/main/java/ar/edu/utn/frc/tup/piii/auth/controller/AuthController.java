@@ -1,16 +1,19 @@
 package ar.edu.utn.frc.tup.piii.auth.controller;
 
 import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
+import ar.edu.utn.frc.tup.piii.auth.dto.ForgotPasswordRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.RefreshTokenRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.RegisterRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.ResendCodeRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.ResetPasswordRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.TwoFactorVerifyRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.VerifyEmailRequest;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
+import ar.edu.utn.frc.tup.piii.auth.service.PasswordResetService;
 import ar.edu.utn.frc.tup.piii.auth.service.TwoFactorService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -32,6 +35,7 @@ public class AuthController {
     private final AuthService authService;
     private final EmailVerificationService emailVerificationService;
     private final TwoFactorService twoFactorService;
+    private final PasswordResetService passwordResetService;
 
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request) {
@@ -78,6 +82,18 @@ public class AuthController {
     @PostMapping("/resend-code")
     public ResponseEntity<Void> resendCode(@Valid @RequestBody ResendCodeRequest request) {
         emailVerificationService.resendCode(request.email());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetService.initiateReset(request.email());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.resetPassword(request.email(), request.code(), request.newPassword());
         return ResponseEntity.ok().build();
     }
 }
