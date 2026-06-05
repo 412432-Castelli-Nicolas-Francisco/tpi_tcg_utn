@@ -77,9 +77,10 @@ export class FriendService {
         .subscribe(data => this.friends.set(data));
       return;
     }
-    this.http.get<ApiFriendListItem[]>(this.apiUrl).subscribe(items =>
-      this.friends.set(items.map(item => this.mapToFriend(item.friendshipId, item.friend)))
-    );
+    this.http.get<ApiFriendListItem[]>(this.apiUrl).subscribe({
+      next: items => this.friends.set(items.map(item => this.mapToFriend(item.friendshipId, item.friend))),
+      error: err => console.error('[FriendService] loadFriends failed', err),
+    });
   }
 
   loadPendingRequests(): void {
@@ -89,9 +90,10 @@ export class FriendService {
         .subscribe(data => this.requests.set(data));
       return;
     }
-    this.http.get<ApiPendingRequestsResponse>(`${this.apiUrl}/requests`).subscribe(res =>
-      this.requests.set(res.received.map(item => this.mapToFriendRequest(item)))
-    );
+    this.http.get<ApiPendingRequestsResponse>(`${this.apiUrl}/requests`).subscribe({
+      next: res => this.requests.set(res.received.map(item => this.mapToFriendRequest(item))),
+      error: err => console.error('[FriendService] loadPendingRequests failed', err),
+    });
   }
 
   sendRequest(username: string): Observable<FriendshipCreatedResponse> {
@@ -106,9 +108,9 @@ export class FriendService {
       this.requests.update(reqs => reqs.filter(r => r.friendshipId !== friendshipId));
       return;
     }
-    this.http.put(`${this.apiUrl}/${friendshipId}/accept`, {}).subscribe(() => {
-      this.loadPendingRequests();
-      this.loadFriends();
+    this.http.put(`${this.apiUrl}/${friendshipId}/accept`, {}).subscribe({
+      next: () => { this.loadPendingRequests(); this.loadFriends(); },
+      error: err => console.error('[FriendService] acceptRequest failed', err),
     });
   }
 
@@ -117,9 +119,10 @@ export class FriendService {
       this.requests.update(reqs => reqs.filter(r => r.friendshipId !== friendshipId));
       return;
     }
-    this.http.put(`${this.apiUrl}/${friendshipId}/reject`, {}).subscribe(() =>
-      this.loadPendingRequests()
-    );
+    this.http.put(`${this.apiUrl}/${friendshipId}/reject`, {}).subscribe({
+      next: () => this.loadPendingRequests(),
+      error: err => console.error('[FriendService] declineRequest failed', err),
+    });
   }
 
   removeFriend(friendshipId: number): void {
@@ -127,9 +130,10 @@ export class FriendService {
       this.friends.update(list => list.filter(f => f.id !== friendshipId));
       return;
     }
-    this.http.delete(`${this.apiUrl}/${friendshipId}`).subscribe(() =>
-      this.loadFriends()
-    );
+    this.http.delete(`${this.apiUrl}/${friendshipId}`).subscribe({
+      next: () => this.loadFriends(),
+      error: err => console.error('[FriendService] removeFriend failed', err),
+    });
   }
 
   markRequestsAsSeen(): void {
