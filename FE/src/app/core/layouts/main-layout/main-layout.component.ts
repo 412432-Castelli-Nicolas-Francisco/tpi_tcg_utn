@@ -7,6 +7,7 @@ import { LogoutModalService } from '../../services/logout-modal.service';
 import { SettingsModalService } from '../../services/settings-modal.service';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { SettingsModalComponent } from '../../../shared/components/settings-modal/settings-modal.component';
+import { RouteMusicService } from '../../../shared/services/route-music.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -18,4 +19,6 @@ import { SettingsModalComponent } from '../../../shared/components/settings-moda
 export class MainLayoutComponent {
   readonly logoutModalService = inject(LogoutModalService);
   readonly settingsModalService = inject(SettingsModalService);
+
+  private readonly _ = inject(RouteMusicService);
 }
