@@ -36,6 +36,12 @@
   box-shadow: inset 0 -2px 0 #c9a227;
 }
 
+.shop-tab.active:hover {
+  background: rgba(201, 162, 39, 0.25);
+  color: #f0d060;
+  box-shadow: inset 0 -2px 0 #c9a227, 0 0 10px rgba(201, 162, 39, 0.2);
+}
+
 .tab-icon {
   font-size: 14px;
 }

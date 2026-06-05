@@ -204,6 +204,7 @@ export class ShopComponent implements OnInit, OnDestroy {
 
   onTabChange(tabId: ShopTabId): void {
     this.activeTab.set(tabId);
+    this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tabId }, replaceUrl: true });
   }
 
   onBrowsePacks(): void {
