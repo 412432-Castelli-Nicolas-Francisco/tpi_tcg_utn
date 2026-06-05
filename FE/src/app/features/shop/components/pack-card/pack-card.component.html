@@ -12,7 +12,7 @@
   [style.--pack-border-width.px]="borderWidth()"
 >
   @if (theme().hot) {
-    <span class="hot-badge">🔥 HOT</span>
+    <span class="hot-badge">{{ 'SHOP.PACK_CARD.HOT' | translate }}</span>
   }
 
   @if (rarityLabel()) {
@@ -25,7 +25,11 @@
 
   <div class="pack-body">
     <h3 class="pack-name">{{ pack().name }}</h3>
-    <p class="pack-desc">{{ pack().description || (pack().cardsPerPack + ' cards per pack') }}</p>
+    @if (descriptionKey()) {
+      <p class="pack-desc">{{ descriptionKey() | translate: descriptionParams() }}</p>
+    } @else {
+      <p class="pack-desc">{{ pack().cardsPerPack }} {{ 'SHOP.PACK_CARD.CARDS_PER_PACK' | translate: {count: pack().cardsPerPack} }}</p>
+    }
 
     <div class="pack-footer">
       <div class="pack-price">
@@ -47,9 +51,9 @@
         type="button"
         [disabled]="disabled()"
         (click)="onBuy()"
-        [attr.aria-label]="'Buy ' + pack().name + ' pack for ' + pack().priceCoins + ' coins'"
+        [attr.aria-label]="'SHOP.PACK_CARD.ARIA_BUY' | translate: {name: pack().name, price: pack().priceCoins}"
       >
-        {{ disabled() ? 'Loading...' : 'BUY' }}
+        {{ disabled() ? ('SHOP.PACK_CARD.LOADING' | translate) : ('SHOP.PACK_CARD.BUY' | translate) }}
       </button>
     </div>
   </div>
