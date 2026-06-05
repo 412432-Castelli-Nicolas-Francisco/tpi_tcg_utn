@@ -136,6 +136,10 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.canvasService.onResize();
   }
 
+  navigateToForgotPassword(): void {
+    this.router.navigate(['/auth/forgot-password']);
+  }
+
   // ── Tab ──────────────────────────────────────────────────────────────────
   switchTab(tab: 'login' | 'register'): void {
     this.activeTab.set(tab);
