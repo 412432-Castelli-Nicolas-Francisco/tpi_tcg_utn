@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 
 interface ProfileTab {
   id: string;
@@ -9,13 +10,13 @@ interface ProfileTab {
 
 @Component({
   selector: 'app-profile',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileComponent {
   readonly tabs: ProfileTab[] = [
-    { id: 'info', label: 'Profile', route: '/launcher/profile/info' },
+    { id: 'info', label: 'PROFILE.TAB_INFO', route: '/launcher/profile/info' },
   ];
 }

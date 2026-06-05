@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, of, tap } from 'rxjs';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ACCESS_TOKEN_KEY,
   AuthService,
@@ -10,10 +11,11 @@ import {
 @Component({
   selector: 'app-oauth-callback',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div class="min-h-screen flex flex-col items-center justify-center bg-gray-950 gap-4">
       <div class="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-      <p class="text-gray-400 text-sm">Signing you in...</p>
+      <p class="text-gray-400 text-sm">{{ 'OAUTH.SIGNING_IN' | translate }}</p>
     </div>
   `,
 })

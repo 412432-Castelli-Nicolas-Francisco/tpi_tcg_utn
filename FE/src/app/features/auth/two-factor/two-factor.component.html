@@ -28,8 +28,8 @@
           </defs>
         </svg>
       </div>
-      <h1 class="logo-title">TWO-FACTOR AUTH</h1>
-      <p class="logo-subtitle">Enter the 6-digit code sent to your email</p>
+      <h1 class="logo-title">{{ '2FA.TITLE' | translate }}</h1>
+      <p class="logo-subtitle">{{ '2FA.SUBTITLE' | translate }}</p>
     </div>
 
     <!-- 6-digit input -->
@@ -55,9 +55,9 @@
     <!-- Code expiry -->
     <div class="expiry-area">
       @if (expiryCountdown() > 0) {
-        <span class="expiry-text">Code expires in {{ expiryMinutes() }}:{{ expirySeconds() }}</span>
+        <span class="expiry-text">{{ '2FA.CODE_EXPIRES_IN' | translate }} {{ expiryMinutes() }}:{{ expirySeconds() }}</span>
       } @else {
-        <span class="expiry-text expiry-text--expired">Code expired. Please log in again.</span>
+        <span class="expiry-text expiry-text--expired">{{ '2FA.CODE_EXPIRED' | translate }}</span>
       }
     </div>
 
@@ -71,16 +71,16 @@
       <span class="btn-inner">
         @if (isLoading()) {
           <span class="spinner"></span>
-          Verifying…
+          {{ '2FA.VERIFYING' | translate }}
         } @else {
-          ✓ VERIFY CODE
+          {{ '2FA.SUBMIT' | translate }}
         }
       </span>
     </button>
 
     <!-- Footer -->
     <p class="card-footer">
-      <a routerLink="/auth/login" class="footer-link">← Back to login</a>
+      <a routerLink="/auth/login" class="footer-link">{{ '2FA.BACK_TO_LOGIN' | translate }}</a>
     </p>
   </div>
 </div>
