@@ -23,6 +23,7 @@
           [formControl]="usernameControl"
           [class.modal-input--error]="status() === 'error'"
           autocomplete="off"
+          (keydown.enter)="submit()"
         />
 
         @if (status() === 'error') {
@@ -30,8 +31,9 @@
         }
 
         <button
-          type="submit"
+          type="button"
           class="btn-primary"
+          (click)="submit()"
           [disabled]="usernameControl.invalid || status() === 'loading'"
         >
           @if (status() === 'loading') {
