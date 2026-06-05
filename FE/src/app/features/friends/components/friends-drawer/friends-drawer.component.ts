@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { UpperCasePipe } from '@angular/common';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { FriendService } from '../../../../shared/services/friend.service';
 
@@ -14,9 +16,11 @@ const STATUS_LABEL: Record<string, string> = {
   templateUrl: './friends-drawer.component.html',
   styleUrl: './friends-drawer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe, UpperCasePipe],
 })
 export class FriendsDrawerComponent {
   private readonly friendService = inject(FriendService);
+  private readonly translate = inject(TranslateService);
 
   readonly friends = computed(() => this.friendService.friends());
 
@@ -30,5 +34,12 @@ export class FriendsDrawerComponent {
   readonly showAway = signal(true);
   readonly showOffline = signal(true);
 
-  readonly statusLabel = STATUS_LABEL;
+  get statusLabel(): Record<string, string> {
+    return {
+      online: this.translate.instant('FRIENDS.STATUS.ONLINE'),
+      'in-game': this.translate.instant('FRIENDS.STATUS.IN_GAME'),
+      away: this.translate.instant('FRIENDS.STATUS.AWAY'),
+      offline: this.translate.instant('FRIENDS.STATUS.OFFLINE'),
+    };
+  }
 }

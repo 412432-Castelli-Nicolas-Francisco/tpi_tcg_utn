@@ -9,6 +9,7 @@ import {
   OnInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { forkJoin, Subject } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
@@ -30,13 +31,14 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 @Component({
   selector: 'app-collection-stats',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent, LoadingSpinnerComponent],
+  imports: [CardItemComponent, LoadingSpinnerComponent, TranslatePipe],
   templateUrl: './collection-stats.component.html',
   styleUrl: './collection-stats.component.css',
 })
 export class CollectionStatsComponent implements OnInit {
   private readonly cardService = inject(CardService);
   private readonly collectionService = inject(CollectionService);
+  private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected collectionStats = signal<CollectionStats | null>(null);
@@ -132,7 +134,15 @@ export class CollectionStatsComponent implements OnInit {
   }
 
   rarityLabel(rk: string) {
-    return ({common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',holo:'Holo Rare',legendary:'Legendary'} as any)[rk]??'Common';
+    const keys: Record<string, string> = {
+      common: 'POKEDEX.FILTER.COMMON',
+      uncommon: 'POKEDEX.FILTER.UNCOMMON',
+      rare: 'POKEDEX.FILTER.RARE',
+      epic: 'COLLECTION.RARITY.EPIC',
+      holo: 'COLLECTION.RARITY.HOLO_RARE',
+      legendary: 'COLLECTION.RARITY.LEGENDARY',
+    };
+    return this.translate.instant(keys[rk] ?? 'POKEDEX.FILTER.COMMON');
   }
 
   hasShimmer(rk: string) { return ['rare','epic','holo','legendary'].includes(rk); }

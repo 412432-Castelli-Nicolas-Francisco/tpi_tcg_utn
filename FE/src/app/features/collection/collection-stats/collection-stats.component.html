@@ -1,16 +1,16 @@
 <div class="collection-page">
   <div class="collection-header">
     <div class="coll-header-stat">
-      <span class="coll-header-stat-label">Unique Cards</span>
+      <span class="coll-header-stat-label">{{ 'COLLECTION.UNIQUE_CARDS' | translate }}</span>
       <span class="coll-header-stat-value">{{ ownedCount() }}/{{ totalCards() }}</span>
     </div>
     <div class="coll-header-stat">
-      <span class="coll-header-stat-label">Total Copies</span>
+      <span class="coll-header-stat-label">{{ 'COLLECTION.TOTAL_COPIES' | translate }}</span>
       <span class="coll-header-stat-value">{{ totalCopies() }}</span>
     </div>
     <div class="coll-progress-wrap">
       <div class="coll-progress-labels">
-        <span>Pokedex Progress</span>
+        <span>{{ 'COLLECTION.PROGRESS_LABEL' | translate }}</span>
         <span class="coll-pct">{{ completionPct() }}%</span>
       </div>
       <div class="coll-header-progress">
@@ -21,25 +21,25 @@
 
   <div class="collection-filters">
     <button class="filter-chip" [class.on]="activeFilter() === 'all'" (click)="setFilter('all')">
-      All ({{ totalCards() }})
+      {{ 'COLLECTION.FILTER_ALL' | translate:{count: totalCards()} }}
     </button>
     <button class="filter-chip" [class.on]="activeFilter() === 'owned'" (click)="setFilter('owned')">
-      Owned ({{ ownedCount() }})
+      {{ 'COLLECTION.FILTER_OWNED' | translate:{count: ownedCount()} }}
     </button>
     <button class="filter-chip" [class.on]="activeFilter() === 'missing'" (click)="setFilter('missing')">
-      Missing ({{ missingCount() }})
+      {{ 'COLLECTION.FILTER_MISSING' | translate:{count: missingCount()} }}
     </button>
   </div>
 
   @if (isLoading()) {
-    <app-loading-spinner message="Colección" />
+    <app-loading-spinner [message]="'COLLECTION.LOADING' | translate" />
   } @else if (filteredItems().length === 0) {
     <div class="cards-empty">
       <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
         <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
       </svg>
-      <p class="empty-title">No cards found</p>
-      <p class="empty-hint">Try changing the filters.</p>
+      <p class="empty-title">{{ 'COLLECTION.EMPTY.TITLE' | translate }}</p>
+      <p class="empty-hint">{{ 'COLLECTION.EMPTY.HINT' | translate }}</p>
     </div>
   } @else {
     <div class="collection-grid">
@@ -55,7 +55,7 @@
           } @else {
             <div class="coll-card-missing">
               <span class="coll-card-missing-icon">?</span>
-              <span class="coll-card-missing-label">Not discovered</span>
+              <span class="coll-card-missing-label">{{ 'COLLECTION.NOT_DISCOVERED' | translate }}</span>
             </div>
           }
         </div>
@@ -78,7 +78,7 @@
 
       <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
         <div class="spot-eyebrow">
-          {{ item.count === 0 ? '◆ Not discovered' : '★ ' + rarityLabel(rk) }}
+          {{ item.count === 0 ? ('COLLECTION.SPOTLIGHT_NOT_DISCOVERED' | translate) : '★ ' + rarityLabel(rk) }}
         </div>
 
         <div
@@ -104,14 +104,14 @@
 
         <div class="spotlight-meta">
           @if (item.card.types?.length && item.count > 0) {
-            <div class="spotlight-meta-item">Type · <strong>{{ item.card.types![0] }}</strong></div>
+            <div class="spotlight-meta-item">{{ 'COLLECTION.SPOTLIGHT_TYPE' | translate:{type: item.card.types![0]} }}</div>
           }
           <div class="spotlight-meta-item">
-            Copies · <strong>{{ item.count === 0 ? '0' : 'x' + item.count }}</strong>
+            {{ 'COLLECTION.SPOTLIGHT_COPIES' | translate:{count: item.count} }}
           </div>
         </div>
         <div class="spotlight-caption">
-          {{ item.count === 0 ? 'Open packs to discover · Esc to close' : 'Move cursor to tilt · Esc to close' }}
+          {{ item.count === 0 ? ('COLLECTION.SPOTLIGHT_CAPTION_LOCKED' | translate) : ('POKEDEX.DETAIL.CAPTION' | translate) }}
         </div>
       </div>
     </div>

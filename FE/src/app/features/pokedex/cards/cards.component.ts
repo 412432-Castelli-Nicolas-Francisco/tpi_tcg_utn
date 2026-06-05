@@ -16,13 +16,14 @@ import { InfiniteScrollDirective } from '../../../shared/directives/infinite-scr
 import { CardService, CardPage } from '../../../shared/services/card.service';
 import { Card } from '../../../shared/models/card.models';
 import { CardDetailComponent } from './card-detail/card-detail.component';
+import { TranslatePipe } from '@ngx-translate/core';
 
 const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-cards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent, CardDetailComponent, LoadingSpinnerComponent, InfiniteScrollDirective],
+  imports: [CardItemComponent, CardDetailComponent, LoadingSpinnerComponent, InfiniteScrollDirective, TranslatePipe],
   templateUrl: './cards.component.html',
   styleUrl: './cards.component.css',
 })
@@ -91,9 +92,9 @@ export class CardsComponent implements OnInit {
     const total = this.totalElements();
     const filtered = this.filteredCards().length;
     if (filtered !== total) {
-      return `${filtered} of ${total} cards`;
+      return { key: 'POKEDEX.COUNT_FILTERED', params: { filtered, total } };
     }
-    return `${total} cards`;
+    return { key: 'POKEDEX.COUNT_TOTAL', params: { total } };
   });
 
   ngOnInit() {

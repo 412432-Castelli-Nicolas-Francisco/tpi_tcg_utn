@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { PvEModeComponent } from '../components/pve-mode/pve-mode.component';
 import { RankedModeComponent } from '../components/ranked-mode/ranked-mode.component';
@@ -7,7 +8,7 @@ import { MatchmakingMode, ModeCard } from '../models/matchmaking.models';
 
 @Component({
   selector: 'app-lobby-play',
-  imports: [PvEModeComponent, RankedModeComponent, PrivateRoomComponent],
+  imports: [PvEModeComponent, RankedModeComponent, PrivateRoomComponent, TranslatePipe],
   templateUrl: './lobby-play.component.html',
   styleUrl: './lobby-play.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,20 +19,20 @@ export class LobbyPlayComponent {
   readonly modes: ModeCard[] = [
     {
       id: 'pve',
-      title: 'Play vs AI',
-      description: 'Practice against computer opponents',
+      title: 'LOBBY.MODE.PVE.TITLE',
+      description: 'LOBBY.MODE.PVE.DESC',
       icon: 'AI',
     },
     {
       id: 'ranked',
-      title: 'Ranked PVP',
-      description: 'Compete in ranked matchmaking',
+      title: 'LOBBY.MODE.RANKED.TITLE',
+      description: 'LOBBY.MODE.RANKED.DESC',
       icon: 'RP',
     },
     {
       id: 'private',
-      title: 'Private Room',
-      description: 'Play with friends using room codes',
+      title: 'LOBBY.MODE.PRIVATE.TITLE',
+      description: 'LOBBY.MODE.PRIVATE.DESC',
       icon: 'PR',
     },
   ];

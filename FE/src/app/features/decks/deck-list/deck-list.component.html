@@ -1,6 +1,6 @@
 <div class="decks-page">
   <div class="decks-page-head">
-    <h1 class="decks-page-title">My Decks</h1>
+    <h1 class="decks-page-title">{{ 'DECKS.TITLE' | translate }}</h1>
   </div>
 
   @if (isLoading()) {
@@ -13,7 +13,7 @@
     <div class="decks-list">
       <div class="new-deck-card" (click)="onCreateDeck()">
         <div class="new-deck-icon">+</div>
-        <div class="new-deck-label">Create New Deck</div>
+        <div class="new-deck-label">{{ 'DECKS.CREATE_NEW' | translate }}</div>
       </div>
 
       @for (deck of decks(); track deck.id) {
@@ -21,7 +21,7 @@
           @if (!deck.isStarter) {
             <button
               class="deck-favorite-btn"
-              [attr.aria-label]="deck.isFavorite ? 'Unmark as favorite' : 'Mark as favorite'"
+              [attr.aria-label]="deck.isFavorite ? ('DECKS.FAVORITE.UNMARK' | translate) : ('DECKS.FAVORITE.MARK' | translate)"
               (click)="onToggleFavorite(deck, $event)">
               {{ deck.isFavorite ? '⭐' : '☆' }}
             </button>
@@ -30,23 +30,23 @@
           <div class="deck-card-body">
             <div class="deck-card-name">{{ deck.name }}</div>
             <div class="deck-card-meta">
-              <span>{{ deck.isStarter ? 'Starter' : 'Standard' }}</span> · {{ deck.cardCount }}/60 cards
+              <span>{{ deck.isStarter ? ('DECKS.LABEL_STARTER' | translate) : ('DECKS.LABEL_STANDARD' | translate) }}</span> · {{ 'DECKS.CARD_COUNT' | translate:{count: deck.cardCount} }}
             </div>
             <div class="deck-progress">
               <div class="deck-progress-bar" [style.width]="(deck.cardCount / 60 * 100) + '%'"></div>
             </div>
             <div class="deck-card-actions">
               @if (!deck.isStarter) {
-                <button class="deck-action-btn" (click)="onDeleteDeck(deck); $event.stopPropagation()">Delete</button>
-                <button class="deck-action-btn primary" (click)="onEditDeck(deck); $event.stopPropagation()">Edit</button>
+                <button class="deck-action-btn" (click)="onDeleteDeck(deck); $event.stopPropagation()">{{ 'COMMON.DELETE' | translate }}</button>
+                <button class="deck-action-btn primary" (click)="onEditDeck(deck); $event.stopPropagation()">{{ 'COMMON.EDIT' | translate }}</button>
               } @else {
-                <button class="deck-action-btn primary" (click)="onViewDeck(deck); $event.stopPropagation()">View</button>
+                <button class="deck-action-btn primary" (click)="onViewDeck(deck); $event.stopPropagation()">{{ 'COMMON.VIEW' | translate }}</button>
               }
             </div>
           </div>
         </div>
       } @empty {
-        <div class="decks-empty">You don't have any decks yet. Create your first one!</div>
+        <div class="decks-empty">{{ 'DECKS.EMPTY' | translate }}</div>
       }
     </div>
   }
@@ -65,11 +65,11 @@
   @if (pendingDeleteDeck()) {
     <div class="modal-backdrop" (click)="onCancelDelete()">
       <div class="modal-box" (click)="$event.stopPropagation()">
-        <h2 class="modal-title">Delete Deck</h2>
-        <p class="modal-message">Delete "{{ pendingDeleteDeck()!.name }}"? This action cannot be undone.</p>
+        <h2 class="modal-title">{{ 'DECKS.DELETE.TITLE' | translate }}</h2>
+        <p class="modal-message">{{ 'DECKS.DELETE.MESSAGE' | translate:{name: pendingDeleteDeck()!.name} }}</p>
         <div class="modal-actions">
-          <button class="deck-action-btn" (click)="onCancelDelete()">Cancel</button>
-          <button class="deck-action-btn danger" (click)="onConfirmDelete()">Delete</button>
+          <button class="deck-action-btn" (click)="onCancelDelete()">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button class="deck-action-btn danger" (click)="onConfirmDelete()">{{ 'COMMON.DELETE' | translate }}</button>
         </div>
       </div>
     </div>

@@ -12,9 +12,9 @@
     @default {
       <div class="mode-selector">
         <div class="lobby-header">
-          <div class="lobby-eyebrow">Season 4 / Shadows of Time</div>
-          <h1 class="lobby-title">Choose Game Mode</h1>
-          <p class="lobby-sub">Select how you want to play</p>
+          <div class="lobby-eyebrow">{{ 'LOBBY.EYEBROW' | translate }}</div>
+          <h1 class="lobby-title">{{ 'LOBBY.TITLE' | translate }}</h1>
+          <p class="lobby-sub">{{ 'LOBBY.SUBTITLE' | translate }}</p>
         </div>
 
         <div class="mode-grid">
@@ -25,8 +25,8 @@
               (click)="selectMode(mode.id)"
             >
               <div class="mode-icon" aria-hidden="true">{{ mode.icon }}</div>
-              <h3 class="mode-title">{{ mode.title }}</h3>
-              <p class="mode-desc">{{ mode.description }}</p>
+              <h3 class="mode-title">{{ mode.title | translate }}</h3>
+              <p class="mode-desc">{{ mode.description | translate }}</p>
               <span class="mode-arrow">-&gt;</span>
             </button>
           }

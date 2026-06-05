@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 import { timer } from 'rxjs';
 import { take } from 'rxjs/operators';
 import { DeckListItem } from '../../../../shared/models/card.models';
@@ -20,7 +21,7 @@ import { MatchFoundData, QueueUpdateData } from '../../models/matchmaking.models
 @Component({
   selector: 'app-ranked-mode',
   standalone: true,
-  imports: [],
+  imports: [TranslatePipe],
   templateUrl: './ranked-mode.component.html',
   styleUrl: './ranked-mode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

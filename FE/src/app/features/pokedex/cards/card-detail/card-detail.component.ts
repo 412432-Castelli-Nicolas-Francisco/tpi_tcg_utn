@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Card, Weakness, Resistance } from '../../../../shared/models/card.models';
 import { CardService } from '../../../../shared/services/card.service';
 
@@ -45,6 +46,7 @@ const RARITY_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-card-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     @let cardValue = card();
     @let rk = cardValue ? rarityKey(cardValue) : 'common';
@@ -58,9 +60,9 @@ const RARITY_LABELS: Record<string, string> = {
       (click)="close.emit()"
       role="dialog"
       aria-modal="true"
-      [attr.aria-label]="cardValue ? cardValue.name + ' details' : 'Card details'"
+      [attr.aria-label]="(cardValue ? cardValue.name + ' ' : '') + ('POKEDEX.DETAIL.CARD_DETAILS' | translate)"
     >
-      <button class="spotlight-close" (click)="closePanel($event)" aria-label="Close">x</button>
+      <button class="spotlight-close" (click)="closePanel($event)" [attr.aria-label]="'COMMON.CLOSE' | translate">x</button>
       @if (hasCosmos(rk) && displayMode !== 'match') {
         <div class="spot-rays"></div>
       }
@@ -68,12 +70,12 @@ const RARITY_LABELS: Record<string, string> = {
       @if (isLoading()) {
         <div class="spotlight-state" (click)="$event.stopPropagation()">
           <div class="spinner"></div>
-          <span>Loading card details...</span>
+          <span>{{ 'POKEDEX.DETAIL.LOADING' | translate }}</span>
         </div>
       } @else if (error()) {
         <div class="spotlight-state spotlight-error" (click)="$event.stopPropagation()">
           <strong>{{ error() }}</strong>
-          <span>Close this panel and try another card.</span>
+          <span>{{ 'POKEDEX.DETAIL.ERROR_HINT' | translate }}</span>
         </div>
       } @else if (cardValue) {
         @if (displayMode === 'match') {
@@ -82,7 +84,7 @@ const RARITY_LABELS: Record<string, string> = {
               <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name" class="match-card-img" />
             </div>
 
-            <aside class="match-detail-panel" aria-label="Card specifications">
+            <aside class="match-detail-panel" [attr.aria-label]="'POKEDEX.DETAIL.SPECS' | translate">
               <header class="match-detail-header">
                 <h2>{{ cardValue.name }}</h2>
                 <div class="match-detail-tags">
@@ -94,58 +96,66 @@ const RARITY_LABELS: Record<string, string> = {
                 </div>
               </header>
 
-              <section class="match-spec-grid" aria-label="Card specs">
+              <section class="match-spec-grid" [attr.aria-label]="'POKEDEX.DETAIL.SPECS' | translate">
                 @if (cardValue.number) {
                   <div class="match-spec">
-                    <span>Number</span>
+                    <span>{{ 'POKEDEX.DETAIL.NUMBER' | translate }}</span>
                     <strong>{{ cardValue.number }}</strong>
                   </div>
                 }
                 @if (cardValue.hp) {
                   <div class="match-spec">
-                    <span>HP</span>
+                    <span>{{ 'POKEDEX.DETAIL.HP' | translate }}</span>
                     <strong>{{ cardValue.hp }}</strong>
                   </div>
                 }
                 <div class="match-spec">
-                  <span>Types</span>
+                  <span>{{ 'POKEDEX.DETAIL.TYPES' | translate }}</span>
                   <strong>{{ formatList(cardValue.types) }}</strong>
                 </div>
                 <div class="match-spec">
-                  <span>Subtypes</span>
+                  <span>{{ 'POKEDEX.DETAIL.SUBTYPES' | translate }}</span>
                   <strong>{{ formatList(cardValue.subtypes) }}</strong>
                 </div>
                 <div class="match-spec">
-                  <span>Evolves From</span>
-                  <strong>{{ cardValue.evolvesFrom || 'None' }}</strong>
+                  <span>{{ 'POKEDEX.DETAIL.EVOLVES_FROM' | translate }}</span>
+                  @if (cardValue.evolvesFrom) {
+                    <strong>{{ cardValue.evolvesFrom }}</strong>
+                  } @else {
+                    <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
+                  }
                 </div>
                 <div class="match-spec">
-                  <span>Retreat</span>
+                  <span>{{ 'POKEDEX.DETAIL.RETREAT' | translate }}</span>
                   <strong>{{ formatList(cardValue.retreatCost) }}</strong>
                 </div>
                 <div class="match-spec">
-                  <span>Retreat Value</span>
-                  <strong>{{ cardValue.convertedRetreatCost ?? 'None' }}</strong>
+                  <span>{{ 'POKEDEX.DETAIL.RETREAT_VALUE' | translate }}</span>
+                  @if (cardValue.convertedRetreatCost != null) {
+                    <strong>{{ cardValue.convertedRetreatCost }}</strong>
+                  } @else {
+                    <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
+                  }
                 </div>
                 @if (cardValue.energyProfile; as energy) {
                   <div class="match-spec match-spec--wide">
-                    <span>Energy</span>
+                    <span>{{ 'POKEDEX.DETAIL.ENERGY' | translate }}</span>
                     <strong>{{ energy.kind }} · {{ formatList(energy.provides) }} · {{ energy.units }} unit(s)</strong>
                   </div>
                   <div class="match-spec match-spec--wide">
-                    <span>Energy Rules</span>
+                    <span>{{ 'POKEDEX.DETAIL.ENERGY_RULES' | translate }}</span>
                     <strong>Any target: {{ yesNo(energy.attachToAny) }} · Any type: {{ yesNo(energy.providesAny) }} · Attach damage: {{ energy.onAttachDamage }}</strong>
                   </div>
                 }
                 @if (cardValue.artist) {
                   <div class="match-spec match-spec--wide">
-                    <span>Artist</span>
+                    <span>{{ 'POKEDEX.DETAIL.ARTIST' | translate }}</span>
                     <strong>{{ cardValue.artist }}</strong>
                   </div>
                 }
                 @if (cardValue.nationalPokedexNumbers?.length) {
                   <div class="match-spec match-spec--wide">
-                    <span>National Pokédex</span>
+                    <span>{{ 'POKEDEX.DETAIL.NATIONAL_POKEDEX' | translate }}</span>
                     <strong>{{ formatNumberList(cardValue.nationalPokedexNumbers) }}</strong>
                   </div>
                 }
@@ -153,7 +163,7 @@ const RARITY_LABELS: Record<string, string> = {
 
               @if (cardValue.rules?.length) {
                 <section class="match-detail-section">
-                  <h3>Rules</h3>
+                  <h3>{{ 'POKEDEX.DETAIL.RULES' | translate }}</h3>
                   @for (rule of cardValue.rules; track rule) {
                     <p class="match-copy">{{ rule }}</p>
                   }
@@ -162,13 +172,13 @@ const RARITY_LABELS: Record<string, string> = {
 
               @if (cardValue.flavorText) {
                 <section class="match-detail-section">
-                  <h3>Description</h3>
+                  <h3>{{ 'POKEDEX.DETAIL.DESCRIPTION' | translate }}</h3>
                   <p class="match-copy">{{ cardValue.flavorText }}</p>
                 </section>
               }
 
               <section class="match-detail-section">
-                <h3>Abilities</h3>
+                <h3>{{ 'POKEDEX.DETAIL.ABILITIES' | translate }}</h3>
                 @if (cardValue.abilities?.length) {
                   @for (ability of cardValue.abilities; track ability.name) {
                     <article class="match-rule">
@@ -180,12 +190,12 @@ const RARITY_LABELS: Record<string, string> = {
                     </article>
                   }
                 } @else {
-                  <p class="match-empty">None</p>
+                  <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
                 }
               </section>
 
               <section class="match-detail-section">
-                <h3>Attacks</h3>
+                <h3>{{ 'POKEDEX.DETAIL.ATTACKS' | translate }}</h3>
                 @if (cardValue.attacks?.length) {
                   @for (attack of cardValue.attacks; track attack.name) {
                     <article class="match-rule">
@@ -202,36 +212,36 @@ const RARITY_LABELS: Record<string, string> = {
                     </article>
                   }
                 } @else {
-                  <p class="match-empty">None</p>
+                  <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
                 }
               </section>
 
               <section class="match-matchups">
                 <div>
-                  <h3>Weakness</h3>
+                  <h3>{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</h3>
                   @if (cardValue.weaknesses?.length) {
                     @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
                       <p><span>{{ weakness.type }}</span><strong>{{ weakness.value }}</strong></p>
                     }
                   } @else {
-                    <p class="match-empty">None</p>
+                    <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
                   }
                 </div>
                 <div>
-                  <h3>Resistance</h3>
+                  <h3>{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</h3>
                   @if (cardValue.resistances?.length) {
                     @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
                       <p><span>{{ resistance.type }}</span><strong>{{ resistance.value }}</strong></p>
                     }
                   } @else {
-                    <p class="match-empty">None</p>
+                    <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
                   }
                 </div>
               </section>
 
               @if (legalitiesEntries(cardValue.legalities).length) {
                 <section class="match-detail-section">
-                  <h3>Legalities</h3>
+                  <h3>{{ 'POKEDEX.DETAIL.LEGALITIES' | translate }}</h3>
                   <div class="match-legalities">
                     @for (entry of legalitiesEntries(cardValue.legalities); track entry.key) {
                       <p><span>{{ entry.key }}</span><strong>{{ entry.value }}</strong></p>
@@ -255,7 +265,7 @@ const RARITY_LABELS: Record<string, string> = {
               <div class="spot-card-header">
                 <div class="spot-card-name">{{ cardValue.name }}</div>
                 @if (cardValue.hp) {
-                  <div class="spot-card-hp">HP {{ cardValue.hp }}</div>
+                  <div class="spot-card-hp">{{ 'POKEDEX.DETAIL.HP' | translate }} {{ cardValue.hp }}</div>
                 }
               </div>
               <div class="spot-card-art">
@@ -267,7 +277,7 @@ const RARITY_LABELS: Record<string, string> = {
               </div>
             </div>
 
-            <div class="spotlight-caption">Move cursor to tilt · Esc to close</div>
+            <div class="spotlight-caption">{{ 'POKEDEX.DETAIL.CAPTION' | translate }}</div>
           </div>
 
           <aside class="spotlight-details-panel">
@@ -281,33 +291,41 @@ const RARITY_LABELS: Record<string, string> = {
 
             <div class="detail-meta-grid">
               <div class="detail-meta-item">
-                <span>Supertype</span>
+                <span>{{ 'POKEDEX.DETAIL.SUPERTYPE' | translate }}</span>
                 <strong>{{ cardValue.supertype }}</strong>
               </div>
               <div class="detail-meta-item">
-                <span>Types</span>
+                <span>{{ 'POKEDEX.DETAIL.TYPES' | translate }}</span>
                 <strong>{{ formatList(cardValue.types) }}</strong>
               </div>
               <div class="detail-meta-item">
-                <span>Subtypes</span>
+                <span>{{ 'POKEDEX.DETAIL.SUBTYPES' | translate }}</span>
                 <strong>{{ formatList(cardValue.subtypes) }}</strong>
               </div>
               <div class="detail-meta-item">
-                <span>Evolves From</span>
-                <strong>{{ cardValue.evolvesFrom || 'None' }}</strong>
+                <span>{{ 'POKEDEX.DETAIL.EVOLVES_FROM' | translate }}</span>
+                @if (cardValue.evolvesFrom) {
+                  <strong>{{ cardValue.evolvesFrom }}</strong>
+                } @else {
+                  <strong>{{ 'COMMON.NONE' | translate }}</strong>
+                }
               </div>
               <div class="detail-meta-item">
-                <span>Retreat Cost</span>
+                <span>{{ 'POKEDEX.DETAIL.RETREAT_COST' | translate }}</span>
                 <strong>{{ formatList(cardValue.retreatCost) }}</strong>
               </div>
               <div class="detail-meta-item">
-                <span>Converted Retreat Cost</span>
-                <strong>{{ cardValue.convertedRetreatCost ?? 'None' }}</strong>
+                <span>{{ 'POKEDEX.DETAIL.CONVERTED_RETREAT' | translate }}</span>
+                @if (cardValue.convertedRetreatCost != null) {
+                  <strong>{{ cardValue.convertedRetreatCost }}</strong>
+                } @else {
+                  <strong>{{ 'COMMON.NONE' | translate }}</strong>
+                }
               </div>
             </div>
 
             <section class="detail-section">
-              <h3>Attacks</h3>
+              <h3>{{ 'POKEDEX.DETAIL.ATTACKS' | translate }}</h3>
               @if (cardValue.attacks?.length) {
                 <div class="attack-list">
                   @for (attack of cardValue.attacks; track attack.name) {
@@ -326,12 +344,12 @@ const RARITY_LABELS: Record<string, string> = {
                   }
                 </div>
               } @else {
-                <p class="detail-empty">None</p>
+                <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
               }
             </section>
 
             <section class="detail-section">
-              <h3>Abilities</h3>
+              <h3>{{ 'POKEDEX.DETAIL.ABILITIES' | translate }}</h3>
               @if (cardValue.abilities?.length) {
                 <div class="ability-list">
                   @for (ability of cardValue.abilities; track ability.name) {
@@ -343,13 +361,13 @@ const RARITY_LABELS: Record<string, string> = {
                   }
                 </div>
               } @else {
-                <p class="detail-empty">None</p>
+                <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
               }
             </section>
 
             <div class="detail-matchups">
               <section class="detail-section compact">
-                <h3>Weaknesses</h3>
+                <h3>{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</h3>
                 @if (cardValue.weaknesses?.length) {
                   @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
                     <div class="matchup-row">
@@ -358,12 +376,12 @@ const RARITY_LABELS: Record<string, string> = {
                     </div>
                   }
                 } @else {
-                  <p class="detail-empty">None</p>
+                  <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
                 }
               </section>
 
               <section class="detail-section compact">
-                <h3>Resistances</h3>
+                <h3>{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</h3>
                 @if (cardValue.resistances?.length) {
                   @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
                     <div class="matchup-row">
@@ -372,7 +390,7 @@ const RARITY_LABELS: Record<string, string> = {
                     </div>
                   }
                 } @else {
-                  <p class="detail-empty">None</p>
+                  <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
                 }
               </section>
             </div>

@@ -1,43 +1,43 @@
 <div class="cards-page">
   <div class="cards-header">
     <div class="cards-header-content">
-      <h1 class="cards-title">Card Catalog</h1>
-      <span class="cards-count">{{ countLabel() }}</span>
+      <h1 class="cards-title">{{ 'POKEDEX.TITLE' | translate }}</h1>
+      <span class="cards-count">{{ countLabel().key | translate: countLabel().params }}</span>
     </div>
 
     <div class="cards-filters">
       <input
         type="text"
-        placeholder="Search cards..."
+        [placeholder]="'POKEDEX.SEARCH_PLACEHOLDER' | translate"
         [value]="searchTerm()"
         (input)="onSearch($event)"
         class="filter-input"
       />
       <select [value]="selectedType()" (change)="onTypeChange($event)" class="filter-select">
-        <option value="ALL">All Types</option>
-        <option value="Pokémon">Pokémon</option>
-        <option value="Trainer">Trainer</option>
-        <option value="Energy">Energy</option>
+        <option value="ALL">{{ 'POKEDEX.FILTER.ALL_TYPES' | translate }}</option>
+        <option value="Pokémon">{{ 'POKEDEX.FILTER.POKEMON' | translate }}</option>
+        <option value="Trainer">{{ 'POKEDEX.FILTER.TRAINER' | translate }}</option>
+        <option value="Energy">{{ 'POKEDEX.FILTER.ENERGY' | translate }}</option>
       </select>
       <select [value]="selectedRarity()" (change)="onRarityChange($event)" class="filter-select">
-        <option value="ALL">All Rarities</option>
-        <option value="Common">Common</option>
-        <option value="Uncommon">Uncommon</option>
-        <option value="Rare">Rare</option>
-        <option value="Ultra Rare">Ultra Rare</option>
+        <option value="ALL">{{ 'POKEDEX.FILTER.ALL_RARITIES' | translate }}</option>
+        <option value="Common">{{ 'POKEDEX.FILTER.COMMON' | translate }}</option>
+        <option value="Uncommon">{{ 'POKEDEX.FILTER.UNCOMMON' | translate }}</option>
+        <option value="Rare">{{ 'POKEDEX.FILTER.RARE' | translate }}</option>
+        <option value="Ultra Rare">{{ 'POKEDEX.FILTER.ULTRA_RARE' | translate }}</option>
       </select>
     </div>
   </div>
 
   @if (isLoadingInitial()) {
-    <app-loading-spinner message="Cartas" />
+    <app-loading-spinner [message]="'POKEDEX.LOADING' | translate" />
   } @else if (filteredCards().length === 0) {
     <div class="cards-empty">
       <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
         <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
       </svg>
-      <p class="empty-title">No cards found</p>
-      <p class="empty-hint">Try changing the filters or searching a different name.</p>
+      <p class="empty-title">{{ 'POKEDEX.EMPTY.TITLE' | translate }}</p>
+      <p class="empty-hint">{{ 'POKEDEX.EMPTY.HINT' | translate }}</p>
     </div>
   } @else {
     <div class="cards-grid">
@@ -47,7 +47,7 @@
       @if (totalElements() > 0) {
         <div class="scroll-status">
           {{ countLabel() }}
-          @if (isLoading()) { <span class="scroll-loading">Cargando...</span> }
+          @if (isLoading()) { <span class="scroll-loading">{{ 'COMMON.LOADING' | translate }}</span> }
         </div>
         <div class="scroll-sentinel" appInfiniteScroll [appInfiniteScrollDisabled]="!hasMore() || isLoading()" (loadMore)="onLoadMore()"></div>
       }

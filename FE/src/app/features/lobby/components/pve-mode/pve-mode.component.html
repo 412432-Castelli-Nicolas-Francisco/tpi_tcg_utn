@@ -1,14 +1,14 @@
 <div class="pve-mode">
   <div class="mode-header">
-    <button type="button" class="btn-back" (click)="onBack()">← Back</button>
-    <h2 class="mode-heading">Play vs AI</h2>
-    <p class="mode-sub">Choose your difficulty and deck</p>
+    <button type="button" class="btn-back" (click)="onBack()">{{ 'COMMON.BACK' | translate }}</button>
+    <h2 class="mode-heading">{{ 'PVE.TITLE' | translate }}</h2>
+    <p class="mode-sub">{{ 'PVE.SUBTITLE' | translate }}</p>
   </div>
 
   <div class="mode-body">
     <!-- Difficulty -->
     <div class="field-group">
-      <label class="field-label">Difficulty</label>
+      <label class="field-label">{{ 'PVE.DIFFICULTY' | translate }}</label>
       <div class="difficulty-row">
         @for (d of difficulties; track d) {
           <button
@@ -25,9 +25,9 @@
 
     <!-- Deck selector -->
     <div class="field-group">
-      <label class="field-label">Select Deck</label>
+      <label class="field-label">{{ 'PVE.SELECT_DECK' | translate }}</label>
       @if (decks().length === 0) {
-        <p class="field-empty">No valid decks (60 cards required). <a href="/launcher/decks">Build one →</a></p>
+        <p class="field-empty">{{ 'PVE.NO_DECKS' | translate }} <a href="/launcher/decks">{{ 'PVE.BUILD_ONE' | translate }}</a></p>
       } @else {
         <div class="deck-list">
           @for (deck of decks(); track deck.id) {
@@ -38,7 +38,7 @@
               (click)="selectedDeckId.set(deck.id)"
             >
               <span class="deck-name">{{ deck.name }}</span>
-              <span class="deck-count">{{ deck.cardCount }} cards</span>
+              <span class="deck-count">{{ deck.cardCount }} {{ 'COMMON.CARDS' | translate }}</span>
             </button>
           }
         </div>
@@ -56,9 +56,9 @@
       (click)="onPlay()"
     >
       @if (loading()) {
-        Starting...
+        {{ 'PVE.STARTING' | translate }}
       } @else {
-        Play vs AI
+        {{ 'PVE.PLAY' | translate }}
       }
     </button>
   </div>

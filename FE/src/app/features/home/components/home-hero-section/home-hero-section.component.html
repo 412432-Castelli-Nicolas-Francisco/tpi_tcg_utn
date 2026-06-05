@@ -14,7 +14,7 @@
 
   <div class="hero-content">
     <h1 class="welcome-title">
-      Welcome, <span class="welcome-name">{{ displayName() }}</span>
+      {{ 'HOME.WELCOME' | translate }} <span class="welcome-name">{{ displayName() }}</span>
     </h1>
 
     <div class="tiles">
@@ -29,8 +29,8 @@
           </svg>
         </span>
         <div class="tile-text">
-          <span class="tile-label">My Deck</span>
-          <span class="tile-desc">Build your deck</span>
+          <span class="tile-label">{{ 'HOME.MY_DECK' | translate }}</span>
+          <span class="tile-desc">{{ 'HOME.MY_DECK_DESC' | translate }}</span>
         </div>
         <span class="tile-arrow" aria-hidden="true">-&gt;</span>
       </a>
@@ -45,8 +45,8 @@
           </svg>
         </span>
         <div class="tile-text">
-          <span class="tile-label">Catalog</span>
-          <span class="tile-desc">Browse every card</span>
+          <span class="tile-label">{{ 'HOME.CATALOG' | translate }}</span>
+          <span class="tile-desc">{{ 'HOME.CATALOG_DESC' | translate }}</span>
         </div>
         <span class="tile-arrow" aria-hidden="true">-&gt;</span>
       </a>
@@ -62,8 +62,8 @@
           </svg>
         </span>
         <div class="tile-text">
-          <span class="tile-label">Shop</span>
-          <span class="tile-desc">Buy booster packs</span>
+          <span class="tile-label">{{ 'HOME.SHOP' | translate }}</span>
+          <span class="tile-desc">{{ 'HOME.SHOP_DESC' | translate }}</span>
         </div>
         <span class="tile-arrow" aria-hidden="true">-&gt;</span>
       </a>

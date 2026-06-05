@@ -8,6 +8,7 @@ import {
   signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
@@ -21,7 +22,7 @@ import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/
 @Component({
   selector: 'app-deck-builder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DragDropModule, ConfirmModalComponent],
+  imports: [DragDropModule, ConfirmModalComponent, TranslatePipe],
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
@@ -32,11 +33,12 @@ export class DeckBuilderComponent implements OnInit {
   private readonly draftService = inject(DeckDraftService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
   // State
   deckId = signal<number | undefined>(undefined);
-  deckName = signal('Untitled Deck');
+  deckName = signal(this.translate.instant('DECKS.BUILDER.UNTITLED'));
   deckDescription = signal('');
   deckCards = signal<DeckCardEntry[]>([]);
   availableCards = signal<Card[]>([]);
@@ -48,17 +50,21 @@ export class DeckBuilderComponent implements OnInit {
   showCancelModal = signal(false);
   showIncompleteModal = signal(false);
 
-  readonly cancelModalConfig = {
-    title: 'Discard Changes',
-    message: 'Are you sure you want to leave? Unsaved changes will be lost.',
-    confirmLabel: 'Leave',
-    cancelLabel: 'Keep Editing',
-  } as const;
+  get cancelModalConfig() {
+    return {
+      title: this.translate.instant('DECKS.BUILDER.MODAL_DISCARD.TITLE'),
+      message: this.translate.instant('DECKS.BUILDER.MODAL_DISCARD.MESSAGE'),
+      confirmLabel: this.translate.instant('COMMON.LEAVE'),
+      cancelLabel: this.translate.instant('COMMON.KEEP_EDITING'),
+    };
+  }
 
-  readonly incompleteCancelModalConfig = {
-    title: 'Incomplete Deck',
-    confirmLabel: 'Keep Editing',
-  } as const;
+  get incompleteCancelModalConfig() {
+    return {
+      title: this.translate.instant('DECKS.BUILDER.MODAL_INCOMPLETE.TITLE'),
+      confirmLabel: this.translate.instant('COMMON.KEEP_EDITING'),
+    };
+  }
 
   // Filters
   searchTerm = signal('');
@@ -90,13 +96,13 @@ export class DeckBuilderComponent implements OnInit {
   });
 
   validationMessage = computed(() => {
-    if (!this.deckName().trim()) return 'Deck name is required';
-    if (this.isValid()) return 'Valid deck';
-    if (!this.hasBasicPokemon()) return 'Must contain at least 1 Basic Pokémon';
-    if (this.hasDuplicateViolations()) return 'Some cards exceed 4 copies';
-    if (this.totalCards() < 60) return `${60 - this.totalCards()} cards missing`;
-    if (this.totalCards() > 60) return `${this.totalCards() - 60} cards over`;
-    return 'Deck incomplete';
+    if (!this.deckName().trim()) return this.translate.instant('DECKS.BUILDER.ERROR_NAME_REQUIRED');
+    if (this.isValid()) return this.translate.instant('DECKS.BUILDER.VALID');
+    if (!this.hasBasicPokemon()) return this.translate.instant('DECKS.BUILDER.ERROR_NO_BASIC');
+    if (this.hasDuplicateViolations()) return this.translate.instant('DECKS.BUILDER.ERROR_DUPLICATES');
+    if (this.totalCards() < 60) return this.translate.instant('DECKS.BUILDER.ERROR_MISSING', { count: 60 - this.totalCards() });
+    if (this.totalCards() > 60) return this.translate.instant('DECKS.BUILDER.ERROR_OVER', { count: this.totalCards() - 60 });
+    return this.translate.instant('DECKS.BUILDER.INCOMPLETE');
   });
 
   progressWidth = computed(() => Math.min((this.totalCards() / 60) * 100, 100));
@@ -130,12 +136,14 @@ export class DeckBuilderComponent implements OnInit {
   trainerTotal = computed(() => this.trainerCards().reduce((s, dc) => s + dc.quantity, 0));
   energyTotal  = computed(() => this.energyCards().reduce((s, dc) => s + dc.quantity, 0));
 
-  readonly typeChips = [
-    { label: 'All', value: 'ALL' },
-    { label: 'Pokémon', value: 'Pokémon' },
-    { label: 'Trainer', value: 'Trainer' },
-    { label: 'Energy', value: 'Energy' },
-  ];
+  get typeChips() {
+    return [
+      { label: this.translate.instant('COMMON.ALL'), value: 'ALL' },
+      { label: this.translate.instant('POKEDEX.FILTER.POKEMON'), value: 'Pokémon' },
+      { label: this.translate.instant('POKEDEX.FILTER.TRAINER'), value: 'Trainer' },
+      { label: this.translate.instant('POKEDEX.FILTER.ENERGY'), value: 'Energy' },
+    ];
+  }
 
   ngOnInit() {
     const readonly = this.route.snapshot.queryParams['readonly'] === 'true';
@@ -283,12 +291,16 @@ export class DeckBuilderComponent implements OnInit {
       'Trainer': this.trainerTotal(),
       'Energy':  this.energyTotal(),
     };
-    const names: Record<string, string> = {
-      'Pokémon': 'Pokémon',
-      'Trainer': 'Trainers',
-      'Energy':  'Energy',
+    const keyMap: Record<string, string> = {
+      'Pokémon': 'DECKS.BUILDER.SECTION_POKEMON',
+      'Trainer': 'DECKS.BUILDER.SECTION_TRAINERS',
+      'Energy': 'DECKS.BUILDER.SECTION_ENERGY',
     };
-    return `${names[supertype] ?? supertype} · ${totals[supertype] ?? 0}`;
+    const key = keyMap[supertype];
+    if (key) {
+      return this.translate.instant(key, { count: totals[supertype] ?? 0 });
+    }
+    return `${supertype} · ${totals[supertype] ?? 0}`;
   }
 
   private addCard(card: Card) {
@@ -362,7 +374,7 @@ export class DeckBuilderComponent implements OnInit {
         this.draftService.clear();
         this.router.navigate(['/launcher/decks']);
       },
-      error: () => this.saveError.set('Failed to save deck. Please try again.')
+      error: () => this.saveError.set(this.translate.instant('DECKS.BUILDER.ERROR_SAVE'))
     });
   }
 
