@@ -1,10 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { SettingsService } from './settings.service';
 
-/**
- * Global audio service that centralizes music and SFX playback.
- * Respects user preferences from SettingsService (mute/volume).
- */
 @Injectable({ providedIn: 'root' })
 export class AudioService {
   private readonly settingsService = inject(SettingsService);
@@ -13,8 +9,28 @@ export class AudioService {
   private readonly sfxCache = new Map<string, HTMLAudioElement>();
 
   private currentMusicKey: string | null = null;
+  private fading = false;
+  private fadeRafId = 0;
 
-  playMusic(src: string, loop = true): void {
+  preloadMusic(src: string): void {
+    if (this.musicCache.has(src)) return;
+    const audio = new Audio(src);
+    audio.preload = 'auto';
+    audio.load();
+    this.musicCache.set(src, audio);
+  }
+
+  playMusic(src: string, loop = true, fadeInMs = 0): void {
+    if (this.currentMusicKey === src) {
+      const audio = this.musicCache.get(src);
+      if (audio && audio.paused && this.settingsService.musicEnabled()) {
+        this.applyMusicSettings(audio);
+        audio.play().catch(() => {});
+      }
+      return;
+    }
+
+    this.cancelFade();
     this.stopMusic();
 
     let audio = this.musicCache.get(src);
@@ -26,16 +42,21 @@ export class AudioService {
 
     this.currentMusicKey = src;
     audio.loop = loop;
-    this.applyMusicSettings(audio);
 
-    if (this.settingsService.musicEnabled()) {
-      audio.play().catch(() => {
-        // Autoplay may be blocked by browser policy; silently ignore.
-      });
+    if (fadeInMs > 0 && this.settingsService.musicEnabled()) {
+      audio.volume = 0;
+      audio.play().catch(() => {});
+      this.fadeIn(audio, fadeInMs);
+    } else {
+      this.applyMusicSettings(audio);
+      if (this.settingsService.musicEnabled()) {
+        audio.play().catch(() => {});
+      }
     }
   }
 
   stopMusic(): void {
+    this.cancelFade();
     if (this.currentMusicKey) {
       const audio = this.musicCache.get(this.currentMusicKey);
       if (audio) {
@@ -56,22 +77,45 @@ export class AudioService {
       this.sfxCache.set(src, audio);
     }
 
-    // Clone for overlapping sounds
     const clone = audio.cloneNode() as HTMLAudioElement;
     clone.volume = this.settingsService.sfxVolume() / 100;
-    clone.play().catch(() => {
-      // Silently ignore playback errors.
-    });
+    clone.play().catch(() => {});
   }
 
   updateVolumes(): void {
-    // Update current music volume
+    this.cancelFade();
     if (this.currentMusicKey) {
       const audio = this.musicCache.get(this.currentMusicKey);
       if (audio) {
         this.applyMusicSettings(audio);
       }
     }
+  }
+
+  private fadeIn(audio: HTMLAudioElement, durationMs: number): void {
+    this.fading = true;
+    const start = performance.now();
+    const step = (now: number) => {
+      if (!this.fading) return;
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / durationMs, 1);
+      const target = this.settingsService.musicVolume() / 100;
+      audio.volume = target * progress;
+      if (progress < 1 && this.settingsService.musicEnabled()) {
+        this.fadeRafId = requestAnimationFrame(step);
+      } else {
+        this.fading = false;
+      }
+    };
+    this.fadeRafId = requestAnimationFrame(step);
+  }
+
+  private cancelFade(): void {
+    if (this.fadeRafId) {
+      cancelAnimationFrame(this.fadeRafId);
+      this.fadeRafId = 0;
+    }
+    this.fading = false;
   }
 
   private applyMusicSettings(audio: HTMLAudioElement): void {
@@ -82,9 +126,7 @@ export class AudioService {
     if (!enabled) {
       audio.pause();
     } else if (audio.paused && this.currentMusicKey) {
-      audio.play().catch(() => {
-        // Autoplay may be blocked.
-      });
+      audio.play().catch(() => {});
     }
   }
 }

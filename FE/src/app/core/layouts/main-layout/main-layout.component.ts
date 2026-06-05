@@ -16,6 +16,7 @@ import { LogoutModalService } from '../../services/logout-modal.service';
 import { SettingsModalService } from '../../services/settings-modal.service';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { SettingsModalComponent } from '../../../shared/components/settings-modal/settings-modal.component';
+import { RouteMusicService } from '../../../shared/services/route-music.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -32,7 +33,11 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   readonly logoutModalService = inject(LogoutModalService);
   readonly settingsModalService = inject(SettingsModalService);
 
+<<<<<<< HEAD
   ngOnInit(): void {}
 
   ngOnDestroy(): void {}
+=======
+  private readonly _ = inject(RouteMusicService);
+>>>>>>> 543c7d1 (feat(audio): background music for launcher with fade-in, preload and continuity fix)
 }
