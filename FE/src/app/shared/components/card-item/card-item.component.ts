@@ -57,7 +57,7 @@ const RARITY_GLOWS: Record<string, string> = {
       <div class="card-info">
         <h4 class="card-name">{{ card().name }}</h4>
         <span class="card-meta">
-          {{ card().supertype }}
+          {{ (card().supertype ?? '').replace('é', 'e') }}
           @if (card().rarity) {
             <span class="card-rarity-label" [style.color]="rarityColor()">
               · {{ card().rarity }}

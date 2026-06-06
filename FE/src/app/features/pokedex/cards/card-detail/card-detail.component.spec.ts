@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+﻿import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -9,7 +9,7 @@ import { CardDetailComponent } from './card-detail.component';
 const detailCard: Card = {
   id: 'xy1-31',
   name: 'Raichu',
-  supertype: 'Pokémon',
+  supertype: 'Pokemon',
   subtypes: ['Stage 1'],
   rarity: 'Rare',
   hp: 90,

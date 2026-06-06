@@ -13,5 +13,5 @@ public record DeckDetailResponse(
     List<String> errors,
     List<DeckCardDetail> cards
 ) {
-    public record DeckCardDetail(String cardId, String name, int quantity, String rarity) {}
+    public record DeckCardDetail(String cardId, String name, int quantity, String rarity, String imageSmallUrl) {}
 }

@@ -93,7 +93,7 @@ class DeckServiceTest {
             )
         );
         Deck saved = stubDeck(10L, userId, "My Deck", false, false);
-        Card pokemon = Card.builder().id("xy1-1").name("Bulbasaur").supertype("Pokémon")
+        Card pokemon = Card.builder().id("xy1-1").name("Bulbasaur").supertype("Pokemon")
             .subtypes(List.of("Basic")).build();
         Card energy = Card.builder().id("xy1-96").name("Grass Energy").supertype("Energy")
             .subtypes(List.of("Basic")).build();
@@ -161,7 +161,7 @@ class DeckServiceTest {
             DeckCard.builder().deckId(deckId).cardId("xy1-11").quantity(4).build()
         );
         Card card = Card.builder().id("xy1-11").name("Charizard-EX").rarity("Ultra Rare")
-            .supertype("Pokémon").subtypes(List.of("Basic", "EX")).build();
+            .supertype("Pokemon").subtypes(List.of("Basic", "EX")).build();
         when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
         when(deckCardRepository.findByDeckId(deckId)).thenReturn(deckCards);
         when(cardRepository.findAllById(anyList())).thenReturn(List.of(card));
@@ -197,7 +197,7 @@ class DeckServiceTest {
             )
         );
         Card pokemon = Card.builder().id("xy1-11").name("Charizard-EX").rarity("Ultra Rare")
-            .supertype("Pokémon").subtypes(List.of("Basic", "EX")).build();
+            .supertype("Pokemon").subtypes(List.of("Basic", "EX")).build();
         Card energy = Card.builder().id("xy1-96").name("Fire Energy").rarity("Common")
             .supertype("Energy").subtypes(List.of("Basic")).build();
 
@@ -238,7 +238,7 @@ class DeckServiceTest {
         List<DeckCard> deckCards = List.of(
             DeckCard.builder().deckId(deckId).cardId("xy1-1").quantity(10).build()
         );
-        Card card = Card.builder().id("xy1-1").name("Bulbasaur").supertype("Pokémon")
+        Card card = Card.builder().id("xy1-1").name("Bulbasaur").supertype("Pokemon")
             .subtypes(List.of("Basic")).build();
         when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
         when(deckCardRepository.findByDeckId(deckId)).thenReturn(deckCards);
@@ -411,7 +411,7 @@ class DeckServiceTest {
     @Test
     void assignStarterDecksToUser_withCards_delegatesToFactory() {
         // Given
-        Card card = Card.builder().id("p1").supertype("Pokémon")
+        Card card = Card.builder().id("p1").supertype("Pokemon")
             .subtypes(List.of("Basic")).types(List.of("Grass")).name("Bulbasaur").build();
         when(cardRepository.findAll()).thenReturn(List.of(card));
 

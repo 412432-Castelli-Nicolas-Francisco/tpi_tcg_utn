@@ -1,4 +1,4 @@
-import {
+﻿import {
   ChangeDetectionStrategy,
   Component,
   OnDestroy,
@@ -351,12 +351,12 @@ export class NotificationCenterComponent implements OnDestroy {
           : this.translate.instant('GAME.NOTIFICATION.EFFECT_CONDITION', { name: this.translate.instant('GAME.NOTIFICATION.A_POKEMON'), condition });
       }
       case 'STATUS_BLOCKED': {
-        const name = (p['targetPokemonName'] as string | undefined) ?? 'Pokémon';
+        const name = (p['targetPokemonName'] as string | undefined) ?? 'Pokemon';
         const condition = CONDITION_LABELS[p['attemptedStatus'] as string] ?? (p['attemptedStatus'] as string);
         return this.translate.instant('GAME.NOTIFICATION.EFFECT_BLOCKED', { condition, name });
       }
       case 'STATUS_REMOVED': {
-        const name = (p['pokemonName'] as string | undefined) ?? 'Pokémon';
+        const name = (p['pokemonName'] as string | undefined) ?? 'Pokemon';
         const condition = CONDITION_LABELS[p['condition'] as string] ?? (p['condition'] as string);
         return this.translate.instant('GAME.NOTIFICATION.EFFECT_RECOVERED', { name, condition });
       }
@@ -468,13 +468,13 @@ export class NotificationCenterComponent implements OnDestroy {
 
   private pokemonName(instanceId: string): string {
     const state = this.ws.state();
-    if (!state || instanceId.length === 0) return 'Pokémon';
+    if (!state || instanceId.length === 0) return 'Pokemon';
     const boards = [state.player1, state.player2];
     for (const board of boards) {
       if (board.active?.instanceId === instanceId) return board.active.name;
       const benchMatch = board.bench.find((pokemon) => pokemon.instanceId === instanceId);
       if (benchMatch) return benchMatch.name;
     }
-    return 'Pokémon';
+    return 'Pokemon';
   }
 }

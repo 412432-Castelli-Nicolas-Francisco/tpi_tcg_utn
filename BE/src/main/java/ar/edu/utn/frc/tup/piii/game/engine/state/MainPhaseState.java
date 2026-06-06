@@ -731,7 +731,7 @@ public class MainPhaseState extends AbstractEmptyState {
 
     private boolean isPokemon(Card card) {
         String st = card.getSupertype();
-        return "Pokémon".equalsIgnoreCase(st) || "Pokemon".equalsIgnoreCase(st);
+        return "Pokemon".equalsIgnoreCase(st) || "Pokemon".equalsIgnoreCase(st);
     }
 
     private boolean isItem(Card card) {

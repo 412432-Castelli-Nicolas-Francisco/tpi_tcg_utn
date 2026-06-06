@@ -9,5 +9,6 @@ public record DeckResponse(
     boolean isFavorite,
     boolean isStarter,
     boolean isValid,
-    List<String> errors
+    List<String> errors,
+    List<String> previewImageUrls
 ) {}

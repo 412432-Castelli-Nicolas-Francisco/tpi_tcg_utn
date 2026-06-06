@@ -26,7 +26,18 @@
               {{ deck.isFavorite ? '⭐' : '☆' }}
             </button>
           }
-          <div class="deck-card-banner" [style]="getDeckBannerStyle(deck.id)">🎴</div>
+          <div class="deck-card-banner">
+            @if (deck.previewImageUrls?.length) {
+              <div class="deck-preview-cards">
+                @for (url of deck.previewImageUrls; track url) {
+                  <img [src]="url" alt="" class="deck-preview-card" loading="lazy" />
+                }
+              </div>
+              <div class="deck-banner-overlay"></div>
+            } @else {
+              <div class="deck-banner-gradient" [style]="getDeckBannerStyle(deck.id)">🎴</div>
+            }
+          </div>
           <div class="deck-card-body">
             <div class="deck-card-name">{{ deck.name }}</div>
             <div class="deck-card-meta">

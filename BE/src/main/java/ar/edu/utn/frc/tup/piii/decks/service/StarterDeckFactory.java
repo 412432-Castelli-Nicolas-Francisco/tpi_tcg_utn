@@ -141,7 +141,7 @@ public class StarterDeckFactory {
 
     /**
      * FIX R-DECK-03/06: el límite de 4 copias se aplica por nombre de carta (no por ID),
-     * para que dos reediciones del mismo Pokémon/Trainer no superen el límite juntas.
+     * para que dos reediciones del mismo Pokemon/Trainer no superen el límite juntas.
      */
     private void addCappedCards(List<DeckCard> target, Long deckId, List<Card> cards, int required) {
         if (cards.isEmpty()) {
@@ -180,6 +180,6 @@ public class StarterDeckFactory {
     }
 
     private boolean isPokemon(Card card) {
-        return "Pokémon".equalsIgnoreCase(card.getSupertype()) || "Pokemon".equalsIgnoreCase(card.getSupertype());
+        return "Pokemon".equalsIgnoreCase(card.getSupertype()) || "Pokemon".equalsIgnoreCase(card.getSupertype());
     }
 }
