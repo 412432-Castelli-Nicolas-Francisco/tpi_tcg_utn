@@ -58,10 +58,21 @@ export class CollectionStatsComponent implements OnInit {
   });
 
   protected filteredItems = computed<CollCard[]>(() => {
-    const filter = this.activeFilter();
-    const items = this.combinedItems();
-    if (filter === 'owned') return items.filter(i => i.count > 0);
-    if (filter === 'missing') return items.filter(i => i.count === 0);
+    const typeFilter = this.activeFilterType();
+    const query = this.searchQuery().trim().toLowerCase();
+    let items = this.combinedItems();
+
+    if (typeFilter !== 'all') {
+      items = items.filter(i => {
+        const st = (i.card.supertype ?? '').toLowerCase().replace('é', 'e');
+        return st === typeFilter && i.count > 0;
+      });
+    }
+
+    if (query) {
+      items = items.filter(i => i.card.name.toLowerCase().includes(query));
+    }
+
     return items;
   });
 
@@ -77,7 +88,8 @@ export class CollectionStatsComponent implements OnInit {
     Math.round(this.ownedCount() / this.totalCards() * 100)
   );
 
-  activeFilter = signal('all');
+  activeFilterType = signal<'all' | 'pokemon' | 'trainer' | 'energy'>('all');
+  searchQuery = signal('');
   spotlightItem = signal<CollCard | null>(null);
   isLoading = signal(true);
 
@@ -107,8 +119,13 @@ export class CollectionStatsComponent implements OnInit {
     });
   }
 
-  setFilter(filter: string) {
-    this.activeFilter.set(filter);
+  setFilter(type: 'all' | 'pokemon' | 'trainer' | 'energy') {
+    this.activeFilterType.update(current => current === type ? 'all' : type);
+  }
+
+  setSearch(event: Event) {
+    const value = (event.target as HTMLInputElement).value;
+    this.searchQuery.set(value);
   }
 
   @HostListener('document:keydown.escape')

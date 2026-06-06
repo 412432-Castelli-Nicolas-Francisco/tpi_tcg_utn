@@ -1,33 +1,46 @@
 <div class="collection-page">
   <div class="collection-header">
-    <div class="coll-header-stat">
-      <span class="coll-header-stat-label">{{ 'COLLECTION.UNIQUE_CARDS' | translate }}</span>
-      <span class="coll-header-stat-value">{{ ownedCount() }}/{{ totalCards() }}</span>
-    </div>
-    <div class="coll-header-stat">
-      <span class="coll-header-stat-label">{{ 'COLLECTION.TOTAL_COPIES' | translate }}</span>
-      <span class="coll-header-stat-value">{{ totalCopies() }}</span>
-    </div>
-    <div class="coll-progress-wrap">
-      <div class="coll-progress-labels">
-        <span>{{ 'COLLECTION.PROGRESS_LABEL' | translate }}</span>
-        <span class="coll-pct">{{ completionPct() }}%</span>
+    <div class="coll-header-stats">
+      <div class="coll-header-stat">
+        <span class="coll-header-stat-label">{{ 'COLLECTION.UNIQUE_CARDS' | translate }}</span>
+        <span class="coll-header-stat-value">{{ ownedCount() }}/{{ totalCards() }}</span>
       </div>
-      <div class="coll-header-progress">
-        <div class="coll-header-progress-bar" [style.width.%]="completionPct()"></div>
+      <div class="coll-header-stat">
+        <span class="coll-header-stat-label">{{ 'COLLECTION.TOTAL_COPIES' | translate }}</span>
+        <span class="coll-header-stat-value">{{ totalCopies() }}</span>
       </div>
+      <div class="coll-header-stat coll-header-stat-progress">
+        <span class="coll-header-stat-label">{{ 'COLLECTION.PROGRESS_LABEL' | translate }}</span>
+        <div class="coll-header-stat-value-row">
+          <div class="coll-header-progress">
+            <div class="coll-header-progress-bar" [style.width.%]="completionPct()"></div>
+          </div>
+          <span class="coll-header-stat-value">{{ completionPct() }}%</span>
+        </div>
+      </div>
+    </div>
+    <div class="coll-header-search">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        type="text"
+        [placeholder]="'COLLECTION.SEARCH_PLACEHOLDER' | translate"
+        (input)="setSearch($event)"
+      />
     </div>
   </div>
 
   <div class="collection-filters">
-    <button class="filter-chip" [class.on]="activeFilter() === 'all'" (click)="setFilter('all')">
-      {{ 'COLLECTION.FILTER_ALL' | translate:{count: totalCards()} }}
+    <button class="filter-chip" [class.on]="activeFilterType() === 'pokemon'" (click)="setFilter('pokemon')">
+      {{ 'COLLECTION.FILTER_POKEMON' | translate }}
     </button>
-    <button class="filter-chip" [class.on]="activeFilter() === 'owned'" (click)="setFilter('owned')">
-      {{ 'COLLECTION.FILTER_OWNED' | translate:{count: ownedCount()} }}
+    <button class="filter-chip" [class.on]="activeFilterType() === 'trainer'" (click)="setFilter('trainer')">
+      {{ 'COLLECTION.FILTER_TRAINER' | translate }}
     </button>
-    <button class="filter-chip" [class.on]="activeFilter() === 'missing'" (click)="setFilter('missing')">
-      {{ 'COLLECTION.FILTER_MISSING' | translate:{count: missingCount()} }}
+    <button class="filter-chip" [class.on]="activeFilterType() === 'energy'" (click)="setFilter('energy')">
+      {{ 'COLLECTION.FILTER_ENERGY' | translate }}
     </button>
   </div>
 
