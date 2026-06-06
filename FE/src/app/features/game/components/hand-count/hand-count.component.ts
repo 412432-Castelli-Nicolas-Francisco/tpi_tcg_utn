@@ -13,7 +13,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
         <div class="card-stack">
           @for (i of cardIndices(); track i) {
             <div class="card-back">
-              <img src="/card-back.svg" alt="" aria-hidden="true">
+              <img src="/card-back.png" alt="" aria-hidden="true">
             </div>
           }
         </div>
@@ -94,9 +94,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     }
     .card-back:first-child { margin-left: 0; }
     .card-back img {
-      width: calc(var(--hand-card-w, 122px) * .78);
-      height: calc(var(--hand-card-w, 122px) * .78);
-      object-fit: contain;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       pointer-events: none;
     }
 

@@ -207,7 +207,7 @@ export class MulliganBannerComponent implements OnInit, OnDestroy {
         ease: 'sine.inOut',
       }, '-=0.1')
       // Hold the message so the player has time to read it.
-      .to({}, { duration: 1.55 })
+      .to({}, { duration: 1.8 })
       .to(this.backdrop.nativeElement, { autoAlpha: 0, duration: 0.32, ease: 'sine.in' })
       .to(
         this.box.nativeElement,

@@ -73,6 +73,8 @@ export class MulliganCeremonyService implements OnDestroy {
   private bannerResolver: (() => void) | null = null;
   private bannerTimeout: ReturnType<typeof setTimeout> | null = null;
   private readonly flightTimers = new Set<ReturnType<typeof setTimeout>>();
+  /** Resolvers waiting for the next full drain of the queue. */
+  private readonly idleResolvers: Array<() => void> = [];
 
   /** Banner overlay reads this; null when no ceremony is in flight. */
   readonly currentBanner = signal<MulliganCeremonyEvent | null>(null);
@@ -104,6 +106,19 @@ export class MulliganCeremonyService implements OnDestroy {
     );
   }
 
+  /**
+   * Same as `enqueue` but returns a Promise that resolves when the queue has
+   * fully drained after this event has played. Used by the EventSequencer so
+   * downstream events (GAME_START, COIN_FLIP, etc.) wait for the ceremony.
+   */
+  enqueueAndWait(event: MulliganCeremonyEvent): Promise<void> {
+    if (event.count <= 0) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      this.idleResolvers.push(resolve);
+      this.enqueue(event);
+    });
+  }
+
   /** Called by MulliganBannerComponent when its timeline ends. */
   acknowledgeBanner(): void {
     const resolver = this.bannerResolver;
@@ -126,6 +141,8 @@ export class MulliganCeremonyService implements OnDestroy {
     this.acknowledgeBanner();
     this.currentBanner.set(null);
     this.running = false;
+    const resolvers = this.idleResolvers.splice(0);
+    for (const r of resolvers) r();
   }
 
   ngOnDestroy(): void {
@@ -166,6 +183,8 @@ export class MulliganCeremonyService implements OnDestroy {
       }
     } finally {
       this.running = false;
+      const resolvers = this.idleResolvers.splice(0);
+      for (const r of resolvers) r();
     }
   }
 
@@ -232,7 +251,7 @@ export class MulliganCeremonyService implements OnDestroy {
         void this.cardFlight.flyCardArc({
           fromRect,
           toRect,
-          cardImageUrl: '/card-back.svg',
+          cardImageUrl: '/card-back.png',
           arcPeakPx: 80,
           durationS: MulliganCeremonyService.FLIGHT_DURATION_S,
         });

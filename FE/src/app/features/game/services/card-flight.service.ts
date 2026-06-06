@@ -59,6 +59,8 @@ export class CardFlightService implements OnDestroy {
     /** How high above the midpoint the apex sits, in CSS pixels. */
     arcPeakPx?: number;
     durationS?: number;
+    /** If true, adds a quick scale-punch (×1.06 → ×1) after landing for tactile feel. */
+    landingBounce?: boolean;
   }): Promise<void> {
     if (this.reducedMotion) return Promise.resolve();
     const layer = document.getElementById(LAYER_ID);
@@ -92,8 +94,8 @@ export class CardFlightService implements OnDestroy {
           rotation: 0,
           force3D: true,
         });
-        gsap.timeline({ onComplete: settle, onInterrupt: settle })
-          .to(clone, {
+        const tl = gsap.timeline({ onComplete: settle, onInterrupt: settle });
+        tl.to(clone, {
             x: midX,
             y: midY,
             scale: midScale,
@@ -109,6 +111,10 @@ export class CardFlightService implements OnDestroy {
             duration: duration * 0.45,
             ease: 'sine.in',
           });
+        if (opts.landingBounce) {
+          tl.to(clone, { scale: finalScale * 1.06, duration: 0.06, ease: 'power2.out' })
+            .to(clone, { scale: finalScale,         duration: 0.08, ease: 'power2.in' });
+        }
       });
     });
   }

@@ -61,7 +61,7 @@
   </div>
 }
 
-@if (showCoinFlip() && coinFlipData(); as data) {
+@if (coinFlipOverlay.currentFlip(); as data) {
   <app-coin-flip-overlay
     [result]="data.result"
     [winnerPlayerId]="data.winnerPlayerId"
@@ -84,6 +84,14 @@
     [firstSide]="ms.firstSide"
     [turnNumber]="ms.turnNumber"
     (done)="onMatchStartBannerDone()"
+  />
+}
+
+@if (trainerPlayOverlay.currentPlay(); as tp) {
+  <app-trainer-play-banner
+    [cardId]="tp.cardId"
+    [side]="tp.side"
+    (done)="onTrainerPlayBannerDone()"
   />
 }
 
@@ -141,6 +149,7 @@
       idPrefix="opp-bench"
       [incomingHit]="lastDamage()"
       [incomingKO]="lastKO()"
+      [incomingStatusApplied]="lastStatusApplied()"
       (slotSelected)="onOpponentBenchSlotSelected($event)"
       (zoomRequested)="onZoomCard($event)"
     />
@@ -162,6 +171,7 @@
     [incomingHit]="lastDamage()"
     [incomingKO]="lastKO()"
     [incomingStatusTick]="lastStatusTick()"
+    [incomingStatusApplied]="lastStatusApplied()"
     [incomingAttack]="lastAttackDeclared()"
     dropListId="opp-active-drop"
     (zoomRequested)="onZoomCard($event)"
@@ -176,11 +186,11 @@
       [awaitingReplacement]="awaitingReplacement()"
       [amIAwaitingReplacement]="amIAwaitingReplacement()"
       [amIAwaitingPrize]="amIAwaitingPrize()"
-      [selectedPokemon]="selectedActivePokemon()"
       [hasActive]="hasActive()"
       [benchCount]="myBoard()?.bench?.length ?? 0"
       [confirmed]="iConfirmedSetup()"
       [iAmCoinFlipWinner]="iAmCoinFlipWinner()"
+      [ceremonyActive]="preCeremonyActive()"
       [myActive]="myBoard()?.active ?? null"
       [myBench]="myBoard()?.bench ?? []"
       [activeEnergySummaries]="myBoard()?.activeEnergySummaries ?? []"
@@ -192,6 +202,7 @@
 
   <!-- My active -->
   <app-active-pokemon
+    #myActiveAnchor
     slot="my-active"
     side="player"
     [pokemon]="myBoard()?.active ?? null"
@@ -200,12 +211,19 @@
     [incomingHit]="lastDamage()"
     [incomingKO]="lastKO()"
     [incomingStatusTick]="lastStatusTick()"
+    [incomingStatusApplied]="lastStatusApplied()"
     [incomingAttack]="lastAttackDeclared()"
     [dropListId]="activeDropListId()"
     [connectedLists]="handDropListIds()"
     [dropEnabled]="handPlayable()"
     [dropAllowed]="canDropOnActive"
+    [landing]="landingActive() > 0"
+    [suppressHoverLift]="handDragging()"
+    [attacksEnabled]="activeAttacksEnabled()"
+    [firstTurnAttackBlocked]="firstTurnAttackBlocked()"
+    [actionLocked]="isActionLocked()"
     (select)="onActivePokemonSelected($event)"
+    (attackDeclared)="onActiveAttackDeclared($event)"
     (cardDropped)="onActiveCardDropped($event)"
     (zoomRequested)="onZoomCard($event)"
   />
@@ -222,8 +240,10 @@
       [selectedIndex]="selectedBenchIndex()"
       [highlight]="amIAwaitingReplacement()"
       [landingSlotIndex]="landingBenchSlotIndex()"
+      [suppressHoverLift]="handDragging()"
       [incomingHit]="lastDamage()"
       [incomingKO]="lastKO()"
+      [incomingStatusApplied]="lastStatusApplied()"
       (slotSelected)="onBenchSlotSelected($event)"
       (cardDropped)="onBenchCardDropped($event)"
       (zoomRequested)="onZoomCard($event)"
@@ -284,6 +304,7 @@
       (actionEmitted)="onHandAction($event)"
       (cardClicked)="onHandCardClicked($event)"
       (zoomRequested)="onZoomCard($event)"
+      (draggingChange)="handDragging.set($event)"
     />
   </div>
 

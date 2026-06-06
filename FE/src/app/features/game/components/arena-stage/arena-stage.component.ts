@@ -441,7 +441,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       overflow: hidden;
       background: #02020a;
       --bench-card-w: clamp(99px, 5.98vw, 124px);
-      --active-card-w: clamp(159px, 10.35vw, 205px);
+      --active-card-w: clamp(143px, 9.32vw, 185px);
       --resource-card-w: var(--bench-card-w);
       --hand-card-w: clamp(110px, 7.13vw, 140px);
       --hand-zone-h: clamp(133px, 13.8vh, 159px);
@@ -601,6 +601,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       transform: translateX(-50%);
       width: var(--active-card-w);
       display: block;
+      z-index: 6;
     }
     .zone--my-active  {
       bottom: 39%;
@@ -608,6 +609,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       transform: translateX(-50%);
       width: var(--active-card-w);
       display: block;
+      z-index: 6;
     }
     .zone--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); align-items: flex-end; }
     .zone--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 57%; height: calc(var(--resource-zone-h) * 1.10); background: rgba(14, 58, 138, 0.15); border-radius: 10px; }
@@ -616,13 +618,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     /* ── Fase 1: perspectiva simulada — escala por zona ─────────────── */
     /* Oponente: ~82% (zona lejana) */
     .zone--opp-bench  { --bench-card-w: clamp(81px, 4.90vw, 102px); }
-    .zone--opp-active { --active-card-w: clamp(163px, 10.62vw, 210px); }
+    .zone--opp-active { --active-card-w: clamp(147px, 9.56vw, 189px); }
     .zone--opp-prizes { --resource-card-w: clamp(81px, 4.90vw, 102px); }
     .zone--opp-deck   { --resource-card-w: clamp(81px, 4.90vw, 102px); }
 
     /* Jugador: ~108% (zona cercana) */
     .zone--my-bench   { --bench-card-w: clamp(107px, 6.46vw, 134px); }
-    .zone--my-active  { --active-card-w: clamp(172px, 11.18vw, 221px); }
+    .zone--my-active  { --active-card-w: clamp(155px, 10.06vw, 199px); }
 
     .zone--opp-prizes,
     .zone--opp-deck,

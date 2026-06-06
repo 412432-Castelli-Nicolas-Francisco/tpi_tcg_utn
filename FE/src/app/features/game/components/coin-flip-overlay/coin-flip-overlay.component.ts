@@ -15,7 +15,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe],
   template: `
-    <div class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/75">
+    <div class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/75" [class.cf-fading]="fading()">
       <div class="coin-scene">
         <div class="coin" [style.--final-angle]="finalAngle()">
           <div class="coin__face coin__face--heads">
@@ -126,6 +126,15 @@ import { TranslatePipe } from '@ngx-translate/core';
       }
     }
 
+    .cf-fading {
+      animation: cfFadeOut 400ms ease-in forwards;
+    }
+
+    @keyframes cfFadeOut {
+      from { opacity: 1; }
+      to   { opacity: 0; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .coin__face::after {
         animation: none;
@@ -143,11 +152,13 @@ export class CoinFlipOverlayComponent implements OnInit {
   readonly dismissed = output<void>();
 
   readonly showResult = signal(false);
+  readonly fading = signal(false);
 
   readonly finalAngle = computed(() => this.result() === 'HEADS' ? '0deg' : '180deg');
 
   ngOnInit(): void {
     setTimeout(() => this.showResult.set(true), 2100);
-    setTimeout(() => this.dismissed.emit(), 2500);
+    setTimeout(() => this.fading.set(true), 3300);
+    setTimeout(() => this.dismissed.emit(), 3700);
   }
 }

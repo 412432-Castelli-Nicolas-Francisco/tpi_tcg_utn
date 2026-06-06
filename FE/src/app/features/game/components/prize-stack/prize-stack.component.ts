@@ -15,7 +15,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       <div class="pile">
         @for (i of pileIndexes(); track i) {
           <div class="card-back" [class.leaving]="leavingIndex() === i" [style.--i]="i">
-            <img src="/card-back.svg" alt="" aria-hidden="true">
+            <img src="/card-back.png" alt="" aria-hidden="true">
           </div>
         }
         @if (count() === 0) { <div class="empty">—</div> }
@@ -85,7 +85,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       width: var(--resource-card-w, 56px);
       height: calc(var(--resource-card-w, 56px) * 1.43);
       border-radius: 8px;
-      background: var(--prize-back, linear-gradient(135deg, #1a1c2e, #0a0a14));
+      background: var(--prize-back, #05070c);
       border: 2px solid #c9a227;
       transform: translateX(calc(var(--i) * 12px)) translateY(calc(var(--i) * -1.5px));
       animation: prize-spread 600ms ease-out both;
@@ -104,9 +104,9 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       z-index: 1;
     }
     .card-back img {
-      width: calc(var(--resource-card-w, 56px) * .78);
-      height: calc(var(--resource-card-w, 56px) * .78);
-      object-fit: contain;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       pointer-events: none;
     }
     .card-back.leaving { animation: prize-leave 500ms ease-out forwards; z-index: 10; }

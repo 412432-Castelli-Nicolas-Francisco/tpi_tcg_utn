@@ -20,6 +20,7 @@ export class MatchStartOverlayService implements OnDestroy {
 
   private alreadyShown = false;
   private timeout: ReturnType<typeof setTimeout> | null = null;
+  private resolver: (() => void) | null = null;
 
   show(state: MatchStartBannerState): void {
     if (this.alreadyShown) return;
@@ -28,7 +29,17 @@ export class MatchStartOverlayService implements OnDestroy {
     this.timeout = setTimeout(() => {
       this.timeout = null;
       this.currentBanner.set(null);
+      this.resolveCurrent();
     }, MatchStartOverlayService.TIMEOUT_MS);
+  }
+
+  /** Promise-based variant for the EventSequencer — resolves on acknowledge() or timeout. */
+  showAndWait(state: MatchStartBannerState): Promise<void> {
+    if (this.alreadyShown) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      this.resolver = resolve;
+      this.show(state);
+    });
   }
 
   acknowledge(): void {
@@ -37,6 +48,7 @@ export class MatchStartOverlayService implements OnDestroy {
       this.timeout = null;
     }
     this.currentBanner.set(null);
+    this.resolveCurrent();
   }
 
   /** Reset for a fresh match (e.g. navigating from one game to another). */
@@ -47,5 +59,11 @@ export class MatchStartOverlayService implements OnDestroy {
 
   ngOnDestroy(): void {
     this.acknowledge();
+  }
+
+  private resolveCurrent(): void {
+    const r = this.resolver;
+    this.resolver = null;
+    r?.();
   }
 }

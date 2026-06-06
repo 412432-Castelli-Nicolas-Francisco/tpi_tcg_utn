@@ -40,24 +40,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     <div class="rail">
       <!-- Secondary actions: visible during my own main / attack phase. -->
       @if (canShowSecondaryActions()) {
-        @if (selectedPokemon(); as pokemon) {
-          @for (attack of pokemon.attacks; track attack.name) {
-            <button
-              class="btn btn--attack"
-              type="button"
-              [disabled]="firstTurnAttackBlocked()"
-              [attr.aria-disabled]="firstTurnAttackBlocked()"
-              [title]="firstTurnAttackBlocked() ? ('GAME.BOARD.FIRST_TURN_NO_ATTACK' | translate) : attack.name"
-              [disabled]="firstTurnAttackBlocked() || actionLocked()"
-              [attr.aria-disabled]="firstTurnAttackBlocked() || actionLocked()"
-              [attr.aria-busy]="actionLocked()"
-              [title]="firstTurnAttackBlocked() ? 'Cannot attack on the first turn' : attack.name"
-              (click)="declareAttack(attack.name)">
-              <span class="btn__icon" aria-hidden="true">⚔</span>
-              <span class="btn__label">{{ attack.name }}</span>
-              <span class="btn__dmg">{{ attack.baseDamage }}</span>
-            </button>
-          }
+        @if (myActive(); as pokemon) {
           @for (ab of pokemon.abilities; track ab.name) {
             @if (ab.activated && !pokemon.abilitiesUsedThisTurn.includes(ab.name)) {
               <button
@@ -87,7 +70,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     </div>
 
     <!-- Contextual overlays: appear centered over the stage -->
-    @if (currentState() === 'SETUP') {
+    @if (currentState() === 'SETUP' && !ceremonyActive()) {
       <div class="overlay overlay--setup">
         <div class="card-panel">
           <div class="counter">{{ 'GAME.BOARD.ACTIVE' | translate }}: {{ hasActive() ? '✓' : '–' }} · {{ 'GAME.BOARD.BENCH' | translate }}: {{ benchCount() }}/5</div>
@@ -122,7 +105,7 @@ import { TranslatePipe } from '@ngx-translate/core';
       </div>
     }
 
-    @if (currentState() === 'AWAIT_FIRST_PLAYER_CHOICE') {
+    @if (currentState() === 'AWAIT_FIRST_PLAYER_CHOICE' && !ceremonyActive()) {
       @if (iAmCoinFlipWinner()) {
         <div class="overlay overlay--choice">
           <div class="card-panel">
@@ -140,7 +123,7 @@ import { TranslatePipe } from '@ngx-translate/core';
       }
     }
 
-    @if (!isMyTurn() && !awaitingReplacement() && !amIAwaitingPrize() && currentState() !== 'SETUP' && currentState() !== 'AWAIT_FIRST_PLAYER_CHOICE' && !gameFinished()) {
+    @if (!isMyTurn() && !awaitingReplacement() && !amIAwaitingPrize() && currentState() !== 'SETUP' && currentState() !== 'AWAIT_FIRST_PLAYER_CHOICE' && !gameFinished() && !ceremonyActive()) {
       <div class="opp-turn-pill">{{ 'GAME.BOARD.OPPONENT_TURN_WAIT' | translate }}</div>
     }
 
@@ -266,10 +249,6 @@ import { TranslatePipe } from '@ngx-translate/core';
       text-align: center;
     }
 
-    .btn--attack  {
-      background: linear-gradient(180deg, #b91c1c 0%, #5b0d0d 100%);
-      border: 2px solid #fca5a5;
-    }
     .btn--ability {
       border-color: rgba(251, 191, 36, .58);
     }
@@ -356,7 +335,6 @@ export class ActionButtonsComponent {
   readonly awaitingReplacement = input<boolean>(false);
   readonly amIAwaitingReplacement = input<boolean>(false);
   readonly amIAwaitingPrize = input<boolean>(false);
-  readonly selectedPokemon = input<InPlayPokemonDTO | null>(null);
   readonly hasActive = input<boolean>(false);
   readonly benchCount = input<number>(0);
   readonly confirmed = input<boolean>(false);
@@ -367,6 +345,9 @@ export class ActionButtonsComponent {
   readonly gameFinished = input<boolean>(false);
   /** Frente C — when true, an action is in flight and controls are locked. */
   readonly actionLocked = input<boolean>(false);
+  /** True while a pre-game ceremony overlay (coin flip, mulligan, match start) is active.
+   *  Suppresses contextual panels that react to STATE_SYNC independently of the sequencer. */
+  readonly ceremonyActive = input<boolean>(false);
 
   readonly actionEmitted = output<GameAction>();
 
@@ -403,10 +384,6 @@ export class ActionButtonsComponent {
 
   onRetreatCancelled(): void {
     this.showRetreatDialog.set(false);
-  }
-
-  declareAttack(attackName: string): void {
-    this.actionEmitted.emit({ type: ActionType.DECLARE_ATTACK, attackName });
   }
 
   takePrize(): void {

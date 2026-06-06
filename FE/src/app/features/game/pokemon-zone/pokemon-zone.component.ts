@@ -151,7 +151,7 @@ const STATUS_LABELS: Record<StatusCondition, string> = {
       font-size: 0.6rem; font-weight: 700; padding: 1px 4px; border-radius: 2px; }
     .card-back {
       position: absolute; inset: 0;
-      background: linear-gradient(135deg, #1a3a6b 0%, #0d2244 50%, #1a3a6b 100%);
+      background: #05070c url('/card-back.png') center / cover no-repeat;
       display: flex; align-items: center; justify-content: center;
       border-radius: 0.25rem;
     }

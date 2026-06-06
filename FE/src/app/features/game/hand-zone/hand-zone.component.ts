@@ -113,7 +113,7 @@ interface HandHoverPreview {
               }
             </div>
           }
-          <ng-template cdkDragPreview>
+          <ng-template cdkDragPreview [matchSize]="true">
             <img
               class="drag-preview-img"
               [src]="card.imageSmallUrl"
@@ -292,8 +292,9 @@ interface HandHoverPreview {
       to { opacity: 1; transform: scale(1); }
     }
     .drag-preview-img {
-      width: var(--hand-card-w, 122px);
-      height: auto;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       display: block;
       border-radius: 6px;
       box-shadow: none;
@@ -374,6 +375,7 @@ export class HandZoneComponent {
   readonly actionEmitted = output<GameAction>();
   readonly cardClicked = output<Card>();
   readonly zoomRequested = output<string>();
+  readonly draggingChange = output<boolean>();
 
   readonly selectedCardId = signal<string | null>(null);
   readonly draggingCardId = signal<string | null>(null);
@@ -400,10 +402,12 @@ export class HandZoneComponent {
     this.selectedCardId.set(null);
     this.hoverPreview.set(null);
     this.draggingCardId.set(card.id);
+    this.draggingChange.emit(true);
   }
 
   onDragEnded(): void {
     this.draggingCardId.set(null);
+    this.draggingChange.emit(false);
   }
 
   showHoverPreview(event: MouseEvent, card: Card): void {
@@ -438,7 +442,7 @@ export class HandZoneComponent {
     }
 
     if (actionId === 'place-active') {
-      this.actionEmitted.emit({ type: ActionType.PLACE_ACTIVE, cardId: card.id });
+      this.cardClicked.emit(card);
       return;
     }
 
@@ -554,6 +558,7 @@ export class HandZoneComponent {
   }
 
   onDrop(event: CdkDragDrop<Card[]>): void {
+    this.draggingChange.emit(false);
     if (event.previousContainer === event.container) return;
     const card = event.item.data as Card;
     const actionType = resolveActionType(card);

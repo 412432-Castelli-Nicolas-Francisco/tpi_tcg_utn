@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { WebSocketService } from '../../game-board/websocket.service';
+import { EventSequencerService } from '../../services/event-sequencer.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 interface BetweenTurnsItem {
@@ -116,7 +116,7 @@ function formatCondition(translate: TranslateService, condition: string): string
   host: { class: 'block' },
 })
 export class BetweenTurnsSummaryComponent {
-  private readonly ws = inject(WebSocketService);
+  private readonly sequencer = inject(EventSequencerService);
   private readonly translate = inject(TranslateService);
 
   private readonly _items = signal<BetweenTurnsItem[]>([]);
@@ -124,8 +124,11 @@ export class BetweenTurnsSummaryComponent {
   readonly visible = computed(() => this._items().length > 0);
 
   constructor() {
+    // Consume from the EventSequencer (post-dispatch), not raw ws.lastEvent(),
+    // so summary entries appear after the matching animation finishes instead
+    // of racing it.
     effect(() => {
-      const event = this.ws.lastEvent();
+      const event = this.sequencer.lastSequencedEvent();
       if (!event) return;
       const p = event.payload;
 

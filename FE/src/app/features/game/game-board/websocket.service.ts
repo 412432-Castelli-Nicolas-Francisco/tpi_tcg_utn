@@ -46,6 +46,13 @@ export interface StatusTickVM {
   amount: number;
 }
 
+export interface StatusAppliedVM {
+  tick: number;
+  targetInstanceId: string;
+  /** 'POISONED' | 'BURNED' | 'PARALYZED' | 'ASLEEP' | 'CONFUSED'. */
+  condition: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class WebSocketService {
   private readonly gameService = inject(GameService);
@@ -86,10 +93,14 @@ export class WebSocketService {
   private readonly _lastStatusTick = signal<StatusTickVM | null>(null);
   readonly lastStatusTick = this._lastStatusTick.asReadonly();
 
+  private readonly _lastStatusApplied = signal<StatusAppliedVM | null>(null);
+  readonly lastStatusApplied = this._lastStatusApplied.asReadonly();
+
   private _damageTick = 0;
   private _koTick = 0;
   private _statusTickCounter = 0;
   private _attackTick = 0;
+  private _statusAppliedCounter = 0;
 
   constructor() {
     // Frente B + C safety net — if a pending action gets auto-cancelled because
@@ -210,52 +221,71 @@ export class WebSocketService {
       return;
     }
 
-    // Surface combat events to UI signals so animation triggers fire reactively
-    // regardless of when the STATE_SYNC arrives.
-    if (event.eventType === 'DAMAGE_DEALT') {
-      const p = event.payload ?? {};
-      this._damageTick++;
-      this._lastDamage.set({
-        tick: this._damageTick,
-        attackerId: String(p['attackerId'] ?? ''),
-        defenderId: String(p['defenderId'] ?? ''),
-        finalDamage: Number(p['finalDamage'] ?? 0),
-        baseDamage: Number(p['baseDamage'] ?? 0),
-        weaknessApplied: Boolean(p['weaknessApplied']),
-        resistanceApplied: Boolean(p['resistanceApplied']),
-        direct: Boolean(p['direct']),
-      });
-    } else if (event.eventType === 'ATTACK_DECLARED') {
-      const p = event.payload ?? {};
-      this._attackTick++;
-      this._lastAttackDeclared.set({
-        tick: this._attackTick,
-        attackerId: String(p['attackerId'] ?? ''),
-        defenderId: String(p['defenderId'] ?? ''),
-        attackName: String(p['attackName'] ?? ''),
-        at: Date.now(),
-      });
-    } else if (event.eventType === 'POKEMON_KO') {
-      const p = event.payload ?? {};
-      this._koTick++;
-      this._lastKO.set({
-        tick: this._koTick,
-        targetInstanceId: String(p['targetInstanceId'] ?? ''),
-        ownerId: Number(p['ownerId'] ?? 0),
-        prizesToTake: Number(p['prizesToTake'] ?? 0),
-      });
-    } else if (event.eventType === 'BETWEEN_TURNS_DAMAGE') {
-      const p = event.payload ?? {};
-      this._statusTickCounter++;
-      this._lastStatusTick.set({
-        tick: this._statusTickCounter,
-        targetInstanceId: String(p['targetInstanceId'] ?? ''),
-        source: String(p['source'] ?? ''),
-        amount: Number(p['amount'] ?? 0),
-      });
-    }
-
+    // Combat / status signals are surfaced by the EventSequencer-aware
+    // `applyXxx()` setters below, NOT here — that way child-component
+    // animations don't get clobbered when several events arrive in the same
+    // microtick (e.g. ATTACK_DECLARED + DAMAGE_DEALT + POKEMON_KO in one batch).
     // Semantic events (POKEMON_PLAYED, TURN_START, etc.) no longer trigger a state
     // refetch — the STATE_SYNC published by the BE right after carries the new state.
+  }
+
+  /** Called by the EventSequencer dispatch for ATTACK_DECLARED. */
+  applyAttackDeclared(event: GameEvent): void {
+    const p = event.payload ?? {};
+    this._attackTick++;
+    this._lastAttackDeclared.set({
+      tick: this._attackTick,
+      attackerId: String(p['attackerId'] ?? ''),
+      defenderId: String(p['defenderId'] ?? ''),
+      attackName: String(p['attackName'] ?? ''),
+      at: Date.now(),
+    });
+  }
+
+  applyDamage(event: GameEvent): void {
+    const p = event.payload ?? {};
+    this._damageTick++;
+    this._lastDamage.set({
+      tick: this._damageTick,
+      attackerId: String(p['attackerId'] ?? ''),
+      defenderId: String(p['defenderId'] ?? ''),
+      finalDamage: Number(p['finalDamage'] ?? 0),
+      baseDamage: Number(p['baseDamage'] ?? 0),
+      weaknessApplied: Boolean(p['weaknessApplied']),
+      resistanceApplied: Boolean(p['resistanceApplied']),
+      direct: Boolean(p['direct']),
+    });
+  }
+
+  applyKO(event: GameEvent): void {
+    const p = event.payload ?? {};
+    this._koTick++;
+    this._lastKO.set({
+      tick: this._koTick,
+      targetInstanceId: String(p['targetInstanceId'] ?? ''),
+      ownerId: Number(p['ownerId'] ?? 0),
+      prizesToTake: Number(p['prizesToTake'] ?? 0),
+    });
+  }
+
+  applyStatusTick(event: GameEvent): void {
+    const p = event.payload ?? {};
+    this._statusTickCounter++;
+    this._lastStatusTick.set({
+      tick: this._statusTickCounter,
+      targetInstanceId: String(p['targetInstanceId'] ?? ''),
+      source: String(p['source'] ?? ''),
+      amount: Number(p['amount'] ?? 0),
+    });
+  }
+
+  applyStatusApplied(event: GameEvent): void {
+    const p = event.payload ?? {};
+    this._statusAppliedCounter++;
+    this._lastStatusApplied.set({
+      tick: this._statusAppliedCounter,
+      targetInstanceId: String(p['targetInstanceId'] ?? ''),
+      condition: String(p['condition'] ?? ''),
+    });
   }
 }

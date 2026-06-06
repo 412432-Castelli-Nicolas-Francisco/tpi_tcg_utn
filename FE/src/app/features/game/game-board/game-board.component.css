@@ -462,15 +462,13 @@
 .draw-flight-card {
   position: fixed;
   z-index: var(--z-toasts, 60);
-  /* Full hand-card size — animation starts at deck scale (~0.52) and grows to 1.0 */
-  width: 122px;
+  width: var(--resource-card-w, 64px);
   aspect-ratio: 2.5 / 3.5;
   pointer-events: none;
   border-radius: 8px;
-  border: 2px solid #c9a227;
-  background: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 60%, #0f172a 100%);
+  border: 0;
+  background: #05070c url('/card-back.png') no-repeat center / cover;
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.12) inset,
     0 14px 24px rgba(0, 0, 0, 0.55),
     0 0 20px rgba(201, 162, 39, 0.32);
   transform: translate(-50%, -50%);
@@ -484,39 +482,38 @@
 .draw-flight-card::after {
   content: '';
   position: absolute;
-  width: 78%;
-  height: 78%;
-  background: url('/card-back.svg') no-repeat center / contain;
-  opacity: 0.9;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255,255,255,0.09) 0%, transparent 50%);
+  pointer-events: none;
 }
 
 @keyframes draw-flight-to-hand {
-  /* Empieza en el mazo — escala de tamaño deck (64/122 ≈ 0.52) */
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.52) rotate(6deg);
+    transform: translate(-50%, -50%) scale(1) rotate(6deg);
   }
   /* Levanta del mazo */
   7% {
     opacity: 1;
-    transform: translate(-50%, -50%) translate(-5px, -20px) scale(0.55) rotate(11deg);
+    transform: translate(-50%, -50%) translate(-5px, -20px) scale(1) rotate(11deg);
   }
-  /* Arco máximo — crece visiblemente en el aire */
+  /* Arco máximo: mantiene el tamaño de deck/prize mientras vuela. */
   50% {
     opacity: 1;
     transform:
       translate(-50%, -50%)
       translate(var(--draw-mid-x), var(--draw-mid-y))
-      scale(0.78)
+      scale(1)
       rotate(-5deg);
   }
-  /* Aterriza en la mano a tamaño completo */
+  /* Aterriza sin cambiar el tamaño visual de la carta. */
   87% {
     opacity: 1;
     transform:
       translate(-50%, -50%)
       translate(var(--draw-dx), var(--draw-dy))
-      scale(1.0)
+      scale(1)
       rotate(-1deg);
   }
   /* Fade rápido para ceder paso a la carta real */
@@ -525,16 +522,13 @@
     transform:
       translate(-50%, -50%)
       translate(var(--draw-dx), var(--draw-dy))
-      scale(1.0)
+      scale(1)
       rotate(0deg);
   }
 }
 
 .prize-flight-card {
-  background: linear-gradient(135deg, #c9a227 0%, #7a5c00 60%, #2d1e00 100%);
-  border-color: #fbbf24;
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.18) inset,
     0 14px 24px rgba(0, 0, 0, 0.55),
     0 0 20px rgba(251, 191, 36, 0.45);
 }

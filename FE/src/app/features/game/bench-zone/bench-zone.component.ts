@@ -12,7 +12,7 @@ import { CdkDropList, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CdkDrag, CdkDropList, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { InPlayPokemonDTO, StatusCondition } from '../game-board/game.models';
-import { DamageEventVM, KoEventVM } from '../game-board/websocket.service';
+import { DamageEventVM, KoEventVM, StatusAppliedVM } from '../game-board/websocket.service';
 import { Card } from '../../../shared/models/card.models';
 
 const BENCH_SIZE = 5;
@@ -68,6 +68,7 @@ const TYPE_ICON: Record<string, string> = {
           [class.bench-slot--player]="side() === 'player'"
           [class.bench-slot--opponent]="side() === 'opponent'"
           [class.bench-slot--landing]="landingSlotIndex() === $index"
+          [class.bench-slot--suppress-hover-lift]="suppressHoverLift()"
           [class.bench-slot--hit]="!!slotHit($index)"
           [class.bench-slot--koing]="slotKoing($index)"
           [attr.data-tooltip]="slot ? benchTooltip(slot) : emptyTooltip()"
@@ -101,21 +102,15 @@ const TYPE_ICON: Record<string, string> = {
               </div>
             }
 
-            <!-- HP progress bar top edge -->
-            <div class="bench-hp-track">
-              <div
-                class="bench-hp-fill"
-                [style.width.%]="hpPercent(slot)"
-                [style.background-color]="hpColor(slot)"
-              ></div>
-            </div>
-
-            <!-- HP badge (top-left) -->
+            <!-- HP badge -->
             <div
-              class="bench-hp-badge"
-              [class.bench-hp-badge--mid]="hpPercent(slot) <= 50 && hpPercent(slot) > 25"
-              [class.bench-hp-badge--low]="hpPercent(slot) <= 25"
-            >{{ slot.currentHp }}<span class="bench-hp-badge__max">/{{ slot.maxHp }}</span></div>
+              class="hp-corner"
+              [class.hp-low]="hpPercent(slot) <= 25"
+              [class.hp-mid]="hpPercent(slot) <= 50 && hpPercent(slot) > 25"
+            >
+              <span class="hp-corner__label">HP</span>
+              <span class="hp-corner__value">{{ slot.currentHp }}/{{ slot.maxHp }}</span>
+            </div>
 
             <!-- Damage indicator (right side, only when damaged) -->
             @if (slot.damage > 0) {
@@ -144,6 +139,14 @@ const TYPE_ICON: Record<string, string> = {
             @if (slotKoing($index)) {
               <div class="bench-ko-flash"></div>
               <div class="bench-ko-text">KO!</div>
+            }
+
+            <!-- Status APPLIED announce -->
+            @if (slotStatusApplied($index); as sa) {
+              <div class="bench-status-applied-tint" [attr.data-cond]="sa.condition"></div>
+              <div class="bench-status-applied-banner" [attr.data-cond]="sa.condition">
+                <span class="bench-status-applied-banner__tag">{{ statusTag(sa.condition) }}</span>
+              </div>
             }
 
             <!-- Damage floater (-XX) shown for ~900ms after a hit -->
@@ -272,7 +275,7 @@ const TYPE_ICON: Record<string, string> = {
     /* Hover: aumenta la elevación 3D — más translateZ, scale y glow direccional.
        Includes translateY(var(--evolve-lift-y, 0px)) so the EvolutionOverlay
        lift survives even when the cursor is still over the slot at tap-time. */
-    .bench-slot--occupied:hover.bench-slot--player {
+    .bench-slot--occupied:not(.bench-slot--suppress-hover-lift):hover.bench-slot--player {
       transform: perspective(900px) rotateX(-6deg) translateZ(18px) scale(1.10) translateY(var(--evolve-lift-y, 0px));
       border-color: #93c5fd;
       box-shadow:
@@ -283,7 +286,7 @@ const TYPE_ICON: Record<string, string> = {
         0 0 22px rgba(147,197,253,0.80);
       z-index: 10;
     }
-    .bench-slot--occupied:hover.bench-slot--opponent {
+    .bench-slot--occupied:not(.bench-slot--suppress-hover-lift):hover.bench-slot--opponent {
       transform: perspective(900px) rotateX(6deg) translateZ(18px) scale(1.10) translateY(var(--evolve-lift-y, 0px));
       border-color: #fca5a5;
       box-shadow:
@@ -333,7 +336,7 @@ const TYPE_ICON: Record<string, string> = {
     /* ── Card back (fallback) ───────────────────────────────────────── */
     .bench-card-back {
       position: absolute; inset: 0;
-      background: linear-gradient(135deg, #1e3a5f 0%, #0d2244 50%, #1e3a5f 100%);
+      background: #05070c url('/card-back.png') center / cover no-repeat;
       display: flex; align-items: center; justify-content: center;
       border-radius: 6px;
     }
@@ -342,39 +345,46 @@ const TYPE_ICON: Record<string, string> = {
       text-align: center; padding: 2px; word-break: break-word;
     }
 
-    /* ── HP bar (top edge) ──────────────────────────────────────────── */
-    .bench-hp-track {
-      position: absolute; top: 0; left: 0; right: 0;
-      height: 4px;
-      background: rgba(0,0,0,.7);
-      /* Match the slot's inner corner (border-radius 8px − border 2px = 6px). */
-      border-radius: 6px 6px 0 0;
-      overflow: hidden;
-      z-index: 2;
-    }
-    .bench-hp-fill {
-      height: 100%;
-      border-radius: 0 2px 2px 0;
-      transition: width .3s ease, background-color .3s;
-    }
-
-    /* ── HP badge ───────────────────────────────────────────────────── */
-    .bench-hp-badge {
-      position: absolute; top: 6px; left: 4px;
-      background: rgba(255,255,255,.92);
+    /* ── Numeric HP, same format as active card ─────────────────────── */
+    .hp-corner {
+      position: absolute;
+      top: 6px;
+      right: 4px;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 3px;
+      max-width: calc(100% - 8px);
+      padding: 3px 7px;
+      border: 1px solid rgba(255, 255, 255, .55);
+      border-radius: 6px;
+      background: linear-gradient(180deg, rgba(248, 250, 252, .96), rgba(203, 213, 225, .92));
       color: #111827;
-      border-radius: 999px;
-      padding: 1px 5px;
-      font-weight: 800;
-      font-size: .58rem;
-      line-height: 1.2;
-      z-index: 3;
-      white-space: nowrap;
-      box-shadow: 0 1px 4px rgba(0,0,0,.5);
+      font-weight: 900;
+      line-height: 1;
+      box-shadow:
+        0 2px 6px rgba(0, 0, 0, .42),
+        0 0 0 1px rgba(15, 23, 42, .18) inset;
+      pointer-events: none;
+      z-index: 4;
     }
-    .bench-hp-badge--mid { background: rgba(251, 191, 36, .95); }
-    .bench-hp-badge--low { background: rgba(239, 68, 68, .95); color: #fff; }
-    .bench-hp-badge__max { font-weight: 400; opacity: .7; }
+    .hp-corner.hp-mid {
+      background: linear-gradient(180deg, rgba(254, 243, 199, .98), rgba(251, 191, 36, .93));
+      border-color: rgba(255, 255, 255, .42);
+    }
+    .hp-corner.hp-low {
+      background: linear-gradient(180deg, rgba(248, 113, 113, .98), rgba(185, 28, 28, .94));
+      color: #fff;
+      border-color: rgba(254, 202, 202, .68);
+    }
+    .hp-corner__label {
+      font-size: .4rem;
+      letter-spacing: .06em;
+      opacity: .78;
+    }
+    .hp-corner__value {
+      font-size: .56rem;
+      white-space: nowrap;
+    }
 
     /* ── Damage indicator ───────────────────────────────────────────── */
     .bench-damage {
@@ -393,7 +403,7 @@ const TYPE_ICON: Record<string, string> = {
     .bench-zoom {
       position: absolute;
       top: 4px;
-      right: 4px;
+      left: 4px;
       z-index: 5;
       width: 20px;
       height: 20px;
@@ -562,6 +572,63 @@ const TYPE_ICON: Record<string, string> = {
       45%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
       100% { opacity: 0; transform: translate(-50%, -90%) scale(.9); }
     }
+
+    /* ── Bench status applied (scaled down — only the tag pill, no name) ── */
+    .bench-status-applied-tint {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 4;
+      mix-blend-mode: screen;
+      opacity: 0;
+      animation: bench-status-applied-tint-anim 1.1s ease-out forwards;
+    }
+    .bench-status-applied-tint[data-cond="POISONED"]  { background: #a855f7; }
+    .bench-status-applied-tint[data-cond="BURNED"]    { background: #f97316; }
+    .bench-status-applied-tint[data-cond="PARALYZED"] { background: #eab308; }
+    .bench-status-applied-tint[data-cond="ASLEEP"]    { background: #6366f1; }
+    .bench-status-applied-tint[data-cond="CONFUSED"]  { background: #ec4899; }
+    @keyframes bench-status-applied-tint-anim {
+      0%   { opacity: 0; }
+      18%  { opacity: .65; }
+      55%  { opacity: .35; }
+      100% { opacity: 0; }
+    }
+
+    .bench-status-applied-banner {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .88);
+      border: 1.5px solid;
+      pointer-events: none;
+      z-index: 6;
+      animation: bench-status-applied-banner-anim 1.1s ease-out both;
+    }
+    .bench-status-applied-banner[data-cond="POISONED"]  { border-color: #a855f7; box-shadow: 0 0 12px rgba(168, 85, 247, .8); }
+    .bench-status-applied-banner[data-cond="BURNED"]    { border-color: #f97316; box-shadow: 0 0 12px rgba(249, 115, 22, .8); }
+    .bench-status-applied-banner[data-cond="PARALYZED"] { border-color: #eab308; box-shadow: 0 0 12px rgba(234, 179, 8, .8); }
+    .bench-status-applied-banner[data-cond="ASLEEP"]    { border-color: #6366f1; box-shadow: 0 0 12px rgba(99, 102, 241, .8); }
+    .bench-status-applied-banner[data-cond="CONFUSED"]  { border-color: #ec4899; box-shadow: 0 0 12px rgba(236, 72, 153, .8); }
+
+    .bench-status-applied-banner__tag {
+      font-family: 'Cinzel', 'Georgia', serif;
+      font-weight: 900;
+      font-size: .68rem;
+      letter-spacing: 1.5px;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
+    }
+    @keyframes bench-status-applied-banner-anim {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+      18%  { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+      35%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      80%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -90%) scale(.95); }
+    }
   `],
   host: { class: 'block h-full' },
 })
@@ -576,11 +643,14 @@ export class BenchZoneComponent {
   readonly side           = input<'player' | 'opponent'>('player');
   readonly dropAllowed    = input<(card: Card, slotIndex: number) => boolean>(() => false);
   readonly landingSlotIndex = input<number | null>(null);
+  readonly suppressHoverLift = input<boolean>(false);
   /** Last damage event from WebSocketService. Slot shows hit shake + floater
    *  when tick changes AND defenderId matches the slot's instanceId. */
   readonly incomingHit    = input<DamageEventVM | null>(null);
   /** Last KO event. Slot plays a fainting effect when targetInstanceId matches. */
   readonly incomingKO     = input<KoEventVM | null>(null);
+  /** Last STATUS_APPLIED event. Slot plays a colored flash + announce banner. */
+  readonly incomingStatusApplied = input<StatusAppliedVM | null>(null);
 
   // Per-slot active hit (cleared after the animation window).
   private readonly _activeHits = signal<(DamageEventVM | null)[]>(Array(BENCH_SIZE).fill(null));
@@ -591,6 +661,11 @@ export class BenchZoneComponent {
   private readonly _koingSlots = signal<boolean[]>(Array(BENCH_SIZE).fill(false));
   private _lastAppliedKoTick = -1;
   private readonly _koTimers: (ReturnType<typeof setTimeout> | null)[] = Array(BENCH_SIZE).fill(null);
+
+  // Per-slot status-applied event (cleared after ~1100ms).
+  private readonly _statusAppliedSlots = signal<(StatusAppliedVM | null)[]>(Array(BENCH_SIZE).fill(null));
+  private _lastAppliedStatusAppliedTick = -1;
+  private readonly _statusAppliedTimers: (ReturnType<typeof setTimeout> | null)[] = Array(BENCH_SIZE).fill(null);
 
   readonly slotSelected = output<{ pokemon: InPlayPokemonDTO; index: number }>();
   readonly cardDropped  = output<{ event: CdkDragDrop<unknown>; slotIndex: number }>();
@@ -627,7 +702,7 @@ export class BenchZoneComponent {
           return next;
         });
         this._hitTimers[idx] = null;
-      }, 900);
+      }, 1000);
     });
 
     // KO trigger: bench-side KO (bench damage from abilities/effects).
@@ -651,7 +726,32 @@ export class BenchZoneComponent {
           return next;
         });
         this._koTimers[idx] = null;
-      }, 850);
+      }, 1100);
+    });
+
+    // Status applied: tint + announce banner on the affected slot. Rare on
+    // bench (most statuses target active) but possible via abilities.
+    effect(() => {
+      const ev = this.incomingStatusApplied();
+      if (!ev) return;
+      if (ev.tick === this._lastAppliedStatusAppliedTick) return;
+      const idx = this.bench().findIndex((p) => p.instanceId === ev.targetInstanceId);
+      if (idx < 0) return;
+      this._lastAppliedStatusAppliedTick = ev.tick;
+      this._statusAppliedSlots.update((arr) => {
+        const next = [...arr];
+        next[idx] = ev;
+        return next;
+      });
+      if (this._statusAppliedTimers[idx]) clearTimeout(this._statusAppliedTimers[idx]!);
+      this._statusAppliedTimers[idx] = setTimeout(() => {
+        this._statusAppliedSlots.update((arr) => {
+          const next = [...arr];
+          next[idx] = null;
+          return next;
+        });
+        this._statusAppliedTimers[idx] = null;
+      }, 1200);
     });
   }
 
@@ -661,6 +761,21 @@ export class BenchZoneComponent {
 
   slotKoing(index: number): boolean {
     return this._koingSlots()[index] ?? false;
+  }
+
+  slotStatusApplied(index: number): StatusAppliedVM | null {
+    return this._statusAppliedSlots()[index] ?? null;
+  }
+
+  statusTag(condition: string): string {
+    switch (condition) {
+      case 'POISONED': return 'PSN';
+      case 'BURNED': return 'BRN';
+      case 'PARALYZED': return 'PAR';
+      case 'ASLEEP': return 'SLP';
+      case 'CONFUSED': return 'CNF';
+      default: return condition;
+    }
   }
 
   readonly slots = computed((): (InPlayPokemonDTO | null)[] => {

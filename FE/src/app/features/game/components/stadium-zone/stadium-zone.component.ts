@@ -18,9 +18,24 @@ import { TranslatePipe } from '@ngx-translate/core';
   imports: [TranslatePipe],
   template: `
     <section class="stadium-zone" [class.stadium-zone--opponent]="side() === 'opponent'">
+      <!-- Outgoing card (kept in DOM briefly during a swap to play the exit animation) -->
+      @if (outgoingCard(); as stadium) {
+        <div class="stadium-card stadium-card--leaving" aria-hidden="true">
+          <img
+            class="stadium-card__image"
+            [src]="stadium.imageSmallUrl"
+            [alt]="stadium.name"
+            loading="lazy"
+            draggable="false"
+          />
+          <span class="stadium-card__name">{{ stadium.name }}</span>
+          <span class="stadium-card__owner">{{ ownerLabel() }}</span>
+        </div>
+      }
+
       @if (card(); as stadium) {
         <button
-          class="stadium-card"
+          class="stadium-card stadium-card--entering"
           type="button"
           [attr.aria-label]="('GAME.BOARD.VIEW_STADIUM_DETAILS' | translate) + ' ' + stadium.name"
           (click)="zoomRequested.emit(stadium.id)">
@@ -34,7 +49,7 @@ import { TranslatePipe } from '@ngx-translate/core';
           <span class="stadium-card__name">{{ stadium.name }}</span>
           <span class="stadium-card__owner">{{ ownerLabel() }}</span>
         </button>
-      } @else {
+      } @else if (!outgoingCard()) {
         <div class="stadium-empty" [class.stadium-empty--loading]="isLoading()">
           <span class="stadium-empty__label">{{ 'GAME.BOARD.STADIUM' | translate }}</span>
           @if (isLoading()) {
@@ -69,6 +84,8 @@ import { TranslatePipe } from '@ngx-translate/core';
       box-sizing: border-box;
     }
 
+    .stadium-zone { position: relative; }
+
     .stadium-card {
       position: relative;
       display: block;
@@ -83,6 +100,74 @@ import { TranslatePipe } from '@ngx-translate/core';
       overflow: hidden;
       transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
       touch-action: manipulation;
+    }
+
+    /* Outgoing card is absolutely positioned so it can overlap the incoming
+       one during the brief crossfade. */
+    .stadium-card--leaving {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      animation: stadium-leave .42s ease-in forwards;
+      z-index: 1;
+    }
+    .stadium-card--entering {
+      animation: stadium-enter .58s cubic-bezier(.4, 0, .25, 1.45) both;
+      z-index: 2;
+    }
+    @keyframes stadium-enter {
+      0%   {
+        opacity: 0;
+        transform: scale(.55) rotate(-12deg);
+        filter: blur(4px) brightness(1.6);
+        box-shadow: 0 0 32px rgba(251, 191, 36, .9),
+                    0 0 64px rgba(251, 191, 36, .6),
+                    0 0 0 1px rgba(255, 255, 255, .12) inset;
+      }
+      55%  {
+        opacity: 1;
+        transform: scale(1.1) rotate(3deg);
+        filter: blur(0) brightness(1.3);
+        box-shadow: 0 0 28px rgba(251, 191, 36, .75),
+                    0 0 56px rgba(251, 191, 36, .45),
+                    0 0 0 1px rgba(255, 255, 255, .14) inset;
+      }
+      80%  {
+        transform: scale(.98) rotate(-1deg);
+        filter: brightness(1.1);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+        filter: brightness(1);
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, .08) inset,
+          0 0 16px rgba(251, 191, 36, .28),
+          0 12px 24px rgba(0, 0, 0, .35);
+      }
+    }
+    @keyframes stadium-leave {
+      0%   {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotate(0deg);
+        filter: brightness(1);
+      }
+      40%  {
+        opacity: .8;
+        transform: translate(-50%, -50%) scale(.95) rotate(8deg);
+        filter: brightness(.85) blur(1px);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, calc(-50% - 14px)) scale(.7) rotate(20deg);
+        filter: brightness(.55) blur(3px);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .stadium-card--entering,
+      .stadium-card--leaving { animation: none; }
     }
 
     .stadium-card:hover,
@@ -181,12 +266,32 @@ export class StadiumZoneComponent {
   readonly zoomRequested = output<string>();
 
   readonly card = signal<Card | null>(null);
+  readonly outgoingCard = signal<Card | null>(null);
   readonly isLoading = signal(false);
   readonly requestedCardId = computed(() => this.cardId());
+
+  /** Matches `stadium-leave` keyframe duration. */
+  private static readonly LEAVE_MS = 420;
+  private leaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     effect((onCleanup) => {
       const id = this.requestedCardId();
+      // Capture the previous card so it can play the exit animation while
+      // the new one fetches and enters. Setting outgoingCard only when there
+      // is something to leave avoids triggering the animation on initial mount.
+      const previous = this.card();
+      if (previous) {
+        if (this.leaveTimer) clearTimeout(this.leaveTimer);
+        this.outgoingCard.set(previous);
+        this.leaveTimer = setTimeout(
+          () => {
+            this.outgoingCard.set(null);
+            this.leaveTimer = null;
+          },
+          StadiumZoneComponent.LEAVE_MS,
+        );
+      }
       this.card.set(null);
 
       if (!id) {

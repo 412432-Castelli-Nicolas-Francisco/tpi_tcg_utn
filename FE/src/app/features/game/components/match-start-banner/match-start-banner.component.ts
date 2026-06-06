@@ -179,7 +179,7 @@ export class MatchStartBannerComponent implements OnInit, OnDestroy {
         duration: 0.32,
         ease: 'sine.inOut',
       }, '-=0.12')
-      .to({}, { duration: 1.55 })
+      .to({}, { duration: 1.8 })
       .to(this.backdrop.nativeElement, { autoAlpha: 0, duration: 0.36, ease: 'sine.in' })
       .to(
         this.box.nativeElement,

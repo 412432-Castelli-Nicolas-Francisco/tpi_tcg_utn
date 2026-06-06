@@ -10,6 +10,7 @@
 } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from '../game-board/websocket.service';
+import { EventSequencerService } from '../services/event-sequencer.service';
 import { GameEvent } from '../game-board/game.models';
 
 interface Toast {
@@ -37,9 +38,11 @@ const CONDITION_LABELS: Record<string, string> = {
   CONFUSED: 'Confused',
 };
 
+// ATTACK_DECLARED and DAMAGE_DEALT are intentionally NOT in this set:
+// the `combatBanner` already presents the attack name + damage tags inline,
+// and the EventSequencer guarantees those banners are shown serially. Adding a
+// toast on top would duplicate the same information in two surfaces.
 const TOAST_EVENTS = new Set([
-  'ATTACK_DECLARED',
-  'DAMAGE_DEALT',
   'POKEMON_KO',
   'POKEMON_PLAYED',
   'ENERGY_ATTACHED',
@@ -160,6 +163,7 @@ const TOAST_STACK_GAP_PX = 58;
 })
 export class NotificationCenterComponent implements OnDestroy {
   private readonly ws = inject(WebSocketService);
+  private readonly sequencer = inject(EventSequencerService);
   private readonly translate = inject(TranslateService);
   private readonly turnSound = new Audio('/audio/turn-notification.m4a');
 
@@ -178,8 +182,10 @@ export class NotificationCenterComponent implements OnDestroy {
   private pendingAttackTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    // Consume from the EventSequencer (post-dispatch stream), not raw ws.events(),
+    // so toasts surface in the same global order as banners/overlays/animations.
     effect(() => {
-      const events = this.ws.events();
+      const events = this.sequencer.sequencedEvents();
       if (this.processedEventCount > events.length) {
         this.processedEventCount = 0;
       }
@@ -202,28 +208,6 @@ export class NotificationCenterComponent implements OnDestroy {
     if (!TOAST_EVENTS.has(event.eventType)) return;
     // MULLIGAN for own player is handled by the game-board modal — skip it here
     if (event.eventType === 'MULLIGAN' && event.payload['playerId'] === this.myUserId()) return;
-
-    if (event.eventType === 'ATTACK_DECLARED') {
-      this.pendingAttack = {
-        attackerId: String(event.payload['attackerId'] ?? ''),
-        defenderId: String(event.payload['defenderId'] ?? ''),
-        attackName: String(event.payload['attackName'] ?? ''),
-      };
-      if (this.pendingAttackTimer) clearTimeout(this.pendingAttackTimer);
-      this.pendingAttackTimer = setTimeout(() => {
-        if (!this.pendingAttack) return;
-        const attack = this.pendingAttack;
-        this.pendingAttack = null;
-        this.enqueueMessage(
-          this.translate.instant('GAME.NOTIFICATION.ATTACK_DEALS', { attacker: this.pokemonName(attack.attackerId), defender: this.pokemonName(attack.defenderId), attack: attack.attackName, damage: '' }),
-          'ko',
-          { lane: 'battle' }
-        );
-      }, ATTACK_FALLBACK_DELAY_MS);
-      this.timers.push(this.pendingAttackTimer);
-      return;
-    }
-
     this.enqueue(event);
   }
 
@@ -468,13 +452,13 @@ export class NotificationCenterComponent implements OnDestroy {
 
   private pokemonName(instanceId: string): string {
     const state = this.ws.state();
-    if (!state || instanceId.length === 0) return 'Pokemon';
+    if (!state || instanceId.length === 0) return 'Pokémon';
     const boards = [state.player1, state.player2];
     for (const board of boards) {
       if (board.active?.instanceId === instanceId) return board.active.name;
       const benchMatch = board.bench.find((pokemon) => pokemon.instanceId === instanceId);
       if (benchMatch) return benchMatch.name;
     }
-    return 'Pokemon';
+    return 'Pokémon';
   }
 }

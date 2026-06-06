@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../game-board/game.models';
-import { AttackDeclaredVM, DamageEventVM, KoEventVM, StatusTickVM } from '../../game-board/websocket.service';
+import { AttackDeclaredVM, DamageEventVM, KoEventVM, StatusAppliedVM, StatusTickVM } from '../../game-board/websocket.service';
 import { Card } from '../../../../shared/models/card.models';
 
 const TYPE_ICON: Record<string, string> = {
@@ -50,7 +50,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
   imports: [CdkDropList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (pokemon(); as p) {
+    @if (displayPokemon(); as p) {
       <div
         cdkDropList
         [id]="dropListId()"
@@ -58,15 +58,12 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         [cdkDropListConnectedTo]="dropEnabled() ? connectedLists() : []"
         [cdkDropListEnterPredicate]="dropEnterPredicate"
         (cdkDropListDropped)="onDrop($event)"
-        class="active-card"
-        [class.selected]="selected()"
-        [class.is-koing]="koing()"
-        [class.is-attacking]="attacking()"
+        class="active-card-stack"
+        [class.active-card-stack--landing]="landing()"
+        [class.active-card-stack--suppress-hover-lift]="suppressHoverLift()"
         [class.side-player]="side() === 'player'"
         [class.side-opponent]="side() === 'opponent'"
         [class.drop-enabled]="dropEnabled()"
-        [class.is-hit]="hitVisible()"
-        [attr.data-tooltip]="activeTooltip(p)"
         (click)="select.emit(p)"
         (contextmenu)="onContextMenu($event, p.cardId)"
         [attr.aria-label]="p.name + ' ' + p.currentHp + '/' + p.maxHp + ' HP'"
@@ -75,105 +72,145 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         (keydown.enter)="select.emit(p)"
         (keydown.space)="select.emit(p)"
       >
-        <!-- HP badge (top-left) -->
-        <div class="hp-badge" [class.hp-low]="hpPercent(p) <= 25" [class.hp-mid]="hpPercent(p) <= 50 && hpPercent(p) > 25">
-          <span class="hp-badge__value">{{ p.currentHp }}</span>
-          <span class="hp-badge__sep">/</span>
-          <span class="hp-badge__max">{{ p.maxHp }}</span>
-          @if (primaryType()) {
-            <span class="hp-badge__type">{{ typeIcon(primaryType()!) }}</span>
+        <div
+          class="active-card"
+          [class.selected]="selected()"
+          [class.is-koing]="koing()"
+          [class.is-attacking]="attacking()"
+          [class.side-player]="side() === 'player'"
+          [class.side-opponent]="side() === 'opponent'"
+          [class.is-hit]="hitVisible()"
+          [class.active-card--landing]="landing()"
+          [attr.data-tooltip]="activeTooltip(p)"
+        >
+          <!-- Card image -->
+          @if (!imageError()) {
+            <img
+              class="card-img"
+              [src]="cardImageUrl(p)"
+              [alt]="p.name"
+              loading="eager"
+              draggable="false"
+              (error)="imageError.set(true)"
+            />
+          } @else {
+            <div class="card-back">
+              <span class="card-back-name">{{ p.name }}</span>
+            </div>
+          }
+
+          <div
+            class="hp-corner"
+            [class.hp-low]="hpPercent(p) <= 25"
+            [class.hp-mid]="hpPercent(p) <= 50 && hpPercent(p) > 25"
+          >
+            <span class="hp-corner__label">HP</span>
+            <span class="hp-corner__value">{{ p.currentHp }}/{{ p.maxHp }}</span>
+          </div>
+
+          <!-- Damage counter (right side arrow badge), only when damage > 0 -->
+          @if (p.damage > 0) {
+            <div class="damage-badge">
+              <span class="damage-badge__arrow">▼</span>
+              <span class="damage-badge__val">{{ p.damage }}</span>
+            </div>
+          }
+
+          <!-- Attached energies (bottom-left row) -->
+          @if (p.attachedEnergies.length > 0) {
+            <div class="energies">
+              @if (energySummaries().length > 0) {
+                @for (s of energySummaries(); track s.cardId) {
+                  <span class="energy-pip" [title]="s.name + (s.providesAny ? ' (any type)' : '')">
+                    {{ typeIcon(primaryProvidedType(s)) }}
+                  </span>
+                }
+              } @else {
+                @for (e of p.attachedEnergies; track $index) {
+                  <span class="energy-pip" [title]="e">{{ typeIcon(e) }}</span>
+                }
+              }
+            </div>
+          }
+
+          <!-- Status conditions (bottom-right) -->
+          @if (p.statusConditions.length > 0) {
+            <div class="statuses">
+              @for (s of p.statusConditions; track s) {
+                <span class="status-chip" [style.background-color]="statusColor(s)">{{ statusLabel(s) }}</span>
+              }
+            </div>
+          }
+
+          <!-- EX / Mega / Tool badges -->
+          @if (p.ex)   { <span class="badge badge--ex">EX</span> }
+          @if (p.mega) { <span class="badge badge--mega">M</span> }
+          @if (p.attachedTool) { <span class="badge badge--tool" [title]="p.attachedTool">🔧</span> }
+
+          @if (side() === 'player' && selected() && attacksEnabled() && p.attacks.length > 0) {
+            <div class="attack-tray" role="group" aria-label="Available attacks">
+              @for (attack of p.attacks; track attack.name) {
+                <button
+                  type="button"
+                  class="attack-chip"
+                  [disabled]="firstTurnAttackBlocked() || actionLocked()"
+                  [attr.aria-disabled]="firstTurnAttackBlocked() || actionLocked()"
+                  [attr.aria-busy]="actionLocked()"
+                  [title]="firstTurnAttackBlocked() ? 'Cannot attack on the first turn' : attack.text || attack.name"
+                  (click)="onAttackClick($event, attack.name)"
+                  (keydown.enter)="$event.stopPropagation()"
+                  (keydown.space)="$event.stopPropagation()"
+                >
+                  <span class="attack-chip__main">
+                    <span class="attack-chip__name">{{ attack.name }}</span>
+                    <span class="attack-chip__cost" aria-label="Energy cost">
+                      @for (cost of attack.cost; track $index) {
+                        <span class="attack-chip__energy" [title]="cost">{{ typeIcon(cost) }}</span>
+                      }
+                    </span>
+                  </span>
+                  <span class="attack-chip__damage">{{ attack.baseDamage > 0 ? attack.baseDamage : '—' }}</span>
+                </button>
+              }
+            </div>
+          }
+
+          <!-- KO white flash overlay -->
+          @if (koing()) {
+            <div class="ko-flash"></div>
+            <div class="ko-text">KO!</div>
+          }
+
+          <!-- Damage floater (-XX) shown for ~900ms after a hit -->
+          @if (hitVisible(); as h) {
+            <div class="damage-floater"
+                 [class.damage-floater--weak]="h.weaknessApplied"
+                 [class.damage-floater--resist]="h.resistanceApplied">
+              -{{ h.finalDamage }}
+              @if (h.weaknessApplied) { <span class="dmg-tag">×2</span> }
+              @if (h.resistanceApplied) { <span class="dmg-tag">−20</span> }
+            </div>
+          }
+
+          <!-- Status tick floater (POISONED purple / BURNED orange) -->
+          @if (statusTickVisible(); as s) {
+            <div class="status-tick-tint" [attr.data-source]="s.source"></div>
+            <div class="status-floater" [attr.data-source]="s.source">
+              <span class="status-floater__src">{{ s.source === 'POISONED' ? 'PSN' : 'BRN' }}</span>
+              -{{ s.amount }}
+            </div>
+          }
+
+          <!-- Status APPLIED announce (covers all 5 conditions) -->
+          @if (statusAppliedVisible(); as sa) {
+            <div class="status-applied-tint" [attr.data-cond]="sa.condition"></div>
+            <div class="status-applied-banner" [attr.data-cond]="sa.condition">
+              <span class="status-applied-banner__tag">{{ statusTag(sa.condition) }}</span>
+              <span class="status-applied-banner__txt">{{ sa.condition }}!</span>
+            </div>
           }
         </div>
 
-        <!-- HP progress bar (top, full width) -->
-        <div class="hp-bar-track">
-          <div
-            class="hp-bar-fill"
-            [style.width.%]="hpPercent(p)"
-            [style.background-color]="hpColor(p)"
-          ></div>
-        </div>
-
-        <!-- Card image -->
-        @if (!imageError()) {
-          <img
-            class="card-img"
-            [src]="cardImageUrl(p)"
-            [alt]="p.name"
-            loading="eager"
-            draggable="false"
-            (error)="imageError.set(true)"
-          />
-        } @else {
-          <div class="card-back">
-            <span class="card-back-name">{{ p.name }}</span>
-          </div>
-        }
-
-        <!-- Damage counter (right side arrow badge), only when damage > 0 -->
-        @if (p.damage > 0) {
-          <div class="damage-badge">
-            <span class="damage-badge__arrow">▼</span>
-            <span class="damage-badge__val">{{ p.damage }}</span>
-          </div>
-        }
-
-        <!-- Attached energies (bottom-left row) -->
-        @if (p.attachedEnergies.length > 0) {
-          <div class="energies">
-            @if (energySummaries().length > 0) {
-              @for (s of energySummaries(); track s.cardId) {
-                <span class="energy-pip" [title]="s.name + (s.providesAny ? ' (any type)' : '')">
-                  {{ typeIcon(primaryProvidedType(s)) }}
-                </span>
-              }
-            } @else {
-              @for (e of p.attachedEnergies; track $index) {
-                <span class="energy-pip" [title]="e">{{ typeIcon(e) }}</span>
-              }
-            }
-          </div>
-        }
-
-        <!-- Status conditions (bottom-right) -->
-        @if (p.statusConditions.length > 0) {
-          <div class="statuses">
-            @for (s of p.statusConditions; track s) {
-              <span class="status-chip" [style.background-color]="statusColor(s)">{{ statusLabel(s) }}</span>
-            }
-          </div>
-        }
-
-        <!-- EX / Mega / Tool badges -->
-        @if (p.ex)   { <span class="badge badge--ex">EX</span> }
-        @if (p.mega) { <span class="badge badge--mega">M</span> }
-        @if (p.attachedTool) { <span class="badge badge--tool" [title]="p.attachedTool">🔧</span> }
-
-        <!-- KO white flash overlay -->
-        @if (koing()) {
-          <div class="ko-flash"></div>
-          <div class="ko-text">KO!</div>
-        }
-
-        <!-- Damage floater (-XX) shown for ~900ms after a hit -->
-        @if (hitVisible(); as h) {
-          <div class="damage-floater"
-               [class.damage-floater--weak]="h.weaknessApplied"
-               [class.damage-floater--resist]="h.resistanceApplied">
-            -{{ h.finalDamage }}
-            @if (h.weaknessApplied) { <span class="dmg-tag">×2</span> }
-            @if (h.resistanceApplied) { <span class="dmg-tag">−20</span> }
-          </div>
-        }
-
-        <!-- Status tick floater (POISONED purple / BURNED orange) -->
-        @if (statusTickVisible(); as s) {
-          <div class="status-tick-tint" [attr.data-source]="s.source"></div>
-          <div class="status-floater" [attr.data-source]="s.source">
-            <span class="status-floater__src">{{ s.source === 'POISONED' ? 'PSN' : 'BRN' }}</span>
-            -{{ s.amount }}
-          </div>
-        }
       </div>
 
     } @else {
@@ -189,6 +226,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         [class.side-player]="side() === 'player'"
         [class.side-opponent]="side() === 'opponent'"
         [class.drop-enabled]="dropEnabled()"
+        [class.active-empty--landing]="landing()"
         aria-label="Empty active spot"
       >
         <span class="active-empty__label">Active</span>
@@ -198,6 +236,15 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
   styles: [`
     :host { display: block; }
 
+    .active-card-stack {
+      position: relative;
+      width: 100%;
+      cursor: pointer;
+      user-select: none;
+      outline: none;
+    }
+    .active-card-stack * { cursor: inherit; }
+
     /* ── Card shell ──────────────────────────────────────────────────── */
     .active-card {
       position: relative;
@@ -205,8 +252,6 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       aspect-ratio: 2.5 / 3.5;
       border-radius: 10px;
       overflow: visible;
-      cursor: pointer;
-      user-select: none;
       background: #111827;
       border: 0;
       transition: transform .18s ease, box-shadow .35s ease;
@@ -239,13 +284,8 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       white-space: normal;
       z-index: 30;
     }
-    .active-card.side-opponent::before {
-      top: calc(100% + 9px);
-      bottom: auto;
-      transform: translate(-50%, -8px);
-    }
-    .active-card:hover::before,
-    .active-card:focus-visible::before {
+    .active-card-stack:hover .active-card::before,
+    .active-card-stack:focus-visible .active-card::before {
       opacity: 1;
       transform: translate(-50%, 0);
     }
@@ -314,22 +354,22 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     }
 
     /* Hover: aumenta el lift 3D (mantiene el tilt base). */
-    .active-card.side-player:hover:not(.selected):not(.is-hit) {
-      transform: perspective(900px) rotateX(-7deg) translateZ(24px) scale(1.05) translateY(var(--evolve-lift-y, 0px));
+    .active-card-stack:not(.active-card-stack--suppress-hover-lift):hover .active-card.side-player:not(.is-hit) {
+      transform: perspective(900px) rotateX(-7deg) translateZ(30px) scale(1.08) translateY(var(--evolve-lift-y, 0px));
       z-index: 10;
     }
-    .active-card.side-opponent:hover:not(.selected):not(.is-hit) {
-      transform: perspective(900px) rotateX(7deg) translateZ(24px) scale(1.05) translateY(var(--evolve-lift-y, 0px));
+    .active-card-stack:not(.active-card-stack--suppress-hover-lift):hover .active-card.side-opponent:not(.is-hit) {
+      transform: perspective(900px) rotateX(7deg) translateZ(30px) scale(1.08) translateY(var(--evolve-lift-y, 0px));
       z-index: 10;
     }
     .active-card.is-hit:hover { transform: none; }
-    .active-card:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-    .active-card.drop-enabled.cdk-drop-list-dragging,
+    .active-card-stack:focus-visible .active-card { outline: 2px solid #fff; outline-offset: 3px; }
+    .active-card-stack.drop-enabled.cdk-drop-list-dragging .active-card,
     .active-empty.drop-enabled.cdk-drop-list-dragging {
       border-color: #fbbf24;
       box-shadow: 0 0 20px rgba(251,191,36,.65), 0 0 0 1px #fbbf24 inset;
     }
-    .active-card.drop-enabled.cdk-drop-list-receiving,
+    .active-card-stack.drop-enabled.cdk-drop-list-receiving .active-card,
     .active-empty.drop-enabled.cdk-drop-list-receiving {
       filter: brightness(1.1);
     }
@@ -345,7 +385,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
 
     .card-back {
       position: absolute; inset: 0;
-      background: linear-gradient(135deg, #1e3a5f 0%, #0d2244 50%, #1e3a5f 100%);
+      background: #05070c url('/card-back.png') center / cover no-repeat;
       display: flex; align-items: center; justify-content: center;
       border-radius: 7px;
     }
@@ -360,40 +400,46 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       text-align: center; padding: 4px;
     }
 
-    /* ── HP bar (top edge) ──────────────────────────────────────────── */
-    .hp-bar-track {
-      position: absolute; top: 0; left: 0; right: 0;
-      height: 5px;
-      background: rgba(17, 24, 39, .85);
-      border-radius: 10px 10px 0 0;
-      overflow: hidden;
-      z-index: 2;
-    }
-    .hp-bar-fill {
-      height: 100%;
-      border-radius: 0 3px 3px 0;
-      transition: width .35s ease, background-color .35s;
-    }
-
-    /* ── HP badge (top-left pill) ───────────────────────────────────── */
-    .hp-badge {
-      position: absolute; top: 8px; left: 8px;
-      display: flex; align-items: center; gap: 2px;
-      background: rgba(255, 255, 255, 0.92);
+    /* ── Numeric HP incorporated into the card face ─────────────────── */
+    .hp-corner {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 3px;
+      max-width: calc(100% - 16px);
+      padding: 3px 7px;
+      border: 1px solid rgba(255, 255, 255, .55);
+      border-radius: 6px;
+      background: linear-gradient(180deg, rgba(248, 250, 252, .96), rgba(203, 213, 225, .92));
       color: #111827;
-      border-radius: 999px;
-      padding: 2px 7px 2px 6px;
-      font-weight: 800;
-      font-size: .72rem;
+      font-weight: 900;
       line-height: 1;
-      z-index: 3;
-      box-shadow: 0 2px 8px rgba(0,0,0,.5);
+      box-shadow:
+        0 2px 6px rgba(0, 0, 0, .42),
+        0 0 0 1px rgba(15, 23, 42, .18) inset;
+      pointer-events: none;
+      z-index: 4;
     }
-    .hp-badge.hp-mid { background: rgba(251, 191, 36, 0.95); }
-    .hp-badge.hp-low { background: rgba(239, 68, 68, 0.95); color: #fff; }
-    .hp-badge__sep { opacity: .5; font-size: .6rem; }
-    .hp-badge__max { font-weight: 500; font-size: .65rem; opacity: .75; }
-    .hp-badge__type { margin-left: 3px; font-size: .75rem; line-height: 1; }
+    .hp-corner.hp-mid {
+      background: linear-gradient(180deg, rgba(254, 243, 199, .98), rgba(251, 191, 36, .93));
+      border-color: rgba(255, 255, 255, .42);
+    }
+    .hp-corner.hp-low {
+      background: linear-gradient(180deg, rgba(248, 113, 113, .98), rgba(185, 28, 28, .94));
+      color: #fff;
+      border-color: rgba(254, 202, 202, .68);
+    }
+    .hp-corner__label {
+      font-size: .4rem;
+      letter-spacing: .06em;
+      opacity: .78;
+    }
+    .hp-corner__value {
+      font-size: .56rem;
+      white-space: nowrap;
+    }
 
     /* ── Damage counter (right side) ────────────────────────────────── */
     .damage-badge {
@@ -446,7 +492,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
 
     /* ── Misc badges ─────────────────────────────────────────────────── */
     .badge {
-      position: absolute; top: 8px; right: 8px;
+      position: absolute; top: 34px; right: 8px;
       font-size: .6rem; font-weight: 800;
       padding: 1px 5px; border-radius: 3px;
       z-index: 3;
@@ -454,6 +500,105 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     .badge--ex   { background: #f59e0b; color: #000; }
     .badge--mega { background: #8b5cf6; color: #fff; }
     .badge--tool { background: rgba(0,0,0,.7); font-size: .8rem; }
+
+    /* ── Inline attack tray on the active card ─────────────────────── */
+    .attack-tray {
+      position: absolute;
+      left: 7px;
+      right: 7px;
+      bottom: 9px;
+      z-index: 9;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      pointer-events: auto;
+    }
+    .attack-chip {
+      width: 100%;
+      min-height: 34px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 7px;
+      border: 1px solid rgba(248, 250, 252, .72);
+      border-radius: 7px;
+      background: linear-gradient(180deg, rgba(255, 248, 220, .96), rgba(210, 176, 91, .94));
+      color: #17120b;
+      box-shadow:
+        0 6px 14px rgba(0, 0, 0, .42),
+        inset 0 1px 0 rgba(255, 255, 255, .58);
+      font: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
+    }
+    .attack-chip:hover:not(:disabled),
+    .attack-chip:focus-visible:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.07);
+      box-shadow:
+        0 9px 18px rgba(0, 0, 0, .48),
+        0 0 0 2px rgba(251, 191, 36, .55),
+        inset 0 1px 0 rgba(255, 255, 255, .66);
+      outline: none;
+    }
+    .attack-chip:active:not(:disabled) {
+      transform: translateY(0) scale(.99);
+    }
+    .attack-chip:disabled {
+      opacity: .62;
+      cursor: not-allowed;
+      filter: grayscale(.35);
+    }
+    .attack-chip[aria-busy='true'] {
+      cursor: wait;
+    }
+    .attack-chip__main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .attack-chip__name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: .72rem;
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+    .attack-chip__cost {
+      display: flex;
+      gap: 2px;
+      min-height: 12px;
+    }
+    .attack-chip__energy {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, .82);
+      color: #f8fafc;
+      font-size: .48rem;
+      line-height: 1;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+    }
+    .attack-chip__damage {
+      min-width: 28px;
+      padding: 3px 5px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, .9);
+      color: #fef3c7;
+      font-size: .78rem;
+      font-weight: 900;
+      line-height: 1;
+      text-align: center;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+    }
 
     /* ── Empty slot ─────────────────────────────────────────────────── */
     .active-empty {
@@ -467,6 +612,14 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     .active-empty.side-opponent { border-color: rgba(74, 222, 128, 0.5); }
     .active-empty.side-player   { border-color: rgba(248, 113, 113, 0.5); }
     .active-empty__label { font-size: .65rem; color: #6b7280; }
+
+    /* ── Landing-flight suppression ─────────────────────────────────── */
+    .active-card--landing {
+      opacity: 0 !important;
+      animation: none !important;
+      pointer-events: none !important;
+    }
+    .active-empty--landing { opacity: 0 !important; }
 
     /* ── Hit animation: shake + red flash overlay (Fase 7b) ────────── */
     .active-card.is-hit::after {
@@ -528,10 +681,10 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
        removes the pokemon from state right after, so the card unmounts
        once the effect concludes. */
     .active-card.is-koing {
-      animation: ko-faint .85s ease-in forwards;
+      animation: ko-faint 1.1s ease-in forwards;
       pointer-events: none;
     }
-    .active-card.is-koing.selected { animation: ko-faint .85s ease-in forwards; }
+    .active-card.is-koing.selected { animation: ko-faint 1.1s ease-in forwards; }
     @keyframes ko-faint {
       0%   { transform: translate(0,0) rotate(0); filter: none; }
       6%   { transform: translate(-7px,2px) rotate(-3deg); filter: brightness(1.4); }
@@ -551,7 +704,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       opacity: 0;
       pointer-events: none;
       z-index: 6;
-      animation: ko-flash-anim .42s ease-out forwards;
+      animation: ko-flash-anim .55s ease-out forwards;
       mix-blend-mode: screen;
     }
     @keyframes ko-flash-anim {
@@ -575,7 +728,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       pointer-events: none;
       z-index: 7;
       opacity: 0;
-      animation: ko-text-anim .85s ease-out forwards;
+      animation: ko-text-anim 1.1s ease-out forwards;
     }
     @keyframes ko-text-anim {
       0%   { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
@@ -650,11 +803,11 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
        the player's pokemon lunges UP and the opponent's lunges DOWN.
        Overrides the base side-* transform via specificity. */
     .active-card.side-player.is-attacking {
-      animation: attack-lunge-player .46s cubic-bezier(.4, 0, .25, 1.45) both !important;
+      animation: attack-lunge-player .7s cubic-bezier(.4, 0, .25, 1.45) both !important;
       z-index: 10;
     }
     .active-card.side-opponent.is-attacking {
-      animation: attack-lunge-opponent .46s cubic-bezier(.4, 0, .25, 1.45) both !important;
+      animation: attack-lunge-opponent .7s cubic-bezier(.4, 0, .25, 1.45) both !important;
       z-index: 10;
     }
     @keyframes attack-lunge-player {
@@ -669,6 +822,78 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       55%  { transform: perspective(900px) rotateX(7deg)  translateZ(24px) translateY(26px) scale(1.06); filter: brightness(1.35); }
       100% { transform: perspective(900px) rotateX(7deg)  translateZ(12px) translateY(0)    scale(1);    filter: brightness(1); }
     }
+
+    /* ── Status APPLIED (POISONED!/BURNED!/etc.) ──────────────────────
+       Brief colored flash + horizontal banner that the player can read on the
+       hit. Color map matches the existing status pip palette. */
+    .status-applied-tint {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 4;
+      mix-blend-mode: screen;
+      opacity: 0;
+      animation: status-applied-tint-anim 1.1s ease-out forwards;
+    }
+    .status-applied-tint[data-cond="POISONED"]  { background: #a855f7; }
+    .status-applied-tint[data-cond="BURNED"]    { background: #f97316; }
+    .status-applied-tint[data-cond="PARALYZED"] { background: #eab308; }
+    .status-applied-tint[data-cond="ASLEEP"]    { background: #6366f1; }
+    .status-applied-tint[data-cond="CONFUSED"]  { background: #ec4899; }
+    @keyframes status-applied-tint-anim {
+      0%   { opacity: 0; }
+      18%  { opacity: .65; }
+      55%  { opacity: .35; }
+      100% { opacity: 0; }
+    }
+
+    .status-applied-banner {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .32rem .8rem;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .85);
+      border: 1.5px solid;
+      pointer-events: none;
+      z-index: 6;
+      animation: status-applied-banner-anim 1.1s ease-out both;
+      white-space: nowrap;
+    }
+    .status-applied-banner[data-cond="POISONED"]  { border-color: #a855f7; box-shadow: 0 0 16px rgba(168, 85, 247, .8); color: #d8b4fe; }
+    .status-applied-banner[data-cond="BURNED"]    { border-color: #f97316; box-shadow: 0 0 16px rgba(249, 115, 22, .8); color: #fed7aa; }
+    .status-applied-banner[data-cond="PARALYZED"] { border-color: #eab308; box-shadow: 0 0 16px rgba(234, 179, 8, .8); color: #fef3c7; }
+    .status-applied-banner[data-cond="ASLEEP"]    { border-color: #6366f1; box-shadow: 0 0 16px rgba(99, 102, 241, .8); color: #c7d2fe; }
+    .status-applied-banner[data-cond="CONFUSED"]  { border-color: #ec4899; box-shadow: 0 0 16px rgba(236, 72, 153, .8); color: #fbcfe8; }
+
+    .status-applied-banner__tag {
+      font-family: 'Cinzel', 'Georgia', serif;
+      font-weight: 900;
+      font-size: .7rem;
+      letter-spacing: 1.5px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, .1);
+    }
+    .status-applied-banner__txt {
+      font-family: 'Cinzel', 'Georgia', serif;
+      font-weight: 900;
+      font-size: 1rem;
+      letter-spacing: 1.5px;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
+    }
+    @keyframes status-applied-banner-anim {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+      18%  { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+      35%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      80%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -90%) scale(.95); }
+    }
   `],
   host: { class: 'block' },
 })
@@ -676,11 +901,17 @@ export class ActivePokemonComponent {
   readonly pokemon         = input<InPlayPokemonDTO | null>(null);
   readonly side            = input<'player' | 'opponent'>('player');
   readonly selected        = input<boolean>(false);
+  /** Hides the slot (opacity 0, no animations) while a landing flight clone is in progress. */
+  readonly landing         = input<boolean>(false);
   readonly energySummaries = input<AttachedEnergySummary[]>([]);
   readonly dropListId      = input<string>('active-drop');
   readonly connectedLists  = input<string[]>([]);
   readonly dropEnabled     = input<boolean>(false);
   readonly dropAllowed     = input<(card: Card, target: InPlayPokemonDTO | null) => boolean>(() => false);
+  readonly suppressHoverLift = input<boolean>(false);
+  readonly attacksEnabled  = input<boolean>(false);
+  readonly firstTurnAttackBlocked = input<boolean>(false);
+  readonly actionLocked    = input<boolean>(false);
   /** Last damage event from WebSocketService. Component triggers a hit animation
    *  when tick changes AND defenderId === this pokemon's instanceId. */
   readonly incomingHit     = input<DamageEventVM | null>(null);
@@ -694,8 +925,12 @@ export class ActivePokemonComponent {
    *  attackerId === this pokemon's instanceId (give the attacker visible
    *  presence — previously only the defender reacted via the damage floater). */
   readonly incomingAttack  = input<AttackDeclaredVM | null>(null);
+  /** Last STATUS_APPLIED event. Plays a colored flash + floater ("BURNED!",
+   *  "POISONED!" etc.) on the matching pokemon. */
+  readonly incomingStatusApplied = input<StatusAppliedVM | null>(null);
 
   readonly select         = output<InPlayPokemonDTO>();
+  readonly attackDeclared = output<string>();
   readonly zoomRequested  = output<string>();
   readonly cardDropped    = output<CdkDragDrop<unknown>>();
 
@@ -718,6 +953,21 @@ export class ActivePokemonComponent {
   private _lastAppliedKoTick = -1;
   private _koTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** Snapshot of the last non-null pokemon. While `pokemon()` is null but a
+   *  KO animation is pending or playing, the template falls back to this
+   *  snapshot so the fainting sprite isn't yanked out by an early STATE_SYNC.
+   *  Clearing is deferred (`_clearHoldTimer`) so an incoming POKEMON_KO event
+   *  — which the sequencer dispatches *after* the state already removed the
+   *  pokemon — still has a target to animate against. */
+  private readonly _heldPokemon = signal<InPlayPokemonDTO | null>(null);
+  readonly displayPokemon = this._heldPokemon.asReadonly();
+  private _clearHoldTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Grace window from "live pokemon went null" to "snapshot is cleared".
+   *  Must exceed the sequencer's worst-case lag before a POKEMON_KO arrives
+   *  (ATTACK_ANIM ≈ 800ms + DAMAGE_ANIM ≈ 1200ms = 2s) plus the KO animation
+   *  itself (~1100ms). 3500ms gives margin against jittery batches. */
+  private static readonly HOLD_GRACE_MS = 3500;
+
   // Status tick animation state.
   private readonly _statusTick = signal<StatusTickVM | null>(null);
   readonly statusTickVisible = this._statusTick.asReadonly();
@@ -730,10 +980,39 @@ export class ActivePokemonComponent {
   private _lastAppliedAttackTick = -1;
   private _attackTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // Status-applied animation state.
+  private readonly _statusApplied = signal<StatusAppliedVM | null>(null);
+  readonly statusAppliedVisible = this._statusApplied.asReadonly();
+  private _lastAppliedStatusAppliedTick = -1;
+  private _statusAppliedTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor() {
     effect(() => {
       this.pokemon();
       this.imageError.set(false);
+    });
+
+    // Sync display snapshot: track live pokemon. When the live slot goes
+    // null, schedule a deferred clear so a pending KO event still has a
+    // sprite to animate. Any new live pokemon (replacement / evolution)
+    // cancels the deferred clear and refreshes the snapshot.
+    effect(() => {
+      const live = this.pokemon();
+      if (live) {
+        this._heldPokemon.set(live);
+        if (this._clearHoldTimer) {
+          clearTimeout(this._clearHoldTimer);
+          this._clearHoldTimer = null;
+        }
+        return;
+      }
+      if (this._koing() || this._clearHoldTimer) return;
+      this._clearHoldTimer = setTimeout(() => {
+        this._clearHoldTimer = null;
+        if (!this._koing() && !this.pokemon()) {
+          this._heldPokemon.set(null);
+        }
+      }, ActivePokemonComponent.HOLD_GRACE_MS);
     });
 
     // Damage trigger: when a new tick arrives addressed to this pokemon, fire the animation.
@@ -746,23 +1025,31 @@ export class ActivePokemonComponent {
       this._lastAppliedTick = hit.tick;
       this._activeHit.set(hit);
       if (this._hitTimer) clearTimeout(this._hitTimer);
-      this._hitTimer = setTimeout(() => this._activeHit.set(null), 900);
+      this._hitTimer = setTimeout(() => this._activeHit.set(null), 1000);
     });
 
-    // KO trigger: when a KO event addressed to this pokemon arrives, play
-    // the fainting effect for ~750ms. The BE removes the pokemon from state
-    // shortly after, so the effect runs over the brief render window where
-    // the slot still shows the doomed sprite.
+    // KO trigger: relies on the held snapshot, NOT the live pokemon — the
+    // sequencer dispatches POKEMON_KO after STATE_SYNC has already removed
+    // the pokemon from the slot, so `pokemon()` is usually null by then.
     effect(() => {
       const ko = this.incomingKO();
-      const p = this.pokemon();
-      if (!ko || !p) return;
+      const target = this._heldPokemon();
+      if (!ko || !target) return;
       if (ko.tick === this._lastAppliedKoTick) return;
-      if (ko.targetInstanceId !== p.instanceId) return;
+      if (ko.targetInstanceId !== target.instanceId) return;
       this._lastAppliedKoTick = ko.tick;
       this._koing.set(true);
       if (this._koTimer) clearTimeout(this._koTimer);
-      this._koTimer = setTimeout(() => this._koing.set(false), 850);
+      if (this._clearHoldTimer) {
+        clearTimeout(this._clearHoldTimer);
+        this._clearHoldTimer = null;
+      }
+      this._koTimer = setTimeout(() => {
+        this._koing.set(false);
+        // After the fainting effect ends, sync the snapshot to live state
+        // (which is usually null at this point) so the slot truly empties.
+        this._heldPokemon.set(this.pokemon());
+      }, 1100);
     });
 
     // Status tick: POISONED/BURNED damage between turns. Tinted floater +
@@ -777,7 +1064,7 @@ export class ActivePokemonComponent {
       this._lastAppliedStatusTickN = tick.tick;
       this._statusTick.set(tick);
       if (this._statusTickTimer) clearTimeout(this._statusTickTimer);
-      this._statusTickTimer = setTimeout(() => this._statusTick.set(null), 1000);
+      this._statusTickTimer = setTimeout(() => this._statusTick.set(null), 1100);
     });
 
     // Attacker lunge: when this pokemon is the attacker, animate a forward
@@ -792,8 +1079,33 @@ export class ActivePokemonComponent {
       this._lastAppliedAttackTick = atk.tick;
       this._attacking.set(true);
       if (this._attackTimer) clearTimeout(this._attackTimer);
-      this._attackTimer = setTimeout(() => this._attacking.set(false), 460);
+      this._attackTimer = setTimeout(() => this._attacking.set(false), 700);
     });
+
+    // Status applied: colored flash + floater showing the condition name.
+    effect(() => {
+      const ev = this.incomingStatusApplied();
+      const p = this.pokemon();
+      if (!ev || !p) return;
+      if (ev.tick === this._lastAppliedStatusAppliedTick) return;
+      if (ev.targetInstanceId !== p.instanceId) return;
+      this._lastAppliedStatusAppliedTick = ev.tick;
+      this._statusApplied.set(ev);
+      if (this._statusAppliedTimer) clearTimeout(this._statusAppliedTimer);
+      this._statusAppliedTimer = setTimeout(() => this._statusApplied.set(null), 1200);
+    });
+  }
+
+  /** Short tag for a condition (matches the status pips already on the card). */
+  statusTag(condition: string): string {
+    switch (condition) {
+      case 'POISONED': return 'PSN';
+      case 'BURNED': return 'BRN';
+      case 'PARALYZED': return 'PAR';
+      case 'ASLEEP': return 'SLP';
+      case 'CONFUSED': return 'CNF';
+      default: return condition;
+    }
   }
 
   readonly primaryType = computed(() => this.pokemon()?.types?.[0] ?? null);
@@ -843,5 +1155,12 @@ export class ActivePokemonComponent {
   onDrop(event: CdkDragDrop<unknown>): void {
     if (!this.dropEnabled()) return;
     this.cardDropped.emit(event);
+  }
+
+  onAttackClick(event: MouseEvent, attackName: string): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (this.firstTurnAttackBlocked() || this.actionLocked()) return;
+    this.attackDeclared.emit(attackName);
   }
 }
