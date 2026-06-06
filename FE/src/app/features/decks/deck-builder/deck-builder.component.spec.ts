@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { Card, Deck, DeckDetailResponse } from '../../../../shared/models/card.models';
@@ -16,7 +16,7 @@ describe('DeckBuilderComponent', () => {
   const charizard: Card = {
     id: 'xy1-11',
     name: 'Charizard-EX',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Basic', 'EX'],
     rarity: 'Ultra Rare',
     imageSmallUrl: 'https://images.pokemontcg.io/xy1/11.png',

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+﻿import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
@@ -48,7 +48,7 @@ const MOCK_DECKS: DeckListItem[] = [
   {
     id: 3,
     name: 'Grass Starter Deck',
-    description: 'A beginner deck featuring Grass-type Pokémon with Venusaur-EX',
+    description: 'A beginner deck featuring Grass-type Pokemon with Venusaur-EX',
     isFavorite: false,
     isStarter: true,
     cardCount: 60,
@@ -64,7 +64,7 @@ const MOCK_DECKS: DeckListItem[] = [
   {
     id: 4,
     name: 'Fire Starter Deck',
-    description: 'A beginner deck featuring Fire-type Pokémon with Charizard-EX',
+    description: 'A beginner deck featuring Fire-type Pokemon with Charizard-EX',
     isFavorite: false,
     isStarter: true,
     cardCount: 60,
@@ -80,7 +80,7 @@ const MOCK_DECKS: DeckListItem[] = [
   {
     id: 5,
     name: 'Water Starter Deck',
-    description: 'A beginner deck featuring Water-type Pokémon with Blastoise-EX',
+    description: 'A beginner deck featuring Water-type Pokemon with Blastoise-EX',
     isFavorite: false,
     isStarter: true,
     cardCount: 60,
@@ -290,10 +290,10 @@ export class DeckService {
       }
       const hasBasicPokemon = cards.some(c => {
         const card = MOCK_CARDS.find(mc => mc.id === c.cardId);
-        return card && card.supertype === 'Pokémon' && card.subtypes.includes('Basic');
+        return card && card.supertype === 'Pokemon' && card.subtypes.includes('Basic');
       });
       if (!hasBasicPokemon) {
-        errors.push('Deck must contain at least 1 Basic Pokémon');
+        errors.push('Deck must contain at least 1 Basic Pokemon');
       }
       return of({ valid: errors.length === 0, errors }).pipe(delay(environment.mockDelayMs));
     }

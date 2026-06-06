@@ -72,7 +72,7 @@ class GameEngineIntegrationTest {
     // -------------------------------------------------------------------------
 
     /**
-     * Minimal Basic Pokémon: 60 HP, one attack "Tackle" (30 fixed damage, 1 Colorless cost).
+     * Minimal Basic Pokemon: 60 HP, one attack "Tackle" (30 fixed damage, 1 Colorless cost).
      */
     static Card basicPokemon(String id, String name) {
         ObjectMapper om = new ObjectMapper();
@@ -88,7 +88,7 @@ class GameEngineIntegrationTest {
                 .id(id)
                 .name(name)
                 .number(id.replaceAll("[^0-9]", ""))
-                .supertype("Pokémon")
+                .supertype("Pokemon")
                 .subtypes(List.of("Basic"))
                 .hp("60")
                 .types(List.of("Colorless"))
@@ -119,7 +119,7 @@ class GameEngineIntegrationTest {
     }
 
     /**
-     * Build a 60-card deck: 1 Basic Pokémon + 59 Energy cards.
+     * Build a 60-card deck: 1 Basic Pokemon + 59 Energy cards.
      * With DeterministicRandomizer (no shuffle), the Basic is always at position 0
      * so it is guaranteed to be drawn in the initial 7-card hand.
      * Only 1 Basic means no bench is ever placed — KO ends the game immediately.
@@ -134,7 +134,7 @@ class GameEngineIntegrationTest {
     }
 
     // -------------------------------------------------------------------------
-    // Helper: find first Basic Pokémon in a player's hand and place as active
+    // Helper: find first Basic Pokemon in a player's hand and place as active
     // -------------------------------------------------------------------------
 
     private static void placeActiveForPlayer(GameContext ctx, Long playerId) {
@@ -143,13 +143,13 @@ class GameEngineIntegrationTest {
             .filter(cardId -> {
                 Card c = ctx.getCardLookup().get(cardId);
                 return c != null
-                    && ("Pokémon".equalsIgnoreCase(c.getSupertype()) || "Pokemon".equalsIgnoreCase(c.getSupertype()))
+                    && ("Pokemon".equalsIgnoreCase(c.getSupertype()) || "Pokemon".equalsIgnoreCase(c.getSupertype()))
                     && c.getSubtypes() != null
                     && c.getSubtypes().stream().anyMatch(s -> "Basic".equalsIgnoreCase(s));
             })
             .findFirst()
             .orElseThrow(() -> new AssertionError(
-                "No Basic Pokémon in hand for player " + playerId
+                "No Basic Pokemon in hand for player " + playerId
                 + ". Hand=" + board.getHand()));
 
         ctx.handleAction(new GameAction(ActionType.PLACE_ACTIVE, playerId, basicId, null, null, null));
@@ -210,7 +210,7 @@ class GameEngineIntegrationTest {
         allEvents.addAll(ctx.drainEvents());
         snapshots.save(GAME_ID, ctx);
 
-        // Both players place their active Basic Pokémon
+        // Both players place their active Basic Pokemon
         placeActiveForPlayer(ctx, PLAYER1);
         allEvents.addAll(ctx.drainEvents());
 

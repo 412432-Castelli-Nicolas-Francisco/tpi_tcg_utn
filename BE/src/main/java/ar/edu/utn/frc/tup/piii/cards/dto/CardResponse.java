@@ -22,8 +22,8 @@ import java.util.List;
  * @param weaknesses     weaknesses JSON array
  * @param resistances    resistances JSON array
  * @param abilities             abilities JSON array
- * @param retreatCost           retreat cost energy types (null for non-Pokémon)
- * @param convertedRetreatCost  number of energies required to retreat (null for non-Pokémon)
+ * @param retreatCost           retreat cost energy types (null for non-Pokemon)
+ * @param convertedRetreatCost  number of energies required to retreat (null for non-Pokemon)
  */
 public record CardResponse(
         String id,

@@ -71,12 +71,12 @@ export class DeckBuilderComponent implements OnInit {
   searchTerm = signal('');
 
   // Unified filter for both panes (null = show all)
-  activeFilterType = signal<'Pokémon' | 'Trainer' | 'Energy' | null>(null);
+  activeFilterType = signal<'Pokemon' | 'Trainer' | 'Energy' | null>(null);
 
   get unifiedFilterChips() {
     const type = this.activeFilterType();
     return [
-      { label: this.translate.instant('POKEDEX.FILTER.POKEMON'), value: 'Pokémon' as const, active: type === 'Pokémon' },
+      { label: this.translate.instant('POKEDEX.FILTER.POKEMON'), value: 'Pokemon' as const, active: type === 'Pokemon' },
       { label: this.translate.instant('POKEDEX.FILTER.TRAINER'), value: 'Trainer' as const, active: type === 'Trainer' },
       { label: this.translate.instant('POKEDEX.FILTER.ENERGY'), value: 'Energy' as const, active: type === 'Energy' },
     ];
@@ -158,7 +158,7 @@ export class DeckBuilderComponent implements OnInit {
 
   // Grouping
   pokemonCards = computed(() =>
-    this.deckCards().filter(dc => dc.card.supertype === 'Pokémon')
+    this.deckCards().filter(dc => dc.card.supertype === 'Pokemon')
   );
   trainerCards = computed(() =>
     this.deckCards().filter(dc => dc.card.supertype === 'Trainer')
@@ -251,7 +251,7 @@ export class DeckBuilderComponent implements OnInit {
     this.searchTerm.set(value);
   }
 
-  onFilterChipClick(chipType: 'Pokémon' | 'Trainer' | 'Energy') {
+  onFilterChipClick(chipType: 'Pokemon' | 'Trainer' | 'Energy') {
     const current = this.activeFilterType();
     this.activeFilterType.set(current === chipType ? null : chipType);
   }
@@ -422,7 +422,7 @@ export class DeckBuilderComponent implements OnInit {
 
   private hasBasicPokemon(): boolean {
     return this.deckCards().some(dc =>
-      dc.card.supertype === 'Pokémon' && dc.card.subtypes.includes('Basic')
+      dc.card.supertype === 'Pokemon' && dc.card.subtypes.includes('Basic')
     );
   }
 

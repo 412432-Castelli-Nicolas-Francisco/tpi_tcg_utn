@@ -1,4 +1,4 @@
-import {
+﻿import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
@@ -1035,7 +1035,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   private resolveHandAction(card: Card): GameAction | null {
     const subs = card.subtypes ?? [];
-    const isBasicPokemon = card.supertype === 'Pokémon'
+    const isBasicPokemon = card.supertype === 'Pokemon'
       && subs.includes('Basic')
       && !subs.includes('Restored')
       && !card.evolvesFrom;
@@ -1054,7 +1054,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       if (!activeId) return null;
       return { type: ActionType.ATTACH_ENERGY, cardId: card.id, targetPokemonId: activeId };
     }
-    if (card.supertype === 'Pokémon') {
+    if (card.supertype === 'Pokemon') {
       if (isBasicPokemon) {
         return { type: ActionType.PLAY_BASIC_POKEMON, cardId: card.id };
       }
@@ -1067,7 +1067,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       let type = ActionType.PLAY_ITEM;
       if (sub.includes('Supporter')) type = ActionType.PLAY_SUPPORTER;
       else if (sub.includes('Stadium')) type = ActionType.PLAY_STADIUM;
-      else if (sub.includes('Pokémon Tool')) type = ActionType.PLAY_TOOL;
+      else if (sub.includes('Pokemon Tool')) type = ActionType.PLAY_TOOL;
       return { type, cardId: card.id };
     }
     return null;
@@ -1095,7 +1095,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     if (!this.handPlayable()) return null;
 
     const subs = card.subtypes ?? [];
-    const isBasicPokemon = card.supertype === 'Pokémon'
+    const isBasicPokemon = card.supertype === 'Pokemon'
       && subs.includes('Basic')
       && !subs.includes('Restored')
       && !card.evolvesFrom;
@@ -1124,7 +1124,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       return { type: ActionType.ATTACH_ENERGY, cardId: card.id, targetPokemonId: target.instanceId };
     }
 
-    if (card.supertype === 'Pokémon' && !isBasicPokemon) {
+    if (card.supertype === 'Pokemon' && !isBasicPokemon) {
       const isMega = subs.some(s => s.toLowerCase() === 'mega');
       if (isMega && !target.ex) return null;
       if (!card.evolvesFrom || target.name !== card.evolvesFrom) return null;
@@ -1133,7 +1133,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       return { type: ActionType.EVOLVE_POKEMON, cardId: card.id, targetPokemonId: target.instanceId };
     }
 
-    if (card.supertype === 'Trainer' && subs.includes('Pokémon Tool')) {
+    if (card.supertype === 'Trainer' && subs.includes('Pokemon Tool')) {
       return { type: ActionType.PLAY_TOOL, cardId: card.id, targetPokemonId: target.instanceId };
     }
 

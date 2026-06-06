@@ -26,7 +26,7 @@ class CardMapperTest {
         Card card = Card.builder()
             .id("xy1-85")
             .name("Aegislash")
-            .supertype("Pokémon")
+            .supertype("Pokemon")
             .subtypes(List.of("Stage 2"))
             .hp("140")
             .types(List.of("Metal"))
@@ -60,7 +60,7 @@ class CardMapperTest {
         Card card = Card.builder()
             .id("xy1-1")
             .name("Venusaur-EX")
-            .supertype("Pokémon")
+            .supertype("Pokemon")
             .subtypes(List.of("Basic", "EX"))
             .build();
 

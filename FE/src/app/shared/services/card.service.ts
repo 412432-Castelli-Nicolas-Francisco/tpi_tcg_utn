@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+﻿import { Injectable, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
@@ -16,7 +16,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-1',
     name: 'Venusaur-EX',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Basic', 'EX'],
     rarity: 'Ultra Rare',
     hp: 180,
@@ -27,7 +27,7 @@ export const MOCK_CARDS: Card[] = [
         cost: ['Grass', 'Colorless', 'Colorless'],
         convertedEnergyCost: 3,
         damage: '60',
-        text: "Your opponent's Active Pokémon is now Poisoned."
+        text: "Your opponent's Active Pokemon is now Poisoned."
       }
     ],
     weaknesses: [{ type: 'Fire', value: '×2' }],
@@ -39,7 +39,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-2',
     name: 'M Venusaur-EX',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['MEGA', 'EX'],
     rarity: 'Ultra Rare',
     hp: 230,
@@ -51,7 +51,7 @@ export const MOCK_CARDS: Card[] = [
         cost: ['Grass', 'Grass', 'Grass', 'Colorless'],
         convertedEnergyCost: 4,
         damage: '120',
-        text: "Your opponent's Active Pokémon is now Paralyzed and Poisoned."
+        text: "Your opponent's Active Pokemon is now Paralyzed and Poisoned."
       }
     ],
     weaknesses: [{ type: 'Fire', value: '×2' }],
@@ -63,7 +63,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-11',
     name: 'Charizard-EX',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Basic', 'EX'],
     rarity: 'Ultra Rare',
     hp: 180,
@@ -86,7 +86,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-12',
     name: 'M Charizard-EX',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['MEGA', 'EX'],
     rarity: 'Ultra Rare',
     hp: 230,
@@ -98,7 +98,7 @@ export const MOCK_CARDS: Card[] = [
         cost: ['Fire', 'Fire', 'Colorless', 'Colorless'],
         convertedEnergyCost: 4,
         damage: '300',
-        text: 'Discard 2 Energy attached to this Pokémon.'
+        text: 'Discard 2 Energy attached to this Pokemon.'
       }
     ],
     weaknesses: [{ type: 'Water', value: '×2' }],
@@ -110,7 +110,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-21',
     name: 'Blastoise-EX',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Basic', 'EX'],
     rarity: 'Ultra Rare',
     hp: 180,
@@ -121,7 +121,7 @@ export const MOCK_CARDS: Card[] = [
         cost: ['Water', 'Colorless', 'Colorless'],
         convertedEnergyCost: 3,
         damage: '60',
-        text: 'Switch this Pokémon with 1 of your Benched Pokémon.'
+        text: 'Switch this Pokemon with 1 of your Benched Pokemon.'
       }
     ],
     weaknesses: [{ type: 'Grass', value: '×2' }],
@@ -133,7 +133,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-22',
     name: 'M Blastoise-EX',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['MEGA', 'EX'],
     rarity: 'Ultra Rare',
     hp: 220,
@@ -145,7 +145,7 @@ export const MOCK_CARDS: Card[] = [
         cost: ['Water', 'Water', 'Water', 'Colorless'],
         convertedEnergyCost: 4,
         damage: '120',
-        text: "Does 30 damage to 2 of your opponent's Benched Pokémon."
+        text: "Does 30 damage to 2 of your opponent's Benched Pokemon."
       }
     ],
     weaknesses: [{ type: 'Grass', value: '×2' }],
@@ -157,7 +157,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-31',
     name: 'Raichu',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Stage 1'],
     rarity: 'Rare',
     hp: 90,
@@ -169,7 +169,7 @@ export const MOCK_CARDS: Card[] = [
         cost: ['Lightning', 'Colorless'],
         convertedEnergyCost: 2,
         damage: '20×',
-        text: 'Does 20 damage times the number of your Benched Pokémon.'
+        text: 'Does 20 damage times the number of your Benched Pokemon.'
       }
     ],
     weaknesses: [{ type: 'Fighting', value: '×2' }],
@@ -181,7 +181,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-40',
     name: 'Pikachu',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Basic'],
     rarity: 'Common',
     hp: 60,
@@ -204,7 +204,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-41',
     name: 'Nidoran♂',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Basic'],
     rarity: 'Common',
     hp: 60,
@@ -227,7 +227,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-42',
     name: 'Nidorino',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Stage 1'],
     rarity: 'Uncommon',
     hp: 90,
@@ -251,7 +251,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-50',
     name: 'Machop',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Basic'],
     rarity: 'Common',
     hp: 70,
@@ -274,7 +274,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-60',
     name: 'Geodude',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Basic'],
     rarity: 'Common',
     hp: 60,
@@ -297,7 +297,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-70',
     name: 'Pidgey',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Basic'],
     rarity: 'Common',
     hp: 50,
@@ -320,7 +320,7 @@ export const MOCK_CARDS: Card[] = [
   {
     id: 'xy1-80',
     name: 'Rattata',
-    supertype: 'Pokémon',
+    supertype: 'Pokemon',
     subtypes: ['Basic'],
     rarity: 'Common',
     hp: 30,
@@ -369,7 +369,7 @@ export const MOCK_CARDS: Card[] = [
   },
   {
     id: 'xy1-93',
-    name: 'Pokémon Center Lady',
+    name: 'Pokemon Center Lady',
     supertype: 'Trainer',
     subtypes: ['Supporter'],
     rarity: 'Uncommon',

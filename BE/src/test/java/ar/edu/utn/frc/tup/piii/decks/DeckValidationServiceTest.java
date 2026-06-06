@@ -24,11 +24,11 @@ class DeckValidationServiceTest {
     // ---- helpers ----
 
     private Card basicPokemon(String id, String name) {
-        return Card.builder().id(id).name(name).supertype("Pokémon").subtypes(List.of("Basic")).build();
+        return Card.builder().id(id).name(name).supertype("Pokemon").subtypes(List.of("Basic")).build();
     }
 
     private Card restoredPokemon(String id, String name) {
-        return Card.builder().id(id).name(name).supertype("Pokémon").subtypes(List.of("Restored")).build();
+        return Card.builder().id(id).name(name).supertype("Pokemon").subtypes(List.of("Restored")).build();
     }
 
     private Card basicEnergy(String id, String name) {
@@ -85,11 +85,11 @@ class DeckValidationServiceTest {
         assertThat(result.errors()).anyMatch(e -> e.contains("61") || e.contains("60"));
     }
 
-    // ---- R-DECK-02: at least 1 Basic Pokémon ----
+    // ---- R-DECK-02: at least 1 Basic Pokemon ----
 
     @Test
     void validate_noBasicPokemon_returnsBasicPokemonError() {
-        // Given: 60 basic energies, no Pokémon at all
+        // Given: 60 basic energies, no Pokemon at all
         Card fire = basicEnergy("en1", "Fire Energy");
         List<DeckCard> deckCards = List.of(dc("en1", 60));
         Map<String, Card> cardMap = Map.of("en1", fire);
@@ -104,7 +104,7 @@ class DeckValidationServiceTest {
 
     @Test
     void validate_onlyRestoredPokemon_returnsBasicPokemonError() {
-        // Given: Restored Pokémon must not satisfy the Basic Pokémon requirement (R-RESTORED-03)
+        // Given: Restored Pokemon must not satisfy the Basic Pokemon requirement (R-RESTORED-03)
         Card restored = restoredPokemon("rk1", "Archeops");
         Card fire = basicEnergy("en1", "Fire Energy");
         List<DeckCard> deckCards = List.of(dc("rk1", 1), dc("en1", 59));
@@ -160,7 +160,7 @@ class DeckValidationServiceTest {
 
     @Test
     void validate_2AceSpecCards_returnsAceSpecError() {
-        // Given: 2 ACE SPEC cards (limit is 1) + 1 basic Pokémon + 57 basic energies = 60
+        // Given: 2 ACE SPEC cards (limit is 1) + 1 basic Pokemon + 57 basic energies = 60
         Card pikachu = basicPokemon("pk1", "Pikachu");
         Card ace = aceSpecCard("ace1", "Computer Search");
         Card fire = basicEnergy("en1", "Fire Energy");
@@ -196,7 +196,7 @@ class DeckValidationServiceTest {
 
     @Test
     void validate_5SpecialEnergiesOfSameName_returnsError() {
-        // Given: 5 "Double Colorless Energy" (Special Energy, subject to copy limit) + 1 basic Pokémon + 54 basic energies = 60
+        // Given: 5 "Double Colorless Energy" (Special Energy, subject to copy limit) + 1 basic Pokemon + 54 basic energies = 60
         Card pikachu = basicPokemon("pk1", "Pikachu");
         Card dce = specialEnergy("se1", "Double Colorless Energy");
         Card fire = basicEnergy("en1", "Fire Energy");
@@ -216,7 +216,7 @@ class DeckValidationServiceTest {
 
     @Test
     void validate_3DistinctErrors_returnsAllErrors() {
-        // Given: triggers R-DECK-01 (59 cards), R-DECK-02 (no Basic Pokémon), R-DECK-03 (5 copies of trainer)
+        // Given: triggers R-DECK-01 (59 cards), R-DECK-02 (no Basic Pokemon), R-DECK-03 (5 copies of trainer)
         // 5 "Professor Oak" + 54 fire energy = 59 cards
         Card professor = trainerCard("tr1", "Professor Oak");
         Card fire = basicEnergy("en1", "Fire Energy");
@@ -235,7 +235,7 @@ class DeckValidationServiceTest {
 
     @Test
     void validate_validDeck_returnsValidWithNoErrors() {
-        // Given: 1 basic Pokémon + 4 trainers + 55 basic energies = 60 — all rules satisfied
+        // Given: 1 basic Pokemon + 4 trainers + 55 basic energies = 60 — all rules satisfied
         Card pikachu = basicPokemon("pk1", "Pikachu");
         Card professor = trainerCard("tr1", "Professor Oak");
         Card fire = basicEnergy("en1", "Fire Energy");

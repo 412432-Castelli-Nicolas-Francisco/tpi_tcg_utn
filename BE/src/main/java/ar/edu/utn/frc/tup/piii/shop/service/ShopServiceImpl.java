@@ -231,7 +231,7 @@ public class ShopServiceImpl implements ShopService {
                     List<String> types = card.getTypes();
                     boolean hasType = types != null && types.contains(elementType);
                     return switch (card.getSupertype()) {
-                        case "Pokémon", "Energy" -> hasType;
+                        case "Pokemon", "Energy" -> hasType;
                         case "Trainer" -> true;
                         default -> false;
                     };

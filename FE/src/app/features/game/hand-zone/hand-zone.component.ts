@@ -1,4 +1,4 @@
-import {
+﻿import {
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -33,10 +33,10 @@ function resolveActionType(card: Card): ActionType | null {
     if (sub.includes('Item') || sub.includes('ACE SPEC')) return ActionType.PLAY_ITEM;
     if (sub.includes('Supporter')) return ActionType.PLAY_SUPPORTER;
     if (sub.includes('Stadium')) return ActionType.PLAY_STADIUM;
-    if (sub.includes('Pokémon Tool')) return ActionType.PLAY_TOOL;
+    if (sub.includes('Pokemon Tool')) return ActionType.PLAY_TOOL;
     return ActionType.PLAY_ITEM;
   }
-  if (card.supertype === 'Pokémon') {
+  if (card.supertype === 'Pokemon') {
     const sub = card.subtypes ?? [];
     const evolvesFrom = card.evolvesFrom;
     return evolvesFrom ? ActionType.EVOLVE_POKEMON : ActionType.PLAY_BASIC_POKEMON;
@@ -433,7 +433,7 @@ export class HandZoneComponent {
   isCardHighlighted(card: Card): boolean {
     if (this.highlightMode() !== 'BASIC_POKEMON') return false;
     const subs = card.subtypes ?? [];
-    return card.supertype === 'Pokémon'
+    return card.supertype === 'Pokemon'
       && subs.includes('Basic')
       && !subs.includes('Restored')
       && !card.evolvesFrom;
@@ -470,7 +470,7 @@ export class HandZoneComponent {
   handActions(card: Card): HandActionButton[] {
     const actions: HandActionButton[] = [];
     const subs = card.subtypes ?? [];
-    const isBasicPokemon = card.supertype === 'Pokémon'
+    const isBasicPokemon = card.supertype === 'Pokemon'
       && subs.includes('Basic')
       && !subs.includes('Restored');
 

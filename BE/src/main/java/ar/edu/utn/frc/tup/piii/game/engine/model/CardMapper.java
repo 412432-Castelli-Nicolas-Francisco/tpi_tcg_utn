@@ -42,13 +42,13 @@ public class CardMapper {
     }
 
     private void validateIsPokemon(Card card) {
-        if (!"Pokémon".equalsIgnoreCase(card.getSupertype()) && !"Pokemon".equalsIgnoreCase(card.getSupertype())) {
+        if (!"Pokemon".equalsIgnoreCase(card.getSupertype()) && !"Pokemon".equalsIgnoreCase(card.getSupertype())) {
             throw new IllegalArgumentException("Card is not a Pokemon");
         }
     }
 
     private boolean isBasicPokemon(Card card) {
-        return ("Pokémon".equalsIgnoreCase(card.getSupertype()) || "Pokemon".equalsIgnoreCase(card.getSupertype()))
+        return ("Pokemon".equalsIgnoreCase(card.getSupertype()) || "Pokemon".equalsIgnoreCase(card.getSupertype()))
             && hasSubtype(card, "Basic")
             && !hasSubtype(card, "Restored");
     }

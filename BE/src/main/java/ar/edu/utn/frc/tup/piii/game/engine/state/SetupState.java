@@ -291,7 +291,7 @@ public class SetupState extends AbstractEmptyState {
 
     private boolean isPokemon(Card card) {
         return "Pokemon".equalsIgnoreCase(card.getSupertype())
-            || "Pokémon".equalsIgnoreCase(card.getSupertype());
+            || "Pokemon".equalsIgnoreCase(card.getSupertype());
     }
 
     private boolean hasSubtype(Card card, String subtype) {
