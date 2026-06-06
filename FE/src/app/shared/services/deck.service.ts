@@ -21,7 +21,13 @@ const MOCK_DECKS: DeckListItem[] = [
     isStarter: false,
     cardCount: 60,
     createdAt: '2025-01-15T10:00:00Z',
-    updatedAt: '2025-01-20T15:00:00Z'
+    updatedAt: '2025-01-20T15:00:00Z',
+    previewImageUrls: [
+      'https://images.pokemontcg.io/xy1/11.png',
+      'https://images.pokemontcg.io/xy1/40.png',
+      'https://images.pokemontcg.io/xy1/90.png',
+      'https://images.pokemontcg.io/xy1/96.png',
+    ]
   },
   {
     id: 2,
@@ -31,7 +37,61 @@ const MOCK_DECKS: DeckListItem[] = [
     isStarter: false,
     cardCount: 60,
     createdAt: '2025-01-18T08:00:00Z',
-    updatedAt: '2025-01-22T12:00:00Z'
+    updatedAt: '2025-01-22T12:00:00Z',
+    previewImageUrls: [
+      'https://images.pokemontcg.io/xy1/21.png',
+      'https://images.pokemontcg.io/xy1/40.png',
+      'https://images.pokemontcg.io/xy1/91.png',
+      'https://images.pokemontcg.io/xy1/97.png',
+    ]
+  },
+  {
+    id: 3,
+    name: 'Grass Starter Deck',
+    description: 'A beginner deck featuring Grass-type Pokémon with Venusaur-EX',
+    isFavorite: false,
+    isStarter: true,
+    cardCount: 60,
+    createdAt: '2025-01-01T00:00:00Z',
+    updatedAt: '2025-01-01T00:00:00Z',
+    previewImageUrls: [
+      'https://images.pokemontcg.io/xy1/1.png',
+      'https://images.pokemontcg.io/xy1/2.png',
+      'https://images.pokemontcg.io/xy1/50.png',
+      'https://images.pokemontcg.io/xy1/98.png',
+    ]
+  },
+  {
+    id: 4,
+    name: 'Fire Starter Deck',
+    description: 'A beginner deck featuring Fire-type Pokémon with Charizard-EX',
+    isFavorite: false,
+    isStarter: true,
+    cardCount: 60,
+    createdAt: '2025-01-01T00:00:00Z',
+    updatedAt: '2025-01-01T00:00:00Z',
+    previewImageUrls: [
+      'https://images.pokemontcg.io/xy1/11.png',
+      'https://images.pokemontcg.io/xy1/40.png',
+      'https://images.pokemontcg.io/xy1/90.png',
+      'https://images.pokemontcg.io/xy1/96.png',
+    ]
+  },
+  {
+    id: 5,
+    name: 'Water Starter Deck',
+    description: 'A beginner deck featuring Water-type Pokémon with Blastoise-EX',
+    isFavorite: false,
+    isStarter: true,
+    cardCount: 60,
+    createdAt: '2025-01-01T00:00:00Z',
+    updatedAt: '2025-01-01T00:00:00Z',
+    previewImageUrls: [
+      'https://images.pokemontcg.io/xy1/21.png',
+      'https://images.pokemontcg.io/xy1/22.png',
+      'https://images.pokemontcg.io/xy1/31.png',
+      'https://images.pokemontcg.io/xy1/97.png',
+    ]
   }
 ];
 
@@ -269,7 +329,8 @@ export class DeckService {
         cardId: entry.card.id,
         name: entry.card.name,
         quantity: entry.quantity,
-        rarity: entry.card.rarity
+        rarity: entry.card.rarity,
+        imageSmallUrl: entry.card.imageSmallUrl,
       }))
     };
   }

@@ -70,6 +70,7 @@ export interface DeckCardApiEntry {
   name: string;
   quantity: number;
   rarity: string | null;
+  imageSmallUrl?: string;
 }
 
 export interface DeckListItem {
@@ -81,6 +82,7 @@ export interface DeckListItem {
   cardCount: number;
   createdAt: string;
   updatedAt: string;
+  previewImageUrls?: string[];
 }
 
 export interface Deck {

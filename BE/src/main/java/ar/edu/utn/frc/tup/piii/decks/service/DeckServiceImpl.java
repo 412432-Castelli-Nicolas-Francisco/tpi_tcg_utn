@@ -71,7 +71,7 @@ public class DeckServiceImpl implements DeckService {
         int total = newCards.stream().mapToInt(DeckCard::getQuantity).sum();
         Map<String, Card> cardMap = loadCardMap(newCards);
         ValidationResponse validation = deckValidationService.validate(newCards, cardMap);
-        return toDeckResponse(deck, total, validation);
+        return toDeckResponse(deck, total, validation, cardMap);
     }
 
     @Override
@@ -83,7 +83,7 @@ public class DeckServiceImpl implements DeckService {
                 Map<String, Card> cardMap = loadCardMap(deckCards);
                 ValidationResponse validation = deckValidationService.validate(deckCards, cardMap);
                 int total = deckCards.stream().mapToInt(DeckCard::getQuantity).sum();
-                return toDeckResponse(deck, total, validation);
+                return toDeckResponse(deck, total, validation, cardMap);
             })
             .sorted((a, b) -> Boolean.compare(b.isFavorite(), a.isFavorite()))
             .toList();
@@ -185,7 +185,7 @@ public class DeckServiceImpl implements DeckService {
                 Map<String, Card> cardMap = loadCardMap(deckCards);
                 ValidationResponse validation = deckValidationService.validate(deckCards, cardMap);
                 int total = deckCards.stream().mapToInt(DeckCard::getQuantity).sum();
-                return toDeckResponse(deck, total, validation);
+                return toDeckResponse(deck, total, validation, cardMap);
             })
             .toList();
     }
@@ -223,7 +223,7 @@ public class DeckServiceImpl implements DeckService {
         Map<String, Card> cardMap = loadCardMap(copiedCards);
         ValidationResponse validation = deckValidationService.validate(copiedCards, cardMap);
         int total = copiedCards.stream().mapToInt(DeckCard::getQuantity).sum();
-        return toDeckResponse(copy, total, validation);
+        return toDeckResponse(copy, total, validation, cardMap);
     }
 
     @Override
@@ -269,7 +269,14 @@ public class DeckServiceImpl implements DeckService {
             .collect(Collectors.toMap(Card::getId, c -> c));
     }
 
-    private DeckResponse toDeckResponse(Deck deck, int cardCount, ValidationResponse validation) {
+    private DeckResponse toDeckResponse(Deck deck, int cardCount, ValidationResponse validation,
+                                         Map<String, Card> cardMap) {
+        List<String> previewUrls = cardMap.values().stream()
+            .filter(c -> c.getImageSmallUrl() != null)
+            .map(Card::getImageSmallUrl)
+            .distinct()
+            .limit(4)
+            .toList();
         return new DeckResponse(
             deck.getId(),
             deck.getName(),
@@ -277,7 +284,8 @@ public class DeckServiceImpl implements DeckService {
             deck.isFavorite(),
             deck.isStarter(),
             validation.valid(),
-            validation.errors()
+            validation.errors(),
+            previewUrls
         );
     }
 
@@ -290,7 +298,8 @@ public class DeckServiceImpl implements DeckService {
                 Card card = cardMap.get(dc.getCardId());
                 String cardName = card != null ? card.getName() : dc.getCardId();
                 String rarity = card != null ? card.getRarity() : null;
-                return new DeckDetailResponse.DeckCardDetail(dc.getCardId(), cardName, dc.getQuantity(), rarity);
+                String imageUrl = card != null ? card.getImageSmallUrl() : null;
+                return new DeckDetailResponse.DeckCardDetail(dc.getCardId(), cardName, dc.getQuantity(), rarity, imageUrl);
             })
             .toList();
         return new DeckDetailResponse(

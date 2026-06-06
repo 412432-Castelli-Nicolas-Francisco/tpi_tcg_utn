@@ -104,6 +104,16 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/profile/profile.routes').then((m) => m.profileRoutes),
       },
+      {
+        path: 'decks',
+        loadChildren: () =>
+          import('./features/decks/decks.routes').then((m) => m.decksRoutes),
+      },
+      {
+        path: 'collection',
+        loadChildren: () =>
+          import('./features/collection/collection.routes').then((m) => m.collectionRoutes),
+      },
     ],
   },
   {
