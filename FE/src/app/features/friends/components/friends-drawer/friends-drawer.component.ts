@@ -37,15 +37,24 @@ export class FriendsDrawerComponent {
   readonly showOffline = signal(true);
 
   readonly showRequestsModal = signal(false);
+  readonly isClosingModal = signal(false);
+
+  closeRequestsModal(): void {
+    this.isClosingModal.set(true);
+    setTimeout(() => {
+      this.showRequestsModal.set(false);
+      this.isClosingModal.set(false);
+    }, 180);
+  }
 
   acceptRequest(id: number): void {
     this.friendService.acceptRequest(id);
-    if (this.pendingRequests().length === 0) this.showRequestsModal.set(false);
+    if (this.pendingRequests().length === 0) this.closeRequestsModal();
   }
 
   declineRequest(id: number): void {
     this.friendService.declineRequest(id);
-    if (this.pendingRequests().length === 0) this.showRequestsModal.set(false);
+    if (this.pendingRequests().length === 0) this.closeRequestsModal();
   }
 
   get statusLabel(): Record<string, string> {

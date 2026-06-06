@@ -144,6 +144,15 @@
   to   { opacity: 1; transform: scale(1); }
 }
 
+.requests-modal.closing {
+  animation: modalOut 0.18s ease forwards;
+}
+
+@keyframes modalOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(12px); }
+}
+
 .requests-modal-header {
   display: flex;
   align-items: center;

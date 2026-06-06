@@ -139,12 +139,12 @@
   </div>
 
   @if (showRequestsModal()) {
-    <div class="requests-modal-backdrop" (click)="showRequestsModal.set(false)" aria-hidden="true"></div>
-    <div class="requests-modal" role="dialog" [attr.aria-label]="'FRIENDS.REQUESTS_TITLE' | translate">
+    <div class="requests-modal-backdrop" (click)="closeRequestsModal()" aria-hidden="true"></div>
+    <div class="requests-modal" [class.closing]="isClosingModal()" role="dialog" [attr.aria-label]="'FRIENDS.REQUESTS_TITLE' | translate">
       <div class="requests-modal-header">
         <span class="requests-modal-title">{{ 'FRIENDS.REQUESTS_TITLE' | translate }}</span>
         <span class="requests-modal-badge">{{ pendingRequests().length }}</span>
-        <button type="button" class="requests-modal-close" aria-label="Cerrar" (click)="showRequestsModal.set(false)">✕</button>
+        <button type="button" class="requests-modal-close" aria-label="Cerrar" (click)="closeRequestsModal()">✕</button>
       </div>
       <div class="requests-modal-list">
         @for (req of pendingRequests(); track req.id) {
