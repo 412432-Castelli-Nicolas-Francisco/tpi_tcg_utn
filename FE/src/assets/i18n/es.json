@@ -842,5 +842,26 @@
       "OPPONENT_LABEL": "Oponente",
       "YOU_LABEL": "Vos"
     }
+  },
+  "NAV": {
+    "HOME": "Inicio",
+    "PLAY": "Jugar",
+    "CARDS": "Catálogo",
+    "SHOP": "Tienda",
+    "LEADERBOARD": "Ranking",
+    "PROFILE": "Perfil",
+    "DECKS": "Mis Mazos",
+    "NEW_DECK": "Nuevo Mazo",
+    "EDIT_DECK": "Editar Mazo",
+    "COLLECTION": "Colección",
+    "LOGIN": "Iniciar Sesión",
+    "REGISTER": "Registrarse",
+    "MATCH": "Partida",
+    "FORGOT_PASSWORD": "Recuperar Contraseña",
+    "RESET_PASSWORD": "Restablecer Contraseña",
+    "VERIFY_EMAIL": "Verificar Email",
+    "TWO_FACTOR": "Autenticación 2FA",
+    "OAUTH_CALLBACK": "Autenticando",
+    "ARENA_PREVIEW": "Vista Arena"
   }
 }

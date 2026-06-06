@@ -12,6 +12,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/login',
+    data: { title: 'NAV.LOGIN' },
     loadComponent: () =>
       import('./features/auth/login/login.component').then(
         (m) => m.LoginComponent
@@ -19,6 +20,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/register',
+    data: { title: 'NAV.REGISTER' },
     loadComponent: () =>
       import('./features/auth/login/login.component').then(
         (m) => m.LoginComponent
@@ -26,6 +28,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/forgot-password',
+    data: { title: 'NAV.FORGOT_PASSWORD' },
     loadComponent: () =>
       import('./features/auth/forgot-password/forgot-password.component').then(
         (m) => m.ForgotPasswordComponent
@@ -33,6 +36,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/reset-password',
+    data: { title: 'NAV.RESET_PASSWORD' },
     loadComponent: () =>
       import('./features/auth/reset-password/reset-password.component').then(
         (m) => m.ResetPasswordComponent
@@ -40,6 +44,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/verify-email',
+    data: { title: 'NAV.VERIFY_EMAIL' },
     loadComponent: () =>
       import(
         './features/auth/verify-email/verify-email.component'
@@ -47,6 +52,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/2fa',
+    data: { title: 'NAV.TWO_FACTOR' },
     loadComponent: () =>
       import(
         './features/auth/two-factor/two-factor.component'
@@ -54,6 +60,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/callback',
+    data: { title: 'NAV.OAUTH_CALLBACK' },
     loadComponent: () =>
       import(
         './features/auth/oauth-callback/oauth-callback.component'
@@ -67,6 +74,7 @@ export const routes: Routes = [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
       {
         path: 'home',
+        data: { title: 'NAV.HOME' },
         loadComponent: () =>
           import('./features/home/home.component').then(
             (m) => m.HomeComponent
@@ -74,30 +82,34 @@ export const routes: Routes = [
       },
       {
         path: 'play',
+        data: { title: 'NAV.PLAY' },
         loadComponent: () =>
           import('./features/lobby/lobby-play/lobby-play.component')
             .then((m) => m.LobbyPlayComponent),
       },
       {
         path: 'cards',
+        data: { title: 'NAV.CARDS' },
         loadComponent: () =>
           import('./features/pokedex/cards/cards.component').then((m) => m.CardsComponent),
       },
       {
         path: 'shop',
+        data: { title: 'NAV.SHOP' },
         loadComponent: () =>
           import('./features/shop/shop/shop.component')
             .then((m) => m.ShopComponent),
       },
       {
         path: 'leaderboard',
+        data: { title: 'NAV.LEADERBOARD' },
         loadComponent: () =>
           import('./features/leaderboard/leaderboard/leaderboard.component')
             .then((m) => m.LeaderboardComponent),
       },
-
       {
         path: 'profile',
+        data: { title: 'NAV.PROFILE' },
         loadComponent: () =>
           import('./features/profile/profile/profile.component')
             .then((m) => m.ProfileComponent),
@@ -106,11 +118,13 @@ export const routes: Routes = [
       },
       {
         path: 'decks',
+        data: { title: 'NAV.DECKS' },
         loadChildren: () =>
           import('./features/decks/decks.routes').then((m) => m.decksRoutes),
       },
       {
         path: 'collection',
+        data: { title: 'NAV.COLLECTION' },
         loadChildren: () =>
           import('./features/collection/collection.routes').then((m) => m.collectionRoutes),
       },
@@ -118,6 +132,7 @@ export const routes: Routes = [
   },
   {
     path: 'preview/arena',
+    data: { title: 'NAV.ARENA_PREVIEW' },
     loadComponent: () =>
       import('./features/game/components/arena-stage/preview-arena.component').then(
         (m) => m.PreviewArenaComponent
@@ -125,6 +140,7 @@ export const routes: Routes = [
   },
   {
     path: 'game/:id',
+    data: { title: 'NAV.MATCH' },
     canActivate: [authGuard, emailVerifiedGuard],
     loadComponent: () =>
         import('./features/game/game-board/game-board.component').then(

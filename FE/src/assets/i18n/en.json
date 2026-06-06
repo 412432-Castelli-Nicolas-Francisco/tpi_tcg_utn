@@ -842,5 +842,26 @@
       "OPPONENT_LABEL": "Opponent",
       "YOU_LABEL": "You"
     }
+  },
+  "NAV": {
+    "HOME": "Home",
+    "PLAY": "Play",
+    "CARDS": "Card Dex",
+    "SHOP": "Shop",
+    "LEADERBOARD": "Leaderboard",
+    "PROFILE": "Profile",
+    "DECKS": "My Decks",
+    "NEW_DECK": "New Deck",
+    "EDIT_DECK": "Edit Deck",
+    "COLLECTION": "Collection",
+    "LOGIN": "Sign In",
+    "REGISTER": "Sign Up",
+    "MATCH": "Match",
+    "FORGOT_PASSWORD": "Forgot Password",
+    "RESET_PASSWORD": "Reset Password",
+    "VERIFY_EMAIL": "Verify Email",
+    "TWO_FACTOR": "Two-Factor Auth",
+    "OAUTH_CALLBACK": "Authenticating",
+    "ARENA_PREVIEW": "Arena Preview"
   }
 }
