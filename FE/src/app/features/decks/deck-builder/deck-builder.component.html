@@ -1,4 +1,4 @@
-<div class="deck-builder">
+<div class="deck-builder" [class.read-only]="isReadOnly()">
 
   @if (isReadOnly()) {
     <!-- ═══════════════════════════════════════════════════════════════════
@@ -149,15 +149,16 @@
     </div>
   }
 
-  <!-- Toggle button -->
-  <button class="deck-toggle" (click)="toggleDeckPane()" type="button" [attr.aria-label]="deckPaneCollapsed() ? 'Expand deck pane' : 'Collapse deck pane'">
-    {{ deckPaneCollapsed() ? '▶' : '◀' }}
-  </button>
+  @if (!isReadOnly()) {
+    <!-- Toggle button -->
+    <button class="deck-toggle" (click)="toggleDeckPane()" type="button" [attr.aria-label]="deckPaneCollapsed() ? 'Expand deck pane' : 'Collapse deck pane'">
+      {{ deckPaneCollapsed() ? '▶' : '◀' }}
+    </button>
 
-  <!-- ═══════════════════════════════════════════════════════════════════
-       DECK PANE (edit mode only)
-       ═══════════════════════════════════════════════════════════════════ -->
-  <div class="deck-pane-wrap" [class.collapsed]="deckPaneCollapsed()">
+    <!-- ═══════════════════════════════════════════════════════════════════
+         DECK PANE (edit mode only)
+         ═══════════════════════════════════════════════════════════════════ -->
+    <div class="deck-pane-wrap" [class.collapsed]="deckPaneCollapsed()">
     <div class="builder-pane deck-pane">
     <div class="deck-stats-bar">
       <input
@@ -267,6 +268,7 @@
     }
     </div>
   </div>
+  }
 
   @if (showCancelModal()) {
     <app-confirm-modal
