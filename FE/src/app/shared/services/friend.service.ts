@@ -12,6 +12,25 @@ const MOCK_FRIENDS: Friend[] = [
 
 const MOCK_REQUESTS: FriendRequest[] = [
   { id: 1, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 2, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 3, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 4, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 5, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 6, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 7, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 8, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 9, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 10, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 11, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 12, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 13, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 14, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 15, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 16, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 17, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 18, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 19, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 20, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
 ];
 
 const MOCK_INVITATIONS: GameInvitation[] = [
@@ -20,6 +39,8 @@ const MOCK_INVITATIONS: GameInvitation[] = [
 
 @Injectable({ providedIn: 'root' })
 export class FriendService {
+  readonly isDrawerOpen = signal(false);
+
   readonly friends = signal<Friend[]>(MOCK_FRIENDS);
   readonly requests = signal<FriendRequest[]>(MOCK_REQUESTS);
   readonly invitations = signal<GameInvitation[]>(MOCK_INVITATIONS);
@@ -30,6 +51,14 @@ export class FriendService {
 
   readonly unseenRequestsCount = computed(() => this.requests().filter(r => !r.isSeen).length);
   readonly unseenInvitationsCount = computed(() => this.invitations().filter(i => !i.isSeen).length);
+
+  toggleDrawer(): void {
+    this.isDrawerOpen.update((v) => !v);
+  }
+
+  closeDrawer(): void {
+    this.isDrawerOpen.set(false);
+  }
 
   markRequestsAsSeen(): void {
     this.requests.update((reqs) => reqs.map((r) => ({ ...r, isSeen: true })));

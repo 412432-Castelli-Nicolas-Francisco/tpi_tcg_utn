@@ -16,6 +16,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  position: relative;
   height: 64px;
   padding: 0 24px;
   border-bottom: 1px solid var(--border);
@@ -67,7 +68,9 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  flex: 1;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   justify-content: center;
 }
 
@@ -278,6 +281,12 @@
   background: rgba(255, 255, 255, 0.06);
   border-color: var(--border-hover);
   color: var(--text-primary);
+}
+
+.friends-btn.active {
+  background: rgba(201, 162, 39, 0.12);
+  border-color: rgba(201, 162, 39, 0.4);
+  color: var(--gold, #c9a227);
 }
 
 .friends-btn svg,

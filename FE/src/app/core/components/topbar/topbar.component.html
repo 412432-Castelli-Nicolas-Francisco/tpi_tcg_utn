@@ -30,13 +30,14 @@
   </nav>
 
   <div class="topbar-right">
-    <div class="friends-menu-wrap" (click)="$event.stopPropagation()">
+    <div class="friends-menu-wrap">
       <button
         type="button"
         class="friends-btn"
-        aria-label="Friend requests"
-        [attr.aria-expanded]="showFriendsDropdown()"
-        (click)="toggleFriendsDropdown($event)"
+        [class.active]="isFriendsDrawerOpen()"
+        aria-label="Friends list"
+        [attr.aria-expanded]="isFriendsDrawerOpen()"
+        (click)="toggleFriendsDrawer($event)"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -48,28 +49,6 @@
           <span class="friends-badge">{{ requestsBadgeCount() }}</span>
         }
       </button>
-
-      @if (showFriendsDropdown()) {
-        <div class="dropdown-panel" role="menu">
-          <div class="dropdown-title">{{ 'TOPBAR.FRIEND_REQUESTS' | translate }}</div>
-          @if (pendingRequests().length > 0) {
-            @for (req of pendingRequests(); track req.id) {
-              <div class="dropdown-row">
-                <span class="dropdown-avatar">{{ req.fromInitials }}</span>
-                <div class="dropdown-info">
-                  <span class="dropdown-name">{{ req.fromUsername }}</span>
-                </div>
-                <div class="row-actions">
-                  <button type="button" class="action-btn accept" aria-label="Aceptar" (click)="acceptRequest(req.id)">✓</button>
-                  <button type="button" class="action-btn decline" aria-label="Rechazar" (click)="declineRequest(req.id)">✕</button>
-                </div>
-              </div>
-            }
-          } @else {
-            <div class="dropdown-empty">{{ 'TOPBAR.NO_REQUESTS' | translate }}</div>
-          }
-        </div>
-      }
     </div>
 
     <div class="notifications-menu-wrap" (click)="$event.stopPropagation()">

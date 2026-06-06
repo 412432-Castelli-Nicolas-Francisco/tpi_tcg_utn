@@ -7,6 +7,19 @@
     <input class="search-input" type="text" [placeholder]="'FRIENDS.SEARCH_PLACEHOLDER' | translate" [attr.aria-label]="'FRIENDS.ARIA_SEARCH' | translate" />
   </div>
 
+  @if (pendingRequests().length > 0) {
+    <button type="button" class="requests-trigger-btn" (click)="showRequestsModal.set(true)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <line x1="19" y1="8" x2="19" y2="14"/>
+        <line x1="22" y1="11" x2="16" y2="11"/>
+      </svg>
+      {{ 'FRIENDS.REQUESTS_TITLE' | translate }}
+      <span class="requests-trigger-badge">{{ pendingRequests().length }}</span>
+    </button>
+  }
+
   <button type="button" class="add-friend-btn" [attr.aria-label]="'FRIENDS.ARIA_ADD_FRIEND' | translate">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -124,4 +137,27 @@
       </div>
     }
   </div>
+
+  @if (showRequestsModal()) {
+    <div class="requests-modal-backdrop" (click)="closeRequestsModal()" aria-hidden="true"></div>
+    <div class="requests-modal" [class.closing]="isClosingModal()" role="dialog" [attr.aria-label]="'FRIENDS.REQUESTS_TITLE' | translate">
+      <div class="requests-modal-header">
+        <span class="requests-modal-title">{{ 'FRIENDS.REQUESTS_TITLE' | translate }}</span>
+        <span class="requests-modal-badge">{{ pendingRequests().length }}</span>
+        <button type="button" class="requests-modal-close" aria-label="Cerrar" (click)="closeRequestsModal()">✕</button>
+      </div>
+      <div class="requests-modal-list">
+        @for (req of pendingRequests(); track req.id) {
+          <div class="request-row">
+            <span class="request-avatar">{{ req.fromInitials }}</span>
+            <span class="request-name">{{ req.fromUsername }}</span>
+            <div class="request-actions">
+              <button type="button" class="req-btn accept" aria-label="Aceptar" (click)="acceptRequest(req.id)">✓</button>
+              <button type="button" class="req-btn decline" aria-label="Rechazar" (click)="declineRequest(req.id)">✕</button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
 </aside>
