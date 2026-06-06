@@ -48,8 +48,8 @@
 
           <select
             class="select-field"
+            [value]="language()"
             (change)="onLanguageChange($event)"
-            #langSelect
           >
             @for (lang of languages; track lang.value) {
               <option [value]="lang.value">{{ lang.label | translate }}</option>

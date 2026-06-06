@@ -18,6 +18,16 @@
   --border-hover: rgba(201, 162, 39, 0.5);
   --error: #f43f5e;
 
+  /* ── Component tokens (used by modals, cards, etc.) ── */
+  --bg-panel: #12121a;
+  --bg-editor: #0e0e16;
+  --bg-hover: #1a1a28;
+  --text-main: #f0e8d0;
+  --terra-500: #c9a227;
+  --terra-100: #f0e8d0;
+  --warm-500: #8a8090;
+  --sage-300: #87a878;
+
   /* ── Arena theme ── */
   --arena-warp-from: #c026d3;
   --arena-warp-mid:  #7c2d12;

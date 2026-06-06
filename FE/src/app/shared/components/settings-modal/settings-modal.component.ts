@@ -1,15 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   OnInit,
   computed,
-  effect,
   inject,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -36,8 +33,6 @@ export class SettingsModalComponent implements OnInit {
   readonly errorMessage = signal('');
   readonly twoFactorEnabled = signal(false);
 
-  readonly langSelect = viewChild<ElementRef<HTMLSelectElement>>('langSelect');
-
   readonly language = computed(() => this.settingsService.language());
   readonly musicEnabled = computed(() => this.settingsService.musicEnabled());
   readonly musicVolume = computed(() => this.settingsService.musicVolume());
@@ -48,20 +43,6 @@ export class SettingsModalComponent implements OnInit {
     { value: 'es', label: 'LANGUAGE.ES' },
     { value: 'en', label: 'LANGUAGE.EN' },
   ] as const;
-
-  constructor() {
-    effect(() => {
-      if (this.open()) {
-        const lang = this.settingsService.language();
-        setTimeout(() => {
-          const select = this.langSelect()?.nativeElement;
-          if (select && select.value !== lang) {
-            select.value = lang;
-          }
-        });
-      }
-    });
-  }
 
   ngOnInit(): void {
     const user = this.authService.getCurrentUser();
