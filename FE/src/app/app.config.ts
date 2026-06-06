@@ -47,7 +47,7 @@ export const appConfig: ApplicationConfig = {
       useFactory: () => {
         const settingsService = inject(SettingsService);
         const translate = inject(TranslateService);
-        return () => translate.use(settingsService.language());
+        return () => translate.use(settingsService.language()).pipe(catchError(() => of(null)));
       },
       deps: [SettingsService, TranslateService],
       multi: true,

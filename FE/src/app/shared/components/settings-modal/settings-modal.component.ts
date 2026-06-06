@@ -45,6 +45,7 @@ export class SettingsModalComponent implements OnInit {
   ] as const;
 
   ngOnInit(): void {
+    this.translate.use(this.settingsService.language());
     const user = this.authService.getCurrentUser();
     if (user) {
       this.twoFactorEnabled.set(user.twoFactorEnabled);
