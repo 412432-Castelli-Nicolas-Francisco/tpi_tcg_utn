@@ -8,7 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from '../game-board/websocket.service';
 import { GameEvent } from '../game-board/game.models';
 
@@ -69,9 +69,7 @@ const TOAST_STACK_GAP_PX = 58;
 
 @Component({
   selector: 'app-notification-center',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
   template: `
     <div class="notification-center">
       @for (toast of toasts(); track toast.id) {

@@ -17,12 +17,6 @@ interface ProfileTab {
 })
 export class ProfileComponent {
   readonly tabs: ProfileTab[] = [
-<<<<<<< HEAD
-    { id: 'info', label: 'Perfil', route: '/launcher/profile/info' },
-    { id: 'decks', label: 'Decks', route: '/launcher/profile/decks' },
-    { id: 'collection', label: 'Colección', route: '/launcher/profile/collection' },
-=======
     { id: 'info', label: 'PROFILE.TAB_INFO', route: '/launcher/profile/info' },
->>>>>>> e099529 (feat(i18n): translate auth and profile components)
   ];
 }

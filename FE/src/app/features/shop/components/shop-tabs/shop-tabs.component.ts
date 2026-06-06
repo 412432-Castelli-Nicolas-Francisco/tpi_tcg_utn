@@ -1,9 +1,5 @@
-<<<<<<< HEAD
-import { Component, input, output } from '@angular/core';
-=======
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
->>>>>>> 14de49e (feat(i18n): translate shop components)
 
 export type ShopTabId = 'featured' | 'packs' | 'coins' | 'history';
 
@@ -15,7 +11,6 @@ export interface ShopTab {
 
 @Component({
   selector: 'app-shop-tabs',
-  standalone: true,
   imports: [TranslatePipe],
   templateUrl: './shop-tabs.component.html',
   styleUrl: './shop-tabs.component.css',
