@@ -280,6 +280,12 @@
   color: var(--text-primary);
 }
 
+.friends-btn.active {
+  background: rgba(201, 162, 39, 0.12);
+  border-color: rgba(201, 162, 39, 0.4);
+  color: var(--gold, #c9a227);
+}
+
 .friends-btn svg,
 .notification-btn svg {
   width: 18px;

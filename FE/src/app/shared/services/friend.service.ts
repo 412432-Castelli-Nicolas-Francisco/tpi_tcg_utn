@@ -20,6 +20,8 @@ const MOCK_INVITATIONS: GameInvitation[] = [
 
 @Injectable({ providedIn: 'root' })
 export class FriendService {
+  readonly isDrawerOpen = signal(false);
+
   readonly friends = signal<Friend[]>(MOCK_FRIENDS);
   readonly requests = signal<FriendRequest[]>(MOCK_REQUESTS);
   readonly invitations = signal<GameInvitation[]>(MOCK_INVITATIONS);
@@ -30,6 +32,14 @@ export class FriendService {
 
   readonly unseenRequestsCount = computed(() => this.requests().filter(r => !r.isSeen).length);
   readonly unseenInvitationsCount = computed(() => this.invitations().filter(i => !i.isSeen).length);
+
+  toggleDrawer(): void {
+    this.isDrawerOpen.update((v) => !v);
+  }
+
+  closeDrawer(): void {
+    this.isDrawerOpen.set(false);
+  }
 
   markRequestsAsSeen(): void {
     this.requests.update((reqs) => reqs.map((r) => ({ ...r, isSeen: true })));

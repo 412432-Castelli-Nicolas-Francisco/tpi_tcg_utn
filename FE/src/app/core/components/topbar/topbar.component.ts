@@ -35,9 +35,10 @@ export class TopbarComponent {
   private readonly settingsModalService = inject(SettingsModalService);
 
   readonly showUserMenu = signal(false);
-  // readonly showCoinsModal = signal(false);
   readonly showFriendsDropdown = signal(false);
   readonly showNotificationsDropdown = signal(false);
+
+  readonly isFriendsDrawerOpen = computed(() => this.friendService.isDrawerOpen());
 
   readonly currentUser = toSignal(this.authService.currentUser$, { initialValue: null });
   readonly coins = computed(() => this.shopService.balance());
@@ -81,16 +82,11 @@ export class TopbarComponent {
   //   this.showCoinsModal.update((v) => !v);
   // }
 
-  toggleFriendsDropdown(event: MouseEvent): void {
+  toggleFriendsDrawer(event: MouseEvent): void {
     event.stopPropagation();
-    const opening = !this.showFriendsDropdown();
-    this.showFriendsDropdown.set(opening);
-    if (opening) {
-      this.showNotificationsDropdown.set(false);
-      this.showUserMenu.set(false);
-      // this.showCoinsModal.set(false);
-      this.friendService.markRequestsAsSeen();
-    }
+    this.friendService.toggleDrawer();
+    this.showNotificationsDropdown.set(false);
+    this.showUserMenu.set(false);
   }
 
   toggleNotificationsDropdown(event: MouseEvent): void {
@@ -132,7 +128,6 @@ export class TopbarComponent {
 
   onDocumentClick(): void {
     this.showUserMenu.set(false);
-    // this.showCoinsModal.set(false);
     this.showFriendsDropdown.set(false);
     this.showNotificationsDropdown.set(false);
   }

@@ -18,6 +18,7 @@ import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/
 import { SettingsModalComponent } from '../../../shared/components/settings-modal/settings-modal.component';
 import { RouteMusicService } from '../../../shared/services/route-music.service';
 import { ShopService } from '../../../shared/services/shop.service';
+import { FriendService } from '../../../shared/services/friend.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -36,6 +37,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
 
   private readonly _ = inject(RouteMusicService);
   private readonly shopService = inject(ShopService);
+  readonly friendService = inject(FriendService);
 
   ngOnInit(): void {
     // Call initialize if available on the service; guard and cast to avoid TS error
