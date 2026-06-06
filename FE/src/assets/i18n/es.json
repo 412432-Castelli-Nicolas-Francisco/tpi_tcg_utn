@@ -405,6 +405,7 @@
   "FRIENDS": {
     "SEARCH_PLACEHOLDER": "Buscar amigo...",
     "ADD_FRIEND": "Agregar Amigo",
+    "REQUESTS_TITLE": "Solicitudes de amistad",
     "ARIA_PANEL": "Panel de amigos",
     "ARIA_SEARCH": "Buscar amigos",
     "ARIA_ADD_FRIEND": "Agregar amigo",

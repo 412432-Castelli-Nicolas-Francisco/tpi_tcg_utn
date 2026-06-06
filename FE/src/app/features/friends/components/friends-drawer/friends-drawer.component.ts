@@ -22,6 +22,8 @@ export class FriendsDrawerComponent {
   private readonly friendService = inject(FriendService);
   private readonly translate = inject(TranslateService);
 
+  readonly pendingRequests = computed(() => this.friendService.requests());
+
   readonly friends = computed(() => this.friendService.friends());
 
   readonly onlineFriends = computed(() => this.friends().filter(f => f.status === 'online'));
@@ -33,6 +35,18 @@ export class FriendsDrawerComponent {
   readonly showInGame = signal(true);
   readonly showAway = signal(true);
   readonly showOffline = signal(true);
+
+  readonly showRequestsModal = signal(false);
+
+  acceptRequest(id: number): void {
+    this.friendService.acceptRequest(id);
+    if (this.pendingRequests().length === 0) this.showRequestsModal.set(false);
+  }
+
+  declineRequest(id: number): void {
+    this.friendService.declineRequest(id);
+    if (this.pendingRequests().length === 0) this.showRequestsModal.set(false);
+  }
 
   get statusLabel(): Record<string, string> {
     return {

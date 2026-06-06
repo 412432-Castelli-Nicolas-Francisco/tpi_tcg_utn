@@ -12,6 +12,25 @@ const MOCK_FRIENDS: Friend[] = [
 
 const MOCK_REQUESTS: FriendRequest[] = [
   { id: 1, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 2, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 3, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 4, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 5, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 6, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 7, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 8, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 9, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 10, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 11, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 12, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 13, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 14, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 15, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 16, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 17, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 18, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 19, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
+  { id: 20, fromUsername: 'ProfOak', fromInitials: 'PO', sentAt: new Date().toISOString(), isSeen: false },
 ];
 
 const MOCK_INVITATIONS: GameInvitation[] = [
