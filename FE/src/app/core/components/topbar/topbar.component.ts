@@ -66,7 +66,7 @@ export class TopbarComponent {
   readonly pendingRequests = computed(() => this.friendService.requests());
   readonly pendingInvitations = computed(() => this.friendService.invitations());
   readonly requestsBadgeCount = computed(() => this.friendService.unseenRequestsCount());
-  readonly invitationsBadgeCount = computed(() => this.friendService.unseenInvitationsCount());
+  readonly invitationsBadgeCount = computed(() => this.friendService.pendingInvitationsCount());
 
   toggleUserMenu(event: MouseEvent): void {
     event.stopPropagation();
@@ -96,8 +96,6 @@ export class TopbarComponent {
     if (opening) {
       this.showFriendsDropdown.set(false);
       this.showUserMenu.set(false);
-      // this.showCoinsModal.set(false);
-      this.friendService.markInvitationsAsSeen();
     }
   }
 
