@@ -56,9 +56,9 @@ export class TopbarComponent {
 
   readonly navItems: NavItem[] = [
     { id: 'home', label: 'TOPBAR.HOME', route: '/launcher/home' },
-    { id: 'decks', label: 'TOPBAR.DECKS', route: '/launcher/decks' },
-    { id: 'play', label: 'TOPBAR.PLAY', route: '/launcher/play', prominent: true },
     { id: 'collection', label: 'TOPBAR.COLLECTION', route: '/launcher/collection' },
+    { id: 'play', label: 'TOPBAR.PLAY', route: '/launcher/play', prominent: true },
+    { id: 'decks', label: 'TOPBAR.DECKS', route: '/launcher/decks' },
     { id: 'shop', label: 'TOPBAR.SHOP', route: '/launcher/shop' },
   ];
 

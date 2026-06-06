@@ -13,13 +13,8 @@
   <nav class="nav-desktop" aria-label="Main navigation">
     @for (item of navItems; track item.id) {
       @if (item.prominent) {
-<<<<<<< HEAD
-        <a class="nav-play-btn" [routerLink]="item.route" routerLinkActive="play-active" aria-label="Jugar">
-          <span class="nav-play-label">{{ item.label }}</span>
-=======
         <a class="nav-play-btn" [routerLink]="item.route" routerLinkActive="play-active" aria-label="Play">
           <span class="nav-play-label">{{ item.label | translate }}</span>
->>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
         </a>
       } @else {
         <a
@@ -56,11 +51,7 @@
 
       @if (showFriendsDropdown()) {
         <div class="dropdown-panel" role="menu">
-<<<<<<< HEAD
-          <div class="dropdown-title">Solicitudes de amistad</div>
-=======
           <div class="dropdown-title">{{ 'TOPBAR.FRIEND_REQUESTS' | translate }}</div>
->>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
           @if (pendingRequests().length > 0) {
             @for (req of pendingRequests(); track req.id) {
               <div class="dropdown-row">
@@ -75,11 +66,7 @@
               </div>
             }
           } @else {
-<<<<<<< HEAD
-            <div class="dropdown-empty">Sin solicitudes pendientes</div>
-=======
             <div class="dropdown-empty">{{ 'TOPBAR.NO_REQUESTS' | translate }}</div>
->>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
           }
         </div>
       }
@@ -104,11 +91,7 @@
 
       @if (showNotificationsDropdown()) {
         <div class="dropdown-panel" role="menu">
-<<<<<<< HEAD
-          <div class="dropdown-title">Invitaciones a partida</div>
-=======
           <div class="dropdown-title">{{ 'TOPBAR.INVITATIONS' | translate }}</div>
->>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
           @if (pendingInvitations().length > 0) {
             @for (inv of pendingInvitations(); track inv.id) {
               <div class="dropdown-row">
@@ -124,11 +107,7 @@
               </div>
             }
           } @else {
-<<<<<<< HEAD
-            <div class="dropdown-empty">Sin invitaciones pendientes</div>
-=======
             <div class="dropdown-empty">{{ 'TOPBAR.NO_INVITATIONS' | translate }}</div>
->>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
           }
         </div>
       }
@@ -142,7 +121,7 @@
             <circle cx="12" cy="12" r="4" />
           </svg>
         </span>
-        <span class="coin-amount">{{ coins() }}</span>
+        <span class="coin-amount">{{ coins() ?? '' }}</span>
         @if (coinDelta(); as delta) {
           <span class="coin-delta" [class.positive]="delta > 0" [class.negative]="delta < 0">{{ delta > 0 ? '+' : '' }}{{ delta }}</span>
         }
@@ -152,20 +131,6 @@
       <!-- Modal de coins hardcodeado (deshabilitado — el + ahora navega a /launcher/shop?tab=coins)
       @if (showCoinsModal()) {
         <div class="coins-modal">
-<<<<<<< HEAD
-          <div class="coins-modal-title">Obtener coins</div>
-          <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(500)">
-            <span class="coins-amount">+500</span>
-            <span class="coins-label">Pack básico</span>
-          </button>
-          <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(1000)">
-            <span class="coins-amount">+1000</span>
-            <span class="coins-label">Recompensa diaria</span>
-          </button>
-          <button type="button" class="coins-option featured" [disabled]="addingCoins()" (click)="addCoins(2000)">
-            <span class="coins-amount">+2000</span>
-            <span class="coins-label">Bono especial</span>
-=======
           <div class="coins-modal-title">{{ 'TOPBAR.GET_COINS' | translate }}</div>
           <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(500)">
             <span class="coins-amount">+500</span>
@@ -178,7 +143,6 @@
           <button type="button" class="coins-option featured" [disabled]="addingCoins()" (click)="addCoins(2000)">
             <span class="coins-amount">+2000</span>
             <span class="coins-label">{{ 'TOPBAR.COINS_SPECIAL' | translate }}</span>
->>>>>>> b6bc9fc (feat(settings): replace settings page with modal and add audio service)
           </button>
         </div>
       }
