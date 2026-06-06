@@ -11,7 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { DeckService } from '../../../shared/services/deck.service';
@@ -49,6 +49,7 @@ export class DeckBuilderComponent implements OnInit {
   isReadOnly = signal(false);
   showCancelModal = signal(false);
   showIncompleteModal = signal(false);
+  deckPaneCollapsed = signal(false);
 
   get cancelModalConfig() {
     return {
@@ -68,8 +69,24 @@ export class DeckBuilderComponent implements OnInit {
 
   // Filters
   searchTerm = signal('');
-  selectedType = signal<string>('ALL');
-  selectedRarity = signal<string>('ALL');
+
+  // Unified filter for both panes (null = show all)
+  activeFilterType = signal<'Pokémon' | 'Trainer' | 'Energy' | null>(null);
+
+  get unifiedFilterChips() {
+    const type = this.activeFilterType();
+    return [
+      { label: this.translate.instant('POKEDEX.FILTER.POKEMON'), value: 'Pokémon' as const, active: type === 'Pokémon' },
+      { label: this.translate.instant('POKEDEX.FILTER.TRAINER'), value: 'Trainer' as const, active: type === 'Trainer' },
+      { label: this.translate.instant('POKEDEX.FILTER.ENERGY'), value: 'Energy' as const, active: type === 'Energy' },
+    ];
+  }
+
+  filteredDeckCards = computed(() => {
+    const type = this.activeFilterType();
+    if (!type) return this.deckCards();
+    return this.deckCards().filter(dc => dc.card.supertype === type);
+  });
 
   // Validation
   totalCards = computed(() =>
@@ -107,16 +124,34 @@ export class DeckBuilderComponent implements OnInit {
 
   progressWidth = computed(() => Math.min((this.totalCards() / 60) * 100, 100));
 
+  validationChecks = computed<{ key: string; passed: boolean; current?: string }[]>(() => [
+    {
+      key: 'DECKS.BUILDER.CHECK_NAME',
+      passed: this.deckName().trim().length > 0,
+    },
+    {
+      key: 'DECKS.BUILDER.CHECK_COUNT',
+      passed: this.totalCards() === 60,
+      current: `${this.totalCards()}/60`,
+    },
+    {
+      key: 'DECKS.BUILDER.CHECK_BASIC',
+      passed: this.hasBasicPokemon(),
+    },
+    {
+      key: 'DECKS.BUILDER.CHECK_DUPLICATES',
+      passed: !this.hasDuplicateViolations(),
+    },
+  ]);
+
   // Filters
   filteredCards = computed(() => {
     const term = this.searchTerm().toLowerCase();
-    const type = this.selectedType();
-    const rarity = this.selectedRarity();
+    const type = this.activeFilterType();
 
     return this.availableCards().filter(card => {
       if (term && !card.name.toLowerCase().includes(term)) return false;
-      if (type !== 'ALL' && card.supertype !== type) return false;
-      if (rarity !== 'ALL' && card.rarity !== rarity) return false;
+      if (type && card.supertype !== type) return false;
       return true;
     });
   });
@@ -131,19 +166,6 @@ export class DeckBuilderComponent implements OnInit {
   energyCards = computed(() =>
     this.deckCards().filter(dc => dc.card.supertype === 'Energy')
   );
-
-  pokemonTotal = computed(() => this.pokemonCards().reduce((s, dc) => s + dc.quantity, 0));
-  trainerTotal = computed(() => this.trainerCards().reduce((s, dc) => s + dc.quantity, 0));
-  energyTotal  = computed(() => this.energyCards().reduce((s, dc) => s + dc.quantity, 0));
-
-  get typeChips() {
-    return [
-      { label: this.translate.instant('COMMON.ALL'), value: 'ALL' },
-      { label: this.translate.instant('POKEDEX.FILTER.POKEMON'), value: 'Pokémon' },
-      { label: this.translate.instant('POKEDEX.FILTER.TRAINER'), value: 'Trainer' },
-      { label: this.translate.instant('POKEDEX.FILTER.ENERGY'), value: 'Energy' },
-    ];
-  }
 
   ngOnInit() {
     const readonly = this.route.snapshot.queryParams['readonly'] === 'true';
@@ -229,14 +251,9 @@ export class DeckBuilderComponent implements OnInit {
     this.searchTerm.set(value);
   }
 
-  onTypeChange(event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectedType.set(value);
-  }
-
-  onRarityChange(event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectedRarity.set(value);
+  onFilterChipClick(chipType: 'Pokémon' | 'Trainer' | 'Energy') {
+    const current = this.activeFilterType();
+    this.activeFilterType.set(current === chipType ? null : chipType);
   }
 
   onNameInput(event: Event) {
@@ -258,14 +275,12 @@ export class DeckBuilderComponent implements OnInit {
     if (this.isReadOnly()) return;
     if (event.previousContainer.id === 'card-pool') {
       this.addCard(event.item.data as Card);
-    } else if (event.previousContainer === event.container) {
-      const arr = [...this.deckCards()];
-      moveItemInArray(arr, event.previousIndex, event.currentIndex);
-      arr.sort((a, b) =>
-        SUPERTYPE_ORDER.indexOf(a.card.supertype) - SUPERTYPE_ORDER.indexOf(b.card.supertype)
-      );
-      this.deckCards.set(arr);
     }
+  }
+
+  onGridCardClick(dc: DeckCardEntry) {
+    if (this.isReadOnly()) return;
+    this.onCardRemove(dc);
   }
 
   onDropInPool(event: CdkDragDrop<Card[], DeckCardEntry[]>) {
@@ -285,22 +300,8 @@ export class DeckBuilderComponent implements OnInit {
     }
   }
 
-  sectionLabel(supertype: string): string {
-    const totals: Record<string, number> = {
-      'Pokémon': this.pokemonTotal(),
-      'Trainer': this.trainerTotal(),
-      'Energy':  this.energyTotal(),
-    };
-    const keyMap: Record<string, string> = {
-      'Pokémon': 'DECKS.BUILDER.SECTION_POKEMON',
-      'Trainer': 'DECKS.BUILDER.SECTION_TRAINERS',
-      'Energy': 'DECKS.BUILDER.SECTION_ENERGY',
-    };
-    const key = keyMap[supertype];
-    if (key) {
-      return this.translate.instant(key, { count: totals[supertype] ?? 0 });
-    }
-    return `${supertype} · ${totals[supertype] ?? 0}`;
+  toggleDeckPane() {
+    this.deckPaneCollapsed.update(v => !v);
   }
 
   private addCard(card: Card) {

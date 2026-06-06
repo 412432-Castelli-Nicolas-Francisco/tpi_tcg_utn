@@ -1,86 +1,164 @@
 <div class="deck-builder">
 
-  <!-- LEFT: Card pool (hidden in read-only mode) -->
-  @if (!isReadOnly()) {
-  <div class="builder-pane">
-    <div class="builder-pane-head">
-      <span class="builder-pane-title">{{ 'DECKS.BUILDER.COLLECTION_TITLE' | translate:{count: totalOwnedCards()} }}</span>
-      <input
-        class="builder-search"
-        type="text"
-        placeholder="{{ 'DECKS.BUILDER.SEARCH_PLACEHOLDER' | translate }}"
-        [value]="searchTerm()"
-        (input)="onSearchInput($event)"
-      />
-    </div>
-
-    <!-- Type filter chips -->
-    <div class="builder-filters">
-      @for (chip of typeChips; track chip.value) {
-        <button
-          class="filter-chip"
-          [class.on]="selectedType() === chip.value"
-          (click)="selectedType.set(chip.value)"
-          type="button"
-        >{{ chip.label }}</button>
-      }
-    </div>
-
-    <!-- Cards grid -->
-    @if (isLoadingCards()) {
-      <div class="builder-loading">
-        <div class="spinner"></div>
-        <span>{{ 'DECKS.BUILDER.LOADING_CARDS' | translate }}</span>
+  @if (isReadOnly()) {
+    <!-- ═══════════════════════════════════════════════════════════════════
+         READ-ONLY: Full-width gallery view for starter decks
+         ═══════════════════════════════════════════════════════════════════ -->
+    <div class="deck-viewer">
+      <div class="deck-viewer-head">
+        <h1 class="deck-viewer-title">{{ deckName() }}</h1>
+        <span class="deck-viewer-badge">{{ 'DECKS.LABEL_STARTER' | translate }}</span>
       </div>
-    } @else {
-      <div class="builder-body">
-        <div class="builder-cards-grid"
-             cdkDropList
-             id="card-pool"
-             [cdkDropListSortingDisabled]="true"
-             [cdkDropListConnectedTo]="['deck-all']"
-             [cdkDropListData]="filteredCards()"
-             (cdkDropListDropped)="onDropInPool($event)">
-          @for (card of filteredCards(); track card.id) {
-            <div
-              class="builder-card"
-              cdkDrag
-              [cdkDragData]="card"
-              [cdkDragDisabled]="getAvailableToAdd(card.id) === 0"
-              [class.exhausted]="getAvailableToAdd(card.id) === 0"
-              (click)="onCardDropFromPool(card)"
-              (pointerdown)="onCardPointerDown($event)"
-            >
-              <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" draggable="false" />
-              <div *cdkDragPlaceholder class="drag-placeholder"></div>
-              <div class="builder-card-face">
-                <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" draggable="false" />
-                @if (getCardQtyInDeck(card.id) > 0) {
-                  <span class="builder-card-count in-deck">×{{ getCardQtyInDeck(card.id) }}</span>
-                }
-              </div>
-              <div class="builder-card-name">{{ card.name }}</div>
-              <div class="builder-card-owned">
-                {{ 'DECKS.BUILDER.AVAILABLE' | translate:{available: getAvailableToAdd(card.id), owned: getOwnedQty(card.id)} }}
-              </div>
-            </div>
-          } @empty {
-            <div class="builder-empty">{{ 'DECKS.BUILDER.NO_CARDS' | translate }}</div>
-          }
+
+      <div class="deck-viewer-stats">
+        <div class="deck-viewer-count-wrap">
+          <span class="deck-viewer-count"
+                [class.valid]="totalCards() === 60"
+                [class.over]="totalCards() > 60">
+            {{ totalCards() }}
+          </span>
+          <span class="deck-viewer-label">/ 60 {{ 'DECKS.BUILDER.CARDS' | translate }}</span>
         </div>
       </div>
-    }
-  </div>
+
+      <div class="deck-viewer-body">
+        @if (isLoadingDeck()) {
+          <div class="builder-loading"><div class="spinner"></div></div>
+        } @else {
+          @if (pokemonCards().length) {
+            <div class="viewer-section">
+              <div class="viewer-section-title">{{ 'POKEDEX.FILTER.POKEMON' | translate }}</div>
+              <div class="viewer-grid">
+                @for (dc of pokemonCards(); track dc.card.id) {
+                  <div class="viewer-card">
+                    <div class="viewer-card-face">
+                      <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" />
+                      @if (dc.quantity > 1) {
+                        <span class="viewer-card-qty">×{{ dc.quantity }}</span>
+                      }
+                    </div>
+                    <div class="viewer-card-name">{{ dc.card.name }}</div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          @if (trainerCards().length) {
+            <div class="viewer-section">
+              <div class="viewer-section-title">{{ 'POKEDEX.FILTER.TRAINER' | translate }}</div>
+              <div class="viewer-grid">
+                @for (dc of trainerCards(); track dc.card.id) {
+                  <div class="viewer-card">
+                    <div class="viewer-card-face">
+                      <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" />
+                      @if (dc.quantity > 1) {
+                        <span class="viewer-card-qty">×{{ dc.quantity }}</span>
+                      }
+                    </div>
+                    <div class="viewer-card-name">{{ dc.card.name }}</div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          @if (energyCards().length) {
+            <div class="viewer-section">
+              <div class="viewer-section-title">{{ 'POKEDEX.FILTER.ENERGY' | translate }}</div>
+              <div class="viewer-grid">
+                @for (dc of energyCards(); track dc.card.id) {
+                  <div class="viewer-card">
+                    <div class="viewer-card-face">
+                      <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" />
+                      @if (dc.quantity > 1) {
+                        <span class="viewer-card-qty">×{{ dc.quantity }}</span>
+                      }
+                    </div>
+                    <div class="viewer-card-name">{{ dc.card.name }}</div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+
+      <div class="deck-viewer-footer">
+        <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CLOSE' | translate }}</button>
+      </div>
+    </div>
+  } @else {
+    <!-- ═══════════════════════════════════════════════════════════════════
+         EDIT MODE: Card pool + deck builder
+         ═══════════════════════════════════════════════════════════════════ -->
+    <div class="builder-pane">
+      <div class="builder-pane-head">
+        <span class="builder-pane-title">{{ 'DECKS.BUILDER.COLLECTION_TITLE' | translate:{count: totalOwnedCards()} }}</span>
+        <input
+          class="builder-search"
+          type="text"
+          placeholder="{{ 'DECKS.BUILDER.SEARCH_PLACEHOLDER' | translate }}"
+          [value]="searchTerm()"
+          (input)="onSearchInput($event)"
+        />
+      </div>
+
+      <!-- Cards grid -->
+      @if (isLoadingCards()) {
+        <div class="builder-loading">
+          <div class="spinner"></div>
+          <span>{{ 'DECKS.BUILDER.LOADING_CARDS' | translate }}</span>
+        </div>
+      } @else {
+        <div class="builder-body">
+          <div class="builder-cards-grid"
+               cdkDropList
+               id="card-pool"
+               [cdkDropListSortingDisabled]="true"
+               [cdkDropListConnectedTo]="['deck-all']"
+               [cdkDropListData]="filteredCards()"
+               (cdkDropListDropped)="onDropInPool($event)">
+            @for (card of filteredCards(); track card.id) {
+              <div
+                class="builder-card"
+                cdkDrag
+                [cdkDragData]="card"
+                [cdkDragDisabled]="getAvailableToAdd(card.id) === 0"
+                [class.exhausted]="getAvailableToAdd(card.id) === 0"
+                (click)="onCardDropFromPool(card)"
+                (pointerdown)="onCardPointerDown($event)"
+              >
+                <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" draggable="false" />
+                <div *cdkDragPlaceholder class="drag-placeholder"></div>
+                <div class="builder-card-face">
+                  <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" draggable="false" />
+                  @if (getCardQtyInDeck(card.id) > 0) {
+                    <span class="builder-card-count in-deck">×{{ getCardQtyInDeck(card.id) }}</span>
+                  }
+                </div>
+                <div class="builder-card-name">{{ card.name }}</div>
+                <div class="builder-card-owned">
+                  {{ 'DECKS.BUILDER.AVAILABLE' | translate:{available: getAvailableToAdd(card.id), owned: getOwnedQty(card.id)} }}
+                </div>
+              </div>
+            } @empty {
+              <div class="builder-empty">{{ 'DECKS.BUILDER.NO_CARDS' | translate }}</div>
+            }
+          </div>
+        </div>
+      }
+    </div>
   }
 
-  <!-- RIGHT: Deck -->
-  <div class="builder-pane deck-pane">
+  <!-- Toggle button -->
+  <button class="deck-toggle" (click)="toggleDeckPane()" type="button" [attr.aria-label]="deckPaneCollapsed() ? 'Expand deck pane' : 'Collapse deck pane'">
+    {{ deckPaneCollapsed() ? '▶' : '◀' }}
+  </button>
 
-    @if (isReadOnly()) {
-      <div class="readonly-banner">{{ 'DECKS.BUILDER.READONLY_BANNER' | translate }}</div>
-    }
-
-    <!-- Stats bar: name, count, progress, type dist -->
+  <!-- ═══════════════════════════════════════════════════════════════════
+       DECK PANE (edit mode only)
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div class="deck-pane-wrap" [class.collapsed]="deckPaneCollapsed()">
+    <div class="builder-pane deck-pane">
     <div class="deck-stats-bar">
       <input
         class="deck-name-input"
@@ -88,8 +166,6 @@
         [value]="deckName()"
         (input)="onNameInput($event)"
         placeholder="{{ 'DECKS.BUILDER.NAME_PLACEHOLDER' | translate }}"
-        [disabled]="isReadOnly()"
-        [class.readonly]="isReadOnly()"
       />
 
       <div class="deck-count-row">
@@ -108,102 +184,88 @@
             [style.width.%]="progressWidth()"
           ></div>
         </div>
-        <div class="deck-msg-row">
-          <span class="deck-msg">{{ validationMessage() }}</span>
-        </div>
       </div>
 
-      <!-- Type distribution -->
-      @if (totalCards() > 0) {
-        <div class="type-dist">
-          @if (pokemonCards().length) {
-            <div class="dist-bar poke" [style.flex]="pokemonCards().length">
-              <span>🔥 {{ pokemonTotal() }}</span>
-            </div>
-          }
-          @if (trainerCards().length) {
-            <div class="dist-bar trainer" [style.flex]="trainerCards().length" [title]="'DECKS.BUILDER.SECTION_TRAINERS' | translate:{count: trainerCards().length}">
-              <span>🎓 {{ trainerTotal() }}</span>
-            </div>
-          }
-          @if (energyCards().length) {
-            <div class="dist-bar energy" [style.flex]="energyCards().length" [title]="'DECKS.BUILDER.SECTION_ENERGY' | translate:{count: energyCards().length}">
-              <span>⚡ {{ energyTotal() }}</span>
-            </div>
+    </div>
+
+    <!-- Validation checklist -->
+    <div class="validation-checklist">
+      @for (check of validationChecks(); track check.key) {
+        <div class="check-item" [class.passed]="check.passed" [class.failed]="!check.passed">
+          <span class="check-icon">{{ check.passed ? '✅' : '❌' }}</span>
+          <span class="check-label">{{ check.key | translate }}</span>
+          @if (check.current) {
+            <span class="check-value">{{ check.current }}</span>
           }
         </div>
       }
     </div>
 
-    <!-- Deck slots -->
-    <div class="deck-slots"
-         cdkDropList
-         id="deck-all"
-         [cdkDropListData]="deckCards()"
-         [cdkDropListConnectedTo]="['card-pool']"
-         (cdkDropListDropped)="onDropInDeck($event)">
-      @if (isLoadingDeck()) {
-        <div class="builder-loading"><div class="spinner"></div></div>
-      } @else if (deckCards().length === 0) {
-        <div class="deck-empty">
-          <span>🃏</span>
-          <p>{{ 'DECKS.BUILDER.EMPTY_DECK' | translate }}</p>
-        </div>
-      } @else {
-        @for (dc of deckCards(); track dc.card.id; let i = $index) {
-          @if (i === 0 || deckCards()[i - 1].card.supertype !== dc.card.supertype) {
-            <div class="deck-section-label">{{ sectionLabel(dc.card.supertype) }}</div>
-          }
-          <div class="deck-slot" cdkDrag [cdkDragData]="dc" [cdkDragDisabled]="isReadOnly()">
-            <div *cdkDragPlaceholder class="drag-placeholder deck-slot-placeholder"></div>
-            <div class="slot-drag-handle">⠿</div>
-            <div class="slot-icon">
-              <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" draggable="false" />
-            </div>
-            <div class="slot-info">
-              <div class="slot-name">{{ dc.card.name }}</div>
-              <div class="slot-type">{{ dc.card.supertype }}</div>
-            </div>
-            <div class="slot-qty">
-              @if (!isReadOnly()) {
-                <button type="button" class="qty-btn" (click)="onCardRemove(dc)">−</button>
-              }
-              <span class="qty-num">{{ dc.quantity }}</span>
-              @if (!isReadOnly()) {
-                <button type="button" class="qty-btn" (click)="onCardDropFromPool(dc.card)">+</button>
-              }
-            </div>
-          </div>
-        }
-      }
-    </div>
-
-    <!-- Footer -->
-    <div class="builder-footer">
-      @if (isReadOnly()) {
-        <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CLOSE' | translate }}</button>
-      } @else {
+    <!-- Filter chips -->
+    <div class="deck-filter-chips">
+      @for (chip of unifiedFilterChips; track chip.value) {
         <button
-          class="builder-save-btn"
+          class="filter-chip"
+          [class.on]="chip.active"
+          (click)="onFilterChipClick(chip.value)"
           type="button"
-          [disabled]="!isValid()"
-          (click)="onSaveDeck()"
-        >{{ 'DECKS.BUILDER.SAVE' | translate }}</button>
-        <div class="footer-secondary-row">
-          <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CANCEL' | translate }}</button>
-          <button
-            class="builder-autofill-btn"
-            type="button"
-            [disabled]="totalCards() >= 60"
-            (click)="onAutoFill()"
-          >{{ 'DECKS.BUILDER.AUTOFILL' | translate }}</button>
-        </div>
+        >{{ chip.label }}</button>
       }
+    </div>
+
+    <!-- Card grid scroll container -->
+    <div class="deck-body">
+      <div class="deck-grid"
+           cdkDropList
+           id="deck-all"
+           [cdkDropListConnectedTo]="['card-pool']"
+           (cdkDropListDropped)="onDropInDeck($event)">
+        @if (isLoadingDeck()) {
+          <div class="builder-loading"><div class="spinner"></div></div>
+        } @else if (filteredDeckCards().length === 0) {
+          <div class="deck-grid-empty">
+            <p>{{ 'DECKS.BUILDER.GRID_EMPTY' | translate }}</p>
+          </div>
+        } @else {
+          @for (dc of filteredDeckCards(); track dc.card.id) {
+            <div class="deck-grid-card" (click)="onGridCardClick(dc)">
+              <div class="deck-grid-face">
+                <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" draggable="false" />
+                <div class="deck-grid-qty">×{{ dc.quantity }}</div>
+                <div class="deck-grid-actions">
+                  <button type="button" class="grid-action-btn minus" (click)="onCardRemove(dc); $event.stopPropagation()">−</button>
+                  <button type="button" class="grid-action-btn plus" (click)="onCardDropFromPool(dc.card); $event.stopPropagation()">+</button>
+                </div>
+              </div>
+              <div class="deck-grid-name">{{ dc.card.name }}</div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="builder-footer">
+      <button
+        class="builder-save-btn"
+        type="button"
+        [disabled]="!isValid()"
+        (click)="onSaveDeck()"
+      >{{ 'DECKS.BUILDER.SAVE' | translate }}</button>
+      <div class="footer-secondary-row">
+        <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CANCEL' | translate }}</button>
+        <button
+          class="builder-autofill-btn"
+          type="button"
+          [disabled]="totalCards() >= 60"
+          (click)="onAutoFill()"
+        >{{ 'DECKS.BUILDER.AUTOFILL' | translate }}</button>
+      </div>
     </div>
 
     @if (saveError()) {
       <div class="save-error">{{ saveError() }}</div>
     }
+    </div>
   </div>
 
   @if (showCancelModal()) {
