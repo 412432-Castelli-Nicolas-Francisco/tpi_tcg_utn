@@ -1,0 +1,331 @@
+<div class="vsc-sidebar">
+
+  <!-- ── ACTIVITY BAR ── -->
+  <nav class="activity-bar" aria-label="Activity bar">
+    <div class="activity-top">
+
+      <button class="activity-btn" [class.active]="activePanel() === 'decks'"
+              title="Decks" (click)="togglePanel('decks')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1H3V7Z"/>
+          <path d="M3 8h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z"/>
+          <path d="M9 13h6M9 10h3"/>
+        </svg>
+        @if (activePanel() === 'decks') {
+          <span class="active-indicator"></span>
+        }
+      </button>
+
+      <button class="activity-btn" [class.active]="activePanel() === 'friends'"
+              title="Friends" (click)="togglePanel('friends')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        @if (pendingRequests().length > 0) {
+          <span class="activity-badge">{{ pendingRequests().length }}</span>
+        }
+        @if (activePanel() === 'friends') {
+          <span class="active-indicator"></span>
+        }
+      </button>
+
+      <button class="activity-btn" [class.active]="activePanel() === 'play'"
+              title="Play" (click)="togglePanel('play')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polygon points="5,3 19,12 5,21"/>
+        </svg>
+        @if (activePanel() === 'play') {
+          <span class="active-indicator"></span>
+        }
+      </button>
+
+      <button class="activity-btn" [class.active]="activePanel() === 'collection'"
+              title="Collection" (click)="togglePanel('collection')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <ellipse cx="12" cy="5" rx="9" ry="3"/>
+          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+        </svg>
+        @if (activePanel() === 'collection') {
+          <span class="active-indicator"></span>
+        }
+      </button>
+
+      <button class="activity-btn" [class.active]="activePanel() === 'shop'"
+              title="Shop" (click)="togglePanel('shop')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+        @if (activePanel() === 'shop') {
+          <span class="active-indicator"></span>
+        }
+      </button>
+
+    </div>
+
+    <div class="activity-bottom">
+      <button class="activity-btn" title="Profile" routerLink="/launcher/profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+      </button>
+      <button class="activity-btn" title="Settings" routerLink="/launcher/settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z"/>
+          <path d="m19 13.5 1.5 1.2-2 3.5-1.8-.7a7.8 7.8 0 0 1-2 1.1L14.4 21h-4.8l-.3-2.4a7.8 7.8 0 0 1-2-1.1l-1.8.7-2-3.5L5 13.5a7.5 7.5 0 0 1 0-2.3L3.5 10l2-3.5 1.8.7a7.8 7.8 0 0 1 2-1.1L9.6 4h4.8l.3 2.1a7.8 7.8 0 0 1 2 1.1l1.8-.7 2 3.5-1.5 1.2a7.5 7.5 0 0 1 0 2.3Z"/>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ── SIDE PANEL ── -->
+  @if (activePanel()) {
+    <div class="side-panel">
+
+      <!-- ═══ DECKS ═══ -->
+      @if (activePanel() === 'decks') {
+        <div class="panel-title">DECKS</div>
+        <div class="panel-body">
+          <div class="tree-section">
+            <button class="tree-header" (click)="showMyDecks.update(v => !v)">
+              <span class="tree-arrow" [class.open]="showMyDecks()">▶</span>
+              <span class="tree-label">MY DECKS</span>
+              <button class="tree-action" title="New deck" (click)="openNewDeck($event)">+</button>
+            </button>
+            @if (showMyDecks()) {
+              <div class="tree-children">
+                @for (deck of decks(); track deck.id) {
+                  <button class="file-item" [class.active]="isActive('/launcher/decks/builder/' + deck.id)"
+                          (click)="openDeck(deck)" title="{{ deck.name }}">
+                    <span class="file-icon json">&#123;&#125;</span>
+                    <span class="file-name">{{ deckFileName(deck.name) }}</span>
+                    @if (deck.isFavorite) {
+                      <span class="file-badge fav">★</span>
+                    }
+                  </button>
+                }
+                @if (decks().length === 0) {
+                  <div class="tree-empty">No decks yet</div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ═══ FRIENDS ═══ -->
+      @if (activePanel() === 'friends') {
+        <div class="panel-title">FRIENDS</div>
+        <div class="panel-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" placeholder="Search friend..." class="panel-search-input" />
+        </div>
+        <div class="panel-body">
+
+          @if (pendingRequests().length > 0) {
+            <div class="tree-section">
+              <button class="tree-header" (click)="showRequests.update(v => !v)">
+                <span class="tree-arrow" [class.open]="showRequests()">▶</span>
+                <span class="tree-label">FRIEND REQUESTS</span>
+                <span class="tree-count">{{ pendingRequests().length }}</span>
+              </button>
+              @if (showRequests()) {
+                <div class="tree-children">
+                  @for (req of pendingRequests(); track req.id) {
+                    <div class="friend-request-row">
+                      <span class="friend-avatar sm">{{ req.fromInitials }}</span>
+                      <span class="friend-req-name">{{ req.fromUsername }}</span>
+                      <div class="req-actions">
+                        <button class="req-btn accept" (click)="acceptRequest(req.id)">✓</button>
+                        <button class="req-btn decline" (click)="declineRequest(req.id)">✕</button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if (onlineFriends().length > 0) {
+            <div class="tree-section">
+              <button class="tree-header" (click)="showOnline.update(v => !v)">
+                <span class="tree-arrow" [class.open]="showOnline()">▶</span>
+                <span class="status-dot online"></span>
+                <span class="tree-label">ONLINE</span>
+                <span class="tree-count">{{ onlineFriends().length }}</span>
+              </button>
+              @if (showOnline()) {
+                <div class="tree-children">
+                  @for (f of onlineFriends(); track f.id) {
+                    <div class="friend-row status-online">
+                      <span class="friend-avatar sm">{{ f.avatarInitials }}</span>
+                      <div class="friend-info">
+                        <span class="friend-name">{{ f.username }}</span>
+                        <span class="friend-status">{{ statusLabel[f.status] }}</span>
+                      </div>
+                      <span class="status-indicator"></span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if (inGameFriends().length > 0) {
+            <div class="tree-section">
+              <button class="tree-header" (click)="showInGame.update(v => !v)">
+                <span class="tree-arrow" [class.open]="showInGame()">▶</span>
+                <span class="status-dot in-game"></span>
+                <span class="tree-label">IN GAME</span>
+                <span class="tree-count">{{ inGameFriends().length }}</span>
+              </button>
+              @if (showInGame()) {
+                <div class="tree-children">
+                  @for (f of inGameFriends(); track f.id) {
+                    <div class="friend-row status-in-game">
+                      <span class="friend-avatar sm">{{ f.avatarInitials }}</span>
+                      <div class="friend-info">
+                        <span class="friend-name">{{ f.username }}</span>
+                        <span class="friend-status">{{ statusLabel[f.status] }}</span>
+                      </div>
+                      <span class="status-indicator"></span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if (awayFriends().length > 0) {
+            <div class="tree-section">
+              <button class="tree-header" (click)="showAway.update(v => !v)">
+                <span class="tree-arrow" [class.open]="showAway()">▶</span>
+                <span class="status-dot away"></span>
+                <span class="tree-label">AWAY</span>
+                <span class="tree-count">{{ awayFriends().length }}</span>
+              </button>
+              @if (showAway()) {
+                <div class="tree-children">
+                  @for (f of awayFriends(); track f.id) {
+                    <div class="friend-row status-away">
+                      <span class="friend-avatar sm">{{ f.avatarInitials }}</span>
+                      <div class="friend-info">
+                        <span class="friend-name">{{ f.username }}</span>
+                        <span class="friend-status">{{ statusLabel[f.status] }}</span>
+                      </div>
+                      <span class="status-indicator"></span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if (offlineFriends().length > 0) {
+            <div class="tree-section">
+              <button class="tree-header" (click)="showOffline.update(v => !v)">
+                <span class="tree-arrow" [class.open]="showOffline()">▶</span>
+                <span class="status-dot offline"></span>
+                <span class="tree-label">OFFLINE</span>
+                <span class="tree-count">{{ offlineFriends().length }}</span>
+              </button>
+              @if (showOffline()) {
+                <div class="tree-children">
+                  @for (f of offlineFriends(); track f.id) {
+                    <div class="friend-row status-offline">
+                      <span class="friend-avatar sm">{{ f.avatarInitials }}</span>
+                      <div class="friend-info">
+                        <span class="friend-name">{{ f.username }}</span>
+                        <span class="friend-status">{{ statusLabel[f.status] }}</span>
+                      </div>
+                      <span class="status-indicator"></span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+        </div>
+      }
+
+      <!-- ═══ PLAY ═══ -->
+      @if (activePanel() === 'play') {
+        <div class="panel-title">PLAY</div>
+        <div class="panel-body">
+          <div class="tree-section">
+            <button class="tree-header" (click)="showModes.update(v => !v)">
+              <span class="tree-arrow" [class.open]="showModes()">▶</span>
+              <span class="tree-label">GAME MODES</span>
+            </button>
+            @if (showModes()) {
+              <div class="tree-children">
+                @for (mode of playModes; track mode.id) {
+                  <button class="file-item" [class.active]="isActiveModeRoute(mode.id)"
+                          (click)="openPlayMode(mode.id)" title="{{ mode.title }}">
+                    <span class="file-icon ts">TS</span>
+                    <span class="file-name">{{ mode.fileName }}</span>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ═══ COLLECTION ═══ -->
+      @if (activePanel() === 'collection') {
+        <div class="panel-title">COLLECTION</div>
+        <div class="panel-body">
+          <div class="tree-section">
+            <button class="tree-header" (click)="showCollection.update(v => !v)">
+              <span class="tree-arrow" [class.open]="showCollection()">▶</span>
+              <span class="tree-label">DATABASE</span>
+            </button>
+            @if (showCollection()) {
+              <div class="tree-children">
+                <button class="file-item" [class.active]="isActive('/launcher/collection')"
+                        (click)="openCollection()">
+                  <span class="file-icon db">DB</span>
+                  <span class="file-name">collection.db</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ═══ SHOP ═══ -->
+      @if (activePanel() === 'shop') {
+        <div class="panel-title">SHOP</div>
+        <div class="panel-body">
+          <div class="tree-section">
+            <button class="tree-header" (click)="showShop.update(v => !v)">
+              <span class="tree-arrow" [class.open]="showShop()">▶</span>
+              <span class="tree-label">STORE</span>
+            </button>
+            @if (showShop()) {
+              <div class="tree-children">
+                <button class="file-item" [class.active]="isActive('/launcher/shop')"
+                        (click)="openShop()">
+                  <span class="file-icon ts">TS</span>
+                  <span class="file-name">shop.ts</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+    </div>
+  }
+
+</div>

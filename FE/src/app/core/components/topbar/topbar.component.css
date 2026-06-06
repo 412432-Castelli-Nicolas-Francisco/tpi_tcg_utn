@@ -103,11 +103,24 @@
   color: var(--text-line-number);
   font-size: 13px;
   line-height: 1;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  font-family: inherit;
 }
 
 .editor-tab:hover .tab-close,
 .editor-tab.active .tab-close {
   color: var(--warm-100);
+}
+
+.tab-close:hover {
+  color: #ffffff;
+  background: rgba(255,255,255,0.1);
+  border-radius: 3px;
 }
 
 .breadcrumb-row {
@@ -259,6 +272,12 @@
   border-color: var(--border-hover);
   background: var(--bg-hover);
   color: var(--text-main);
+}
+
+.friends-btn.active {
+  border-color: var(--accent, #c9a227);
+  background: rgba(201, 162, 39, 0.12);
+  color: var(--accent, #c9a227);
 }
 
 .friends-btn svg,

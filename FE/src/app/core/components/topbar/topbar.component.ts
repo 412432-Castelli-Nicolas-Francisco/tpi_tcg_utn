@@ -7,14 +7,7 @@ import { AuthService } from '../../../features/auth/shared/auth.service';
 import { FriendService } from '../../../shared/services/friend.service';
 import { ShopService } from '../../../shared/services/shop.service';
 import { LogoutModalService } from '../../services/logout-modal.service';
-
-interface NavItem {
-  id: string;
-  label: string;
-  fileName: string;
-  route: string;
-  prominent?: boolean;
-}
+import { Tab, TabService } from '../../services/tab.service';
 
 @Component({
   selector: 'app-topbar',
@@ -31,12 +24,14 @@ export class TopbarComponent {
   private readonly friendService = inject(FriendService);
   private readonly shopService = inject(ShopService);
   private readonly logoutModalService = inject(LogoutModalService);
+  private readonly tabService = inject(TabService);
   private readonly router = inject(Router);
 
   readonly showUserMenu = signal(false);
   readonly showCoinsModal = signal(false);
-  readonly showFriendsDropdown = signal(false);
   readonly showNotificationsDropdown = signal(false);
+
+  readonly tabs = this.tabService.tabs;
 
   readonly currentUser = toSignal(this.authService.currentUser$, { initialValue: null });
   readonly coins = computed(() => this.shopService.balance());
@@ -53,14 +48,6 @@ export class TopbarComponent {
       .join('') || 'T'
   );
 
-  readonly navItems: NavItem[] = [
-    { id: 'home', label: 'Home', fileName: 'welcome.md', route: '/launcher/home' },
-    { id: 'decks', label: 'Decks', fileName: 'decks.json', route: '/launcher/decks' },
-    { id: 'play', label: 'Play', fileName: 'play.ts', route: '/launcher/play', prominent: true },
-    { id: 'collection', label: 'Collection', fileName: 'collection.db', route: '/launcher/collection' },
-    { id: 'shop', label: 'Shop', fileName: 'shop.ts', route: '/launcher/shop' },
-  ];
-
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -72,13 +59,10 @@ export class TopbarComponent {
   readonly breadcrumbs = computed(() => {
     const path = this.currentUrl().split('?')[0].split('#')[0];
     const segments = path.split('/').filter(Boolean);
-
     return ['codemon-tcg', ...segments];
   });
 
-  readonly pendingRequests = computed(() => this.friendService.requests());
   readonly pendingInvitations = computed(() => this.friendService.invitations());
-  readonly requestsBadgeCount = computed(() => this.friendService.pendingRequestsCount());
   readonly invitationsBadgeCount = computed(() => this.friendService.pendingInvitationsCount());
 
   toggleUserMenu(event: MouseEvent): void {
@@ -91,36 +75,24 @@ export class TopbarComponent {
     this.showCoinsModal.update((v) => !v);
   }
 
-  toggleFriendsDropdown(event: MouseEvent): void {
-    event.stopPropagation();
-    const opening = !this.showFriendsDropdown();
-    this.showFriendsDropdown.set(opening);
-    if (opening) {
-      this.showNotificationsDropdown.set(false);
-      this.showUserMenu.set(false);
-      this.showCoinsModal.set(false);
-      this.friendService.markRequestsAsSeen();
-    }
-  }
-
   toggleNotificationsDropdown(event: MouseEvent): void {
     event.stopPropagation();
     const opening = !this.showNotificationsDropdown();
     this.showNotificationsDropdown.set(opening);
     if (opening) {
-      this.showFriendsDropdown.set(false);
       this.showUserMenu.set(false);
       this.showCoinsModal.set(false);
       this.friendService.markInvitationsAsSeen();
     }
   }
 
-  acceptRequest(id: number): void {
-    this.friendService.acceptRequest(id);
-  }
-
-  declineRequest(id: number): void {
-    this.friendService.declineRequest(id);
+  closeTab(event: MouseEvent, tab: Tab): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (this.currentUrl().startsWith(tab.route)) {
+      this.router.navigate(['/launcher/home']);
+    }
+    this.tabService.close(tab.id);
   }
 
   acceptInvitation(id: number): void {
@@ -143,7 +115,6 @@ export class TopbarComponent {
   onDocumentClick(): void {
     this.showUserMenu.set(false);
     this.showCoinsModal.set(false);
-    this.showFriendsDropdown.set(false);
     this.showNotificationsDropdown.set(false);
   }
 

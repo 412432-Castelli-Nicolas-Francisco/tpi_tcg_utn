@@ -1,0 +1,491 @@
+:host {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.vsc-sidebar {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+}
+
+/* ═══════════════════════════════════════
+   ACTIVITY BAR
+═══════════════════════════════════════ */
+
+.activity-bar {
+  display: flex;
+  flex-direction: column;
+  width: 48px;
+  flex-shrink: 0;
+  background: #333333;
+  border-right: 1px solid #252526;
+  overflow: hidden;
+}
+
+.activity-top {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.activity-bottom {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 4px;
+  border-top: 1px solid #3c3c3c;
+}
+
+.activity-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: none;
+  background: transparent;
+  color: #858585;
+  cursor: pointer;
+  transition: color 0.15s;
+  flex-shrink: 0;
+}
+
+.activity-btn svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.5;
+}
+
+.activity-btn:hover {
+  color: #cccccc;
+}
+
+.activity-btn.active {
+  color: #ffffff;
+}
+
+.active-indicator {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2px;
+  height: 24px;
+  border-radius: 0 2px 2px 0;
+  background: #c9a227;
+}
+
+.activity-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 9999px;
+  background: #c9a227;
+  color: #1e1e1e;
+  font-size: 9px;
+  font-weight: 700;
+  font-family: 'Nunito', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════
+   SIDE PANEL
+═══════════════════════════════════════ */
+
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  flex-shrink: 0;
+  background: #252526;
+  border-right: 1px solid #1e1e1e;
+  overflow: hidden;
+  animation: panelSlide 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes panelSlide {
+  from { opacity: 0; transform: translateX(-12px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.panel-title {
+  padding: 10px 12px 6px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #bbbbbbb;
+  color: #bbbbbb;
+  text-transform: uppercase;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.panel-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0 8px 6px;
+  flex-shrink: 0;
+}
+
+.panel-search svg {
+  position: absolute;
+  left: 8px;
+  width: 12px;
+  height: 12px;
+  color: #555;
+  pointer-events: none;
+}
+
+.panel-search-input {
+  width: 100%;
+  height: 26px;
+  padding: 0 8px 0 26px;
+  border-radius: 4px;
+  border: 1px solid #3c3c3c;
+  background: rgba(255,255,255,0.04);
+  color: #ccc;
+  font-family: 'Nunito', sans-serif;
+  font-size: 12px;
+  outline: none;
+}
+
+.panel-search-input::placeholder { color: #555; }
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.panel-body::-webkit-scrollbar { width: 3px; }
+.panel-body::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgba(255,255,255,0.1);
+}
+
+/* ═══════════════════════════════════════
+   TREE SECTIONS
+═══════════════════════════════════════ */
+
+.tree-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.tree-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 22px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: #bbbbbb;
+  font-family: 'Nunito', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-align: left;
+  user-select: none;
+  transition: background 0.1s;
+}
+
+.tree-header:hover {
+  background: rgba(255,255,255,0.05);
+}
+
+.tree-arrow {
+  font-size: 7px;
+  color: #666;
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+  line-height: 1;
+  margin-right: 2px;
+}
+
+.tree-arrow.open {
+  transform: rotate(90deg);
+}
+
+.tree-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tree-count {
+  font-size: 10px;
+  color: #555;
+  font-weight: 600;
+}
+
+.tree-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: none;
+  background: transparent;
+  color: #666;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background 0.1s, color 0.1s;
+}
+
+.tree-action:hover {
+  background: rgba(255,255,255,0.08);
+  color: #ccc;
+}
+
+.tree-children {
+  display: flex;
+  flex-direction: column;
+  animation: treeExpand 0.12s ease;
+}
+
+@keyframes treeExpand {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.tree-empty {
+  padding: 4px 12px 4px 28px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 11px;
+  color: #555;
+  font-style: italic;
+}
+
+/* ═══════════════════════════════════════
+   FILE ITEMS
+═══════════════════════════════════════ */
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 22px;
+  padding: 0 8px 0 18px;
+  border: none;
+  background: transparent;
+  color: #cccccc;
+  font-family: 'Nunito', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.1s;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.file-item:hover {
+  background: #2a2d2e;
+}
+
+.file-item.active {
+  background: #37373d;
+  color: #ffffff;
+}
+
+.file-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-badge {
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.file-badge.fav {
+  color: #c9a227;
+}
+
+/* ── File type icon badges ── */
+
+.file-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 14px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  font-family: monospace;
+  flex-shrink: 0;
+  letter-spacing: 0;
+}
+
+.file-icon.json {
+  background: rgba(201, 162, 39, 0.2);
+  color: #c9a227;
+}
+
+.file-icon.ts {
+  background: rgba(49, 120, 198, 0.25);
+  color: #4fc1ff;
+}
+
+.file-icon.db {
+  background: rgba(124, 58, 237, 0.25);
+  color: #a78bfa;
+}
+
+/* ═══════════════════════════════════════
+   FRIENDS PANEL — friend rows
+═══════════════════════════════════════ */
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot.online   { background: #10b981; }
+.status-dot.in-game  { background: #f59e0b; }
+.status-dot.away     { background: #f97316; }
+.status-dot.offline  { background: #4b5563; }
+
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 18px;
+  transition: background 0.1s;
+  cursor: default;
+}
+
+.friend-row:hover {
+  background: rgba(255,255,255,0.04);
+}
+
+.friend-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  color: #e2e8f0;
+  background: linear-gradient(135deg, rgba(201,162,39,0.25), rgba(124,58,237,0.25));
+  flex-shrink: 0;
+  border: 1.5px solid #334155;
+}
+
+.friend-avatar.sm {
+  width: 24px;
+  height: 24px;
+  font-size: 9px;
+}
+
+.friend-row.status-online   .friend-avatar { border-color: #10b981; }
+.friend-row.status-in-game  .friend-avatar { border-color: #f59e0b; }
+.friend-row.status-away     .friend-avatar { border-color: #f97316; }
+.friend-row.status-offline  .friend-avatar { border-color: #374151; }
+
+.friend-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.friend-name {
+  font-family: 'Nunito', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #cccccc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friend-row.status-offline .friend-name { color: #555; }
+
+.friend-status {
+  font-size: 10px;
+  color: #555;
+}
+
+.status-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.friend-row.status-online  .status-indicator { background: #10b981; box-shadow: 0 0 5px rgba(16,185,129,0.6); }
+.friend-row.status-in-game .status-indicator { background: #f59e0b; box-shadow: 0 0 5px rgba(245,158,11,0.6); }
+.friend-row.status-away    .status-indicator { background: #f97316; box-shadow: 0 0 5px rgba(249,115,22,0.5); }
+.friend-row.status-offline .status-indicator { background: #374151; }
+
+/* ── Friend requests ── */
+
+.friend-request-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 18px;
+}
+
+.friend-req-name {
+  flex: 1;
+  font-family: 'Nunito', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #cccccc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.req-actions {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.req-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  border: none;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.req-btn.accept  { background: rgba(16,185,129,0.15); color: #10b981; }
+.req-btn.decline { background: rgba(239,68,68,0.15);  color: #ef4444; }
+.req-btn.accept:hover  { background: rgba(16,185,129,0.3); }
+.req-btn.decline:hover { background: rgba(239,68,68,0.3); }

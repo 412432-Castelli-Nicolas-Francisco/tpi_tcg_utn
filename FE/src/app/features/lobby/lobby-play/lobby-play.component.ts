@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 
 import { PvEModeComponent } from '../components/pve-mode/pve-mode.component';
 import { RankedModeComponent } from '../components/ranked-mode/ranked-mode.component';
@@ -35,6 +37,15 @@ export class LobbyPlayComponent {
       icon: 'PR',
     },
   ];
+
+  constructor() {
+    inject(ActivatedRoute).queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe(params => {
+        const mode = params.get('mode') as MatchmakingMode;
+        if (mode) this.selectedMode.set(mode);
+      });
+  }
 
   selectMode(id: MatchmakingMode): void {
     this.selectedMode.set(id);

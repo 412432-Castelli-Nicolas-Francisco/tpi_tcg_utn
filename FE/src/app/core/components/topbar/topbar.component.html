@@ -1,177 +1,147 @@
 <header class="topbar">
   <div class="topbar-tab-row">
-    <nav class="editor-tabs" aria-label="Main navigation">
-      @for (item of navItems; track item.id) {
+    <nav class="editor-tabs" aria-label="Open files">
+      @for (tab of tabs(); track tab.id) {
         <a
           class="editor-tab"
-          [class.primary-tab]="item.prominent"
-          [routerLink]="item.route"
+          [class.primary-tab]="tab.prominent"
+          [routerLink]="tab.route"
+          [queryParams]="tab.queryParams ?? {}"
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: false }"
         >
-          <span class="tab-file">{{ item.fileName }}</span>
-          <span class="tab-close" aria-hidden="true">x</span>
+          <span class="tab-file">{{ tab.fileName }}</span>
+          @if (tab.closeable) {
+            <button
+              type="button"
+              class="tab-close"
+              aria-label="Close tab"
+              (click)="closeTab($event, tab)"
+            >x</button>
+          } @else {
+            <span class="tab-close" aria-hidden="true">x</span>
+          }
         </a>
       }
     </nav>
 
     <div class="topbar-right">
-    <div class="friends-menu-wrap" (click)="$event.stopPropagation()">
-      <button
-        type="button"
-        class="friends-btn"
-        aria-label="Friend requests"
-        [attr.aria-expanded]="showFriendsDropdown()"
-        (click)="toggleFriendsDropdown($event)"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-        </svg>
-        @if (requestsBadgeCount() > 0) {
-          <span class="friends-badge">{{ requestsBadgeCount() }}</span>
-        }
-      </button>
 
-      @if (showFriendsDropdown()) {
-        <div class="dropdown-panel" role="menu">
-          <div class="dropdown-title">Friend Requests</div>
-          @if (pendingRequests().length > 0) {
-            @for (req of pendingRequests(); track req.id) {
-              <div class="dropdown-row">
-                <span class="dropdown-avatar">{{ req.fromInitials }}</span>
-                <div class="dropdown-info">
-                  <span class="dropdown-name">{{ req.fromUsername }}</span>
-                </div>
-                <div class="row-actions">
-                  <button type="button" class="action-btn accept" aria-label="Accept" (click)="acceptRequest(req.id)">OK</button>
-                  <button type="button" class="action-btn decline" aria-label="Decline" (click)="declineRequest(req.id)">No</button>
-                </div>
-              </div>
-            }
-          } @else {
-            <div class="dropdown-empty">No pending requests</div>
-          }
-        </div>
-      }
-    </div>
-
-    <div class="notifications-menu-wrap" (click)="$event.stopPropagation()">
-      <button
-        type="button"
-        class="notification-btn"
-        aria-label="Invitations"
-        [attr.aria-expanded]="showNotificationsDropdown()"
-        (click)="toggleNotificationsDropdown($event)"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2Z" />
-          <path d="M10 20a2 2 0 0 0 4 0" />
-        </svg>
-        @if (invitationsBadgeCount() > 0) {
-          <span class="notification-badge">{{ invitationsBadgeCount() }}</span>
-        }
-      </button>
-
-      @if (showNotificationsDropdown()) {
-        <div class="dropdown-panel" role="menu">
-          <div class="dropdown-title">Game Invitations</div>
-          @if (pendingInvitations().length > 0) {
-            @for (inv of pendingInvitations(); track inv.id) {
-              <div class="dropdown-row">
-                <span class="dropdown-avatar">{{ inv.fromInitials }}</span>
-                <div class="dropdown-info">
-                  <span class="dropdown-name">{{ inv.fromUsername }}</span>
-                  <span class="dropdown-meta">{{ inv.mode }}</span>
-                </div>
-                <div class="row-actions">
-                  <button type="button" class="action-btn accept" aria-label="Accept" (click)="acceptInvitation(inv.id)">OK</button>
-                  <button type="button" class="action-btn decline" aria-label="Decline" (click)="declineInvitation(inv.id)">No</button>
-                </div>
-              </div>
-            }
-          } @else {
-            <div class="dropdown-empty">No pending invitations</div>
-          }
-        </div>
-      }
-    </div>
-
-    <div class="coin-counter-wrap" (click)="$event.stopPropagation()">
-      <div class="coin-counter" aria-label="Coins">
-        <span class="coin-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="8" />
-            <circle cx="12" cy="12" r="4" />
+      <div class="notifications-menu-wrap" (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="notification-btn"
+          aria-label="Invitations"
+          [attr.aria-expanded]="showNotificationsDropdown()"
+          (click)="toggleNotificationsDropdown($event)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2Z" />
+            <path d="M10 20a2 2 0 0 0 4 0" />
           </svg>
-        </span>
-        <span class="coin-amount">{{ coins() }}</span>
-        @if (coinDelta(); as delta) {
-          <span class="coin-delta" [class.positive]="delta > 0" [class.negative]="delta < 0">{{ delta > 0 ? '+' : '' }}{{ delta }}</span>
+          @if (invitationsBadgeCount() > 0) {
+            <span class="notification-badge">{{ invitationsBadgeCount() }}</span>
+          }
+        </button>
+
+        @if (showNotificationsDropdown()) {
+          <div class="dropdown-panel" role="menu">
+            <div class="dropdown-title">Game Invitations</div>
+            @if (pendingInvitations().length > 0) {
+              @for (inv of pendingInvitations(); track inv.id) {
+                <div class="dropdown-row">
+                  <span class="dropdown-avatar">{{ inv.fromInitials }}</span>
+                  <div class="dropdown-info">
+                    <span class="dropdown-name">{{ inv.fromUsername }}</span>
+                    <span class="dropdown-meta">{{ inv.mode }}</span>
+                  </div>
+                  <div class="row-actions">
+                    <button type="button" class="action-btn accept" aria-label="Accept" (click)="acceptInvitation(inv.id)">OK</button>
+                    <button type="button" class="action-btn decline" aria-label="Decline" (click)="declineInvitation(inv.id)">No</button>
+                  </div>
+                </div>
+              }
+            } @else {
+              <div class="dropdown-empty">No pending invitations</div>
+            }
+          </div>
         }
-        <button type="button" class="coin-add-btn" aria-label="Add coins" (click)="toggleCoinsModal($event)">+</button>
       </div>
 
-      @if (showCoinsModal()) {
-        <div class="coins-modal">
-          <div class="coins-modal-title">Get Coins</div>
-          <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(500)">
-            <span class="coins-amount">+500</span>
-            <span class="coins-label">Basic Pack</span>
-          </button>
-          <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(1000)">
-            <span class="coins-amount">+1000</span>
-            <span class="coins-label">Daily Reward</span>
-          </button>
-          <button type="button" class="coins-option featured" [disabled]="addingCoins()" (click)="addCoins(2000)">
-            <span class="coins-amount">+2000</span>
-            <span class="coins-label">Special Bonus</span>
-          </button>
+      <div class="coin-counter-wrap" (click)="$event.stopPropagation()">
+        <div class="coin-counter" aria-label="Coins">
+          <span class="coin-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="4" />
+            </svg>
+          </span>
+          <span class="coin-amount">{{ coins() }}</span>
+          @if (coinDelta(); as delta) {
+            <span class="coin-delta" [class.positive]="delta > 0" [class.negative]="delta < 0">{{ delta > 0 ? '+' : '' }}{{ delta }}</span>
+          }
+          <button type="button" class="coin-add-btn" aria-label="Add coins" (click)="toggleCoinsModal($event)">+</button>
         </div>
-      }
-    </div>
 
-    <div class="trainer-menu-wrap" (click)="$event.stopPropagation()">
-      <button
-        type="button"
-        class="trainer-avatar-btn"
-        aria-haspopup="menu"
-        [attr.aria-expanded]="showUserMenu()"
-        (click)="toggleUserMenu($event)"
-      >
-        {{ userInitials() }}
-      </button>
+        @if (showCoinsModal()) {
+          <div class="coins-modal">
+            <div class="coins-modal-title">Get Coins</div>
+            <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(500)">
+              <span class="coins-amount">+500</span>
+              <span class="coins-label">Basic Pack</span>
+            </button>
+            <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(1000)">
+              <span class="coins-amount">+1000</span>
+              <span class="coins-label">Daily Reward</span>
+            </button>
+            <button type="button" class="coins-option featured" [disabled]="addingCoins()" (click)="addCoins(2000)">
+              <span class="coins-amount">+2000</span>
+              <span class="coins-label">Special Bonus</span>
+            </button>
+          </div>
+        }
+      </div>
 
-      @if (showUserMenu()) {
-        <div class="trainer-dropdown" role="menu">
-          <a class="menu-item" routerLink="/launcher/profile" role="menuitem" (click)="showUserMenu.set(false)">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
-            Profile
-          </a>
-          <a class="menu-item" routerLink="/launcher/settings" role="menuitem" (click)="showUserMenu.set(false)">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z" />
-              <path d="m19 13.5 1.5 1.2-2 3.5-1.8-.7a7.8 7.8 0 0 1-2 1.1L14.4 21h-4.8l-.3-2.4a7.8 7.8 0 0 1-2-1.1l-1.8.7-2-3.5L5 13.5a7.5 7.5 0 0 1 0-2.3L3.5 10l2-3.5 1.8.7a7.8 7.8 0 0 1 2-1.1L9.6 4h4.8l.3 2.1a7.8 7.8 0 0 1 2 1.1l1.8-.7 2 3.5-1.5 1.2a7.5 7.5 0 0 1 0 2.3Z" />
-            </svg>
-            Settings
-          </a>
-          <div class="dropdown-sep"></div>
-          <button type="button" class="menu-item danger" role="menuitem" (click)="logout()">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M10 17l5-5-5-5" />
-              <path d="M15 12H3" />
-              <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
-            </svg>
-            Sign Out
-          </button>
-        </div>
-      }
-    </div>
+      <div class="trainer-menu-wrap" (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="trainer-avatar-btn"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="showUserMenu()"
+          (click)="toggleUserMenu($event)"
+        >
+          {{ userInitials() }}
+        </button>
+
+        @if (showUserMenu()) {
+          <div class="trainer-dropdown" role="menu">
+            <a class="menu-item" routerLink="/launcher/profile" role="menuitem" (click)="showUserMenu.set(false)">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              Profile
+            </a>
+            <a class="menu-item" routerLink="/launcher/settings" role="menuitem" (click)="showUserMenu.set(false)">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z" />
+                <path d="m19 13.5 1.5 1.2-2 3.5-1.8-.7a7.8 7.8 0 0 1-2 1.1L14.4 21h-4.8l-.3-2.4a7.8 7.8 0 0 1-2-1.1l-1.8.7-2-3.5L5 13.5a7.5 7.5 0 0 1 0-2.3L3.5 10l2-3.5 1.8.7a7.8 7.8 0 0 1 2-1.1L9.6 4h4.8l.3 2.1a7.8 7.8 0 0 1 2 1.1l1.8-.7 2 3.5-1.5 1.2a7.5 7.5 0 0 1 0 2.3Z" />
+              </svg>
+              Settings
+            </a>
+            <div class="dropdown-sep"></div>
+            <button type="button" class="menu-item danger" role="menuitem" (click)="logout()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 17l5-5-5-5" />
+                <path d="M15 12H3" />
+                <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+              </svg>
+              Sign Out
+            </button>
+          </div>
+        }
+      </div>
+
     </div>
   </div>
 

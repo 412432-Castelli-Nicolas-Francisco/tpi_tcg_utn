@@ -1,4 +1,9 @@
-<aside class="drawer" role="complementary" aria-label="Friends panel">
+<aside class="drawer" role="complementary" aria-label="Friends panel" (click)="$event.stopPropagation()">
+  <div class="drawer-header">
+    <span class="drawer-title">Friends</span>
+    <button type="button" class="drawer-close-btn" aria-label="Close friends panel" (click)="close()">✕</button>
+  </div>
+
   <div class="drawer-search">
     <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="11" cy="11" r="8"></circle>
@@ -16,6 +21,25 @@
     </svg>
     Add Friend
   </button>
+
+  @if (pendingRequests().length > 0) {
+    <div class="requests-section">
+      <div class="requests-title">
+        <span>Friend Requests</span>
+        <span class="requests-count">{{ pendingRequests().length }}</span>
+      </div>
+      @for (req of pendingRequests(); track req.id) {
+        <div class="request-row">
+          <span class="friend-avatar request-avatar">{{ req.fromInitials }}</span>
+          <span class="friend-name request-name">{{ req.fromUsername }}</span>
+          <div class="request-actions">
+            <button type="button" class="req-btn accept" aria-label="Accept" (click)="acceptRequest(req.id)">✓</button>
+            <button type="button" class="req-btn decline" aria-label="Decline" (click)="declineRequest(req.id)">✕</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
 
   <div class="drawer-separator"></div>
 
