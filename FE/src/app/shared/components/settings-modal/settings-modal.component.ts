@@ -64,8 +64,7 @@ export class SettingsModalComponent implements OnInit {
     this.close.emit();
   }
 
-  onLanguageChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value as 'es' | 'en';
+  onLanguageChange(value: 'es' | 'en'): void {
     this.settingsService.setLanguage(value);
     this.translate.use(value);
   }

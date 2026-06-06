@@ -46,15 +46,18 @@
             <p class="setting-desc">{{ 'LANGUAGE.DESC' | translate }}</p>
           </div>
 
-          <select
-            class="select-field"
-            [value]="language()"
-            (change)="onLanguageChange($event)"
-          >
+          <div class="segmented-control">
             @for (lang of languages; track lang.value) {
-              <option [value]="lang.value">{{ lang.label | translate }}</option>
+              <button
+                type="button"
+                class="segment-btn"
+                [class.active]="language() === lang.value"
+                (click)="onLanguageChange(lang.value)"
+              >
+                {{ lang.label | translate }}
+              </button>
             }
-          </select>
+          </div>
         </div>
       </div>
 
