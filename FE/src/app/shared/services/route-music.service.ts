@@ -11,7 +11,7 @@ export class RouteMusicService {
   private readonly settingsService = inject(SettingsService);
 
   private readonly menuTrack = '/audio/menu-theme.mp3';
-  private readonly fadeDurationMs = 1500;
+  private readonly fadeDurationMs = 400;
 
   constructor() {
     effect(() => {
@@ -28,7 +28,8 @@ export class RouteMusicService {
   }
 
   private handleRoute(url: string): void {
-    if (url.startsWith('/auth/login')) {
+    if (url.startsWith('/auth/')) {
+      this.audioService.stopMusic();
       this.audioService.preloadMusic(this.menuTrack);
     } else if (url.startsWith('/game/')) {
       this.audioService.stopMusic();

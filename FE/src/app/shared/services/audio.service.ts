@@ -11,6 +11,39 @@ export class AudioService {
   private currentMusicKey: string | null = null;
   private fading = false;
   private fadeRafId = 0;
+  private resumed = false;
+  private pendingFadeMs = 0;
+
+  constructor() {
+    this.setupResumeOnInteraction();
+  }
+
+  private setupResumeOnInteraction(): void {
+    const resume = () => {
+      if (this.resumed) return;
+      this.resumed = true;
+      if (this.currentMusicKey) {
+        const audio = this.musicCache.get(this.currentMusicKey);
+        if (audio?.paused) {
+          this.cancelFade();
+          audio.volume = 0;
+          audio.currentTime = 0;
+          audio.play()
+            .then(() => {
+              if (this.pendingFadeMs > 0) {
+                this.fadeIn(audio, this.pendingFadeMs);
+              } else {
+                this.applyMusicSettings(audio);
+              }
+            })
+            .catch(() => {});
+        }
+      }
+    };
+    document.addEventListener('click', resume, { once: true });
+    document.addEventListener('touchstart', resume, { once: true });
+    document.addEventListener('keydown', resume, { once: true });
+  }
 
   preloadMusic(src: string): void {
     if (this.musicCache.has(src)) return;
@@ -45,8 +78,15 @@ export class AudioService {
 
     if (fadeInMs > 0 && this.settingsService.musicEnabled()) {
       audio.volume = 0;
-      audio.play().catch(() => {});
-      this.fadeIn(audio, fadeInMs);
+      this.pendingFadeMs = fadeInMs;
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => this.fadeIn(audio, fadeInMs))
+          .catch(() => {});
+      } else {
+        this.fadeIn(audio, fadeInMs);
+      }
     } else {
       this.applyMusicSettings(audio);
       if (this.settingsService.musicEnabled()) {
