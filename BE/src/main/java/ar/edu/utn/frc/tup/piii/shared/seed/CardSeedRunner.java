@@ -46,21 +46,22 @@ public class CardSeedRunner implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        if (cardRepository.count() > 0) {
-            log.info("Cards already seeded — skipping.");
-            return;
-        }
-
-        log.info("Starting card seed from cards.json...");
         List<CardSeedDto> dtos = objectMapper.readValue(
             cardsJson.getInputStream(),
             new TypeReference<List<CardSeedDto>>() { }
         );
+        int expectedCount = dtos.size();
+
+        if (cardRepository.count() == expectedCount) {
+            log.info("Cards already seeded ({} cards) — skipping.", expectedCount);
+            return;
+        }
+
+        log.warn("Card count mismatch: DB has {}, expected {}. Upserting all cards from JSON...",
+            cardRepository.count(), expectedCount);
 
         RestTemplate restTemplate = buildRestTemplate();
-        int total = dtos.size();
-
-        for (int i = 0; i < total; i++) {
+        for (int i = 0; i < expectedCount; i++) {
             CardSeedDto dto = dtos.get(i);
             try {
                 Card card = mapToEntity(dto, restTemplate);
@@ -69,10 +70,10 @@ public class CardSeedRunner implements CommandLineRunner {
                 log.warn("Failed to seed card {} ({}): {}", dto.id(), i + 1, ex.getMessage());
             }
             if ((i + 1) % LOG_INTERVAL == 0) {
-                log.info("Seeding card {}/{}", i + 1, total);
+                log.info("Seeding card {}/{}", i + 1, expectedCount);
             }
         }
-        log.info("{} cards loaded successfully.", total);
+        log.info("{} cards loaded successfully.", expectedCount);
     }
 
     private Card mapToEntity(CardSeedDto dto, RestTemplate restTemplate) {
