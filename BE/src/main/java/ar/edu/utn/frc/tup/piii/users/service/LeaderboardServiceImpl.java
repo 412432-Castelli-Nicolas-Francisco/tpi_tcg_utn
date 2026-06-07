@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.users.service;
 
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.decks.repository.DeckRepository;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
@@ -19,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -32,6 +34,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
     private final GameRepository gameRepository;
     private final UserRepository userRepository;
     private final SkillRatingRepository skillRatingRepository;
+    private final DeckRepository deckRepository;
 
     @Override
     public Page<LeaderboardEntryResponse> getLeaderboard(String filter, int page, int size) {
@@ -78,7 +81,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
         return gameRepository.findByPlayer1IdOrPlayer2Id(userId, userId).stream()
                 .filter(g -> "FINISHED".equals(g.getStatus()))
                 .sorted(Comparator.comparing(Game::getEndedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(10)
+                .limit(20)
                 .map(g -> toRecentGameResponse(g, userId))
                 .toList();
     }
@@ -113,10 +116,15 @@ public class LeaderboardServiceImpl implements LeaderboardService {
         }
 
         String date = game.getEndedAt() != null
-                ? game.getEndedAt().toString()
-                : game.getCreatedAt().toString();
+                ? game.getEndedAt().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                : game.getCreatedAt().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
 
-        return new RecentGameResponse(opponentUsername, result, date, game.getMatchType());
+        Long deckId = userId.equals(game.getPlayer1Id()) ? game.getPlayer1DeckId() : game.getPlayer2DeckId();
+        String deckName = deckId != null
+                ? deckRepository.findById(deckId).map(d -> d.getName()).orElse("Unknown Deck")
+                : "Unknown Deck";
+
+        return new RecentGameResponse(opponentUsername, result, date, game.getMatchType(), deckName);
     }
 
     private double computeWinRate(int wins, int losses) {
