@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, output, signal, DestroyRef } from '@angular/core';
+import { AnimationService } from '../../../../core/services/animation.service';
 import { RarityService } from '../../services/rarity.service';
 
 interface RevealedCard {
@@ -26,10 +27,47 @@ export class CardRevealComponent {
 
   readonly particles = signal<Particle[]>([]);
 
-  private readonly rarityService: RarityService;
+  private readonly rarityService = inject(RarityService);
+  private readonly anim = inject(AnimationService);
+  private readonly elementRef = inject(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
 
-  constructor(rarityService: RarityService) {
-    this.rarityService = rarityService;
+  private _flipTL: gsap.core.Timeline | null = null;
+  private _epicParticlesSpawned = false;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.anim.kill(this._flipTL));
+
+    effect(() => {
+      const isFlipped = this.flipped();
+      const el = this.elementRef.nativeElement.querySelector('.reveal-card-3d') as HTMLElement;
+      if (!el) return;
+
+      this.anim.kill(this._flipTL);
+
+      if (isFlipped) {
+        const tl = this.anim.timeline();
+        tl.to(el, { scale: 1.04, duration: 0.12, ease: 'power1.out' }, 0);
+        tl.to(el, {
+          rotationY: 180, scale: 1, duration: 0.4,
+          ease: 'power2.inOut', transformPerspective: 1200,
+        }, 0.1);
+        tl.call(() => {
+          const face = this.elementRef.nativeElement.querySelector('.reveal-face') as HTMLElement;
+          face?.classList.add('shimmer-active');
+          if (this.isEpic() && !this._epicParticlesSpawned) {
+            this._epicParticlesSpawned = true;
+            this.spawnParticles();
+          }
+        }, [], 0.55);
+        this._flipTL = tl;
+      } else {
+        this.anim.set(el, { rotationY: 0, scale: 1 });
+        const face = this.elementRef.nativeElement.querySelector('.reveal-face') as HTMLElement;
+        face?.classList.remove('shimmer-active');
+        this._epicParticlesSpawned = false;
+      }
+    });
   }
 
   get normalizedRarity(): string {
@@ -54,24 +92,21 @@ export class CardRevealComponent {
 
   onFlip(): void {
     this.flip.emit();
-    if (!this.flipped() && this.isEpic()) {
-      this.spawnParticles();
-    }
   }
 
   private spawnParticles(): void {
-    const colors = ['#ff0080', '#ffd700', '#00ff80', '#00d4ff', '#a855f7'];
-    const count = 30;
+    const colors = ['#ff0080', '#ffd700', '#00ff80', '#00d4ff', '#a855f7', '#c9a227'];
+    const count = 36;
     const particles: Particle[] = Array.from({ length: count }, (_, i) => {
       const angle = Math.random() * Math.PI * 2;
-      const dist = 80 + Math.random() * 180;
+      const dist = 80 + Math.random() * 200;
       return {
         id: i + Date.now(),
         tx: Math.cos(angle) * dist + 'px',
         ty: Math.sin(angle) * dist + 'px',
         color: colors[Math.floor(Math.random() * colors.length)],
-        size: 4 + Math.random() * 6,
-        delay: Math.random() * 0.2,
+        size: 3 + Math.random() * 8,
+        delay: Math.random() * 0.25,
       };
     });
     this.particles.set(particles);
