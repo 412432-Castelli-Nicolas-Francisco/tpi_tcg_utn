@@ -182,7 +182,25 @@ export class CollectionStatsComponent implements OnInit {
     });
     this.anim.set(overlay, { opacity: 0 });
     if (stage) this.anim.set(stage, { opacity: 0, y: 20 });
-    if (spotlightCard) this.anim.set(spotlightCard, { opacity: 0, y: 20 });
+
+    const initialGlow = '0 50px 100px rgba(0,0,0,0.85), 0 0 0px var(--rarity-glow), inset 0 1px 0 rgba(255,255,255,0.06)';
+    if (spotlightCard) this.anim.set(spotlightCard, {
+      opacity: 0, scale: 0.92, y: 0, boxShadow: initialGlow,
+    });
+
+    const cardHeader = spotlightCard?.querySelector('.spot-card-header') as HTMLElement;
+    const cardInfo = spotlightCard?.querySelector('.spot-card-info') as HTMLElement;
+    const eyebrow = stage?.querySelector('.spot-eyebrow') as HTMLElement;
+    const meta = stage?.querySelector('.spotlight-meta') as HTMLElement;
+    const caption = stage?.querySelector('.spotlight-caption') as HTMLElement;
+
+    if (cardHeader) this.anim.set(cardHeader, { opacity: 0, y: 6 });
+    if (cardInfo) this.anim.set(cardInfo, { opacity: 0, y: 6 });
+    if (eyebrow) this.anim.set(eyebrow, { opacity: 0, y: 8 });
+    if (meta) this.anim.set(meta, { opacity: 0, y: 8 });
+    if (caption) this.anim.set(caption, { opacity: 0, y: 8 });
+
+    const finalGlow = '0 50px 100px rgba(0,0,0,0.85), 0 0 100px var(--rarity-glow), inset 0 1px 0 rgba(255,255,255,0.06)';
 
     this.flyoutTL = this.anim.timeline();
     this.flyoutTL.to(overlay, { opacity: 1, duration: 0.2 }, 0);
@@ -191,8 +209,22 @@ export class CollectionStatsComponent implements OnInit {
       duration: 0.5, ease: 'power2.out',
     }, 0.05);
     this.flyoutTL.to(flyout, { opacity: 0, duration: 0.15, ease: 'power2.inOut' }, 0.40);
-    if (spotlightCard) this.flyoutTL.to(spotlightCard, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }, 0.38);
-    if (stage) this.flyoutTL.to(stage, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' }, 0.38);
+
+    if (spotlightCard) {
+      this.flyoutTL.to(spotlightCard, {
+        opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.2)',
+      }, 0.38);
+      this.flyoutTL.to(spotlightCard, {
+        boxShadow: finalGlow, duration: 0.6, ease: 'power2.out',
+      }, 0.38);
+    }
+    if (stage) this.flyoutTL.to(stage, { opacity: 1, y: 0, duration: 0.1, ease: 'power2.out' }, 0.38);
+
+    if (cardHeader) this.flyoutTL.to(cardHeader, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }, 0.50);
+    if (eyebrow) this.flyoutTL.to(eyebrow, { opacity: 1, y: 0, duration: 0.2, ease: 'power2.out' }, 0.50);
+    if (cardInfo) this.flyoutTL.to(cardInfo, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }, 0.56);
+    if (meta) this.flyoutTL.to(meta, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }, 0.56);
+    if (caption) this.flyoutTL.to(caption, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }, 0.62);
   }
 
   closeSpotlight() {
