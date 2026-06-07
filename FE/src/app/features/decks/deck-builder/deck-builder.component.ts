@@ -16,7 +16,7 @@ import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { DeckService } from '../../../shared/services/deck.service';
 import { DeckDraftService } from '../../../shared/services/deck-draft.service';
-import { Card, DeckCardApiEntry, DeckCardEntry, SUPERTYPE_ORDER } from '../../../shared/models/card.models';
+import { Card, DeckCardApiEntry, DeckCardEntry, SUPERTYPE_ORDER, isPokemonSupertype } from '../../../shared/models/card.models';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 
 @Component({
@@ -45,6 +45,7 @@ export class DeckBuilderComponent implements OnInit {
   ownedQtyMap = signal<Map<string, number>>(new Map());
   isLoadingCards = signal(true);
   isLoadingDeck = signal(false);
+  loadError = signal<string | null>(null);
   saveError = signal<string | null>(null);
   isReadOnly = signal(false);
   showCancelModal = signal(false);
@@ -71,12 +72,12 @@ export class DeckBuilderComponent implements OnInit {
   searchTerm = signal('');
 
   // Unified filter for both panes (null = show all)
-  activeFilterType = signal<'Pokemon' | 'Trainer' | 'Energy' | null>(null);
+  activeFilterType = signal<'Pokémon' | 'Pokemon' | 'Trainer' | 'Energy' | null>(null);
 
   get unifiedFilterChips() {
     const type = this.activeFilterType();
     return [
-      { label: this.translate.instant('POKEDEX.FILTER.POKEMON'), value: 'Pokemon' as const, active: type === 'Pokemon' },
+      { label: this.translate.instant('POKEDEX.FILTER.POKEMON'), value: 'Pokémon' as const, active: type !== null && isPokemonSupertype(type) },
       { label: this.translate.instant('POKEDEX.FILTER.TRAINER'), value: 'Trainer' as const, active: type === 'Trainer' },
       { label: this.translate.instant('POKEDEX.FILTER.ENERGY'), value: 'Energy' as const, active: type === 'Energy' },
     ];
@@ -85,6 +86,7 @@ export class DeckBuilderComponent implements OnInit {
   filteredDeckCards = computed(() => {
     const type = this.activeFilterType();
     if (!type) return this.deckCards();
+    if (isPokemonSupertype(type)) return this.deckCards().filter(dc => isPokemonSupertype(dc.card.supertype));
     return this.deckCards().filter(dc => dc.card.supertype === type);
   });
 
@@ -151,14 +153,20 @@ export class DeckBuilderComponent implements OnInit {
 
     return this.availableCards().filter(card => {
       if (term && !card.name.toLowerCase().includes(term)) return false;
-      if (type && card.supertype !== type) return false;
+      if (type) {
+        if (isPokemonSupertype(type)) {
+          if (!isPokemonSupertype(card.supertype)) return false;
+        } else if (card.supertype !== type) {
+          return false;
+        }
+      }
       return true;
     });
   });
 
   // Grouping
   pokemonCards = computed(() =>
-    this.deckCards().filter(dc => dc.card.supertype === 'Pokemon')
+    this.deckCards().filter(dc => isPokemonSupertype(dc.card.supertype))
   );
   trainerCards = computed(() =>
     this.deckCards().filter(dc => dc.card.supertype === 'Trainer')
@@ -232,7 +240,9 @@ export class DeckBuilderComponent implements OnInit {
         this.isLoadingCards.set(false);
         this.isLoadingDeck.set(false);
       },
-      error: () => {
+      error: (err) => {
+        console.error('[DeckBuilder] loadCardsAndDeck failed:', err);
+        this.loadError.set(typeof err === 'string' ? err : err?.message ?? 'Error al cargar el mazo');
         this.isLoadingCards.set(false);
         this.isLoadingDeck.set(false);
       }
@@ -240,10 +250,16 @@ export class DeckBuilderComponent implements OnInit {
   }
 
   private hydrateDeckCards(entries: DeckCardApiEntry[], cards: Card[]): DeckCardEntry[] {
-    return entries.flatMap(entry => {
+    const notFound: string[] = [];
+    const result = entries.flatMap(entry => {
       const card = cards.find(item => item.id === entry.cardId);
+      if (!card) notFound.push(entry.cardId);
       return card ? [{ card, quantity: entry.quantity }] : [];
     });
+    if (notFound.length > 0) {
+      console.warn(`[DeckBuilder] hydrateDeckCards: ${notFound.length}/${entries.length} cards not found in catalog`, notFound);
+    }
+    return result;
   }
 
   onSearchInput(event: Event) {
@@ -251,7 +267,7 @@ export class DeckBuilderComponent implements OnInit {
     this.searchTerm.set(value);
   }
 
-  onFilterChipClick(chipType: 'Pokemon' | 'Trainer' | 'Energy') {
+  onFilterChipClick(chipType: 'Pokémon' | 'Pokemon' | 'Trainer' | 'Energy') {
     const current = this.activeFilterType();
     this.activeFilterType.set(current === chipType ? null : chipType);
   }
@@ -422,7 +438,7 @@ export class DeckBuilderComponent implements OnInit {
 
   private hasBasicPokemon(): boolean {
     return this.deckCards().some(dc =>
-      dc.card.supertype === 'Pokemon' && dc.card.subtypes.includes('Basic')
+      isPokemonSupertype(dc.card.supertype) && dc.card.subtypes.includes('Basic')
     );
   }
 

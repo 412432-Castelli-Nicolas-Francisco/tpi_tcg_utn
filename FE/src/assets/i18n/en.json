@@ -375,6 +375,7 @@
         "TITLE": "Incomplete Deck",
         "MESSAGE": "Deck is incomplete: {{msg}}. Complete the deck before leaving."
       },
+      "ERROR_LOAD_HINT": "Check the console (F12) for details or try reloading the page.",
       "ERROR_SAVE": "Failed to save deck. Please try again."
     }
   },

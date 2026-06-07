@@ -111,7 +111,7 @@
           </div>
           <div class="spot-card-info">
             <div class="spot-card-rarity">★ {{ item.count === 0 ? '???' : rarityLabel(rk) }}</div>
-            <div class="spot-card-set">{{ (item.card.supertype ?? '').replace('é', 'e') }}</div>
+            <div class="spot-card-set">{{ item.card.supertype }}</div>
           </div>
         </div>
 

@@ -375,6 +375,7 @@
         "TITLE": "Mazo Incompleto",
         "MESSAGE": "El mazo está incompleto: {{msg}}. Completalo antes de salir."
       },
+      "ERROR_LOAD_HINT": "Revisá la consola (F12) para más detalles o intentá recargar la página.",
       "ERROR_SAVE": "Error al guardar el mazo. Intentá de nuevo."
     }
   },

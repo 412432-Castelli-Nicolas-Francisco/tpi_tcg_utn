@@ -9,7 +9,7 @@
 } from '@angular/core';
 import { CdkDropList, CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDragPreview } from '@angular/cdk/drag-drop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Card } from '../../../shared/models/card.models';
+import { Card, isPokemonSupertype } from '../../../shared/models/card.models';
 import { ActionType, GameAction } from '../game-board/game.models';
 import { GameService } from '../game-board/game.service';
 
@@ -36,7 +36,7 @@ function resolveActionType(card: Card): ActionType | null {
     if (sub.includes('Pokemon Tool')) return ActionType.PLAY_TOOL;
     return ActionType.PLAY_ITEM;
   }
-  if (card.supertype === 'Pokemon') {
+  if (isPokemonSupertype(card.supertype)) {
     const sub = card.subtypes ?? [];
     const evolvesFrom = card.evolvesFrom;
     return evolvesFrom ? ActionType.EVOLVE_POKEMON : ActionType.PLAY_BASIC_POKEMON;
@@ -433,7 +433,7 @@ export class HandZoneComponent {
   isCardHighlighted(card: Card): boolean {
     if (this.highlightMode() !== 'BASIC_POKEMON') return false;
     const subs = card.subtypes ?? [];
-    return card.supertype === 'Pokemon'
+    return isPokemonSupertype(card.supertype)
       && subs.includes('Basic')
       && !subs.includes('Restored')
       && !card.evolvesFrom;
@@ -470,7 +470,7 @@ export class HandZoneComponent {
   handActions(card: Card): HandActionButton[] {
     const actions: HandActionButton[] = [];
     const subs = card.subtypes ?? [];
-    const isBasicPokemon = card.supertype === 'Pokemon'
+    const isBasicPokemon = isPokemonSupertype(card.supertype)
       && subs.includes('Basic')
       && !subs.includes('Restored');
 
