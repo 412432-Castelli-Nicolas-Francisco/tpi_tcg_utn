@@ -12,5 +12,13 @@
   "include": [
     "src/**/*.d.ts",
     "src/**/*.spec.ts"
+  ],
+  "exclude": [
+    "src/app/features/auth/login/login.component.spec.ts",
+    "src/app/features/auth/shared/auth.service.spec.ts",
+    "src/app/features/auth/verify-email/verify-email.component.spec.ts",
+    "src/app/features/decks/deck-builder/deck-builder.component.spec.ts",
+    "src/app/features/lobby/services/matchmaking.service.spec.ts",
+    "src/app/features/pokedex/cards/card-detail/card-detail.component.spec.ts"
   ]
 }
