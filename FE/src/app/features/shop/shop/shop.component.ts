@@ -81,7 +81,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly coinPackagesLoading = signal(true);
   readonly buyingPackageId = signal<string | null>(null);
   readonly confirmingPayment = signal(false);
-  readonly paymentStatus = signal<'success' | 'pending' | 'failure' | null>(null);
+  readonly paymentStatus = signal<'success' | 'pending' | 'failure' | 'cancelled' | null>(null);
 
   readonly paymentHistory = signal<PaymentHistory[]>([]);
   readonly historyLoading = signal(true);
@@ -337,7 +337,8 @@ export class ShopComponent implements OnInit, OnDestroy {
           stopPoll$.next();
           this.confirmingPayment.set(false);
           this.buyingPackageId.set(null);
-          this.errorMsg.set(this.translate.instant('SHOP.ERROR.CANCELLED'));
+          this.paymentStatus.set('cancelled');
+          setTimeout(() => this.paymentStatus.set(null), 8000);
         }
       });
     }

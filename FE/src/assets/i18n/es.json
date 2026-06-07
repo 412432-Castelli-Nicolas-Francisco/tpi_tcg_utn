@@ -556,13 +556,13 @@
       "MERCADO_PAGO": "No se pudo abrir Mercado Pago.",
       "INIT_FAIL_DETAIL": "La iniciación del pago falló: {{detail}}",
       "INIT_FAIL": "La iniciación del pago falló.",
-      "TIMEOUT": "Tiempo de pago agotado. Si pagaste, tu saldo se va a actualizar en breve.",
-      "CANCELLED": "Cerraste la ventana de pago. Si pagaste, tu saldo se va a actualizar en breve."
+      "TIMEOUT": "Tiempo de pago agotado. Si pagaste, tu saldo se va a actualizar en breve."
     },
     "PAYMENT_TOAST": {
       "SUCCESS": "¡Pago aprobado! Tus monedas fueron acreditadas.",
       "PENDING": "Pago pendiente. Vamos a acreditar tus monedas cuando se confirme.",
-      "FAILURE": "Pago fallido. Intentá de nuevo."
+      "FAILURE": "Pago fallido. Intentá de nuevo.",
+      "CANCELLED": "Cerraste la ventana de pago. Si pagaste, tu saldo se va a actualizar en breve."
     },
     "SECTION_TITLES": {
       "FEATURED": "🃏 Sobres Destacados",

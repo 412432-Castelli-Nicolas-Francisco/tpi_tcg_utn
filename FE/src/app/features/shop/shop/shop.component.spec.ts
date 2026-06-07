@@ -74,7 +74,8 @@ describe('ShopComponent', () => {
     // Then
     expect(component.confirmingPayment()).toBeFalse();
     expect(component.buyingPackageId()).toBeNull();
-    expect(component.errorMsg()).toBe('SHOP.ERROR.CANCELLED');
+    expect(component.paymentStatus()).toBe('cancelled');
+    expect(component.errorMsg()).toBe('');
   }));
 
   // ── startPaymentPolling — pago confirmado ─────────────────────────────────
@@ -160,7 +161,8 @@ describe('ShopComponent', () => {
 
     // Then
     expect(component.confirmingPayment()).toBeFalse();
-    expect(component.errorMsg()).toBe('SHOP.ERROR.CANCELLED');
+    expect(component.paymentStatus()).toBe('cancelled');
+    expect(component.errorMsg()).toBe('');
   }));
 
   // ── onBuyCoins — error al crear preferencia ───────────────────────────────

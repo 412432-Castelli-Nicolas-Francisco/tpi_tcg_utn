@@ -556,13 +556,13 @@
       "MERCADO_PAGO": "Could not open Mercado Pago.",
       "INIT_FAIL_DETAIL": "Payment initiation failed: {{detail}}",
       "INIT_FAIL": "Payment initiation failed.",
-      "TIMEOUT": "Payment timeout. If you paid, your balance will update shortly.",
-      "CANCELLED": "You closed the payment window. If you paid, your balance will update shortly."
+      "TIMEOUT": "Payment timeout. If you paid, your balance will update shortly."
     },
     "PAYMENT_TOAST": {
       "SUCCESS": "✅ Payment approved! Your coins have been credited.",
       "PENDING": "⏳ Payment pending. We'll credit your coins once confirmed.",
-      "FAILURE": "❌ Payment failed. Please try again."
+      "FAILURE": "❌ Payment failed. Please try again.",
+      "CANCELLED": "You closed the payment window. If you paid, your balance will update shortly."
     },
     "SECTION_TITLES": {
       "FEATURED": "🃏 Featured Packs",
