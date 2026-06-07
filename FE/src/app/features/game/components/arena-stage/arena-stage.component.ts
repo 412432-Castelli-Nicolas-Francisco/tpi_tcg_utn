@@ -17,7 +17,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
  * Interactive content is projected into named slots:
  *   opp-prizes, opp-bench, opp-stadium, opp-deck, opp-hand-count, opp-active,
  *   my-prizes,  my-bench,  my-stadium,  my-deck,                   my-active,
- *   hand, hud-right, overlays, modals, toasts
+ *   hand, bottom-left, hud-right, overlays, modals, toasts
  *
  * Empty slots show a permanent red/blue glow outline (guides the user where
  * content will land). Children render via <ng-content select="[slot=...]">.
@@ -408,6 +408,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
            descendants which break under any transform ancestor. -->
       <div class="zone zone--hand">           <ng-content select="[slot=hand]"/></div>
       <div class="zone zone--opp-hand-count"> <ng-content select="[slot=opp-hand-count]"/></div>
+      <div class="zone zone--bottom-left">    <ng-content select="[slot=bottom-left]"/></div>
       <div class="zone zone--hud-right">      <ng-content select="[slot=hud-right]"/></div>
 
       <!-- ── Layer 4: static chrome (decorations) ───────────────────── -->
@@ -417,12 +418,6 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
           <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
         </svg>
       </button>
-      <button class="chrome chrome--chat" type="button" aria-label="Chat">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-        </svg>
-      </button>
-
       <!-- ── Layer 5: vignette for 3D decorative depth ─────────────── -->
       <div class="stage-vignette" aria-hidden="true"></div>
 
@@ -649,6 +644,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       background: rgba(15, 42, 90, .38);
     }
     .zone--hand       { bottom: 0; left: 19%; width: 62%; align-items: flex-end; height: var(--hand-zone-h); }
+    .zone--bottom-left {
+      left: 1.2rem;
+      bottom: 1rem;
+      z-index: 12;
+      justify-content: flex-start;
+    }
     /* NO transform here — transform on an ancestor breaks position:fixed descendants
        (the action-buttons overlays would be anchored to this zone instead of the viewport).
        Use top/bottom stretch + align-items instead. */

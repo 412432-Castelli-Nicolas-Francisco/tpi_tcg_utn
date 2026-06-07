@@ -224,7 +224,7 @@ games
 ├── player1_id, player1_deck_id (FK)
 ├── player2_id, player2_deck_id (FK, nullable si PVE)
 ├── bot_difficulty (EASY|MEDIUM|HARD, nullable)
-├── bot_personality (HERNAN|SANTORO|RAMIRO, nullable)
+├── bot_personality (HERNAN|SANTORO|RAMIRO|JOAQUIN|FABIO|JUANSE|MARTIN, nullable)
 ├── status (WAITING|SETUP|ACTIVE|FINISHED|ABANDONED)
 ├── current_turn_player_id (FK users, nullable)
 ├── turn_number (default 0)

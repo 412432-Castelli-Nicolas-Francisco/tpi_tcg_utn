@@ -9,6 +9,7 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -32,6 +33,7 @@ export class ChatWindowComponent implements OnInit, OnDestroy, AfterViewChecked 
 
   readonly gameId = input.required<number>();
   readonly gameFinished = input<boolean>(false);
+  readonly botMessageReceived = output<void>();
   private readonly chatService = inject(GameChatService);
 
   private readonly _messages = signal<ChatMessage[]>([]);
@@ -63,6 +65,9 @@ export class ChatWindowComponent implements OnInit, OnDestroy, AfterViewChecked 
           (msg: IMessage) => {
             const data = JSON.parse(msg.body) as ChatMessage;
             this.mergeMessages([data]);
+            if (data.messageType === 'BOT') {
+              this.botMessageReceived.emit();
+            }
           }
         );
       },

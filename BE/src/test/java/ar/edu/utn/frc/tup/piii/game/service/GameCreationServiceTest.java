@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +35,8 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -49,6 +52,8 @@ class GameCreationServiceTest {
     @Mock private GameEngine gameEngine;
     @Mock private UserRepository userRepository;
     @Mock private CompetitiveDeckService competitiveDeckService;
+    @Mock private BotChatService botChatService;
+    @Mock private AfterCommitExecutor afterCommitExecutor;
 
     @InjectMocks
     private GameCreationServiceImpl service;
@@ -59,6 +64,10 @@ class GameCreationServiceTest {
         bot.setId(BOT_USER_ID);
         when(userRepository.findByUsername("codemon_bot")).thenReturn(Optional.of(bot));
         service.resolveBotUserId();
+        lenient().doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(0).run();
+            return null;
+        }).when(afterCommitExecutor).execute(any(Runnable.class));
     }
 
     // -------------------------------------------------------------------------
@@ -118,10 +127,13 @@ class GameCreationServiceTest {
         assertThat(saved.getPlayer2DeckId()).isEqualTo(99L);
         assertThat(saved.getStatus()).isEqualTo("ACTIVE");
         assertThat(saved.getBotDifficulty()).isEqualTo("EASY");
+        assertThat(saved.getBotPersonality()).isIn(
+            "HERNAN", "SANTORO", "RAMIRO", "JOAQUIN", "FABIO", "JUANSE", "MARTIN");
 
         // Engine must be invoked AFTER the game row is persisted
         verify(gameEngine).initializeGame(eq(7L), eq(userId),
             eq(BOT_USER_ID), eq("PVE"), anyString(), any(), any());
+        verify(botChatService).onGameCreated(saved);
     }
 
     @Test

@@ -883,6 +883,10 @@ Si cliente se desconecta y reconnecta:
 1. **HERNÁN:** Competitivo, descontrolado, grita
 2. **SANTORO:** Profesor condescendiente, táctico
 3. **RAMIRO:** Bromista, relajado, amistoso
+4. **JOAQUÍN:** Analítico, observador, calcula cada movimiento
+5. **FABIO:** Competitivo, intenso, busca mantener la presión
+6. **JUANSE:** Relajado, cordial, disfruta la partida
+7. **MARTÍN:** Serio, disciplinado, exige concentración
 
 **Triggers de mensajes:**
 

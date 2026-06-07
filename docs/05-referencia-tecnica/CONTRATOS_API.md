@@ -364,7 +364,7 @@ Authorization: Bearer <accessToken>
 }
 ```
 _botDifficulty: EASY | MEDIUM | HARD_  
-_botPersonality: HERNAN | SANTORO | RAMIRO_
+_botPersonality: HERNAN | SANTORO | RAMIRO | JOAQUIN | FABIO | JUANSE | MARTIN_
 
 **Response 201:**
 ```json

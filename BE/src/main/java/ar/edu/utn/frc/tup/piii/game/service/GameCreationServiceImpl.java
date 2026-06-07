@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
+import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,7 +57,9 @@ public class GameCreationServiceImpl implements GameCreationService {
      * affects bot strategy the column is at least populated (and there's no
      * silent flat-default that biases later analytics).
      */
-    private static final String[] BOT_PERSONALITIES = { "HERNAN", "SANTORO", "RAMIRO" };
+    private static final String[] BOT_PERSONALITIES = {
+        "HERNAN", "SANTORO", "RAMIRO", "JOAQUIN", "FABIO", "JUANSE", "MARTIN"
+    };
 
     private final DeckRepository deckRepository;
     private final DeckCardRepository deckCardRepository;
@@ -66,6 +69,8 @@ public class GameCreationServiceImpl implements GameCreationService {
     private final UserRepository userRepository;
     private final CodemonMetrics metrics;
     private final CompetitiveDeckService competitiveDeckService;
+    private final BotChatService botChatService;
+    private final AfterCommitExecutor afterCommitExecutor;
 
     private final SecureRandom random = new SecureRandom();
     private Long botUserId;
@@ -132,6 +137,7 @@ public class GameCreationServiceImpl implements GameCreationService {
 
         gameEngine.initializeGame(game.getId(), userId, botUserId, "PVE", personality,
             humanCards, botCards);
+        afterCommitExecutor.execute(() -> botChatService.onGameCreated(game));
 
         metrics.recordGameStarted("PVE");
         log.info("Created PVE game {} for user {} (deck {} vs bot deck {})",

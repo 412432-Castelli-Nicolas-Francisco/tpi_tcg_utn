@@ -127,6 +127,7 @@ export class MatchmakingService {
     return this.ensureConnected().pipe(
       map(() => {
         this.subscribeRoom(code);
+        this.recoverRoom(code);
       })
     );
   }
