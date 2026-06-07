@@ -7,6 +7,7 @@ export interface Friend {
 
 export interface FriendRequest {
   id: number;
+  friendshipId: number;
   fromUsername: string;
   fromInitials: string;
   sentAt: string;
@@ -20,4 +21,32 @@ export interface GameInvitation {
   mode: string;
   sentAt: string;
   isSeen: boolean;
+}
+
+export interface ApiFriendSummary {
+  id: number;
+  username: string;
+  skillRating: number;
+  online: boolean;
+}
+
+export interface ApiFriendListItem {
+  friendshipId: number;
+  friend: ApiFriendSummary;
+}
+
+export interface ApiPendingRequestItem {
+  friendshipId: number;
+  from: ApiFriendSummary;
+  sentAt: string;
+}
+
+export interface ApiPendingRequestsResponse {
+  received: ApiPendingRequestItem[];
+  sent: ApiPendingRequestItem[];
+}
+
+export interface FriendshipCreatedResponse {
+  friendshipId: number;
+  status: string;
 }

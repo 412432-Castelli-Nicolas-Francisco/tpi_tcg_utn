@@ -1,0 +1,49 @@
+<div class="modal-overlay" (click)="close()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <h2 class="modal-title">Add Friend</h2>
+      <button type="button" class="modal-close" (click)="close()" aria-label="Close">✕</button>
+    </div>
+
+    @if (status() === 'success') {
+      <div class="modal-success">
+        <span class="success-icon">✓</span>
+        <p>Friend request sent!</p>
+        <button type="button" class="btn-primary" (click)="status.set('idle')">Send Another</button>
+      </div>
+    } @else {
+      <form class="modal-form" (ngSubmit)="submit()">
+        <label class="modal-label" for="username-input">Username</label>
+        <input
+          id="username-input"
+          class="modal-input"
+          type="text"
+          placeholder="Enter username..."
+          [formControl]="usernameControl"
+          [class.modal-input--error]="status() === 'error'"
+          autocomplete="off"
+          (keydown.enter)="submit()"
+        />
+
+        @if (status() === 'error') {
+          <p class="modal-error">{{ errorMessage() }}</p>
+        }
+
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="submit()"
+          [disabled]="usernameControl.invalid || status() === 'loading'"
+        >
+          @if (status() === 'loading') {
+            Sending...
+          } @else {
+            Send Request
+          }
+        </button>
+      </form>
+    }
+
+  </div>
+</div>

@@ -32,17 +32,20 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   canvasRef!: ElementRef<HTMLCanvasElement>;
 
   private readonly launcherCanvasService = inject(LauncherCanvasService);
+  private readonly friendService = inject(FriendService);
   readonly logoutModalService = inject(LogoutModalService);
   readonly settingsModalService = inject(SettingsModalService);
 
   private readonly _ = inject(RouteMusicService);
   private readonly shopService = inject(ShopService);
-  readonly friendService = inject(FriendService);
 
   ngOnInit(): void {
     // Call initialize if available on the service; guard and cast to avoid TS error
     (this.launcherCanvasService as any).initialize?.(this.canvasRef.nativeElement);
     this.shopService.getBalance().subscribe({ error: () => {} });
+    this.launcherCanvasService.init(this.canvasRef.nativeElement);
+    this.friendService.loadFriends();
+    this.friendService.loadPendingRequests();
   }
 
   ngOnDestroy(): void {
