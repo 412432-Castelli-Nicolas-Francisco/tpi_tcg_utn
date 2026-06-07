@@ -78,7 +78,6 @@ services:
       - "8088:80"
     extra_hosts:
       - "host.docker.internal:host-gateway"
-      - "minio:host-gateway"  # para acceder a MinIO desde el frontend vía hostname "minio"
     depends_on:
       - api
     healthcheck:
