@@ -1,15 +1,18 @@
 <div class="reveal-card-stack" (click)="onFlip()" role="button" tabindex="0" (keydown.enter)="onFlip()" (keydown.space)="onFlip()">
-  <div class="reveal-card-3d" [class.flipped]="flipped()">
+  <div class="reveal-card-3d">
     <div class="reveal-back">
-      <svg class="reveal-back-pb" viewBox="0 0 64 64" fill="none">
-        <circle cx="32" cy="32" r="30" stroke="#c9a227" stroke-width="1.5" opacity="0.6"/>
-        <path d="M2 32 Q2 2 32 2 Q62 2 62 32 Z" fill="rgba(244,63,94,0.4)"/>
-        <path d="M2 32 Q2 62 32 62 Q62 62 62 32 Z" fill="rgba(14,165,233,0.3)"/>
-        <line x1="2" y1="32" x2="62" y2="32" stroke="#c9a227" stroke-width="1" opacity="0.7"/>
-        <circle cx="32" cy="32" r="10" fill="#0a0a0f" stroke="#c9a227" stroke-width="1.5"/>
-        <circle cx="32" cy="32" r="5" fill="#e8c547"/>
-        <circle cx="32" cy="32" r="2" fill="#fff" opacity="0.8"/>
-      </svg>
+      <div class="reveal-back-border"></div>
+      <div class="reveal-back-inner">
+        <div class="reveal-back-pattern"></div>
+        <div class="reveal-back-emblem">
+          <div class="reveal-emblem-ring"></div>
+          <div class="reveal-emblem-dot"></div>
+          <div class="reveal-emblem-core"></div>
+          <div class="reveal-emblem-flare"></div>
+        </div>
+        <div class="reveal-back-brand">Codemon TCG</div>
+      </div>
+      <div class="reveal-back-shine"></div>
     </div>
     <div class="reveal-face"
       [class]="'reveal-face rarity-' + normalizedRarity + (isHighRarity ? ' has-shimmer' : '')"
@@ -18,13 +21,13 @@
     >
       <div class="reveal-card-header">
         <div class="reveal-card-name">{{ card().name }}</div>
-        <div class="reveal-card-hp">❤ {{ card().hp || '—' }}</div>
+        <div class="reveal-card-hp">{{ card().hp ? 'HP ' + card().hp : '—' }}</div>
       </div>
       <div class="reveal-card-art">
         @if (card().imageUrl) {
           <img [src]="card().imageUrl" [alt]="card().name" class="reveal-card-img" draggable="false" />
         } @else {
-          {{ card().emoji }}
+          <span class="reveal-card-emoji">{{ card().emoji }}</span>
         }
         <div class="reveal-card-type">{{ card().typeIcon }}</div>
       </div>
