@@ -10,6 +10,9 @@
   @if (paymentStatus() === 'failure') {
     <div class="payment-toast failure" role="alert">{{ 'SHOP.PAYMENT_TOAST.FAILURE' | translate }}</div>
   }
+  @if (paymentStatus() === 'cancelled') {
+    <div class="payment-toast cancelled" role="alert">{{ 'SHOP.PAYMENT_TOAST.CANCELLED' | translate }}</div>
+  }
 
   @if (errorMsg()) {
     <div class="error-msg" role="alert">{{ errorMsg() }}</div>

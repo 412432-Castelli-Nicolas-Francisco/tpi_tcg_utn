@@ -81,7 +81,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly coinPackagesLoading = signal(true);
   readonly buyingPackageId = signal<string | null>(null);
   readonly confirmingPayment = signal(false);
-  readonly paymentStatus = signal<'success' | 'pending' | 'failure' | null>(null);
+  readonly paymentStatus = signal<'success' | 'pending' | 'failure' | 'cancelled' | null>(null);
 
   readonly paymentHistory = signal<PaymentHistory[]>([]);
   readonly historyLoading = signal(true);
@@ -301,7 +301,7 @@ export class ShopComponent implements OnInit, OnDestroy {
         // Navegar la pestaña ya abierta a la URL de checkout
         mpTab?.location && (mpTab.location.href = checkoutUrl);
         this.confirmingPayment.set(true);
-        this.startPaymentPolling(localPaymentId);
+        this.startPaymentPolling(localPaymentId, mpTab);
       },
       error: (err) => {
         mpTab?.close();
@@ -312,10 +312,11 @@ export class ShopComponent implements OnInit, OnDestroy {
     });
   }
 
-  private startPaymentPolling(localPaymentId: number): void {
+  private startPaymentPolling(localPaymentId: number, mpTab: Window | null): void {
     const stopPoll$ = new Subject<void>();
     const MAX_ATTEMPTS = 40;
     let attempts = 0;
+    let paymentConfirmed = false;
 
     const timeoutId = setTimeout(() => {
       stopPoll$.next();
@@ -323,6 +324,24 @@ export class ShopComponent implements OnInit, OnDestroy {
       this.buyingPackageId.set(null);
       this.errorMsg.set(this.translate.instant('SHOP.ERROR.TIMEOUT'));
     }, 120000);
+
+    if (mpTab) {
+      interval(500).pipe(
+        takeUntil(stopPoll$),
+        takeUntil(this.destroy$),
+        filter(() => mpTab.closed),
+        take(1)
+      ).subscribe(() => {
+        if (!paymentConfirmed) {
+          clearTimeout(timeoutId);
+          stopPoll$.next();
+          this.confirmingPayment.set(false);
+          this.buyingPackageId.set(null);
+          this.paymentStatus.set('cancelled');
+          setTimeout(() => this.paymentStatus.set(null), 8000);
+        }
+      });
+    }
 
     interval(3000).pipe(
       takeUntil(stopPoll$),
@@ -337,6 +356,7 @@ export class ShopComponent implements OnInit, OnDestroy {
       take(1)
     ).subscribe({
       next: (confirmed) => {
+        paymentConfirmed = confirmed;
         clearTimeout(timeoutId);
         stopPoll$.next();
         this.confirmingPayment.set(false);
