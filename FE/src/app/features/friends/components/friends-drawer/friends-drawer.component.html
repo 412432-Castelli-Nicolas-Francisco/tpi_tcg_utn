@@ -139,7 +139,7 @@
   </div>
 
   @if (showAddFriendModal()) {
-    <app-add-friend-modal (close)="closeAddFriendModal()" />
+    <app-add-friend-modal (closed)="closeAddFriendModal()" />
   }
 
   @if (showRequestsModal()) {
