@@ -80,20 +80,20 @@ class MainPhaseStateTest {
 
     private Card basicPokemon(String id, String name) {
         return Card.builder()
-            .id(id).name(name).supertype("Pokemon")
+            .id(id).name(name).supertype("Pokémon")
             .subtypes(List.of("Basic")).hp("70").build();
     }
 
     private Card stage1Pokemon(String id, String name, String evolvesFrom) {
         return Card.builder()
-            .id(id).name(name).supertype("Pokemon")
+            .id(id).name(name).supertype("Pokémon")
             .subtypes(List.of("Stage 1")).hp("90")
             .evolvesFrom(evolvesFrom).build();
     }
 
     private Card megaPokemon(String id, String name, String evolvesFrom) {
         return Card.builder()
-            .id(id).name(name).supertype("Pokemon")
+            .id(id).name(name).supertype("Pokémon")
             .subtypes(List.of("MEGA", "Stage 2")).hp("220")
             .evolvesFrom(evolvesFrom).build();
     }
@@ -242,7 +242,7 @@ class MainPhaseStateTest {
     @Test
     void mega_evolution_advances_to_next_turn_after_end_phase() {
         Card charizardEx = basicPokemon("xy1-ex", "Charizard-EX");
-        charizardEx = Card.builder().id("xy1-ex").name("Charizard-EX").supertype("Pokemon")
+        charizardEx = Card.builder().id("xy1-ex").name("Charizard-EX").supertype("Pokémon")
             .subtypes(List.of("Basic", "EX")).hp("180").build();
         Card megaCharizard = megaPokemon("xy1-mega", "M Charizard-EX", "Charizard-EX");
         registerCard(charizardEx);

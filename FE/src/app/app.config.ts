@@ -8,7 +8,6 @@ import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
 import { routes } from './app.routes';
 import { jwtInterceptor } from './features/auth/shared/jwt.interceptor';
-import { mockAuthInterceptor } from './features/auth/shared/mock-auth.interceptor';
 import { AuthService } from './features/auth/shared/auth.service';
 import { SettingsService } from './shared/services/settings.service';
 
@@ -18,7 +17,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideAnimations(),
-    provideHttpClient(withInterceptors([jwtInterceptor, mockAuthInterceptor])),
+    provideHttpClient(withInterceptors([jwtInterceptor])),
     importProvidersFrom(
       TranslateModule.forRoot({
         defaultLanguage: 'es',

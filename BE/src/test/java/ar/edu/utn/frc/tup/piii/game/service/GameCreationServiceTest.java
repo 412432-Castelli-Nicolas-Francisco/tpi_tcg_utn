@@ -72,7 +72,7 @@ class GameCreationServiceTest {
     }
 
     private Card card(String id) {
-        return Card.builder().id(id).name(id).number("1").supertype("Pokemon").build();
+        return Card.builder().id(id).name(id).number("1").supertype("Pokémon").build();
     }
 
     private void stubDeckExpansion(Long deckId, String cardId, int qty) {

@@ -36,7 +36,7 @@ export interface Card {
   cardId?: string;
   name: string;
   number?: string;
-  supertype: 'Pokemon' | 'Trainer' | 'Energy';
+  supertype: 'Pokémon' | 'Pokemon' | 'Trainer' | 'Energy';
   subtypes: string[];
   rarity: string;
   hp?: string | number;
@@ -58,7 +58,11 @@ export interface Card {
   nationalPokedexNumbers?: number[];
 }
 
-export const SUPERTYPE_ORDER: Card['supertype'][] = ['Pokemon', 'Trainer', 'Energy'];
+export const SUPERTYPE_ORDER: Card['supertype'][] = ['Pokémon', 'Pokemon', 'Trainer', 'Energy'];
+
+export function isPokemonSupertype(s: string): boolean {
+  return s === 'Pokémon' || s === 'Pokemon';
+}
 
 export interface DeckCardEntry {
   card: Card;

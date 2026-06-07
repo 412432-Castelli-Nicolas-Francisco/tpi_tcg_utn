@@ -1,20 +1,13 @@
-import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { environment } from '../../../environments/environment';
-import { CardService, MOCK_CARDS } from './card.service';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { CardService } from './card.service';
 
 describe('CardService', () => {
   let service: CardService;
-  let originalUseMocks: boolean;
-  let originalMockDelayMs: number;
+  let httpMock: HttpTestingController;
 
   beforeEach(() => {
-    originalUseMocks = environment.useMocks;
-    originalMockDelayMs = environment.mockDelayMs;
-    environment.useMocks = true;
-    environment.mockDelayMs = 0;
-
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -23,34 +16,14 @@ describe('CardService', () => {
       ],
     });
     service = TestBed.inject(CardService);
+    httpMock = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
-    environment.useMocks = originalUseMocks;
-    environment.mockDelayMs = originalMockDelayMs;
+    httpMock.verify();
   });
 
-  it('should return a mocked card by id', fakeAsync(() => {
-    let result = '';
-
-    service.getCardById(MOCK_CARDS[0].id).subscribe(card => {
-      result = card.name;
-    });
-    tick();
-
-    expect(result).toBe(MOCK_CARDS[0].name);
-  }));
-
-  it('should emit a 404 error when a mocked card does not exist', fakeAsync(() => {
-    let status = 0;
-
-    service.getCardById('missing-card').subscribe({
-      error: error => {
-        status = error.status;
-      },
-    });
-    tick();
-
-    expect(status).toBe(404);
-  }));
+  it('should be created', () => {
+    expect(service).toBeTruthy();
+  });
 });

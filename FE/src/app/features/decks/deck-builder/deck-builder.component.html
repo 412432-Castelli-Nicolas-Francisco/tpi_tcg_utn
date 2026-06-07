@@ -24,6 +24,11 @@
       <div class="deck-viewer-body">
         @if (isLoadingDeck()) {
           <div class="builder-loading"><div class="spinner"></div></div>
+        } @else if (loadError()) {
+          <div class="builder-error" role="alert">
+            <p>{{ loadError() }}</p>
+            <p class="builder-error-hint">{{ 'DECKS.BUILDER.ERROR_LOAD_HINT' | translate }}</p>
+          </div>
         } @else {
           @if (pokemonCards().length) {
             <div class="viewer-section">

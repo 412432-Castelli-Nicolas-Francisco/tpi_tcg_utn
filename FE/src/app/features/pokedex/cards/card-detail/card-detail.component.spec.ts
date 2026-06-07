@@ -9,7 +9,7 @@ import { CardDetailComponent } from './card-detail.component';
 const detailCard: Card = {
   id: 'xy1-31',
   name: 'Raichu',
-  supertype: 'Pokemon',
+  supertype: 'Pokémon',
   subtypes: ['Stage 1'],
   rarity: 'Rare',
   hp: 90,

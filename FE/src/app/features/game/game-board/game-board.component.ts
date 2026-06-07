@@ -15,7 +15,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../auth/shared/auth.service';
-import { Card } from '../../../shared/models/card.models';
+import { Card, isPokemonSupertype } from '../../../shared/models/card.models';
 import { CardService } from '../../../shared/services/card.service';
 import {
   ActionType,
@@ -1035,7 +1035,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   private resolveHandAction(card: Card): GameAction | null {
     const subs = card.subtypes ?? [];
-    const isBasicPokemon = card.supertype === 'Pokemon'
+    const isBasicPokemon = isPokemonSupertype(card.supertype)
       && subs.includes('Basic')
       && !subs.includes('Restored')
       && !card.evolvesFrom;
@@ -1054,7 +1054,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       if (!activeId) return null;
       return { type: ActionType.ATTACH_ENERGY, cardId: card.id, targetPokemonId: activeId };
     }
-    if (card.supertype === 'Pokemon') {
+    if (isPokemonSupertype(card.supertype)) {
       if (isBasicPokemon) {
         return { type: ActionType.PLAY_BASIC_POKEMON, cardId: card.id };
       }
@@ -1095,7 +1095,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     if (!this.handPlayable()) return null;
 
     const subs = card.subtypes ?? [];
-    const isBasicPokemon = card.supertype === 'Pokemon'
+    const isBasicPokemon = isPokemonSupertype(card.supertype)
       && subs.includes('Basic')
       && !subs.includes('Restored')
       && !card.evolvesFrom;
@@ -1124,7 +1124,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       return { type: ActionType.ATTACH_ENERGY, cardId: card.id, targetPokemonId: target.instanceId };
     }
 
-    if (card.supertype === 'Pokemon' && !isBasicPokemon) {
+    if (isPokemonSupertype(card.supertype) && !isBasicPokemon) {
       const isMega = subs.some(s => s.toLowerCase() === 'mega');
       if (isMega && !target.ex) return null;
       if (!card.evolvesFrom || target.name !== card.evolvesFrom) return null;

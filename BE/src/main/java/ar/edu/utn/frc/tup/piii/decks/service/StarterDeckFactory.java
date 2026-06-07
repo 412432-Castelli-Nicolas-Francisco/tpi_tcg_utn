@@ -74,6 +74,29 @@ public class StarterDeckFactory {
         }
     }
 
+    /**
+     * Repopulates an existing starter deck with fresh cards.
+     * Same Deck entity is kept (same ID), only its DeckCard rows are replaced.
+     * Matches the deck name against CONFIGS to determine the type filter.
+     * If no config matches, logs a warning and skips.
+     */
+    public void repopulateDeck(Deck deck, List<Card> allCards) {
+        StarterDeckConfig config = CONFIGS.stream()
+            .filter(c -> c.name().equals(deck.getName()))
+            .findFirst()
+            .orElse(null);
+        if (config == null) {
+            log.warn("Cannot repopulate deck '{}' (id={}) — no matching config.", deck.getName(), deck.getId());
+            return;
+        }
+        deckCardRepository.deleteByDeckId(deck.getId());
+        List<DeckCard> newCards = buildCards(deck.getId(), config.typeFilter(), allCards);
+        deckCardRepository.saveAll(newCards);
+        int total = newCards.stream().mapToInt(DeckCard::getQuantity).sum();
+        log.info("Repopulated deck '{}' (id={}, userId={}) with {} cards.",
+            deck.getName(), deck.getId(), deck.getUserId(), total);
+    }
+
     // --- card selection ---
 
     /**
@@ -107,7 +130,6 @@ public class StarterDeckFactory {
             && c.getSubtypes() != null
             && c.getSubtypes().stream().anyMatch("Basic"::equalsIgnoreCase);
         LinkedHashMap<String, Card> selected = new LinkedHashMap<>();
-        // Prioridad: tipo específico primero, luego cualquier básico como fallback
         allCards.stream()
             .filter(isBasic)
             .filter(c -> typeFilter == null || (c.getTypes() != null
@@ -180,6 +202,8 @@ public class StarterDeckFactory {
     }
 
     private boolean isPokemon(Card card) {
-        return "Pokemon".equalsIgnoreCase(card.getSupertype()) || "Pokemon".equalsIgnoreCase(card.getSupertype());
+        if (card.getSupertype() == null) return false;
+        String s = card.getSupertype();
+        return "Pokémon".equalsIgnoreCase(s) || "Pokemon".equalsIgnoreCase(s);
     }
 }

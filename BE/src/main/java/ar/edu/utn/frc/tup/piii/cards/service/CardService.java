@@ -13,7 +13,7 @@ public interface CardService {
      * Returns a paginated list of cards matching the given optional filters.
      *
      * @param name      partial name filter (case-insensitive), or null
-     * @param supertype exact supertype filter (e.g. "Pokemon"), or null
+     * @param supertype exact supertype filter (e.g. "Pokémon"), or null
      * @param rarity    exact rarity filter, or null
      * @param type      energy type that must be in the card's types array, or null
      * @param pageable  pagination and sort

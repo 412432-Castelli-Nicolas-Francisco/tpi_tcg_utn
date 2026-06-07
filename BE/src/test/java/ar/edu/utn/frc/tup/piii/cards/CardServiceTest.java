@@ -35,8 +35,8 @@ class CardServiceTest {
     @Test
     void findAll_noFilters_returnsAllCards() {
         // Given
-        List<Card> cards = List.of(mockCard("xy1-1", "Venusaur-EX", "Pokemon", "Rare Holo EX"),
-            mockCard("xy1-2", "Charizard-EX", "Pokemon", "Rare Holo EX"));
+        List<Card> cards = List.of(mockCard("xy1-1", "Venusaur-EX", "Pokémon", "Rare Holo EX"),
+            mockCard("xy1-2", "Charizard-EX", "Pokémon", "Rare Holo EX"));
         Pageable pageable = PageRequest.of(0, 20);
         when(cardRepository.findAllWithFilters(null, null, null, null, pageable))
             .thenReturn(new PageImpl<>(cards));
@@ -53,7 +53,7 @@ class CardServiceTest {
     @Test
     void findAll_byName_returnsMatchingCards() {
         // Given
-        List<Card> cards = List.of(mockCard("xy1-1", "Venusaur-EX", "Pokemon", "Rare Holo EX"));
+        List<Card> cards = List.of(mockCard("xy1-1", "Venusaur-EX", "Pokémon", "Rare Holo EX"));
         Pageable pageable = PageRequest.of(0, 20);
         when(cardRepository.findAllWithFilters("Venusaur", null, null, null, pageable))
             .thenReturn(new PageImpl<>(cards));
@@ -84,7 +84,7 @@ class CardServiceTest {
     @Test
     void findAll_byRarity_returnsMatchingCards() {
         // Given
-        List<Card> commons = List.of(mockCard("xy1-50", "Oddish", "Pokemon", "Common"));
+        List<Card> commons = List.of(mockCard("xy1-50", "Oddish", "Pokémon", "Common"));
         Pageable pageable = PageRequest.of(0, 20);
         when(cardRepository.findAllWithFilters(null, null, "Common", null, pageable))
             .thenReturn(new PageImpl<>(commons));
@@ -99,7 +99,7 @@ class CardServiceTest {
     @Test
     void findById_existingCard_returnsCard() {
         // Given
-        Card card = mockCard("xy1-1", "Venusaur-EX", "Pokemon", "Rare Holo EX");
+        Card card = mockCard("xy1-1", "Venusaur-EX", "Pokémon", "Rare Holo EX");
         when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(card));
 
         // When
@@ -130,7 +130,7 @@ class CardServiceTest {
             .id("xy1-1")
             .name("Venusaur-EX")
             .number("1")
-            .supertype("Pokemon")
+            .supertype("Pokémon")
             .rarity("Rare Holo EX")
             .hp("180")
             .retreatCost(retreat)
@@ -149,7 +149,7 @@ class CardServiceTest {
     @Test
     void findById_pokemonCard_returnsRawHpStringInResponse() {
         // Given
-        Card card = mockCard("xy1-1", "Venusaur-EX", "Pokemon", "Rare Holo EX");
+        Card card = mockCard("xy1-1", "Venusaur-EX", "Pokémon", "Rare Holo EX");
         card.setHp("180");
         when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(card));
 

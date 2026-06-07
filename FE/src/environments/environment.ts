@@ -3,5 +3,5 @@ export const environment = {
   apiUrl: '/api',
   wsUrl: '/ws',
   useMocks: false,
-  mockDelayMs: 200
+  mockDelayMs: 0
 };

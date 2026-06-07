@@ -290,8 +290,9 @@ public class SetupState extends AbstractEmptyState {
     }
 
     private boolean isPokemon(Card card) {
-        return "Pokemon".equalsIgnoreCase(card.getSupertype())
-            || "Pokemon".equalsIgnoreCase(card.getSupertype());
+        if (card.getSupertype() == null) return false;
+        String s = card.getSupertype();
+        return "Pokémon".equalsIgnoreCase(s) || "Pokemon".equalsIgnoreCase(s);
     }
 
     private boolean hasSubtype(Card card, String subtype) {

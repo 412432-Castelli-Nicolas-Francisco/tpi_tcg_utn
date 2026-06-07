@@ -16,7 +16,7 @@ describe('DeckBuilderComponent', () => {
   const charizard: Card = {
     id: 'xy1-11',
     name: 'Charizard-EX',
-    supertype: 'Pokemon',
+    supertype: 'Pokémon',
     subtypes: ['Basic', 'EX'],
     rarity: 'Ultra Rare',
     imageSmallUrl: 'https://images.pokemontcg.io/xy1/11.png',
