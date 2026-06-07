@@ -24,11 +24,11 @@ class DeckValidationServiceTest {
     // ---- helpers ----
 
     private Card basicPokemon(String id, String name) {
-        return Card.builder().id(id).name(name).supertype("Pokemon").subtypes(List.of("Basic")).build();
+        return Card.builder().id(id).name(name).supertype("Pokémon").subtypes(List.of("Basic")).build();
     }
 
     private Card restoredPokemon(String id, String name) {
-        return Card.builder().id(id).name(name).supertype("Pokemon").subtypes(List.of("Restored")).build();
+        return Card.builder().id(id).name(name).supertype("Pokémon").subtypes(List.of("Restored")).build();
     }
 
     private Card basicEnergy(String id, String name) {

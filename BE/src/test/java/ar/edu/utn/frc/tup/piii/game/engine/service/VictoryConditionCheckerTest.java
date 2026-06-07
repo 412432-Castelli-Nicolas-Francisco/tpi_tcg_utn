@@ -290,7 +290,7 @@ class VictoryConditionCheckerTest {
                 .id(cardId)
                 .name(cardId)
                 .number(cardId)
-                .supertype("Pokemon")
+                .supertype("Pokémon")
                 .subtypes(List.of("Basic"))
                 .hp("60")
                 .build();

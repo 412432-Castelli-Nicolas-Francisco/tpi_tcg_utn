@@ -439,7 +439,7 @@ class SetupStateTest {
             .id(cardId)
             .name(cardId)
             .number(cardId)
-            .supertype("Pokemon")
+            .supertype("Pokémon")
             .subtypes(subtypes)
             .hp("60")
             .build();

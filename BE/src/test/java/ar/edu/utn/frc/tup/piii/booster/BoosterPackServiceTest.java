@@ -167,7 +167,7 @@ class BoosterPackServiceTest {
         card.setId(id);
         card.setName(name);
         card.setNumber(id.split("-")[1]);
-        card.setSupertype("Pokemon");
+        card.setSupertype("Pokémon");
         card.setRarity("Common");
         return card;
     }

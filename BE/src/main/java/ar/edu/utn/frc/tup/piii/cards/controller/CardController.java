@@ -42,7 +42,7 @@ public class CardController {
      * Returns a paginated and optionally filtered list of cards.
      *
      * @param name      partial name search (case-insensitive)
-     * @param supertype exact supertype filter, e.g. "Pokemon"
+     * @param supertype exact supertype filter, e.g. "Pokémon"
      * @param rarity    exact rarity filter, e.g. "Rare Holo EX"
      * @param type      energy type filter, e.g. "Fire"
      * @param page      zero-based page index (default 0)

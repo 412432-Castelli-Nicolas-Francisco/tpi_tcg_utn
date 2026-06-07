@@ -364,7 +364,7 @@ class BotAgentTest {
         return Card.builder()
             .id(id)
             .name(id)
-            .supertype("Pokemon")
+            .supertype("Pokémon")
             .subtypes(List.of("Basic"))
             .hp("60")
             .build();
@@ -374,7 +374,7 @@ class BotAgentTest {
         return Card.builder()
             .id(id)
             .name(id)
-            .supertype("Pokemon")
+            .supertype("Pokémon")
             .subtypes(List.of("Stage 1"))
             .hp("90")
             .build();
@@ -384,7 +384,7 @@ class BotAgentTest {
         return Card.builder()
             .id(id)
             .name(id)
-            .supertype("Pokemon")
+            .supertype("Pokémon")
             .subtypes(List.of("Basic", "Restored"))
             .hp("90")
             .build();

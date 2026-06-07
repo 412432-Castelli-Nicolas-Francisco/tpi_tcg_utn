@@ -88,7 +88,7 @@ class GameEngineIntegrationTest {
                 .id(id)
                 .name(name)
                 .number(id.replaceAll("[^0-9]", ""))
-                .supertype("Pokemon")
+                .supertype("Pokémon")
                 .subtypes(List.of("Basic"))
                 .hp("60")
                 .types(List.of("Colorless"))
@@ -143,7 +143,7 @@ class GameEngineIntegrationTest {
             .filter(cardId -> {
                 Card c = ctx.getCardLookup().get(cardId);
                 return c != null
-                    && ("Pokemon".equalsIgnoreCase(c.getSupertype()) || "Pokemon".equalsIgnoreCase(c.getSupertype()))
+                    && ("Pokémon".equalsIgnoreCase(c.getSupertype()) || "Pokémon".equalsIgnoreCase(c.getSupertype()))
                     && c.getSubtypes() != null
                     && c.getSubtypes().stream().anyMatch(s -> "Basic".equalsIgnoreCase(s));
             })

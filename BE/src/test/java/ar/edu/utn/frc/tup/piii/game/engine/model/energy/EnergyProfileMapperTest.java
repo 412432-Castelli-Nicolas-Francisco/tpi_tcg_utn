@@ -24,7 +24,7 @@ class EnergyProfileMapperTest {
 
     @Test
     void buildLookup_skips_cards_without_energy_profile() throws Exception {
-        Card pokemon = Card.builder().id("xy1-1").name("Bulbasaur").supertype("Pokemon").build();
+        Card pokemon = Card.builder().id("xy1-1").name("Bulbasaur").supertype("Pokémon").build();
         Card trainer = Card.builder().id("xy1-70").name("Potion").supertype("Trainer").build();
 
         Map<String, EnergyProfile> lookup = EnergyProfileMapper.buildLookup(Map.of(
@@ -83,7 +83,7 @@ class EnergyProfileMapperTest {
 
     @Test
     void forCard_returns_null_for_card_without_profile() {
-        Card pokemon = Card.builder().id("xy1-1").name("Bulbasaur").supertype("Pokemon").build();
+        Card pokemon = Card.builder().id("xy1-1").name("Bulbasaur").supertype("Pokémon").build();
         assertThat(EnergyProfileMapper.forCard(pokemon)).isNull();
     }
 

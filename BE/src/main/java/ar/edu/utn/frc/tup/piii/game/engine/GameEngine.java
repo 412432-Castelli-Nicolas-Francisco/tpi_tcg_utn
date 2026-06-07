@@ -412,7 +412,7 @@ public class GameEngine {
         if (card == null) {
             return false;
         }
-        boolean pokemon = "Pokemon".equalsIgnoreCase(card.getSupertype())
+        boolean pokemon = "Pokémon".equalsIgnoreCase(card.getSupertype())
             || "Pokemon".equalsIgnoreCase(card.getSupertype());
         boolean basic = card.getSubtypes() != null
             && card.getSubtypes().stream().anyMatch("Basic"::equalsIgnoreCase);

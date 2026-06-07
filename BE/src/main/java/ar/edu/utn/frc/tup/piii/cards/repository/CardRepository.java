@@ -76,6 +76,15 @@ public interface CardRepository extends JpaRepository<Card, String> {
                                     @Param("supertype") String supertype,
                                     Pageable pageable);
 
+    @Query(value = "SELECT * FROM cards_catalog WHERE supertype IN ('Pokémon', 'Pokemon') AND 'Basic' = ANY(subtypes)", nativeQuery = true)
+    List<Card> findBasicPokemonCards();
+
+    @Query(value = "SELECT * FROM cards_catalog WHERE supertype IN ('Pokémon', 'Pokemon') AND 'Basic' = ANY(subtypes) AND :type = ANY(types)", nativeQuery = true)
+    List<Card> findBasicPokemonCardsByType(@Param("type") String type);
+
+    @Query(value = "SELECT * FROM cards_catalog WHERE supertype = 'Energy' AND 'Basic' = ANY(subtypes)", nativeQuery = true)
+    List<Card> findBasicEnergyCards();
+
     @Query(value = "SELECT c.rarity, COUNT(*) FROM cards_catalog c "
             + "JOIN user_collection uc ON uc.card_id = c.id AND uc.user_id = :userId "
             + "GROUP BY c.rarity",
