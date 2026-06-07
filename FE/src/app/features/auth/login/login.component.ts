@@ -5,7 +5,9 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  afterNextRender,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -21,8 +23,10 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import gsap from 'gsap';
 
-import { loginAnimations } from './login.animations';
+import { AnimationService } from '../../../core/services/animation.service';
+import { EASE_SMOOTH, DURATIONS } from '../../../core/constants/animation.constants';
 import { AuthService, PENDING_2FA_TOKEN_KEY, PENDING_VERIFICATION_EMAIL_KEY } from '../shared/auth.service';
 import { BackgroundCanvasService } from './background-canvas.service';
 import { LoginRequest, LoginResponse, RegisterRequest } from '../shared/auth.models';
@@ -51,7 +55,6 @@ export function calcPasswordStrength(password: string): number {
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: loginAnimations,
   imports: [ReactiveFormsModule, TranslatePipe],
   host: {
     '(window:resize)': 'onResize()',
@@ -61,6 +64,8 @@ export class LoginComponent implements OnInit, OnDestroy {
   @ViewChild('bgCanvas', { static: true })
   canvasRef!: ElementRef<HTMLCanvasElement>;
 
+  private readonly anim = inject(AnimationService);
+  private readonly el = inject(ElementRef);
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
@@ -111,12 +116,15 @@ export class LoginComponent implements OnInit, OnDestroy {
   );
 
   // ── Lifecycle ────────────────────────────────────────────────────────────
+  private _animInited = false;
+
   ngOnInit(): void {
     this.returnUrl = this.route.snapshot.queryParams['returnUrl'] ?? '/launcher/home';
     if (this.router.url.startsWith('/auth/register')) {
       this.activeTab.set('register');
     }
     this.canvasService.init(this.canvasRef.nativeElement);
+    this._initAnimations();
 
     const remembered = this.authService.getRememberedUsername();
     if (remembered) {
@@ -140,6 +148,69 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.canvasService.destroy();
+  }
+
+  private _initAnimations(): void {
+    afterNextRender({
+      write: () => {
+        const card = this.el.nativeElement.querySelector('.login-card') as HTMLElement | null;
+        if (card) {
+          this.anim.fromTo(
+            card,
+            { opacity: 0, y: 24, scale: 0.97 },
+            { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: EASE_SMOOTH },
+          );
+        }
+      },
+    });
+
+    effect(() => {
+      if (this.shake()) {
+        const card = this.el.nativeElement.querySelector('.login-card') as HTMLElement | null;
+        if (!card) return;
+        this.anim.killTweensOf(card);
+        this.anim
+          .timeline()
+          .to(card, { x: -8, duration: 0.1, ease: 'power2.inOut' })
+          .to(card, { x: 8, duration: 0.1, ease: 'power2.inOut' })
+          .to(card, { x: -5, duration: 0.1, ease: 'power2.inOut' })
+          .to(card, { x: 5, duration: 0.1, ease: 'power2.inOut' })
+          .to(card, { x: 0, duration: 0.1, ease: 'power2.inOut' });
+      }
+    });
+
+    effect(() => {
+      if (this.showSuccess()) {
+        afterNextRender({
+          write: () => {
+            const overlay = this.el.nativeElement.querySelector('.success-overlay') as HTMLElement | null;
+            if (overlay) {
+              this.anim.fromTo(
+                overlay,
+                { opacity: 0, scale: 0.5 },
+                { opacity: 1, scale: 1, duration: 0.5, delay: 0.1, ease: 'back.out(1.7)' },
+              );
+            }
+          },
+        });
+      }
+    });
+
+    effect(() => {
+      const _ = this.activeTab();
+      afterNextRender({
+        write: () => {
+          const form = this.el.nativeElement.querySelector('form') as HTMLElement | null;
+          if (form) {
+            this.anim.fromTo(
+              form,
+              { opacity: 0, y: 12 },
+              { opacity: 1, y: 0, duration: 0.6, ease: EASE_SMOOTH },
+            );
+          }
+        },
+      });
+    });
   }
 
   onResize(): void {
