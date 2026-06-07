@@ -386,18 +386,18 @@
   flex-shrink: 0;
 }
 
+/* Flyout (shared element animation) */
+.card-flyout { position:fixed; z-index:960; pointer-events:none; object-fit:cover; border-radius:12px; }
+
 /* Spotlight */
-.card-spotlight-overlay { position:fixed; inset:0; z-index:950; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center,var(--rarity-bg,rgba(201,162,39,0.15)) 0%,rgba(0,0,0,0.94) 75%); backdrop-filter:blur(24px); animation:spotIn 0.35s ease both; overflow:hidden; }
-@keyframes spotIn { from{opacity:0} to{opacity:1} }
+.card-spotlight-overlay { position:fixed; inset:0; z-index:950; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center,var(--rarity-bg,rgba(201,162,39,0.15)) 0%,rgba(0,0,0,0.94) 75%); backdrop-filter:blur(24px); overflow:hidden; opacity:0; }
+.card-spotlight-stage { position:relative; display:flex; flex-direction:column; align-items:center; gap:26px; z-index:2; opacity:0; }
 .card-spotlight-overlay::before { content:''; position:absolute; inset:-20%; background:radial-gradient(ellipse 40% 50% at 50% 50%,var(--rarity-bg,transparent) 0%,transparent 60%); animation:spotAura 6s ease-in-out infinite; pointer-events:none; }
 @keyframes spotAura { 0%,100%{transform:scale(1);opacity:0.8} 50%{transform:scale(1.15);opacity:1} }
 .card-spotlight-overlay.has-cosmos::after { content:''; position:absolute; inset:-50%; background:radial-gradient(ellipse 30% 40% at 25% 35%,var(--rarity-bg) 0%,transparent 60%),radial-gradient(ellipse 35% 35% at 75% 60%,var(--rarity-bg) 0%,transparent 60%); animation:cosmosRotate 40s linear infinite; pointer-events:none; opacity:0.6; }
 @keyframes cosmosRotate { to{transform:rotate(360deg)} }
-.card-spotlight-stage { position:relative; display:flex; flex-direction:column; align-items:center; gap:26px; z-index:2; animation:spotStageIn 0.5s 0.15s ease both; }
-@keyframes spotStageIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
 .spot-eyebrow { font-family:'Cinzel',serif; font-size:10px; font-weight:600; letter-spacing:0.4em; text-transform:uppercase; color:var(--rarity-color,rgba(201,162,39,0.7)); }
-.spotlight-card { position:relative; width:260px; height:380px; border-radius:18px; display:flex; flex-direction:column; padding:12px; gap:8px; background:linear-gradient(165deg,#1a1c2e,#0a0a14); border:2.5px solid var(--rarity-color); box-shadow:0 50px 100px rgba(0,0,0,0.85),0 0 100px var(--rarity-glow),inset 0 1px 0 rgba(255,255,255,0.06); cursor:pointer; transform-style:preserve-3d; animation:spotCardIn 0.7s cubic-bezier(0.34,1.56,0.64,1) both; transition:transform 0.18s ease-out; will-change:transform; }
-@keyframes spotCardIn { 0%{opacity:0;transform:perspective(1000px) translateY(80px) scale(0.6) rotateY(-30deg)} 60%{opacity:1} 100%{opacity:1;transform:perspective(1000px) translateY(0) scale(1) rotateY(0)} }
+.spotlight-card { position:relative; width:260px; height:380px; border-radius:18px; display:flex; flex-direction:column; padding:12px; gap:8px; background:linear-gradient(165deg,#1a1c2e,#0a0a14); border:2.5px solid var(--rarity-color); box-shadow:0 50px 100px rgba(0,0,0,0.85),0 0 100px var(--rarity-glow),inset 0 1px 0 rgba(255,255,255,0.06); cursor:pointer; transform-style:preserve-3d; will-change:transform; opacity:0; }
 .spotlight-card.has-shimmer::before { content:''; position:absolute; inset:0; border-radius:16px; background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,0.35) 0%,transparent 35%),linear-gradient(115deg,transparent 30%,rgba(255,255,255,0.18) 45%,var(--rarity-color) 50%,rgba(255,255,255,0.18) 55%,transparent 70%); background-size:100% 100%,200% auto; animation:cardShimmer 3s linear infinite; pointer-events:none; mix-blend-mode:overlay; }
 @keyframes cardShimmer { to{background-position:0 0,-200% center} }
 .spotlight-card.locked-card { border-color:rgba(255,255,255,0.1)!important; }
@@ -426,3 +426,9 @@
 .spotlight-bg-legendary { --rarity-bg:rgba(245,158,11,0.32); }
 .spot-rays { position:absolute; top:50%; left:50%; width:800px; height:800px; transform:translate(-50%,-50%); pointer-events:none; background:repeating-conic-gradient(rgba(255,255,255,0.03) 0deg 10deg,transparent 10deg 20deg); animation:raysRotate 30s linear infinite; }
 @keyframes raysRotate { to{transform:translate(-50%,-50%) rotate(360deg)} }
+
+@media (prefers-reduced-motion: reduce) {
+  .card-spotlight-overlay,
+  .card-spotlight-stage,
+  .spotlight-card { opacity:1; }
+}

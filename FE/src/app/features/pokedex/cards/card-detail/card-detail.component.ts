@@ -16,6 +16,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Card, Weakness, Resistance } from '../../../../shared/models/card.models';
+import { AnimationService } from '../../../../core/services/animation.service';
 import { CardService } from '../../../../shared/services/card.service';
 
 const RARITY_COLORS: Record<string, string> = {
@@ -1139,6 +1140,7 @@ const RARITY_LABELS: Record<string, string> = {
 })
 export class CardDetailComponent implements OnChanges {
   private readonly cardService = inject(CardService);
+  private readonly anim = inject(AnimationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly elRef = inject(ElementRef);
 
@@ -1224,7 +1226,16 @@ export class CardDetailComponent implements OnChanges {
     const rect = el.getBoundingClientRect();
     const px = (event.clientX - rect.left) / rect.width;
     const py = (event.clientY - rect.top) / rect.height;
-    el.style.transform = `perspective(1000px) rotateX(${(py - 0.5) * -16}deg) rotateY(${(px - 0.5) * 18}deg)`;
+
+    this.anim.to(el, {
+      rotationX: (py - 0.5) * -16,
+      rotationY: (px - 0.5) * 18,
+      transformPerspective: 1000,
+      duration: 0.15,
+      overwrite: 'auto',
+      ease: 'power2.out',
+    });
+
     el.style.setProperty('--mx', (px * 100) + '%');
     el.style.setProperty('--my', (py * 100) + '%');
   }
@@ -1233,7 +1244,15 @@ export class CardDetailComponent implements OnChanges {
     const el = event ? (event.currentTarget as HTMLElement)
       : this.elRef.nativeElement.querySelector('.spotlight-card');
     if (!el) return;
-    el.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';
+
+    this.anim.to(el, {
+      rotationX: 0,
+      rotationY: 0,
+      transformPerspective: 1000,
+      duration: 0.3,
+      ease: 'power2.out',
+    });
+
     el.style.setProperty('--mx', '50%');
     el.style.setProperty('--my', '50%');
   }

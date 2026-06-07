@@ -10,12 +10,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { forkJoin, Subject } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { forkJoin } from 'rxjs';
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
+import { AnimationService } from '../../../core/services/animation.service';
 import { Card } from '../../../shared/models/card.models';
 import { CollectionItem, CollectionStats } from '../../../shared/models/collection.models';
 
@@ -40,6 +40,14 @@ export class CollectionStatsComponent implements OnInit {
   private readonly collectionService = inject(CollectionService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly anim = inject(AnimationService);
+
+  private flyoutTL: gsap.core.Timeline | null = null;
+  private flyoutRect: DOMRect | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.anim.kill(this.flyoutTL));
+  }
 
   protected collectionStats = signal<CollectionStats | null>(null);
 
@@ -129,9 +137,120 @@ export class CollectionStatsComponent implements OnInit {
   }
 
   @HostListener('document:keydown.escape')
-  onEsc() { this.spotlightItem.set(null); }
+  onEsc() { this.closeSpotlight(); }
 
-  openSpotlight(item: CollCard) { this.spotlightItem.set(item); }
+  openSpotlight(item: CollCard, event?: MouseEvent) {
+    const cardEl = event
+      ? (event.currentTarget as HTMLElement).closest('.coll-card') as HTMLElement
+      : null;
+    this.flyoutRect = cardEl ? cardEl.getBoundingClientRect() : null;
+    this.spotlightItem.set(item);
+
+    if (this.anim.isMotionReduced() || !this.flyoutRect) return;
+
+    setTimeout(() => {
+      const flyout = document.querySelector('.card-flyout') as HTMLImageElement;
+      const overlay = document.querySelector('.card-spotlight-overlay') as HTMLElement;
+      if (!flyout || !overlay) return;
+
+      if (!flyout.complete) {
+        flyout.onload = () => this.runFlyoutAnim(flyout, overlay);
+        flyout.onerror = () => this.anim.set(overlay, { opacity: 1 });
+        return;
+      }
+      this.runFlyoutAnim(flyout, overlay);
+    }, 0);
+  }
+
+  private runFlyoutAnim(flyout: HTMLElement, overlay: HTMLElement) {
+    if (!this.flyoutRect) return;
+
+    const stage = document.querySelector('.card-spotlight-stage') as HTMLElement;
+    const spotlightCard = document.querySelector('.spotlight-card') as HTMLElement;
+
+    this.anim.kill(this.flyoutTL);
+
+    const targetW = 260;
+    const targetH = 380;
+    const cx = (window.innerWidth - targetW) / 2;
+    const cy = (window.innerHeight - targetH) / 2;
+
+    this.anim.set(flyout, {
+      left: this.flyoutRect.left, top: this.flyoutRect.top,
+      width: this.flyoutRect.width, height: this.flyoutRect.height,
+      borderRadius: 12, opacity: 1,
+    });
+    this.anim.set(overlay, { opacity: 0 });
+    if (stage) this.anim.set(stage, { opacity: 0, y: 20 });
+
+    const initialGlow = '0 50px 100px rgba(0,0,0,0.85), 0 0 0px var(--rarity-glow), inset 0 1px 0 rgba(255,255,255,0.06)';
+    if (spotlightCard) this.anim.set(spotlightCard, {
+      opacity: 0, scale: 0.92, y: 0, boxShadow: initialGlow,
+    });
+
+    const cardHeader = spotlightCard?.querySelector('.spot-card-header') as HTMLElement;
+    const cardInfo = spotlightCard?.querySelector('.spot-card-info') as HTMLElement;
+    const eyebrow = stage?.querySelector('.spot-eyebrow') as HTMLElement;
+    const meta = stage?.querySelector('.spotlight-meta') as HTMLElement;
+    const caption = stage?.querySelector('.spotlight-caption') as HTMLElement;
+
+    if (cardHeader) this.anim.set(cardHeader, { opacity: 0, y: 6 });
+    if (cardInfo) this.anim.set(cardInfo, { opacity: 0, y: 6 });
+    if (eyebrow) this.anim.set(eyebrow, { opacity: 0, y: 8 });
+    if (meta) this.anim.set(meta, { opacity: 0, y: 8 });
+    if (caption) this.anim.set(caption, { opacity: 0, y: 8 });
+
+    const finalGlow = '0 50px 100px rgba(0,0,0,0.85), 0 0 100px var(--rarity-glow), inset 0 1px 0 rgba(255,255,255,0.06)';
+
+    this.flyoutTL = this.anim.timeline();
+    this.flyoutTL.to(overlay, { opacity: 1, duration: 0.2 }, 0);
+    this.flyoutTL.to(flyout, {
+      left: cx, top: cy, width: targetW, height: targetH, borderRadius: 18,
+      duration: 0.5, ease: 'power2.out',
+    }, 0.05);
+    this.flyoutTL.to(flyout, { opacity: 0, duration: 0.15, ease: 'power2.inOut' }, 0.40);
+
+    if (spotlightCard) {
+      this.flyoutTL.to(spotlightCard, {
+        opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.2)',
+      }, 0.38);
+      this.flyoutTL.to(spotlightCard, {
+        boxShadow: finalGlow, duration: 0.6, ease: 'power2.out',
+      }, 0.38);
+    }
+    if (stage) this.flyoutTL.to(stage, { opacity: 1, y: 0, duration: 0.1, ease: 'power2.out' }, 0.38);
+
+    if (cardHeader) this.flyoutTL.to(cardHeader, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }, 0.50);
+    if (eyebrow) this.flyoutTL.to(eyebrow, { opacity: 1, y: 0, duration: 0.2, ease: 'power2.out' }, 0.50);
+    if (cardInfo) this.flyoutTL.to(cardInfo, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }, 0.56);
+    if (meta) this.flyoutTL.to(meta, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }, 0.56);
+    if (caption) this.flyoutTL.to(caption, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }, 0.62);
+  }
+
+  closeSpotlight() {
+    if (this.anim.isMotionReduced() || !this.flyoutRect) {
+      this.spotlightItem.set(null);
+      return;
+    }
+
+    const flyout = document.querySelector('.card-flyout') as HTMLElement;
+    const overlay = document.querySelector('.card-spotlight-overlay') as HTMLElement;
+    const spotlightCard = document.querySelector('.spotlight-card') as HTMLElement;
+    if (!flyout || !overlay) { this.spotlightItem.set(null); return; }
+
+    this.anim.kill(this.flyoutTL);
+
+    this.flyoutTL = this.anim.timeline();
+    if (spotlightCard) this.flyoutTL.to(spotlightCard, { opacity: 0, y: 0, duration: 0.15, ease: 'power2.in' }, 0);
+    this.flyoutTL.to(flyout, { opacity: 1, duration: 0.1 }, 0);
+    this.flyoutTL.to(flyout, {
+      left: this.flyoutRect.left, top: this.flyoutRect.top,
+      width: this.flyoutRect.width, height: this.flyoutRect.height, borderRadius: 12,
+      duration: 0.4, ease: 'power2.inOut',
+    }, 0.1);
+    this.flyoutTL.to(overlay, { opacity: 0, duration: 0.35 }, 0.1);
+    this.flyoutTL.call(() => { this.spotlightItem.set(null); });
+  }
 
   rarityKey(card: Card): string {
     const r = (card.rarity ?? '').toLowerCase();
@@ -170,15 +289,21 @@ export class CollectionStatsComponent implements OnInit {
     const r = el.getBoundingClientRect();
     const px = (event.clientX - r.left) / r.width;
     const py = (event.clientY - r.top) / r.height;
-    el.style.transform = `perspective(1000px) rotateX(${(py-.5)*-16}deg) rotateY(${(px-.5)*18}deg)`;
-    el.style.setProperty('--mx', (px*100)+'%');
-    el.style.setProperty('--my', (py*100)+'%');
+    this.anim.to(el, {
+      rotationX: (py - 0.5) * -16, rotationY: (px - 0.5) * 18,
+      transformPerspective: 1000,       duration: 0.08, ease: 'power2.out', overwrite: 'auto',
+    });
+    el.style.setProperty('--mx', (px * 100) + '%');
+    el.style.setProperty('--my', (py * 100) + '%');
   }
 
   onTiltLeave(event: MouseEvent) {
     const el = event.currentTarget as HTMLElement;
-    el.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';
-    el.style.setProperty('--mx','50%');
-    el.style.setProperty('--my','50%');
+    this.anim.to(el, {
+      rotationX: 0, rotationY: 0, transformPerspective: 1000,
+      duration: 0.15, ease: 'power2.out', overwrite: 'auto',
+    });
+    el.style.setProperty('--mx', '50%');
+    el.style.setProperty('--my', '50%');
   }
 }
