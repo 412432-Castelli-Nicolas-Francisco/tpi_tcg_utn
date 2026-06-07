@@ -32,7 +32,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   canvasRef!: ElementRef<HTMLCanvasElement>;
 
   private readonly launcherCanvasService = inject(LauncherCanvasService);
-  private readonly friendService = inject(FriendService);
+  readonly friendService = inject(FriendService);
   readonly logoutModalService = inject(LogoutModalService);
   readonly settingsModalService = inject(SettingsModalService);
 
