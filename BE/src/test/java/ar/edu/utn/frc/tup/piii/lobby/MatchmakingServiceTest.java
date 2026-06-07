@@ -1,8 +1,12 @@
 package ar.edu.utn.frc.tup.piii.lobby;
 
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.lobby.dto.QueueStatusResponse;
 import ar.edu.utn.frc.tup.piii.lobby.entity.QueueEntry;
 import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
@@ -10,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.lobby.repository.QueueEntryRepository;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
 import ar.edu.utn.frc.tup.piii.lobby.service.MatchmakingService;
 import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
+import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,6 +49,7 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -57,6 +63,10 @@ class MatchmakingServiceTest {
     @Mock private LockRegistry lockRegistry;
     @Mock private SimpMessagingTemplate messagingTemplate;
     @Mock private StringRedisTemplate redisTemplate;
+    @Mock private CompetitiveDeckService competitiveDeckService;
+    @Mock private UserRepository userRepository;
+    @Mock private AfterCommitExecutor afterCommitExecutor;
+    @Mock private GameRepository gameRepository;
 
     @InjectMocks
     private MatchmakingService service;
@@ -75,6 +85,17 @@ class MatchmakingServiceTest {
         when(redisTemplate.opsForZSet()).thenReturn(zSetOps);
         when(redisTemplate.opsForValue()).thenReturn(valueOps);
         when(lockRegistry.obtain(anyString())).thenReturn(mockLock);
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(0).run();
+            return null;
+        }).when(afterCommitExecutor).execute(any(Runnable.class));
+        when(userRepository.findById(anyLong())).thenAnswer(invocation -> {
+            Long id = invocation.getArgument(0);
+            User user = new User();
+            user.setId(id);
+            user.setUsername("user-" + id);
+            return Optional.of(user);
+        });
     }
 
     // -------------------------------------------------------------------------
@@ -211,7 +232,8 @@ class MatchmakingServiceTest {
         ArgumentCaptor<Map<String, Object>> eventCap = ArgumentCaptor.forClass(Map.class);
         verify(messagingTemplate).convertAndSendToUser(eq("1"), eq("/queue/matchmaking"), eventCap.capture());
         assertThat(eventCap.getValue()).containsEntry("eventType", "MATCH_FOUND");
-        assertThat(eventCap.getValue()).containsEntry("gameId", 99L);
+        Map<?, ?> payload = (Map<?, ?>) eventCap.getValue().get("payload");
+        assertThat(payload.get("gameId")).isEqualTo(99L);
     }
 
     // -------------------------------------------------------------------------

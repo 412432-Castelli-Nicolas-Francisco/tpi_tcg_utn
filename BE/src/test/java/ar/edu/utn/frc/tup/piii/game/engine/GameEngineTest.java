@@ -52,6 +52,7 @@ class GameEngineTest {
             lockRegistry,
             mock(AttackEffectRepositoryPort.class),
             mock(MatchClosurePort.class),
+            mock(ar.edu.utn.frc.tup.piii.game.repository.GameRepository.class),
             "test"
         );
     }
@@ -104,13 +105,15 @@ class GameEngineTest {
     }
 
     @Test
-    void getState_deckIsNullForBothPlayers_onlyDeckSizeVisible() {
+    void getState_ownerSeesOwnDeck_opponentDeckIsNull() {
+        // Owner sees their own deck (required by Evosoda / Great Ball / Professor's
+        // Letter browsers). Opponent still only sees deckSize.
         GameContext ctx = ctxWithHands(List.of("card-A"), List.of("card-C"));
         when(snapshotRepo.loadLatest(1L)).thenReturn(Optional.of(ctx));
 
         GameStateDTO dto = engine.getState(1L, 1L);
 
-        assertThat(dto.getPlayer1().getDeck()).isNull();
+        assertThat(dto.getPlayer1().getDeck()).containsExactly("d1");
         assertThat(dto.getPlayer1().getDeckSize()).isEqualTo(1);
         assertThat(dto.getPlayer2().getDeck()).isNull();
         assertThat(dto.getPlayer2().getDeckSize()).isEqualTo(1);

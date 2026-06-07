@@ -20,10 +20,15 @@ const MOCK_USER = {
   username: 'Hernan',
   email: 'hernan@codemon.com',
   emailVerified: true,
+  twoFactorEnabled: false,
   virtualCurrencyBalance: 500,
   skillRating: 1450,
   wins: 30,
   losses: 12,
+  draws: 0,
+  experienceTotal: 4200,
+  accountLevel: 7,
+  league: 'SILVER',
 };
 
 function buildMockToken(suffix = ''): string {

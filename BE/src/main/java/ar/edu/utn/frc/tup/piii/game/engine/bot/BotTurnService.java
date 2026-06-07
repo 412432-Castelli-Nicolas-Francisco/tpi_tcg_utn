@@ -64,7 +64,9 @@ public class BotTurnService {
             return GameActionResult.failure("Bot has no context");
         }
         final Long actingPlayerId;
-        if (context.isAwaitingReplacement()) {
+        if (context.isAwaitingBenchSelection()) {
+            actingPlayerId = context.getAwaitingBenchSelectionPlayerId();
+        } else if (context.isAwaitingReplacement()) {
             actingPlayerId = context.getAwaitingReplacementPlayerId();
         } else if (context.isAwaitingPrize()) {
             actingPlayerId = context.getAwaitingPrizePlayerId();
@@ -108,6 +110,9 @@ public class BotTurnService {
         if (context == null || context.isFinished()) {
             return false;
         }
+        if (context.isAwaitingBenchSelection()) {
+            return Objects.equals(context.getAwaitingBenchSelectionPlayerId(), actingPlayerId);
+        }
         if (context.isAwaitingReplacement()) {
             return Objects.equals(context.getAwaitingReplacementPlayerId(), actingPlayerId);
         }
@@ -122,6 +127,11 @@ public class BotTurnService {
         List<GameAction> actions = strategy.getAvailableActions(context);
         if (actions.isEmpty()) {
             return null;
+        }
+
+        Optional<GameAction> bench = firstOfType(actions, ActionType.SELECT_BENCH_TARGETS);
+        if (bench.isPresent()) {
+            return bench.get();
         }
 
         Optional<GameAction> prize = firstOfType(actions, ActionType.TAKE_PRIZE);

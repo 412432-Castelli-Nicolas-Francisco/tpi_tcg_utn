@@ -1,8 +1,13 @@
 package ar.edu.utn.frc.tup.piii.lobby;
 
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
+import ar.edu.utn.frc.tup.piii.game.entity.Game;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.lobby.dto.QueueStatusResponse;
 import ar.edu.utn.frc.tup.piii.lobby.entity.QueueEntry;
 import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
@@ -10,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.lobby.repository.QueueEntryRepository;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
 import ar.edu.utn.frc.tup.piii.lobby.service.MatchmakingService;
 import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
+import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +44,7 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -64,6 +71,10 @@ class MatchmakingIntegrationTest {
     @Mock private LockRegistry            lockRegistry;
     @Mock private SimpMessagingTemplate   messagingTemplate;
     @Mock private StringRedisTemplate     redisTemplate;
+    @Mock private CompetitiveDeckService competitiveDeckService;
+    @Mock private UserRepository userRepository;
+    @Mock private AfterCommitExecutor afterCommitExecutor;
+    @Mock private GameRepository gameRepository;
 
     @InjectMocks
     private MatchmakingService service;
@@ -86,6 +97,17 @@ class MatchmakingIntegrationTest {
 
         when(redisTemplate.opsForZSet()).thenReturn(zSetOps);
         when(redisTemplate.opsForValue()).thenReturn(valueOps);
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(0).run();
+            return null;
+        }).when(afterCommitExecutor).execute(any(Runnable.class));
+        when(userRepository.findById(any())).thenAnswer(invocation -> {
+            Long id = invocation.getArgument(0);
+            User user = new User();
+            user.setId(id);
+            user.setUsername("user-" + id);
+            return Optional.of(user);
+        });
     }
 
     @Test
@@ -150,12 +172,17 @@ class MatchmakingIntegrationTest {
         @SuppressWarnings("unchecked")
         java.util.Map<String, Object> eventMap = (java.util.Map<String, Object>) event;
         assertThat(eventMap).containsEntry("eventType", "MATCH_FOUND");
-        assertThat(eventMap).containsEntry("gameId", GAME_ID);
+        java.util.Map<?, ?> payload = (java.util.Map<?, ?>) eventMap.get("payload");
+        assertThat(payload.get("gameId")).isEqualTo(GAME_ID);
 
         // -- Phase 3: getStatus returns matched=true --
 
         when(queueEntryRepo.findByUserIdAndStatus(USER1, "WAITING")).thenReturn(Optional.empty());
-        when(queueEntryRepo.findByUserIdAndStatus(USER1, "MATCHED")).thenReturn(Optional.of(matched1));
+        matched1.setGameId(GAME_ID);
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(USER1, "MATCHED"))
+            .thenReturn(Optional.of(matched1));
+        when(gameRepository.findById(GAME_ID)).thenReturn(Optional.of(
+            Game.builder().id(GAME_ID).status("ACTIVE").build()));
 
         QueueStatusResponse status = service.getStatus(USER1);
 

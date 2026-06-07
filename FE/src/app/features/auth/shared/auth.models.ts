@@ -14,6 +14,10 @@ export interface User {
   skillRating: number;
   wins: number;
   losses: number;
+  draws: number;
+  experienceTotal: number;
+  accountLevel: number;
+  league: 'BRONZE' | 'SILVER' | 'GOLD';
 }
 
 export interface LoginRequest {

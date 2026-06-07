@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.decks.entity.Deck;
 import ar.edu.utn.frc.tup.piii.decks.entity.DeckCard;
 import ar.edu.utn.frc.tup.piii.decks.repository.DeckCardRepository;
 import ar.edu.utn.frc.tup.piii.decks.repository.DeckRepository;
+import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
@@ -47,6 +48,7 @@ class GameCreationServiceTest {
     @Mock private GameRepository gameRepository;
     @Mock private GameEngine gameEngine;
     @Mock private UserRepository userRepository;
+    @Mock private CompetitiveDeckService competitiveDeckService;
 
     @InjectMocks
     private GameCreationServiceImpl service;
@@ -119,7 +121,7 @@ class GameCreationServiceTest {
 
         // Engine must be invoked AFTER the game row is persisted
         verify(gameEngine).initializeGame(eq(7L), eq(userId),
-            eq(BOT_USER_ID), eq("PVE"), any(), any());
+            eq(BOT_USER_ID), eq("PVE"), anyString(), any(), any());
     }
 
     @Test

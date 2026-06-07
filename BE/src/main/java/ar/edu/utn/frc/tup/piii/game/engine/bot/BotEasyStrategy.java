@@ -52,6 +52,9 @@ public class BotEasyStrategy implements BotStrategy {
         if (context == null || context.getBoard() == null) {
             return List.of();
         }
+        if (context.isAwaitingBenchSelection()) {
+            return benchSelectionActions(context);
+        }
         if (context.isAwaitingReplacement()) {
             return replacementActions(context);
         }
@@ -81,6 +84,23 @@ public class BotEasyStrategy implements BotStrategy {
             return endTurn(playerId);
         }
         return actions.get(random.nextInt(actions.size()));
+    }
+
+    private List<GameAction> benchSelectionActions(GameContext context) {
+        Long playerId = context.getAwaitingBenchSelectionPlayerId();
+        if (playerId == null || context.getPendingBenchDamage() == null) {
+            return List.of();
+        }
+        int count = context.getPendingBenchDamage().getCount();
+        List<String> picks = context.getOpponentBoard(playerId).getBench().stream()
+            .sorted(java.util.Comparator.comparingInt(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getCurrentHp))
+            .limit(count)
+            .map(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getInstanceId)
+            .toList();
+        return List.of(new GameAction(
+            ActionType.SELECT_BENCH_TARGETS, playerId, null, null, null,
+            java.util.Map.of("selectedInstanceIds", picks)
+        ));
     }
 
     private List<GameAction> prizeActions(GameContext context) {

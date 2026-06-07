@@ -6,6 +6,13 @@ import {
   input,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { MatchResultPayload } from '../../game-board/game.models';
+
+const REASON_LABELS: Record<string, string> = {
+  PRIZES: 'All prize cards taken',
+  DECK_EMPTY: 'Deck ran out of cards',
+  NO_POKEMON: 'No Pokémon left in play',
+};
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -21,6 +28,31 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
         </p>
         <p class="go-reason">{{ reasonLabel() }}</p>
         <button class="go-btn" (click)="exit()">{{ 'GAME.OVER.BACK_TO_LOBBY' | translate }}</button>
+        @if (matchResult(); as result) {
+          <div class="go-rewards">
+            <div>
+              <span>ELO</span>
+              <strong>{{ result.ratingAfter }} ({{ signed(result.ratingDelta) }})</strong>
+            </div>
+            <div>
+              <span>League</span>
+              <strong>{{ result.leagueAfter }}</strong>
+            </div>
+            <div>
+              <span>XP</span>
+              <strong>+{{ result.awardedXp }}</strong>
+            </div>
+            <div>
+              <span>Level</span>
+              <strong>{{ result.levelAfter }}</strong>
+            </div>
+          </div>
+          <p class="go-xp-detail">
+            Match {{ result.baseXp }} XP · KOs {{ result.koXp }} XP ·
+            Daily {{ result.dailyXp }}/{{ result.dailyCap }}
+          </p>
+        }
+        <button class="go-btn" (click)="exit()">Back to Lobby</button>
       </div>
     </div>
   `,
@@ -61,6 +93,24 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       font-size: 1rem;
       margin: 0 0 2rem;
     }
+    .go-rewards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .65rem;
+      margin: 0 0 .75rem;
+    }
+    .go-rewards div {
+      display: flex;
+      flex-direction: column;
+      gap: .2rem;
+      padding: .7rem;
+      border: 1px solid rgba(201, 162, 39, .22);
+      border-radius: .65rem;
+      background: rgba(255, 255, 255, .03);
+    }
+    .go-rewards span { color: #9ca3af; font-size: .72rem; text-transform: uppercase; }
+    .go-rewards strong { color: #fef3c7; font-size: 1rem; }
+    .go-xp-detail { color: #9ca3af; font-size: .78rem; margin: 0 0 1.5rem; }
     .go-btn {
       min-height: 38px;
       padding: 0.6rem 2rem;
@@ -84,6 +134,7 @@ export class GameOverModalComponent {
   readonly winnerId = input.required<number>();
   readonly reason = input.required<string>();
   readonly myUserId = input.required<number>();
+  readonly matchResult = input<MatchResultPayload | null>(null);
 
   readonly isWinner = computed(() => this.winnerId() === this.myUserId());
 
@@ -98,6 +149,10 @@ export class GameOverModalComponent {
     const translated = this.translate.instant(key);
     return translated !== key ? translated : r;
   });
+
+  signed(value: number): string {
+    return value > 0 ? `+${value}` : String(value);
+  }
 
   exit(): void {
     this.router.navigate(['/launcher/play']);

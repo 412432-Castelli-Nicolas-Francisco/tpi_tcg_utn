@@ -54,6 +54,10 @@ public class User implements UserDetails {
     @Builder.Default
     private int skillRating = 1000;
 
+    @Column(name = "experience_total", nullable = false)
+    @Builder.Default
+    private long experienceTotal = 0L;
+
     @Column(nullable = false)
     @Builder.Default
     private int wins = 0;

@@ -1,4 +1,5 @@
 import {
+  HttpContextToken,
   HttpErrorResponse,
   HttpHandlerFn,
   HttpInterceptorFn,
@@ -6,7 +7,7 @@ import {
 } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { EMPTY, catchError, switchMap, throwError } from 'rxjs';
-import { ACCESS_TOKEN_KEY, AuthService } from './auth.service';
+import { ACCESS_TOKEN_KEY, AuthService, REFRESH_TOKEN_KEY } from './auth.service';
 
 const PUBLIC_PATHS = [
   '/api/auth/login',
@@ -17,6 +18,9 @@ const PUBLIC_PATHS = [
   '/api/auth/verify-email',
   '/api/auth/resend-code',
 ];
+
+/** Marks a request that was already retried after a refresh, to avoid infinite loops. */
+const ALREADY_RETRIED = new HttpContextToken<boolean>(() => false);
 
 function isPublicPath(url: string): boolean {
   const path = new URL(url, 'http://x').pathname;
@@ -49,11 +53,15 @@ export const jwtInterceptor: HttpInterceptorFn = (
           return EMPTY;
         }
 
-        if (errorCode === 'TOKEN_EXPIRED') {
+        if (
+          !req.context.get(ALREADY_RETRIED) &&
+          localStorage.getItem(REFRESH_TOKEN_KEY)
+        ) {
           return authService.refresh().pipe(
             switchMap((tokens) => {
               const retried = req.clone({
                 setHeaders: { Authorization: `Bearer ${tokens.accessToken}` },
+                context: req.context.set(ALREADY_RETRIED, true),
               });
               return next(retried);
             }),

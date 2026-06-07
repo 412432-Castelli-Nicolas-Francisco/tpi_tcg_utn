@@ -21,7 +21,13 @@ describe('RankedModeComponent', () => {
     return {
       events: eventsSignal,
       startPve: jasmine.createSpy('startPve'),
-      findMatch: jasmine.createSpy('findMatch').and.returnValue(of(void 0)),
+      findMatch: jasmine.createSpy('findMatch').and.returnValue(of({
+        queued: true,
+        position: 1,
+        secondsWaiting: 0,
+        gameId: null,
+        matched: false,
+      })),
       cancelSearch: jasmine.createSpy('cancelSearch').and.returnValue(of(void 0)),
       createRoom: jasmine.createSpy('createRoom'),
       joinRoom: jasmine.createSpy('joinRoom'),
@@ -99,8 +105,8 @@ describe('RankedModeComponent', () => {
 
   it('should update queuePosition when queue_position_update event arrives', () => {
     eventsSignal.set({
-      eventType: 'queue_position_update',
-      data: { position: 3, estimatedWaitTime: 45 },
+      eventType: 'QUEUE_POSITION_UPDATE',
+      payload: { position: 3, estimatedWaitTime: 45 },
     } as any);
     fixture.detectChanges();
     expect(component.queuePosition()).toBe(3);
@@ -109,13 +115,13 @@ describe('RankedModeComponent', () => {
 
   it('should set matchFound to true when match_found event arrives', () => {
     eventsSignal.set({
-      eventType: 'match_found',
-      data: { gameId: 99, opponent: { username: 'Ash', rank: 'Gold I' } },
+      eventType: 'MATCH_FOUND',
+      payload: { gameId: 99, opponent: { userId: 2, username: 'Ash', rating: 1400 } },
     } as any);
     fixture.detectChanges();
     expect(component.matchFound()).toBeTrue();
     expect(component.opponentName()).toBe('Ash');
-    expect(component.opponentRank()).toBe('Gold I');
+    expect(component.opponentRank()).toBe('1400 ELO');
   });
 
   it('should auto-select first valid deck with cardCount === 60', async () => {

@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.MuscleBandHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
@@ -160,6 +161,48 @@ class AttackPipelineTest {
     }
 
     @Test
+    void muscle_band_adds_twenty_damage_before_weakness() {
+        Fixture fixture = fixture(List.of(new MuscleBandHandler()), new DeterministicRandomizer());
+        fixture.attacker.setAttachedTool("xy1-121");
+        fixture.attack.setBaseDamage(30);
+        fixture.attack.setDamageType(DamageType.FIXED);
+        fixture.defender.setWeaknesses(List.of(new WeaknessRule("Fire", 2)));
+
+        fixture.pipeline.process(fixture.request());
+
+        assertThat(fixture.defender.getDamage()).isEqualTo(100);
+    }
+
+    @Test
+    void muscle_band_is_applied_once_when_another_copy_is_in_play() {
+        Fixture fixture = fixture(List.of(new MuscleBandHandler()), new DeterministicRandomizer());
+        fixture.attacker.setAttachedTool("xy1-121");
+        InPlayPokemon benched = pokemon("bench", "Fire", 100);
+        benched.setAttachedTool("xy1-121");
+        fixture.context.getPlayerBoard(P1).getBench().add(benched);
+        fixture.attack.setBaseDamage(20);
+        fixture.attack.setDamageType(DamageType.FIXED);
+
+        fixture.pipeline.process(fixture.request());
+
+        assertThat(fixture.defender.getDamage()).isEqualTo(40);
+    }
+
+    @Test
+    void muscle_band_adds_after_times_attack_formula() {
+        Fixture fixture = fixture(List.of(new MuscleBandHandler()), new DeterministicRandomizer());
+        fixture.attacker.setAttachedTool("xy1-121");
+        fixture.attack.setBaseDamage(20);
+        fixture.attack.setDamageType(DamageType.TIMES);
+        AttackRequest request = fixture.request();
+        request.setBonusDamage(3);
+
+        fixture.pipeline.process(request);
+
+        assertThat(fixture.defender.getDamage()).isEqualTo(80);
+    }
+
+    @Test
     void ignore_weakness_and_resistance_flags_skip_modifiers() {
         Fixture fixture = fixture(List.of(), new DeterministicRandomizer(),
             effect("attacker-card", "Hit", "IGNORE_WEAKNESS", emptyParams()),
@@ -245,6 +288,68 @@ class AttackPipelineTest {
 
         assertThat(bench1.getDamage()).isEqualTo(20);
         assertThat(bench2.getDamage()).isEqualTo(20);
+    }
+
+    @Test
+    void bench_damage_with_count_smaller_than_bench_pauses_for_selection() {
+        ObjectNode p = MAPPER.createObjectNode().put("amount", 30).put("count", 2);
+        Fixture fixture = fixture(List.of(), new DeterministicRandomizer(),
+            effect("attacker-card", "Hit", "BENCH_DAMAGE", p));
+        fixture.attack.setBaseDamage(0);
+        fixture.attack.setDamageType(DamageType.NONE);
+        InPlayPokemon b1 = pokemon("b-1", "Water", 100);
+        InPlayPokemon b2 = pokemon("b-2", "Grass", 100);
+        InPlayPokemon b3 = pokemon("b-3", "Fire", 100);
+        fixture.context.getPlayerBoard(P2).getBench().addAll(List.of(b1, b2, b3));
+
+        fixture.pipeline.process(fixture.request());
+
+        assertThat(fixture.context.isAwaitingBenchSelection()).isTrue();
+        assertThat(fixture.context.getAwaitingBenchSelectionPlayerId()).isEqualTo(P1);
+        assertThat(fixture.context.getPendingBenchDamage().getCount()).isEqualTo(2);
+        // No bench damage applied yet — waiting for selection.
+        assertThat(b1.getDamage()).isZero();
+        assertThat(b2.getDamage()).isZero();
+        assertThat(b3.getDamage()).isZero();
+        assertThat(fixture.context.getPendingEvents())
+            .anyMatch(e -> "BENCH_TARGETS_REQUESTED".equals(e.getEventType()));
+    }
+
+    @Test
+    void bench_damage_with_random_skips_pause_and_picks_n() {
+        ObjectNode p = MAPPER.createObjectNode().put("amount", 20).put("count", 1).put("random", true);
+        Fixture fixture = fixture(List.of(), new DeterministicRandomizer(),
+            effect("attacker-card", "Hit", "BENCH_DAMAGE", p));
+        fixture.attack.setBaseDamage(0);
+        fixture.attack.setDamageType(DamageType.NONE);
+        InPlayPokemon b1 = pokemon("b-1", "Water", 100);
+        InPlayPokemon b2 = pokemon("b-2", "Grass", 100);
+        InPlayPokemon b3 = pokemon("b-3", "Fire", 100);
+        fixture.context.getPlayerBoard(P2).getBench().addAll(List.of(b1, b2, b3));
+
+        fixture.pipeline.process(fixture.request());
+
+        assertThat(fixture.context.isAwaitingBenchSelection()).isFalse();
+        int totalDmg = b1.getDamage() + b2.getDamage() + b3.getDamage();
+        assertThat(totalDmg).isEqualTo(20); // exactly one target took 20.
+    }
+
+    @Test
+    void bench_damage_with_count_geq_bench_hits_all_without_pause() {
+        ObjectNode p = MAPPER.createObjectNode().put("amount", 20).put("count", 3);
+        Fixture fixture = fixture(List.of(), new DeterministicRandomizer(),
+            effect("attacker-card", "Hit", "BENCH_DAMAGE", p));
+        fixture.attack.setBaseDamage(0);
+        fixture.attack.setDamageType(DamageType.NONE);
+        InPlayPokemon b1 = pokemon("b-1", "Water", 100);
+        InPlayPokemon b2 = pokemon("b-2", "Grass", 100);
+        fixture.context.getPlayerBoard(P2).getBench().addAll(List.of(b1, b2));
+
+        fixture.pipeline.process(fixture.request());
+
+        assertThat(fixture.context.isAwaitingBenchSelection()).isFalse();
+        assertThat(b1.getDamage()).isEqualTo(20);
+        assertThat(b2.getDamage()).isEqualTo(20);
     }
 
     @Test

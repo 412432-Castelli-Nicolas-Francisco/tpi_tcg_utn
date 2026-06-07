@@ -55,16 +55,20 @@ export class RankedModeComponent implements OnInit {
       const event = this.matchmakingService.events();
       if (event === null) return;
 
-      if (event.eventType === 'queue_position_update') {
-        const data = event.data as QueueUpdateData;
+      if (event.eventType === 'QUEUE_POSITION_UPDATE') {
+        const data = event.payload as QueueUpdateData;
         this.queuePosition.set(data.position);
         this.estimatedWait.set(data.estimatedWaitTime);
-      } else if (event.eventType === 'match_found') {
-        const data = event.data as MatchFoundData;
+      } else if (event.eventType === 'MATCH_FOUND') {
+        const data = event.payload as MatchFoundData;
         this.matchFound.set(true);
         this.opponentName.set(data.opponent.username);
-        this.opponentRank.set(data.opponent.rank ?? null);
+        this.opponentRank.set(data.opponent.rating > 0 ? `${data.opponent.rating} ELO` : null);
+        this.storeMatchIntro(data.gameId, data.opponent.username);
         this.startCountdown(data.gameId);
+      } else if (event.eventType === 'QUEUE_TIMEOUT') {
+        this.isSearching.set(false);
+        this.error.set('No opponent was found before the queue timed out.');
       }
     });
   }
@@ -85,7 +89,15 @@ export class RankedModeComponent implements OnInit {
     if (deckId === null) return;
     this.error.set(null);
     this.matchmakingService.findMatch(deckId).subscribe({
-      next: () => this.isSearching.set(true),
+      next: (status) => {
+        if (status.matched && status.gameId !== null) {
+          this.startCountdown(status.gameId);
+          return;
+        }
+        this.isSearching.set(status.queued);
+        this.queuePosition.set(status.position);
+        this.estimatedWait.set(status.secondsWaiting);
+      },
       error: (err) => this.error.set(err?.error?.message ?? 'Could not enter queue.'),
     });
   }
@@ -112,5 +124,16 @@ export class RankedModeComponent implements OnInit {
           this.router.navigate(['/game', gameId]);
         }
       });
+  }
+
+  private storeMatchIntro(gameId: number, opponentName: string): void {
+    const deckName = this.decks().find((deck) => deck.id === this.selectedDeckId())?.name
+      ?? 'Selected deck';
+    sessionStorage.setItem(`codemon_game_intro_${gameId}`, JSON.stringify({
+      matchType: 'QUEUE',
+      botDifficulty: null,
+      deckName,
+      opponentName,
+    }));
   }
 }

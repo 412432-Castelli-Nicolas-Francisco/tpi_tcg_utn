@@ -72,10 +72,10 @@ class SetupStateTest {
         assertThat(context.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
         assertThat(player1.getPrizesCount()).isEqualTo(6);
         assertThat(player2.getPrizesCount()).isEqualTo(6);
-        assertThat(player1.getDeck()).hasSize(46);
-        assertThat(player1.getHand()).hasSize(6);
+        assertThat(player1.getDeck()).hasSize(47);
+        assertThat(player1.getHand()).hasSize(5);
         assertThat(context.getPendingEvents()).extracting(GameEvent::getEventType)
-            .contains("PRIZES_SET", "COIN_FLIP", "GAME_START", "TURN_START", "CARD_DRAWN");
+            .contains("PRIZES_SET", "COIN_FLIP", "GAME_START", "TURN_START");
     }
 
     @Test
@@ -156,12 +156,12 @@ class SetupStateTest {
         // When
         enterSetup(context, CoinResult.HEADS);
 
-        // Then
-        assertThat(context.getMulliganCounts()).isEmpty();
+        // Then - both had mulligans; each is independently recorded
+        assertThat(context.getMulliganCounts()).containsEntry(PLAYER_1, 1).containsEntry(PLAYER_2, 1);
         assertThat(context.getPlayerBoard(PLAYER_1).getHand()).contains("p1-basic");
         assertThat(context.getPlayerBoard(PLAYER_2).getHand()).contains("p2-basic");
         assertThat(context.getPendingEvents()).extracting(GameEvent::getEventType)
-            .doesNotContain("MULLIGAN");
+            .contains("MULLIGAN");
     }
 
     @Test
@@ -179,10 +179,10 @@ class SetupStateTest {
         // When
         enterSetup(context, CoinResult.HEADS);
 
-        // Then
+        // Then - rival had 1 mulligan; opponent draws 1 extra card automatically
         assertThat(context.getMulliganCounts()).containsEntry(PLAYER_2, 1);
-        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).hasSize(7);
-        assertThat(lastMulliganEvent(context).getPayload()).containsEntry("extraCardsDrawn", 0);
+        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).hasSize(8);
+        assertThat(lastMulliganEvent(context).getPayload()).containsEntry("extraCardsDrawn", 1);
     }
 
     @Test
@@ -202,11 +202,11 @@ class SetupStateTest {
         // When
         enterSetup(context, CoinResult.HEADS);
 
-        // Then
+        // Then - rival had 2 mulligans; opponent draws 1 extra card per mulligan (2 total)
         assertThat(context.getMulliganCounts()).containsEntry(PLAYER_2, 2);
-        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).hasSize(8);
+        assertThat(context.getPlayerBoard(PLAYER_1).getHand()).hasSize(9);
         assertThat(context.getPlayerBoard(PLAYER_1).getHand()).contains("p1-trainer-extra");
-        assertThat(lastMulliganEvent(context).getPayload()).containsEntry("extraCardsDrawn", 1);
+        assertThat(lastMulliganEvent(context).getPayload()).containsEntry("extraCardsDrawn", 2);
     }
 
     @Test

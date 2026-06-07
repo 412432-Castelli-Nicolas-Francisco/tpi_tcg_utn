@@ -59,6 +59,11 @@ const TOAST_EVENTS = new Set([
   'BETWEEN_TURNS_DAMAGE',
   'MULLIGAN',
   'TURN_START',
+  // Connection / timeout signals — emitted by GameEngine handleDisconnection/
+  // handleReconnection and forceEndTurnOnTimeout.
+  'PLAYER_DISCONNECTED',
+  'PLAYER_RECONNECTED',
+  'TURN_TIMEOUT',
 ]);
 
 let toastCounter = 0;
@@ -353,6 +358,21 @@ export class NotificationCenterComponent implements OnDestroy {
         return this.translate.instant('GAME.NOTIFICATION.OPPONENT_RESHUFFLED');
       case 'TURN_START':
         return this.translate.instant('GAME.NOTIFICATION.TURN_STARTED', { turnNumber: p['turnNumber'] ?? '' });
+      case 'PLAYER_DISCONNECTED': {
+        const isMe = Number(p['playerId']) === this.myUserId();
+        const seconds = Number(p['graceSeconds'] ?? 90);
+        return isMe
+          ? `You disconnected. Reconnecting (${seconds}s grace)…`
+          : `Opponent disconnected. ${seconds}s to reconnect.`;
+      }
+      case 'PLAYER_RECONNECTED': {
+        const isMe = Number(p['playerId']) === this.myUserId();
+        return isMe ? `You're back online.` : `Opponent reconnected.`;
+      }
+      case 'TURN_TIMEOUT': {
+        const isMe = Number(p['playerId']) === this.myUserId();
+        return isMe ? `Your turn timed out.` : `Opponent's turn timed out.`;
+      }
       default:
         return event.eventType;
     }
@@ -377,6 +397,9 @@ export class NotificationCenterComponent implements OnDestroy {
       case 'BETWEEN_TURNS_DAMAGE': return 'status';
       case 'MULLIGAN': return 'info';
       case 'TURN_START': return 'turn';
+      case 'PLAYER_DISCONNECTED': return 'status';
+      case 'PLAYER_RECONNECTED': return 'info';
+      case 'TURN_TIMEOUT': return 'status';
       default: return 'info';
     }
   }

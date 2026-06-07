@@ -77,4 +77,9 @@ public class InPlayPokemon {
         this.damage += amount;
         this.currentHp = Math.max(0, this.maxHp - this.damage);
     }
+
+    public void heal(int amount) {
+        this.damage = Math.max(0, this.damage - amount);
+        this.currentHp = this.maxHp - this.damage;
+    }
 }

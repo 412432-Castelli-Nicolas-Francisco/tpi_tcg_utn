@@ -27,6 +27,10 @@ const MOCK_USER: User = {
   skillRating: 1000,
   wins: 0,
   losses: 0,
+  draws: 0,
+  experienceTotal: 0,
+  accountLevel: 1,
+  league: 'BRONZE',
 };
 
 const MOCK_AUTH_RESPONSE: AuthResponse = {

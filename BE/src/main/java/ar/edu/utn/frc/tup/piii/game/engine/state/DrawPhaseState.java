@@ -65,7 +65,7 @@ public class DrawPhaseState extends AbstractEmptyState {
         publishTurnStart(context, activePlayerId);
 
         if (context.isFirstTurn()) {
-            // The player who goes first does not draw a card on their first turn (official rule).
+            // El jugador que empieza no roba en su primer turno (RF-01b).
             context.setFirstTurnAttackBlocked(true);
         } else {
             if (activePlayerBoard.getDeck().isEmpty()) {

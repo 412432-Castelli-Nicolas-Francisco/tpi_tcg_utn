@@ -43,7 +43,7 @@ class GameLogEventListenerTest {
         listener.onGameEvent(new GameEventApplicationEvent(this, event));
 
         ArgumentCaptor<GameEventLog> captor = ArgumentCaptor.forClass(GameEventLog.class);
-        verify(repo).save(captor.capture());
+        verify(repo).saveAndFlush(captor.capture());
         GameEventLog saved = captor.getValue();
         assertThat(saved.getGameId()).isEqualTo(7L);
         assertThat(saved.getEventType()).isEqualTo("CARD_DRAWN");

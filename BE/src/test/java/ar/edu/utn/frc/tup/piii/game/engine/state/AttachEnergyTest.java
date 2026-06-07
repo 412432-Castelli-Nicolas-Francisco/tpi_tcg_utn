@@ -135,7 +135,7 @@ class AttachEnergyTest {
     }
 
     @Test
-    void fire_energy_rejected_by_water_pokemon_without_fire_attacks() {
+    void fire_energy_attaches_to_water_pokemon_regardless_of_attack_type() {
         EnergyProfile fire = new EnergyProfile(EnergyKind.BASIC, List.of("Fire"), 1, false, false, 0);
         registerEnergyCard("xy1-133", "Fire Energy", fire);
         InPlayPokemon active = pokemonWithAttack("p1", "Blastoise", List.of("Water"), List.of("Water", "Water"));
@@ -143,8 +143,8 @@ class AttachEnergyTest {
 
         state.handleAction(ctx, attachAction("xy1-133", active.getInstanceId()));
 
-        assertThat(ctx.getLastResult().success()).isFalse();
-        assertThat(ctx.getLastResult().error()).contains("not compatible");
+        assertThat(ctx.getLastResult().success()).isTrue();
+        assertThat(active.getAttachedEnergies()).contains("xy1-133");
     }
 
     @Test

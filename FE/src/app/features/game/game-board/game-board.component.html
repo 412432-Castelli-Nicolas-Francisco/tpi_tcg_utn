@@ -100,6 +100,7 @@
     [winnerId]="data.winnerId"
     [reason]="data.reason"
     [myUserId]="myUserId() ?? 0"
+    [matchResult]="matchResult()"
   />
 }
 
@@ -301,6 +302,7 @@
       [benchSlotsRemaining]="benchSlotsRemaining()"
       [isSetup]="isSetup()"
       [prizeCardIds]="prizeCardIds()"
+      [flightLandedCardIds]="flightLandedCardIds()"
       (actionEmitted)="onHandAction($event)"
       (cardClicked)="onHandCardClicked($event)"
       (zoomRequested)="onZoomCard($event)"
@@ -329,11 +331,20 @@
     aria-hidden="true"
     [style.left.px]="flight.startX"
     [style.top.px]="flight.startY"
+    [style.width.px]="flight.width"
+    [style.height.px]="flight.height"
     [style.--draw-dx]="flight.deltaX + 'px'"
     [style.--draw-dy]="flight.deltaY + 'px'"
     [style.--draw-mid-x]="flight.midX + 'px'"
     [style.--draw-mid-y]="flight.midY + 'px'"
-  ></div>
+  >
+    <div class="draw-flight-card__inner">
+      <div class="draw-flight-card__face draw-flight-card__back"></div>
+      <div class="draw-flight-card__face draw-flight-card__front">
+        <img [src]="flight.cardImageUrl" alt="" draggable="false" />
+      </div>
+    </div>
+  </div>
 }
 
 @for (flight of myPrizeFlights(); track flight.id) {
@@ -342,11 +353,20 @@
     aria-hidden="true"
     [style.left.px]="flight.startX"
     [style.top.px]="flight.startY"
+    [style.width.px]="flight.width"
+    [style.height.px]="flight.height"
     [style.--draw-dx]="flight.deltaX + 'px'"
     [style.--draw-dy]="flight.deltaY + 'px'"
     [style.--draw-mid-x]="flight.midX + 'px'"
     [style.--draw-mid-y]="flight.midY + 'px'"
-  ></div>
+  >
+    <div class="draw-flight-card__inner">
+      <div class="draw-flight-card__face draw-flight-card__back"></div>
+      <div class="draw-flight-card__face draw-flight-card__front">
+        <img [src]="flight.cardImageUrl" alt="" draggable="false" />
+      </div>
+    </div>
+  </div>
 }
 
 @if (zoomCardId(); as id) {
@@ -367,9 +387,55 @@
           <span>{{ 'GAME.BOARD.DIFFICULTY_LABEL' | translate: { difficulty } }}</span>
         }
         <span>{{ 'GAME.BOARD.DECK_LABEL' | translate: { name: matchIntroInfo().deckName } }}</span>
+        <span>Deck: {{ matchIntroInfo().deckName }}</span>
+        @if (matchIntroInfo().opponentName; as opponentName) {
+          <span>Opponent: {{ opponentName }}</span>
+        }
       </div>
       <button class="match-start-panel__button" type="button" (click)="startMatch()">
         {{ 'GAME.BOARD.START_BATTLE' | translate }}
+      </button>
+    </div>
+  </div>
+}
+
+@if (benchSelectionPrompt(); as prompt) {
+  <div class="bench-selection-overlay" role="dialog" aria-modal="true" aria-labelledby="bench-selection-title">
+    <div class="bench-selection-panel">
+      <h2 id="bench-selection-title" class="bench-selection-panel__title">
+        Choose {{ prompt.count }} target{{ prompt.count > 1 ? 's' : '' }}
+      </h2>
+      <p class="bench-selection-panel__copy">
+        Your <strong>{{ prompt.attackName }}</strong> will deal
+        <strong>{{ prompt.amount }}</strong> damage to each chosen benched Pokémon.
+      </p>
+      <ul class="bench-selection-panel__grid">
+        @for (p of benchSelectionTargets(); track p.instanceId) {
+          <li>
+            <button
+              type="button"
+              class="bench-selection-panel__card"
+              [class.is-selected]="isBenchSelected(p.instanceId)"
+              (click)="toggleBenchSelection(p.instanceId)">
+              @if (p.imageSmallUrl) {
+                <img [src]="p.imageSmallUrl" [alt]="p.name" />
+              } @else {
+                <span class="bench-selection-panel__placeholder">{{ p.name }}</span>
+              }
+              <span class="bench-selection-panel__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+              @if (benchSelectionOrder(p.instanceId) > 0) {
+                <span class="bench-selection-panel__badge">{{ benchSelectionOrder(p.instanceId) }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+      <button
+        type="button"
+        class="bench-selection-panel__confirm"
+        [disabled]="prompt.selected.length !== prompt.count"
+        (click)="confirmBenchSelection()">
+        Confirm ({{ prompt.selected.length }}/{{ prompt.count }})
       </button>
     </div>
   </div>
@@ -379,4 +445,12 @@
   <div class="music-blocked-toast" role="status">
     {{ 'GAME.BOARD.MUSIC_BLOCKED' | translate }}
   </div>
+}
+
+@if (browserConfig(); as cfg) {
+  <app-deck-discard-browser
+    [config]="cfg"
+    (confirmed)="onBrowserConfirmed($event)"
+    (cancelled)="cancelBrowser()"
+  />
 }

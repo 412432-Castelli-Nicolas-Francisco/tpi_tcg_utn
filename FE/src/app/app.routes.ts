@@ -104,8 +104,18 @@ export const routes: Routes = [
         path: 'leaderboard',
         data: { title: 'NAV.LEADERBOARD' },
         loadComponent: () =>
-          import('./features/leaderboard/leaderboard/leaderboard.component')
-            .then((m) => m.LeaderboardComponent),
+          import('./features/leaderboard/pages/leaderboard/leaderboard.component')
+.then(
+            (m) => m.LeaderboardComponent
+          ),
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/profile/settings/settings.component')
+.then(
+            (m) => m.SettingsComponent
+          ),
       },
       {
         path: 'profile',

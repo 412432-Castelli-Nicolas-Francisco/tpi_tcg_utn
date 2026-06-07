@@ -25,6 +25,7 @@ import {
   GameEvent,
   GameStateDTO,
   InPlayPokemonDTO,
+  MatchResultPayload,
   PlayerBoardDTO,
 } from './game.models';
 import { GameService } from './game.service';
@@ -42,6 +43,11 @@ import { BetweenTurnsSummaryComponent } from '../components/between-turns-summar
 import { ChatToggleComponent } from '../components/chat-toggle/chat-toggle.component';
 import { CoinFlipOverlayComponent } from '../components/coin-flip-overlay/coin-flip-overlay.component';
 import { DeckDiscardComponent } from '../components/deck-discard/deck-discard.component';
+import {
+  DeckDiscardBrowserComponent,
+  DeckDiscardBrowserConfig,
+  BrowserCardPreview,
+} from '../components/deck-discard-browser/deck-discard-browser.component';
 import { GameOverModalComponent } from '../components/game-over-modal/game-over-modal.component';
 import { HandCountComponent } from '../components/hand-count/hand-count.component';
 import { HandZoneComponent } from '../hand-zone/hand-zone.component';
@@ -68,8 +74,8 @@ const DEFAULT_MUSIC_VOLUME = 12;
 const MAX_MUSIC_GAIN = 0.28;
 const HAND_CARD_FALLBACK_WIDTH = 122;
 const HAND_CARD_OVERLAP_PX = 20;
-const CARD_FLIGHT_LAND_MS = 783;
-const CARD_FLIGHT_TOTAL_MS = 960;
+const CARD_FLIGHT_LAND_MS = 1012;
+const CARD_FLIGHT_TOTAL_MS = 1120;
 const MUSIC_TRACKS = [
   {
     id: 'shredder-neozoic',
@@ -140,6 +146,9 @@ type MusicTrackId = typeof MUSIC_TRACKS[number]['id'];
 
 interface DrawFlight {
   id: number;
+  cardImageUrl: string;
+  width: number;
+  height: number;
   startX: number;
   startY: number;
   deltaX: number;
@@ -152,6 +161,7 @@ interface MatchIntroInfo {
   matchType: string;
   botDifficulty: string | null;
   deckName: string;
+  opponentName?: string | null;
 }
 
 function validMusicTrackId(id: string | null): MusicTrackId {
@@ -174,6 +184,7 @@ function validMusicTrackId(id: string | null): MusicTrackId {
     ChatToggleComponent,
     CoinFlipOverlayComponent,
     DeckDiscardComponent,
+    DeckDiscardBrowserComponent,
     GameOverModalComponent,
     HandCountComponent,
     HandZoneComponent,
@@ -346,6 +357,36 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     return uid !== null && state?.awaitingPrizePlayerId === uid;
   });
 
+  readonly amIAwaitingBenchSelection = computed<boolean>(() => {
+    const state = this.gameState();
+    const uid = this.myUserId();
+    return uid !== null
+      && !!state?.awaitingBenchSelection
+      && state.awaitingBenchSelectionPlayerId === uid;
+  });
+
+  /** Locally-managed bench-selection prompt (driven by BENCH_TARGETS_REQUESTED).
+   *  Mirrors the BE await-flags but is set/cleared independently from the
+   *  EventSequencer so the overlay opens exactly when the event fires. */
+  readonly benchSelectionPrompt = signal<{
+    attackName: string;
+    amount: number;
+    count: number;
+    availableInstanceIds: string[];
+    selected: string[];
+  } | null>(null);
+
+  /** Resolved bench Pokémon DTOs for the active prompt — kept in component
+   *  scope so the overlay template stays readable. */
+  readonly benchSelectionTargets = computed<InPlayPokemonDTO[]>(() => {
+    const prompt = this.benchSelectionPrompt();
+    if (!prompt) return [];
+    const opponentBench = this.opponentBoard()?.bench ?? [];
+    return prompt.availableInstanceIds
+      .map(id => opponentBench.find(p => p.instanceId === id))
+      .filter((p): p is InPlayPokemonDTO => !!p);
+  });
+
   readonly isSetup = computed<boolean>(() => this.currentState() === 'SETUP');
 
   readonly iAmCoinFlipWinner = computed<boolean>(() => {
@@ -365,6 +406,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly showGameOver = signal(false);
   readonly gameOverPayload = signal<{ winnerId: number; reason: string } | null>(null);
+  readonly matchResult = signal<MatchResultPayload | null>(null);
   private victorySoundPlayed = false;
   readonly matchStarted = signal(false);
   readonly musicBlocked = signal(false);
@@ -379,6 +421,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly matchIntroInfo = signal<MatchIntroInfo>({
     matchType: 'PVE',
     botDifficulty: null,
+    opponentName: null,
     deckName: '',
   });
   readonly introModeLabel = computed(() => {
@@ -426,6 +469,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly myDrawFlights = signal<DrawFlight[]>([]);
   readonly myPrizeFlights = signal<DrawFlight[]>([]);
   readonly prizeCardIds = signal<Set<string>>(new Set());
+  readonly flightLandedCardIds = signal<Set<string>>(new Set());
 
   /** Gaps the EventSequencer waits between combat events so each animation
    *  finishes (and the user can read it) before the next event mutates the
@@ -469,6 +513,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       && (state === 'MAIN_PHASE' || state === 'ATTACK_PHASE')
       && !this.amIAwaitingReplacement()
       && !this.amIAwaitingPrize()
+      && !this.amIAwaitingBenchSelection()
+      && !this.benchSelectionPrompt()
       && !this.gameFinished()
       && !!this.myBoard()?.active;
   });
@@ -513,6 +559,139 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly pendingTargetAction = signal<{ card: Card; actionType: ActionType } | null>(null);
   readonly pendingOpponentTarget = signal<{ card: Card; actionType: ActionType } | null>(null);
+  /** When a Trainer card needs the player to pick cards from their deck/discard
+   * (Evosoda / Great Ball / Professor's Letter / Max Revive). */
+  readonly pendingBrowserAction = signal<{
+    card: Card;
+    promptType: 'BROWSE_DECK' | 'BROWSE_DISCARD';
+  } | null>(null);
+
+  /** Modal config rendered when pendingBrowserAction is set; null while cards are
+   * being fetched from CardService. */
+  readonly browserConfig = signal<DeckDiscardBrowserConfig | null>(null);
+
+  private buildBrowserConfig(card: Card, sourceCards: Card[]): DeckDiscardBrowserConfig | null {
+    const name = (card.name ?? '').toLowerCase();
+    const previews: BrowserCardPreview[] = sourceCards.map((c) => ({
+      cardId: c.id,
+      name: c.name,
+      imageUrl: c.imageSmallUrl,
+      supertype: c.supertype,
+      subtypes: c.subtypes ?? [],
+      eligible: true,
+    }));
+
+    if (name === 'evosoda') {
+      previews.forEach((p) => {
+        p.eligible = p.supertype === 'Pokémon'
+          && (p.subtypes.includes('Stage 1') || p.subtypes.includes('Stage 2'));
+      });
+      return {
+        title: 'Evosoda — choose an Evolution from your deck',
+        subtitle: 'Reveal it and put it into your hand. Then shuffle.',
+        cards: previews,
+        maxSelectable: 1,
+        confirmLabel: 'Take',
+        allowSkip: true,
+      };
+    }
+    if (name === 'great ball') {
+      previews.forEach((p) => { p.eligible = p.supertype === 'Pokémon'; });
+      return {
+        title: 'Great Ball — top 7 of your deck',
+        subtitle: 'Choose a Pokémon to put in your hand. The rest is shuffled back.',
+        cards: previews,
+        maxSelectable: 1,
+        confirmLabel: 'Take',
+        allowSkip: true,
+      };
+    }
+    if (name === "professor's letter") {
+      previews.forEach((p) => {
+        p.eligible = p.supertype === 'Energy' && (p.subtypes ?? []).includes('Basic');
+      });
+      return {
+        title: "Professor's Letter — search basic Energy",
+        subtitle: 'Choose up to 2 basic Energy cards to put in your hand.',
+        cards: previews,
+        maxSelectable: 2,
+        confirmLabel: 'Take',
+        allowSkip: true,
+      };
+    }
+    if (name === 'max revive') {
+      previews.forEach((p) => { p.eligible = p.supertype === 'Pokémon'; });
+      return {
+        title: 'Max Revive — choose a Pokémon from your discard pile',
+        subtitle: 'It returns to your Bench (without attached cards).',
+        cards: previews,
+        maxSelectable: 1,
+        confirmLabel: 'Revive',
+        allowSkip: false,
+      };
+    }
+    return null;
+  }
+
+  private openBrowserFor(card: Card, promptType: 'BROWSE_DECK' | 'BROWSE_DISCARD'): void {
+    const myBoard = this.myBoard();
+    if (!myBoard) return;
+    const name = (card.name ?? '').toLowerCase();
+
+    let cardIds: string[];
+    if (promptType === 'BROWSE_DISCARD') {
+      cardIds = [...(myBoard.discardPile ?? [])];
+    } else {
+      const deck = myBoard.deck ?? [];
+      // Great Ball peeks the top 7 (in order); other deck browsers see the full deck.
+      cardIds = name === 'great ball' ? deck.slice(0, 7) : [...deck];
+    }
+
+    if (cardIds.length === 0) {
+      // Nothing to choose from — send empty selection (BE will skip / shuffle).
+      this.onAction({
+        type: ActionType.PLAY_ITEM,
+        cardId: card.id,
+        extra: { selectedCardIds: [] },
+      });
+      this.pendingBrowserAction.set(null);
+      return;
+    }
+
+    let pending = cardIds.length;
+    const resolved = new Map<string, Card>();
+    cardIds.forEach((id) => {
+      this.cardService.getCardById(id).subscribe({
+        next: (c) => { resolved.set(id, c); if (--pending === 0) finish(); },
+        error: () => {                    if (--pending === 0) finish(); },
+      });
+    });
+
+    const finish = () => {
+      // Preserve original cardId order (important for Great Ball).
+      const ordered = cardIds.map((id) => resolved.get(id)).filter((c): c is Card => !!c);
+      const cfg = this.buildBrowserConfig(card, ordered);
+      if (cfg) this.browserConfig.set(cfg);
+      else this.pendingBrowserAction.set(null);
+    };
+  }
+
+  onBrowserConfirmed(selectedIds: string[]): void {
+    const pending = this.pendingBrowserAction();
+    if (!pending) return;
+    this.onAction({
+      type: ActionType.PLAY_ITEM,
+      cardId: pending.card.id,
+      extra: { selectedCardIds: selectedIds },
+    });
+    this.pendingBrowserAction.set(null);
+    this.browserConfig.set(null);
+  }
+
+  cancelBrowser(): void {
+    this.pendingBrowserAction.set(null);
+    this.browserConfig.set(null);
+  }
 
   readonly activeDropId = ACTIVE_DROP_ID;
 
@@ -699,9 +878,16 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.selectedActivePokemon.set(null);
       }
     });
-    // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game)
+    // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game).
+    // STATE_SYNC is applied immediately, but GAME_OVER goes through the event sequencer with animation
+    // delays. If GAME_OVER is already in the WS queue we know the modal will fire once the sequencer
+    // drains — don't navigate to lobby in that window or the user misses the winner screen.
     effect(() => {
       if (this.gameFinished() && !this.gameOverPayload()) {
+        const hasPendingGameOver = this.wsService
+          .events()
+          .some((e) => e.eventType === 'GAME_OVER');
+        if (hasPendingGameOver) return;
         this.router.navigate(['/launcher/play']);
       }
     });
@@ -880,6 +1066,20 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         if (p['playerId'] === this.myUserId()) this.playPrizeTakenSound();
         return;
 
+      case 'BENCH_TARGETS_REQUESTED': {
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId !== this.myUserId()) return;
+        const rawIds = (p['availableInstanceIds'] as unknown[] | undefined) ?? [];
+        this.benchSelectionPrompt.set({
+          attackName: String(p['attackName'] ?? ''),
+          amount: Number(p['amount'] ?? 0),
+          count: Number(p['count'] ?? 1),
+          availableInstanceIds: rawIds.map(id => String(id)),
+          selected: [],
+        });
+        return;
+      }
+
       case 'COIN_FLIP':
         if (p['context'] !== 'FIRST_TURN') return;
         return this.coinFlipOverlay.showAndWait({
@@ -922,6 +1122,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         return;
       }
+
+      case 'MATCH_RESULT':
+        this.matchResult.set(p as unknown as MatchResultPayload);
+        return;
 
       case 'CARD_DRAWN': {
         const playerId = p['playerId'] as number | undefined;
@@ -1017,7 +1221,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.matchIntroInfo.set({
         matchType: parsed.matchType ?? 'PVE',
         botDifficulty: parsed.botDifficulty ?? null,
-        deckName: parsed.deckName ?? '',
+        opponentName: parsed.opponentName ?? null,
+        deckName: parsed.deckName ?? ''
       });
     } catch {
       sessionStorage.removeItem(`codemon_game_intro_${this.gameId}`);
@@ -1066,9 +1271,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       untracked(() => {
         this.myHand.set([]);
         baseHandCount = this.myHand().length;
-        this.animateCardsIntoHand(cardIds.slice(0, count), 220);
+        this.animateCardsIntoHand(cardIds.slice(0, count), 220, false, baseHandCount);
       });
-      this.triggerMyDrawSequence(count, 220, baseHandCount);
       return;
     }
 
@@ -1081,13 +1285,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         const cardIdsSet = new Set(cardIds);
         this.myHand.update(hand => hand.filter(c => cardIdsSet.has(c.id)));
         baseHandCount = this.myHand().length;
-        this.animateCardsIntoHand(addedCardIds, 180, fromPrize);
+        this.animateCardsIntoHand(addedCardIds, 180, fromPrize, baseHandCount);
       });
-      if (fromPrize) {
-        this.triggerMyPrizeSequence(addedCardIds.length, 180, baseHandCount);
-      } else {
-        this.triggerMyDrawSequence(addedCardIds.length, 180, baseHandCount);
-      }
       return;
     }
 
@@ -1106,9 +1305,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     untracked(() => {
       this.myHand.set([]);
       baseHandCount = this.myHand().length;
-      this.animateCardsIntoHand(pending, 220);
+      this.animateCardsIntoHand(pending, 220, false, baseHandCount);
     });
-    this.triggerMyDrawSequence(pending.length, 220, baseHandCount);
   }
 
   /** Devuelve los IDs de las cartas que se agregaron (están en nextIds pero no en previousIds). */
@@ -1130,11 +1328,15 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /**
    * Agrega las cartas de `newCardIds` a `myHand` una por vez, sincronizadas con el
-   * vuelo de robo: cada carta aparece exactamente cuando su flight "aterriza" (87 % de
-   * 900 ms = 783 ms desde el inicio de ese vuelo individual).
+   * vuelo de robo: cada carta aparece cuando el giro termina sobre su posición final.
    * `fromPrize = true` inserta al inicio del array y marca la carta para animación izquierda.
    */
-  private animateCardsIntoHand(newCardIds: string[], stepMs: number, fromPrize = false): void {
+  private animateCardsIntoHand(
+    newCardIds: string[],
+    stepMs: number,
+    fromPrize = false,
+    baseHandCount = this.myHand().length
+  ): void {
     const existingMap = new Map(this.myHand().map(c => [c.id, c]));
     const toFetch = newCardIds.filter(id => !existingMap.has(id));
 
@@ -1142,8 +1344,16 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       newCardIds.forEach((id, i) => {
         const card = cardMap.get(id);
         if (!card) return;
+        const flightDelay = i * stepMs;
+        const imageUrl = card.imageSmallUrl || `/api/cards/${id}/image/small`;
+        if (fromPrize) {
+          this.triggerMyPrizeFlight(flightDelay, baseHandCount, i, imageUrl);
+        } else {
+          this.triggerMyDrawFlight(flightDelay, baseHandCount, i, imageUrl);
+        }
         const delay = i * stepMs + CARD_FLIGHT_LAND_MS;
         const handle = setTimeout(() => {
+          this.flightLandedCardIds.update(ids => new Set([...ids, id]));
           if (fromPrize) {
             this.myHand.update(hand => [card, ...hand]);
             this.prizeCardIds.update(ids => new Set([...ids, id]));
@@ -1157,6 +1367,13 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           } else {
             this.myHand.update(hand => [...hand, card]);
           }
+          setTimeout(() => {
+            this.flightLandedCardIds.update(ids => {
+              const next = new Set(ids);
+              next.delete(id);
+              return next;
+            });
+          }, 180);
           this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
         }, delay);
         this._drawFlightHandles.push(handle);
@@ -1178,17 +1395,16 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private triggerMyDrawSequence(count: number, stepMs = 170, baseHandCount = this.myHand().length): void {
-    for (let i = 0; i < count; i++) {
-      this.triggerMyDrawFlight(i * stepMs, baseHandCount, i);
-    }
-  }
-
-  private triggerMyDrawFlight(delayMs = 0, baseHandCount = this.myHand().length, sequenceIndex = 0): void {
+  private triggerMyDrawFlight(
+    delayMs = 0,
+    baseHandCount = this.myHand().length,
+    sequenceIndex = 0,
+    cardImageUrl = ''
+  ): void {
     if (delayMs > 0) {
       const handle = setTimeout(() => {
         this._drawFlightHandles = this._drawFlightHandles.filter((h) => h !== handle);
-        this.triggerMyDrawFlight(0, baseHandCount, sequenceIndex);
+        this.triggerMyDrawFlight(0, baseHandCount, sequenceIndex, cardImageUrl);
       }, delayMs);
       this._drawFlightHandles.push(handle);
       return;
@@ -1205,7 +1421,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const startX = deckRect.left + deckRect.width * 0.5;
     const startY = deckRect.top + deckRect.height * 0.45;
     const endX = this.handInsertionX(handRect, baseHandCount, sequenceIndex, 'right');
-    const endY = handRect.top + handRect.height * 0.76;
+    const endY = this.handLandingCenterY(handRect, deckRect.height);
     const deltaX = endX - startX;
     const deltaY = endY - startY;
     const id = ++this._drawFlightId;
@@ -1214,6 +1430,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       ...flights,
       {
         id,
+        cardImageUrl,
+        width: deckRect.width,
+        height: deckRect.height,
         startX,
         startY,
         deltaX,
@@ -1230,17 +1449,16 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     this._drawFlightHandles.push(handle);
   }
 
-  private triggerMyPrizeSequence(count: number, stepMs = 170, baseHandCount = this.myHand().length): void {
-    for (let i = 0; i < count; i++) {
-      this.triggerMyPrizeFlight(i * stepMs, baseHandCount, i);
-    }
-  }
-
-  private triggerMyPrizeFlight(delayMs = 0, baseHandCount = this.myHand().length, sequenceIndex = 0): void {
+  private triggerMyPrizeFlight(
+    delayMs = 0,
+    baseHandCount = this.myHand().length,
+    sequenceIndex = 0,
+    cardImageUrl = ''
+  ): void {
     if (delayMs > 0) {
       const handle = setTimeout(() => {
         this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
-        this.triggerMyPrizeFlight(0, baseHandCount, sequenceIndex);
+        this.triggerMyPrizeFlight(0, baseHandCount, sequenceIndex, cardImageUrl);
       }, delayMs);
       this._drawFlightHandles.push(handle);
       return;
@@ -1250,20 +1468,33 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const handEl = this.myHandAnchor?.nativeElement;
     if (!prizeEl || !handEl) return;
 
-    const prizeRect = prizeEl.getBoundingClientRect();
+    const prizeCards = prizeEl.querySelectorAll<HTMLElement>('.card-back');
+    const prizeCardEl = prizeCards.item(prizeCards.length - 1);
+    const prizeRect = (prizeCardEl ?? prizeEl).getBoundingClientRect();
     const handRect = handEl.getBoundingClientRect();
 
     const startX = prizeRect.left + prizeRect.width * 0.5;
     const startY = prizeRect.top + prizeRect.height * 0.45;
     const endX = this.handInsertionX(handRect, baseHandCount, sequenceIndex, 'left');
-    const endY = handRect.top + handRect.height * 0.76;
+    const endY = this.handLandingCenterY(handRect, prizeRect.height);
     const deltaX = endX - startX;
     const deltaY = endY - startY;
     const id = ++this._drawFlightId;
 
     this.myPrizeFlights.update(flights => [
       ...flights,
-      { id, startX, startY, deltaX, deltaY, midX: deltaX * 0.48, midY: deltaY * 0.44 - 90 },
+      {
+        id,
+        cardImageUrl,
+        width: prizeRect.width,
+        height: prizeRect.height,
+        startX,
+        startY,
+        deltaX,
+        deltaY,
+        midX: deltaX * 0.48,
+        midY: deltaY * 0.44 - 90,
+      },
     ]);
 
     const handle = setTimeout(() => {
@@ -1295,6 +1526,23 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     return Math.max(1, width - HAND_CARD_OVERLAP_PX);
   }
 
+  private handLandingCenterY(handRect: DOMRect, flightHeight: number): number {
+    const handWidth = this.handCardWidthPx();
+    const handHeight = handWidth * 1.4;
+    const handRestY = handWidth * 0.81;
+    const restingTop = handRect.bottom - handHeight + handRestY;
+    return restingTop + flightHeight / 2;
+  }
+
+  private handCardWidthPx(): number {
+    const handEl = this.myHandAnchor?.nativeElement;
+    const cardImg = handEl?.querySelector('.hand-card .card-img') as HTMLElement | null;
+    const measuredWidth = cardImg?.getBoundingClientRect().width ?? 0;
+    return measuredWidth > 0
+      ? measuredWidth
+      : Math.max(110, Math.min(window.innerWidth * 0.0713, 140)) || HAND_CARD_FALLBACK_WIDTH;
+  }
+
   private _resetTimer(turnStartedAt: string | null): void {
     if (this._timerHandle !== null) {
       clearInterval(this._timerHandle);
@@ -1323,6 +1571,41 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this._lastAutoConfirmedDrawKey = key;
     this.onAction({ type: ActionType.CONFIRM_DRAW });
+  }
+
+  /** Toggle a bench Pokémon in the in-progress selection. Caps at `count`. */
+  toggleBenchSelection(instanceId: string): void {
+    const current = this.benchSelectionPrompt();
+    if (!current) return;
+    const selected = [...current.selected];
+    const idx = selected.indexOf(instanceId);
+    if (idx >= 0) {
+      selected.splice(idx, 1);
+    } else if (selected.length < current.count) {
+      selected.push(instanceId);
+    }
+    this.benchSelectionPrompt.set({ ...current, selected });
+  }
+
+  isBenchSelected(instanceId: string): boolean {
+    return this.benchSelectionPrompt()?.selected.includes(instanceId) ?? false;
+  }
+
+  /** Returns 1-based pick order for the badge, or 0 if not selected. */
+  benchSelectionOrder(instanceId: string): number {
+    const sel = this.benchSelectionPrompt()?.selected ?? [];
+    return sel.indexOf(instanceId) + 1;
+  }
+
+  confirmBenchSelection(): void {
+    const prompt = this.benchSelectionPrompt();
+    if (!prompt) return;
+    if (prompt.selected.length !== prompt.count) return;
+    this.benchSelectionPrompt.set(null);
+    this.onAction({
+      type: ActionType.SELECT_BENCH_TARGETS,
+      extra: { selectedInstanceIds: prompt.selected },
+    });
   }
 
   onAction(action: GameAction): void {
@@ -1942,6 +2225,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       }
       if (prompt === 'PICK_OPPONENT_BENCH') {
         this.pendingOpponentTarget.set({ card, actionType: action.type });
+        return;
+      }
+      if (prompt === 'BROWSE_DECK' || prompt === 'BROWSE_DISCARD') {
+        this.pendingBrowserAction.set({ card, promptType: prompt });
+        this.openBrowserFor(card, prompt);
         return;
       }
       this.onAction(action);

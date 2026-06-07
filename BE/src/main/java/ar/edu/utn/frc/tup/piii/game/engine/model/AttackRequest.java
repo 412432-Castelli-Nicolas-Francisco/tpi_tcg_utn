@@ -40,6 +40,13 @@ public class AttackRequest {
     @Builder.Default
     private int bonusDamage = 0;
 
+    /**
+     * Flat attack damage added after the attack formula but before Weakness and
+     * Resistance. This stays separate from TIMES multipliers.
+     */
+    @Builder.Default
+    private int flatDamageModifier = 0;
+
     @Builder.Default
     private int currentDamage = 0;
 
@@ -79,17 +86,20 @@ public class AttackRequest {
 
     public int damageBeforeWeaknessAndResistance() {
         if (attack == null) {
-            return Math.max(0, baseDamage + bonusDamage);
+            return Math.max(0, baseDamage + bonusDamage + flatDamageModifier);
         }
         int effectiveBaseDamage = baseDamage != 0 ? baseDamage : attack.getBaseDamage();
         if (attack.getDamageType() == null) {
-            return Math.max(0, effectiveBaseDamage + bonusDamage);
+            return Math.max(0, effectiveBaseDamage + bonusDamage + flatDamageModifier);
         }
-        return switch (attack.getDamageType()) {
+        int formulaDamage = switch (attack.getDamageType()) {
             case FIXED -> effectiveBaseDamage;
             case PLUS -> effectiveBaseDamage + bonusDamage;
             case TIMES -> effectiveBaseDamage * bonusDamage;
             case NONE -> 0;
         };
+        return attack.getDamageType() == DamageType.NONE
+            ? 0
+            : Math.max(0, formulaDamage + flatDamageModifier);
     }
 }

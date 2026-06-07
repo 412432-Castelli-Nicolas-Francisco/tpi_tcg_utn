@@ -10,5 +10,8 @@ public record UserResponse(
         int skillRating,
         int wins,
         int losses,
-        int draws
+        int draws,
+        long experienceTotal,
+        int accountLevel,
+        String league
 ) {}

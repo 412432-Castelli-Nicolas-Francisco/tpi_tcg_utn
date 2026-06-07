@@ -426,6 +426,22 @@ class MainPhaseStateTest {
     }
 
     @Test
+    void pokemon_tool_with_accented_subtype_can_be_attached() {
+        Card muscleBand = trainerCard("xy1-121", "Muscle Band", "Pokémon Tool");
+        registerCard(muscleBand);
+        pb1.getHand().add("xy1-121");
+        InPlayPokemon active = inPlay("xy1-10", "Pikachu");
+        pb1.setActive(active);
+
+        state.handleAction(ctx, action(
+            ActionType.PLAY_TOOL, P1, "xy1-121", active.getInstanceId()));
+
+        assertThat(ctx.getLastResult().success()).isTrue();
+        assertThat(pb1.getHand()).doesNotContain("xy1-121");
+        assertThat(active.getAttachedTool()).isEqualTo("xy1-121");
+    }
+
+    @Test
     void item_blocked_by_card_handler_does_not_mutate_state() {
         Card potion = trainerCard("xy1-p1", "Potion", "Item");
         registerCard(potion);

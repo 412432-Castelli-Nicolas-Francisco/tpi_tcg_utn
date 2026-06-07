@@ -11,6 +11,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
@@ -20,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
 import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -66,6 +68,10 @@ public class AttackPhaseState extends AbstractEmptyState {
 
     @Override
     public void handleAction(GameContext context, GameAction action) {
+        if (context.isAwaitingBenchSelection()) {
+            handleSelectBenchTargets(context, action);
+            return;
+        }
         if (context.isAwaitingReplacement()) {
             handleReplaceActiveAfterKnockOut(context, action);
             return;
@@ -180,12 +186,112 @@ public class AttackPhaseState extends AbstractEmptyState {
 
     private void finishAttack(GameContext ctx) {
         if (ctx.isFinished()) return;
+        if (ctx.isAwaitingBenchSelection()) return;
         if (ctx.isAwaitingReplacement()) return;
         if (ctx.isAwaitingPrize()) {
             ctx.transitionTo(new AwaitPrizeState(statusEffectManager, registry));
             return;
         }
         ctx.transitionTo(new EndPhaseState(statusEffectManager, registry));
+    }
+
+    private void handleSelectBenchTargets(GameContext ctx, GameAction action) {
+        if (action.type() != ActionType.SELECT_BENCH_TARGETS) {
+            fail(ctx, "You must pick the bench targets first");
+            return;
+        }
+        if (!action.playerId().equals(ctx.getAwaitingBenchSelectionPlayerId())) {
+            fail(ctx, "You are not the player choosing bench targets");
+            return;
+        }
+        PendingBenchDamage pending = ctx.getPendingBenchDamage();
+        if (pending == null) {
+            fail(ctx, "No pending bench damage to apply");
+            return;
+        }
+        List<String> selected = extractSelected(action);
+        if (selected.size() != pending.getCount()) {
+            fail(ctx, "You must pick exactly " + pending.getCount() + " bench target(s)");
+            return;
+        }
+        if (new java.util.HashSet<>(selected).size() != selected.size()) {
+            fail(ctx, "Duplicate bench targets not allowed");
+            return;
+        }
+
+        PlayerBoard opponentBoard = ctx.getOpponentBoard(action.playerId());
+        List<InPlayPokemon> targets = new ArrayList<>();
+        for (String iid : selected) {
+            InPlayPokemon match = opponentBoard.getBench().stream()
+                .filter(b -> Objects.equals(b.getInstanceId(), iid))
+                .findFirst().orElse(null);
+            if (match == null) {
+                fail(ctx, "Selected Pokemon is not on the opponent's bench: " + safeValue(iid));
+                return;
+            }
+            targets.add(match);
+        }
+
+        InPlayPokemon attacker = ctx.getPlayerBoard(action.playerId()).getActive();
+        InPlayPokemon defender = opponentBoard.getActive();
+
+        for (InPlayPokemon target : targets) {
+            target.applyDamage(pending.getAmount());
+            publishBenchDamageDealt(ctx, attacker, target, pending.getAmount());
+        }
+
+        // Clear the pause flags BEFORE running the post-bench tail so finishAttack can transition.
+        ctx.setAwaitingBenchSelection(false);
+        ctx.setAwaitingBenchSelectionPlayerId(null);
+        ctx.setPendingBenchDamage(null);
+
+        AttackPipeline pipeline = ctx.getAttackPipeline() != null ? ctx.getAttackPipeline() : attackPipeline;
+        AttackRequest request = AttackRequest.builder()
+            .context(ctx)
+            .attackerPlayerId(action.playerId())
+            .attacker(attacker)
+            .defender(defender)
+            .attack(AttackDefinition.builder().name(pending.getAttackName()).build())
+            .attackerCardId(pending.getAttackerCardId())
+            .build();
+        for (InPlayPokemon t : targets) {
+            request.markDamaged(t);
+        }
+        pipeline.processPostBenchDamage(request);
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+        finishAttack(ctx);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> extractSelected(GameAction action) {
+        if (action.extra() == null) return List.of();
+        Object raw = action.extra().get("selectedInstanceIds");
+        if (raw instanceof List<?> list) {
+            List<String> out = new ArrayList<>(list.size());
+            for (Object o : list) {
+                if (o != null) out.add(o.toString());
+            }
+            return out;
+        }
+        return List.of();
+    }
+
+    private void publishBenchDamageDealt(GameContext ctx, InPlayPokemon attacker, InPlayPokemon target, int amount) {
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType(DAMAGE_DEALT)
+            .gameId(ctx.getGameId())
+            .payload(Map.of(
+                "attackerId", attacker == null ? "" : safeValue(attacker.getInstanceId()),
+                "defenderId", safeValue(target.getInstanceId()),
+                "baseDamage", amount,
+                "bonusDamage", 0,
+                "weaknessApplied", false,
+                "resistanceApplied", false,
+                "finalDamage", amount,
+                "direct", true
+            ))
+            .build());
     }
 
     private void handleReplaceActiveAfterKnockOut(GameContext ctx, GameAction action) {

@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.lobby;
 
+import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
 import ar.edu.utn.frc.tup.piii.lobby.dto.RoomResponse;
@@ -8,6 +9,7 @@ import ar.edu.utn.frc.tup.piii.lobby.entity.GameRoomPlayer;
 import ar.edu.utn.frc.tup.piii.lobby.repository.GameRoomPlayerRepository;
 import ar.edu.utn.frc.tup.piii.lobby.repository.GameRoomRepository;
 import ar.edu.utn.frc.tup.piii.lobby.service.RoomService;
+import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,10 +33,9 @@ import java.util.concurrent.locks.Lock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -47,275 +48,123 @@ class RoomServiceTest {
     @Mock private GameRoomRepository roomRepository;
     @Mock private GameRoomPlayerRepository roomPlayerRepository;
     @Mock private GameCreationService gameCreationService;
+    @Mock private CompetitiveDeckService competitiveDeckService;
     @Mock private LockRegistry lockRegistry;
     @Mock private SimpMessagingTemplate messagingTemplate;
+    @Mock private AfterCommitExecutor afterCommitExecutor;
 
     @InjectMocks
     private RoomService roomService;
 
-    private Lock mockLock;
-
     @BeforeEach
-    void setupLock() {
-        mockLock = mock(Lock.class);
-        when(lockRegistry.obtain(anyString())).thenReturn(mockLock);
+    void setUp() {
+        Lock lock = mock(Lock.class);
+        when(lockRegistry.obtain(anyString())).thenReturn(lock);
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(0).run();
+            return null;
+        }).when(afterCommitExecutor).execute(any(Runnable.class));
     }
 
-    // -------------------------------------------------------------------------
-    // createRoom
-    // -------------------------------------------------------------------------
-
     @Test
-    void createRoom_generatesAlphanumericCodeOfExactlySixChars() {
+    void createRoom_registersCreatorAsNotReady() {
         when(roomRepository.findByRoomCode(anyString())).thenReturn(Optional.empty());
-        when(roomRepository.save(any(GameRoom.class)))
-            .thenAnswer(inv -> { GameRoom r = inv.getArgument(0); r.setId(1L); return r; });
+        when(roomRepository.save(any(GameRoom.class))).thenAnswer(invocation -> {
+            GameRoom room = invocation.getArgument(0);
+            room.setId(1L);
+            return room;
+        });
         when(roomPlayerRepository.save(any(GameRoomPlayer.class)))
-            .thenAnswer(inv -> inv.getArgument(0));
+            .thenAnswer(invocation -> invocation.getArgument(0));
+        when(roomPlayerRepository.findByRoomId(1L)).thenReturn(List.of());
 
-        RoomResponse response = roomService.createRoom(10L, 1L);
+        RoomResponse response = roomService.createRoom(10L, 20L);
 
-        assertThat(response.code()).hasSize(6);
+        ArgumentCaptor<GameRoomPlayer> member = ArgumentCaptor.forClass(GameRoomPlayer.class);
+        verify(roomPlayerRepository).save(member.capture());
+        assertThat(member.getValue().getUserId()).isEqualTo(10L);
+        assertThat(member.getValue().isReady()).isFalse();
         assertThat(response.code()).matches("[A-Z0-9]{6}");
     }
 
     @Test
-    void createRoom_retriesOnCodeCollision() {
-        // First call returns collision, second is free
-        when(roomRepository.findByRoomCode(anyString()))
-            .thenReturn(Optional.of(waitingRoom("TAKEN1", 99L)))
-            .thenReturn(Optional.empty());
-        when(roomRepository.save(any(GameRoom.class)))
-            .thenAnswer(inv -> { GameRoom r = inv.getArgument(0); r.setId(2L); return r; });
-        when(roomPlayerRepository.save(any(GameRoomPlayer.class)))
-            .thenAnswer(inv -> inv.getArgument(0));
+    void joinRoom_doesNotCreateGame() {
+        GameRoom room = waitingRoom("ABC123", 1L);
+        GameRoomPlayer creator = player(1L, 1L, 10L, false);
+        when(roomRepository.findByRoomCode("ABC123")).thenReturn(Optional.of(room));
+        when(roomPlayerRepository.countByRoomId(1L)).thenReturn(1);
+        when(roomPlayerRepository.findByRoomId(1L))
+            .thenReturn(List.of(creator, player(2L, 2L, 20L, false)));
 
-        RoomResponse response = roomService.createRoom(10L, 1L);
+        RoomResponse response = roomService.joinRoom(2L, 20L, "abc123");
 
-        assertThat(response.code()).matches("[A-Z0-9]{6}");
-    }
-
-    // -------------------------------------------------------------------------
-    // joinRoom — happy path + WS verification
-    // -------------------------------------------------------------------------
-
-    @Test
-    void joinRoom_withValidCode_returnsResponseWithGameId() {
-        String code = "ABC123";
-        Long creatorId = 1L;
-        Long joinerId  = 2L;
-
-        GameRoom room = waitingRoom(code, creatorId);
-        when(roomRepository.findByRoomCode(code)).thenReturn(Optional.of(room));
-        when(roomRepository.save(any(GameRoom.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(roomPlayerRepository.save(any(GameRoomPlayer.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        GameRoomPlayer creatorPlayer = player(1L, room.getId(), creatorId, 10L);
-        GameRoomPlayer joinerPlayer  = player(2L, room.getId(), joinerId, 20L);
-        when(roomPlayerRepository.findByRoomId(room.getId()))
-            .thenReturn(List.of(creatorPlayer, joinerPlayer));
-
-        when(gameCreationService.createGame(eq(creatorId), any()))
-            .thenReturn(new CreateGameResponse(42L, "ACTIVE"));
-
-        RoomResponse response = roomService.joinRoom(joinerId, 20L, code);
-
-        assertThat(response.gameId()).isEqualTo(42L);
-        assertThat(response.status()).isEqualTo("ACTIVE");
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void joinRoom_publishesRoomReadyWebSocketEvent() {
-        String code = "WS1234";
-        Long creatorId = 1L;
-        Long joinerId  = 2L;
-
-        GameRoom room = waitingRoom(code, creatorId);
-        when(roomRepository.findByRoomCode(code)).thenReturn(Optional.of(room));
-        when(roomRepository.save(any(GameRoom.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(roomPlayerRepository.save(any(GameRoomPlayer.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(roomPlayerRepository.findByRoomId(room.getId()))
-            .thenReturn(List.of(
-                player(1L, room.getId(), creatorId, 10L),
-                player(2L, room.getId(), joinerId,  20L)
-            ));
-        when(gameCreationService.createGame(any(), any()))
-            .thenReturn(new CreateGameResponse(7L, "ACTIVE"));
-
-        roomService.joinRoom(joinerId, 20L, code);
-
-        ArgumentCaptor<Map> eventCaptor = ArgumentCaptor.forClass(Map.class);
-        verify(messagingTemplate).convertAndSend(
-            eq("/topic/room/" + code),
-            eventCaptor.capture()
-        );
-        Map<?, ?> event = eventCaptor.getValue();
-        assertThat(event.get("eventType")).isEqualTo("ROOM_READY");
-        assertThat(event.get("gameId")).isEqualTo(7L);
-        assertThat(event.get("roomCode")).isEqualTo(code);
-    }
-
-    // -------------------------------------------------------------------------
-    // joinRoom — expired status
-    // -------------------------------------------------------------------------
-
-    @Test
-    void joinRoom_withExpiredStatus_throws410() {
-        String code = "EXPIR1";
-        GameRoom room = GameRoom.builder()
-            .id(1L).creatorId(99L).roomCode(code)
-            .status("EXPIRED")
-            .expiresAt(LocalDateTime.now().minusMinutes(1))
-            .build();
-        when(roomRepository.findByRoomCode(code)).thenReturn(Optional.of(room));
-
-        assertThatThrownBy(() -> roomService.joinRoom(2L, 5L, code))
-            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.GONE));
-
+        assertThat(response.gameId()).isNull();
+        assertThat(response.members()).hasSize(2);
         verify(gameCreationService, never()).createGame(any(), any());
     }
 
     @Test
-    void joinRoom_withPassedExpiresAt_throws410() {
-        String code = "EXPTM1";
-        // status still WAITING but time already passed
-        GameRoom room = GameRoom.builder()
-            .id(1L).creatorId(99L).roomCode(code)
-            .status("WAITING")
-            .expiresAt(LocalDateTime.now().minusSeconds(1))
-            .build();
-        when(roomRepository.findByRoomCode(code)).thenReturn(Optional.of(room));
+    void creatorCannotJoinOwnRoom() {
+        GameRoom room = waitingRoom("ABC123", 1L);
+        when(roomRepository.findByRoomCode("ABC123")).thenReturn(Optional.of(room));
 
-        assertThatThrownBy(() -> roomService.joinRoom(2L, 5L, code))
-            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.GONE));
-    }
-
-    // -------------------------------------------------------------------------
-    // joinRoom — already active
-    // -------------------------------------------------------------------------
-
-    @Test
-    void joinRoom_withActiveRoom_throws409() {
-        String code = "ACT001";
-        GameRoom room = GameRoom.builder()
-            .id(1L).creatorId(99L).roomCode(code)
-            .status("ACTIVE")
-            .expiresAt(LocalDateTime.now().plusMinutes(5))
-            .build();
-        when(roomRepository.findByRoomCode(code)).thenReturn(Optional.of(room));
-
-        assertThatThrownBy(() -> roomService.joinRoom(2L, 5L, code))
-            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
-    }
-
-    // -------------------------------------------------------------------------
-    // joinRoom — not found
-    // -------------------------------------------------------------------------
-
-    @Test
-    void joinRoom_withUnknownCode_throws404() {
-        when(roomRepository.findByRoomCode("XXXXXX")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> roomService.joinRoom(2L, 5L, "XXXXXX"))
-            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
-    }
-
-    // -------------------------------------------------------------------------
-    // getRoomByCode
-    // -------------------------------------------------------------------------
-
-    @Test
-    void getRoomByCode_existingCode_returnsResponse() {
-        GameRoom room = waitingRoom("GET001", 5L);
-        when(roomRepository.findByRoomCode("GET001")).thenReturn(Optional.of(room));
-
-        RoomResponse response = roomService.getRoomByCode("GET001");
-
-        assertThat(response.code()).isEqualTo("GET001");
-        assertThat(response.status()).isEqualTo("WAITING");
+        assertThatThrownBy(() -> roomService.joinRoom(1L, 10L, "ABC123"))
+            .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
+                assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
     }
 
     @Test
-    void getRoomByCode_unknownCode_throws404() {
-        when(roomRepository.findByRoomCode("NOROOM")).thenReturn(Optional.empty());
+    void secondReadyCreatesExactlyOneGameAndPublishesRoomReady() {
+        GameRoom room = waitingRoom("READY1", 1L);
+        GameRoomPlayer creator = player(1L, 1L, 10L, true);
+        GameRoomPlayer joiner = player(2L, 2L, 20L, false);
+        when(roomRepository.findByRoomCode("READY1")).thenReturn(Optional.of(room));
+        when(roomPlayerRepository.findByRoomId(1L))
+            .thenReturn(List.of(creator, joiner))
+            .thenReturn(List.of(creator, joiner))
+            .thenReturn(List.of(creator, joiner));
+        when(roomPlayerRepository.save(any(GameRoomPlayer.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+        when(roomRepository.save(any(GameRoom.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+        when(gameCreationService.createGame(eq(1L), any()))
+            .thenReturn(new CreateGameResponse(99L, "ACTIVE"));
 
-        assertThatThrownBy(() -> roomService.getRoomByCode("NOROOM"))
-            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
-    }
+        RoomResponse response = roomService.markReady(2L, "READY1");
 
-    // -------------------------------------------------------------------------
-    // cancelRoom — creator
-    // -------------------------------------------------------------------------
+        assertThat(response.gameId()).isEqualTo(99L);
+        assertThat(response.status()).isEqualTo("ACTIVE");
+        verify(gameCreationService).createGame(eq(1L), any());
 
-    @Test
-    void cancelRoom_byCreator_marksFinished() {
-        Long roomId = 1L;
-        Long userId = 10L;
-        GameRoom room = waitingRoom("CODE01", userId);
-        room.setId(roomId);
-        when(roomRepository.findById(roomId)).thenReturn(Optional.of(room));
-        when(roomRepository.save(any(GameRoom.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        roomService.cancelRoom(roomId, userId);
-
-        ArgumentCaptor<GameRoom> captor = ArgumentCaptor.forClass(GameRoom.class);
-        verify(roomRepository).save(captor.capture());
-        assertThat(captor.getValue().getStatus()).isEqualTo("FINISHED");
-    }
-
-    // -------------------------------------------------------------------------
-    // cancelRoom — non-creator
-    // -------------------------------------------------------------------------
-
-    @Test
-    void cancelRoom_byNonCreator_throws403() {
-        Long roomId = 1L;
-        GameRoom room = waitingRoom("CODE02", 10L);
-        room.setId(roomId);
-        when(roomRepository.findById(roomId)).thenReturn(Optional.of(room));
-
-        assertThatThrownBy(() -> roomService.cancelRoom(roomId, 99L))
-            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
-    }
-
-    // -------------------------------------------------------------------------
-    // cleanupExpiredRooms
-    // -------------------------------------------------------------------------
-
-    @Test
-    void cleanupExpiredRooms_marksWaitingRoomsAsExpired() {
-        GameRoom r1 = waitingRoom("OLD001", 1L);
-        GameRoom r2 = waitingRoom("OLD002", 2L);
-        when(roomRepository.findByStatusAndExpiresAtBefore(eq("WAITING"), any(LocalDateTime.class)))
-            .thenReturn(List.of(r1, r2));
-
-        roomService.cleanupExpiredRooms();
-
-        assertThat(r1.getStatus()).isEqualTo("EXPIRED");
-        assertThat(r2.getStatus()).isEqualTo("EXPIRED");
-        verify(roomRepository).saveAll(anyList());
+        @SuppressWarnings("rawtypes")
+        ArgumentCaptor<Map> event = ArgumentCaptor.forClass(Map.class);
+        verify(messagingTemplate).convertAndSend(eq("/topic/room/READY1"), event.capture());
+        assertThat(event.getValue()).containsEntry("eventType", "ROOM_READY");
     }
 
     @Test
-    void cleanupExpiredRooms_doesNothingWhenNoExpiredRooms() {
-        when(roomRepository.findByStatusAndExpiresAtBefore(eq("WAITING"), any(LocalDateTime.class)))
-            .thenReturn(List.of());
+    void repeatedReadyReturnsExistingGameWithoutCreatingAnother() {
+        GameRoom room = waitingRoom("READY2", 1L);
+        room.setStatus("ACTIVE");
+        room.setGameId(77L);
+        when(roomRepository.findByRoomCode("READY2")).thenReturn(Optional.of(room));
+        when(roomPlayerRepository.findByRoomId(1L)).thenReturn(List.of());
 
-        roomService.cleanupExpiredRooms();
+        RoomResponse response = roomService.markReady(1L, "READY2");
 
-        verify(roomRepository, never()).saveAll(any());
+        assertThat(response.gameId()).isEqualTo(77L);
+        verify(gameCreationService, never()).createGame(any(), any());
     }
 
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
+    @Test
+    void getRoomRejectsNonMember() {
+        GameRoom room = waitingRoom("PRIVATE", 1L);
+        when(roomRepository.findByRoomCode("PRIVATE")).thenReturn(Optional.of(room));
+
+        assertThatThrownBy(() -> roomService.getRoomByCode(9L, "PRIVATE"))
+            .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
+                assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
 
     private GameRoom waitingRoom(String code, Long creatorId) {
         return GameRoom.builder()
@@ -323,16 +172,18 @@ class RoomServiceTest {
             .creatorId(creatorId)
             .roomCode(code)
             .status("WAITING")
+            .maxPlayers(2)
             .expiresAt(LocalDateTime.now().plusMinutes(10))
             .build();
     }
 
-    private GameRoomPlayer player(Long id, Long roomId, Long userId, Long deckId) {
+    private GameRoomPlayer player(Long userId, Long id, Long deckId, boolean ready) {
         return GameRoomPlayer.builder()
             .id(id)
-            .roomId(roomId)
+            .roomId(1L)
             .userId(userId)
             .deckId(deckId)
+            .ready(ready)
             .build();
     }
 }

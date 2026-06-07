@@ -3,7 +3,7 @@ import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from '../../../../environments/environment';
 import { ACCESS_TOKEN_KEY } from '../../auth/shared/auth.service';
-import { GameAction, GameEvent, GameStateDTO } from './game.models';
+import { GameEvent, GameStateDTO } from './game.models';
 import { GameService } from './game.service';
 import { PendingActionService } from '../services/pending-action.service';
 import { OptimisticGameStore } from '../services/optimistic-game-store.service';
@@ -132,6 +132,20 @@ export class WebSocketService {
     this.activeGameId = gameId;
     const token = localStorage.getItem(ACCESS_TOKEN_KEY) ?? '';
 
+    // Bootstrap the board immediately. Waiting for STOMP before the first GET
+    // leaves the UI on placeholders whenever the WebSocket handshake is slow.
+    // If a STATE_SYNC wins the race, keep that newer server state.
+    this.gameService.getState(gameId).subscribe({
+      next: (state) => {
+        if (this.activeGameId === gameId && this.optimisticStore.state() === null) {
+          this.optimisticStore.setServerState(state);
+        }
+      },
+      error: (error) => {
+        console.warn('[WebSocketService] initial state bootstrap failed', error);
+      },
+    });
+
     this.client = new Client({
       webSocketFactory: () => new SockJS(environment.wsUrl),
       connectHeaders: { Authorization: `Bearer ${token}` },
@@ -176,19 +190,29 @@ export class WebSocketService {
     this.activeGameId = null;
   }
 
-  sendAction(gameId: number, action: GameAction): void {
-    if (!this.client?.active) return;
-    this.client.publish({
-      destination: `/app/game/${gameId}/action`,
-      body: JSON.stringify(action),
-    });
-  }
-
   setState(state: GameStateDTO): void {
     this.optimisticStore.setServerState(state);
   }
 
   private handleEvent(event: GameEvent): void {
+    // Defensa por sesión cruzada: el canal privado /user/queue/game enruta por
+    // USUARIO, no por partida. Si un STATE_SYNC (o cualquier evento) tardío de
+    // una partida anterior llega después de que el cliente cambió a otra, no
+    // debe pisar el state actual. El topic público /topic/game/{id} ya es por
+    // partida, pero igual chequeamos por consistencia. Bug reproducido en
+    // bugCodemon.mov: dos partidas del mismo usuario fusionando boards.
+    if (this.activeGameId !== null
+        && event.gameId !== undefined
+        && event.gameId !== null
+        && event.gameId !== this.activeGameId) {
+      // Logear para diagnóstico — si esto se ve seguido, hay bots zombies en BE.
+      console.warn(
+        '[WebSocketService] dropping cross-game event',
+        { incoming: event.gameId, active: this.activeGameId, type: event.eventType }
+      );
+      return;
+    }
+
     this._lastEvent.set(event);
     this._events.update((events) => [...events, event]);
 
@@ -201,6 +225,16 @@ export class WebSocketService {
     // overlay so the predicted change is dropped in favor of the real server state.
     if (event.eventType === 'STATE_SYNC') {
       const next = event.payload?.['state'] as GameStateDTO | undefined;
+      // Cinturón y tirantes: el state dentro del payload trae su propio gameId.
+      // Si por alguna razón llegó hasta acá un evento sin event.gameId pero con
+      // payload.state.gameId distinto, lo descartamos también.
+      if (next && this.activeGameId !== null && next.gameId !== this.activeGameId) {
+        console.warn(
+          '[WebSocketService] dropping STATE_SYNC payload from foreign game',
+          { payloadGameId: next.gameId, active: this.activeGameId }
+        );
+        return;
+      }
       if (next) this.optimisticStore.setServerState(next);
       const txId = event.payload?.['txId'] as string | undefined;
       if (txId) {

@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
@@ -50,6 +51,7 @@ public class GameContext {
     private Long player1Id;
     private Long player2Id;
     private String matchType;
+    private String botPersonality;
     private Long currentTurnPlayerId;
     private int turnNumber;
     private boolean firstTurn;
@@ -63,6 +65,16 @@ public class GameContext {
     private boolean awaitingPrize;
     private Long awaitingPrizePlayerId;
     private int pendingPrizesCount;
+
+    /**
+     * Set while a bench-spread attack is paused waiting for the attacker to pick
+     * targets. The active-target damage has already been applied; the rest of
+     * the attack pipeline (post-damage effects, KO check) only runs once the
+     * SELECT_BENCH_TARGETS action lands.
+     */
+    private boolean awaitingBenchSelection;
+    private Long awaitingBenchSelectionPlayerId;
+    private PendingBenchDamage pendingBenchDamage;
 
     @Builder.Default
     private Map<String, Integer> paralyzedOnTurn = new HashMap<>();
@@ -89,6 +101,10 @@ public class GameContext {
 
     @Builder.Default
     private Map<Long, Integer> mulliganCounts = new HashMap<>();
+
+    /** XP earned from knocking out opposing Pokemon, accumulated per player. */
+    @Builder.Default
+    private Map<Long, Integer> koExperienceByPlayerId = new HashMap<>();
 
     @Builder.Default
     private Map<Long, Boolean> prizesPlacedByPlayerId = new HashMap<>();

@@ -32,6 +32,6 @@ class EmptyStateTest {
 
         assertThat(state.getName()).isEqualTo(name);
         assertThat(context.getLastResult().success()).isFalse();
-        assertThat(context.getLastResult().error()).isEqualTo("Action is not supported in " + name);
+        assertThat(context.getLastResult().error()).contains("not supported").contains(name);
     }
 }

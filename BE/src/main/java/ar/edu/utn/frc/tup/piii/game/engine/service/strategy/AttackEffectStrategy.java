@@ -1,12 +1,16 @@
 package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
 
-import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
-import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
-import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
-
+/**
+ * Strategy that executes a single attack_effects row during AttackPipeline.
+ *
+ * Implementations are POJOs (no Spring annotations). Registered by EffectType
+ * in EffectStrategyRegistry. The engine never invokes a strategy directly —
+ * it goes through the registry, which guarantees every EffectType has exactly
+ * one strategy.
+ */
 public interface AttackEffectStrategy {
 
-    void apply(InPlayPokemon target, GameContext ctx, StatusEffectManager manager);
+    EffectType type();
 
-    boolean matches(String effectText);
+    void apply(EffectContext ctx);
 }

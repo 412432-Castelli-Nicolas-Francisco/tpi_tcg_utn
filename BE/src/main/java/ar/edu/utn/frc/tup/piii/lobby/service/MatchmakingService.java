@@ -1,7 +1,10 @@
 package ar.edu.utn.frc.tup.piii.lobby.service;
 
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
 import ar.edu.utn.frc.tup.piii.lobby.dto.QueueStatusResponse;
 import ar.edu.utn.frc.tup.piii.lobby.entity.QueueEntry;
@@ -10,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.lobby.repository.QueueEntryRepository;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
 import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
+import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,6 +57,10 @@ public class MatchmakingService {
     private final StringRedisTemplate redisTemplate;
     private final RedisKeyBuilder keyBuilder;
     private final CodemonMetrics metrics;
+    private final CompetitiveDeckService competitiveDeckService;
+    private final UserRepository userRepository;
+    private final AfterCommitExecutor afterCommitExecutor;
+    private final GameRepository gameRepository;
 
     @Value("${spring.profiles.active:dev}")
     private String profile;
@@ -63,6 +71,7 @@ public class MatchmakingService {
 
     @Transactional
     public QueueEntry joinQueue(Long userId, Long deckId) {
+        competitiveDeckService.requireValidOwnedDeck(userId, deckId);
         queueEntryRepo.findByUserIdAndStatus(userId, "WAITING").ifPresent(e -> {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "User is already in queue");
         });
@@ -119,8 +128,15 @@ public class MatchmakingService {
             int position = estimatePosition(userId, waiting.get().getSkillRating());
             return new QueueStatusResponse(true, position, (int) secondsWaiting, null, false);
         }
-        if (queueEntryRepo.findByUserIdAndStatus(userId, "MATCHED").isPresent()) {
-            return new QueueStatusResponse(false, 0, 0, null, true);
+        Optional<QueueEntry> matched =
+            queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(userId, "MATCHED");
+        if (matched.isPresent()
+                && matched.get().getGameId() != null
+                && gameRepository.findById(matched.get().getGameId())
+                    .filter(game -> "ACTIVE".equals(game.getStatus())
+                        || "SETUP".equals(game.getStatus()))
+                    .isPresent()) {
+            return new QueueStatusResponse(false, 0, 0, matched.get().getGameId(), true);
         }
         return new QueueStatusResponse(false, 0, 0, null, false);
     }
@@ -241,7 +257,9 @@ public class MatchmakingService {
         timeoutEvent.put("payload",             Map.of());
         timeoutEvent.put("private",             true);
         timeoutEvent.put("privateTargetUserId", userId);
-        messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/matchmaking", timeoutEvent);
+        afterCommitExecutor.execute(() ->
+            messagingTemplate.convertAndSendToUser(
+                userId.toString(), "/queue/matchmaking", timeoutEvent));
         metrics.recordQueueTimeout();
         log.info("User {} timed out from matchmaking queue", userId);
     }
@@ -257,6 +275,8 @@ public class MatchmakingService {
 
         entry1.setStatus("MATCHED");
         entry2.setStatus("MATCHED");
+        entry1.setGameId(gameResponse.gameId());
+        entry2.setGameId(gameResponse.gameId());
         queueEntryRepo.save(entry1);
         queueEntryRepo.save(entry2);
 
@@ -266,23 +286,21 @@ public class MatchmakingService {
 
         String timestamp = LocalDateTime.now().toInstant(ZoneOffset.UTC).toString();
         Map<String, Object> event = Map.of(
-            "eventType",             "MATCH_FOUND",
-            "gameId",                gameResponse.gameId(),
-            "timestamp",             timestamp,
-            "payload",               Map.of("gameId", gameResponse.gameId()),
-            "private",               true,
-            "privateTargetUserId",   user1Id
+            "eventType", "MATCH_FOUND",
+            "timestamp", timestamp,
+            "payload", matchPayload(gameResponse.gameId(), user2Id, entry2.getSkillRating())
         );
         Map<String, Object> event2 = Map.of(
-            "eventType",             "MATCH_FOUND",
-            "gameId",                gameResponse.gameId(),
-            "timestamp",             timestamp,
-            "payload",               Map.of("gameId", gameResponse.gameId()),
-            "private",               true,
-            "privateTargetUserId",   user2Id
+            "eventType", "MATCH_FOUND",
+            "timestamp", timestamp,
+            "payload", matchPayload(gameResponse.gameId(), user1Id, entry1.getSkillRating())
         );
-        messagingTemplate.convertAndSendToUser(user1Id.toString(), "/queue/matchmaking", event);
-        messagingTemplate.convertAndSendToUser(user2Id.toString(), "/queue/matchmaking", event2);
+        afterCommitExecutor.execute(() -> {
+            messagingTemplate.convertAndSendToUser(
+                user1Id.toString(), "/queue/matchmaking", event);
+            messagingTemplate.convertAndSendToUser(
+                user2Id.toString(), "/queue/matchmaking", event2);
+        });
 
         Duration waitTime = Duration.between(entry1.getJoinTime(), LocalDateTime.now());
         metrics.recordMatchFound(waitTime);
@@ -327,5 +345,19 @@ public class MatchmakingService {
     private double computeNewElo(int selfRating, int opponentRating, double result) {
         double expected = 1.0 / (1.0 + Math.pow(10, (opponentRating - selfRating) / 400.0));
         return selfRating + ELO_K_FACTOR * (result - expected);
+    }
+
+    private Map<String, Object> matchPayload(Long gameId, Long opponentId, int rating) {
+        String username = userRepository.findById(opponentId)
+            .map(user -> user.getUsername())
+            .orElse("Player " + opponentId);
+        return Map.of(
+            "gameId", gameId,
+            "opponent", Map.of(
+                "userId", opponentId,
+                "username", username,
+                "rating", rating
+            )
+        );
     }
 }

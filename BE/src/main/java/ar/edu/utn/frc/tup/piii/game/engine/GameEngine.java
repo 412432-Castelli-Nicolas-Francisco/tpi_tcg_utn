@@ -10,6 +10,9 @@ import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.EventPublisherPort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.MatchClosurePort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.SnapshotRepositoryPort;
+import ar.edu.utn.frc.tup.piii.game.entity.Game;
+import ar.edu.utn.frc.tup.piii.game.progression.PlayerMatchResult;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.game.engine.service.DamageCalculator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
@@ -45,6 +48,28 @@ import java.util.concurrent.locks.Lock;
 @Service
 public class GameEngine {
 
+    /** Per-turn deadline used by TurnTimeoutJob and the FE timer overlay. */
+    public static final int TURN_LIMIT_SECONDS = 120;
+
+    /**
+     * After this many consecutive turn timeouts a player is auto-CONCEDED.
+     * This is the only mechanism that retires PVE games abandoned silently
+     * (closing the tab on a bot match never fires a disconnect — there is no
+     * opponent to escalate it) and keeps the timeout job from forever pumping
+     * STATE_SYNC / TURN_STARTED events at the user's other sessions.
+     *
+     * At {@link #TURN_LIMIT_SECONDS} = 120s, three timeouts means a game
+     * abandoned for ~6 minutes ends on its own.
+     */
+    public static final int CONSECUTIVE_TIMEOUTS_FOR_CONCEDE = 3;
+
+    /**
+     * How long a game stuck in SETUP must remain past its {@code next_timeout_at}
+     * before we mark it as FINISHED. Generous because real users do sometimes
+     * pause during deck/board placement.
+     */
+    public static final int SETUP_ABANDON_GRACE_MINUTES = 30;
+
     // --- Spring-managed dependencies (injected by constructor) ---
     @Getter
     private final CardHandlerRegistry registry;
@@ -53,7 +78,9 @@ public class GameEngine {
     private final LockRegistry lockRegistry;
     private final AttackEffectRepositoryPort attackEffectRepo;
     private final MatchClosurePort matchClosurePort;
+    private final GameRepository gameRepository;
     private final String lockPrefix;
+    private final String timeoutLockKey;
 
     // --- POJO services (created here, no @Component) ---
     @Getter
@@ -73,6 +100,7 @@ public class GameEngine {
             LockRegistry lockRegistry,
             AttackEffectRepositoryPort attackEffectRepo,
             MatchClosurePort matchClosurePort,
+            GameRepository gameRepository,
             @Value("${spring.profiles.active:dev}") String profile) {
 
         this.registry = registry;
@@ -81,7 +109,9 @@ public class GameEngine {
         this.lockRegistry = lockRegistry;
         this.attackEffectRepo = attackEffectRepo;
         this.matchClosurePort = matchClosurePort;
+        this.gameRepository = gameRepository;
         this.lockPrefix = profile + ":lock:game:";
+        this.timeoutLockKey = profile + ":lock:timeout:tick";
 
         // Build POJO core services
         this.damageCalculator = new DamageCalculator(registry);
@@ -96,7 +126,8 @@ public class GameEngine {
             new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
             (ctx2, action) -> {
                 Long actingId;
-                if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();
+                if (ctx2.isAwaitingBenchSelection()) actingId = ctx2.getAwaitingBenchSelectionPlayerId();
+                else if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();
                 else if (ctx2.isAwaitingPrize()) actingId = ctx2.getAwaitingPrizePlayerId();
                 else actingId = ctx2.getCurrentTurnPlayerId();
                 return this.processActionInternal(ctx2.getGameId(), actingId, action, false);
@@ -136,7 +167,7 @@ public class GameEngine {
 
             try {
                 if (action.type() == ActionType.CONCEDE) {
-                    victoryChecker.declareWinner(ctx, ctx.getOpponentId(playerId), "CONCEDE");
+                    victoryChecker.declareWinner(ctx, ctx.getOpponentId(playerId), "CONCEDED");
                 } else {
                     validateTurn(ctx, playerId, action);
                     ctx.handleAction(action);
@@ -147,6 +178,14 @@ public class GameEngine {
                 // returns the error via GlobalExceptionHandler.
                 publishActionRejected(gameId, playerId, action, ex.getMessage());
                 throw ex;
+            }
+
+            // A real player move resets that player's consecutive-timeout counter.
+            // We exclude END_TURN and CONCEDE: the timeout job calls processAction
+            // with END_TURN itself, so resetting on END_TURN would cancel the auto-
+            // CONCEDE escalation; CONCEDE retires the game anyway.
+            if (action.type() != ActionType.END_TURN && action.type() != ActionType.CONCEDE) {
+                resetConsecutiveTimeoutCounterFor(gameId, playerId);
             }
 
             // Drain events and publish — clients notified first, then persistence
@@ -169,6 +208,20 @@ public class GameEngine {
                 snapshotRepo.save(gameId, ctx);
             }
 
+            // PVE fast-path: if the bot must pick bench targets (its own attack triggered
+            // BENCH_TARGETS_REQUESTED), resolve synchronously while we still hold the lock.
+            if ("PVE".equals(ctx.getMatchType())
+                && ctx.isAwaitingBenchSelection()
+                && ctx.getPlayer2Id() != null
+                && ctx.getPlayer2Id().equals(ctx.getAwaitingBenchSelectionPlayerId())) {
+                GameAction botPick = buildBotBenchSelection(ctx);
+                if (botPick != null) {
+                    ctx.handleAction(botPick);
+                    ctx.drainEvents().forEach(eventPublisher::publish);
+                    snapshotRepo.save(gameId, ctx);
+                }
+            }
+
             // PVE fast-path: if the game just entered AWAIT_PRIZE and it's the bot that must take
             // it, resolve synchronously while we still hold the lock. Mirrors the
             // AWAIT_FIRST_PLAYER_CHOICE fast-path and eliminates the async driveBot timing window.
@@ -183,12 +236,15 @@ public class GameEngine {
             }
 
             if (ctx.isFinished() && ctx.getWinnerId() != null && ctx.getLoserId() != null) {
-                matchClosurePort.closeMatch(
+                Map<Long, PlayerMatchResult> matchResults = matchClosurePort.closeMatch(
                     gameId,
                     ctx.getWinnerId(),
                     ctx.getLoserId(),
                     ctx.getMatchType(),
-                    ctx.isSuddenDeath());
+                    ctx.isSuddenDeath(),
+                    ctx.getEndReason(),
+                    ctx.getKoExperienceByPlayerId());
+                matchResults.values().forEach(matchResult -> publishMatchResult(gameId, matchResult));
             }
 
             // Frente A — emit private STATE_SYNC to each player so the FE can refresh
@@ -201,6 +257,8 @@ public class GameEngine {
             result = ctx.getLastResult() != null
                 ? ctx.getLastResult()
                 : GameActionResult.success(events);
+
+            persistTurnDeadline(ctx);
 
         } finally {
             lock.unlock();
@@ -232,11 +290,19 @@ public class GameEngine {
     public GameContext initializeGame(Long gameId, Long player1Id, Long player2Id,
                                       String matchType, List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player1Deck,
                                       List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player2Deck) {
+        return initializeGame(gameId, player1Id, player2Id, matchType, null, player1Deck, player2Deck);
+    }
+
+    public GameContext initializeGame(Long gameId, Long player1Id, Long player2Id,
+                                      String matchType, String botPersonality,
+                                      List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player1Deck,
+                                      List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player2Deck) {
         GameContext ctx = GameContext.builder()
             .gameId(gameId)
             .player1Id(player1Id)
             .player2Id(player2Id)
             .matchType(matchType)
+            .botPersonality(botPersonality)
             .build();
 
         // Build and link player boards
@@ -274,6 +340,8 @@ public class GameEngine {
         // Frente A — emit STATE_SYNC so the FE has the initial board without an
         // extra HTTP GET /state on game creation.
         publishStateSyncToBothPlayers(ctx);
+
+        persistTurnDeadline(ctx);
 
         // In PVE the bot performs its own setup (place active + bench + confirm)
         // immediately so the human only has to set up their own side.
@@ -326,7 +394,15 @@ public class GameEngine {
             }
             return;
         }
-        if (ctx.isAwaitingReplacement()) {
+        if (ctx.isAwaitingBenchSelection()) {
+            if (!playerId.equals(ctx.getAwaitingBenchSelectionPlayerId())) {
+                throw new NotYourTurnException("Waiting for bench targets from player "
+                    + ctx.getAwaitingBenchSelectionPlayerId());
+            }
+            if (action.type() != ActionType.SELECT_BENCH_TARGETS) {
+                throw new InvalidActionException("Must pick bench targets first");
+            }
+        } else if (ctx.isAwaitingReplacement()) {
             if (!playerId.equals(ctx.getAwaitingReplacementPlayerId())) {
                 throw new NotYourTurnException("Waiting for replacement from player "
                     + ctx.getAwaitingReplacementPlayerId());
@@ -389,7 +465,9 @@ public class GameEngine {
 
         // 2) TURN — only act if it is now the bot's move.
         boolean botToMove;
-        if (ctx.isAwaitingReplacement()) {
+        if (ctx.isAwaitingBenchSelection()) {
+            botToMove = botId.equals(ctx.getAwaitingBenchSelectionPlayerId());
+        } else if (ctx.isAwaitingReplacement()) {
             botToMove = botId.equals(ctx.getAwaitingReplacementPlayerId());
         } else if (ctx.isAwaitingPrize()) {
             botToMove = botId.equals(ctx.getAwaitingPrizePlayerId());
@@ -402,6 +480,25 @@ public class GameEngine {
 
         rehydrateContext(ctx);
         botTurnService.executeBotTurn(ctx);
+    }
+
+    /**
+     * Picks the {@code count} benched Pokémon with the lowest current HP — maximises
+     * the chance of an immediate KO. Returns null when no selection is required.
+     */
+    private GameAction buildBotBenchSelection(GameContext ctx) {
+        if (!ctx.isAwaitingBenchSelection() || ctx.getPendingBenchDamage() == null) {
+            return null;
+        }
+        Long botId = ctx.getAwaitingBenchSelectionPlayerId();
+        int count = ctx.getPendingBenchDamage().getCount();
+        List<String> picks = ctx.getOpponentBoard(botId).getBench().stream()
+            .sorted(java.util.Comparator.comparingInt(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getCurrentHp))
+            .limit(count)
+            .map(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getInstanceId)
+            .toList();
+        return new GameAction(ActionType.SELECT_BENCH_TARGETS, botId, null, null, null,
+            Map.of("selectedInstanceIds", picks));
     }
 
     /** Picks one Basic as Active, benches the rest (up to 5), and confirms setup. */
@@ -546,6 +643,16 @@ public class GameEngine {
         eventPublisher.publish(ev);
     }
 
+    private void publishMatchResult(Long gameId, PlayerMatchResult result) {
+        GameEvent event = new GameEvent();
+        event.setEventType("MATCH_RESULT");
+        event.setGameId(gameId);
+        event.setPayload(result.toPayload());
+        event.setPrivateEvent(true);
+        event.setPrivateTargetUserId(result.userId());
+        eventPublisher.publish(event);
+    }
+
     private GameStateDTO sanitizeForPlayer(GameContext ctx, Long viewerId) {
         GameStateDTO dto = GameStateDTO.fromContext(ctx);
 
@@ -556,9 +663,12 @@ public class GameEngine {
             dto.getPlayer1().setHand(null);
             dto.getPlayer1().setHandCount(count);
         }
-        // Always hide deck order and prizes for both players
+        // Deck: own deck visible to the owner (needed by Evosoda/Great Ball/Professor's
+        // Letter browser); always hidden for the opponent. Prizes always hidden.
         if (ctx.getBoard() != null && ctx.getPlayer1Id() != null) {
-            dto.getPlayer1().setDeck(null);
+            if (!ctx.getPlayer1Id().equals(viewerId)) {
+                dto.getPlayer1().setDeck(null);
+            }
             dto.getPlayer1().setDeckSize(ctx.getBoard().getBoard(ctx.getPlayer1Id()).getDeck().size());
             dto.getPlayer1().setPrizes(null);
             dto.getPlayer1().setPrizesCount(ctx.getBoard().getBoard(ctx.getPlayer1Id()).getPrizes().size());
@@ -571,12 +681,340 @@ public class GameEngine {
             dto.getPlayer2().setHandCount(count);
         }
         if (ctx.getBoard() != null && ctx.getPlayer2Id() != null) {
-            dto.getPlayer2().setDeck(null);
+            if (!ctx.getPlayer2Id().equals(viewerId)) {
+                dto.getPlayer2().setDeck(null);
+            }
             dto.getPlayer2().setDeckSize(ctx.getBoard().getBoard(ctx.getPlayer2Id()).getDeck().size());
             dto.getPlayer2().setPrizes(null);
             dto.getPlayer2().setPrizesCount(ctx.getBoard().getBoard(ctx.getPlayer2Id()).getPrizes().size());
         }
 
         return dto;
+    }
+
+    // -------------------------------------------------------------------------
+    // Turn timeout handling
+    // -------------------------------------------------------------------------
+
+    /**
+     * Persists the per-turn deadline to the games table so TurnTimeoutJob can pick
+     * expired turns up. Called after every successful action and on game initialization.
+     *
+     * Rules:
+     *  - Game finished → clear deadline (no more timeouts).
+     *  - No active turn player (e.g. SetupState before coin flip) → clear deadline.
+     *  - Otherwise → now + TURN_LIMIT_SECONDS.
+     */
+    private void persistTurnDeadline(GameContext ctx) {
+        if (ctx == null || ctx.getGameId() == null) {
+            return;
+        }
+        try {
+            Game game = gameRepository.findById(ctx.getGameId()).orElse(null);
+            if (game == null) {
+                return;
+            }
+            if (ctx.isFinished() || ctx.getCurrentTurnPlayerId() == null) {
+                game.setNextTimeoutAt(null);
+            } else {
+                game.setNextTimeoutAt(java.time.LocalDateTime.now().plusSeconds(TURN_LIMIT_SECONDS));
+            }
+            game.setCurrentTurnPlayerId(ctx.getCurrentTurnPlayerId());
+            game.setTurnNumber(ctx.getTurnNumber());
+            gameRepository.save(game);
+        } catch (RuntimeException ex) {
+            // Defensive: never let timeout-tracking break gameplay.
+            log.warn("persistTurnDeadline failed for game {}: {}", ctx.getGameId(), ex.getMessage());
+        }
+    }
+
+    /**
+     * Closes games stuck in SETUP whose deadline expired more than
+     * {@link #SETUP_ABANDON_GRACE_MINUTES} ago. These are usually rows the user
+     * created and never finished placing (closing the tab before CONFIRM_SETUP).
+     *
+     * The regular {@link #processTurnTimeouts()} cannot retire them because it
+     * skips rows with {@code currentTurnPlayerId == null}, which is exactly the
+     * shape of a stuck SETUP game.
+     *
+     * Each closure is its own transaction — one row failing doesn't poison the
+     * batch. We don't send STATE_SYNC / GAME_OVER on cleanup: the game is dead
+     * silently and no one is listening anymore.
+     */
+    public int cleanupAbandonedSetupGames() {
+        java.time.LocalDateTime cutoff = java.time.LocalDateTime.now()
+            .minusMinutes(SETUP_ABANDON_GRACE_MINUTES);
+        List<Game> stuck;
+        try {
+            stuck = gameRepository
+                .findByStatusAndTurnNumberAndCurrentTurnPlayerIdIsNullAndNextTimeoutAtLessThan(
+                    "ACTIVE", 0, cutoff);
+        } catch (RuntimeException ex) {
+            log.warn("cleanupAbandonedSetupGames query failed: {}", ex.getMessage());
+            return 0;
+        }
+        int closed = 0;
+        for (Game g : stuck) {
+            try {
+                // status = ABANDONED is a distinct terminal state in the
+                // chk_g_status constraint. We use it instead of FINISHED so
+                // leaderboard / ELO / stats queries that filter by FINISHED
+                // never pick these up — they represent matches that never
+                // actually started, not real games. end_reason stays null
+                // because the chk_g_reason CHECK does not include a SETUP-
+                // specific reason and the status alone is unambiguous.
+                g.setStatus("ABANDONED");
+                g.setEndedAt(java.time.LocalDateTime.now());
+                g.setNextTimeoutAt(null);
+                gameRepository.save(g);
+                closed++;
+            } catch (RuntimeException ex) {
+                log.warn("Failed to close abandoned setup game {}: {}", g.getId(), ex.getMessage());
+            }
+        }
+        if (closed > 0) {
+            log.info("Closed {} abandoned SETUP games (cutoff={})", closed, cutoff);
+        }
+        return closed;
+    }
+
+    /**
+     * Called by TurnTimeoutJob every few seconds. Acquires the singleton timeout
+     * lock and forces END_TURN for every ACTIVE game whose deadline has passed.
+     */
+    public void processTurnTimeouts() {
+        Lock lock = lockRegistry.obtain(timeoutLockKey);
+        if (!lock.tryLock()) {
+            return; // another instance is processing
+        }
+        try {
+            List<Game> expired = gameRepository.findByStatusAndNextTimeoutAtLessThanEqual(
+                "ACTIVE", java.time.LocalDateTime.now());
+            for (Game game : expired) {
+                Long currentPlayerId = game.getCurrentTurnPlayerId();
+                if (currentPlayerId == null) {
+                    continue;
+                }
+                try {
+                    forceEndTurnOnTimeout(game, currentPlayerId);
+                } catch (RuntimeException ex) {
+                    log.warn("Timeout force-end failed for game {}: {}", game.getId(), ex.getMessage());
+                }
+            }
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Clears the consecutive-timeout counter for the player who just made a
+     * real move. Without this, the counter only grows turn after turn and
+     * eventually CONCEDEs an engaged player. Side-effects on the games table
+     * are best-effort: never let counter bookkeeping break gameplay.
+     */
+    private void resetConsecutiveTimeoutCounterFor(Long gameId, Long playerId) {
+        if (gameId == null || playerId == null) {
+            return;
+        }
+        try {
+            Game game = gameRepository.findById(gameId).orElse(null);
+            if (game == null) {
+                return;
+            }
+            boolean dirty = false;
+            if (playerId.equals(game.getPlayer1Id())
+                && game.getConsecutiveTimeoutsP1() != null
+                && game.getConsecutiveTimeoutsP1() > 0) {
+                game.setConsecutiveTimeoutsP1(0);
+                dirty = true;
+            } else if (playerId.equals(game.getPlayer2Id())
+                && game.getConsecutiveTimeoutsP2() != null
+                && game.getConsecutiveTimeoutsP2() > 0) {
+                game.setConsecutiveTimeoutsP2(0);
+                dirty = true;
+            }
+            if (dirty) {
+                gameRepository.save(game);
+            }
+        } catch (RuntimeException ex) {
+            log.warn("resetConsecutiveTimeoutCounterFor failed for game {} player {}: {}",
+                gameId, playerId, ex.getMessage());
+        }
+    }
+
+    private void forceEndTurnOnTimeout(Game game, Long currentPlayerId) {
+        Long gameId = game.getId();
+
+        // Reconnection-window expiry: if the timed-out player is the disconnected one
+        // and they haven't come back within the grace window, they lose by CONCEDE.
+        boolean disconnectedExpired = game.getDisconnectedPlayerId() != null
+            && game.getDisconnectedPlayerId().equals(currentPlayerId);
+
+        if (disconnectedExpired) {
+            log.info("Reconnection window expired: CONCEDE game={} player={}", gameId, currentPlayerId);
+            game.setNextTimeoutAt(null);
+            gameRepository.save(game);
+            processAction(gameId, currentPlayerId,
+                new GameAction(ActionType.CONCEDE, currentPlayerId, null, null, null, null));
+            return;
+        }
+
+        // If the timed-out player owes a bench-target selection, auto-pick at random
+        // so the pipeline can finish. END_TURN cannot fire while awaitingBenchSelection
+        // is set — the next tick will pick up the (now-resumed) turn and force END_TURN.
+        GameContext ctxSnapshot = snapshotRepo.loadLatest(gameId).orElse(null);
+        if (ctxSnapshot != null
+            && ctxSnapshot.isAwaitingBenchSelection()
+            && currentPlayerId.equals(ctxSnapshot.getAwaitingBenchSelectionPlayerId())
+            && ctxSnapshot.getPendingBenchDamage() != null) {
+            List<ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon> bench =
+                ctxSnapshot.getOpponentBoard(currentPlayerId).getBench();
+            int count = ctxSnapshot.getPendingBenchDamage().getCount();
+            List<ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon> shuffled =
+                new java.util.ArrayList<>(bench);
+            java.util.Collections.shuffle(shuffled);
+            List<String> picks = shuffled.stream()
+                .limit(count)
+                .map(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getInstanceId)
+                .toList();
+            log.info("Turn timeout: auto-picking bench targets for game={} player={}", gameId, currentPlayerId);
+            processAction(gameId, currentPlayerId, new GameAction(
+                ActionType.SELECT_BENCH_TARGETS, currentPlayerId, null, null, null,
+                Map.of("selectedInstanceIds", picks)));
+            return;
+        }
+
+        // Bump consecutive-timeout counter on the player who timed out
+        int updatedCount;
+        if (currentPlayerId.equals(game.getPlayer1Id())) {
+            updatedCount = (game.getConsecutiveTimeoutsP1() == null ? 0 : game.getConsecutiveTimeoutsP1()) + 1;
+            game.setConsecutiveTimeoutsP1(updatedCount);
+        } else if (currentPlayerId.equals(game.getPlayer2Id())) {
+            updatedCount = (game.getConsecutiveTimeoutsP2() == null ? 0 : game.getConsecutiveTimeoutsP2()) + 1;
+            game.setConsecutiveTimeoutsP2(updatedCount);
+        } else {
+            updatedCount = 0;
+        }
+        // Clear the deadline before processing so a slow END_TURN doesn't get
+        // re-picked-up by the next tick.
+        game.setNextTimeoutAt(null);
+        gameRepository.save(game);
+
+        // After CONSECUTIVE_TIMEOUTS_FOR_CONCEDE consecutive timeouts, retire
+        // the game by CONCEDE. Closes silently-abandoned PVE matches (closing
+        // the tab on a bot game never triggers a disconnect, so without this
+        // they stayed ACTIVE forever and the timeout tick kept pumping
+        // STATE_SYNC events into the user's other sessions — that's the bug
+        // reproduced in bugCodemon.mov, with PVE zombies cross-talking).
+        if (updatedCount >= CONSECUTIVE_TIMEOUTS_FOR_CONCEDE) {
+            log.info("Turn timeout: {} consecutive — auto-CONCEDE game={} player={}",
+                updatedCount, gameId, currentPlayerId);
+            processAction(gameId, currentPlayerId,
+                new GameAction(ActionType.CONCEDE, currentPlayerId, null, null, null, null));
+            return;
+        }
+
+        log.info("Turn timeout: forcing END_TURN for game={} player={} (consecutive={})",
+            gameId, currentPlayerId, updatedCount);
+
+        eventPublisher.publish(GameEvent.builder()
+            .eventType("TURN_TIMEOUT")
+            .gameId(gameId)
+            .payload(Map.of("playerId", currentPlayerId))
+            .build());
+
+        GameAction endTurn = new GameAction(
+            ActionType.END_TURN, currentPlayerId, null, null, null, null);
+        processAction(gameId, currentPlayerId, endTurn);
+    }
+
+    // -------------------------------------------------------------------------
+    // Reconnection handling
+    // -------------------------------------------------------------------------
+
+    /**
+     * Called when a player disconnects. Under the game lock:
+     *  - Records {@code disconnectedPlayerId} + {@code disconnectStartedAt}.
+     *  - Saves the remaining-turn-time so we can restore it on reconnect.
+     *  - Caps {@code nextTimeoutAt} at {@code now + grace window} — within that
+     *    window the player can reconnect; if not, the timeout job CONCEDEs them.
+     *  - Emits {@code PLAYER_DISCONNECTED}.
+     */
+    public void handleDisconnection(Long gameId, Long playerId) {
+        if (gameId == null || playerId == null) return;
+        Lock lock = lockRegistry.obtain(lockPrefix + gameId);
+        lock.lock();
+        try {
+            Game game = gameRepository.findById(gameId).orElse(null);
+            if (game == null || !"ACTIVE".equals(game.getStatus())) return;
+            if (!playerId.equals(game.getPlayer1Id()) && !playerId.equals(game.getPlayer2Id())) return;
+            if (playerId.equals(game.getDisconnectedPlayerId())) return; // already marked
+
+            java.time.LocalDateTime now = java.time.LocalDateTime.now();
+            java.time.LocalDateTime graceDeadline = now.plusSeconds(
+                ar.edu.utn.frc.tup.piii.shared.presence.PresenceConstants.PRESENCE_TTL_SECONDS);
+
+            game.setDisconnectedPlayerId(playerId);
+            game.setDisconnectStartedAt(now);
+            // Cap the timeout at the reconnection window — if it was sooner, leave it.
+            if (game.getNextTimeoutAt() == null || game.getNextTimeoutAt().isAfter(graceDeadline)) {
+                game.setNextTimeoutAt(graceDeadline);
+            }
+            gameRepository.save(game);
+
+            eventPublisher.publish(GameEvent.builder()
+                .eventType("PLAYER_DISCONNECTED")
+                .gameId(gameId)
+                .payload(Map.of(
+                    "playerId", playerId,
+                    "graceSeconds", ar.edu.utn.frc.tup.piii.shared.presence.PresenceConstants.PRESENCE_TTL_SECONDS))
+                .build());
+        } catch (RuntimeException ex) {
+            log.warn("handleDisconnection failed for game {} player {}: {}", gameId, playerId, ex.getMessage());
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Called when a disconnected player comes back. Under the game lock:
+     *  - Clears {@code disconnectedPlayerId} + {@code disconnectStartedAt}.
+     *  - Restores the per-turn deadline based on remaining time of the active turn
+     *    (the briefing requires the turn timer to resume, not restart).
+     *  - Emits {@code PLAYER_RECONNECTED}.
+     */
+    public void handleReconnection(Long gameId, Long playerId) {
+        if (gameId == null || playerId == null) return;
+        Lock lock = lockRegistry.obtain(lockPrefix + gameId);
+        lock.lock();
+        try {
+            Game game = gameRepository.findById(gameId).orElse(null);
+            if (game == null || !"ACTIVE".equals(game.getStatus())) return;
+            if (!playerId.equals(game.getDisconnectedPlayerId())) return;
+
+            game.setDisconnectedPlayerId(null);
+            game.setDisconnectStartedAt(null);
+
+            // Resume the turn timer: the player is on their turn → new deadline is
+            // now + TURN_LIMIT_SECONDS, but only if the timer is currently capped at
+            // the grace window (i.e. the player came back). If the original deadline
+            // is still in the future and later than now + TURN_LIMIT_SECONDS we keep
+            // the soonest. In practice handleDisconnection always caps at the grace
+            // window, so we always extend back to a full turn here.
+            if (playerId.equals(game.getCurrentTurnPlayerId())) {
+                game.setNextTimeoutAt(java.time.LocalDateTime.now().plusSeconds(TURN_LIMIT_SECONDS));
+            }
+            gameRepository.save(game);
+
+            eventPublisher.publish(GameEvent.builder()
+                .eventType("PLAYER_RECONNECTED")
+                .gameId(gameId)
+                .payload(Map.of("playerId", playerId))
+                .build());
+        } catch (RuntimeException ex) {
+            log.warn("handleReconnection failed for game {} player {}: {}", gameId, playerId, ex.getMessage());
+        } finally {
+            lock.unlock();
+        }
     }
 }

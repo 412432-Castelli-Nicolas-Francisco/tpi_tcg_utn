@@ -36,4 +36,8 @@ public class GameRoomPlayer {
 
     @Column(name = "join_time", nullable = false, updatable = false, insertable = false)
     private LocalDateTime joinTime;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean ready = false;
 }

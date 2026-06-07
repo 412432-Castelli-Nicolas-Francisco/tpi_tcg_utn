@@ -1,11 +1,18 @@
 import { Card } from '../../../shared/models/card.models';
 import { ActionType, InPlayPokemonDTO } from '../game-board/game.models';
 
-export type PromptType = 'PICK_OWN_POKEMON' | 'PICK_OWN_BENCH' | 'PICK_OPPONENT_BENCH';
+export type PromptType =
+  | 'PICK_OWN_POKEMON'
+  | 'PICK_OWN_BENCH'
+  | 'PICK_OPPONENT_BENCH'
+  | 'BROWSE_DECK'
+  | 'BROWSE_DISCARD';
 
 const PICK_OWN_POKEMON_CARDS = ['potion', 'super potion'];
 const PICK_OWN_BENCH_CARDS = ['switch'];
 const PICK_OPPONENT_BENCH_CARDS = ['pokémon catcher', 'pokemon catcher', 'lysandre'];
+const DECK_BROWSER_CARDS = ['evosoda', 'great ball', "professor's letter"];
+const DISCARD_BROWSER_CARDS = ['max revive'];
 
 /** Returns the prompt type required before sending a Trainer card action, or null if no prompt needed. */
 export function requiredPromptFor(card: Card): PromptType | null {
@@ -13,6 +20,8 @@ export function requiredPromptFor(card: Card): PromptType | null {
   if (PICK_OWN_POKEMON_CARDS.includes(name)) return 'PICK_OWN_POKEMON';
   if (PICK_OWN_BENCH_CARDS.includes(name)) return 'PICK_OWN_BENCH';
   if (PICK_OPPONENT_BENCH_CARDS.includes(name)) return 'PICK_OPPONENT_BENCH';
+  if (DECK_BROWSER_CARDS.includes(name)) return 'BROWSE_DECK';
+  if (DISCARD_BROWSER_CARDS.includes(name)) return 'BROWSE_DISCARD';
   return null;
 }
 

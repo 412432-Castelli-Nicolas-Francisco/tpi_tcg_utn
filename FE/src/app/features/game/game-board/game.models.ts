@@ -15,6 +15,7 @@ export enum ActionType {
   DECLARE_ATTACK = 'DECLARE_ATTACK',
   TAKE_PRIZE = 'TAKE_PRIZE',
   REPLACE_ACTIVE_AFTER_KO = 'REPLACE_ACTIVE_AFTER_KO',
+  SELECT_BENCH_TARGETS = 'SELECT_BENCH_TARGETS',
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
   CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
@@ -88,12 +89,24 @@ export interface PlayerBoardDTO {
   userId: number;
   hand: string[] | null;
   handCount: number;
+  /** Full deck of cardIds — only present for the viewer's own board (BE sanitizes
+   * the opponent's to null). Needed for Evosoda / Great Ball / Professor's Letter. */
+  deck?: string[] | null;
   deckSize: number;
   prizesCount: number;
   active: InPlayPokemonDTO | null;
   bench: InPlayPokemonDTO[];
   discardPile: string[];
   activeEnergySummaries?: AttachedEnergySummary[];
+}
+
+export interface PendingBenchDamageDTO {
+  attackerInstanceId: string;
+  defenderInstanceId: string;
+  attackName: string;
+  amount: number;
+  count: number;
+  applyWeaknessResistance: boolean;
 }
 
 export interface GameStateDTO {
@@ -105,9 +118,13 @@ export interface GameStateDTO {
   awaitingReplacementPlayerId: number | null;
   awaitingPrize: boolean;
   awaitingPrizePlayerId: number | null;
+  awaitingBenchSelection?: boolean;
+  awaitingBenchSelectionPlayerId?: number | null;
+  pendingBenchDamage?: PendingBenchDamageDTO | null;
   finished: boolean;
   winnerId: number | null;
   matchType: string;
+  botPersonality?: string | null;
   firstTurnAttackBlocked: boolean;
   coinFlipWinnerId: number | null;
   setupConfirmedPlayerIds: number[];
@@ -132,6 +149,25 @@ export interface GameEvent {
   payload: Record<string, unknown>;
   private?: boolean;
   privateTargetUserId?: number | null;
+}
+
+export interface MatchResultPayload {
+  result: 'WIN' | 'LOSS';
+  ratingBefore: number;
+  ratingAfter: number;
+  ratingDelta: number;
+  leagueBefore: 'BRONZE' | 'SILVER' | 'GOLD';
+  leagueAfter: 'BRONZE' | 'SILVER' | 'GOLD';
+  baseXp: number;
+  koXp: number;
+  requestedXp: number;
+  awardedXp: number;
+  dailyXp: number;
+  dailyCap: number;
+  experienceBefore: number;
+  experienceAfter: number;
+  levelBefore: number;
+  levelAfter: number;
 }
 
 export interface GameAction {

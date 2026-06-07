@@ -22,12 +22,16 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
+import ar.edu.utn.frc.tup.piii.game.engine.service.KnockOutResolver;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -557,11 +561,14 @@ public class MainPhaseState extends AbstractEmptyState {
         }
         targetPokemon.getAbilitiesUsedThisTurn().add(abilityName);
 
-        UseAbilityContext abilityCtx = new UseAbilityContext(abilityName, targetPokemon);
+        Map<String, Object> extra = action.extra() != null ? action.extra() : Map.of();
+        UseAbilityContext abilityCtx = new UseAbilityContext(abilityName, targetPokemon, extra);
         List<CardHandler> handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());
         for (CardHandler h : handlers) {
             h.onBeforeUseAbility(abilityCtx, ctx);
         }
+
+        checkAbilityKnockOuts(ctx);
 
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("ABILITY_USED")
@@ -622,7 +629,145 @@ public class MainPhaseState extends AbstractEmptyState {
                 return;
             }
             applySwitch(ctx, pb, action.targetPokemonId());
+        } else if (name.equalsIgnoreCase("Evosoda")) {
+            List<String> ids = getSelectedCardIds(action);
+            if (ids == null) {
+                fail(ctx, "MISSING_PROMPT:selectedCardIds");
+                return;
+            }
+            applyEvosoda(ctx, pb, ids);
+        } else if (name.equalsIgnoreCase("Great Ball")) {
+            List<String> ids = getSelectedCardIds(action);
+            if (ids == null) {
+                fail(ctx, "MISSING_PROMPT:selectedCardIds");
+                return;
+            }
+            applyGreatBall(ctx, pb, ids);
+        } else if (name.equalsIgnoreCase("Professor's Letter")) {
+            List<String> ids = getSelectedCardIds(action);
+            if (ids == null) {
+                fail(ctx, "MISSING_PROMPT:selectedCardIds");
+                return;
+            }
+            applyProfessorsLetter(ctx, pb, ids);
+        } else if (name.equalsIgnoreCase("Max Revive")) {
+            List<String> ids = getSelectedCardIds(action);
+            if (ids == null || ids.isEmpty()) {
+                fail(ctx, "MISSING_PROMPT:selectedCardIds");
+                return;
+            }
+            applyMaxRevive(ctx, pb, ids.get(0), action.playerId());
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> getSelectedCardIds(GameAction action) {
+        if (action.extra() == null) return null;
+        Object raw = action.extra().get("selectedCardIds");
+        if (!(raw instanceof List)) return null;
+        return new ArrayList<>((List<String>) raw);
+    }
+
+    private void applyEvosoda(GameContext ctx, PlayerBoard pb, List<String> selectedIds) {
+        if (selectedIds.isEmpty()) {
+            // Player chose to skip — just shuffle and return.
+            java.util.Collections.shuffle(pb.getDeck());
+            return;
+        }
+        String cardId = selectedIds.get(0);
+        Card card = ctx.getCardLookup().get(cardId);
+        if (card == null || !isEvolutionPokemon(card)) return;
+        if (!pb.getDeck().remove(cardId)) return;
+        pb.getHand().add(cardId);
+        java.util.Collections.shuffle(pb.getDeck());
+        emitCardSearched(ctx, pb, cardId, "DECK", card.getName());
+    }
+
+    private void applyGreatBall(GameContext ctx, PlayerBoard pb, List<String> selectedIds) {
+        int peek = Math.min(7, pb.getDeck().size());
+        if (peek == 0) return;
+        List<String> top7 = new ArrayList<>(pb.getDeck().subList(0, peek));
+        pb.getDeck().subList(0, peek).clear();
+
+        String chosenId = selectedIds.isEmpty() ? null : selectedIds.get(0);
+        if (chosenId != null && top7.contains(chosenId)) {
+            Card chosen = ctx.getCardLookup().get(chosenId);
+            if (chosen != null && isPokemon(chosen)) {
+                pb.getHand().add(chosenId);
+                top7.remove(chosenId);
+                emitCardSearched(ctx, pb, chosenId, "DECK", chosen.getName());
+            } else {
+                // Invalid selection (not a Pokemon) — return everything.
+                chosenId = null;
+            }
+        }
+        // Everything else goes back to deck and shuffled.
+        pb.getDeck().addAll(top7);
+        java.util.Collections.shuffle(pb.getDeck());
+    }
+
+    private void applyProfessorsLetter(GameContext ctx, PlayerBoard pb, List<String> selectedIds) {
+        int taken = 0;
+        for (String cardId : selectedIds) {
+            if (taken >= 2) break;
+            Card c = ctx.getCardLookup().get(cardId);
+            if (c == null || !isBasicEnergy(c)) continue;
+            if (!pb.getDeck().remove(cardId)) continue;
+            pb.getHand().add(cardId);
+            taken++;
+        }
+        java.util.Collections.shuffle(pb.getDeck());
+        if (taken > 0) {
+            ctx.enqueueEvent(GameEvent.builder()
+                .eventType("CARDS_DRAWN")
+                .gameId(ctx.getGameId())
+                .payload(Map.of("playerId", pb.getUserId(), "count", taken, "source", "PROFESSORS_LETTER"))
+                .privateEvent(true)
+                .privateTargetUserId(pb.getUserId())
+                .build());
+        }
+    }
+
+    private void applyMaxRevive(GameContext ctx, PlayerBoard pb, String cardId, Long playerId) {
+        if (pb.getBench().size() >= 5) return;
+        Card card = ctx.getCardLookup().get(cardId);
+        if (card == null || !isPokemon(card)) return;
+        if (!pb.getDiscardPile().remove(cardId)) return;
+        InPlayPokemon revived = cardMapper.toInPlay(card);
+        revived.setTurnsInPlay(0);
+        pb.getBench().add(revived);
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("POKEMON_PLAYED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of(
+                "playerId", playerId,
+                "cardId", cardId,
+                "pokemonName", revived.getName() != null ? revived.getName() : "",
+                "zone", "BENCH",
+                "source", "MAX_REVIVE"
+            ))
+            .build());
+    }
+
+    private boolean isBasicEnergy(Card card) {
+        if (!"Energy".equalsIgnoreCase(card.getSupertype())) return false;
+        if (card.getSubtypes() == null) return true; // assume basic if no subtype
+        return card.getSubtypes().stream().anyMatch(s -> "Basic".equalsIgnoreCase(s));
+    }
+
+    private void emitCardSearched(GameContext ctx, PlayerBoard pb, String cardId, String source, String cardName) {
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("CARD_SEARCHED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of(
+                "playerId", pb.getUserId(),
+                "cardId", cardId,
+                "cardName", cardName != null ? cardName : "",
+                "source", source
+            ))
+            .privateEvent(true)
+            .privateTargetUserId(pb.getUserId())
+            .build());
     }
 
     private void applyPotion(PlayerBoard pb, String targetId, int healAmount) {
@@ -756,7 +901,17 @@ public class MainPhaseState extends AbstractEmptyState {
 
     private boolean hasSubtype(Card card, String subtype) {
         return card.getSubtypes() != null
-            && card.getSubtypes().stream().anyMatch(s -> subtype.equalsIgnoreCase(s));
+            && card.getSubtypes().stream()
+                .anyMatch(value -> normalizeCardLabel(subtype).equals(normalizeCardLabel(value)));
+    }
+
+    private String normalizeCardLabel(String value) {
+        if (value == null) {
+            return "";
+        }
+        return Normalizer.normalize(value, Normalizer.Form.NFD)
+            .replaceAll("\\p{M}", "")
+            .toLowerCase(Locale.ROOT);
     }
 
     private PlayerBoard safeGetBoard(GameContext ctx, Long playerId) {
@@ -764,6 +919,29 @@ public class MainPhaseState extends AbstractEmptyState {
             return ctx.getPlayerBoard(playerId);
         } catch (IllegalArgumentException e) {
             return null;
+        }
+    }
+
+    private void checkAbilityKnockOuts(GameContext ctx) {
+        if (ctx.isFinished() || ctx.getBoard() == null) {
+            return;
+        }
+        KnockOutResolver koResolver = new KnockOutResolver(new VictoryConditionChecker(), handlerRegistry);
+        List<PlayerBoard> boards = List.of(
+            ctx.getBoard().getPlayer1Board(),
+            ctx.getBoard().getPlayer2Board()
+        );
+        for (PlayerBoard board : boards) {
+            if (ctx.isFinished()) break;
+            if (board.getActive() != null && board.getActive().getCurrentHp() <= 0) {
+                koResolver.resolveIfKnockedOut(ctx, board.getActive(), null);
+            }
+            for (InPlayPokemon bench : new ArrayList<>(board.getBench())) {
+                if (ctx.isFinished()) break;
+                if (bench.getCurrentHp() <= 0) {
+                    koResolver.resolveIfKnockedOut(ctx, bench, null);
+                }
+            }
         }
     }
 

@@ -35,6 +35,7 @@ public class GameStateDTO {
     private boolean finished;
     private Long winnerId;
     private String matchType;
+    private String botPersonality;
     private boolean firstTurnAttackBlocked;
     private Long coinFlipWinnerId;
     private Set<Long> setupConfirmedPlayerIds;
@@ -111,6 +112,7 @@ public class GameStateDTO {
             .finished(ctx.isFinished())
             .winnerId(ctx.getWinnerId())
             .matchType(ctx.getMatchType())
+            .botPersonality(ctx.getBotPersonality())
             .firstTurnAttackBlocked(ctx.isFirstTurnAttackBlocked())
             .coinFlipWinnerId(ctx.getCoinFlipWinnerId())
             .setupConfirmedPlayerIds(ctx.getSetupConfirmedPlayerIds())

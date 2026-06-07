@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/matchmaking")
+@RequestMapping("/api/matchmaking")
 @RequiredArgsConstructor
 @PreAuthorize("isAuthenticated()")
 public class MatchmakingController {

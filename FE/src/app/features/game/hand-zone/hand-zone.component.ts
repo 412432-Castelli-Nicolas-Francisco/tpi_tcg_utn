@@ -82,6 +82,7 @@ interface HandHoverPreview {
           [class.card-highlight]="isCardHighlighted(card)"
           [class.hand-card--selected]="selectedCardId() === card.id"
           [class.hand-card--from-prize]="prizeCardIds().has(card.id)"
+          [class.hand-card--flight-landed]="flightLandedCardIds().has(card.id)"
           [attr.data-tooltip]="handTooltip(card)"
           [attr.aria-label]="handTooltip(card)"
           [style.--hand-enter-delay.ms]="0"
@@ -234,6 +235,9 @@ interface HandHoverPreview {
     .hand-card--from-prize {
       animation-name: hand-card-enter-left;
     }
+    .hand-card--flight-landed {
+      animation: none;
+    }
     @keyframes hand-card-enter {
       from {
         opacity: 0;
@@ -371,6 +375,7 @@ export class HandZoneComponent {
   readonly benchSlotsRemaining = input<number>(0);
   readonly isSetup = input<boolean>(false);
   readonly prizeCardIds = input<Set<string>>(new Set());
+  readonly flightLandedCardIds = input<Set<string>>(new Set());
 
   readonly actionEmitted = output<GameAction>();
   readonly cardClicked = output<Card>();

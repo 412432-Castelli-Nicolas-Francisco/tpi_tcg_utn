@@ -3,278 +3,180 @@ package ar.edu.utn.frc.tup.piii.game.persistence;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
+import ar.edu.utn.frc.tup.piii.game.progression.ExperienceTransaction;
+import ar.edu.utn.frc.tup.piii.game.progression.ExperienceTransactionRepository;
+import ar.edu.utn.frc.tup.piii.game.progression.PlayerMatchResult;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
-import ar.edu.utn.frc.tup.piii.shop.entity.WalletTransaction;
-import ar.edu.utn.frc.tup.piii.shop.repository.WalletTransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class MatchClosureAdapterTest {
 
+    private static final Long GAME_ID = 10L;
+    private static final Long WINNER_ID = 1L;
+    private static final Long LOSER_ID = 2L;
+
     private GameRepository gameRepository;
     private UserRepository userRepository;
-    private WalletTransactionRepository walletTransactionRepository;
     private SkillRatingRepository skillRatingRepository;
+    private ExperienceTransactionRepository experienceRepository;
     private JdbcTemplate jdbcTemplate;
     private MatchClosureAdapter adapter;
 
-    private static final Long GAME_ID  = 10L;
-    private static final Long WINNER_ID = 1L;
-    private static final Long LOSER_ID  = 2L;
-
     @BeforeEach
     void setUp() {
-        gameRepository             = mock(GameRepository.class);
-        userRepository             = mock(UserRepository.class);
-        walletTransactionRepository = mock(WalletTransactionRepository.class);
-        skillRatingRepository      = mock(SkillRatingRepository.class);
-        jdbcTemplate               = mock(JdbcTemplate.class);
-
+        gameRepository = mock(GameRepository.class);
+        userRepository = mock(UserRepository.class);
+        skillRatingRepository = mock(SkillRatingRepository.class);
+        experienceRepository = mock(ExperienceTransactionRepository.class);
+        jdbcTemplate = mock(JdbcTemplate.class);
         adapter = new MatchClosureAdapter(
-            gameRepository, userRepository, walletTransactionRepository,
-            skillRatingRepository, jdbcTemplate);
+            gameRepository,
+            userRepository,
+            skillRatingRepository,
+            experienceRepository,
+            jdbcTemplate
+        );
+        when(experienceRepository.findByUserIdAndGameId(any(), any())).thenReturn(Optional.empty());
+        when(experienceRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(skillRatingRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
-
-    // -------------------------------------------------------------------------
-    // helpers
-    // -------------------------------------------------------------------------
-
-    private Game activeGame() {
-        Game g = new Game();
-        g.setId(GAME_ID);
-        g.setStatus("IN_PROGRESS");
-        return g;
-    }
-
-    private Game finishedGame() {
-        Game g = new Game();
-        g.setId(GAME_ID);
-        g.setStatus("FINISHED");
-        return g;
-    }
-
-    private User winner() {
-        User u = new User();
-        u.setId(WINNER_ID);
-        u.setWins(3);
-        u.setLosses(1);
-        u.setSkillRating(1100);
-        u.setVirtualCurrencyBalance(200L);
-        return u;
-    }
-
-    private User loser() {
-        User u = new User();
-        u.setId(LOSER_ID);
-        u.setWins(2);
-        u.setLosses(2);
-        u.setSkillRating(1000);
-        u.setVirtualCurrencyBalance(50L);
-        return u;
-    }
-
-    private SkillRating srForWinner() {
-        SkillRating sr = new SkillRating();
-        sr.setId(100L);
-        sr.setUserId(WINNER_ID);
-        sr.setCurrentRating(1100);
-        sr.setPeakRating(1120);
-        sr.setWins(3);
-        sr.setLosses(1);
-        sr.setTotalGames(4);
-        return sr;
-    }
-
-    private SkillRating srForLoser() {
-        SkillRating sr = new SkillRating();
-        sr.setId(101L);
-        sr.setUserId(LOSER_ID);
-        sr.setCurrentRating(1000);
-        sr.setPeakRating(1050);
-        sr.setWins(2);
-        sr.setLosses(2);
-        sr.setTotalGames(4);
-        return sr;
-    }
-
-    // -------------------------------------------------------------------------
-    // QUEUE
-    // -------------------------------------------------------------------------
 
     @Test
-    void queue_closesGame_updatesWinsLosses_updatesElo_credits2WalletRows_refreshesLeaderboard() {
-        when(gameRepository.findById(GAME_ID)).thenReturn(Optional.of(activeGame()));
-        when(userRepository.findById(WINNER_ID)).thenReturn(Optional.of(winner()));
-        when(userRepository.findById(LOSER_ID)).thenReturn(Optional.of(loser()));
-        when(skillRatingRepository.findByUserId(WINNER_ID)).thenReturn(Optional.of(srForWinner()));
-        when(skillRatingRepository.findByUserId(LOSER_ID)).thenReturn(Optional.of(srForLoser()));
-        when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    void rankedMatchUpdatesCanonicalEloAndAwardsBasePlusKoXp() {
+        Game game = activeGame("QUEUE");
+        User winner = user(WINNER_ID);
+        User loser = user(LOSER_ID);
+        when(gameRepository.findByIdForUpdate(GAME_ID)).thenReturn(Optional.of(game));
+        when(userRepository.findByIdForUpdate(WINNER_ID)).thenReturn(Optional.of(winner));
+        when(userRepository.findByIdForUpdate(LOSER_ID)).thenReturn(Optional.of(loser));
+        when(skillRatingRepository.findByUserId(WINNER_ID)).thenReturn(Optional.of(rating(WINNER_ID, 1000)));
+        when(skillRatingRepository.findByUserId(LOSER_ID)).thenReturn(Optional.of(rating(LOSER_ID, 1000)));
 
-        adapter.closeMatch(GAME_ID, WINNER_ID, LOSER_ID, "QUEUE", false);
+        Map<Long, PlayerMatchResult> results = adapter.closeMatch(
+            GAME_ID, WINNER_ID, LOSER_ID, "QUEUE", false, "PRIZES", Map.of(WINNER_ID, 7, LOSER_ID, 2));
 
-        // Game closed
-        ArgumentCaptor<Game> gameCaptor = ArgumentCaptor.forClass(Game.class);
-        verify(gameRepository).save(gameCaptor.capture());
-        assertThat(gameCaptor.getValue().getStatus()).isEqualTo("FINISHED");
-        assertThat(gameCaptor.getValue().getWinnerId()).isEqualTo(WINNER_ID);
-        assertThat(gameCaptor.getValue().getEndedAt()).isNotNull();
-
-        // wins/losses
-        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository, times(2)).save(userCaptor.capture());
-        List<User> savedUsers = userCaptor.getAllValues();
-        User savedWinner = savedUsers.stream().filter(u -> u.getId().equals(WINNER_ID)).findFirst().orElseThrow();
-        User savedLoser  = savedUsers.stream().filter(u -> u.getId().equals(LOSER_ID)).findFirst().orElseThrow();
-        assertThat(savedWinner.getWins()).isEqualTo(4);
-        assertThat(savedLoser.getLosses()).isEqualTo(3);
-
-        // ELO changed in users
-        assertThat(savedWinner.getSkillRating()).isGreaterThan(1100);
-        assertThat(savedLoser.getSkillRating()).isLessThan(1000);
-
-        // ELO updated in skill_ratings with peak tracking
-        ArgumentCaptor<SkillRating> srCaptor = ArgumentCaptor.forClass(SkillRating.class);
-        verify(skillRatingRepository, times(2)).save(srCaptor.capture());
-        SkillRating srWinner = srCaptor.getAllValues().stream()
-            .filter(sr -> sr.getUserId().equals(WINNER_ID)).findFirst().orElseThrow();
-        assertThat(srWinner.getCurrentRating()).isEqualTo(savedWinner.getSkillRating());
-        assertThat(srWinner.getWins()).isEqualTo(4);
-        assertThat(srWinner.getTotalGames()).isEqualTo(5);
-
-        // 2 wallet transactions
-        ArgumentCaptor<WalletTransaction> txCaptor = ArgumentCaptor.forClass(WalletTransaction.class);
-        verify(walletTransactionRepository, times(2)).save(txCaptor.capture());
-        List<WalletTransaction> txList = txCaptor.getAllValues();
-        WalletTransaction winnerTx = txList.stream().filter(t -> t.getUserId().equals(WINNER_ID)).findFirst().orElseThrow();
-        WalletTransaction loserTx  = txList.stream().filter(t -> t.getUserId().equals(LOSER_ID)).findFirst().orElseThrow();
-        assertThat(winnerTx.getDelta()).isEqualTo(50L);
-        assertThat(loserTx.getDelta()).isEqualTo(10L);
-        assertThat(winnerTx.getReason()).isEqualTo("MATCH_REWARD");
-        assertThat(winnerTx.getRefTable()).isEqualTo("games");
-        assertThat(winnerTx.getRefId()).isEqualTo(GAME_ID);
-
-        // leaderboard refresh
+        assertThat(results.get(WINNER_ID).ratingAfter()).isEqualTo(1016);
+        assertThat(results.get(LOSER_ID).ratingAfter()).isEqualTo(984);
+        assertThat(results.get(WINNER_ID).awardedXp()).isEqualTo(107);
+        assertThat(results.get(LOSER_ID).awardedXp()).isEqualTo(42);
+        assertThat(winner.getExperienceTotal()).isEqualTo(107);
+        assertThat(loser.getExperienceTotal()).isEqualTo(42);
+        verify(skillRatingRepository, times(2)).save(any());
+        verify(experienceRepository, times(2)).save(any());
         verify(jdbcTemplate).execute("REFRESH MATERIALIZED VIEW CONCURRENTLY leaderboard");
     }
 
     @Test
-    void queue_noSkillRatingRow_updatesOnlyUsersSkillRating_noNpe() {
-        when(gameRepository.findById(GAME_ID)).thenReturn(Optional.of(activeGame()));
-        when(userRepository.findById(WINNER_ID)).thenReturn(Optional.of(winner()));
-        when(userRepository.findById(LOSER_ID)).thenReturn(Optional.of(loser()));
-        when(skillRatingRepository.findByUserId(anyLong())).thenReturn(Optional.empty());
-        when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    void missingRankedRowsStartAtOneThousand() {
+        Game game = activeGame("QUEUE");
+        when(gameRepository.findByIdForUpdate(GAME_ID)).thenReturn(Optional.of(game));
+        when(userRepository.findByIdForUpdate(WINNER_ID)).thenReturn(Optional.of(user(WINNER_ID)));
+        when(userRepository.findByIdForUpdate(LOSER_ID)).thenReturn(Optional.of(user(LOSER_ID)));
+        when(skillRatingRepository.findByUserId(any())).thenReturn(Optional.empty());
 
-        adapter.closeMatch(GAME_ID, WINNER_ID, LOSER_ID, "QUEUE", false);
+        Map<Long, PlayerMatchResult> results = adapter.closeMatch(
+            GAME_ID, WINNER_ID, LOSER_ID, "QUEUE", false, "PRIZES", Map.of());
 
-        verify(skillRatingRepository, never()).save(any());
-        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository, times(2)).save(userCaptor.capture());
-        User savedWinner = userCaptor.getAllValues().stream()
-            .filter(u -> u.getId().equals(WINNER_ID)).findFirst().orElseThrow();
-        assertThat(savedWinner.getSkillRating()).isGreaterThan(1100);
+        assertThat(results.get(WINNER_ID).ratingBefore()).isEqualTo(1000);
+        assertThat(results.get(WINNER_ID).ratingAfter()).isEqualTo(1016);
+        assertThat(results.get(LOSER_ID).ratingAfter()).isEqualTo(984);
     }
 
-    // -------------------------------------------------------------------------
-    // ROOM
-    // -------------------------------------------------------------------------
-
     @Test
-    void room_noEloChange_credits2WalletRows() {
-        when(gameRepository.findById(GAME_ID)).thenReturn(Optional.of(activeGame()));
-        when(userRepository.findById(WINNER_ID)).thenReturn(Optional.of(winner()));
-        when(userRepository.findById(LOSER_ID)).thenReturn(Optional.of(loser()));
-        when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    void loserAbandonmentGetsNoBaseXpAndDailyCapTruncatesKoXp() {
+        Game game = activeGame("ROOM");
+        when(gameRepository.findByIdForUpdate(GAME_ID)).thenReturn(Optional.of(game));
+        when(userRepository.findByIdForUpdate(WINNER_ID)).thenReturn(Optional.of(user(WINNER_ID)));
+        when(userRepository.findByIdForUpdate(LOSER_ID)).thenReturn(Optional.of(user(LOSER_ID)));
+        when(skillRatingRepository.findByUserId(any())).thenReturn(Optional.empty());
+        when(experienceRepository.sumAppliedXpForDay(eq(WINNER_ID), any(), any())).thenReturn(995L);
 
-        adapter.closeMatch(GAME_ID, WINNER_ID, LOSER_ID, "ROOM", false);
+        Map<Long, PlayerMatchResult> results = adapter.closeMatch(
+            GAME_ID, WINNER_ID, LOSER_ID, "ROOM", false, "CONCEDED", Map.of(WINNER_ID, 7, LOSER_ID, 4));
 
-        verify(skillRatingRepository, never()).findByUserId(anyLong());
-
-        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository, times(2)).save(userCaptor.capture());
-        User savedWinner = userCaptor.getAllValues().stream()
-            .filter(u -> u.getId().equals(WINNER_ID)).findFirst().orElseThrow();
-        assertThat(savedWinner.getSkillRating()).isEqualTo(1100);
-
-        verify(walletTransactionRepository, times(2)).save(any());
+        assertThat(results.get(WINNER_ID).requestedXp()).isEqualTo(57);
+        assertThat(results.get(WINNER_ID).awardedXp()).isEqualTo(5);
+        assertThat(results.get(WINNER_ID).dailyXp()).isEqualTo(1000);
+        assertThat(results.get(LOSER_ID).baseXp()).isZero();
+        assertThat(results.get(LOSER_ID).awardedXp()).isEqualTo(4);
     }
 
-    // -------------------------------------------------------------------------
-    // PVE
-    // -------------------------------------------------------------------------
-
     @Test
-    void pve_noEloChange_noWalletRows() {
-        when(gameRepository.findById(GAME_ID)).thenReturn(Optional.of(activeGame()));
-        when(userRepository.findById(WINNER_ID)).thenReturn(Optional.of(winner()));
-        when(userRepository.findById(LOSER_ID)).thenReturn(Optional.of(loser()));
-        when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    void finishedGameReturnsStoredTransactionsWithoutApplyingAgain() {
+        Game game = activeGame("QUEUE");
+        game.setStatus("FINISHED");
+        ExperienceTransaction stored = ExperienceTransaction.builder()
+            .userId(WINNER_ID)
+            .gameId(GAME_ID)
+            .matchType("QUEUE")
+            .result("WIN")
+            .baseXp(100)
+            .koXp(2)
+            .requestedXp(102)
+            .appliedXp(102)
+            .experienceBefore(0)
+            .experienceAfter(102)
+            .levelBefore(1)
+            .levelAfter(1)
+            .dailyEarnedAfter(102)
+            .ratingBefore(1000)
+            .ratingAfter(1016)
+            .leagueBefore("BRONZE")
+            .leagueAfter("BRONZE")
+            .build();
+        when(gameRepository.findByIdForUpdate(GAME_ID)).thenReturn(Optional.of(game));
+        when(experienceRepository.findByUserIdAndGameId(WINNER_ID, GAME_ID)).thenReturn(Optional.of(stored));
 
-        adapter.closeMatch(GAME_ID, WINNER_ID, LOSER_ID, "PVE", false);
+        Map<Long, PlayerMatchResult> results = adapter.closeMatch(
+            GAME_ID, WINNER_ID, LOSER_ID, "QUEUE", false, "PRIZES", Map.of());
 
-        verify(skillRatingRepository, never()).findByUserId(anyLong());
-        verify(walletTransactionRepository, never()).save(any());
-
-        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository, times(2)).save(userCaptor.capture());
-        User savedWinner = userCaptor.getAllValues().stream()
-            .filter(u -> u.getId().equals(WINNER_ID)).findFirst().orElseThrow();
-        assertThat(savedWinner.getWins()).isEqualTo(4);
+        assertThat(results.get(WINNER_ID).awardedXp()).isEqualTo(102);
+        verify(userRepository, never()).save(any());
+        verify(experienceRepository, never()).save(any());
     }
 
-    // -------------------------------------------------------------------------
-    // Idempotency
-    // -------------------------------------------------------------------------
-
-    @Test
-    void alreadyFinished_noOp() {
-        when(gameRepository.findById(GAME_ID)).thenReturn(Optional.of(finishedGame()));
-
-        adapter.closeMatch(GAME_ID, WINNER_ID, LOSER_ID, "QUEUE", false);
-
-        verify(userRepository, never()).findById(anyLong());
-        verify(gameRepository, never()).save(any());
-        verify(walletTransactionRepository, never()).save(any());
-        verify(jdbcTemplate, never()).execute(anyString());
+    private Game activeGame(String matchType) {
+        return Game.builder()
+            .id(GAME_ID)
+            .matchType(matchType)
+            .player1Id(WINNER_ID)
+            .player1DeckId(11L)
+            .player2Id(LOSER_ID)
+            .player2DeckId(12L)
+            .status("ACTIVE")
+            .build();
     }
 
-    // -------------------------------------------------------------------------
-    // peak_rating tracking
-    // -------------------------------------------------------------------------
+    private User user(Long id) {
+        return User.builder().id(id).username("user-" + id).email("u" + id + "@test.com").build();
+    }
 
-    @Test
-    void queue_peakRatingUpdatedWhenNewRatingExceedsPeak() {
-        User w = winner();
-        w.setSkillRating(1500);
-        SkillRating sr = srForWinner();
-        sr.setCurrentRating(1500);
-        sr.setPeakRating(1500);
-
-        when(gameRepository.findById(GAME_ID)).thenReturn(Optional.of(activeGame()));
-        when(userRepository.findById(WINNER_ID)).thenReturn(Optional.of(w));
-        when(userRepository.findById(LOSER_ID)).thenReturn(Optional.of(loser()));
-        when(skillRatingRepository.findByUserId(WINNER_ID)).thenReturn(Optional.of(sr));
-        when(skillRatingRepository.findByUserId(LOSER_ID)).thenReturn(Optional.empty());
-        when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        adapter.closeMatch(GAME_ID, WINNER_ID, LOSER_ID, "QUEUE", false);
-
-        ArgumentCaptor<SkillRating> srCaptor = ArgumentCaptor.forClass(SkillRating.class);
-        verify(skillRatingRepository).save(srCaptor.capture());
-        SkillRating saved = srCaptor.getValue();
-        assertThat(saved.getPeakRating()).isGreaterThanOrEqualTo(saved.getCurrentRating());
+    private SkillRating rating(Long userId, int value) {
+        return SkillRating.builder()
+            .userId(userId)
+            .currentRating(value)
+            .peakRating(value)
+            .wins(0)
+            .losses(0)
+            .totalGames(0)
+            .build();
     }
 }

@@ -51,6 +51,8 @@ public class KnockOutResolver {
         boolean wasActive = ownerBoard.getActive() != null
             && Objects.equals(ownerBoard.getActive().getInstanceId(), target.getInstanceId());
         int prizesToTake = target.isEx() || target.isMega() ? 2 : 1;
+        int koExperience = target.isMega() ? 5 : 2;
+        context.getKoExperienceByPlayerId().merge(prizeTakerBoard.getUserId(), koExperience, Integer::sum);
 
         removeFromPlay(ownerBoard, target);
         discardKnockedOutPokemon(ownerBoard, target);

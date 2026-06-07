@@ -41,7 +41,6 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -49,7 +48,6 @@ import java.util.stream.Collectors;
 @Slf4j
 public class ShopServiceImpl implements ShopService {
 
-    private static final Set<Long> ALLOWED_COIN_AMOUNTS = Set.of(500L, 1000L, 2000L);
     private static final String REASON_MP_PURCHASE = "MP_PURCHASE";
 
     private static final String REASON_PACK_PURCHASE = "PACK_PURCHASE";
@@ -117,31 +115,6 @@ public class ShopServiceImpl implements ShopService {
         metrics.recordBoosterBought();
         log.info("User {} opened pack {} — {} cards, new balance {}", userId, packId, selectedCards.size(), newBalance);
         return new PackOpenResult(selectedCards, newBalance);
-    }
-
-    @Override
-    @Transactional
-    public long addFreeCoins(Long userId, long amount) {
-        if (!ALLOWED_COIN_AMOUNTS.contains(amount)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "amount must be 500, 1000 or 2000");
-        }
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId));
-
-        long newBalance = user.getVirtualCurrencyBalance() + amount;
-        user.setVirtualCurrencyBalance(newBalance);
-        userRepository.save(user);
-
-        walletTransactionRepository.save(WalletTransaction.builder()
-                .userId(userId)
-                .delta(amount)
-                .reason("PROMO")
-                .balanceAfter(newBalance)
-                .description("Free coins promo: +" + amount)
-                .build());
-
-        return newBalance;
     }
 
     @Override
