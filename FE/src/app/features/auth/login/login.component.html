@@ -9,11 +9,11 @@
 
 <!-- Auth card -->
 <div class="page-wrapper">
-  <div class="login-card" [@cardReveal] [@shake]="shake().toString()">
+  <div class="login-card">
 
     <!-- Success overlay -->
     @if (showSuccess()) {
-      <div class="success-overlay" [@successPop]>
+      <div class="success-overlay">
         <div class="success-icon">
           <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
             <path d="M6 16L13 23L26 9" stroke="#c9a227" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -71,7 +71,7 @@
 
     <!-- ── LOGIN FORM ── -->
     @if (activeTab() === 'login') {
-      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" [@fadeUp]>
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
         <div class="form-fields">
 
           <!-- Username or Email -->
@@ -182,7 +182,7 @@
 
     <!-- ── REGISTER FORM ── -->
     @if (activeTab() === 'register') {
-      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" [@fadeUp]>
+      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
         <div class="form-fields">
 
           <!-- Trainer Name -->
