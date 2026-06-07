@@ -27,6 +27,8 @@ import {
 } from './game.models';
 import { GameService } from './game.service';
 import { WebSocketService } from './websocket.service';
+import { AnimationService } from '../../../core/services/animation.service';
+import { DURATIONS, LAND_PROGRESS } from '../../../core/constants/animation.constants';
 import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
 import { ActionButtonsComponent } from '../action-buttons/action-buttons.component';
 import { ArenaStageComponent } from '../components/arena-stage/arena-stage.component';
@@ -179,6 +181,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   @ViewChild('myHandAnchor', { read: ElementRef })
   private myHandAnchor?: ElementRef<HTMLElement>;
 
+  private readonly anim = inject(AnimationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly gameService = inject(GameService);
@@ -345,7 +348,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   static readonly TURN_LIMIT_SECONDS = 90;
   readonly turnSecondsLeft = signal<number>(GameBoardComponent.TURN_LIMIT_SECONDS);
   private _timerHandle: ReturnType<typeof setInterval> | null = null;
-  private _drawFlightHandles: ReturnType<typeof setTimeout>[] = [];
+  private _drawTL: gsap.core.Timeline | null = null;
   private _drawFlightId = 0;
   private _lastHandSyncKey = '';
   private _lastHandIds: string[] = [];
@@ -691,8 +694,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     this.battleMusic.pause();
     this.battleMusic.currentTime = 0;
     if (this._timerHandle !== null) clearInterval(this._timerHandle);
-    this._drawFlightHandles.forEach((handle) => clearTimeout(handle));
-    this._drawFlightHandles = [];
+    this.anim.kill(this._drawTL);
   }
 
   private loadMatchIntroInfo(): void {
@@ -748,7 +750,6 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         this.myHand.set([]);
         this.animateCardsIntoHand(cardIds.slice(0, count), 220);
       });
-      this.triggerMyDrawSequence(count, 220);
       return;
     }
 
@@ -759,7 +760,6 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         this.myHand.update(hand => hand.filter(c => cardIdsSet.has(c.id)));
         this.animateCardsIntoHand(addedCardIds, 180);
       });
-      this.triggerMyDrawSequence(addedCardIds.length, 180);
       return;
     }
 
@@ -777,7 +777,6 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       this.myHand.set([]);
       this.animateCardsIntoHand(pending, 220);
     });
-    this.triggerMyDrawSequence(pending.length, 220);
   }
 
   /** Devuelve los IDs de las cartas que se agregaron (están en nextIds pero no en previousIds). */
@@ -803,25 +802,37 @@ export class GameBoardComponent implements OnInit, OnDestroy {
    * 900 ms = 783 ms desde el inicio de ese vuelo individual).
    */
   private animateCardsIntoHand(newCardIds: string[], stepMs: number): void {
-    const LAND_MS = 783; // 87 % de la duración del vuelo (900 ms)
-    const existingMap = new Map(this.myHand().map(c => [c.id, c]));
-    const toFetch = newCardIds.filter(id => !existingMap.has(id));
+    const addCards = (cardMap: Map<string, Card>): void => {
+      if (this.anim.isMotionReduced()) {
+        newCardIds.forEach((id) => {
+          const card = cardMap.get(id);
+          if (card) this.myHand.update(hand => [...hand, card]);
+        });
+        return;
+      }
 
-    const schedule = (cardMap: Map<string, Card>): void => {
+      this.anim.kill(this._drawTL);
+      this._drawTL = this.anim.timeline();
+
       newCardIds.forEach((id, i) => {
         const card = cardMap.get(id);
         if (!card) return;
-        const delay = i * stepMs + LAND_MS;
-        const handle = setTimeout(() => {
+        const staggerPos = (i * stepMs) / 1000;
+        const landPos = staggerPos + DURATIONS.flight * LAND_PROGRESS;
+
+        this._drawTL!.call(() => this.addDrawFlight(), undefined, staggerPos);
+        this._drawTL!.call(() => {
           this.myHand.update(hand => [...hand, card]);
-          this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
-        }, delay);
-        this._drawFlightHandles.push(handle);
+        }, undefined, landPos);
+        this._drawTL!.call(() => this.removeDrawFlight(), undefined, staggerPos + DURATIONS.flight + 0.06);
       });
     };
 
+    const existingMap = new Map(this.myHand().map(c => [c.id, c]));
+    const toFetch = newCardIds.filter(id => !existingMap.has(id));
+
     if (toFetch.length === 0) {
-      schedule(existingMap);
+      addCards(existingMap);
       return;
     }
 
@@ -829,28 +840,13 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     let pending = toFetch.length;
     toFetch.forEach(id => {
       this.cardService.getCardById(id).subscribe({
-        next: card => { fetched.set(id, card); if (--pending === 0) schedule(fetched); },
-        error: ()   => {                         if (--pending === 0) schedule(fetched); },
+        next: card => { fetched.set(id, card); if (--pending === 0) addCards(fetched); },
+        error: ()   => {                         if (--pending === 0) addCards(fetched); },
       });
     });
   }
 
-  private triggerMyDrawSequence(count: number, stepMs = 170): void {
-    for (let i = 0; i < count; i++) {
-      this.triggerMyDrawFlight(i * stepMs);
-    }
-  }
-
-  private triggerMyDrawFlight(delayMs = 0): void {
-    if (delayMs > 0) {
-      const handle = setTimeout(() => {
-        this._drawFlightHandles = this._drawFlightHandles.filter((h) => h !== handle);
-        this.triggerMyDrawFlight();
-      }, delayMs);
-      this._drawFlightHandles.push(handle);
-      return;
-    }
-
+  private addDrawFlight(): void {
     const deckEl = this.myDeckAnchor?.nativeElement;
     const handEl = this.myHandAnchor?.nativeElement;
     if (!deckEl || !handEl) return;
@@ -869,23 +865,19 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
     this.myDrawFlights.update((flights) => [
       ...flights,
-      {
-        id,
-        startX,
-        startY,
-        deltaX,
-        deltaY,
-        midX: deltaX * 0.48,
-        midY: deltaY * 0.44 - 90,
-      },
+      { id, startX, startY, deltaX, deltaY, midX: deltaX * 0.48, midY: deltaY * 0.44 - 90 },
     ]);
-
-    const handle = setTimeout(() => {
-      this.myDrawFlights.update((flights) => flights.filter((flight) => flight.id !== id));
-      this._drawFlightHandles = this._drawFlightHandles.filter((h) => h !== handle);
-    }, 960);
-    this._drawFlightHandles.push(handle);
   }
+
+  private removeDrawFlight(): void {
+    // remove the earliest flight remaining (FIFO)
+    this.myDrawFlights.update((flights) => {
+      if (flights.length === 0) return flights;
+      return flights.slice(1);
+    });
+  }
+
+
 
   private _resetTimer(turnStartedAt: string | null): void {
     if (this._timerHandle !== null) {
