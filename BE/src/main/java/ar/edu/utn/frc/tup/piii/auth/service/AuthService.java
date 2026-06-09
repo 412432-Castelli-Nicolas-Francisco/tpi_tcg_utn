@@ -92,6 +92,7 @@ public class AuthService {
             return LoginResponse.challenge(verificationToken);
         }
 
+        saveTrustedIp(user, clientIp);
         log.info("User logged in from trusted IP: {}", user.getUsername());
         return LoginResponse.tokens(authTokenService.issueTokens(user, request.rememberMe()));
     }
