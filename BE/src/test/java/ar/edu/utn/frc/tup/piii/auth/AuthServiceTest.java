@@ -5,10 +5,13 @@ import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.RegisterRequest;
 import ar.edu.utn.frc.tup.piii.auth.entity.RefreshToken;
+import ar.edu.utn.frc.tup.piii.auth.entity.TrustedIp;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
+import ar.edu.utn.frc.tup.piii.auth.repository.TrustedIpRepository;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
+import ar.edu.utn.frc.tup.piii.auth.service.AuthTokenService;
 import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
 import ar.edu.utn.frc.tup.piii.auth.service.JwtTokenProvider;
 import ar.edu.utn.frc.tup.piii.auth.service.TwoFactorService;
@@ -26,14 +29,18 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -61,17 +68,25 @@ class AuthServiceTest {
     @Mock
     private TwoFactorService twoFactorService;
 
+    @Mock
+    private TrustedIpRepository trustedIpRepository;
+
+    @Mock
+    private AuthTokenService authTokenService;
+
     @InjectMocks
     private AuthService authService;
 
+    private static final AuthResponse FAKE_AUTH =
+            new AuthResponse("access.token", "refresh-uuid", 900L);
+
     private void injectRefreshExpiry() {
-        ReflectionTestUtils.setField(authService, "refreshExpiryMs", 604800000L);
+        // refreshExpiryMs now lives in AuthTokenService — stub authTokenService instead
     }
 
     @Test
     void register_success_emailVerifiedTrue() {
         // Given
-        injectRefreshExpiry();
         RegisterRequest request = new RegisterRequest("ash", "ash@test.com", "Test123!", "Test123!");
         when(userRepository.existsByEmail("ash@test.com")).thenReturn(false);
         when(userRepository.existsByUsername("ash")).thenReturn(false);
@@ -81,10 +96,7 @@ class AuthServiceTest {
             ReflectionTestUtils.setField(u, "id", 1L);
             return u;
         });
-        when(jwtTokenProvider.generateAccessToken(any())).thenReturn("access.token");
-        when(jwtTokenProvider.generateRefreshToken()).thenReturn("refresh-uuid");
-        when(jwtTokenProvider.getExpiryMs()).thenReturn(900000L);
-        when(refreshTokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
         AuthResponse response = authService.register(request);
@@ -94,25 +106,23 @@ class AuthServiceTest {
         assertEquals("access.token", response.accessToken());
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
-        assertTrue(userCaptor.getValue().isEmailVerified(), "emailVerified should be true in Sprint 1");
+        assertTrue(!userCaptor.getValue().isEmailVerified(), "emailVerified starts false until user verifies via email");
         verify(deckService).assignStarterDecksToUser(1L);
     }
 
     @Test
     void login_success_with_email() {
         // Given
-        injectRefreshExpiry();
         LoginRequest request = new LoginRequest("ash@test.com", "Test123!", true);
         User user = buildUser();
         when(userRepository.findByEmail("ash@test.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Test123!", "hashed")).thenReturn(true);
-        when(jwtTokenProvider.generateAccessToken(user)).thenReturn("access.token");
-        when(jwtTokenProvider.generateRefreshToken()).thenReturn("refresh-uuid");
-        when(jwtTokenProvider.getExpiryMs()).thenReturn(900000L);
-        when(refreshTokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), anyString(), any()))
+                .thenReturn(Optional.of(buildTrustedIp(user)));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        LoginResponse response = authService.login(request);
+        LoginResponse response = authService.login(request, "1.2.3.4");
 
         // Then
         assertNotNull(response);
@@ -123,18 +133,16 @@ class AuthServiceTest {
     @Test
     void login_success_with_username() {
         // Given
-        injectRefreshExpiry();
         LoginRequest request = new LoginRequest("ash", "Test123!", false);
         User user = buildUser();
         when(userRepository.findByUsername("ash")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Test123!", "hashed")).thenReturn(true);
-        when(jwtTokenProvider.generateAccessToken(user)).thenReturn("access.token");
-        when(jwtTokenProvider.generateRefreshToken()).thenReturn("refresh-uuid");
-        when(jwtTokenProvider.getExpiryMs()).thenReturn(900000L);
-        when(refreshTokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), anyString(), any()))
+                .thenReturn(Optional.of(buildTrustedIp(user)));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        LoginResponse response = authService.login(request);
+        LoginResponse response = authService.login(request, "1.2.3.4");
 
         // Then
         assertNotNull(response);
@@ -150,7 +158,7 @@ class AuthServiceTest {
         when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
 
         // When / Then
-        assertThrows(BadCredentialsException.class, () -> authService.login(request));
+        assertThrows(BadCredentialsException.class, () -> authService.login(request, "1.2.3.4"));
     }
 
     @Test
@@ -166,14 +174,15 @@ class AuthServiceTest {
     @Test
     void refresh_valid_token_returns_new_access_token() {
         // Given
-        injectRefreshExpiry();
         User user = buildUser();
+        String fakeHash = sha256("valid-uuid");
         RefreshToken stored = RefreshToken.builder()
                 .user(user)
-                .tokenHash(sha256("valid-uuid"))
+                .tokenHash(fakeHash)
                 .expiresAt(LocalDateTime.now().plusDays(7))
                 .build();
-        when(refreshTokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(stored));
+        when(authTokenService.hashToken("valid-uuid")).thenReturn(fakeHash);
+        when(refreshTokenRepository.findByTokenHash(fakeHash)).thenReturn(Optional.of(stored));
         when(jwtTokenProvider.generateAccessToken(user)).thenReturn("new.access.token");
         when(jwtTokenProvider.getExpiryMs()).thenReturn(900000L);
 
@@ -188,7 +197,8 @@ class AuthServiceTest {
     @Test
     void refresh_invalid_token_throws_badCredentials() {
         // Given
-        when(refreshTokenRepository.findByTokenHash(anyString())).thenReturn(Optional.empty());
+        when(authTokenService.hashToken("unknown-token")).thenReturn("some-hash");
+        when(refreshTokenRepository.findByTokenHash("some-hash")).thenReturn(Optional.empty());
 
         // When / Then
         assertThrows(BadCredentialsException.class, () -> authService.refresh("unknown-token"));
@@ -198,13 +208,15 @@ class AuthServiceTest {
     void refresh_revoked_token_throws_badCredentials() {
         // Given
         User user = buildUser();
+        String fakeHash = sha256("revoked-uuid");
         RefreshToken stored = RefreshToken.builder()
                 .user(user)
-                .tokenHash(sha256("revoked-uuid"))
+                .tokenHash(fakeHash)
                 .expiresAt(LocalDateTime.now().plusDays(7))
                 .revokedAt(LocalDateTime.now().minusHours(1))
                 .build();
-        when(refreshTokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(stored));
+        when(authTokenService.hashToken("revoked-uuid")).thenReturn(fakeHash);
+        when(refreshTokenRepository.findByTokenHash(fakeHash)).thenReturn(Optional.of(stored));
 
         // When / Then
         assertThrows(BadCredentialsException.class, () -> authService.refresh("revoked-uuid"));
@@ -213,7 +225,6 @@ class AuthServiceTest {
     @Test
     void register_deckCreationFails_propagatesException() {
         // Given
-        injectRefreshExpiry();
         RegisterRequest request = new RegisterRequest("ash", "ash@test.com", "Test123!", "Test123!");
         when(userRepository.existsByEmail(any())).thenReturn(false);
         when(userRepository.existsByUsername(any())).thenReturn(false);
@@ -231,6 +242,109 @@ class AuthServiceTest {
             .isInstanceOf(IllegalStateException.class);
     }
 
+    // --- Trusted IP tests ---
+
+    @Test
+    void login_fromNewIp_triggers2FA() {
+        // Given
+        LoginRequest request = new LoginRequest("ash@test.com", "Test123!", false);
+        User user = buildUser();
+        when(userRepository.findByEmail("ash@test.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Test123!", "hashed")).thenReturn(true);
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), anyString(), any()))
+                .thenReturn(Optional.empty());
+        when(twoFactorService.initiateChallenge(user)).thenReturn("challenge-token");
+
+        // When
+        LoginResponse response = authService.login(request, "9.9.9.9");
+
+        // Then
+        assertThat(response.requires2FA()).isTrue();
+        assertThat(response.verificationToken()).isEqualTo("challenge-token");
+        verify(twoFactorService).initiateChallenge(user);
+    }
+
+    @Test
+    void login_fromTrustedIp_twoFADisabled_returnsTokensDirectly() {
+        // Given
+        LoginRequest request = new LoginRequest("ash@test.com", "Test123!", false);
+        User user = buildUser();
+        when(userRepository.findByEmail("ash@test.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Test123!", "hashed")).thenReturn(true);
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), anyString(), any()))
+                .thenReturn(Optional.of(buildTrustedIp(user)));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
+
+        // When
+        LoginResponse response = authService.login(request, "1.2.3.4");
+
+        // Then
+        assertThat(response.requires2FA()).isFalse();
+        assertThat(response.accessToken()).isEqualTo("access.token");
+        verify(twoFactorService, never()).initiateChallenge(any());
+    }
+
+    @Test
+    void login_fromTrustedIp_twoFAEnabled_still_triggers2FA() {
+        // Given
+        LoginRequest request = new LoginRequest("ash@test.com", "Test123!", false);
+        User user = User.builder()
+                .id(1L).username("ash").email("ash@test.com")
+                .passwordHash("hashed").emailVerified(true).twoFactorEnabled(true)
+                .build();
+        when(userRepository.findByEmail("ash@test.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Test123!", "hashed")).thenReturn(true);
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), anyString(), any()))
+                .thenReturn(Optional.of(buildTrustedIp(user)));
+        when(twoFactorService.initiateChallenge(user)).thenReturn("challenge-token");
+
+        // When
+        LoginResponse response = authService.login(request, "1.2.3.4");
+
+        // Then
+        assertThat(response.requires2FA()).isTrue();
+        verify(twoFactorService).initiateChallenge(user);
+    }
+
+    @Test
+    void verify2FA_newIp_savesNewTrustedIp() {
+        // Given
+        User user = buildUser();
+        when(twoFactorService.verifyChallenge("token", "123456")).thenReturn(user);
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("5.5.5.5"), any()))
+                .thenReturn(Optional.empty());
+        when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
+
+        // When
+        authService.verify2FA("token", "123456", "5.5.5.5");
+
+        // Then
+        ArgumentCaptor<TrustedIp> captor = ArgumentCaptor.forClass(TrustedIp.class);
+        verify(trustedIpRepository).save(captor.capture());
+        assertThat(captor.getValue().getIpAddress()).isEqualTo("5.5.5.5");
+        assertThat(captor.getValue().getExpiresAt()).isAfter(LocalDateTime.now().plusDays(6));
+    }
+
+    @Test
+    void verify2FA_existingIp_renewsExpiry() {
+        // Given
+        User user = buildUser();
+        TrustedIp existing = buildTrustedIp(user);
+        when(twoFactorService.verifyChallenge("token", "123456")).thenReturn(user);
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("1.2.3.4"), any()))
+                .thenReturn(Optional.of(existing));
+        when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
+
+        // When
+        authService.verify2FA("token", "123456", "1.2.3.4");
+
+        // Then
+        verify(trustedIpRepository).save(existing);
+        assertThat(existing.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(6));
+    }
+
     private User buildUser() {
         return User.builder()
                 .id(1L)
@@ -238,6 +352,15 @@ class AuthServiceTest {
                 .email("ash@test.com")
                 .passwordHash("hashed")
                 .emailVerified(true)
+                .build();
+    }
+
+    private TrustedIp buildTrustedIp(User user) {
+        return TrustedIp.builder()
+                .id(1L)
+                .user(user)
+                .ipAddress("1.2.3.4")
+                .expiresAt(LocalDateTime.now().plusDays(7))
                 .build();
     }
 
