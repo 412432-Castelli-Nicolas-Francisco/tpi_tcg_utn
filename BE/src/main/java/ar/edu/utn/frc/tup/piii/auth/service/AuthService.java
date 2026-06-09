@@ -5,8 +5,10 @@ import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.RegisterRequest;
 import ar.edu.utn.frc.tup.piii.auth.entity.RefreshToken;
+import ar.edu.utn.frc.tup.piii.auth.entity.TrustedIp;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
+import ar.edu.utn.frc.tup.piii.auth.repository.TrustedIpRepository;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
 import ar.edu.utn.frc.tup.piii.shared.exception.EmailNotVerifiedException;
@@ -25,8 +27,11 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class AuthService {
 
+    private static final int TRUSTED_IP_DAYS = 7;
+
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final TrustedIpRepository trustedIpRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final AuthTokenService authTokenService;
     private final PasswordEncoder passwordEncoder;
@@ -62,7 +67,7 @@ public class AuthService {
     }
 
     @Transactional
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request, String clientIp) {
         User user = resolveUser(request.usernameOrEmail());
 
         if (user.getPasswordHash() == null) {
@@ -75,13 +80,17 @@ public class AuthService {
             throw new EmailNotVerifiedException("Email not verified");
         }
 
-        if (user.isTwoFactorEnabled()) {
+        boolean ipTrusted = trustedIpRepository
+                .findActiveByUserIdAndIpAddress(user.getId(), clientIp, LocalDateTime.now())
+                .isPresent();
+
+        if (user.isTwoFactorEnabled() || !ipTrusted) {
             String verificationToken = twoFactorService.initiateChallenge(user);
-            log.info("2FA challenge issued for user: {}", user.getUsername());
+            log.info("2FA challenge issued for user: {} (ip trusted: {})", user.getUsername(), ipTrusted);
             return LoginResponse.challenge(verificationToken);
         }
 
-        log.info("User logged in: {}", user.getUsername());
+        log.info("User logged in from trusted IP: {}", user.getUsername());
         return LoginResponse.tokens(authTokenService.issueTokens(user, request.rememberMe()));
     }
 
