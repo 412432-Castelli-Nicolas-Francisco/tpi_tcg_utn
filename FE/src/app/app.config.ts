@@ -5,6 +5,26 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { catchError, of, tap } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
+import { provideIcons } from '@ng-icons/core';
+import {
+  heroHome,
+  heroRectangleStack,
+  heroShoppingCart,
+  heroUsers,
+  heroUserPlus,
+  heroBell,
+  heroBellAlert,
+  heroUser,
+  heroCog6Tooth,
+  heroArrowRightStartOnRectangle,
+  heroSparkles,
+  heroClipboardDocumentList,
+  heroGlobeAmericas,
+  heroBolt,
+  heroCreditCard,
+  heroArrowTrendingUp,
+} from '@ng-icons/heroicons/outline';
+import { lucideChartBarIncreasing, lucideHandCoins, lucideBoxes } from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
 import { jwtInterceptor } from './features/auth/shared/jwt.interceptor';
@@ -18,6 +38,27 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideAnimations(),
     provideHttpClient(withInterceptors([jwtInterceptor])),
+    provideIcons({
+      heroHome,
+      heroRectangleStack,
+      heroShoppingCart,
+      heroUsers,
+      heroUserPlus,
+      heroBell,
+      heroBellAlert,
+      heroUser,
+      heroCog6Tooth,
+      heroArrowRightStartOnRectangle,
+      heroSparkles,
+      heroClipboardDocumentList,
+      heroGlobeAmericas,
+      heroBolt,
+      heroCreditCard,
+      heroArrowTrendingUp,
+      lucideChartBarIncreasing,
+      lucideHandCoins,
+      lucideBoxes,
+    }),
     importProvidersFrom(
       TranslateModule.forRoot({
         defaultLanguage: 'es',

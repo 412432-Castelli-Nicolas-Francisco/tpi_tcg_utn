@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { NgIconComponent } from '@ng-icons/core';
 
 import { AuthService } from '../../../features/auth/shared/auth.service';
 import { FriendService } from '../../../shared/services/friend.service';
@@ -13,12 +14,13 @@ interface NavItem {
   id: string;
   label: string;
   route: string;
+  icon?: string;
   prominent?: boolean;
 }
 
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink, RouterLinkActive, TranslatePipe],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe, NgIconComponent],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,12 +58,20 @@ export class TopbarComponent {
   );
 
   readonly navItems: NavItem[] = [
-    { id: 'home', label: 'TOPBAR.HOME', route: '/launcher/home' },
-    { id: 'collection', label: 'TOPBAR.COLLECTION', route: '/launcher/collection' },
-    { id: 'play', label: 'TOPBAR.PLAY', route: '/launcher/play', prominent: true },
-    { id: 'decks', label: 'TOPBAR.DECKS', route: '/launcher/decks' },
-    { id: 'shop', label: 'TOPBAR.SHOP', route: '/launcher/shop' },
+    { id: 'home',       label: 'TOPBAR.HOME',       route: '/launcher/home',       icon: 'heroHome' },
+    { id: 'collection', label: 'TOPBAR.COLLECTION',  route: '/launcher/collection', icon: 'heroRectangleStack' },
+    { id: 'play',       label: 'TOPBAR.PLAY',        route: '/launcher/play',       prominent: true },
+    { id: 'decks',      label: 'TOPBAR.DECKS',       route: '/launcher/decks',      icon: 'heroRectangleStack' },
+    { id: 'shop',       label: 'TOPBAR.SHOP',        route: '/launcher/shop',       icon: 'heroShoppingCart' },
   ];
+
+  readonly friendsIcon = 'heroUsers';
+  readonly bellIcon = computed(() =>
+    this.invitationsBadgeCount() > 0 ? 'heroBellAlert' : 'heroBell'
+  );
+  readonly profileIcon = 'heroUser';
+  readonly settingsIcon = 'heroCog6Tooth';
+  readonly signOutIcon = 'heroArrowRightStartOnRectangle';
 
   readonly pendingRequests = computed(() => this.friendService.requests());
   readonly pendingInvitations = computed(() => this.friendService.invitations());
