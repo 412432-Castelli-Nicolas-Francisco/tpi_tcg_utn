@@ -66,16 +66,16 @@ export class AuthService {
       .post<LoginResponse>(`${environment.apiUrl}/auth/login`, request)
       .pipe(
         switchMap((r) => {
-          if (r.requires2FA) {
-            return of(r);
-          }
-          localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
-          localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
           if (request.rememberMe) {
             localStorage.setItem(REMEMBERED_USERNAME_KEY, request.usernameOrEmail);
           } else {
             localStorage.removeItem(REMEMBERED_USERNAME_KEY);
           }
+          if (r.requires2FA) {
+            return of(r);
+          }
+          localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
+          localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
           return this.getMe().pipe(
             tap((user) => this.currentUserSubject.next(user)),
             catchError(() => of(null)),
