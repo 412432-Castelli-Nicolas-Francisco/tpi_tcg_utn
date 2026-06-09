@@ -7,8 +7,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { Router } from '@angular/router';
 
-import { AuthService, ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from './auth.service';
-import { AuthResponse, User } from './auth.models';
+import { AuthService, ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, REMEMBERED_USERNAME_KEY } from './auth.service';
+import { AuthResponse, LoginResponse, LoginResponseChallenge, LoginResponseTokens, User } from './auth.models';
 
 function buildMockToken(expOffset = 3600): string {
   const payload = btoa(
@@ -22,6 +22,7 @@ const MOCK_USER: User = {
   username: 'hernan',
   email: 'hernan@codemon.com',
   emailVerified: true,
+  twoFactorEnabled: false,
   virtualCurrencyBalance: 500,
   skillRating: 1000,
   wins: 0,
@@ -32,6 +33,18 @@ const MOCK_AUTH_RESPONSE: AuthResponse = {
   accessToken: buildMockToken(),
   refreshToken: 'refresh-token-123',
   expiresIn: 900000,
+};
+
+const MOCK_LOGIN_RESPONSE: LoginResponseTokens = {
+  requires2FA: false,
+  accessToken: buildMockToken(),
+  refreshToken: 'refresh-token-123',
+  expiresIn: 900000,
+};
+
+const MOCK_2FA_RESPONSE: LoginResponseChallenge = {
+  requires2FA: true,
+  verificationToken: 'tok-abc',
 };
 
 describe('AuthService', () => {
@@ -68,17 +81,17 @@ describe('AuthService', () => {
     const loginCredentials = { usernameOrEmail: 'hernan', password: 'pass1234', rememberMe: false };
 
     // When
-    let result: AuthResponse | undefined;
+    let result: LoginResponse | undefined;
     service.login(loginCredentials).subscribe((r) => { result = r; });
 
-    httpMock.expectOne('/api/auth/login').flush(MOCK_AUTH_RESPONSE);
+    httpMock.expectOne('/api/auth/login').flush(MOCK_LOGIN_RESPONSE);
     httpMock.expectOne('/api/users/me').flush(MOCK_USER);
     tick();
 
     // Then
     expect(localStorage.getItem(ACCESS_TOKEN_KEY)).not.toBeNull();
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-token-123');
-    expect(result).toEqual(MOCK_AUTH_RESPONSE);
+    expect(result).toEqual(MOCK_LOGIN_RESPONSE);
   }));
 
   // ── login_popula_currentUser_con_datos_del_servidor ──────────────────────
@@ -91,7 +104,7 @@ describe('AuthService', () => {
     // When
     service.login({ usernameOrEmail: 'hernan', password: 'pass1234', rememberMe: false }).subscribe();
 
-    httpMock.expectOne('/api/auth/login').flush(MOCK_AUTH_RESPONSE);
+    httpMock.expectOne('/api/auth/login').flush(MOCK_LOGIN_RESPONSE);
     httpMock.expectOne('/api/users/me').flush(MOCK_USER);
     tick();
 
@@ -134,20 +147,20 @@ describe('AuthService', () => {
   it('login_mantiene_sesion_si_getMe_falla', fakeAsync(() => {
     // Given
     let emittedError = false;
-    let result: AuthResponse | undefined;
+    let result: LoginResponse | undefined;
     service.login({ usernameOrEmail: 'hernan', password: 'pass1234', rememberMe: false }).subscribe({
       next: (r) => { result = r; },
       error: () => { emittedError = true; },
     });
 
     // When
-    httpMock.expectOne('/api/auth/login').flush(MOCK_AUTH_RESPONSE);
+    httpMock.expectOne('/api/auth/login').flush(MOCK_LOGIN_RESPONSE);
     httpMock.expectOne('/api/users/me').flush({ error: 'Internal Server Error' }, { status: 500, statusText: 'Internal Server Error' });
     tick();
 
     // Then — login completa exitosamente a pesar del error en getMe
     expect(emittedError).toBeFalse();
-    expect(result).toEqual(MOCK_AUTH_RESPONSE);
+    expect(result).toEqual(MOCK_LOGIN_RESPONSE);
     expect(localStorage.getItem(ACCESS_TOKEN_KEY)).not.toBeNull();
   }));
 
@@ -187,6 +200,53 @@ describe('AuthService', () => {
     // When / Then
     expect(service.isAuthenticated()).toBeTrue();
   });
+
+  // ── rememberMe_true_guarda_username_aunque_requiera_2FA ──────────────────
+
+  it('rememberMe_true_guarda_username_aunque_requiera_2FA', fakeAsync(() => {
+    // Given
+    const loginCredentials = { usernameOrEmail: 'otra-cuenta', password: 'pass1234', rememberMe: true };
+
+    // When
+    service.login(loginCredentials).subscribe();
+    httpMock.expectOne('/api/auth/login').flush(MOCK_2FA_RESPONSE);
+    tick();
+
+    // Then — username guardado aunque el login no haya completado (2FA pendiente)
+    expect(localStorage.getItem(REMEMBERED_USERNAME_KEY)).toBe('otra-cuenta');
+  }));
+
+  // ── rememberMe_false_limpia_username_aunque_requiera_2FA ─────────────────
+
+  it('rememberMe_false_limpia_username_aunque_requiera_2FA', fakeAsync(() => {
+    // Given — hay un username previo guardado
+    localStorage.setItem(REMEMBERED_USERNAME_KEY, 'cuenta-anterior');
+    const loginCredentials = { usernameOrEmail: 'otra-cuenta', password: 'pass1234', rememberMe: false };
+
+    // When
+    service.login(loginCredentials).subscribe();
+    httpMock.expectOne('/api/auth/login').flush(MOCK_2FA_RESPONSE);
+    tick();
+
+    // Then — username previo eliminado aunque el login requiera 2FA
+    expect(localStorage.getItem(REMEMBERED_USERNAME_KEY)).toBeNull();
+  }));
+
+  // ── rememberMe_cambia_cuenta_actualiza_username_guardado ─────────────────
+
+  it('rememberMe_cambia_cuenta_actualiza_username_guardado', fakeAsync(() => {
+    // Given — primera cuenta recordada
+    localStorage.setItem(REMEMBERED_USERNAME_KEY, 'mi-email@codemon.com');
+
+    // When — login con otra cuenta y rememberMe=true
+    service.login({ usernameOrEmail: 'otra-cuenta', password: 'pass1234', rememberMe: true }).subscribe();
+    httpMock.expectOne('/api/auth/login').flush(MOCK_LOGIN_RESPONSE);
+    httpMock.expectOne('/api/users/me').flush(MOCK_USER);
+    tick();
+
+    // Then — username actualizado al de la nueva cuenta
+    expect(localStorage.getItem(REMEMBERED_USERNAME_KEY)).toBe('otra-cuenta');
+  }));
 
   // ── logout_limpia_localStorage_y_navega ──────────────────────────────────
 
