@@ -246,6 +246,73 @@ class AuthServiceTest {
     // --- Trusted IP tests ---
 
     @Test
+    void register_savesTrustedIpForRegistrationAddress() {
+        // Given
+        RegisterRequest request = new RegisterRequest("ash", "ash@test.com", "Test123!", "Test123!");
+        when(userRepository.existsByEmail(any())).thenReturn(false);
+        when(userRepository.existsByUsername(any())).thenReturn(false);
+        when(passwordEncoder.encode(any())).thenReturn("hashed");
+        when(userRepository.save(any())).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            ReflectionTestUtils.setField(u, "id", 1L);
+            return u;
+        });
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("10.0.0.1"), any()))
+                .thenReturn(Optional.empty());
+        when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
+
+        // When
+        authService.register(request, "10.0.0.1");
+
+        // Then
+        ArgumentCaptor<TrustedIp> captor = ArgumentCaptor.forClass(TrustedIp.class);
+        verify(trustedIpRepository).save(captor.capture());
+        assertThat(captor.getValue().getIpAddress()).isEqualTo("10.0.0.1");
+        assertThat(captor.getValue().getExpiresAt()).isAfter(LocalDateTime.now().plusDays(6));
+    }
+
+    @Test
+    void issueTokensAndTrustIp_savesTrustedIp() {
+        // Given
+        User user = buildUser();
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("2.2.2.2"), any()))
+                .thenReturn(Optional.empty());
+        when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
+
+        // When
+        AuthResponse response = authService.issueTokensAndTrustIp(user, "2.2.2.2");
+
+        // Then
+        assertThat(response.accessToken()).isEqualTo("access.token");
+        ArgumentCaptor<TrustedIp> captor = ArgumentCaptor.forClass(TrustedIp.class);
+        verify(trustedIpRepository).save(captor.capture());
+        assertThat(captor.getValue().getIpAddress()).isEqualTo("2.2.2.2");
+    }
+
+    @Test
+    void login_fromTrustedIp_renewsTrustedIpExpiry() {
+        // Given
+        User user = buildUser();
+        TrustedIp existing = buildTrustedIp(user);
+        LoginRequest request = new LoginRequest("ash@test.com", "Test123!", false);
+        when(userRepository.findByEmail("ash@test.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Test123!", "hashed")).thenReturn(true);
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("1.2.3.4"), any()))
+                .thenReturn(Optional.of(existing));
+        when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
+
+        // When
+        authService.login(request, "1.2.3.4");
+
+        // Then: trustedIpRepository.save was called (renew)
+        verify(trustedIpRepository).save(existing);
+        assertThat(existing.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(6));
+    }
+
+    @Test
     void login_fromNewIp_triggers2FA() {
         // Given
         LoginRequest request = new LoginRequest("ash@test.com", "Test123!", false);
