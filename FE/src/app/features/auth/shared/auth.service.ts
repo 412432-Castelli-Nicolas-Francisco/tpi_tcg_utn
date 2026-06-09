@@ -210,6 +210,8 @@ export class AuthService {
       catchError(() => of(null))
     ).subscribe();
     this.sessionDisplacedByTab.set(false);
+    // Escribir nuevo session ID desplaza la otra pestaña que inició este evento
+    localStorage.setItem(SESSION_ID_KEY, crypto.randomUUID());
   }
 
   dismissTabSession(): void {
