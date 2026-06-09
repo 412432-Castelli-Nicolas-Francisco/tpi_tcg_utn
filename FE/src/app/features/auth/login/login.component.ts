@@ -81,7 +81,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   readonly loginForm = this.fb.group({
     usernameOrEmail: ['', Validators.required],
     password: ['', [Validators.required, Validators.minLength(8)]],
-    rememberMe: [false],
+    rememberMe: [true],
   });
 
   readonly registerForm = this.fb.group(
