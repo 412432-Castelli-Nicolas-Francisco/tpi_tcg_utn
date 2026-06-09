@@ -76,9 +76,10 @@ public class AuthController {
     }
 
     @PostMapping("/verify-email")
-    public ResponseEntity<AuthResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+    public ResponseEntity<AuthResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request,
+                                                    HttpServletRequest httpRequest) {
         User verifiedUser = emailVerificationService.verifyCode(request.email(), request.code());
-        return ResponseEntity.ok(authService.issueTokens(verifiedUser));
+        return ResponseEntity.ok(authService.issueTokensAndTrustIp(verifiedUser, extractClientIp(httpRequest)));
     }
 
     @PostMapping("/resend-code")

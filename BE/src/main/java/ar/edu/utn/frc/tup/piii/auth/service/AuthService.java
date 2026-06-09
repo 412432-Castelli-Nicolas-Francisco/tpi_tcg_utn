@@ -147,6 +147,12 @@ public class AuthService {
     }
 
     @Transactional
+    public AuthResponse issueTokensAndTrustIp(User user, String clientIp) {
+        saveTrustedIp(user, clientIp);
+        return authTokenService.issueTokens(user, true);
+    }
+
+    @Transactional
     public AuthResponse issueTokens(User user) {
         return authTokenService.issueTokens(user, true);
     }
