@@ -49,6 +49,17 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
+    @ExceptionHandler(SessionDisplacedException.class)
+    public ResponseEntity<ErrorApi> handleSessionDisplaced(SessionDisplacedException ex) {
+        ErrorApi error = new ErrorApi(
+                LocalDateTime.now().toString(),
+                HttpStatus.UNAUTHORIZED.value(),
+                "SESSION_DISPLACED",
+                ex.getMessage()
+        );
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+    }
+
     @ExceptionHandler(EmailCodeExpiredException.class)
     public ResponseEntity<ErrorApi> handleCodeExpired(EmailCodeExpiredException ex) {
         return buildError(HttpStatus.GONE, ex.getMessage());

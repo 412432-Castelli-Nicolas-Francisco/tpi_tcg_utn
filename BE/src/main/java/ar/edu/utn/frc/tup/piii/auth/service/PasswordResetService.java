@@ -93,7 +93,7 @@ public class PasswordResetService {
     }
 
     @Transactional(noRollbackFor = {BadCredentialsException.class, TooManyVerificationAttemptsException.class})
-    public void resetPassword(String email, String rawCode, String newPassword) {
+    public User resetPassword(String email, String rawCode, String newPassword) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadCredentialsException("Invalid reset request"));
 
@@ -125,5 +125,6 @@ public class PasswordResetService {
 
         passwordResetRepository.deleteByUserId(user.getId());
         log.info("Password reset completed for user id={}", user.getId());
+        return user;
     }
 }

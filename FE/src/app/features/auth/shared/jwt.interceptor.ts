@@ -5,7 +5,7 @@ import {
   HttpRequest,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { EMPTY, catchError, switchMap, throwError } from 'rxjs';
 import { ACCESS_TOKEN_KEY, AuthService } from './auth.service';
 
 const PUBLIC_PATHS = [
@@ -41,23 +41,28 @@ export const jwtInterceptor: HttpInterceptorFn = (
 
   return next(authReq).pipe(
     catchError((error: unknown) => {
-      if (
-        error instanceof HttpErrorResponse &&
-        error.status === 401 &&
-        (error.error as { error?: string })?.error === 'TOKEN_EXPIRED'
-      ) {
-        return authService.refresh().pipe(
-          switchMap((tokens) => {
-            const retried = req.clone({
-              setHeaders: { Authorization: `Bearer ${tokens.accessToken}` },
-            });
-            return next(retried);
-          }),
-          catchError((refreshError: unknown) => {
-            authService.logout();
-            return throwError(() => refreshError);
-          })
-        );
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        const errorCode = (error.error as { error?: string })?.error;
+
+        if (errorCode === 'SESSION_DISPLACED') {
+          authService.forceLogout('session_displaced');
+          return EMPTY;
+        }
+
+        if (errorCode === 'TOKEN_EXPIRED') {
+          return authService.refresh().pipe(
+            switchMap((tokens) => {
+              const retried = req.clone({
+                setHeaders: { Authorization: `Bearer ${tokens.accessToken}` },
+              });
+              return next(retried);
+            }),
+            catchError((refreshError: unknown) => {
+              authService.logout();
+              return throwError(() => refreshError);
+            })
+          );
+        }
       }
       return throwError(() => error);
     })

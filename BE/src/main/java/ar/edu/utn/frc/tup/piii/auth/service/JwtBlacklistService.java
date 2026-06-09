@@ -16,14 +16,22 @@ public class JwtBlacklistService {
     private final StringRedisTemplate redisTemplate;
     private final RedisKeyBuilder keyBuilder;
 
-    public void blacklist(String jti, long remainingMs) {
+    public void blacklist(String jti, long remainingMs, String reason) {
         if (remainingMs <= 0) return;
         String key = keyBuilder.build("blacklist", "jwt", jti);
-        redisTemplate.opsForValue().set(key, "1", Duration.ofMillis(remainingMs));
-        log.debug("Blacklisted JWT jti={} ttl={}ms", jti, remainingMs);
+        redisTemplate.opsForValue().set(key, reason, Duration.ofMillis(remainingMs));
+        log.debug("Blacklisted JWT jti={} ttl={}ms reason={}", jti, remainingMs, reason);
+    }
+
+    public void blacklist(String jti, long remainingMs) {
+        blacklist(jti, remainingMs, "REVOKED");
     }
 
     public boolean isBlacklisted(String jti) {
         return Boolean.TRUE.equals(redisTemplate.hasKey(keyBuilder.build("blacklist", "jwt", jti)));
+    }
+
+    public String getBlacklistReason(String jti) {
+        return redisTemplate.opsForValue().get(keyBuilder.build("blacklist", "jwt", jti));
     }
 }

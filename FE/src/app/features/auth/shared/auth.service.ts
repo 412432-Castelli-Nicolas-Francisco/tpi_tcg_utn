@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, catchError, map, of, switchMap, tap } from 'rxjs';
@@ -14,6 +14,7 @@ import {
 
 export const ACCESS_TOKEN_KEY = 'codemon_access_token';
 export const REFRESH_TOKEN_KEY = 'codemon_refresh_token';
+export const SESSION_ID_KEY = 'codemon_session_id';
 export const REMEMBERED_USERNAME_KEY = 'codemon_remembered_username';
 export const PENDING_VERIFICATION_EMAIL_KEY = 'codemon_pending_verification_email';
 export const PENDING_2FA_TOKEN_KEY = 'codemon_pending_2fa_token';
@@ -35,6 +36,22 @@ export class AuthService {
 
   readonly currentUser$: Observable<User | null> =
     this.currentUserSubject.asObservable();
+
+  readonly sessionDisplacedByTab = signal(false);
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', (event: StorageEvent) => {
+        if (
+          event.key === SESSION_ID_KEY &&
+          event.newValue !== null &&
+          this.getCurrentUser() !== null
+        ) {
+          this.sessionDisplacedByTab.set(true);
+        }
+      });
+    }
+  }
 
   isAuthenticated(): boolean {
     try {
@@ -66,16 +83,17 @@ export class AuthService {
       .post<LoginResponse>(`${environment.apiUrl}/auth/login`, request)
       .pipe(
         switchMap((r) => {
-          if (r.requires2FA) {
-            return of(r);
-          }
-          localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
-          localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
           if (request.rememberMe) {
             localStorage.setItem(REMEMBERED_USERNAME_KEY, request.usernameOrEmail);
           } else {
             localStorage.removeItem(REMEMBERED_USERNAME_KEY);
           }
+          if (r.requires2FA) {
+            return of(r);
+          }
+          localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
+          localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
+          localStorage.setItem(SESSION_ID_KEY, crypto.randomUUID());
           return this.getMe().pipe(
             tap((user) => this.currentUserSubject.next(user)),
             catchError(() => of(null)),
@@ -92,6 +110,7 @@ export class AuthService {
         tap((r) => {
           localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
           localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
+          localStorage.setItem(SESSION_ID_KEY, crypto.randomUUID());
         }),
         switchMap((r) =>
           this.getMe().pipe(
@@ -183,6 +202,29 @@ export class AuthService {
 
   getRememberedUsername(): string | null {
     return localStorage.getItem(REMEMBERED_USERNAME_KEY);
+  }
+
+  reinitializeSession(): void {
+    this.getMe().pipe(
+      tap(user => this.currentUserSubject.next(user)),
+      catchError(() => of(null))
+    ).subscribe();
+    this.sessionDisplacedByTab.set(false);
+    // Escribir nuevo session ID desplaza la otra pestaña que inició este evento
+    localStorage.setItem(SESSION_ID_KEY, crypto.randomUUID());
+  }
+
+  dismissTabSession(): void {
+    this.currentUserSubject.next(null);
+    this.sessionDisplacedByTab.set(false);
+    this.router.navigate(['/auth/login']);
+  }
+
+  forceLogout(reason: string): void {
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    this.currentUserSubject.next(null);
+    this.router.navigate(['/auth/login'], { queryParams: { reason } });
   }
 
   logout(): void {

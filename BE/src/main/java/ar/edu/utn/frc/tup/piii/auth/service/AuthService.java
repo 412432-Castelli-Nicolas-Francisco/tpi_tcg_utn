@@ -5,11 +5,14 @@ import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.RegisterRequest;
 import ar.edu.utn.frc.tup.piii.auth.entity.RefreshToken;
+import ar.edu.utn.frc.tup.piii.auth.entity.TrustedIp;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
+import ar.edu.utn.frc.tup.piii.auth.repository.TrustedIpRepository;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
 import ar.edu.utn.frc.tup.piii.shared.exception.EmailNotVerifiedException;
+import ar.edu.utn.frc.tup.piii.shared.exception.SessionDisplacedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -19,14 +22,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
+    private static final int TRUSTED_IP_DAYS = 7;
+
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final TrustedIpRepository trustedIpRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final AuthTokenService authTokenService;
     private final PasswordEncoder passwordEncoder;
@@ -36,7 +43,7 @@ public class AuthService {
     private final JwtBlacklistService jwtBlacklistService;
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public AuthResponse register(RegisterRequest request, String registrationIp) {
         if (!request.password().equals(request.confirmPassword())) {
             throw new BadCredentialsException("Passwords do not match");
         }
@@ -52,17 +59,19 @@ public class AuthService {
                 .email(request.email())
                 .passwordHash(passwordEncoder.encode(request.password()))
                 .emailVerified(false)
+                .registrationIp(registrationIp)
                 .build();
         userRepository.save(user);
         log.info("Registered new user: {}", user.getUsername());
         emailVerificationService.initiateVerification(user);
         deckService.assignStarterDecksToUser(user.getId());
+        saveTrustedIp(user, registrationIp);
 
         return authTokenService.issueTokens(user, true);
     }
 
     @Transactional
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request, String clientIp) {
         User user = resolveUser(request.usernameOrEmail());
 
         if (user.getPasswordHash() == null) {
@@ -75,13 +84,19 @@ public class AuthService {
             throw new EmailNotVerifiedException("Email not verified");
         }
 
-        if (user.isTwoFactorEnabled()) {
+        boolean ipTrusted = trustedIpRepository
+                .findActiveByUserIdAndIpAddress(user.getId(), clientIp, LocalDateTime.now())
+                .isPresent();
+
+        if (user.isTwoFactorEnabled() || !ipTrusted) {
             String verificationToken = twoFactorService.initiateChallenge(user);
-            log.info("2FA challenge issued for user: {}", user.getUsername());
+            log.info("2FA challenge issued for user: {} (ip trusted: {})", user.getUsername(), ipTrusted);
             return LoginResponse.challenge(verificationToken);
         }
 
-        log.info("User logged in: {}", user.getUsername());
+        saveTrustedIp(user, clientIp);
+        displaceExistingSessions(user);
+        log.info("User logged in from trusted IP: {}", user.getUsername());
         return LoginResponse.tokens(authTokenService.issueTokens(user, request.rememberMe()));
     }
 
@@ -92,6 +107,9 @@ public class AuthService {
                 .orElseThrow(() -> new BadCredentialsException("Refresh token not found"));
 
         if (stored.isRevoked()) {
+            if (RefreshToken.REASON_DISPLACED.equals(stored.getRevocationReason())) {
+                throw new SessionDisplacedException();
+            }
             throw new BadCredentialsException("Refresh token has been revoked");
         }
         if (stored.isExpired()) {
@@ -99,6 +117,8 @@ public class AuthService {
         }
 
         String newAccessToken = jwtTokenProvider.generateAccessToken(stored.getUser());
+        stored.setAccessJti(jwtTokenProvider.extractJti(newAccessToken));
+        refreshTokenRepository.save(stored);
         return new AuthResponse(newAccessToken, rawRefreshToken,
                 jwtTokenProvider.getExpiryMs() / 1000);
     }
@@ -129,7 +149,60 @@ public class AuthService {
     }
 
     @Transactional
+    public AuthResponse verify2FA(String rawToken, String rawCode, String clientIp) {
+        User user = twoFactorService.verifyChallenge(rawToken, rawCode);
+        saveTrustedIp(user, clientIp);
+        displaceExistingSessions(user);
+        return authTokenService.issueTokens(user, true);
+    }
+
+    @Transactional
+    public AuthResponse issueTokensAndTrustIp(User user, String clientIp) {
+        saveTrustedIp(user, clientIp);
+        return authTokenService.issueTokens(user, true);
+    }
+
+    @Transactional
+    public void trustClientIp(User user, String clientIp) {
+        saveTrustedIp(user, clientIp);
+    }
+
+    @Transactional
     public AuthResponse issueTokens(User user) {
         return authTokenService.issueTokens(user, true);
+    }
+
+    private void displaceExistingSessions(User user) {
+        List<RefreshToken> active = refreshTokenRepository.findActiveByUserId(user.getId(), LocalDateTime.now());
+        if (active.isEmpty()) return;
+        LocalDateTime now = LocalDateTime.now();
+        for (RefreshToken token : active) {
+            token.setRevokedAt(now);
+            token.setRevocationReason(RefreshToken.REASON_DISPLACED);
+            refreshTokenRepository.save(token);
+            if (token.getAccessJti() != null) {
+                jwtBlacklistService.blacklist(token.getAccessJti(), jwtTokenProvider.getExpiryMs(), "DISPLACED");
+            }
+        }
+        log.info("Displaced {} active session(s) for user id={}", active.size(), user.getId());
+    }
+
+    private void saveTrustedIp(User user, String clientIp) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expiry = now.plusDays(TRUSTED_IP_DAYS);
+        trustedIpRepository.findActiveByUserIdAndIpAddress(user.getId(), clientIp, now)
+                .ifPresentOrElse(
+                        tip -> {
+                            tip.setLastUsedAt(now);
+                            tip.setExpiresAt(expiry);
+                            trustedIpRepository.save(tip);
+                        },
+                        () -> trustedIpRepository.save(TrustedIp.builder()
+                                .user(user)
+                                .ipAddress(clientIp)
+                                .expiresAt(expiry)
+                                .build())
+                );
+        log.info("Trusted IP saved for user id={}: {}", user.getId(), clientIp);
     }
 }

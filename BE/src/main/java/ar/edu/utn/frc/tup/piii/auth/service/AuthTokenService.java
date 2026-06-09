@@ -27,6 +27,7 @@ public class AuthTokenService {
 
     public AuthResponse issueTokens(User user, boolean rememberMe) {
         String accessToken = jwtTokenProvider.generateAccessToken(user);
+        String jti = jwtTokenProvider.extractJti(accessToken);
         String rawRefreshToken = jwtTokenProvider.generateRefreshToken();
         String tokenHash = hashToken(rawRefreshToken);
 
@@ -37,6 +38,7 @@ public class AuthTokenService {
                 .user(user)
                 .tokenHash(tokenHash)
                 .expiresAt(expiresAt)
+                .accessJti(jti)
                 .build();
         refreshTokenRepository.save(refreshToken);
 

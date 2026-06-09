@@ -1,5 +1,7 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   OnDestroy,
@@ -24,6 +26,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { map } from 'rxjs';
 import gsap from 'gsap';
 
 import { AnimationService } from '../../../core/services/animation.service';
@@ -61,11 +64,12 @@ export function calcPasswordStrength(password: string): number {
     '(window:resize)': 'onResize()',
   },
 })
-export class LoginComponent implements OnInit, OnDestroy {
+export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('bgCanvas', { static: true })
   canvasRef!: ElementRef<HTMLCanvasElement>;
 
   private readonly anim = inject(AnimationService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly el = inject(ElementRef);
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
@@ -79,7 +83,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   readonly loginForm = this.fb.group({
     usernameOrEmail: ['', Validators.required],
     password: ['', [Validators.required, Validators.minLength(8)]],
-    rememberMe: [false],
+    rememberMe: [true],
   });
 
   readonly registerForm = this.fb.group(
@@ -105,6 +109,10 @@ export class LoginComponent implements OnInit, OnDestroy {
   readonly showTermsModal = signal(false);
   readonly termsContent = signal('');
 
+  readonly sessionDisplacedReason = toSignal(
+    this.route.queryParamMap.pipe(map(p => p.get('reason')))
+  );
+
   // Convert the register password FormControl valueChanges to a Signal
   // so that computed() re-runs reactively on every keystroke.
   readonly registerPasswordValue = toSignal(
@@ -127,11 +135,6 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.canvasService.init(this.canvasRef.nativeElement);
     this._initAnimations();
 
-    const remembered = this.authService.getRememberedUsername();
-    if (remembered) {
-      this.loginForm.patchValue({ usernameOrEmail: remembered, rememberMe: true });
-    }
-
     const oauthError = this.route.snapshot.queryParams['error'];
     if (oauthError) {
       this.errorMessage.set(decodeURIComponent(oauthError));
@@ -145,6 +148,17 @@ export class LoginComponent implements OnInit, OnDestroy {
     }
 
     void this.loadTermsContent();
+  }
+
+  ngAfterViewInit(): void {
+    // Pre-fill remembered username AFTER formControlName directives have
+    // initialized inside the @if block and registered their _onChange callbacks.
+    // Calling patchValue here guarantees the DOM input is updated correctly.
+    const remembered = this.authService.getRememberedUsername();
+    if (remembered) {
+      this.loginForm.patchValue({ usernameOrEmail: remembered, rememberMe: true });
+      this.cdr.markForCheck();
+    }
   }
 
   ngOnDestroy(): void {
