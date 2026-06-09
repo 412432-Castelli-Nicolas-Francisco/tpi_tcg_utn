@@ -26,30 +26,16 @@
   <div class="how-section">
     <h3 class="how-title">{{ 'SHOP.COIN_GRID.HOW_TITLE' | translate }}</h3>
     <div class="how-steps">
-      <div class="how-step">
-        <span class="step-num">1</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-icon">
-          <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/>
-        </svg>
-        <span class="step-text">{{ 'SHOP.COIN_GRID.STEP_1' | translate }}</span>
-      </div>
-      <div class="step-connector"></div>
-      <div class="how-step">
-        <span class="step-num">2</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-icon">
-          <rect x="2" y="5" width="20" height="14" rx="2"/>
-          <path d="M2 10h20"/>
-        </svg>
-        <span class="step-text">{{ 'SHOP.COIN_GRID.STEP_2' | translate }}</span>
-      </div>
-      <div class="step-connector"></div>
-      <div class="how-step">
-        <span class="step-num">3</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-icon">
-          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-        </svg>
-        <span class="step-text">{{ 'SHOP.COIN_GRID.STEP_3' | translate }}</span>
-      </div>
+      @for (step of howItWorksSteps; track step.icon; let i = $index) {
+        @if (i > 0) {
+          <div class="step-connector"></div>
+        }
+        <div class="how-step">
+          <span class="step-num">{{ i + 1 }}</span>
+          <ng-icon [name]="step.icon" class="step-icon" aria-hidden="true" />
+          <span class="step-text">{{ step.labelKey | translate }}</span>
+        </div>
+      }
     </div>
   </div>
 
