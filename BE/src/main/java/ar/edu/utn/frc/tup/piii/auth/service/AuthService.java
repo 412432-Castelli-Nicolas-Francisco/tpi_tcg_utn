@@ -117,6 +117,8 @@ public class AuthService {
         }
 
         String newAccessToken = jwtTokenProvider.generateAccessToken(stored.getUser());
+        stored.setAccessJti(jwtTokenProvider.extractJti(newAccessToken));
+        refreshTokenRepository.save(stored);
         return new AuthResponse(newAccessToken, rawRefreshToken,
                 jwtTokenProvider.getExpiryMs() / 1000);
     }
@@ -179,7 +181,7 @@ public class AuthService {
             token.setRevocationReason(RefreshToken.REASON_DISPLACED);
             refreshTokenRepository.save(token);
             if (token.getAccessJti() != null) {
-                jwtBlacklistService.blacklist(token.getAccessJti(), jwtTokenProvider.getExpiryMs());
+                jwtBlacklistService.blacklist(token.getAccessJti(), jwtTokenProvider.getExpiryMs(), "DISPLACED");
             }
         }
         log.info("Displaced {} active session(s) for user id={}", active.size(), user.getId());
