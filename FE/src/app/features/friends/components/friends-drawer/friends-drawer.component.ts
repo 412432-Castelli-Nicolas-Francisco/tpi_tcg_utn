@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { UpperCasePipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { NgIconComponent } from '@ng-icons/core';
 
 import { AddFriendModalComponent } from '../add-friend-modal/add-friend-modal.component';
 import { FriendService } from '../../../../shared/services/friend.service';
 
 @Component({
   selector: 'app-friends-drawer',
-  imports: [AddFriendModalComponent, TranslatePipe, UpperCasePipe],
+  imports: [AddFriendModalComponent, NgIconComponent, TranslatePipe, UpperCasePipe],
   templateUrl: './friends-drawer.component.html',
   styleUrl: './friends-drawer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

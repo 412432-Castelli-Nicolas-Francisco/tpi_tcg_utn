@@ -10,12 +10,13 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { NgIconComponent } from '@ng-icons/core';
 import { AuthService } from '../../../features/auth/shared/auth.service';
 import { SettingsService } from '../../../shared/services/settings.service';
 
 @Component({
   selector: 'app-settings-modal',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, NgIconComponent],
   templateUrl: './settings-modal.component.html',
   styleUrl: './settings-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

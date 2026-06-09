@@ -14,6 +14,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { NgIconComponent } from '@ng-icons/core';
 import { AuthService, PENDING_RESET_EMAIL_KEY } from '../shared/auth.service';
 
 @Component({
@@ -21,7 +22,7 @@ import { AuthService, PENDING_RESET_EMAIL_KEY } from '../shared/auth.service';
   templateUrl: './reset-password.component.html',
   styleUrl: './reset-password.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, NgIconComponent],
 })
 export class ResetPasswordComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChildren('digitInput') digitInputs!: QueryList<ElementRef<HTMLInputElement>>;

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NgIconComponent } from '@ng-icons/core';
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { ShopThemeService } from '../../../../features/shop/services/shop-theme.service';
 import { PackCardComponent } from '../../../../features/shop/components/pack-card/pack-card.component';
@@ -14,7 +15,7 @@ const FEATURED_PACK: BoosterPack = {
 
 @Component({
   selector: 'app-home-latest-cards-section',
-  imports: [PackCardComponent, RouterLink],
+  imports: [PackCardComponent, RouterLink, NgIconComponent],
   templateUrl: './home-latest-cards-section.component.html',
   styleUrl: './home-latest-cards-section.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

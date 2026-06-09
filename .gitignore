@@ -31,6 +31,9 @@ spring-*.log
 logs/
 *.log
 
+# ── Nginx local override ────────────────────────────────────
+FE/nginx.local.conf
+
 # ── Angular / Node ────────────────────────────────────────────
 node_modules/
 dist/

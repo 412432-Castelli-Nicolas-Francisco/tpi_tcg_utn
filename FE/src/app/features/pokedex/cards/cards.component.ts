@@ -16,6 +16,7 @@ import { InfiniteScrollDirective } from '../../../shared/directives/infinite-scr
 import { CardService, CardPage } from '../../../shared/services/card.service';
 import { Card } from '../../../shared/models/card.models';
 import { CardDetailComponent } from './card-detail/card-detail.component';
+import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
 const PAGE_SIZE = 20;
@@ -23,7 +24,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-cards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent, CardDetailComponent, LoadingSpinnerComponent, InfiniteScrollDirective, TranslatePipe],
+  imports: [CardItemComponent, CardDetailComponent, LoadingSpinnerComponent, InfiniteScrollDirective, NgIconComponent, TranslatePipe],
   templateUrl: './cards.component.html',
   styleUrl: './cards.component.css',
 })

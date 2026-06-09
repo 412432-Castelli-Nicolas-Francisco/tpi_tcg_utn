@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, input, OnDestroy, OnInit, output, s
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { ShopThemeService, PackTheme } from '../../services/shop-theme.service';
 import { PackCardComponent } from '../pack-card/pack-card.component';
+import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-pack-carousel',
   standalone: true,
-  imports: [PackCardComponent, TranslatePipe],
+  imports: [NgIconComponent, PackCardComponent, TranslatePipe],
   templateUrl: './pack-carousel.component.html',
   styleUrl: './pack-carousel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
