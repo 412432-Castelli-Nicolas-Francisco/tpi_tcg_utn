@@ -6,7 +6,7 @@
     (click)="select('classic')"
     [attr.aria-pressed]="selected() === 'classic'"
   >
-    <span class="shield-emoji">🎴</span>
+    <ng-icon [name]="categoryIcons['classic']" class="shield-icon" aria-hidden="true" />
     <span class="shield-label">{{ 'SHOP.PACK_CATEGORY.CLASSIC' | translate }}</span>
     <span class="shield-sub">{{ 'SHOP.PACK_CATEGORY.SERIES' | translate }}</span>
   </button>
@@ -20,7 +20,7 @@
     (click)="select('elemental')"
     [attr.aria-pressed]="selected() === 'elemental'"
   >
-    <span class="shield-emoji">🔥</span>
+    <ng-icon [name]="categoryIcons['elemental']" class="shield-icon" aria-hidden="true" />
     <span class="shield-label">{{ 'SHOP.PACK_CATEGORY.ELEMENTAL' | translate }}</span>
     <span class="shield-sub">{{ 'SHOP.PACK_CATEGORY.FORCES' | translate }}</span>
   </button>
