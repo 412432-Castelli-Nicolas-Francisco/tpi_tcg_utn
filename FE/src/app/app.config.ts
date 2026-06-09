@@ -40,6 +40,9 @@ import {
   heroFire,
   heroCpuChip,
   heroTrophy,
+  heroShoppingBag,
+  heroXMark,
+  heroUserGroup,
 } from '@ng-icons/heroicons/outline';
 import { lucideHandCoins, lucideBoxes } from '@ng-icons/lucide';
 
@@ -89,6 +92,9 @@ export const appConfig: ApplicationConfig = {
       heroFire,
       heroCpuChip,
       heroTrophy,
+      heroShoppingBag,
+      heroXMark,
+      heroUserGroup,
       lucideHandCoins,
       lucideBoxes,
     }),
