@@ -154,6 +154,11 @@ public class AuthService {
     }
 
     @Transactional
+    public void trustClientIp(User user, String clientIp) {
+        saveTrustedIp(user, clientIp);
+    }
+
+    @Transactional
     public AuthResponse issueTokens(User user) {
         return authTokenService.issueTokens(user, true);
     }

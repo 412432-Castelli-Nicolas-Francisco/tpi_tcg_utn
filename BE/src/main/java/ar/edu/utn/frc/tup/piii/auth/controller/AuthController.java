@@ -101,8 +101,10 @@ public class AuthController {
     }
 
     @PostMapping("/reset-password")
-    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        passwordResetService.resetPassword(request.email(), request.code(), request.newPassword());
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request,
+                                              HttpServletRequest httpRequest) {
+        User user = passwordResetService.resetPassword(request.email(), request.code(), request.newPassword());
+        authService.trustClientIp(user, extractClientIp(httpRequest));
         return ResponseEntity.ok().build();
     }
 
