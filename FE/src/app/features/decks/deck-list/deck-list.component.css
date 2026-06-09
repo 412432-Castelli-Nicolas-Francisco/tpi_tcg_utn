@@ -9,9 +9,9 @@
 }
 
 .decks-page-title {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--gold-light);
   letter-spacing: 0.05em;
 }
@@ -57,9 +57,9 @@
 }
 
 .new-deck-label {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
@@ -164,9 +164,9 @@
 }
 
 .deck-card-name {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-primary);
   margin-bottom: 4px;
   white-space: nowrap;
@@ -181,7 +181,7 @@
 }
 .deck-card-meta span {
   color: var(--gold-dim);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   letter-spacing: 0.05em;
 }
 
@@ -212,9 +212,9 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: rgba(255,255,255,0.03);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -275,9 +275,9 @@
 }
 
 .modal-title {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-primary);
   margin-bottom: 12px;
 }
@@ -311,7 +311,7 @@
   grid-column: 1 / -1;
   text-align: center;
   color: var(--text-dim);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 12px;
   letter-spacing: 0.1em;
   padding: 60px 0;

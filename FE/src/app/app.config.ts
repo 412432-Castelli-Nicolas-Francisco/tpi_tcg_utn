@@ -1,8 +1,8 @@
 import { APP_INITIALIZER, ApplicationConfig, importProvidersFrom, inject, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { PreloadingStrategy, Route, provideRouter, withPreloading } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { catchError, of, tap } from 'rxjs';
+import { Observable, catchError, of, tap } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { provideIcons } from '@ng-icons/core';
@@ -48,6 +48,16 @@ import {
 import { lucideHandCoins, lucideBoxes } from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
+
+/**
+ * Preloads only routes flagged with `data: { preload: true }`. Keeps heavy
+ * routes (game-board, shop) out of the initial background-download burst.
+ */
+class SelectivePreloadStrategy implements PreloadingStrategy {
+  preload(route: Route, load: () => Observable<unknown>): Observable<unknown> {
+    return route.data?.['preload'] ? load() : of(null);
+  }
+}
 import { jwtInterceptor } from './features/auth/shared/jwt.interceptor';
 import { AuthService } from './features/auth/shared/auth.service';
 import { SettingsService } from './shared/services/settings.service';
@@ -56,7 +66,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes),
+    provideRouter(routes, withPreloading(SelectivePreloadStrategy)),
     provideAnimations(),
     provideHttpClient(withInterceptors([jwtInterceptor])),
     provideIcons({

@@ -175,6 +175,7 @@
     [incomingStatusApplied]="lastStatusApplied()"
     [incomingAttack]="lastAttackDeclared()"
     dropListId="opp-active-drop"
+    [suppressHoverLift]="handDragging()"
     (zoomRequested)="onZoomCard($event)"
   />
 
@@ -301,6 +302,7 @@
       [hasActive]="hasActive()"
       [benchSlotsRemaining]="benchSlotsRemaining()"
       [isSetup]="isSetup()"
+      [evolutionBlocked]="firstTurnAttackBlocked()"
       [prizeCardIds]="prizeCardIds()"
       [flightLandedCardIds]="flightLandedCardIds()"
       (actionEmitted)="onHandAction($event)"
@@ -374,71 +376,136 @@
 }
 
 @if (!matchStarted()) {
-  <div class="match-start-overlay" role="dialog" aria-modal="true" aria-labelledby="match-start-title">
-    <div class="match-start-panel">
-      <span class="match-start-panel__kicker">{{ 'GAME.BOARD.CODEMON_BATTLE' | translate }}</span>
-      <h2 id="match-start-title">{{ 'GAME.BOARD.BATTLEFIELD_READY' | translate }}</h2>
-      <p class="match-start-panel__copy">
-        {{ 'GAME.BOARD.REVIEW_SETUP' | translate }}
-      </p>
-      <div class="match-start-panel__facts">
-        <span>{{ 'GAME.BOARD.MODE_LABEL' | translate: { mode: introModeLabel() } }}</span>
-        @if (matchIntroInfo().botDifficulty; as difficulty) {
-          <span>{{ 'GAME.BOARD.DIFFICULTY_LABEL' | translate: { difficulty } }}</span>
-        }
-        <span>{{ 'GAME.BOARD.DECK_LABEL' | translate: { name: matchIntroInfo().deckName } }}</span>
-        <span>Deck: {{ matchIntroInfo().deckName }}</span>
-        @if (matchIntroInfo().opponentName; as opponentName) {
-          <span>Opponent: {{ opponentName }}</span>
-        }
-      </div>
-      <button class="match-start-panel__button" type="button" (click)="startMatch()">
+  <app-game-modal
+    titleId="match-start-title"
+    descriptionId="match-start-description"
+    size="medium"
+  >
+    <span game-modal-eyebrow class="game-modal-eyebrow">
+      {{ 'GAME.BOARD.CODEMON_BATTLE' | translate }}
+    </span>
+    <h2 game-modal-title id="match-start-title" class="game-modal-title">
+      {{ 'GAME.BOARD.BATTLEFIELD_READY' | translate }}
+    </h2>
+    <p game-modal-description id="match-start-description" class="game-modal-description">
+      {{ 'GAME.BOARD.REVIEW_SETUP' | translate }}
+    </p>
+
+    <div class="match-start-facts">
+      <span>{{ 'GAME.BOARD.MODE_LABEL' | translate: { mode: introModeLabel() } }}</span>
+      @if (matchIntroInfo().botDifficulty; as difficulty) {
+        <span>{{ 'GAME.BOARD.DIFFICULTY_LABEL' | translate: { difficulty } }}</span>
+      }
+      <span>{{ 'GAME.BOARD.DECK_LABEL' | translate: { name: matchIntroInfo().deckName } }}</span>
+      @if (matchIntroInfo().opponentName; as opponentName) {
+        <span>{{ 'GAME.BOARD.OPPONENT_NAME_LABEL' | translate: { name: opponentName } }}</span>
+      }
+    </div>
+
+    <div game-modal-actions class="game-modal-actions game-modal-actions--center">
+      <button
+        class="game-modal-button game-modal-button--primary"
+        type="button"
+        (click)="startMatch()"
+      >
         {{ 'GAME.BOARD.START_BATTLE' | translate }}
       </button>
     </div>
-  </div>
+  </app-game-modal>
 }
 
 @if (benchSelectionPrompt(); as prompt) {
-  <div class="bench-selection-overlay" role="dialog" aria-modal="true" aria-labelledby="bench-selection-title">
-    <div class="bench-selection-panel">
-      <h2 id="bench-selection-title" class="bench-selection-panel__title">
-        Choose {{ prompt.count }} target{{ prompt.count > 1 ? 's' : '' }}
-      </h2>
-      <p class="bench-selection-panel__copy">
-        Your <strong>{{ prompt.attackName }}</strong> will deal
-        <strong>{{ prompt.amount }}</strong> damage to each chosen benched Pokémon.
-      </p>
-      <ul class="bench-selection-panel__grid">
-        @for (p of benchSelectionTargets(); track p.instanceId) {
-          <li>
-            <button
-              type="button"
-              class="bench-selection-panel__card"
-              [class.is-selected]="isBenchSelected(p.instanceId)"
-              (click)="toggleBenchSelection(p.instanceId)">
-              @if (p.imageSmallUrl) {
-                <img [src]="p.imageSmallUrl" [alt]="p.name" />
-              } @else {
-                <span class="bench-selection-panel__placeholder">{{ p.name }}</span>
-              }
-              <span class="bench-selection-panel__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
-              @if (benchSelectionOrder(p.instanceId) > 0) {
-                <span class="bench-selection-panel__badge">{{ benchSelectionOrder(p.instanceId) }}</span>
-              }
-            </button>
-          </li>
-        }
-      </ul>
+  <app-game-modal
+    titleId="bench-selection-title"
+    descriptionId="bench-selection-description"
+    size="wide"
+  >
+    <span game-modal-eyebrow class="game-modal-eyebrow">
+      {{ 'GAME.MODAL.ACTION_REQUIRED' | translate }}
+    </span>
+    <h2 game-modal-title id="bench-selection-title" class="game-modal-title">
+      {{ 'GAME.MODAL.CHOOSE_TARGETS' | translate: { count: prompt.count } }}
+    </h2>
+    <p game-modal-description id="bench-selection-description" class="game-modal-description">
+      {{ 'GAME.MODAL.BENCH_DAMAGE_DESCRIPTION' | translate: { attack: prompt.attackName, amount: prompt.amount } }}
+    </p>
+
+    <ul class="game-selection-grid">
+      @for (p of benchSelectionTargets(); track p.instanceId) {
+        <li>
+          <button
+            type="button"
+            class="game-selection-card"
+            [class.game-selection-card--selected]="isBenchSelected(p.instanceId)"
+            [attr.aria-pressed]="isBenchSelected(p.instanceId)"
+            (click)="toggleBenchSelection(p.instanceId)">
+            @if (p.imageSmallUrl) {
+              <img [src]="p.imageSmallUrl" [alt]="p.name" />
+            } @else {
+              <span class="game-selection-card__placeholder">{{ p.name }}</span>
+            }
+            <span class="game-selection-card__name">{{ p.name }}</span>
+            <span class="game-selection-card__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+            @if (benchSelectionOrder(p.instanceId) > 0) {
+              <span class="game-selection-card__badge">{{ benchSelectionOrder(p.instanceId) }}</span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+
+    <div game-modal-actions class="game-modal-actions">
       <button
         type="button"
-        class="bench-selection-panel__confirm"
+        class="game-modal-button game-modal-button--primary"
         [disabled]="prompt.selected.length !== prompt.count"
         (click)="confirmBenchSelection()">
-        Confirm ({{ prompt.selected.length }}/{{ prompt.count }})
+        {{ 'GAME.MODAL.CONFIRM_SELECTION' | translate }}
+        ({{ prompt.selected.length }}/{{ prompt.count }})
       </button>
     </div>
-  </div>
+  </app-game-modal>
+}
+
+@if (switchSelectionPrompt(); as prompt) {
+  <app-game-modal
+    titleId="switch-selection-title"
+    descriptionId="switch-selection-description"
+    size="wide"
+  >
+    <span game-modal-eyebrow class="game-modal-eyebrow">
+      {{ 'GAME.MODAL.ACTION_REQUIRED' | translate }}
+    </span>
+    <h2 game-modal-title id="switch-selection-title" class="game-modal-title">
+      {{ 'GAME.MODAL.CHOOSE_NEW_ACTIVE' | translate }}
+    </h2>
+    <p game-modal-description id="switch-selection-description" class="game-modal-description">
+      @if (prompt.reason === 'FORCED_BY_OPPONENT') {
+        {{ 'GAME.MODAL.SWITCH_FORCED_DESCRIPTION' | translate: { attack: prompt.sourceAttackName } }}
+      } @else {
+        {{ 'GAME.MODAL.SWITCH_OWN_DESCRIPTION' | translate: { attack: prompt.sourceAttackName } }}
+      }
+    </p>
+
+    <ul class="game-selection-grid">
+      @for (p of switchSelectionTargets(); track p.instanceId) {
+        <li>
+          <button
+            type="button"
+            class="game-selection-card"
+            (click)="selectSwitchTarget(p.instanceId)">
+            @if (p.imageSmallUrl) {
+              <img [src]="p.imageSmallUrl" [alt]="p.name" />
+            } @else {
+              <span class="game-selection-card__placeholder">{{ p.name }}</span>
+            }
+            <span class="game-selection-card__name">{{ p.name }}</span>
+            <span class="game-selection-card__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </app-game-modal>
 }
 
 @if (musicBlocked()) {

@@ -55,9 +55,9 @@
   top: clamp(80px, 18vh, 30%);
   left: 50%;
   transform: translate(-50%, -50%);
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: clamp(14px, 1.4vw, 28px);
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: clamp(1px, 0.2vw, 3px);
   color: rgba(240, 232, 208, 0.6);
   text-transform: uppercase;
@@ -71,7 +71,7 @@
 
 .welcome-name {
   color: var(--gold);
-  font-weight: 700;
+  font-weight: 500;
   text-shadow: 0 0 clamp(4px, 1vw, 20px) rgba(201, 162, 39, 0.4);
 }
 
@@ -157,18 +157,18 @@
 }
 
 .tile-label {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: clamp(9px, 0.55vw, 12px);
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 1.5px;
   color: #e2e8f0;
   text-transform: uppercase;
 }
 
 .tile-desc {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-base);
   font-size: clamp(8px, 0.5vw, 11px);
-  font-weight: 400;
+  font-weight: 200;
   color: #94a3b8;
   letter-spacing: 0.3px;
   font-style: italic;
@@ -185,6 +185,397 @@
 .tile:hover .tile-arrow {
   color: #dc2626;
   transform: translateX(4px);
+}
+
+/* ── Floating Deck ── */
+
+.tile-wrapper {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+
+.floating-deck {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  width: clamp(38px, 3vw, 56px);
+  height: clamp(54px, 4.2vw, 80px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  perspective: 600px;
+  z-index: 2;
+}
+
+.floating-deck__stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: deck-levitate 4.2s ease-in-out infinite;
+}
+
+.floating-deck__card {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background-image: url('/card-back.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+  backface-visibility: hidden;
+}
+
+/* 60-card volume: each layer offsets ~0.45px Y and ~0.4px Z behind the top */
+.floating-deck__card--layer {
+  background-image: none;
+  background: linear-gradient(
+    180deg,
+    #2a1414 0%,
+    #1a0a0a 45%,
+    #0d0606 75%,
+    #3a1a1a 100%
+  );
+  border: 1px solid rgba(0, 0, 0, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+  transform: translate3d(
+    calc((61 - var(--i)) * -0.15px),
+    calc((61 - var(--i)) * 0.05px),
+    calc((61 - var(--i)) * -0.18px)
+  );
+}
+
+/* Mid-stack layer shows a subtle highlight every ~10 cards for grouping */
+.floating-deck__card--layer:nth-child(10n) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.7);
+}
+
+.floating-deck__card--top {
+  transform: translate3d(0, 0, 0);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 2px 4px rgba(0, 0, 0, 0.6),
+    0 10px 22px rgba(0, 0, 0, 0.55);
+}
+
+.floating-deck__shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  width: 70%;
+  height: 8px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55) 0%, transparent 70%);
+  filter: blur(2px);
+  transform: translateX(-50%);
+  animation: deck-shadow 4.2s ease-in-out infinite;
+}
+
+@keyframes deck-levitate {
+  0%, 100% {
+    transform: translateY(0) rotateX(12deg) rotateY(-14deg);
+  }
+  25% {
+    transform: translateY(-3px) rotateX(10deg) rotateY(-4deg);
+  }
+  50% {
+    transform: translateY(-6px) rotateX(14deg) rotateY(10deg);
+  }
+  75% {
+    transform: translateY(-3px) rotateX(10deg) rotateY(2deg);
+  }
+}
+
+@keyframes deck-shadow {
+  0%, 100% {
+    transform: translateX(-50%) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateX(-50%) scale(0.7);
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-deck__stack,
+  .floating-deck__shadow {
+    animation: none;
+  }
+  .floating-deck__stack {
+    transform: rotateX(12deg) rotateY(-14deg);
+  }
+}
+
+/* ── Floating Catalog (two rotating cards) ── */
+
+.floating-catalog {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  width: calc(clamp(38px, 3vw, 56px) * 2 + 6px);
+  height: clamp(54px, 4.2vw, 80px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+  perspective: 700px;
+  z-index: 2;
+}
+
+.floating-catalog__card {
+  position: relative;
+  flex: 1 1 0;
+  height: 100%;
+  border-radius: 6px;
+  transform-style: preserve-3d;
+  animation: catalog-float-left 4.6s ease-in-out infinite;
+}
+
+.floating-catalog__card--right {
+  animation: catalog-float-right 4.6s ease-in-out infinite;
+  animation-delay: -2.3s;
+}
+
+.floating-catalog__flipper {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+
+.floating-catalog__flipper.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.floating-catalog__face {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: linear-gradient(180deg, #1a0a0a 0%, #2a1414 100%);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.6),
+    0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.floating-catalog__face--back {
+  transform: rotateY(180deg);
+}
+
+.floating-catalog__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@keyframes catalog-float-left {
+  0%, 100% {
+    transform: translateY(0) rotateX(10deg) rotateY(-10deg);
+  }
+  50% {
+    transform: translateY(-5px) rotateX(14deg) rotateY(-2deg);
+  }
+}
+
+@keyframes catalog-float-right {
+  0%, 100% {
+    transform: translateY(-2px) rotateX(12deg) rotateY(10deg);
+  }
+  50% {
+    transform: translateY(-7px) rotateX(8deg) rotateY(2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-catalog__card,
+  .floating-catalog__flipper {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ── Floating Shop (booster pack + emerging card) ── */
+
+.floating-shop {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  width: calc(clamp(38px, 3vw, 56px) * 2 + 6px);
+  height: clamp(54px, 4.2vw, 80px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  perspective: 700px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+}
+
+.floating-shop__pack {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: clamp(38px, 3vw, 56px);
+  height: 100%;
+  border-radius: 6px;
+  background: #05070c url('/card-back.png') center / cover no-repeat;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 2px 4px rgba(0, 0, 0, 0.6),
+    0 6px 14px rgba(0, 0, 0, 0.45),
+    0 0 12px rgba(251, 191, 36, 0.55),
+    0 0 22px rgba(220, 38, 38, 0.45);
+  z-index: 3;
+  animation:
+    shop-pack-float 4.6s ease-in-out infinite,
+    shop-pack-glow 2.4s ease-in-out infinite;
+  transform-origin: bottom center;
+  backface-visibility: hidden;
+}
+
+.floating-shop__pack-glow {
+  position: absolute;
+  inset: -6px;
+  border-radius: 8px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(251, 191, 36, 0.35) 0%,
+    rgba(244, 114, 182, 0.22) 40%,
+    transparent 70%
+  );
+  filter: blur(6px);
+  animation: shop-pack-aura 2.4s ease-in-out infinite;
+  z-index: -1;
+}
+
+.floating-shop__card-stage {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: clamp(38px, 3vw, 56px);
+  height: 100%;
+  perspective: 600px;
+  z-index: 2;
+}
+
+.floating-shop__card {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.6),
+    0 6px 14px rgba(0, 0, 0, 0.45),
+    0 0 10px rgba(251, 191, 36, 0.45),
+    0 0 18px rgba(244, 114, 182, 0.35);
+  transform-origin: left center;
+  animation:
+    shop-card-emerge 2s cubic-bezier(0.22, 1, 0.36, 1) both,
+    shop-card-glow 2.6s ease-in-out infinite 2s;
+  backface-visibility: hidden;
+}
+
+@keyframes shop-card-emerge {
+  0% {
+    opacity: 0;
+    transform: translateX(-90%) translateY(6px) rotateY(-55deg) scale(0.78);
+    filter: brightness(0.55) blur(1px);
+  }
+  35% {
+    opacity: 1;
+    transform: translateX(-30%) translateY(2px) rotateY(-25deg) scale(0.92);
+    filter: brightness(0.85) blur(0);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(0) translateY(-2px) rotateY(-6deg) scale(1.02);
+    filter: brightness(1);
+  }
+  85% {
+    transform: translateX(0) translateY(0) rotateY(0deg) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) translateY(0) rotateY(0deg) scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes shop-pack-float {
+  0%, 100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-1deg);
+  }
+}
+
+@keyframes shop-pack-glow {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 2px 4px rgba(0, 0, 0, 0.6),
+      0 6px 14px rgba(0, 0, 0, 0.45),
+      0 0 10px rgba(251, 191, 36, 0.45),
+      0 0 18px rgba(220, 38, 38, 0.35);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+      0 2px 4px rgba(0, 0, 0, 0.6),
+      0 6px 14px rgba(0, 0, 0, 0.45),
+      0 0 18px rgba(251, 191, 36, 0.85),
+      0 0 30px rgba(244, 114, 182, 0.55),
+      0 0 42px rgba(96, 165, 250, 0.35);
+  }
+}
+
+@keyframes shop-pack-aura {
+  0%, 100% { opacity: 0.55; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+@keyframes shop-card-glow {
+  0%, 100% {
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.6),
+      0 6px 14px rgba(0, 0, 0, 0.45),
+      0 0 10px rgba(251, 191, 36, 0.45),
+      0 0 18px rgba(244, 114, 182, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.6),
+      0 6px 14px rgba(0, 0, 0, 0.45),
+      0 0 16px rgba(251, 191, 36, 0.75),
+      0 0 28px rgba(244, 114, 182, 0.6),
+      0 0 38px rgba(96, 165, 250, 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-shop__pack,
+  .floating-shop__card {
+    animation: none;
+  }
 }
 
 /* ── Responsive ── */

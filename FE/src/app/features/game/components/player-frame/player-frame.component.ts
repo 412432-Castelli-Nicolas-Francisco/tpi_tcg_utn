@@ -34,11 +34,11 @@ const AVATARS = [
 
     .avatar { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; flex-shrink: 0; border: 2px solid rgba(255,255,255,.2); background: var(--bg-card); }
     .avatar img { width: 100%; height: 100%; display: block; }
-    .initials { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 1.4rem; }
+    .initials { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 500; font-size: 1.4rem; }
 
     .nametag { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding-right: .5rem; }
-    .nick { color: #fff; font-weight: 700; font-size: .9rem; letter-spacing: .02em; }
-    .turn-pill { font-size: .65rem; font-weight: 700; color: var(--cta-yellow); }
+    .nick { color: #fff; font-weight: 500; font-size: .9rem; letter-spacing: .02em; }
+    .turn-pill { font-size: .65rem; font-weight: 500; color: var(--cta-yellow); }
 
     .frame--top    .nametag { color: #fecaca; }
     .frame--bottom .nametag { color: #bfdbfe; }

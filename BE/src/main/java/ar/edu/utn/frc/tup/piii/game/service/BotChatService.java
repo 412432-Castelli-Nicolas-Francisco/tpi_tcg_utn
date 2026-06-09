@@ -2,7 +2,7 @@ package ar.edu.utn.frc.tup.piii.game.service;
 
 import ar.edu.utn.frc.tup.piii.game.dto.ChatMessageResponse;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
-import ar.edu.utn.frc.tup.piii.game.engine.observer.GameEventApplicationEvent;
+import ar.edu.utn.frc.tup.piii.game.adapter.observer.GameEventApplicationEvent;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
 import ar.edu.utn.frc.tup.piii.game.entity.GameChatMessage;
 import ar.edu.utn.frc.tup.piii.game.repository.GameChatMessageRepository;

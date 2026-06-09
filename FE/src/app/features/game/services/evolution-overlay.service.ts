@@ -325,7 +325,7 @@ export class EvolutionOverlayService implements OnDestroy {
       'position:fixed',
       'pointer-events:none',
       'text-align:center',
-      "font-family:'Inter',system-ui,sans-serif",
+      "font-family:var(--font-family-base)",
       'font-size:0.78rem',
       'letter-spacing:3px',
       'text-transform:uppercase',
@@ -356,8 +356,8 @@ export class EvolutionOverlayService implements OnDestroy {
       const evolvedBadge = document.createElement('span');
       evolvedBadge.textContent = 'EVOLVED';
       evolvedBadge.style.cssText = [
-        "font-family:'Cinzel','Georgia',serif",
-        'font-weight:900',
+        "font-family:var(--font-family-base)",
+        'font-weight: 700',
         'font-size:0.95rem',
         'letter-spacing:3px',
         'color:#f5c84a',
@@ -367,8 +367,8 @@ export class EvolutionOverlayService implements OnDestroy {
       const nameSpan = document.createElement('span');
       nameSpan.textContent = name;
       nameSpan.style.cssText = [
-        "font-family:'Inter',system-ui,sans-serif",
-        'font-weight:700',
+        "font-family:var(--font-family-base)",
+        'font-weight: 500',
         'font-size:0.9rem',
         'color:#fef3c7',
         'max-width:240px',

@@ -33,7 +33,16 @@
 
     <div class="pack-footer">
       <div class="pack-price">
-        <ng-icon name="lucideHandCoins" size="14" class="coin-icon" />
+        <svg class="coin-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <defs>
+            <radialGradient id="b-grad" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#e8c547"/>
+              <stop offset="100%" stop-color="#8a6e1a"/>
+            </radialGradient>
+          </defs>
+          <circle cx="12" cy="12" r="10" fill="url(#b-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+          <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
+        </svg>
         <span>{{ pack().priceCoins }}</span>
       </div>
 

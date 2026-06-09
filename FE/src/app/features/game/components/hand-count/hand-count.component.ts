@@ -49,7 +49,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       background: rgba(8, 13, 28, .96);
       color: #f8fafc;
       font-size: .64rem;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1.25;
       text-align: center;
       box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
@@ -108,7 +108,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       border: 1px solid rgba(252, 165, 165, .55);
       color: #fde68a;
       font-size: .72rem;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1;
       padding: 2px 6px;
       border-radius: 999px;

@@ -56,7 +56,7 @@ import { ChatWindowComponent } from '../../chat-window/chat-window.component';
       background: #ef4444;
       color: #fff;
       border: 2px solid #111827;
-      font: 700 0.7rem/16px sans-serif;
+      font: 500 0.7rem/16px var(--font-family-base);
       text-align: center;
     }
 
@@ -90,7 +90,7 @@ import { ChatWindowComponent } from '../../chat-window/chat-window.component';
     .panel__title {
       color: var(--text-primary);
       font-size: 1rem;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: .06em;
       text-transform: uppercase;
     }

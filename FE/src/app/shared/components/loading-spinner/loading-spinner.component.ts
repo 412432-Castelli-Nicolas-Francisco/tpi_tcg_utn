@@ -29,7 +29,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       animation: spin 1s linear infinite;
     }
     .loading-text {
-      font-family: 'Cinzel', serif;
+      font-family: var(--font-family-base);
       font-size: 11px;
       letter-spacing: 0.3em;
       text-transform: uppercase;

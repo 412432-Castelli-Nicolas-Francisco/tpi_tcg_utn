@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
@@ -22,6 +23,7 @@ import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
 import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -32,6 +34,8 @@ public class AttackPhaseState extends AbstractEmptyState {
     private static final String COIN_FLIP = "COIN_FLIP";
     private static final String DAMAGE_DEALT = "DAMAGE_DEALT";
     private static final String ACTIVE_REPLACED = "ACTIVE_REPLACED";
+    private static final String POKEMON_SWITCHED = "POKEMON_SWITCHED";
+    private static final String SWITCH_REQUESTED = "SWITCH_REQUESTED";
 
     private final GameAction declaredAttackAction;
     private final AttackPipeline attackPipeline;
@@ -70,6 +74,10 @@ public class AttackPhaseState extends AbstractEmptyState {
     public void handleAction(GameContext context, GameAction action) {
         if (context.isAwaitingBenchSelection()) {
             handleSelectBenchTargets(context, action);
+            return;
+        }
+        if (context.isAwaitingSwitchSelection()) {
+            handleSelectSwitchTarget(context, action);
             return;
         }
         if (context.isAwaitingReplacement()) {
@@ -187,6 +195,10 @@ public class AttackPhaseState extends AbstractEmptyState {
     private void finishAttack(GameContext ctx) {
         if (ctx.isFinished()) return;
         if (ctx.isAwaitingBenchSelection()) return;
+        // CRITICAL: blocks END_TURN while a Rapid-Spin-style switch is pending.
+        // The TCG rule says the attack must resolve completely (including forced
+        // switches) before the turn passes to the opponent.
+        if (ctx.isAwaitingSwitchSelection()) return;
         if (ctx.isAwaitingReplacement()) return;
         if (ctx.isAwaitingPrize()) {
             ctx.transitionTo(new AwaitPrizeState(statusEffectManager, registry));
@@ -292,6 +304,146 @@ public class AttackPhaseState extends AbstractEmptyState {
                 "direct", true
             ))
             .build());
+    }
+
+    /**
+     * Resolves one entry of the pendingSwitches queue. Validates the player, picks
+     * the chosen bench Pokémon, swaps it with the Active slot, preserves attached
+     * energies / damage counters, and clears all status conditions on the Pokémon
+     * that goes to bench (TCG rule: moving away from Active clears Special Conditions).
+     *
+     * <p>Emits POKEMON_SWITCHED. If more entries remain in the queue (defender
+     * follow-up after Rapid Spin), emits a fresh SWITCH_REQUESTED for the next
+     * player and stays in ATTACK_PHASE. If the queue is empty, transitions to
+     * END_PHASE via finishAttack().</p>
+     */
+    private void handleSelectSwitchTarget(GameContext ctx, GameAction action) {
+        if (action.type() != ActionType.SELECT_SWITCH_TARGET) {
+            fail(ctx, "You must pick the bench Pokemon to switch into Active first");
+            return;
+        }
+        if (!Objects.equals(action.playerId(), ctx.getAwaitingSwitchPlayerId())) {
+            fail(ctx, "You are not the player choosing the switch target");
+            return;
+        }
+        PendingSwitchRequest pending = ctx.getPendingSwitches().peek();
+        if (pending == null) {
+            // Defensive: stale flag — clear it and resume.
+            ctx.setAwaitingSwitchSelection(false);
+            ctx.setAwaitingSwitchPlayerId(null);
+            finishAttack(ctx);
+            return;
+        }
+
+        String targetInstanceId = extractSwitchTargetInstanceId(action);
+        if (targetInstanceId == null || targetInstanceId.isBlank()) {
+            fail(ctx, "Missing targetInstanceId for switch selection");
+            return;
+        }
+
+        PlayerBoard board = ctx.getPlayerBoard(action.playerId());
+        if (board == null || board.getActive() == null) {
+            // No Active to swap with (KO'd between queue and resolution): drop this
+            // pending entry silently and advance.
+            advanceQueueAfterSwitch(ctx);
+            return;
+        }
+
+        InPlayPokemon chosen = board.getBench().stream()
+            .filter(p -> Objects.equals(p.getInstanceId(), targetInstanceId))
+            .findFirst()
+            .orElse(null);
+        if (chosen == null) {
+            fail(ctx, "Selected Pokemon is not on your bench: " + safeValue(targetInstanceId));
+            return;
+        }
+        if (chosen.getCurrentHp() <= 0) {
+            fail(ctx, "Selected Pokemon is knocked out and cannot become Active");
+            return;
+        }
+
+        InPlayPokemon oldActive = board.getActive();
+        // Swap: chosen → Active, oldActive → bench (same physical position is fine).
+        board.getBench().remove(chosen);
+        board.setActive(chosen);
+        board.getBench().add(oldActive);
+
+        // TCG rule: Special Conditions are removed when a Pokémon leaves the Active slot.
+        if (oldActive.getStatusConditions() != null) {
+            oldActive.getStatusConditions().clear();
+        }
+        // Slot-bound paralyzedOnTurn marker, if it referenced the old Active's instanceId,
+        // is no longer relevant for Active checks but stays in the map; it will be GC'd
+        // by resetTurnFlags() at end-of-turn. No action needed here.
+
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType(POKEMON_SWITCHED)
+            .gameId(ctx.getGameId())
+            .payload(buildSwitchedPayload(action.playerId(), oldActive, chosen, pending.getReason()))
+            .build());
+
+        advanceQueueAfterSwitch(ctx);
+    }
+
+    private void advanceQueueAfterSwitch(GameContext ctx) {
+        ctx.getPendingSwitches().poll();
+        PendingSwitchRequest next = ctx.getPendingSwitches().peek();
+        if (next == null) {
+            ctx.setAwaitingSwitchSelection(false);
+            ctx.setAwaitingSwitchPlayerId(null);
+            ctx.setLastResult(GameActionResult.success(List.of()));
+            finishAttack(ctx);
+            return;
+        }
+        // More to resolve (typical: attacker done, now defender). Emit fresh prompt.
+        ctx.setAwaitingSwitchPlayerId(next.getPlayerId());
+        PlayerBoard nextBoard = ctx.getPlayerBoard(next.getPlayerId());
+        List<String> available = new ArrayList<>();
+        if (nextBoard != null && nextBoard.getBench() != null) {
+            for (InPlayPokemon b : nextBoard.getBench()) {
+                if (b != null && b.getCurrentHp() > 0 && b.getInstanceId() != null) {
+                    available.add(b.getInstanceId());
+                }
+            }
+        }
+        // If the next player has no valid bench (KO'd in the meantime), skip them too.
+        if (available.isEmpty()) {
+            advanceQueueAfterSwitch(ctx);
+            return;
+        }
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("playerId", next.getPlayerId());
+        payload.put("reason", next.getReason());
+        payload.put("sourceCardId", next.getSourceCardId());
+        payload.put("sourceAttackName", next.getSourceAttackName());
+        payload.put("availableInstanceIds", available);
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType(SWITCH_REQUESTED)
+            .gameId(ctx.getGameId())
+            .payload(payload)
+            .build());
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private Map<String, Object> buildSwitchedPayload(Long playerId,
+                                                     InPlayPokemon oldActive,
+                                                     InPlayPokemon newActive,
+                                                     String reason) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("playerId", playerId);
+        payload.put("fromInstanceId", safeValue(oldActive.getInstanceId()));
+        payload.put("toInstanceId", safeValue(newActive.getInstanceId()));
+        payload.put("reason", reason);
+        return payload;
+    }
+
+    private String extractSwitchTargetInstanceId(GameAction action) {
+        if (action.targetPokemonId() != null && !action.targetPokemonId().isBlank()) {
+            return action.targetPokemonId();
+        }
+        if (action.extra() == null) return null;
+        Object raw = action.extra().get("targetInstanceId");
+        return raw == null ? null : raw.toString();
     }
 
     private void handleReplaceActiveAfterKnockOut(GameContext ctx, GameAction action) {

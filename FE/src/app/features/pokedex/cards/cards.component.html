@@ -39,8 +39,8 @@
     </div>
   } @else {
     <div class="cards-grid">
-      @for (card of filteredCards(); track card.id) {
-        <app-card-item [card]="card" (cardClick)="openSpotlight($event)" />
+      @for (card of filteredCards(); track card.id; let i = $index) {
+        <app-card-item [card]="card" [index]="i" (cardClick)="openSpotlight($event)" />
       }
       @if (totalElements() > 0) {
         <div class="scroll-status">

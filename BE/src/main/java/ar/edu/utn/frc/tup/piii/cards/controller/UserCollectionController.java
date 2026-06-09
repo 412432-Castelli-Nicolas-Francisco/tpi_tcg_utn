@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.cards.controller;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionItemResponse;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionStatsResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CollectionViewResponse;
 import ar.edu.utn.frc.tup.piii.cards.service.UserCollectionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -60,6 +61,13 @@ public class UserCollectionController {
     public CollectionStatsResponse getCollectionStats(
             @AuthenticationPrincipal UserDetails principal) {
         return userCollectionService.getCollectionStats(extractUserId(principal));
+    }
+
+    @GetMapping("/collection/view")
+    @PreAuthorize("isAuthenticated()")
+    public CollectionViewResponse getCollectionView(
+            @AuthenticationPrincipal UserDetails principal) {
+        return userCollectionService.getCollectionView(extractUserId(principal));
     }
 
     private Long extractUserId(UserDetails principal) {

@@ -70,7 +70,7 @@ public class AttackPipeline {
         EffectStrategyRegistry strategyRegistry = EffectStrategyRegistry.defaultRegistry(statusEffectManager, randomizer);
 
         var validate = new ValidateAttackHandler(energyRequirementValidator);
-        var calculateBase = new CalculateBaseDamageHandler(damageCalculator);
+        var calculateBase = new CalculateBaseDamageHandler();
         var attackerEffects = new ApplyAttackerEffectsHandler(registry, effectRepository, strategyRegistry);
         var weakness = new ApplyWeaknessHandler(damageCalculator);
         var resistance = new ApplyResistanceHandler(damageCalculator);

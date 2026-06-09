@@ -66,6 +66,8 @@ public class BotTurnService {
         final Long actingPlayerId;
         if (context.isAwaitingBenchSelection()) {
             actingPlayerId = context.getAwaitingBenchSelectionPlayerId();
+        } else if (context.isAwaitingSwitchSelection()) {
+            actingPlayerId = context.getAwaitingSwitchPlayerId();
         } else if (context.isAwaitingReplacement()) {
             actingPlayerId = context.getAwaitingReplacementPlayerId();
         } else if (context.isAwaitingPrize()) {
@@ -113,6 +115,9 @@ public class BotTurnService {
         if (context.isAwaitingBenchSelection()) {
             return Objects.equals(context.getAwaitingBenchSelectionPlayerId(), actingPlayerId);
         }
+        if (context.isAwaitingSwitchSelection()) {
+            return Objects.equals(context.getAwaitingSwitchPlayerId(), actingPlayerId);
+        }
         if (context.isAwaitingReplacement()) {
             return Objects.equals(context.getAwaitingReplacementPlayerId(), actingPlayerId);
         }
@@ -132,6 +137,11 @@ public class BotTurnService {
         Optional<GameAction> bench = firstOfType(actions, ActionType.SELECT_BENCH_TARGETS);
         if (bench.isPresent()) {
             return bench.get();
+        }
+
+        Optional<GameAction> switchTarget = firstOfType(actions, ActionType.SELECT_SWITCH_TARGET);
+        if (switchTarget.isPresent()) {
+            return switchTarget.get();
         }
 
         Optional<GameAction> prize = firstOfType(actions, ActionType.TAKE_PRIZE);

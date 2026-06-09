@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.game.engine.observer;
+package ar.edu.utn.frc.tup.piii.game.adapter.observer;
 
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import org.junit.jupiter.api.BeforeEach;

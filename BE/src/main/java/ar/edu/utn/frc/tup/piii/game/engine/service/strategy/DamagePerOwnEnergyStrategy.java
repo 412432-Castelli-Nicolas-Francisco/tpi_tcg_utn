@@ -33,6 +33,17 @@ public class DamagePerOwnEnergyStrategy implements AttackEffectStrategy {
             // EnergyProfile system gets richer. ANY remains the safe default.
             count = energies.stream().filter(e -> e != null && e.toLowerCase(Locale.ROOT).contains(needle)).count();
         }
-        ctx.request().setBonusDamage((int) (ctx.request().getBonusDamage() + perEnergy * count));
+        // Pre-damage formula uses bonusDamage. For TIMES attacks (e.g. "20 damage times
+        // the amount of Energy attached") the bonus IS the multiplier (the count), since
+        // AttackRequest#damageBeforeWeaknessAndResistance already does baseDamage * bonusDamage.
+        // For PLUS attacks ("X more damage for each energy") the bonus is the additive perEnergy*count.
+        boolean isTimes = ctx.request().getAttack() != null
+            && ctx.request().getAttack().getDamageType() != null
+            && ctx.request().getAttack().getDamageType().name().equals("TIMES");
+        if (isTimes) {
+            ctx.request().setBonusDamage((int) count);
+        } else {
+            ctx.request().setBonusDamage((int) (ctx.request().getBonusDamage() + perEnergy * count));
+        }
     }
 }

@@ -20,7 +20,7 @@
 
 .cards-title {
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
@@ -156,7 +156,7 @@
 .empty-title {
   margin: 0;
   font-size: 1.1rem;
-  font-weight: 600;
+  font-weight: 400;
   color: rgba(240,232,208,0.7);
 }
 
@@ -226,7 +226,7 @@
   border-color: rgba(201,162,39,0.6);
   background: rgba(201,162,39,0.15);
   color: #c9a227;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .page-ellipsis {

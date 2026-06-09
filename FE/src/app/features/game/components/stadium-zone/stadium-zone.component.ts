@@ -211,14 +211,14 @@ import { TranslatePipe } from '@ngx-translate/core';
     .stadium-card__name {
       bottom: 21px;
       font-size: .58rem;
-      font-weight: 900;
+      font-weight: 700;
     }
 
     .stadium-card__owner {
       bottom: 4px;
       color: #fde68a;
       font-size: .48rem;
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: .08em;
       text-transform: uppercase;
     }
@@ -244,7 +244,7 @@ import { TranslatePipe } from '@ngx-translate/core';
       max-width: 100%;
       padding: 0 4px;
       font-size: clamp(.5rem, .58vw, .68rem);
-      font-weight: 900;
+      font-weight: 700;
       letter-spacing: .08em;
       text-align: center;
       text-shadow: 0 1px 3px rgba(0, 0, 0, .9);

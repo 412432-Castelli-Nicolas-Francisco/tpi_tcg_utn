@@ -13,7 +13,7 @@ import { switchMap, tap } from 'rxjs/operators';
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { InfiniteScrollDirective } from '../../../shared/directives/infinite-scroll.directive';
-import { CardService, CardPage } from '../../../shared/services/card.service';
+import { CardService } from '../../../shared/services/card.service';
 import { Card } from '../../../shared/models/card.models';
 import { CardDetailComponent } from './card-detail/card-detail.component';
 import { NgIconComponent } from '@ng-icons/core';
@@ -50,7 +50,7 @@ export class CardsComponent implements OnInit {
     switchMap(page => {
       this.isLoading.set(true);
       this.currentPage.set(page);
-      return this.cardService.getCardsPage(
+      return this.cardService.getCardsPageSummary(
         page,
         PAGE_SIZE,
         this.searchTerm(),

@@ -127,6 +127,7 @@ public class GameEngine {
             (ctx2, action) -> {
                 Long actingId;
                 if (ctx2.isAwaitingBenchSelection()) actingId = ctx2.getAwaitingBenchSelectionPlayerId();
+                else if (ctx2.isAwaitingSwitchSelection()) actingId = ctx2.getAwaitingSwitchPlayerId();
                 else if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();
                 else if (ctx2.isAwaitingPrize()) actingId = ctx2.getAwaitingPrizePlayerId();
                 else actingId = ctx2.getCurrentTurnPlayerId();
@@ -217,6 +218,39 @@ public class GameEngine {
                 GameAction botPick = buildBotBenchSelection(ctx);
                 if (botPick != null) {
                     ctx.handleAction(botPick);
+                    ctx.drainEvents().forEach(eventPublisher::publish);
+                    snapshotRepo.save(gameId, ctx);
+                }
+            }
+
+            // PVE fast-path: drain pending bench-switch decisions (Rapid Spin et al.)
+            // assigned to the bot. The queue may contain attacker + defender entries
+            // in either order, so loop until the head no longer belongs to the bot
+            // (or the queue is empty). Done synchronously under the lock so the turn
+            // does not appear paused to the human player.
+            while ("PVE".equals(ctx.getMatchType())
+                && ctx.isAwaitingSwitchSelection()
+                && ctx.getPlayer2Id() != null
+                && ctx.getPlayer2Id().equals(ctx.getAwaitingSwitchPlayerId())) {
+                GameAction botSwitch = buildBotSwitchSelection(ctx);
+                if (botSwitch == null) break;
+                ctx.handleAction(botSwitch);
+                ctx.drainEvents().forEach(eventPublisher::publish);
+                snapshotRepo.save(gameId, ctx);
+            }
+
+            // PVE fast-path: if the bot's Active was knocked out and it has a Benched
+            // replacement, choose it synchronously. This can happen after a player's
+            // attack or during between-turns status damage; relying only on the async
+            // bot trigger leaves a visible "waiting for opponent" stall if that trigger
+            // races or the state is also waiting for the human prize.
+            if ("PVE".equals(ctx.getMatchType())
+                && ctx.isAwaitingReplacement()
+                && ctx.getPlayer2Id() != null
+                && ctx.getPlayer2Id().equals(ctx.getAwaitingReplacementPlayerId())) {
+                GameAction botReplacement = buildBotReplacement(ctx);
+                if (botReplacement != null) {
+                    ctx.handleAction(botReplacement);
                     ctx.drainEvents().forEach(eventPublisher::publish);
                     snapshotRepo.save(gameId, ctx);
                 }
@@ -402,6 +436,14 @@ public class GameEngine {
             if (action.type() != ActionType.SELECT_BENCH_TARGETS) {
                 throw new InvalidActionException("Must pick bench targets first");
             }
+        } else if (ctx.isAwaitingSwitchSelection()) {
+            if (!playerId.equals(ctx.getAwaitingSwitchPlayerId())) {
+                throw new NotYourTurnException("Waiting for switch target from player "
+                    + ctx.getAwaitingSwitchPlayerId());
+            }
+            if (action.type() != ActionType.SELECT_SWITCH_TARGET) {
+                throw new InvalidActionException("Must pick the bench Pokemon to switch into Active first");
+            }
         } else if (ctx.isAwaitingReplacement()) {
             if (!playerId.equals(ctx.getAwaitingReplacementPlayerId())) {
                 throw new NotYourTurnException("Waiting for replacement from player "
@@ -467,6 +509,8 @@ public class GameEngine {
         boolean botToMove;
         if (ctx.isAwaitingBenchSelection()) {
             botToMove = botId.equals(ctx.getAwaitingBenchSelectionPlayerId());
+        } else if (ctx.isAwaitingSwitchSelection()) {
+            botToMove = botId.equals(ctx.getAwaitingSwitchPlayerId());
         } else if (ctx.isAwaitingReplacement()) {
             botToMove = botId.equals(ctx.getAwaitingReplacementPlayerId());
         } else if (ctx.isAwaitingPrize()) {
@@ -499,6 +543,53 @@ public class GameEngine {
             .toList();
         return new GameAction(ActionType.SELECT_BENCH_TARGETS, botId, null, null, null,
             Map.of("selectedInstanceIds", picks));
+    }
+
+    /**
+     * Picks a live benched Pokémon for the bot to swap into Active when a Rapid-Spin
+     * style attack queued a pending switch. Strategy: highest current HP (survives
+     * longer in the front line). Returns null when no live bench is available; the
+     * AttackPhaseState handler treats that as "drop the queue head and continue".
+     */
+    private GameAction buildBotSwitchSelection(GameContext ctx) {
+        if (!ctx.isAwaitingSwitchSelection()) return null;
+        Long botId = ctx.getAwaitingSwitchPlayerId();
+        if (botId == null) return null;
+        var board = ctx.getPlayerBoard(botId);
+        if (board == null || board.getBench() == null) return null;
+        return board.getBench().stream()
+            .filter(p -> p != null && p.getCurrentHp() > 0)
+            .max(java.util.Comparator.comparingInt(
+                ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getCurrentHp))
+            .map(pokemon -> new GameAction(
+                ActionType.SELECT_SWITCH_TARGET,
+                botId,
+                null,
+                pokemon.getInstanceId(),
+                null,
+                Map.of("targetInstanceId", pokemon.getInstanceId())
+            ))
+            .orElse(null);
+    }
+
+    /** Picks the first available Benched Pokemon as the bot's new Active after KO. */
+    private GameAction buildBotReplacement(GameContext ctx) {
+        if (!ctx.isAwaitingReplacement()) {
+            return null;
+        }
+        Long botId = ctx.getAwaitingReplacementPlayerId();
+        var board = ctx.getPlayerBoard(botId);
+        return board.getBench().stream()
+            .findFirst()
+            .map(pokemon -> new GameAction(
+                ActionType.REPLACE_ACTIVE_AFTER_KO,
+                botId,
+                null,
+                pokemon.getInstanceId(),
+                null,
+                null
+            ))
+            .orElse(null);
     }
 
     /** Picks one Basic as Active, benches the rest (up to 5), and confirms setup. */
@@ -881,6 +972,42 @@ public class GameEngine {
             processAction(gameId, currentPlayerId, new GameAction(
                 ActionType.SELECT_BENCH_TARGETS, currentPlayerId, null, null, null,
                 Map.of("selectedInstanceIds", picks)));
+            return;
+        }
+
+        // Symmetric path for a pending switch (Rapid Spin et al.): auto-pick a
+        // random live bench Pokémon so the queue drains and the turn can end.
+        if (ctxSnapshot != null
+            && ctxSnapshot.isAwaitingSwitchSelection()
+            && currentPlayerId.equals(ctxSnapshot.getAwaitingSwitchPlayerId())) {
+            var ownBench = ctxSnapshot.getPlayerBoard(currentPlayerId).getBench();
+            List<ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon> alive =
+                new java.util.ArrayList<>();
+            for (var p : ownBench) {
+                if (p != null && p.getCurrentHp() > 0) alive.add(p);
+            }
+            if (!alive.isEmpty()) {
+                java.util.Collections.shuffle(alive);
+                String picked = alive.get(0).getInstanceId();
+                log.info("Turn timeout: auto-picking switch target for game={} player={}", gameId, currentPlayerId);
+                processAction(gameId, currentPlayerId, new GameAction(
+                    ActionType.SELECT_SWITCH_TARGET, currentPlayerId, null, picked, null,
+                    Map.of("targetInstanceId", picked)));
+                return;
+            }
+            // Defensive: nothing live to pick. Force the queue to drop the head
+            // (engine's handleSelectSwitchTarget would have done the same) via a
+            // best-effort save; next tick will fall through to force END_TURN.
+            log.warn("Turn timeout with awaitingSwitchSelection but no live bench: clearing queue game={} player={}",
+                gameId, currentPlayerId);
+            ctxSnapshot.getPendingSwitches().poll();
+            if (ctxSnapshot.getPendingSwitches().isEmpty()) {
+                ctxSnapshot.setAwaitingSwitchSelection(false);
+                ctxSnapshot.setAwaitingSwitchPlayerId(null);
+            } else {
+                ctxSnapshot.setAwaitingSwitchPlayerId(ctxSnapshot.getPendingSwitches().peek().getPlayerId());
+            }
+            snapshotRepo.save(gameId, ctxSnapshot);
             return;
         }
 

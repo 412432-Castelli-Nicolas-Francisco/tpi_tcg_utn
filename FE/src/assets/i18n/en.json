@@ -170,6 +170,17 @@
     "EYEBROW": "Season 4 / Shadows of Time",
     "TITLE": "Choose Game Mode",
     "SUBTITLE": "Select how you want to play",
+    "RESUME": {
+      "TITLE": "You have a match in progress",
+      "SUBTITLE": "Turn {{turn}} · {{mode}}",
+      "RESUME_BTN": "Resume match",
+      "DISMISS": "Dismiss",
+      "FINALIZE": "Finalize match",
+      "FINALIZE_TITLE": "Finalize the match?",
+      "FINALIZE_MSG": "The match will end as a loss, just like conceding. This action cannot be undone.",
+      "FINALIZING": "Finalizing...",
+      "CANCEL": "Cancel"
+    },
     "MODE": {
       "PVE": {
         "TITLE": "Play vs AI",
@@ -778,6 +789,7 @@
       "MULLIGAN_OPPONENT": "Opponent reshuffled their hand",
       "MULLIGAN_YOU_DRAW": "You draw {{count}} extra card(s)",
       "RETREAT_CHOOSE_REPLACEMENT": "Choose your replacement",
+      "RETREAT_DESCRIPTION": "Choose the Pokemon that will become Active and pay the retreat cost.",
       "RETREAT_NO_BENCH": "No Pokemon on the bench.",
       "RETREAT_CHOOSE_ENERGIES": "Choose energies to discard",
       "RETREAT_COVERS": "covers {{paid}}/{{cost}}",
@@ -849,9 +861,25 @@
       "EXIT": "Exit to lobby",
       "CONCEDE_TITLE": "Concede?",
       "CONCEDE_MSG": "Your opponent wins automatically. This action cannot be undone.",
+      "EXIT_TITLE": "Exit to lobby?",
+      "EXIT_MSG": "You will leave the current match and return to the lobby.",
       "CANCEL": "Cancel"
     },
+    "MODAL": {
+      "ACTION_REQUIRED": "Action required",
+      "CARD_SELECTION": "Card selection",
+      "CONFIRM_ACTION": "Confirm action",
+      "SELECTED": "Selected",
+      "NO_MATCHING_CARDS": "No cards match the required conditions.",
+      "CHOOSE_TARGETS": "Choose {{count}} target(s)",
+      "BENCH_DAMAGE_DESCRIPTION": "{{attack}} will deal {{amount}} damage to each selected Benched Pokemon.",
+      "CONFIRM_SELECTION": "Confirm selection",
+      "CHOOSE_NEW_ACTIVE": "Choose your new Active Pokemon",
+      "SWITCH_FORCED_DESCRIPTION": "Your opponent's {{attack}} forces you to switch.",
+      "SWITCH_OWN_DESCRIPTION": "Your {{attack}} lets you switch your Active Pokemon."
+    },
     "OVER": {
+      "MATCH_COMPLETE": "Match complete",
       "YOU_WIN": "You Win!",
       "YOU_LOSE": "You Lose",
       "BACK_TO_LOBBY": "Back to Lobby",

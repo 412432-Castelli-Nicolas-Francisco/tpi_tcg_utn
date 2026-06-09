@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.game.engine.observer;
+package ar.edu.utn.frc.tup.piii.game.adapter.observer;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;

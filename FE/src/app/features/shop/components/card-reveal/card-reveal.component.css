@@ -115,9 +115,9 @@
 }
 
 .reveal-back-brand {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.35em;
   color: rgba(201, 162, 39, 0.5);
   text-transform: uppercase;
@@ -195,18 +195,18 @@
 }
 
 .reveal-card-name {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   color: #f0e8d0;
   max-width: 60%;
   line-height: 1.2;
 }
 
 .reveal-card-hp {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   color: #10b981;
 }
 
@@ -261,16 +261,16 @@
 }
 
 .reveal-card-rarity {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--rarity-color);
 }
 
 .reveal-card-set {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
   color: rgba(240, 232, 208, 0.3);
 }

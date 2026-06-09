@@ -70,17 +70,22 @@ public class KnockOutResolver {
             if (context.isFinished()) {
                 return true;
             }
+
+            if (wasActive) {
+                if (ownerBoard.getBench().isEmpty()) {
+                    victoryConditionChecker.checkNoPokemon(context, ownerBoard.getUserId());
+                } else {
+                    requestReplacement(context, ownerBoard.getUserId());
+                }
+            }
         } else {
             schedulePrizeTaking(context, prizeTakerBoard, prizesToTake);
-        }
-
-        if (wasActive) {
-            if (ownerBoard.getBench().isEmpty()) {
-                victoryConditionChecker.checkNoPokemon(context, ownerBoard.getUserId());
-            } else {
-                context.setAwaitingReplacement(true);
-                context.setAwaitingReplacementPlayerId(ownerBoard.getUserId());
-                publishReplacementRequired(context, ownerBoard.getUserId());
+            // Bench is guaranteed non-empty here (otherwise noBenchAfterKO forced the immediate
+            // branch above), so the only thing left to decide is whether the game ends once the
+            // pending prize is taken. Defer the prompt until that's known so "select active" can't
+            // race "You Win" (AwaitPrizeState resolves this after checkPrizesWon).
+            if (wasActive) {
+                context.setPendingReplacementPlayerId(ownerBoard.getUserId());
             }
         }
         return true;
@@ -181,6 +186,12 @@ public class KnockOutResolver {
                 "prizesToTake", prizesToTake
             ))
             .build());
+    }
+
+    private void requestReplacement(GameContext context, Long playerId) {
+        context.setAwaitingReplacement(true);
+        context.setAwaitingReplacementPlayerId(playerId);
+        publishReplacementRequired(context, playerId);
     }
 
     private void publishReplacementRequired(GameContext context, Long playerId) {

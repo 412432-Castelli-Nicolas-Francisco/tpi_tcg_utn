@@ -3,19 +3,19 @@
     <div class="coll-header-stats">
       <div class="coll-header-stat">
         <span class="coll-header-stat-label">{{ 'COLLECTION.UNIQUE_CARDS' | translate }}</span>
-        <span class="coll-header-stat-value">{{ ownedCount() }}/{{ totalCards() }}</span>
+        <span class="coll-header-stat-value">{{ collectionStats() ? ownedCount() + '/' + totalCards() : '—' }}</span>
       </div>
       <div class="coll-header-stat">
         <span class="coll-header-stat-label">{{ 'COLLECTION.TOTAL_COPIES' | translate }}</span>
-        <span class="coll-header-stat-value">{{ totalCopies() }}</span>
+        <span class="coll-header-stat-value">{{ collectionStats() ? totalCopies() : '—' }}</span>
       </div>
       <div class="coll-header-stat coll-header-stat-progress">
         <span class="coll-header-stat-label">{{ 'COLLECTION.PROGRESS_LABEL' | translate }}</span>
         <div class="coll-header-stat-value-row">
           <div class="coll-header-progress">
-            <div class="coll-header-progress-bar" [style.width.%]="completionPct()"></div>
+            <div class="coll-header-progress-bar" [style.width.%]="collectionStats() ? completionPct() : 0"></div>
           </div>
-          <span class="coll-header-stat-value">{{ completionPct() }}%</span>
+          <span class="coll-header-stat-value">{{ collectionStats() ? completionPct() + '%' : '—' }}</span>
         </div>
       </div>
     </div>
@@ -59,7 +59,13 @@
   </div>
 
   @if (isLoading()) {
-    <app-loading-spinner [message]="'COLLECTION.LOADING' | translate" />
+    <div class="collection-grid skeleton-grid" aria-busy="true" aria-label="Loading">
+      @for (s of skeletonSlots; track s) {
+        <div class="coll-card skeleton-card">
+          <div class="skeleton-shimmer"></div>
+        </div>
+      }
+    </div>
   } @else if (filteredItems().length === 0) {
     <div class="cards-empty">
       <ng-icon name="heroMagnifyingGlass" size="32" class="empty-icon" />
@@ -68,13 +74,13 @@
     </div>
   } @else {
     <div class="collection-grid">
-      @for (item of filteredItems(); track item.card.id) {
+      @for (item of filteredItems(); track item.card.id; let i = $index) {
         <div
           class="coll-card"
           [class.locked]="item.count === 0"
           (click)="openSpotlight(item, $event)"
         >
-          <app-card-item [card]="item.card" />
+          <app-card-item [card]="item.card" [index]="i" />
           @if (item.count > 0) {
             <span class="coll-card-badge">x{{ item.count }}</span>
           } @else {

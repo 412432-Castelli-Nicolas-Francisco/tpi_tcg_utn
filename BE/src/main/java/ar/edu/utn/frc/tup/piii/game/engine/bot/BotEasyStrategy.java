@@ -55,6 +55,9 @@ public class BotEasyStrategy implements BotStrategy {
         if (context.isAwaitingBenchSelection()) {
             return benchSelectionActions(context);
         }
+        if (context.isAwaitingSwitchSelection()) {
+            return switchSelectionActions(context);
+        }
         if (context.isAwaitingReplacement()) {
             return replacementActions(context);
         }
@@ -100,6 +103,32 @@ public class BotEasyStrategy implements BotStrategy {
         return List.of(new GameAction(
             ActionType.SELECT_BENCH_TARGETS, playerId, null, null, null,
             java.util.Map.of("selectedInstanceIds", picks)
+        ));
+    }
+
+    private List<GameAction> switchSelectionActions(GameContext context) {
+        Long playerId = context.getAwaitingSwitchPlayerId();
+        if (playerId == null) {
+            return List.of();
+        }
+        PlayerBoard board = safeBoard(context, playerId);
+        if (board == null || board.getBench() == null) {
+            return List.of();
+        }
+        InPlayPokemon pick = board.getBench().stream()
+            .filter(p -> p != null && p.getCurrentHp() > 0)
+            .max(java.util.Comparator.comparingInt(InPlayPokemon::getCurrentHp))
+            .orElse(null);
+        if (pick == null) {
+            return List.of();
+        }
+        return List.of(new GameAction(
+            ActionType.SELECT_SWITCH_TARGET,
+            playerId,
+            null,
+            pick.getInstanceId(),
+            null,
+            java.util.Map.of("targetInstanceId", pick.getInstanceId())
         ));
     }
 

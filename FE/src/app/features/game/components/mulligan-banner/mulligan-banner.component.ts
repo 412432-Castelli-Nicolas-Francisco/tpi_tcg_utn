@@ -47,8 +47,7 @@ import { gsap } from 'gsap';
     .mb-backdrop {
       position: fixed;
       inset: 0;
-      background:
-        radial-gradient(circle at center, rgba(20, 24, 45, 0.58) 0%, rgba(0, 0, 0, 0.78) 70%);
+      background: rgba(4, 4, 10, .84);
       z-index: 250;
       display: flex;
       align-items: center;
@@ -57,22 +56,20 @@ import { gsap } from 'gsap';
       backdrop-filter: blur(2px);
     }
     .mb-backdrop--opp {
-      background:
-        radial-gradient(circle at center, rgba(60, 16, 20, 0.5) 0%, rgba(0, 0, 0, 0.78) 72%);
+      background: rgba(4, 4, 10, .84);
     }
 
     .mb-box {
       position: relative;
-      padding: 1.4rem 2.6rem 1.6rem;
-      border-radius: 14px;
-      background:
-        linear-gradient(180deg, rgba(28, 32, 56, 0.95) 0%, rgba(12, 14, 28, 0.95) 100%);
-      border: 2px solid #f5c84a;
+      padding: 1.6rem 2.6rem 1.8rem;
+      border-radius: 24px;
+      background: var(--bg-card, #0f0f1a);
+      border: 1px solid var(--border, rgba(201, 162, 39, .2));
       box-shadow:
-        0 0 0 1px rgba(245, 200, 74, 0.35) inset,
-        0 0 36px rgba(245, 200, 74, 0.55),
-        0 0 90px rgba(245, 200, 74, 0.25),
-        0 18px 60px rgba(0, 0, 0, 0.7);
+        0 0 0 1px rgba(201,162,39,.05),
+        0 40px 80px rgba(0,0,0,.65),
+        0 0 40px rgba(201,162,39,.04),
+        inset 0 1px 0 rgba(201,162,39,.1);
       text-align: center;
       color: #f5f5f5;
       min-width: 360px;
@@ -80,20 +77,15 @@ import { gsap } from 'gsap';
       transform-origin: center center;
     }
     .mb-box--opp {
-      border-color: #ef6b6b;
-      box-shadow:
-        0 0 0 1px rgba(239, 107, 107, 0.32) inset,
-        0 0 36px rgba(239, 107, 107, 0.5),
-        0 0 90px rgba(239, 107, 107, 0.22),
-        0 18px 60px rgba(0, 0, 0, 0.7);
+      border-color: rgba(244, 63, 94, .2);
     }
 
     .mb-eyebrow {
-      font-family: 'Inter', system-ui, sans-serif;
+      font-family: var(--font-family-base);
       font-size: 0.74rem;
       letter-spacing: 3px;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.65);
+      color: var(--text-secondary, #8a8090);
       margin-bottom: 0.35rem;
     }
 
@@ -106,51 +98,46 @@ import { gsap } from 'gsap';
     }
 
     .mb-title {
-      font-family: 'Cinzel', 'Georgia', serif;
-      font-weight: 900;
-      font-size: clamp(2.4rem, 6vw, 3.6rem);
-      color: #f5c84a;
+      font-family: var(--font-family-base);
+      font-weight: 700;
+      font-size: clamp(2rem, 6vw, 3rem);
+      color: var(--gold-light, #e8c547);
       letter-spacing: 1px;
       text-shadow:
-        0 0 12px rgba(245, 200, 74, 0.85),
-        0 0 28px rgba(245, 200, 74, 0.45),
-        0 2px 0 #2a1e02;
+        0 2px 8px rgba(201, 162, 39, .24);
       line-height: 1;
     }
     .mb-box--opp .mb-title {
-      color: #ff7676;
-      text-shadow:
-        0 0 12px rgba(255, 118, 118, 0.85),
-        0 0 28px rgba(255, 118, 118, 0.45),
-        0 2px 0 #3a0c0c;
+      color: #fb7185;
+      text-shadow: 0 2px 8px rgba(244,63,94,.2);
     }
 
     .mb-count {
-      font-family: 'Cinzel', 'Georgia', serif;
-      font-weight: 900;
+      font-family: var(--font-family-base);
+      font-weight: 700;
       font-size: clamp(1.6rem, 4vw, 2.4rem);
       color: #fff;
       text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
     }
 
     .mb-sub {
-      font-family: 'Inter', system-ui, sans-serif;
+      font-family: var(--font-family-base);
       font-size: 0.95rem;
-      color: rgba(255, 255, 255, 0.86);
+      color: var(--text-secondary, #8a8090);
       margin-top: 0.15rem;
     }
 
     .mb-extra {
       margin-top: 0.9rem;
       padding-top: 0.7rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      font-family: 'Inter', system-ui, sans-serif;
+      border-top: 1px solid rgba(201, 162, 39, .1);
+      font-family: var(--font-family-base);
       font-size: 0.92rem;
-      color: #fde6a3;
+      color: var(--gold, #c9a227);
     }
     .mb-box--opp .mb-extra { color: #ffd0d0; }
     .mb-extra strong {
-      font-weight: 800;
+      font-weight: 600;
       color: #fff;
       margin: 0 0.15rem;
     }

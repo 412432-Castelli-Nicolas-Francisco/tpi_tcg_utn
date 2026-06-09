@@ -58,6 +58,12 @@ interface HandHoverPreview {
   width: number;
 }
 
+interface HandCardGroup {
+  card: Card;
+  count: number;
+  lastIndex: number;
+}
+
 @Component({
   selector: 'app-hand-zone',
   standalone: true,
@@ -68,47 +74,61 @@ interface HandHoverPreview {
       cdkDropList
       id="hand-zone"
       [cdkDropListConnectedTo]="connectedLists()"
-      [cdkDropListData]="hand()"
+      [cdkDropListData]="visibleHandCards()"
       (cdkDropListDropped)="onDrop($event)"
       class="hand-zone"
     >
-      @for (card of hand(); track card.id; let i = $index) {
+      @for (group of visibleHand(); track group.card.id; let i = $index) {
         <div
           cdkDrag
-          [cdkDragData]="card"
-          [attr.data-card-id]="card.id"
+          [cdkDragData]="group.card"
+          [attr.data-card-id]="group.card.id"
           class="hand-card"
           [class.playable]="playable()"
-          [class.card-highlight]="isCardHighlighted(card)"
-          [class.hand-card--selected]="selectedCardId() === card.id"
-          [class.hand-card--from-prize]="prizeCardIds().has(card.id)"
-          [class.hand-card--flight-landed]="flightLandedCardIds().has(card.id)"
-          [attr.data-tooltip]="handTooltip(card)"
-          [attr.aria-label]="handTooltip(card)"
+          [class.card-highlight]="isCardHighlighted(group.card)"
+          [class.hand-card--selected]="selectedCardId() === group.card.id"
+          [class.hand-card--from-prize]="prizeCardIds().has(group.card.id)"
+          [class.hand-card--flight-landed]="flightLandedCardIds().has(group.card.id)"
+          [attr.data-tooltip]="handTooltip(group.card, group.count)"
+          [attr.aria-label]="handTooltip(group.card, group.count)"
           [style.--hand-enter-delay.ms]="0"
           [style.--fan-angle.deg]="fanAngles()[$index]"
-          (click)="onCardPressed($event, card)"
-          (mouseenter)="showHoverPreview($event, card)"
-          (mousemove)="showHoverPreview($event, card)"
-          (mouseleave)="hideHoverPreview(card)"
-          (contextmenu)="onContextMenu($event, card)"
-          (cdkDragStarted)="onDragStarted(card)"
+          (click)="onCardPressed($event, group.card)"
+          (mouseenter)="showHoverPreview($event, group.card)"
+          (mousemove)="showHoverPreview($event, group.card)"
+          (mouseleave)="hideHoverPreview(group.card)"
+          (contextmenu)="onContextMenu($event, group.card)"
+          (cdkDragStarted)="onDragStarted(group.card)"
           (cdkDragEnded)="onDragEnded()"
         >
+          @for (stackIndex of stackedBackCards(group.count); track stackIndex) {
+            <img
+              [src]="group.card.imageSmallUrl"
+              [alt]=""
+              class="card-img card-img--stack"
+              [style.--stack-i]="stackIndex"
+              loading="lazy"
+              draggable="false"
+              aria-hidden="true"
+            />
+          }
           <img
-            [src]="card.imageSmallUrl"
-            [alt]="card.name"
-            class="card-img"
+            [src]="group.card.imageSmallUrl"
+            [alt]="group.card.name"
+            class="card-img card-img--front"
             loading="lazy"
             draggable="false"
           />
-          @if (selectedCardId() === card.id) {
+          @if (group.count > 3) {
+            <span class="hand-card-count hand-card-count--center" aria-hidden="true">×{{ group.count }}</span>
+          }
+          @if (selectedCardId() === group.card.id) {
             <div class="hand-actions" (click)="$event.stopPropagation()">
-              @for (action of handActions(card); track action.id) {
+              @for (action of handActions(group.card); track action.id) {
                 <button
                   class="hand-action"
                   type="button"
-                  (click)="onHandAction($event, action.id, card)">
+                  (click)="onHandAction($event, action.id, group.card)">
                   {{ action.label }}
                 </button>
               }
@@ -117,8 +137,8 @@ interface HandHoverPreview {
           <ng-template cdkDragPreview [matchSize]="true">
             <img
               class="drag-preview-img"
-              [src]="card.imageSmallUrl"
-              [alt]="card.name"
+              [src]="group.card.imageSmallUrl"
+              [alt]="group.card.name"
               draggable="false" />
           </ng-template>
           <ng-template cdkDragPlaceholder>
@@ -156,6 +176,9 @@ interface HandHoverPreview {
     }
     .hand-card {
       position: relative;
+      flex: 0 0 var(--hand-card-w, 122px);
+      width: var(--hand-card-w, 122px);
+      aspect-ratio: 2.5 / 3.5;
       cursor: pointer;
       border-radius: 6px;
       transition: filter 0.15s ease, transform 0.18s cubic-bezier(.2,.78,.22,1);
@@ -180,7 +203,7 @@ interface HandHoverPreview {
       background: rgba(8, 13, 28, .96);
       color: #f8fafc;
       font-size: .68rem;
-      font-weight: 700;
+      font-weight: 400;
       line-height: 1.25;
       text-align: center;
       box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
@@ -273,11 +296,57 @@ interface HandHoverPreview {
       }
     }
     .card-img {
-      width: var(--hand-card-w, 122px);
-      height: auto;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       display: block;
       border-radius: 6px;
       box-shadow: 0 2px 8px rgba(0,0,0,.6);
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .card-img--front {
+      z-index: 3;
+    }
+    .card-img--stack {
+      z-index: calc(3 - var(--stack-i));
+      opacity: .92;
+      filter: brightness(.92) saturate(.96);
+      transform:
+        translate(
+          calc(var(--stack-i) * 7px),
+          calc(var(--stack-i) * -7px)
+        )
+        rotate(calc(var(--stack-i) * 1.7deg));
+      box-shadow: 0 2px 7px rgba(0,0,0,.55);
+    }
+    .hand-card-count {
+      position: absolute;
+      left: 50%;
+      top: -10px;
+      z-index: 20;
+      min-width: 32px;
+      height: 26px;
+      padding: 0 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, .88);
+      background: rgba(8, 13, 28, .95);
+      color: #fef3c7;
+      font-size: .72rem;
+      font-weight: 600;
+      line-height: 1;
+      box-shadow: 0 6px 14px rgba(0,0,0,.48), 0 0 12px rgba(251,191,36,.24);
+      pointer-events: none;
+      transform: translateX(-50%);
+    }
+    .hand-card-count--center {
+      letter-spacing: .01em;
     }
     .hand-hover-preview-fixed {
       position: fixed;
@@ -332,7 +401,7 @@ interface HandHoverPreview {
       background: rgba(15, 23, 42, .9);
       color: #f8fafc;
       font-size: .62rem;
-      font-weight: 900;
+      font-weight: 400;
       line-height: 1;
       white-space: nowrap;
       cursor: pointer;
@@ -374,6 +443,7 @@ export class HandZoneComponent {
   readonly hasActive = input<boolean>(false);
   readonly benchSlotsRemaining = input<number>(0);
   readonly isSetup = input<boolean>(false);
+  readonly evolutionBlocked = input<boolean>(false);
   readonly prizeCardIds = input<Set<string>>(new Set());
   readonly flightLandedCardIds = input<Set<string>>(new Set());
 
@@ -386,15 +456,42 @@ export class HandZoneComponent {
   readonly draggingCardId = signal<string | null>(null);
   readonly hoverPreview = signal<HandHoverPreview | null>(null);
 
+  /** Used to delay draggingChange(false) so the hover-lift guard stays active
+   *  through CDK's preview-removal animation after a drop. */
+  private dragEndTimer: ReturnType<typeof setTimeout> | null = null;
+
+  readonly visibleHand = computed<HandCardGroup[]>(() => {
+    const groups = new Map<string, HandCardGroup>();
+    this.hand().forEach((card, index) => {
+      const existing = groups.get(card.id);
+      if (existing) {
+        existing.count++;
+        existing.card = card;
+        existing.lastIndex = index;
+      } else {
+        groups.set(card.id, { card, count: 1, lastIndex: index });
+      }
+    });
+    return Array.from(groups.values()).sort((a, b) => a.lastIndex - b.lastIndex);
+  });
+
+  readonly visibleHandCards = computed<Card[]>(() => this.visibleHand().map(group => group.card));
+
   readonly fanAngles = computed(() => {
-    const n = this.hand().length;
-    if (n <= 1) return this.hand().map(() => 0);
+    const visible = this.visibleHand();
+    const n = visible.length;
+    if (n <= 1) return visible.map(() => 0);
     const maxAngle = Math.min(4, n * 0.7);
-    return this.hand().map((_, i) => {
+    return visible.map((_, i) => {
       const t = (i / (n - 1)) * 2 - 1;
       return t * maxAngle;
     });
   });
+
+  stackedBackCards(count: number): number[] {
+    const visibleBackCards = Math.min(Math.max(count, 1), 3) - 1;
+    return Array.from({ length: visibleBackCards }, (_, index) => visibleBackCards - index);
+  }
 
   onCardPressed(event: MouseEvent, card: Card): void {
     event.preventDefault();
@@ -412,7 +509,16 @@ export class HandZoneComponent {
 
   onDragEnded(): void {
     this.draggingCardId.set(null);
-    this.draggingChange.emit(false);
+    // Delay the "drag stopped" signal so that suppressHoverLift stays true through
+    // CDK's preview-removal animation. Without this delay, the browser fires
+    // pointerenter on the active zone right after CDK removes the preview element,
+    // and the hover-lift animation triggers incorrectly while the pointer is still
+    // physically over the active pokemon card.
+    if (this.dragEndTimer !== null) clearTimeout(this.dragEndTimer);
+    this.dragEndTimer = setTimeout(() => {
+      this.dragEndTimer = null;
+      this.draggingChange.emit(false);
+    }, 300);
   }
 
   showHoverPreview(event: MouseEvent, card: Card): void {
@@ -490,8 +596,8 @@ export class HandZoneComponent {
       && !card.evolvesFrom;
   }
 
-  handTooltip(card: Card): string {
-    const name = card.name;
+  handTooltip(card: Card, count = 1): string {
+    const name = count > 1 ? `${card.name} ×${count}` : card.name;
     if (!this.playable()) {
       return `${name} · ${this.translate.instant('GAME.HAND.CANNOT_PLAY')}`;
     }
@@ -533,7 +639,7 @@ export class HandZoneComponent {
         const actionType = resolveActionType(card);
         if (isBasicPokemon && this.benchSlotsRemaining() > 0) {
           actions.push({ id: 'place-bench', label: this.translate.instant('GAME.HAND.BENCH') });
-        } else if (actionType !== null) {
+        } else if (actionType !== null && !(actionType === ActionType.EVOLVE_POKEMON && this.evolutionBlocked())) {
           actions.push({ id: 'play', label: this.playLabel(actionType) });
         }
       }
@@ -568,6 +674,7 @@ export class HandZoneComponent {
     const card = event.item.data as Card;
     const actionType = resolveActionType(card);
     if (actionType === null) return;
+    if (actionType === ActionType.EVOLVE_POKEMON && this.evolutionBlocked()) return;
 
     const destId: string = event.container.id;
     const targetPokemonId = extractInstanceIdFromDropListId(destId);

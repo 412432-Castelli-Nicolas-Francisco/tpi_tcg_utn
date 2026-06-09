@@ -54,9 +54,9 @@
 }
 
 .hero-title {
-  font-family: 'Cinzel Decorative', serif;
+  font-family: var(--font-family-base);
   font-size: 16px;
-  font-weight: 900;
+  font-weight: 700;
   background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -67,7 +67,7 @@
 }
 
 .hero-subtitle {
-  font-family: 'Nunito', sans-serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
   color: rgba(240, 232, 208, 0.6);
   margin: 0;
@@ -83,9 +83,9 @@
   border-radius: 12px;
   background: linear-gradient(135deg, #8a6e1a 0%, #c9a227 50%, #e8c547 100%);
   background-size: 200% auto;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.15em;
   color: #0a0a0f;
   cursor: pointer;

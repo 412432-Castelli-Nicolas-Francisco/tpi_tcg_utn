@@ -28,9 +28,9 @@ import { TranslatePipe } from '@ngx-translate/core';
       </div>
 
       @if (showResult()) {
-        <div class="mt-10 text-center">
-          <p class="text-3xl font-bold text-yellow-300 tracking-wide">{{ result() }}</p>
-          <p class="mt-2 text-lg text-gray-200">
+        <div class="cf-result">
+          <p class="cf-result__title">{{ result() }}</p>
+          <p class="cf-result__copy">
             {{ winnerPlayerId() === myUserId() ? ('GAME.BOARD.YOU_WON_FLIP' | translate) : ('GAME.BOARD.OPPONENT_WON_FLIP' | translate) }}
           </p>
         </div>
@@ -40,6 +40,34 @@ import { TranslatePipe } from '@ngx-translate/core';
   styles: [`
     .coin-scene {
       perspective: 600px;
+    }
+
+    .cf-result {
+      min-width: min(22rem, calc(100vw - 2rem));
+      margin-top: 2rem;
+      padding: 1rem 1.25rem;
+      border: 1px solid var(--border, rgba(201, 162, 39, .2));
+      border-radius: 24px;
+      background: var(--bg-card, #0f0f1a);
+      text-align: center;
+      box-shadow:
+        0 0 0 1px rgba(201, 162, 39, .05),
+        0 24px 60px rgba(0,0,0,.62),
+        inset 0 1px 0 rgba(201,162,39,.1);
+    }
+    .cf-result__title {
+      margin: 0;
+      color: var(--gold-light, #e8c547);
+      font-family: var(--font-family-base);
+      font-size: 1.45rem;
+      font-weight: 500;
+      letter-spacing: .08em;
+    }
+    .cf-result__copy {
+      margin: .45rem 0 0;
+      color: var(--text-secondary, #8a8090);
+      font-family: var(--font-family-base);
+      font-size: .9rem;
     }
 
     .coin {

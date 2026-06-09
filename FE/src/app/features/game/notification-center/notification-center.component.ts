@@ -83,6 +83,8 @@ const TOAST_STACK_GAP_PX = 58;
       @for (toast of toasts(); track toast.id) {
         <div
           class="toast toast--{{ toast.type }}"
+          role="status"
+          aria-live="polite"
           [class.toast--battle-position]="toast.lane === 'battle'"
           [class.toast--action-position]="toast.lane === 'action'"
           [class.toast--turn-position]="toast.lane === 'turn'"
@@ -100,20 +102,26 @@ const TOAST_STACK_GAP_PX = 58;
       pointer-events: none;
     }
     .toast {
+      --toast-accent: var(--gold, #c9a227);
+      --toast-tint: rgba(201, 162, 39, .08);
       position: fixed;
       top: var(--message-lane-top, calc(50% - 4.5rem));
       width: var(--message-lane-width, 260px);
       max-width: calc(100vw - 2rem);
-      padding: 0.6rem 1rem;
-      border-radius: 0.5rem;
-      color: white;
-      font-weight: 600;
-      font-size: .85rem;
-      line-height: 1.25;
+      min-height: 2.75rem;
+      padding: .65rem .85rem;
+      border: 1px solid color-mix(in srgb, var(--toast-accent) 28%, transparent);
+      border-radius: 8px;
+      background: var(--toast-tint);
+      color: var(--toast-accent);
+      font-family: var(--font-family-base);
+      font-weight: 400;
+      font-size: .8rem;
+      line-height: 1.35;
       text-align: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,.5);
-      animation: slideInRight 0.25s ease;
-      border-right: 3px solid rgba(255,255,255,.4);
+      box-shadow: 0 12px 28px rgba(0,0,0,.5);
+      backdrop-filter: blur(10px);
+      animation: slideInRight var(--game-modal-duration, 180ms) ease-out;
       transform: translateY(var(--toast-offset, 0px));
     }
     .toast--battle-position {
@@ -123,8 +131,6 @@ const TOAST_STACK_GAP_PX = 58;
       left: 1rem;
       width: clamp(190px, 15vw, 270px);
       animation-name: slideInLeft;
-      border-right: 0;
-      border-left: 3px solid rgba(255,255,255,.4);
     }
     .toast--turn-position {
       top: calc(50% + 1.1rem);
@@ -132,14 +138,12 @@ const TOAST_STACK_GAP_PX = 58;
       left: 1rem;
       width: clamp(190px, 15vw, 270px);
       animation-name: slideInLeft;
-      border-right: 0;
-      border-left: 3px solid rgba(255,255,255,.4);
     }
-    .toast--ko { background: linear-gradient(90deg, #991b1b, #dc2626); }
-    .toast--prize { background: linear-gradient(90deg, #92400e, #d97706); }
-    .toast--status { background: linear-gradient(90deg, #5b21b6, #7c3aed); }
-    .toast--turn { background: linear-gradient(90deg, #1e40af, #2563eb); }
-    .toast--info { background: linear-gradient(90deg, #1f2937, #374151); }
+    .toast--ko { --toast-accent: #f43f5e; --toast-tint: rgba(244, 63, 94, .08); }
+    .toast--prize { --toast-accent: #c9a227; --toast-tint: rgba(201, 162, 39, .08); }
+    .toast--status { --toast-accent: #a78bfa; --toast-tint: rgba(167, 139, 250, .08); }
+    .toast--turn { --toast-accent: #e8c547; --toast-tint: rgba(201, 162, 39, .08); }
+    .toast--info { --toast-accent: #8a8090; --toast-tint: rgba(138, 128, 144, .08); }
     @keyframes slideInRight {
       from { transform: translate(24px, var(--toast-offset, 0px)); opacity: 0; }
       to { transform: translate(0, var(--toast-offset, 0px)); opacity: 1; }
@@ -162,6 +166,9 @@ const TOAST_STACK_GAP_PX = 58;
         top: calc(50% + 2rem);
         width: min(260px, calc(100vw - 2rem));
       }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .toast { animation-duration: 1ms; }
     }
   `],
   host: { class: 'block' },

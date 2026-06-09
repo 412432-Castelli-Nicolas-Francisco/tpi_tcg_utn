@@ -32,6 +32,13 @@ public class GameStateDTO {
     private Long awaitingReplacementPlayerId;
     private boolean awaitingPrize;
     private Long awaitingPrizePlayerId;
+    /**
+     * True while a Rapid-Spin-style attack effect has queued one or more bench
+     * switches that must be resolved before END_TURN can fire. FE uses this on
+     * reconnect/STATE_SYNC to re-show the switch prompt overlay.
+     */
+    private boolean awaitingSwitchSelection;
+    private Long awaitingSwitchPlayerId;
     private boolean finished;
     private Long winnerId;
     private String matchType;
@@ -109,6 +116,8 @@ public class GameStateDTO {
             .awaitingReplacementPlayerId(ctx.getAwaitingReplacementPlayerId())
             .awaitingPrize(ctx.isAwaitingPrize())
             .awaitingPrizePlayerId(ctx.getAwaitingPrizePlayerId())
+            .awaitingSwitchSelection(ctx.isAwaitingSwitchSelection())
+            .awaitingSwitchPlayerId(ctx.getAwaitingSwitchPlayerId())
             .finished(ctx.isFinished())
             .winnerId(ctx.getWinnerId())
             .matchType(ctx.getMatchType())

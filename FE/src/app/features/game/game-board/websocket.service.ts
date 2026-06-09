@@ -213,16 +213,13 @@ export class WebSocketService {
       return;
     }
 
-    this._lastEvent.set(event);
-    this._events.update((events) => [...events, event]);
-
     // Frente A — STATE_SYNC carries the sanitized GameStateDTO in the payload.
-    // The FE no longer refetches via HTTP after each semantic event: it just
-    // applies the state from the WS event directly.
+    // It is enqueued like any other event; GameBoard applies it from the
+    // EventSequencer so state mutations do not overtake combat animations.
     // Frente C — STATE_SYNC may also echo the txId of the originating action so the
     // pending lock can be released.
-    // Frente B — when a txId is present, also commit the matching optimistic
-    // overlay so the predicted change is dropped in favor of the real server state.
+    // Frente B — when a txId is present, the sequenced STATE_SYNC also commits
+    // the matching optimistic overlay in favor of the real server state.
     if (event.eventType === 'STATE_SYNC') {
       const next = event.payload?.['state'] as GameStateDTO | undefined;
       // Cinturón y tirantes: el state dentro del payload trae su propio gameId.
@@ -235,14 +232,10 @@ export class WebSocketService {
         );
         return;
       }
-      if (next) this.optimisticStore.setServerState(next);
-      const txId = event.payload?.['txId'] as string | undefined;
-      if (txId) {
-        this.optimisticStore.commit(txId);
-        this.pendingAction.commit(txId);
-      }
-      return;
     }
+
+    this._lastEvent.set(event);
+    this._events.update((events) => [...events, event]);
 
     // Frente B — BE rejected the action (validation failed): drop the overlay,
     // release the pending lock, and surface the reason. ACTION_REJECTED is private.
@@ -261,6 +254,17 @@ export class WebSocketService {
     // microtick (e.g. ATTACK_DECLARED + DAMAGE_DEALT + POKEMON_KO in one batch).
     // Semantic events (POKEMON_PLAYED, TURN_START, etc.) no longer trigger a state
     // refetch — the STATE_SYNC published by the BE right after carries the new state.
+  }
+
+  /** Called by the EventSequencer so state changes land after their animations. */
+  applyStateSync(event: GameEvent): void {
+    const next = event.payload?.['state'] as GameStateDTO | undefined;
+    if (next) this.optimisticStore.setServerState(next);
+    const txId = event.payload?.['txId'] as string | undefined;
+    if (txId) {
+      this.optimisticStore.commit(txId);
+      this.pendingAction.commit(txId);
+    }
   }
 
   /** Called by the EventSequencer dispatch for ATTACK_DECLARED. */

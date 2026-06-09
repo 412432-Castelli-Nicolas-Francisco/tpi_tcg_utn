@@ -1,7 +1,15 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
 import { GameEvent } from '../game-board/game.models';
 
-export type EventDispatcher = (event: GameEvent) => Promise<void> | void;
+export interface EventDispatchContext {
+  peekNext(): GameEvent | null;
+  consumeNext(): GameEvent | null;
+}
+
+export type EventDispatcher = (
+  event: GameEvent,
+  context: EventDispatchContext,
+) => Promise<void> | void;
 
 /**
  * Global sequencer for incoming WS game events. The component pushes each
@@ -64,11 +72,21 @@ export class EventSequencerService implements OnDestroy {
         const event = this.queue.shift()!;
         const dispatcher = this.dispatcher;
         if (!dispatcher) break;
+        const consumed: GameEvent[] = [];
+        const context: EventDispatchContext = {
+          peekNext: () => this.queue[0] ?? null,
+          consumeNext: () => {
+            const next = this.queue.shift() ?? null;
+            if (next) consumed.push(next);
+            return next;
+          },
+        };
         let result: Promise<void> | void;
         try {
-          result = dispatcher(event);
+          result = dispatcher(event, context);
         } catch {
           this.publish(event);
+          consumed.forEach((consumedEvent) => this.publish(consumedEvent));
           continue;
         }
         if (result instanceof Promise) {
@@ -80,6 +98,7 @@ export class EventSequencerService implements OnDestroy {
           ]);
         }
         this.publish(event);
+        consumed.forEach((consumedEvent) => this.publish(consumedEvent));
       }
     } finally {
       this.running = false;

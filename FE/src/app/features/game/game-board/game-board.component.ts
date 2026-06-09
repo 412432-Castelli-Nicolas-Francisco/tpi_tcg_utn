@@ -49,6 +49,7 @@ import {
   BrowserCardPreview,
 } from '../components/deck-discard-browser/deck-discard-browser.component';
 import { GameOverModalComponent } from '../components/game-over-modal/game-over-modal.component';
+import { GameModalComponent } from '../components/game-modal/game-modal.component';
 import { HandCountComponent } from '../components/hand-count/hand-count.component';
 import { HandZoneComponent } from '../hand-zone/hand-zone.component';
 import { MulliganBannerComponent } from '../components/mulligan-banner/mulligan-banner.component';
@@ -58,7 +59,7 @@ import { MatchStartOverlayService } from '../services/match-start-overlay.servic
 import { TrainerPlayBannerComponent } from '../components/trainer-play-banner/trainer-play-banner.component';
 import { TrainerPlayOverlayService } from '../services/trainer-play-overlay.service';
 import { CoinFlipOverlayService } from '../services/coin-flip-overlay.service';
-import { EventSequencerService } from '../services/event-sequencer.service';
+import { EventDispatchContext, EventSequencerService } from '../services/event-sequencer.service';
 import { NotificationCenterComponent } from '../notification-center/notification-center.component';
 import { PlayerFrameComponent } from '../components/player-frame/player-frame.component';
 import { ActivePokemonComponent } from '../components/active-pokemon/active-pokemon.component';
@@ -186,6 +187,7 @@ function validMusicTrackId(id: string | null): MusicTrackId {
     DeckDiscardComponent,
     DeckDiscardBrowserComponent,
     GameOverModalComponent,
+    GameModalComponent,
     HandCountComponent,
     HandZoneComponent,
     MulliganBannerComponent,
@@ -365,6 +367,35 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       && state.awaitingBenchSelectionPlayerId === uid;
   });
 
+  /** Mirror of BE awaitingSwitchSelection — true if a Rapid-Spin-style pending
+   *  switch belongs to ME. Used for overlay logic and turn-action gating. */
+  readonly amIAwaitingSwitchSelection = computed<boolean>(() => {
+    const state = this.gameState();
+    const uid = this.myUserId();
+    return uid !== null
+      && !!state?.awaitingSwitchSelection
+      && state.awaitingSwitchPlayerId === uid;
+  });
+
+  /** Driven by SWITCH_REQUESTED event. Holds the prompt context until the player
+   *  picks a bench Pokémon (or auto-resolved). Distinct from benchSelectionPrompt
+   *  because the targets come from the PLAYER'S OWN bench, not the opponent's. */
+  readonly switchSelectionPrompt = signal<{
+    reason: string;
+    sourceAttackName: string;
+    sourceCardId: string;
+    availableInstanceIds: string[];
+  } | null>(null);
+
+  readonly switchSelectionTargets = computed<InPlayPokemonDTO[]>(() => {
+    const prompt = this.switchSelectionPrompt();
+    if (!prompt) return [];
+    const myBench = this.myBoard()?.bench ?? [];
+    return prompt.availableInstanceIds
+      .map(id => myBench.find(p => p.instanceId === id))
+      .filter((p): p is InPlayPokemonDTO => !!p);
+  });
+
   /** Locally-managed bench-selection prompt (driven by BENCH_TARGETS_REQUESTED).
    *  Mirrors the BE await-flags but is set/cleared independently from the
    *  EventSequencer so the overlay opens exactly when the event fires. */
@@ -515,6 +546,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       && !this.amIAwaitingPrize()
       && !this.amIAwaitingBenchSelection()
       && !this.benchSelectionPrompt()
+      && !this.amIAwaitingSwitchSelection()
+      && !this.switchSelectionPrompt()
       && !this.gameFinished()
       && !!this.myBoard()?.active;
   });
@@ -895,7 +928,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     // combatBanner is now driven directly from the sequenced dispatcher
     // (`showCombatBanner`), not from race-prone effects on the raw signals.
 
-    this.eventSequencer.setDispatcher((event) => this.handleGameEvent(event));
+    this.eventSequencer.setDispatcher((event, context) => this.handleGameEvent(event, context));
 
     effect(() => {
       const events = this.wsService.events();
@@ -993,10 +1026,14 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    * next event can't mount its overlay on top. Fire-and-forget events (sounds,
    * projectiles, draw triggers) return void and don't hold the queue.
    */
-  private handleGameEvent(event: GameEvent): Promise<void> | void {
+  private handleGameEvent(event: GameEvent, context: EventDispatchContext): Promise<void> | void {
     const p = event.payload;
 
     switch (event.eventType) {
+      case 'STATE_SYNC':
+        this.wsService.applyStateSync(event);
+        return;
+
       case 'ENERGY_ATTACHED':
         this.playEnergyAttachSound();
         return;
@@ -1006,7 +1043,6 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
 
       case 'POKEMON_KO':
-        this.playAttackHitSound();
         this.wsService.applyKO(event);
         return this.delay(GameBoardComponent.KO_ANIM_MS);
 
@@ -1024,6 +1060,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
       case 'DAMAGE_DEALT': {
         this.wsService.applyDamage(event);
+        const pairedKO = this.consumeFollowingKO(event, context, String(p['defenderId'] ?? ''));
         const finalDamage = Number(p['finalDamage'] ?? 0);
         if (finalDamage > 0) this.playAttackHitSound();
         const tags: string[] = [];
@@ -1034,15 +1071,25 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         if (tags.length > 0) {
           this.showCombatBanner(`${finalDamage} dmg · ${tags.join(' · ')}`);
         }
+        if (pairedKO) {
+          this.wsService.applyKO(pairedKO);
+          return this.delay(Math.max(GameBoardComponent.DAMAGE_ANIM_MS, GameBoardComponent.KO_ANIM_MS));
+        }
         return this.delay(GameBoardComponent.DAMAGE_ANIM_MS);
       }
 
-      case 'BETWEEN_TURNS_DAMAGE':
+      case 'BETWEEN_TURNS_DAMAGE': {
         this.wsService.applyStatusTick(event);
+        const pairedKO = this.consumeFollowingKO(event, context, String(p['targetInstanceId'] ?? ''));
+        if (pairedKO) {
+          this.wsService.applyKO(pairedKO);
+          return this.delay(Math.max(GameBoardComponent.STATUS_TICK_ANIM_MS, GameBoardComponent.KO_ANIM_MS));
+        }
         if (Number(p['amount'] ?? 0) > 0) {
           return this.delay(GameBoardComponent.STATUS_TICK_ANIM_MS);
         }
         return;
+      }
 
       case 'STATUS_APPLIED':
         this.wsService.applyStatusApplied(event);
@@ -1077,6 +1124,27 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           availableInstanceIds: rawIds.map(id => String(id)),
           selected: [],
         });
+        return;
+      }
+
+      case 'SWITCH_REQUESTED': {
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId !== this.myUserId()) return;
+        const rawIds = (p['availableInstanceIds'] as unknown[] | undefined) ?? [];
+        this.switchSelectionPrompt.set({
+          reason: String(p['reason'] ?? 'ATTACK'),
+          sourceAttackName: String(p['sourceAttackName'] ?? ''),
+          sourceCardId: String(p['sourceCardId'] ?? ''),
+          availableInstanceIds: rawIds.map(id => String(id)),
+        });
+        return;
+      }
+
+      case 'POKEMON_SWITCHED': {
+        // Server confirmed the swap. Clear the prompt regardless of which side
+        // owned it — the next SWITCH_REQUESTED (if any) will re-open for the
+        // other player. The board will repaint from STATE_SYNC.
+        this.switchSelectionPrompt.set(null);
         return;
       }
 
@@ -1608,6 +1676,19 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  /** Single-select pick for the Rapid-Spin-style switch prompt. */
+  selectSwitchTarget(instanceId: string): void {
+    const prompt = this.switchSelectionPrompt();
+    if (!prompt) return;
+    if (!prompt.availableInstanceIds.includes(instanceId)) return;
+    this.switchSelectionPrompt.set(null);
+    this.onAction({
+      type: ActionType.SELECT_SWITCH_TARGET,
+      targetPokemonId: instanceId,
+      extra: { targetInstanceId: instanceId },
+    });
+  }
+
   onAction(action: GameAction): void {
     // Frente C — gate this action behind a pending lock so the UI can block
     // double-submits and show "waiting" feedback. The txId travels in `extra`
@@ -1679,6 +1760,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case ActionType.END_TURN:
       case ActionType.CONCEDE:
       case ActionType.REPLACE_ACTIVE_AFTER_KO:
+      case ActionType.SELECT_SWITCH_TARGET:
       case ActionType.CONFIRM_SETUP:
       case ActionType.CHOOSE_FIRST_PLAYER:
       case ActionType.TAKE_PRIZE:
@@ -1715,6 +1797,23 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     return new Promise<void>((resolve) => setTimeout(resolve, ms));
   }
 
+  private consumeFollowingKO(
+    event: GameEvent,
+    context: EventDispatchContext,
+    targetInstanceId: string,
+  ): GameEvent | null {
+    if (!targetInstanceId) return null;
+    const next = context.peekNext();
+    if (!next || next.eventType !== 'POKEMON_KO' || next.gameId !== event.gameId) {
+      return null;
+    }
+    const koTarget = String(next.payload?.['targetInstanceId'] ?? '');
+    if (koTarget !== targetInstanceId) {
+      return null;
+    }
+    return context.consumeNext();
+  }
+
   private notifyMegaEvolutionTurnEnd(): void {
     this.megaEvolutionEndedTurn.set(true);
     this.combatBanner.set(this.translate.instant('GAME.NOTIFICATION.MEGA_EVOLUTION'));
@@ -1743,6 +1842,24 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onHandAction(action: GameAction): void {
+    if (
+      (action.type === ActionType.PLACE_BENCH || action.type === ActionType.PLAY_BASIC_POKEMON)
+      && action.cardId
+    ) {
+      const card = this.myHand().find(handCard => handCard.id === action.cardId);
+      const handEl = card ? this.findHandCardElement(card.id) : null;
+      const slotIndex = this.myBoard()?.bench.length ?? 0;
+      const slotEl = document.getElementById(`my-bench-${slotIndex}`);
+      if (card && handEl && slotEl) {
+        this.flyCardToBenchSlot(
+          handEl.getBoundingClientRect(),
+          slotEl,
+          slotIndex,
+          card,
+          110,
+        );
+      }
+    }
     this.onAction(action);
   }
 
@@ -1791,8 +1908,19 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
         const imageLargeUrl = card.imageLargeUrl || undefined;
         this._pendingEvolveFromInfo = { fromRect, imageUrl, imageLargeUrl };
+      } else if (
+        action.type === ActionType.PLACE_BENCH
+        || action.type === ActionType.PLAY_BASIC_POKEMON
+      ) {
+        this.flyCardToBenchSlot(
+          this.dropPointToRect(event.event, card),
+          event.event.container.element.nativeElement as HTMLElement,
+          event.slotIndex,
+          card,
+          40,
+        );
       } else {
-        this.flyCardToBenchSlot(event.event, event.slotIndex, card);
+        this.flyCardLinearlyToBenchSlot(event.event, event.slotIndex, card);
       }
       this.optimisticallyRemoveHandCard(card.id);
       this.onAction(action);
@@ -2164,7 +2292,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
-  private flyCardToBenchSlot(event: CdkDragDrop<unknown>, slotIndex: number, card: Card): void {
+  private flyCardLinearlyToBenchSlot(
+    event: CdkDragDrop<unknown>,
+    slotIndex: number,
+    card: Card,
+  ): void {
     const toElement = event.container.element.nativeElement as HTMLElement;
     const fromRect = this.dropPointToRect(event, card);
     if (fromRect.width === 0 || fromRect.height === 0) return;
@@ -2178,6 +2310,44 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           this.landingBenchSlotIndex.set(null);
         }
       });
+  }
+
+  /**
+   * Arc flight for placing a Basic Pokemon on the bench. Mirrors PLACE_ACTIVE:
+   * drag drops use a compact arc, while the hand button uses a higher throw.
+   */
+  private flyCardToBenchSlot(
+    fromRect: DOMRect,
+    toElement: HTMLElement,
+    slotIndex: number,
+    card: Card,
+    arcPeakPx: number,
+  ): void {
+    const slotRect = toElement.getBoundingClientRect();
+    if (
+      fromRect.width === 0
+      || fromRect.height === 0
+      || slotRect.width === 0
+      || slotRect.height === 0
+    ) {
+      return;
+    }
+    const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
+    const durationS = arcPeakPx > 80 ? 0.44 : 0.22;
+
+    this.landingBenchSlotIndex.set(slotIndex);
+    void this.cardFlight.flyCardArc({
+      fromRect,
+      toRect: slotRect,
+      cardImageUrl: imageUrl,
+      arcPeakPx,
+      durationS,
+      landingBounce: true,
+    }).finally(() => {
+      if (this.landingBenchSlotIndex() === slotIndex) {
+        this.landingBenchSlotIndex.set(null);
+      }
+    });
   }
 
   /**

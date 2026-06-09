@@ -550,7 +550,7 @@ const RARITY_LABELS: Record<string, string> = {
       margin-bottom: 5px;
       color: rgba(148, 163, 184, .8);
       font-size: 10px;
-      font-weight: 700;
+      font-weight: 500;
       letter-spacing: .14em;
       text-transform: uppercase;
     }
@@ -574,7 +574,7 @@ const RARITY_LABELS: Record<string, string> = {
       color: rgba(226, 232, 240, .76);
       background: rgba(255,255,255,.035);
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 500;
     }
     .match-spec-grid {
       display: grid;
@@ -599,7 +599,7 @@ const RARITY_LABELS: Record<string, string> = {
       margin: 0 0 4px;
       color: rgba(148, 163, 184, .88);
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: .12em;
       text-transform: uppercase;
     }
@@ -637,7 +637,7 @@ const RARITY_LABELS: Record<string, string> = {
     .match-matchups strong {
       color: rgba(248, 250, 252, .86);
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 600;
       white-space: nowrap;
     }
     .match-rule small {
@@ -712,7 +712,7 @@ const RARITY_LABELS: Record<string, string> = {
     }
 
     .spot-eyebrow {
-      font-family: 'Cinzel', serif; font-size: 10px; font-weight: 600;
+      font-family: var(--font-family-base); font-size: 10px; font-weight: 400;
       letter-spacing: 0.4em; text-transform: uppercase;
       color: var(--rarity-color, rgba(201,162,39,0.7));
     }
@@ -772,11 +772,11 @@ const RARITY_LABELS: Record<string, string> = {
       display: flex; justify-content: space-between; align-items: flex-start;
     }
     .spot-card-name {
-      font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700;
+      font-family: var(--font-family-base); font-size: 14px; font-weight: 500;
       color: #f0e8d0; max-width: 65%; line-height: 1.2;
     }
     .spot-card-hp {
-      font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700;
+      font-family: var(--font-family-base); font-size: 14px; font-weight: 500;
       color: #10b981;
     }
     .spot-card-art {
@@ -797,12 +797,12 @@ const RARITY_LABELS: Record<string, string> = {
       padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08);
     }
     .spot-card-rarity {
-      font-family: 'Cinzel', serif; font-size: 10px; font-weight: 700;
+      font-family: var(--font-family-base); font-size: 10px; font-weight: 500;
       letter-spacing: 0.2em; text-transform: uppercase;
       color: var(--rarity-color);
     }
     .spot-card-set {
-      font-family: 'Cinzel', serif; font-size: 10px;
+      font-family: var(--font-family-base); font-size: 10px;
       color: rgba(240,232,208,0.4);
     }
 
@@ -846,7 +846,7 @@ const RARITY_LABELS: Record<string, string> = {
     .detail-panel-header h2 {
       margin: 3px 0 0;
       color: #f0e8d0;
-      font-family: 'Cinzel', serif;
+      font-family: var(--font-family-base);
       font-size: 22px;
       line-height: 1.15;
     }
@@ -863,9 +863,9 @@ const RARITY_LABELS: Record<string, string> = {
       border-radius: 999px;
       background: color-mix(in srgb, var(--rarity-color), transparent 84%);
       color: var(--rarity-color);
-      font-family: 'Cinzel', serif;
+      font-family: var(--font-family-base);
       font-size: 10px;
-      font-weight: 700;
+      font-weight: 500;
       letter-spacing: 0.12em;
       text-transform: uppercase;
     }
@@ -905,7 +905,7 @@ const RARITY_LABELS: Record<string, string> = {
     .detail-section h3 {
       margin: 0;
       color: var(--rarity-color);
-      font-family: 'Cinzel', serif;
+      font-family: var(--font-family-base);
       font-size: 12px;
       letter-spacing: 0.18em;
       text-transform: uppercase;
@@ -937,9 +937,9 @@ const RARITY_LABELS: Record<string, string> = {
     }
     .attack-header span {
       color: var(--rarity-color);
-      font-family: 'Cinzel', serif;
+      font-family: var(--font-family-base);
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 500;
     }
     .attack-cost,
     .ability-item span {
@@ -978,7 +978,7 @@ const RARITY_LABELS: Record<string, string> = {
     }
     .matchup-row strong {
       color: var(--rarity-color);
-      font-family: 'Cinzel', serif;
+      font-family: var(--font-family-base);
       font-size: 13px;
     }
     .detail-empty {
@@ -988,7 +988,7 @@ const RARITY_LABELS: Record<string, string> = {
     }
 
     .spotlight-caption {
-      font-family: 'Cinzel', serif; font-size: 9px;
+      font-family: var(--font-family-base); font-size: 9px;
       letter-spacing: 0.25em; text-transform: uppercase;
       color: rgba(240,232,208,0.3);
       animation: ctaPulse 1.6s ease-in-out infinite;
@@ -1030,7 +1030,7 @@ const RARITY_LABELS: Record<string, string> = {
     }
     .spotlight-error strong {
       color: #f43f5e;
-      font-family: 'Cinzel', serif;
+      font-family: var(--font-family-base);
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }

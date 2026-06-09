@@ -219,7 +219,7 @@ const TYPE_ICON: Record<string, string> = {
       background: rgba(8, 13, 28, .96);
       color: #f8fafc;
       font-size: .64rem;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1.25;
       text-align: center;
       box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
@@ -331,6 +331,9 @@ const TYPE_ICON: Record<string, string> = {
       object-fit: cover;
       border-radius: 6px;
       display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     /* ── Card back (fallback) ───────────────────────────────────────── */
@@ -359,7 +362,7 @@ const TYPE_ICON: Record<string, string> = {
       border-radius: 6px;
       background: linear-gradient(180deg, rgba(248, 250, 252, .96), rgba(203, 213, 225, .92));
       color: #111827;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1;
       box-shadow:
         0 2px 6px rgba(0, 0, 0, .42),
@@ -394,7 +397,7 @@ const TYPE_ICON: Record<string, string> = {
       border-radius: 4px;
       color: #fca5a5;
       font-size: .55rem;
-      font-weight: 800;
+      font-weight: 600;
       padding: 1px 3px;
       z-index: 3;
     }
@@ -459,7 +462,7 @@ const TYPE_ICON: Record<string, string> = {
       z-index: 3;
     }
     .bench-status {
-      font-size: .5rem; font-weight: 800;
+      font-size: .5rem; font-weight: 600;
       padding: 1px 3px; border-radius: 2px;
       color: #fff;
     }
@@ -490,7 +493,7 @@ const TYPE_ICON: Record<string, string> = {
       position: absolute;
       top: 38%; left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 1.5rem; font-weight: 900;
+      font-size: 1.5rem; font-weight: 700;
       color: #fff;
       text-shadow:
         0 0 8px rgba(239,68,68,.95),
@@ -505,7 +508,7 @@ const TYPE_ICON: Record<string, string> = {
     .bench-damage-floater--weak  { color: #fde68a; }
     .bench-damage-floater--resist { color: #bfdbfe; }
     .bench-damage-floater .bench-dmg-tag {
-      font-size: .6rem; font-weight: 800;
+      font-size: .6rem; font-weight: 600;
       padding: 1px 4px; border-radius: 3px;
       background: rgba(0,0,0,.55);
     }
@@ -552,8 +555,8 @@ const TYPE_ICON: Record<string, string> = {
       position: absolute;
       top: 32%; left: 50%;
       transform: translate(-50%, -50%) scale(.5);
-      font-family: 'Cinzel', 'Georgia', serif;
-      font-weight: 900;
+      font-family: var(--font-family-base);
+      font-weight: 700;
       font-size: 1.6rem;
       color: #fff;
       letter-spacing: 2px;
@@ -597,30 +600,31 @@ const TYPE_ICON: Record<string, string> = {
     }
 
     .bench-status-applied-banner {
+      --status-accent: var(--gold, #c9a227);
       position: absolute;
       top: 50%; left: 50%;
       transform: translate(-50%, -50%);
       padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(0, 0, 0, .88);
-      border: 1.5px solid;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--status-accent) 8%, rgba(15,15,26,.96));
+      border: 1px solid color-mix(in srgb, var(--status-accent) 28%, transparent);
       pointer-events: none;
       z-index: 6;
       animation: bench-status-applied-banner-anim 1.1s ease-out both;
     }
-    .bench-status-applied-banner[data-cond="POISONED"]  { border-color: #a855f7; box-shadow: 0 0 12px rgba(168, 85, 247, .8); }
-    .bench-status-applied-banner[data-cond="BURNED"]    { border-color: #f97316; box-shadow: 0 0 12px rgba(249, 115, 22, .8); }
-    .bench-status-applied-banner[data-cond="PARALYZED"] { border-color: #eab308; box-shadow: 0 0 12px rgba(234, 179, 8, .8); }
-    .bench-status-applied-banner[data-cond="ASLEEP"]    { border-color: #6366f1; box-shadow: 0 0 12px rgba(99, 102, 241, .8); }
-    .bench-status-applied-banner[data-cond="CONFUSED"]  { border-color: #ec4899; box-shadow: 0 0 12px rgba(236, 72, 153, .8); }
+    .bench-status-applied-banner[data-cond="POISONED"]  { --status-accent: #a855f7; }
+    .bench-status-applied-banner[data-cond="BURNED"]    { --status-accent: #f97316; }
+    .bench-status-applied-banner[data-cond="PARALYZED"] { --status-accent: #eab308; }
+    .bench-status-applied-banner[data-cond="ASLEEP"]    { --status-accent: #6366f1; }
+    .bench-status-applied-banner[data-cond="CONFUSED"]  { --status-accent: #ec4899; }
 
     .bench-status-applied-banner__tag {
-      font-family: 'Cinzel', 'Georgia', serif;
-      font-weight: 900;
+      font-family: var(--font-family-base);
+      font-weight: 700;
       font-size: .68rem;
       letter-spacing: 1.5px;
       color: #fff;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
+      text-shadow: none;
     }
     @keyframes bench-status-applied-banner-anim {
       0%   { opacity: 0; transform: translate(-50%, -50%) scale(.5); }

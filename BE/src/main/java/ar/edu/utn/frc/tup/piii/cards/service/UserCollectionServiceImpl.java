@@ -1,10 +1,12 @@
 package ar.edu.utn.frc.tup.piii.cards.service;
 
 import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CardSummaryResponse;
 import ar.edu.utn.frc.tup.piii.cards.dto.EnergyProfileDto;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionItemResponse;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionStatsResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CollectionViewResponse;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.cards.entity.UserCollection;
 import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
@@ -20,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -40,14 +41,18 @@ public class UserCollectionServiceImpl implements UserCollectionService {
     public List<CollectionItemResponse> getMyCollection(Long userId) {
         log.debug("getMyCollection userId={}", userId);
         List<UserCollection> entries = userCollectionRepository.findByUserId(userId);
+        if (entries.isEmpty()) return List.of();
+        List<String> cardIds = entries.stream().map(UserCollection::getCardId).toList();
+        Map<String, Card> cardsById = cardRepository.findAllById(cardIds).stream()
+                .collect(Collectors.toMap(Card::getId, Function.identity()));
         return entries.stream()
                 .flatMap(uc -> {
-                    Optional<Card> card = cardRepository.findById(uc.getCardId());
-                    return card.map(c -> new CollectionItemResponse(
-                            toCardResponse(c),
-                            uc.getQuantity(),
-                            uc.getObtainedDate().toString()
-                    )).stream();
+                    Card card = cardsById.get(uc.getCardId());
+                    return card == null ? java.util.stream.Stream.empty() : java.util.stream.Stream.of(
+                            new CollectionItemResponse(
+                                    toCardResponse(card),
+                                    uc.getQuantity(),
+                                    uc.getObtainedDate().toString()));
                 })
                 .toList();
     }
@@ -102,13 +107,18 @@ public class UserCollectionServiceImpl implements UserCollectionService {
                 ))
                 .toList();
 
-        Map<String, UserCollection> ownedMap = entries.stream()
-                .collect(Collectors.toMap(UserCollection::getCardId, Function.identity()));
-        List<CollectionItemResponse> recentlyObtained = entries.stream()
+        List<UserCollection> recentEntries = entries.stream()
                 .sorted((a, b) -> b.getObtainedDate().compareTo(a.getObtainedDate()))
                 .limit(6)
+                .toList();
+        List<String> recentIds = recentEntries.stream().map(UserCollection::getCardId).toList();
+        Map<String, Card> recentCardsById = recentIds.isEmpty()
+                ? Map.of()
+                : cardRepository.findAllById(recentIds).stream()
+                        .collect(Collectors.toMap(Card::getId, Function.identity()));
+        List<CollectionItemResponse> recentlyObtained = recentEntries.stream()
                 .map(uc -> {
-                    Card card = cardRepository.findById(uc.getCardId()).orElse(null);
+                    Card card = recentCardsById.get(uc.getCardId());
                     if (card == null) return null;
                     return new CollectionItemResponse(toCardResponse(card), uc.getQuantity(), uc.getObtainedDate().toString());
                 })
@@ -123,6 +133,32 @@ public class UserCollectionServiceImpl implements UserCollectionService {
                 rarityDistribution,
                 typeDistribution,
                 recentlyObtained
+        );
+    }
+
+    @Override
+    public CollectionViewResponse getCollectionView(Long userId) {
+        log.debug("getCollectionView userId={}", userId);
+        List<CardSummaryResponse> cards = cardRepository.findAll().stream()
+                .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName()))
+                .map(this::toCardSummary)
+                .toList();
+        List<CollectionItemResponse> owned = getMyCollection(userId);
+        CollectionStatsResponse stats = getCollectionStats(userId);
+        return new CollectionViewResponse(cards, owned, stats);
+    }
+
+    private CardSummaryResponse toCardSummary(Card card) {
+        return new CardSummaryResponse(
+                card.getId(),
+                card.getName(),
+                card.getSupertype(),
+                card.getSubtypes(),
+                card.getTypes(),
+                card.getRarity(),
+                card.getHp(),
+                card.getImageSmallUrl(),
+                card.getImageLargeUrl()
         );
     }
 

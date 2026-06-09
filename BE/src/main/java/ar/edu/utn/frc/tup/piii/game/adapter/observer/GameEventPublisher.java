@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.game.engine.observer;
+package ar.edu.utn.frc.tup.piii.game.adapter.observer;
 
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.port.EventPublisherPort;
@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Adapter — Spring @Component, implements EventPublisherPort.
- * Lives in game/engine/observer (adapter sublayer per PLAN_MOTOR_JUEGO_3.md section 3).
+ * Lives in game/adapter/observer (Spring adapter layer; engine/ stays POJO-only).
  *
  * Responsibilities:
  *   1. Publish GameEvent via STOMP (private to owner or public to both players).

@@ -37,7 +37,7 @@ export interface Card {
   name: string;
   number?: string;
   supertype: 'Pokémon' | 'Pokemon' | 'Trainer' | 'Energy';
-  subtypes: string[];
+  subtypes?: string[];
   rarity: string;
   hp?: string | number;
   types?: string[];

@@ -60,7 +60,7 @@ import { CardService } from '../../../../shared/services/card.service';
     .tpb-backdrop {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at center, rgba(15, 18, 36, 0.55) 0%, rgba(0, 0, 0, 0.78) 75%);
+      background: rgba(4, 4, 10, .84);
       z-index: 240;
       display: flex;
       align-items: center;
@@ -79,26 +79,28 @@ import { CardService } from '../../../../shared/services/card.service';
     }
 
     .tpb-eyebrow {
-      font-family: 'Inter', system-ui, sans-serif;
+      font-family: var(--font-family-base);
       font-size: 0.78rem;
       letter-spacing: 3px;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.72);
-      text-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+      color: var(--text-secondary, #8a8090);
+      text-shadow: none;
     }
 
     .tpb-img-wrap {
       position: relative;
       width: clamp(220px, 26vw, 320px);
       aspect-ratio: 2.5 / 3.5;
-      border-radius: 14px;
+      border-radius: 24px;
       overflow: hidden;
-      border: 2px solid #f5c84a;
+      border: 1px solid var(--border, rgba(201, 162, 39, .2));
+      background: var(--bg-card, #0f0f1a);
+      padding: .5rem;
       box-shadow:
-        0 0 0 1px rgba(245, 200, 74, 0.4) inset,
-        0 0 36px rgba(245, 200, 74, 0.55),
-        0 0 80px rgba(245, 200, 74, 0.28),
-        0 22px 60px rgba(0, 0, 0, 0.7);
+        0 0 0 1px rgba(201,162,39,.05),
+        0 40px 80px rgba(0,0,0,.65),
+        0 0 40px rgba(201,162,39,.04),
+        inset 0 1px 0 rgba(201,162,39,.1);
     }
 
     .tpb-img {
@@ -106,36 +108,38 @@ import { CardService } from '../../../../shared/services/card.service';
       height: 100%;
       object-fit: cover;
       display: block;
+      border-radius: 16px;
     }
     .tpb-img-placeholder {
       width: 100%;
       height: 100%;
-      background: linear-gradient(180deg, rgba(40, 44, 70, .8), rgba(15, 18, 36, .9));
+      background: rgba(255,255,255,.03);
+      border-radius: 16px;
     }
 
     .tpb-label {
       display: flex;
       align-items: center;
       gap: 0.6rem;
-      padding: 0.4rem 1rem;
-      border-radius: 999px;
-      background: rgba(8, 13, 28, 0.92);
-      border: 1px solid rgba(245, 200, 74, 0.55);
-      box-shadow: 0 0 18px rgba(245, 200, 74, 0.35);
+      padding: .55rem 1rem;
+      border-radius: 8px;
+      background: rgba(201,162,39,.08);
+      border: 1px solid rgba(201,162,39,.2);
+      box-shadow: 0 12px 28px rgba(0,0,0,.5);
     }
     .tpb-used {
-      font-family: 'Cinzel', 'Georgia', serif;
-      font-weight: 900;
-      font-size: 0.95rem;
+      font-family: var(--font-family-base);
+      font-weight: 700;
+      font-size: .78rem;
       letter-spacing: 3px;
-      color: #f5c84a;
-      text-shadow: 0 0 8px rgba(245, 200, 74, 0.7);
+      color: var(--gold, #c9a227);
+      text-shadow: none;
     }
     .tpb-name {
-      font-family: 'Inter', system-ui, sans-serif;
-      font-weight: 700;
+      font-family: var(--font-family-base);
+      font-weight: 500;
       font-size: 0.9rem;
-      color: #fef3c7;
+      color: var(--text-primary, #f0e8d0);
       max-width: 240px;
       white-space: nowrap;
       overflow: hidden;

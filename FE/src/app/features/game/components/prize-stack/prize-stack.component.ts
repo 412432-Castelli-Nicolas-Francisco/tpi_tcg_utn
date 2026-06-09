@@ -58,7 +58,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       background: rgba(8, 13, 28, .96);
       color: #f8fafc;
       font-size: .64rem;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1.25;
       text-align: center;
       box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
@@ -157,8 +157,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       bottom: calc(100% + 4px);
     }
     .badge { display: flex; flex-direction: column; align-items: center; padding: 2px 8px; background: rgba(0,0,0,.6); border: 1px solid var(--cta-yellow); border-radius: 4px; color: var(--cta-yellow); line-height: 1; }
-    .label { font-size: .55rem; font-weight: 700; letter-spacing: .1em; }
-    .count { font-size: 1.4rem; font-weight: 800; }
+    .label { font-size: .55rem; font-weight: 500; letter-spacing: .1em; }
+    .count { font-size: 1.4rem; font-weight: 600; }
 
     .take-prize {
       min-width: 72px;
@@ -169,7 +169,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       background: rgba(15, 23, 42, .9);
       color: #fef3c7;
       font-size: .64rem;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1;
       text-transform: uppercase;
       cursor: pointer;

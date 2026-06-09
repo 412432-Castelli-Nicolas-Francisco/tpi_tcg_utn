@@ -666,7 +666,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     .chrome--ai-label {
       top: 0.8rem; left: 1.2rem;
       color: #e5e7eb;
-      font-weight: 800;
+      font-weight: 600;
       font-size: 1.1rem;
       letter-spacing: .1em;
       text-shadow: 0 2px 8px rgba(239,68,68,.6), 0 1px 3px rgba(0,0,0,.9);

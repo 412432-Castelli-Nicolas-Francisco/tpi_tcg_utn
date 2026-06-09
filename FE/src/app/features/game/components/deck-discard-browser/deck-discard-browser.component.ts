@@ -6,6 +6,8 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { GameModalComponent } from '../game-modal/game-modal.component';
 
 export interface BrowserCardPreview {
   cardId: string;
@@ -36,100 +38,200 @@ export interface DeckDiscardBrowserConfig {
  */
 @Component({
   selector: 'app-deck-discard-browser',
-  standalone: true,
+  imports: [TranslatePipe, GameModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      class="fixed inset-0 z-[200] flex items-center justify-center bg-black/70"
-      (click)="onBackdrop($event)"
+    <app-game-modal
+      titleId="deck-browser-title"
+      descriptionId="deck-browser-description"
+      size="wide"
+      [dismissible]="true"
+      [closeLabel]="'COMMON.CLOSE' | translate"
+      (closed)="onCancel()"
     >
-      <div
-        class="bg-[var(--bg-card,#1e2536)] border border-[var(--border-hover,#4a5568)] rounded-xl p-5 w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl text-[var(--text-primary,#e2e8f0)]"
-        (click)="$event.stopPropagation()"
-      >
-        <header class="mb-3">
-          <h2 class="text-lg font-bold">{{ config().title }}</h2>
-          @if (config().subtitle; as sub) {
-            <p class="text-xs text-[var(--text-secondary,#a0aec0)] mt-1">{{ sub }}</p>
-          }
-          <p class="text-xs mt-2">
-            Selected
-            <span [class.text-green-400]="selectedCount() === config().maxSelectable">
-              {{ selectedCount() }}
-            </span>
-            / {{ config().maxSelectable }}
-          </p>
-        </header>
+      <span game-modal-eyebrow class="game-modal-eyebrow">
+        {{ 'GAME.MODAL.CARD_SELECTION' | translate }}
+      </span>
+      <h2 game-modal-title id="deck-browser-title" class="game-modal-title">{{ config().title }}</h2>
+      @if (config().subtitle; as sub) {
+        <p game-modal-description id="deck-browser-description" class="game-modal-description">{{ sub }}</p>
+      }
 
-        <section class="flex-1 overflow-y-auto pr-1 -mr-1">
-          @if (config().cards.length === 0) {
-            <p class="text-sm italic text-[var(--text-secondary,#a0aec0)] py-8 text-center">
-              No matching cards found.
-            </p>
-          }
-          <div class="grid grid-cols-[repeat(auto-fill,minmax(105px,1fr))] gap-3">
-            @for (card of config().cards; track card.cardId) {
-              <button
-                type="button"
-                class="group relative rounded-lg overflow-hidden border-2 transition-transform"
-                [class.border-green-400]="isSelected(card.cardId)"
-                [class.border-transparent]="!isSelected(card.cardId) && card.eligible"
-                [class.border-gray-700]="!card.eligible"
-                [class.opacity-40]="!card.eligible"
-                [class.cursor-not-allowed]="!card.eligible"
-                [class.hover:scale-[1.04]]="card.eligible"
-                [disabled]="!card.eligible"
-                (click)="toggle(card)"
-              >
+      <div class="browser-toolbar">
+        <span>{{ 'GAME.MODAL.SELECTED' | translate }}</span>
+        <strong [class.browser-toolbar__ready]="selectedCount() === config().maxSelectable">
+          {{ selectedCount() }}/{{ config().maxSelectable }}
+        </strong>
+      </div>
+
+      <section class="browser-scroll">
+        @if (config().cards.length === 0) {
+          <p class="browser-empty">{{ 'GAME.MODAL.NO_MATCHING_CARDS' | translate }}</p>
+        }
+        <div class="browser-grid">
+          @for (card of config().cards; track card.cardId) {
+            <button
+              type="button"
+              class="browser-card"
+              [class.browser-card--selected]="isSelected(card.cardId)"
+              [class.browser-card--disabled]="!card.eligible"
+              [disabled]="!card.eligible"
+              [attr.aria-pressed]="isSelected(card.cardId)"
+              (click)="toggle(card)"
+            >
                 <img
                   [src]="card.imageUrl"
                   [alt]="card.name"
-                  class="w-full h-auto block"
                   loading="lazy"
                   (error)="onImgError($event)"
                 />
                 @if (isSelected(card.cardId)) {
-                  <span class="absolute top-1 right-1 inline-flex items-center justify-center w-6 h-6 rounded-full bg-green-500 text-white text-xs font-bold">
+                  <span class="browser-card__check" aria-hidden="true">
                     ✓
                   </span>
                 }
-                <span class="absolute bottom-0 left-0 right-0 text-[10px] text-white bg-black/70 px-1 py-0.5 truncate">
+                <span class="browser-card__name">
                   {{ card.name }}
                 </span>
-              </button>
-            }
-          </div>
-        </section>
-
-        <footer class="flex items-center justify-end gap-2 pt-4 border-t border-white/10 mt-3">
-          @if (config().allowSkip) {
-            <button
-              type="button"
-              class="px-4 py-2 rounded-lg text-sm bg-white/5 hover:bg-white/10 transition-colors"
-              (click)="onSkip()"
-            >
-              Skip
-            </button>
-          } @else {
-            <button
-              type="button"
-              class="px-4 py-2 rounded-lg text-sm bg-white/5 hover:bg-white/10 transition-colors"
-              (click)="onCancel()"
-            >
-              Cancel
             </button>
           }
-          <button
-            type="button"
-            class="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-500 hover:bg-blue-400 disabled:bg-gray-600 disabled:cursor-not-allowed text-white transition-colors"
-            [disabled]="!canConfirm()"
-            (click)="onConfirm()"
-          >
-            {{ config().confirmLabel }}
+        </div>
+      </section>
+
+      <div game-modal-actions class="game-modal-actions">
+        @if (config().allowSkip) {
+          <button type="button" class="game-modal-button" (click)="onSkip()">
+            {{ 'GAME.BOARD.SKIP' | translate }}
           </button>
-        </footer>
+        } @else {
+          <button type="button" class="game-modal-button" (click)="onCancel()">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
+        }
+        <button
+          type="button"
+          class="game-modal-button game-modal-button--primary"
+          [disabled]="!canConfirm()"
+          (click)="onConfirm()"
+        >
+          {{ config().confirmLabel }}
+        </button>
       </div>
-    </div>
+    </app-game-modal>
+  `,
+  styles: `
+    .browser-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: .85rem;
+      padding: .55rem .75rem;
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: .7rem;
+      background: rgba(255, 255, 255, .025);
+      color: var(--text-secondary);
+      font-size: .72rem;
+      font-weight: 400;
+    }
+    .browser-toolbar strong {
+      color: #fcd34d;
+      font-variant-numeric: tabular-nums;
+    }
+    .browser-toolbar__ready {
+      color: #86efac !important;
+    }
+    .browser-scroll {
+      max-height: 54dvh;
+      overflow: auto;
+      padding: .15rem;
+      overscroll-behavior: contain;
+    }
+    .browser-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+      gap: .75rem;
+    }
+    .browser-card {
+      position: relative;
+      min-height: 10rem;
+      padding: .35rem;
+      overflow: hidden;
+      border: 2px solid transparent;
+      border-radius: .75rem;
+      background: rgba(255, 255, 255, .035);
+      color: #fff;
+      cursor: pointer;
+      transition: transform 150ms ease, border-color 150ms ease, background 150ms ease, opacity 150ms ease;
+    }
+    .browser-card:hover:not(:disabled) {
+      transform: translateY(-3px);
+      border-color: rgba(232, 197, 71, .42);
+      background: rgba(201, 162, 39, .07);
+    }
+    .browser-card:focus-visible {
+      outline: 3px solid rgba(251, 191, 36, .45);
+      outline-offset: 2px;
+    }
+    .browser-card--selected {
+      border-color: #e8c547;
+      background: rgba(201, 162, 39, .12);
+      box-shadow: 0 0 0 3px rgba(201, 162, 39, .13);
+    }
+    .browser-card--disabled {
+      opacity: .35;
+      cursor: not-allowed;
+      filter: grayscale(.7);
+    }
+    .browser-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: .45rem;
+    }
+    .browser-card__check {
+      position: absolute;
+      top: .55rem;
+      right: .55rem;
+      display: grid;
+      place-items: center;
+      width: 1.65rem;
+      height: 1.65rem;
+      border: 2px solid #fff8d6;
+      border-radius: 50%;
+      background: #b8860b;
+      color: white;
+      font-size: .72rem;
+      font-weight: 600;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, .5);
+    }
+    .browser-card__name {
+      display: block;
+      margin-top: .4rem;
+      overflow: hidden;
+      color: #eeeaf2;
+      font-size: .66rem;
+      font-weight: 500;
+      line-height: 1.25;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .browser-empty {
+      margin: 0;
+      padding: 3rem 1rem;
+      color: var(--text-secondary);
+      font-size: .82rem;
+      text-align: center;
+    }
+    @media (max-width: 640px) {
+      .browser-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .5rem;
+      }
+      .browser-card {
+        min-height: 0;
+        padding: .25rem;
+      }
+    }
   `,
 })
 export class DeckDiscardBrowserComponent {
@@ -172,10 +274,6 @@ export class DeckDiscardBrowserComponent {
 
   onCancel(): void {
     this.cancelled.emit();
-  }
-
-  onBackdrop(event: MouseEvent): void {
-    if (event.target === event.currentTarget) this.onCancel();
   }
 
   onImgError(event: Event): void {

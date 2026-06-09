@@ -88,6 +88,9 @@ public class AttackEffectParser {
     // "Heal 30 damage from this Pokémon" — must NOT match "from 1 of your Benched/Pokémon"
     private static final Pattern HEAL_SELF_PAT =
         Pattern.compile("heal (\\d+) damage(?: and remove all special conditions)? from this pokemon");
+    // "Heal all damage from this Pokémon" / "...heal all damage from it" (e.g. Starmie's Recover)
+    private static final Pattern HEAL_ALL_SELF_PAT =
+        Pattern.compile("heal all damage(?: and remove all special conditions)? from (?:this pokemon|it)");
     private static final Pattern HEAL_OWN_ANY =
         Pattern.compile("heal (\\d+) damage from 1 of your(?: benched)? pokemon");
     private static final Pattern HEAL_OWN_ALL =
@@ -245,13 +248,22 @@ public class AttackEffectParser {
             }
         }
 
-        m = HEAL_SELF_PAT.matcher(normalized);
+        m = HEAL_ALL_SELF_PAT.matcher(normalized);
         if (m.find()) {
             boolean removeStatus = normalized.contains("remove all special conditions");
             ObjectNode p = objectMapper.createObjectNode()
-                .put("amount", Integer.parseInt(m.group(1)))
+                .put("all", true)
                 .put("removeStatus", removeStatus);
             effects.add(new ParsedAttackEffect(cardId, attackName, "HEAL_SELF", p));
+        } else {
+            m = HEAL_SELF_PAT.matcher(normalized);
+            if (m.find()) {
+                boolean removeStatus = normalized.contains("remove all special conditions");
+                ObjectNode p = objectMapper.createObjectNode()
+                    .put("amount", Integer.parseInt(m.group(1)))
+                    .put("removeStatus", removeStatus);
+                effects.add(new ParsedAttackEffect(cardId, attackName, "HEAL_SELF", p));
+            }
         }
         m = HEAL_OWN_ANY.matcher(normalized);
         if (m.find()) {

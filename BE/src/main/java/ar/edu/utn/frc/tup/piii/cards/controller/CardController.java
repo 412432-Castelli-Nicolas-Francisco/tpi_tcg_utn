@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.cards.controller;
 
 import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CardSummaryResponse;
 import ar.edu.utn.frc.tup.piii.cards.service.CardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -12,10 +13,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.context.request.WebRequest;
+
+import java.util.concurrent.TimeUnit;
 
 import java.net.URI;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -69,6 +74,40 @@ public class CardController {
         Page<CardResponse> result = cardService.findAll(name, supertype, rarity, type, pageable);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000")
+                .body(result);
+    }
+
+    /**
+     * Lightweight catalog endpoint — same filters as {@link #getCards} but returns only the
+     * fields needed for grid/list rendering. Use for Collection/Pokedex grids.
+     */
+    @Operation(summary = "List cards (summary projection) with optional filters and pagination")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Success")
+    })
+    @GetMapping("/summary")
+    public ResponseEntity<Page<CardSummaryResponse>> getCardsSummary(
+            @Parameter(description = "Partial name search") @RequestParam(required = false) String name,
+            @Parameter(description = "Exact supertype") @RequestParam(required = false) String supertype,
+            @Parameter(description = "Exact rarity") @RequestParam(required = false) String rarity,
+            @Parameter(description = "Energy type in types[] array") @RequestParam(required = false) String type,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            WebRequest webRequest) {
+
+        String etag = "\"" + cardService.catalogVersion() + "\"";
+        if (webRequest.checkNotModified(etag)) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED)
+                    .eTag(etag)
+                    .cacheControl(CacheControl.maxAge(1, TimeUnit.HOURS).cachePublic())
+                    .build();
+        }
+        int safeSize = Math.min(size, MAX_PAGE_SIZE);
+        Pageable pageable = PageRequest.of(page, safeSize, Sort.by("name").ascending());
+        Page<CardSummaryResponse> result = cardService.findAllSummaries(name, supertype, rarity, type, pageable);
+        return ResponseEntity.ok()
+                .eTag(etag)
+                .cacheControl(CacheControl.maxAge(1, TimeUnit.HOURS).cachePublic())
                 .body(result);
     }
 

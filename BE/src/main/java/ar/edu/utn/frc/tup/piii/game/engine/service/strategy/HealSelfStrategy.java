@@ -19,7 +19,8 @@ public class HealSelfStrategy implements AttackEffectStrategy {
     public void apply(EffectContext ctx) {
         InPlayPokemon p = ctx.attacker();
         if (p == null) return;
-        int amount = ctx.params().path("amount").asInt(0);
+        boolean healAll = ctx.params().path("all").asBoolean(false);
+        int amount = healAll ? p.getDamage() : ctx.params().path("amount").asInt(0);
         int healed = Math.min(amount, p.getDamage());
         if (healed > 0) {
             p.setDamage(p.getDamage() - healed);

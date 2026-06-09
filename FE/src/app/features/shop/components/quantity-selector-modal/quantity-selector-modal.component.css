@@ -77,9 +77,9 @@
 }
 
 .modal-title {
-  font-family: 'Cinzel Decorative', serif;
+  font-family: var(--font-family-base);
   font-size: 18px;
-  font-weight: 900;
+  font-weight: 700;
   background: linear-gradient(135deg, #fff 0%, #e8c547 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -101,9 +101,9 @@
 }
 
 .quantity-label {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.15em;
   color: rgba(240, 232, 208, 0.6);
   text-transform: uppercase;
@@ -123,9 +123,9 @@
   border: 1px solid rgba(201, 162, 39, 0.2);
   background: rgba(0, 0, 0, 0.3);
   color: rgba(240, 232, 208, 0.7);
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -167,8 +167,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-family: 'Cinzel', serif;
-  font-weight: 700;
+  font-family: var(--font-family-base);
+  font-weight: 500;
   color: #e8c547;
 }
 
@@ -181,7 +181,7 @@
 
 .error-text {
   text-align: center;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
   color: #f43f5e;
   padding: 8px;
@@ -201,9 +201,9 @@
   border: none;
   border-radius: 12px;
   background: linear-gradient(135deg, #8a6e1a 0%, #c9a227 50%, #e8c547 100%);
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.1em;
   color: #0a0a0f;
   cursor: pointer;
@@ -229,9 +229,9 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   background: transparent;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.1em;
   color: rgba(240, 232, 208, 0.5);
   cursor: pointer;

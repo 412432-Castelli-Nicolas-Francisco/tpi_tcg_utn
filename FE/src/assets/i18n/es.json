@@ -170,6 +170,17 @@
     "EYEBROW": "Temporada 4 / Sombras del Tiempo",
     "TITLE": "Elegí Modo de Juego",
     "SUBTITLE": "Seleccioná cómo querés jugar",
+    "RESUME": {
+      "TITLE": "Tenés una partida en curso",
+      "SUBTITLE": "Turno {{turn}} · {{mode}}",
+      "RESUME_BTN": "Reanudar partida",
+      "DISMISS": "Descartar",
+      "FINALIZE": "Finalizar partida",
+      "FINALIZE_TITLE": "¿Finalizar la partida?",
+      "FINALIZE_MSG": "La partida termina como derrota, igual que si te rindieras. Esta acción no se puede deshacer.",
+      "FINALIZING": "Finalizando...",
+      "CANCEL": "Cancelar"
+    },
     "MODE": {
       "PVE": {
         "TITLE": "Jugar vs IA",
@@ -778,6 +789,7 @@
       "MULLIGAN_OPPONENT": "El oponente mezcló su mano de nuevo",
       "MULLIGAN_YOU_DRAW": "Robás {{count}} carta(s) extra",
       "RETREAT_CHOOSE_REPLACEMENT": "Elegí tu reemplazo",
+      "RETREAT_DESCRIPTION": "Seleccioná el Pokemon que pasará al puesto Activo y pagá el costo de retirada.",
       "RETREAT_NO_BENCH": "No hay Pokemon en la banca.",
       "RETREAT_CHOOSE_ENERGIES": "Elegí energías para descartar",
       "RETREAT_COVERS": "cubre {{paid}}/{{cost}}",
@@ -849,9 +861,25 @@
       "EXIT": "Salir al lobby",
       "CONCEDE_TITLE": "¿Rendirse?",
       "CONCEDE_MSG": "Tu oponente gana automáticamente. Esta acción no se puede deshacer.",
+      "EXIT_TITLE": "¿Salir al lobby?",
+      "EXIT_MSG": "Vas a abandonar la partida actual y volver al lobby.",
       "CANCEL": "Cancelar"
     },
+    "MODAL": {
+      "ACTION_REQUIRED": "Acción requerida",
+      "CARD_SELECTION": "Selección de cartas",
+      "CONFIRM_ACTION": "Confirmar acción",
+      "SELECTED": "Seleccionadas",
+      "NO_MATCHING_CARDS": "No se encontraron cartas que cumplan las condiciones.",
+      "CHOOSE_TARGETS": "Elegí {{count}} objetivo(s)",
+      "BENCH_DAMAGE_DESCRIPTION": "{{attack}} hará {{amount}} de daño a cada Pokemon de Banca seleccionado.",
+      "CONFIRM_SELECTION": "Confirmar selección",
+      "CHOOSE_NEW_ACTIVE": "Elegí tu nuevo Pokemon Activo",
+      "SWITCH_FORCED_DESCRIPTION": "El ataque {{attack}} de tu oponente te obliga a cambiar.",
+      "SWITCH_OWN_DESCRIPTION": "Tu ataque {{attack}} te permite cambiar tu Pokemon Activo."
+    },
     "OVER": {
+      "MATCH_COMPLETE": "Partida finalizada",
       "YOU_WIN": "¡Ganaste!",
       "YOU_LOSE": "Perdiste",
       "BACK_TO_LOBBY": "Volver al Lobby",

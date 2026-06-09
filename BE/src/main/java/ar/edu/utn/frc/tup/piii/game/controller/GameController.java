@@ -55,6 +55,29 @@ public class GameController {
     }
 
     /**
+     * Returns the caller's currently active game, if any. Used by the lobby
+     * to offer a "resume match" banner after the client lost track of the
+     * gameId (refresh, cleared storage, second device).
+     */
+    @GetMapping("/me/active")
+    @PreAuthorize("isAuthenticated()")
+    public ActiveGameResponse getMyActiveGame(@AuthenticationPrincipal UserDetails principal) {
+        Long userId = extractUserId(principal);
+        return gameRepository
+            .findFirstByStatusAndPlayer1IdOrStatusAndPlayer2IdOrderByStartedAtDescIdDesc(
+                "ACTIVE", userId, "ACTIVE", userId)
+            .map(g -> new ActiveGameResponse(
+                g.getId(),
+                g.getMatchType(),
+                g.getRoomCode(),
+                g.getBotDifficulty(),
+                userId.equals(g.getPlayer1Id()) ? g.getPlayer2Id() : g.getPlayer1Id(),
+                g.getTurnNumber()
+            ))
+            .orElse(null);
+    }
+
+    /**
      * Returns the sanitized game state for the authenticated viewer.
      * The opponent's hand, both decks and both prize arrays are hidden.
      */
@@ -138,5 +161,19 @@ public class GameController {
         String targetPokemonId,
         String attackName,
         Map<String, Object> extra
+    ) {}
+
+    /**
+     * Outbound DTO for GET /api/games/me/active. Slim by design — the lobby
+     * banner just needs enough to route and label; the full state is fetched
+     * after the user opts in via GET /games/{id}/state.
+     */
+    public record ActiveGameResponse(
+        Long gameId,
+        String matchType,
+        String roomCode,
+        String botDifficulty,
+        Long opponentId,
+        Integer turnNumber
     ) {}
 }

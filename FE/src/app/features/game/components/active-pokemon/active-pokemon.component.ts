@@ -2,12 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   effect,
+  inject,
   input,
   output,
   signal,
 } from '@angular/core';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
+import { gsap } from 'gsap';
 import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../game-board/game.models';
 import { AttackDeclaredVM, DamageEventVM, KoEventVM, StatusAppliedVM, StatusTickVM } from '../../game-board/websocket.service';
 import { Card } from '../../../../shared/models/card.models';
@@ -59,6 +62,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         [cdkDropListEnterPredicate]="dropEnterPredicate"
         (cdkDropListDropped)="onDrop($event)"
         class="active-card-stack"
+        [class.active-card-stack--hovered]="hovered()"
         [class.active-card-stack--landing]="landing()"
         [class.active-card-stack--suppress-hover-lift]="suppressHoverLift()"
         [class.side-player]="side() === 'player'"
@@ -66,6 +70,10 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         [class.drop-enabled]="dropEnabled()"
         (click)="select.emit(p)"
         (contextmenu)="onContextMenu($event, p.cardId)"
+        (pointerenter)="onPointerEnter($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerleave)="onPointerLeave()"
+        (pointercancel)="onPointerLeave()"
         [attr.aria-label]="p.name + ' ' + p.currentHp + '/' + p.maxHp + ' HP'"
         role="button"
         tabindex="0"
@@ -239,6 +247,9 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     .active-card-stack {
       position: relative;
       width: 100%;
+      padding: 18px;
+      margin: -18px;
+      box-sizing: content-box;
       cursor: pointer;
       user-select: none;
       outline: none;
@@ -254,7 +265,10 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       overflow: visible;
       background: #111827;
       border: 0;
-      transition: transform .18s ease, box-shadow .35s ease;
+      --active-hover-y: 0px;
+      --active-hover-scale: 1;
+      transition: box-shadow .35s ease, filter .15s ease;
+      will-change: transform;
     }
     /* Force every descendant (img, badges, HP bar, energies, statuses) to
        inherit the card's pointer cursor — some browsers reset cursor on
@@ -274,7 +288,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       background: rgba(8, 13, 28, .96);
       color: #f8fafc;
       font-size: .68rem;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1.25;
       text-align: center;
       box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
@@ -284,18 +298,20 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       white-space: normal;
       z-index: 30;
     }
-    .active-card-stack:hover .active-card::before,
+    .active-card-stack--hovered .active-card::before,
     .active-card-stack:focus-visible .active-card::before {
       opacity: 1;
       transform: translate(-50%, 0);
     }
 
-    /* Side-specific depth: 3D tilt + lift so the card pops off the table. The
-       perspective() lives in the card's own transform so we don't depend on a
-       preserve-3d chain through every wrapper. */
+    /* Side-specific depth. Keep the card itself in 2D: the board already has
+       perspective, and a second rotateX/perspective on the card makes browser
+       hit-testing drift from the visible pixels and rasterizes the image blurry. */
     .active-card.side-player {
       /* --evolve-lift-y is tweened by EvolutionOverlayService during evolutions. */
-      transform: perspective(900px) rotateX(-7deg) translateZ(12px) translateY(var(--evolve-lift-y, 0px));
+      transform:
+        translateY(calc(var(--evolve-lift-y, 0px) + var(--active-hover-y)))
+        scale(var(--active-hover-scale));
       box-shadow:
         0 4px 0 rgba(0,0,0,.66),
         0 12px 26px -2px rgba(0,0,0,.68),
@@ -304,7 +320,9 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       animation: active-breathe-player 2.8s ease-in-out infinite;
     }
     .active-card.side-opponent {
-      transform: perspective(900px) rotateX(7deg) translateZ(12px) translateY(var(--evolve-lift-y, 0px));
+      transform:
+        translateY(calc((var(--active-hover-y) * -1) + var(--evolve-lift-y, 0px)))
+        scale(var(--active-hover-scale));
       box-shadow:
         0 -4px 0 rgba(0,0,0,.62),
         0 -12px 24px -2px rgba(0,0,0,.60),
@@ -346,23 +364,19 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     /* Highlight when player taps their own active. translateY var so the
        EvolutionOverlay lift composes if the active is selected at tap-time. */
     .active-card.selected.side-player {
+      --active-hover-y: -8px;
+      --active-hover-scale: 1.06;
       box-shadow:
         0 4px 0 rgba(0,0,0,.66),
         0 16px 34px -2px rgba(0,0,0,.70),
         0 30px 52px -8px rgba(0,0,0,.45);
-      transform: perspective(900px) rotateX(-7deg) translateZ(22px) scale(1.06) translateY(var(--evolve-lift-y, 0px));
     }
 
-    /* Hover: aumenta el lift 3D (mantiene el tilt base). */
-    .active-card-stack:not(.active-card-stack--suppress-hover-lift):hover .active-card.side-player:not(.is-hit) {
-      transform: perspective(900px) rotateX(-7deg) translateZ(30px) scale(1.08) translateY(var(--evolve-lift-y, 0px));
+    /* Hover lift is driven by pointer events + GSAP. The stack includes
+       padding so the lifted/scaled visual card remains inside the hit target. */
+    .active-card-stack--hovered:not(.active-card-stack--suppress-hover-lift) .active-card:not(.is-hit):not(.is-koing):not(.is-attacking) {
       z-index: 10;
     }
-    .active-card-stack:not(.active-card-stack--suppress-hover-lift):hover .active-card.side-opponent:not(.is-hit) {
-      transform: perspective(900px) rotateX(7deg) translateZ(30px) scale(1.08) translateY(var(--evolve-lift-y, 0px));
-      z-index: 10;
-    }
-    .active-card.is-hit:hover { transform: none; }
     .active-card-stack:focus-visible .active-card { outline: 2px solid #fff; outline-offset: 3px; }
     .active-card-stack.drop-enabled.cdk-drop-list-dragging .active-card,
     .active-empty.drop-enabled.cdk-drop-list-dragging {
@@ -381,6 +395,9 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       object-fit: cover;
       border-radius: 7px;
       overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .card-back {
@@ -414,7 +431,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       border-radius: 6px;
       background: linear-gradient(180deg, rgba(248, 250, 252, .96), rgba(203, 213, 225, .92));
       color: #111827;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1;
       box-shadow:
         0 2px 6px rgba(0, 0, 0, .42),
@@ -452,7 +469,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       z-index: 3;
     }
     .damage-badge__arrow { color: #f87171; font-size: .7rem; line-height: 1; }
-    .damage-badge__val { color: #fff; font-size: .8rem; font-weight: 800; line-height: 1.1; }
+    .damage-badge__val { color: #fff; font-size: .8rem; font-weight: 600; line-height: 1.1; }
 
     /* ── Energies (bottom-left) ─────────────────────────────────────── */
     .energies {
@@ -485,7 +502,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       z-index: 3;
     }
     .status-chip {
-      font-size: .55rem; font-weight: 800;
+      font-size: .55rem; font-weight: 600;
       padding: 1px 4px; border-radius: 3px;
       color: #fff;
     }
@@ -493,7 +510,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     /* ── Misc badges ─────────────────────────────────────────────────── */
     .badge {
       position: absolute; top: 34px; right: 8px;
-      font-size: .6rem; font-weight: 800;
+      font-size: .6rem; font-weight: 600;
       padding: 1px 5px; border-radius: 3px;
       z-index: 3;
     }
@@ -565,7 +582,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       text-overflow: ellipsis;
       white-space: nowrap;
       font-size: .72rem;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1.05;
       letter-spacing: 0;
     }
@@ -594,7 +611,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       background: rgba(15, 23, 42, .9);
       color: #fef3c7;
       font-size: .78rem;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1;
       text-align: center;
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
@@ -650,7 +667,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       position: absolute;
       top: 38%; left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 2.2rem; font-weight: 900;
+      font-size: 2.2rem; font-weight: 700;
       color: #fff;
       text-shadow:
         0 0 10px rgba(239,68,68,.95),
@@ -665,7 +682,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     .damage-floater--weak  { color: #fde68a; }
     .damage-floater--resist { color: #bfdbfe; }
     .damage-floater .dmg-tag {
-      font-size: .85rem; font-weight: 800;
+      font-size: .85rem; font-weight: 600;
       padding: 2px 5px; border-radius: 4px;
       background: rgba(0,0,0,.55);
     }
@@ -716,8 +733,8 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       position: absolute;
       top: 32%; left: 50%;
       transform: translate(-50%, -50%) scale(.5);
-      font-family: 'Cinzel', 'Georgia', serif;
-      font-weight: 900;
+      font-family: var(--font-family-base);
+      font-weight: 700;
       font-size: 2.8rem;
       color: #fff;
       letter-spacing: 3px;
@@ -764,7 +781,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       position: absolute;
       top: 46%; left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 1.55rem; font-weight: 900;
+      font-size: 1.55rem; font-weight: 700;
       color: #fff;
       pointer-events: none;
       z-index: 5;
@@ -785,7 +802,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         0 2px 0 rgba(0, 0, 0, .7);
     }
     .status-floater__src {
-      font-size: .68rem; font-weight: 800;
+      font-size: .68rem; font-weight: 600;
       padding: 2px 5px; border-radius: 4px;
       background: rgba(0, 0, 0, .58);
       letter-spacing: .04em;
@@ -849,6 +866,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     }
 
     .status-applied-banner {
+      --status-accent: var(--gold, #c9a227);
       position: absolute;
       top: 50%; left: 50%;
       transform: translate(-50%, -50%);
@@ -856,36 +874,36 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       align-items: center;
       gap: .4rem;
       padding: .32rem .8rem;
-      border-radius: 999px;
-      background: rgba(0, 0, 0, .85);
-      border: 1.5px solid;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--status-accent) 8%, rgba(15,15,26,.96));
+      border: 1px solid color-mix(in srgb, var(--status-accent) 28%, transparent);
       pointer-events: none;
       z-index: 6;
       animation: status-applied-banner-anim 1.1s ease-out both;
       white-space: nowrap;
     }
-    .status-applied-banner[data-cond="POISONED"]  { border-color: #a855f7; box-shadow: 0 0 16px rgba(168, 85, 247, .8); color: #d8b4fe; }
-    .status-applied-banner[data-cond="BURNED"]    { border-color: #f97316; box-shadow: 0 0 16px rgba(249, 115, 22, .8); color: #fed7aa; }
-    .status-applied-banner[data-cond="PARALYZED"] { border-color: #eab308; box-shadow: 0 0 16px rgba(234, 179, 8, .8); color: #fef3c7; }
-    .status-applied-banner[data-cond="ASLEEP"]    { border-color: #6366f1; box-shadow: 0 0 16px rgba(99, 102, 241, .8); color: #c7d2fe; }
-    .status-applied-banner[data-cond="CONFUSED"]  { border-color: #ec4899; box-shadow: 0 0 16px rgba(236, 72, 153, .8); color: #fbcfe8; }
+    .status-applied-banner[data-cond="POISONED"]  { --status-accent: #a855f7; color: #d8b4fe; }
+    .status-applied-banner[data-cond="BURNED"]    { --status-accent: #f97316; color: #fed7aa; }
+    .status-applied-banner[data-cond="PARALYZED"] { --status-accent: #eab308; color: #fef3c7; }
+    .status-applied-banner[data-cond="ASLEEP"]    { --status-accent: #6366f1; color: #c7d2fe; }
+    .status-applied-banner[data-cond="CONFUSED"]  { --status-accent: #ec4899; color: #fbcfe8; }
 
     .status-applied-banner__tag {
-      font-family: 'Cinzel', 'Georgia', serif;
-      font-weight: 900;
+      font-family: var(--font-family-base);
+      font-weight: 700;
       font-size: .7rem;
       letter-spacing: 1.5px;
       padding: 2px 5px;
       border-radius: 4px;
-      background: rgba(255, 255, 255, .1);
+      background: transparent;
     }
     .status-applied-banner__txt {
-      font-family: 'Cinzel', 'Georgia', serif;
-      font-weight: 900;
-      font-size: 1rem;
+      font-family: var(--font-family-base);
+      font-weight: 700;
+      font-size: .88rem;
       letter-spacing: 1.5px;
       color: #fff;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
+      text-shadow: none;
     }
     @keyframes status-applied-banner-anim {
       0%   { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
@@ -898,6 +916,8 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
   host: { class: 'block' },
 })
 export class ActivePokemonComponent {
+  private readonly host = inject(ElementRef<HTMLElement>);
+
   readonly pokemon         = input<InPlayPokemonDTO | null>(null);
   readonly side            = input<'player' | 'opponent'>('player');
   readonly selected        = input<boolean>(false);
@@ -935,6 +955,7 @@ export class ActivePokemonComponent {
   readonly cardDropped    = output<CdkDragDrop<unknown>>();
 
   readonly imageError = signal(false);
+  readonly hovered = signal(false);
 
   readonly dropEnterPredicate = (drag: CdkDrag<unknown>): boolean => {
     const card = drag.data as Card | undefined;
@@ -990,6 +1011,17 @@ export class ActivePokemonComponent {
     effect(() => {
       this.pokemon();
       this.imageError.set(false);
+    });
+
+    effect(() => {
+      // When drag starts, suppressHoverLift flips to true. If the card was already
+      // hovered (pointer was over it before the drag began), CDK pointer-capture
+      // prevents pointerleave from firing, so the hover lift stays visible during
+      // the entire drag. Force-resetting here guarantees the card snaps back as
+      // soon as the drag is detected, regardless of pointer-capture state.
+      if (this.suppressHoverLift() || this.landing() || this.hitVisible() || this.koing() || this.attacking()) {
+        this.resetHoverLift();
+      }
     });
 
     // Sync display snapshot: track live pokemon. When the live slot goes
@@ -1119,7 +1151,7 @@ export class ActivePokemonComponent {
   }
 
   cardImageUrl(p: InPlayPokemonDTO): string {
-    return p.imageSmallUrl ?? `/api/cards/${p.cardId}/image/small`;
+    return `/api/cards/${p.cardId}/image/large`;
   }
 
   hpPercent(p: InPlayPokemonDTO): number {
@@ -1152,6 +1184,45 @@ export class ActivePokemonComponent {
     this.zoomRequested.emit(cardId);
   }
 
+  onPointerEnter(event: PointerEvent): void {
+    this.activateHover(event);
+  }
+
+  onPointerMove(event: PointerEvent): void {
+    if (!this.hovered()) {
+      this.activateHover(event);
+    }
+  }
+
+  private activateHover(event: PointerEvent): void {
+    if (event.pointerType !== 'mouse') return;
+    if (this.suppressHoverLift() || this.landing() || this.hitVisible() || this.koing() || this.attacking()) return;
+    // Belt-and-suspenders: also suppress if CDK currently has an item hovering
+    // over this drop list (cdk-drop-list-receiving) or being dragged inside it.
+    // This covers the window between cdkDragStarted and the suppressHoverLift
+    // signal propagating, as well as any CDK-triggered pointer events during drag.
+    const hostEl = this.host.nativeElement as HTMLElement;
+    if (hostEl.classList.contains('cdk-drop-list-receiving') ||
+        hostEl.classList.contains('cdk-drop-list-dragging')) return;
+
+    const card = this.activeCardElement();
+    if (!card) return;
+
+    this.hovered.set(true);
+    gsap.killTweensOf(card);
+    gsap.to(card, {
+      '--active-hover-y': this.side() === 'player' ? '-14px' : '14px',
+      '--active-hover-scale': 1.08,
+      duration: 0.16,
+      ease: 'power2.out',
+      overwrite: true,
+    });
+  }
+
+  onPointerLeave(): void {
+    this.resetHoverLift();
+  }
+
   onDrop(event: CdkDragDrop<unknown>): void {
     if (!this.dropEnabled()) return;
     this.cardDropped.emit(event);
@@ -1162,5 +1233,30 @@ export class ActivePokemonComponent {
     event.stopPropagation();
     if (this.firstTurnAttackBlocked() || this.actionLocked()) return;
     this.attackDeclared.emit(attackName);
+  }
+
+  private activeCardElement(): HTMLElement | null {
+    return (this.host.nativeElement as HTMLElement).querySelector('.active-card');
+  }
+
+  private resetHoverLift(): void {
+    const card = this.activeCardElement();
+    this.hovered.set(false);
+    if (!card) return;
+
+    const targetY = this.selected() && this.side() === 'player' ? '-8px' : '0px';
+    const targetScale = this.selected() && this.side() === 'player' ? 1.06 : 1;
+    gsap.killTweensOf(card);
+    gsap.to(card, {
+      '--active-hover-y': targetY,
+      '--active-hover-scale': targetScale,
+      duration: 0.14,
+      ease: 'power2.out',
+      overwrite: true,
+      onComplete: () => {
+        card.style.removeProperty('--active-hover-y');
+        card.style.removeProperty('--active-hover-scale');
+      },
+    });
   }
 }

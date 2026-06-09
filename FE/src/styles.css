@@ -1,11 +1,12 @@
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* ── Global CSS variables ────────────────────────────────────────────────── */
 :root {
+  --font-family-base: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-weight-base: 200;
+
   --bg-deep: #0a0a0f;
   --bg-card: #0f0f1a;
   --gold: #c9a227;
@@ -45,6 +46,13 @@
   --z-overlays: 30;
   --z-modals:   40;
   --z-toasts:   50;
+  --z-game-modal: 1000;
+
+  /* ── Match modal system ── */
+  --game-modal-radius: 24px;
+  --game-modal-duration: 180ms;
+  --game-modal-border: rgba(201, 162, 39, 0.2);
+  --game-modal-glow: rgba(201, 162, 39, 0.04);
 }
 
 /* ── Base reset ──────────────────────────────────────────────────────────── */
@@ -57,7 +65,8 @@ html, body {
   margin: 0;
   padding: 0;
   background: var(--bg-deep);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
+  font-weight: var(--font-weight-base);
   color: var(--text-primary);
 }
 
@@ -68,6 +77,20 @@ html, body {
   input,
   textarea {
     @apply select-text;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+  input,
+  select,
+  textarea {
+    font-weight: inherit;
+  }
+  button {
+    font-weight: 400;
   }
   img {
     -webkit-user-drag: none;
@@ -128,6 +151,189 @@ html, body {
     0 0 24px rgba(253, 224, 71, 0.85),
     inset 0 0 12px rgba(255, 255, 255, 0.6);
   will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* ── Match modal projected-content primitives ───────────────────────────── */
+.game-modal-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: .6rem;
+  color: var(--gold-dim);
+  font-family: var(--font-family-base);
+  font-size: .62rem;
+  font-weight: 400;
+  letter-spacing: .22em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.game-modal-title {
+  margin: 0;
+  background: linear-gradient(135deg, var(--gold-light) 0%, var(--text-primary) 48%, var(--gold) 100%);
+  background-clip: text;
+  color: transparent;
+  font-family: var(--font-family-base);
+  font-size: clamp(1.2rem, 4vw, 1.7rem);
+  font-weight: 500;
+  letter-spacing: .025em;
+  line-height: 1.2;
+  filter: drop-shadow(0 2px 8px rgba(201, 162, 39, .14));
+  text-wrap: balance;
+}
+
+.game-modal-description {
+  max-width: 38rem;
+  margin: .65rem auto 0;
+  color: var(--text-secondary);
+  font-family: var(--font-family-base);
+  font-size: .85rem;
+  font-weight: 200;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.game-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .65rem;
+  padding: 1rem clamp(1.25rem, 4vw, 2rem) clamp(1.25rem, 4vw, 1.75rem);
+  border-top: 1px solid rgba(201, 162, 39, .08);
+  background: transparent;
+}
+
+.game-modal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 8.5rem;
+  min-height: 2.85rem;
+  padding: .72rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+  color: var(--text-secondary);
+  font-family: var(--font-family-base);
+  font-size: .72rem;
+  font-weight: 400;
+  letter-spacing: .08em;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-transform: uppercase;
+  transition: all 250ms ease;
+}
+
+.game-modal-button:not(.game-modal-button--primary):not(.game-modal-button--danger):hover:not(:disabled) {
+  border-color: var(--border-hover);
+  background: rgba(255, 255, 255, .05);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.game-modal-button:active:not(:disabled) {
+  transform: translateY(0) scale(.985);
+}
+
+.game-modal-button:focus-visible {
+  outline: 3px solid rgba(251, 191, 36, .42);
+  outline-offset: 2px;
+}
+
+.game-modal-button:disabled {
+  cursor: not-allowed;
+  opacity: .42;
+  filter: grayscale(.45);
+}
+
+.game-modal-button--primary {
+  position: relative;
+  overflow: hidden;
+  border-color: transparent;
+  background: linear-gradient(135deg, #b8891f 0%, #c9a227 40%, #e8c547 70%, #c9a227 100%);
+  background-size: 200% auto;
+  color: #0a0a0f;
+  box-shadow: 0 4px 20px rgba(201, 162, 39, .3), inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+
+.game-modal-button--primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: linear-gradient(135deg, #b8891f 0%, #c9a227 40%, #e8c547 70%, #c9a227 100%);
+  background-size: 200% auto;
+  background-position: right center;
+  color: #0a0a0f;
+  box-shadow: 0 6px 28px rgba(201, 162, 39, .45), inset 0 1px 0 rgba(255, 255, 255, .15);
+  filter: none;
+}
+
+.game-modal-button--primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, .16) 50%, transparent 100%);
+  transform: translateX(-100%);
+  transition: transform 500ms ease;
+  pointer-events: none;
+}
+
+.game-modal-button--primary:hover:not(:disabled)::after {
+  transform: translateX(100%);
+}
+
+.game-modal-button--danger {
+  border-color: rgba(244, 63, 94, .24);
+  background: rgba(244, 63, 94, .08);
+  color: var(--error);
+}
+
+.game-modal-button--danger:hover:not(:disabled) {
+  border-color: rgba(244, 63, 94, .5);
+  background: rgba(244, 63, 94, .14);
+  color: #fb7185;
+}
+
+@media (max-width: 640px) {
+  .game-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .game-modal-button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-modal-button {
+    transition: none;
+  }
+}
+
+/* ── Active drop list: neutralize the placeholder footprint ─────────────
+   When the user drags a card from the hand onto their active Pokémon, CDK
+   physically MOVES the cdkDragPlaceholder element (a ~170px block defined
+   in hand-zone) into .active-card-stack. Because that stack is
+   position:relative with normal block flow, the extra child grows the
+   stack's height. .zone--my-active is bottom-anchored (bottom: 39%) with
+   auto height, so growth shoves the visible slot upward by the placeholder
+   height — the active appears to jump near the centre of the board until
+   the user releases.
+
+   This rule must live in the global stylesheet: the placeholder element was
+   created in hand-zone, so it carries hand-zone's view-encapsulation
+   attribute. A scoped rule inside active-pokemon's component CSS won't
+   match it. .cdk-drag-placeholder, on the other hand, is a CDK-applied
+   class without any encapsulation. The brightness feedback on the active
+   card via .cdk-drop-list-receiving already conveys the drop target. */
+app-active-pokemon .active-card-stack .cdk-drag-placeholder,
+app-active-pokemon .active-empty .cdk-drag-placeholder {
+  position: absolute;
+  inset: 0;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  visibility: hidden;
   pointer-events: none;
 }
 

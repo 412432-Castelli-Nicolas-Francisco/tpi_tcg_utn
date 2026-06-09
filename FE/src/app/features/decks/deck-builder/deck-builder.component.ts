@@ -214,7 +214,7 @@ export class DeckBuilderComponent implements OnInit {
     this.isLoadingDeck.set(true);
 
     forkJoin({
-      cards: this.cardService.getAllCards(),
+      cards: this.cardService.getAllCardsSummary(),
       deck: this.deckService.getDeckById(id)
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ cards, deck }) => {
@@ -438,7 +438,7 @@ export class DeckBuilderComponent implements OnInit {
 
   private hasBasicPokemon(): boolean {
     return this.deckCards().some(dc =>
-      isPokemonSupertype(dc.card.supertype) && dc.card.subtypes.includes('Basic')
+      isPokemonSupertype(dc.card.supertype) && (dc.card.subtypes ?? []).includes('Basic')
     );
   }
 
@@ -450,11 +450,11 @@ export class DeckBuilderComponent implements OnInit {
   }
 
   private isBasicEnergy(card: Card): boolean {
-    return card.supertype === 'Energy' && card.subtypes.includes('Basic');
+    return card.supertype === 'Energy' && (card.subtypes ?? []).includes('Basic');
   }
 
   private isAceSpec(card: Card): boolean {
-    return card.subtypes.includes('ACE SPEC');
+    return (card.subtypes ?? []).includes('ACE SPEC');
   }
 
   onAutoFill() {

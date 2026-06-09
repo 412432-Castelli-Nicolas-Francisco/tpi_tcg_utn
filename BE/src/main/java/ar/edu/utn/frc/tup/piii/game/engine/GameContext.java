@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.game.engine;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
@@ -15,7 +16,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -65,6 +68,12 @@ public class GameContext {
     private boolean awaitingPrize;
     private Long awaitingPrizePlayerId;
     private int pendingPrizesCount;
+    /**
+     * Set when a KO'd player owes an active-replacement but the prize-take that may end the
+     * game hasn't resolved yet. Resolved (replacement requested or discarded) once the
+     * prize-taking player's win condition is checked, so "You Win" can't race "select active".
+     */
+    private Long pendingReplacementPlayerId;
 
     /**
      * Set while a bench-spread attack is paused waiting for the attacker to pick
@@ -75,6 +84,19 @@ public class GameContext {
     private boolean awaitingBenchSelection;
     private Long awaitingBenchSelectionPlayerId;
     private PendingBenchDamage pendingBenchDamage;
+
+    /**
+     * Set while an attack effect (Rapid Spin et al.) has queued one or more bench
+     * switches that the players must resolve before the turn ends. Attack pipeline
+     * pauses post-damage and AttackPhaseState refuses any non-CONCEDE action other
+     * than SELECT_SWITCH_TARGET from the awaiting player. The queue is FIFO so the
+     * attacker resolves first, the opponent second (per official TCG ordering).
+     */
+    private boolean awaitingSwitchSelection;
+    private Long awaitingSwitchPlayerId;
+
+    @Builder.Default
+    private Deque<PendingSwitchRequest> pendingSwitches = new ArrayDeque<>();
 
     @Builder.Default
     private Map<String, Integer> paralyzedOnTurn = new HashMap<>();

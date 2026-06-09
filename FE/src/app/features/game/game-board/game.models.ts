@@ -16,6 +16,7 @@ export enum ActionType {
   TAKE_PRIZE = 'TAKE_PRIZE',
   REPLACE_ACTIVE_AFTER_KO = 'REPLACE_ACTIVE_AFTER_KO',
   SELECT_BENCH_TARGETS = 'SELECT_BENCH_TARGETS',
+  SELECT_SWITCH_TARGET = 'SELECT_SWITCH_TARGET',
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
   CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
@@ -121,6 +122,10 @@ export interface GameStateDTO {
   awaitingBenchSelection?: boolean;
   awaitingBenchSelectionPlayerId?: number | null;
   pendingBenchDamage?: PendingBenchDamageDTO | null;
+  /** True while an attack effect (Rapid Spin et al.) queued a bench switch
+   *  that must be resolved before END_TURN can fire. */
+  awaitingSwitchSelection?: boolean;
+  awaitingSwitchPlayerId?: number | null;
   finished: boolean;
   winnerId: number | null;
   matchType: string;
@@ -198,4 +203,13 @@ export interface CreateGameResponse {
   gameId: number;
   matchType: string;
   status: string;
+}
+
+export interface ActiveGameResponse {
+  gameId: number;
+  matchType: string;
+  roomCode: string | null;
+  botDifficulty: string | null;
+  opponentId: number | null;
+  turnNumber: number;
 }

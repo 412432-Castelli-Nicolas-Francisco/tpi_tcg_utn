@@ -11,9 +11,9 @@
 }
 
 .shelf-title {
-  font-family: 'Cinzel Decorative', serif;
+  font-family: var(--font-family-base);
   font-size: 16px;
-  font-weight: 900;
+  font-weight: 700;
   background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;

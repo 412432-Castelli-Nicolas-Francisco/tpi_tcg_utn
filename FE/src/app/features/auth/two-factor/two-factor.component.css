@@ -58,7 +58,7 @@
   padding: 32px 32px 28px;
   animation: cardReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
   color: var(--text-primary);
-  font-family: 'Nunito', sans-serif;
+  font-family: var(--font-family-base);
 }
 
 .auth-card::before {
@@ -98,9 +98,9 @@
 }
 
 .logo-title {
-  font-family: 'Cinzel Decorative', serif;
+  font-family: var(--font-family-base);
   font-size: 20px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.04em;
   background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dim) 100%);
   -webkit-background-clip: text;
@@ -111,9 +111,9 @@
 }
 
 .logo-subtitle {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.15em;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -131,8 +131,8 @@
   height: 48px;
   text-align: center;
   font-size: 18px;
-  font-family: 'Cinzel', serif;
-  font-weight: 700;
+  font-family: var(--font-family-base);
+  font-weight: 500;
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border);
@@ -166,7 +166,7 @@
 }
 
 .expiry-text {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
   letter-spacing: 0.1em;
   color: var(--text-secondary);
@@ -191,9 +191,9 @@
   border-radius: 12px;
   background: linear-gradient(135deg, #b8891f 0%, #c9a227 40%, #e8c547 70%, #c9a227 100%);
   background-size: 200% auto;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.15em;
   color: #0a0a0f;
   cursor: pointer;
@@ -222,7 +222,7 @@
 .footer-link {
   color: var(--gold);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 400;
   transition: color 0.2s;
 }
 

@@ -15,7 +15,7 @@
   height: 100dvh;
   width: 100vw;
   overflow: hidden;
-  font-family: 'Nunito', sans-serif;
+  font-family: var(--font-family-base);
   color: var(--text-primary);
   background: var(--bg-deep);
 }
@@ -179,7 +179,7 @@
 }
 
 .success-overlay .success-title {
-  font-family: 'Cinzel Decorative', serif;
+  font-family: var(--font-family-base);
   font-size: 18px;
   color: var(--gold-light);
 }
@@ -210,9 +210,9 @@
 }
 
 .logo-area .logo-title {
-  font-family: 'Cinzel Decorative', serif;
+  font-family: var(--font-family-base);
   font-size: 24px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.04em;
   background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dim) 100%);
   -webkit-background-clip: text;
@@ -224,9 +224,9 @@
 }
 
 .logo-area .logo-subtitle {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.3em;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -245,9 +245,9 @@
   padding: 9px 0;
   border: none;
   background: transparent;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.12em;
   color: var(--text-dim);
   cursor: pointer;
@@ -274,9 +274,9 @@
 }
 
 .field-label {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.2em;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -308,7 +308,7 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 11px 12px 11px 36px;
-  font-family: 'Nunito', sans-serif;
+  font-family: var(--font-family-base);
   font-size: 14px;
   color: var(--text-primary);
   outline: none;
@@ -422,7 +422,7 @@
   font-size: 12px;
   color: var(--gold-dim);
   text-decoration: none;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   letter-spacing: 0.05em;
   transition: color 0.2s;
 }
@@ -434,7 +434,7 @@
 .terms-link {
   color: var(--gold);
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .terms-link:hover {
@@ -448,9 +448,9 @@
   border-radius: 12px;
   background: linear-gradient(135deg, #b8891f 0%, #c9a227 40%, #e8c547 70%, #c9a227 100%);
   background-size: 200% auto;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.15em;
   color: #0a0a0f;
   cursor: pointer;
@@ -543,7 +543,7 @@
 }
 
 .divider .divider-text {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
   letter-spacing: 0.25em;
   color: var(--text-dim);
@@ -565,9 +565,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-family: 'Nunito', sans-serif;
+  font-family: var(--font-family-base);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.25s ease;
@@ -595,7 +595,7 @@
 .card-footer a {
   color: var(--gold);
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 500;
   transition: color 0.2s;
 }
 

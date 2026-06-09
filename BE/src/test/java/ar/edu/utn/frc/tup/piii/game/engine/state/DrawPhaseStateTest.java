@@ -190,6 +190,26 @@ class DrawPhaseStateTest {
     }
 
     @Test
+    void first_turn_does_not_increment_turns_in_play() {
+        // Given — setup pokemon start at turnsInPlay=0; first turn must leave them at 0
+        // so the existing turnsInPlay<1 guard in handleEvolvePokemon blocks evolution,
+        // the same way a pokemon played mid-turn is blocked.
+        GameContext context = context(List.of("p1-card-1"), List.of("p2-card-1"));
+        context.setFirstTurn(true);
+        InPlayPokemon active = activePokemon("p1-active", 0, false);
+        InPlayPokemon bench = activePokemon("p1-bench", 0, false);
+        context.getPlayerBoard(PLAYER_1).setActive(active);
+        context.getPlayerBoard(PLAYER_1).setBench(new ArrayList<>(List.of(bench)));
+
+        // When
+        enterDrawPhase(context);
+
+        // Then
+        assertThat(active.getTurnsInPlay()).isEqualTo(0);
+        assertThat(bench.getTurnsInPlay()).isEqualTo(0);
+    }
+
+    @Test
     void first_turn_sets_attack_blocked_regardless_of_prior_flag() {
         // Given
         GameContext context = context(List.of("p1-card-1"), List.of("p2-card-1"));

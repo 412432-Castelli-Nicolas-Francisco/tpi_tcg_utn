@@ -40,8 +40,7 @@ const PARTICLE_COLORS = ['#f5c84a', '#ff6b6b', '#5eead4', '#a78bfa', '#fbbf24', 
     .msb-backdrop {
       position: fixed;
       inset: 0;
-      background:
-        radial-gradient(circle at center, rgba(20, 22, 40, 0.55) 0%, rgba(0, 0, 0, 0.82) 75%);
+      background: rgba(4, 4, 10, .84);
       z-index: 260;
       display: flex;
       align-items: center;
@@ -71,15 +70,14 @@ const PARTICLE_COLORS = ['#f5c84a', '#ff6b6b', '#5eead4', '#a78bfa', '#fbbf24', 
     .msb-box {
       position: relative;
       padding: 1.4rem 3rem 1.8rem;
-      border-radius: 16px;
-      background:
-        linear-gradient(180deg, rgba(28, 32, 56, 0.92) 0%, rgba(10, 12, 24, 0.96) 100%);
-      border: 2px solid #f5c84a;
+      border-radius: 24px;
+      background: var(--bg-card, #0f0f1a);
+      border: 1px solid var(--border, rgba(201, 162, 39, .2));
       box-shadow:
-        0 0 0 1px rgba(245, 200, 74, 0.4) inset,
-        0 0 50px rgba(245, 200, 74, 0.6),
-        0 0 120px rgba(245, 200, 74, 0.3),
-        0 22px 70px rgba(0, 0, 0, 0.75);
+        0 0 0 1px rgba(201,162,39,.05),
+        0 40px 80px rgba(0,0,0,.65),
+        0 0 40px rgba(201,162,39,.04),
+        inset 0 1px 0 rgba(201,162,39,.1);
       text-align: center;
       color: #f5f5f5;
       min-width: 360px;
@@ -88,38 +86,36 @@ const PARTICLE_COLORS = ['#f5c84a', '#ff6b6b', '#5eead4', '#a78bfa', '#fbbf24', 
     }
 
     .msb-eyebrow {
-      font-family: 'Inter', system-ui, sans-serif;
+      font-family: var(--font-family-base);
       font-size: 0.78rem;
       letter-spacing: 4px;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.68);
+      color: var(--text-secondary, #8a8090);
       margin-bottom: 0.4rem;
     }
 
     .msb-title {
-      font-family: 'Cinzel', 'Georgia', serif;
-      font-weight: 900;
-      font-size: clamp(3rem, 8vw, 4.8rem);
-      color: #f5c84a;
+      font-family: var(--font-family-base);
+      font-weight: 700;
+      font-size: clamp(2.6rem, 8vw, 4rem);
+      color: var(--gold-light, #e8c547);
       letter-spacing: 4px;
       text-shadow:
-        0 0 14px rgba(245, 200, 74, 0.9),
-        0 0 32px rgba(245, 200, 74, 0.55),
-        0 3px 0 #2a1e02;
+        0 2px 8px rgba(201,162,39,.24);
       line-height: 1;
       margin: 0.1rem 0 0.6rem;
     }
 
     .msb-sub {
-      font-family: 'Inter', system-ui, sans-serif;
+      font-family: var(--font-family-base);
       font-size: 1.05rem;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.92);
+      font-weight: 400;
+      color: var(--text-secondary, #8a8090);
       letter-spacing: 1px;
     }
     .msb-sub--me {
-      color: #fde68a;
-      text-shadow: 0 0 12px rgba(253, 230, 138, 0.5);
+      color: var(--gold, #c9a227);
+      text-shadow: none;
     }
   `],
   host: { class: 'block' },

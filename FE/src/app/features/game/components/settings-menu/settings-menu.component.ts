@@ -5,13 +5,13 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal.component';
+import { TranslatePipe } from '@ngx-translate/core';
+import { GameModalComponent } from '../game-modal/game-modal.component';
 
 @Component({
   selector: 'app-settings-menu',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmModalComponent],
+  imports: [TranslatePipe, GameModalComponent],
   template: `
     @if (open()) {
       <!-- Backdrop: click outside closes -->
@@ -19,30 +19,30 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
 
       <div class="popover" role="menu" aria-label="Settings">
         <div class="popover__header">
-          <span class="popover__title">Match</span>
-          <button class="popover__close" type="button" (click)="close.emit()" aria-label="Close">×</button>
+          <span class="popover__title">{{ 'GAME.SETTINGS.MATCH' | translate }}</span>
+          <button class="popover__close" type="button" (click)="close.emit()" [attr.aria-label]="'COMMON.CLOSE' | translate">×</button>
         </div>
 
         <div class="popover__body">
           <button class="item item--chat" type="button" role="menuitem" (click)="onToggleChat()">
             <span class="item__icon">💬</span>
-            <span class="item__label">Chat</span>
+            <span class="item__label">{{ 'GAME.SETTINGS.CHAT' | translate }}</span>
           </button>
 
           <div class="music-control" role="group" aria-label="Music">
             <div class="music-control__row">
               <span class="item__icon">♪</span>
-              <span class="item__label">Music</span>
+              <span class="item__label">{{ 'GAME.SETTINGS.MUSIC' | translate }}</span>
               <button
                 class="music-toggle"
                 type="button"
                 [class.music-toggle--off]="!musicEnabled()"
                 (click)="onMusicToggle()">
-                {{ musicEnabled() ? 'On' : 'Off' }}
+                {{ (musicEnabled() ? 'GAME.SETTINGS.ON' : 'GAME.SETTINGS.OFF') | translate }}
               </button>
             </div>
             <label class="music-slider">
-              <span>Volume</span>
+              <span>{{ 'GAME.SETTINGS.VOLUME' | translate }}</span>
               <input
                 type="range"
                 min="0"
@@ -81,27 +81,80 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
           @if (!gameFinished()) {
             <button class="item item--concede" type="button" role="menuitem" (click)="onConcede()">
               <span class="item__icon">⚐</span>
-              <span class="item__label">Concede</span>
+              <span class="item__label">{{ 'GAME.SETTINGS.CONCEDE' | translate }}</span>
             </button>
           }
 
           <button class="item item--exit" type="button" role="menuitem" (click)="onExit()">
             <span class="item__icon">🚪</span>
-            <span class="item__label">Exit to lobby</span>
+            <span class="item__label">{{ 'GAME.SETTINGS.EXIT' | translate }}</span>
           </button>
         </div>
       </div>
     }
 
     @if (showConcedeConfirm()) {
-      <app-confirm-modal
-        title="Concede?"
-        message="Your opponent wins automatically. This action cannot be undone."
-        confirmLabel="Concede"
-        cancelLabel="Cancel"
-        (confirmed)="onConcedeConfirmed()"
-        (cancelled)="showConcedeConfirm.set(false)"
-      />
+      <app-game-modal
+        titleId="concede-title"
+        descriptionId="concede-description"
+        size="compact"
+        tone="danger"
+      >
+        <span game-modal-eyebrow class="game-modal-eyebrow">
+          {{ 'GAME.MODAL.CONFIRM_ACTION' | translate }}
+        </span>
+        <h2 game-modal-title id="concede-title" class="game-modal-title">
+          {{ 'GAME.SETTINGS.CONCEDE_TITLE' | translate }}
+        </h2>
+        <p game-modal-description id="concede-description" class="game-modal-description">
+          {{ 'GAME.SETTINGS.CONCEDE_MSG' | translate }}
+        </p>
+
+        <div game-modal-actions class="game-modal-actions">
+          <button type="button" class="game-modal-button" (click)="showConcedeConfirm.set(false)">
+            {{ 'GAME.SETTINGS.CANCEL' | translate }}
+          </button>
+          <button
+            type="button"
+            class="game-modal-button game-modal-button--danger"
+            (click)="onConcedeConfirmed()"
+          >
+            {{ 'GAME.SETTINGS.CONCEDE' | translate }}
+          </button>
+        </div>
+      </app-game-modal>
+    }
+
+    @if (showExitConfirm()) {
+      <app-game-modal
+        titleId="exit-title"
+        descriptionId="exit-description"
+        size="compact"
+        tone="danger"
+      >
+        <span game-modal-eyebrow class="game-modal-eyebrow">
+          {{ 'GAME.MODAL.CONFIRM_ACTION' | translate }}
+        </span>
+        <h2 game-modal-title id="exit-title" class="game-modal-title">
+          {{ 'GAME.SETTINGS.EXIT_TITLE' | translate }}
+        </h2>
+        <p game-modal-description id="exit-description" class="game-modal-description">
+          {{ 'GAME.SETTINGS.EXIT_MSG' | translate }}
+        </p>
+
+        <div game-modal-actions class="game-modal-actions">
+          <button type="button" class="game-modal-button" (click)="showExitConfirm.set(false)">
+            {{ 'GAME.SETTINGS.CANCEL' | translate }}
+          </button>
+          <button
+            type="button"
+            class="game-modal-button game-modal-button--danger"
+            (click)="onExitConfirmed()"
+          >
+            {{ 'GAME.SETTINGS.EXIT' | translate }}
+          </button>
+        </div>
+      </app-game-modal>
     }
   `,
   styles: [`
@@ -119,13 +172,14 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
       z-index: 20;
       width: 230px;
       max-width: calc(100vw - 2rem);
-      background: rgba(10, 14, 26, .97);
-      border: 1px solid rgba(255, 255, 255, .12);
-      border-radius: 12px;
+      background: var(--bg-card, #0f0f1a);
+      border: 1px solid var(--border, rgba(201,162,39,.2));
+      border-radius: 16px;
+      font-family: var(--font-family-base);
       box-shadow:
-        0 0 0 1px rgba(255, 255, 255, .04) inset,
-        0 12px 40px rgba(0, 0, 0, .7),
-        0 0 20px rgba(0, 0, 0, .4);
+        0 0 0 1px rgba(201,162,39,.05),
+        0 24px 60px rgba(0,0,0,.65),
+        inset 0 1px 0 rgba(201,162,39,.1);
       overflow: hidden;
       animation: pop-in .12s ease-out;
     }
@@ -140,27 +194,28 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
       align-items: center;
       justify-content: space-between;
       padding: .6rem .9rem .5rem;
-      border-bottom: 1px solid rgba(255, 255, 255, .08);
+      border-bottom: 1px solid rgba(201,162,39,.08);
     }
     .popover__title {
-      font-size: .8rem;
-      font-weight: 800;
-      letter-spacing: .1em;
-      color: #94a3b8;
+      font-family: var(--font-family-base);
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .14em;
+      color: var(--gold-dim);
       text-transform: uppercase;
     }
     .popover__close {
       width: 22px; height: 22px;
       display: grid; place-items: center;
-      background: rgba(15, 23, 42, .9);
-      border: 1px solid rgba(251, 191, 36, .32);
-      color: #cbd5e1;
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
       font-size: 1.1rem;
       cursor: pointer;
       border-radius: 4px;
       line-height: 1;
     }
-    .popover__close:hover { background: rgba(251,191,36,.14); color: #fef3c7; border-color: rgba(251,191,36,.72); }
+    .popover__close:hover { background: rgba(255,255,255,.05); color: var(--text-primary); border-color: var(--border-hover); }
 
     .popover__body {
       padding: .4rem .5rem;
@@ -176,16 +231,16 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
       width: 100%;
       padding: .6rem .75rem;
       border-radius: 7px;
-      background: rgba(15, 23, 42, .58);
-      border: 1px solid rgba(251, 191, 36, .2);
-      color: #e2e8f0;
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
       font-size: .9rem;
-      font-weight: 600;
+      font-weight: 400;
       cursor: pointer;
       text-align: left;
       transition: background .1s, border-color .1s, color .1s;
     }
-    .item:hover { background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .52); color: #fef3c7; }
+    .item:hover { background: rgba(255,255,255,.05); border-color: var(--border-hover); color: var(--text-primary); }
     .item__icon { font-size: 1rem; width: 1.2rem; text-align: center; }
 
     .item--concede { color: #fca5a5; }
@@ -215,7 +270,7 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
       background: rgba(15, 23, 42, .9);
       color: #fef3c7;
       font-size: .68rem;
-      font-weight: 900;
+      font-weight: 700;
       cursor: pointer;
     }
     .music-toggle--off {
@@ -234,7 +289,7 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
       gap: .55rem;
       color: #94a3b8;
       font-size: .7rem;
-      font-weight: 800;
+      font-weight: 600;
     }
     .music-slider input {
       min-width: 86px;
@@ -258,7 +313,7 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
       background: rgba(15, 23, 42, .86);
       color: #facc15;
       font-size: 1.15rem;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1;
       cursor: pointer;
     }
@@ -280,7 +335,7 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
       background: rgba(0, 0, 0, .24);
       color: #e5e7eb;
       font-size: .72rem;
-      font-weight: 800;
+      font-weight: 600;
       text-align: center;
       white-space: nowrap;
       overflow: hidden;
@@ -334,6 +389,7 @@ export class SettingsMenuComponent {
   readonly nextMusicTrack = output<void>();
 
   readonly showConcedeConfirm = signal(false);
+  readonly showExitConfirm = signal(false);
 
   onConcede(): void {
     this.showConcedeConfirm.set(true);
@@ -360,6 +416,11 @@ export class SettingsMenuComponent {
   }
 
   onExit(): void {
+    this.showExitConfirm.set(true);
+  }
+
+  onExitConfirmed(): void {
+    this.showExitConfirm.set(false);
     this.close.emit();
     this.exitRequested.emit();
   }

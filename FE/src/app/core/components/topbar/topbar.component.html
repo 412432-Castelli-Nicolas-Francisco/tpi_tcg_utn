@@ -22,6 +22,8 @@
           [routerLink]="item.route"
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: false }"
+          (mouseenter)="prefetchRoute(item.id)"
+          (focus)="prefetchRoute(item.id)"
         >
           @if (item.icon) {
             <ng-icon [name]="item.icon" aria-hidden="true" size="16px" />

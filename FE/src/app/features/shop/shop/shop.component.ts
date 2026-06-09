@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject
 import { Subject, catchError, exhaustMap, filter, interval, map, of, take, takeUntil } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShopService } from '../../../shared/services/shop.service';
+import { CollectionService } from '../../../shared/services/collection.service';
 import { BoosterPack, CoinPackage, PageResponse, PaymentHistory } from '../../../shared/models/shop.models';
 import { Card } from '../../../shared/models/card.models';
 import { ShopThemeService } from '../services/shop-theme.service';
@@ -60,6 +61,7 @@ function cardToRevealed(card: Card): RevealedCard {
 export class ShopComponent implements OnInit, OnDestroy {
   private readonly translate = inject(TranslateService);
   private readonly shopService = inject(ShopService);
+  private readonly collectionService = inject(CollectionService);
   private readonly themeService = inject(ShopThemeService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -249,6 +251,7 @@ export class ShopComponent implements OnInit, OnDestroy {
 
     this.shopService.openPack(pack.id).subscribe({
       next: result => {
+        this.collectionService.invalidateAll();
         this.coinDelta.set(-pack.priceCoins);
         setTimeout(() => this.coinDelta.set(null), 1400);
         this.openingPack.set(pack);
