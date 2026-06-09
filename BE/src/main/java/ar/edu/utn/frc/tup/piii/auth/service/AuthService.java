@@ -41,7 +41,7 @@ public class AuthService {
     private final JwtBlacklistService jwtBlacklistService;
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public AuthResponse register(RegisterRequest request, String registrationIp) {
         if (!request.password().equals(request.confirmPassword())) {
             throw new BadCredentialsException("Passwords do not match");
         }
@@ -57,6 +57,7 @@ public class AuthService {
                 .email(request.email())
                 .passwordHash(passwordEncoder.encode(request.password()))
                 .emailVerified(false)
+                .registrationIp(registrationIp)
                 .build();
         userRepository.save(user);
         log.info("Registered new user: {}", user.getUsername());
