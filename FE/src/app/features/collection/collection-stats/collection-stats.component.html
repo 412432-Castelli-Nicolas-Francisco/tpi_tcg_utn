@@ -44,6 +44,19 @@
     </button>
   </div>
 
+  <div class="energy-type-filters">
+    @for (et of energyTypes; track et.type) {
+      <button
+        class="energy-type-btn"
+        [class.on]="activeEnergyType() === et.type"
+        [title]="et.type"
+        (click)="setEnergyType(et.type)"
+      >
+        <img [src]="'energyTypeIcons/' + et.icon + '.svg'" [alt]="et.type" class="energy-type-icon" />
+      </button>
+    }
+  </div>
+
   @if (isLoading()) {
     <app-loading-spinner [message]="'COLLECTION.LOADING' | translate" />
   } @else if (filteredItems().length === 0) {

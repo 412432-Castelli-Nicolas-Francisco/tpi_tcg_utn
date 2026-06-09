@@ -68,6 +68,7 @@ export class CollectionStatsComponent implements OnInit {
 
   protected filteredItems = computed<CollCard[]>(() => {
     const typeFilter = this.activeFilterType();
+    const energyType = this.activeEnergyType();
     const showAll = this.showAllCards();
     const query = this.searchQuery().trim().toLowerCase();
     let items = this.combinedItems();
@@ -80,6 +81,17 @@ export class CollectionStatsComponent implements OnInit {
       items = items.filter(i => {
         const st = (i.card.supertype ?? '').toLowerCase().replace('é', 'e');
         return st === typeFilter;
+      });
+    }
+
+    if (energyType) {
+      items = items.filter(i => {
+        if (i.card.types?.includes(energyType)) return true;
+        if (i.card.energyProfile?.provides?.includes(energyType)) return true;
+        if (i.card.supertype === 'Energy') {
+          return i.card.name.startsWith(energyType + ' ') || i.card.name === energyType;
+        }
+        return false;
       });
     }
 
@@ -104,6 +116,19 @@ export class CollectionStatsComponent implements OnInit {
 
   activeFilterType = signal<'all' | 'pokemon' | 'trainer' | 'energy'>('all');
   showAllCards = signal(false);
+  activeEnergyType = signal<string | null>(null);
+
+  readonly energyTypes: { type: string; icon: string }[] = [
+    { type: 'Fire',      icon: 'fire'      },
+    { type: 'Water',     icon: 'water'     },
+    { type: 'Grass',     icon: 'grass'     },
+    { type: 'Lightning', icon: 'electric'  },
+    { type: 'Psychic',   icon: 'psychic'   },
+    { type: 'Fighting',  icon: 'fighting'  },
+    { type: 'Darkness',  icon: 'dark'      },
+    { type: 'Metal',     icon: 'steel'     },
+    { type: 'Fairy',     icon: 'fairy'     },
+  ];
   searchQuery = signal('');
   spotlightItem = signal<CollCard | null>(null);
   isLoading = signal(true);
@@ -140,6 +165,10 @@ export class CollectionStatsComponent implements OnInit {
 
   toggleShowAll() {
     this.showAllCards.update(v => !v);
+  }
+
+  setEnergyType(type: string) {
+    this.activeEnergyType.update(current => current === type ? null : type);
   }
 
   setSearch(event: Event) {
