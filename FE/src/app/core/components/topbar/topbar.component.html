@@ -24,7 +24,7 @@
           [routerLinkActiveOptions]="{ exact: false }"
         >
           @if (item.icon) {
-            <ng-icon [name]="item.icon" aria-hidden="true" />
+            <ng-icon [name]="item.icon" aria-hidden="true" size="16px" />
           }
           {{ item.label | translate }}
         </a>
@@ -33,35 +33,36 @@
   </nav>
 
   <div class="topbar-right">
-    <div class="friends-menu-wrap">
-      <button
-        type="button"
-        class="friends-btn"
-        [class.active]="isFriendsDrawerOpen()"
-        aria-label="Friends list"
-        [attr.aria-expanded]="isFriendsDrawerOpen()"
-        (click)="toggleFriendsDrawer($event)"
-      >
-        <ng-icon [name]="friendsIcon" aria-hidden="true" />
-        @if (requestsBadgeCount() > 0) {
-          <span class="friends-badge">{{ requestsBadgeCount() }}</span>
-        }
-      </button>
-    </div>
+    <div class="social-group">
+      <div class="friends-menu-wrap">
+        <button
+          type="button"
+          class="friends-btn"
+          [class.active]="isFriendsDrawerOpen()"
+          aria-label="Friends list"
+          [attr.aria-expanded]="isFriendsDrawerOpen()"
+          (click)="toggleFriendsDrawer($event)"
+        >
+          <ng-icon [name]="friendsIcon" aria-hidden="true" />
+          @if (requestsBadgeCount() > 0) {
+            <span class="friends-badge">{{ requestsBadgeCount() }}</span>
+          }
+        </button>
+      </div>
 
-    <div class="notifications-menu-wrap" (click)="$event.stopPropagation()">
-      <button
-        type="button"
-        class="notification-btn"
-        aria-label="Invitations"
-        [attr.aria-expanded]="showNotificationsDropdown()"
-        (click)="toggleNotificationsDropdown($event)"
-      >
-        <ng-icon [name]="bellIcon()" aria-hidden="true" />
-        @if (invitationsBadgeCount() > 0) {
-          <span class="notification-badge">{{ invitationsBadgeCount() }}</span>
-        }
-      </button>
+      <div class="notifications-menu-wrap" (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="notification-btn"
+          aria-label="Invitations"
+          [attr.aria-expanded]="showNotificationsDropdown()"
+          (click)="toggleNotificationsDropdown($event)"
+        >
+          <ng-icon [name]="bellIcon()" aria-hidden="true" />
+          @if (invitationsBadgeCount() > 0) {
+            <span class="notification-badge">{{ invitationsBadgeCount() }}</span>
+          }
+        </button>
 
       @if (showNotificationsDropdown()) {
         <div class="dropdown-panel" role="menu">
@@ -86,6 +87,7 @@
         </div>
       }
     </div>
+    </div>
 
     <div class="coin-counter-wrap" (click)="$event.stopPropagation()">
       <div class="coin-counter" aria-label="Coins">
@@ -99,28 +101,7 @@
         @if (coinDelta(); as delta) {
           <span class="coin-delta" [class.positive]="delta > 0" [class.negative]="delta < 0">{{ delta > 0 ? '+' : '' }}{{ delta }}</span>
         }
-        <button type="button" class="coin-add-btn" aria-label="Add coins" (click)="goToShopCoins()">+</button>
       </div>
-
-      <!-- Modal de coins hardcodeado (deshabilitado — el + ahora navega a /launcher/shop?tab=coins)
-      @if (showCoinsModal()) {
-        <div class="coins-modal">
-          <div class="coins-modal-title">{{ 'TOPBAR.GET_COINS' | translate }}</div>
-          <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(500)">
-            <span class="coins-amount">+500</span>
-            <span class="coins-label">{{ 'TOPBAR.COINS_BASIC' | translate }}</span>
-          </button>
-          <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(1000)">
-            <span class="coins-amount">+1000</span>
-            <span class="coins-label">{{ 'TOPBAR.COINS_DAILY' | translate }}</span>
-          </button>
-          <button type="button" class="coins-option featured" [disabled]="addingCoins()" (click)="addCoins(2000)">
-            <span class="coins-amount">+2000</span>
-            <span class="coins-label">{{ 'TOPBAR.COINS_SPECIAL' | translate }}</span>
-          </button>
-        </div>
-      }
-      -->
     </div>
 
     <div class="trainer-menu-wrap" (click)="$event.stopPropagation()">

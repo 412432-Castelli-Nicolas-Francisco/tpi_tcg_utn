@@ -59,10 +59,10 @@ export class TopbarComponent {
 
   readonly navItems: NavItem[] = [
     { id: 'home',       label: 'TOPBAR.HOME',       route: '/launcher/home',       icon: 'heroHome' },
-    { id: 'collection', label: 'TOPBAR.COLLECTION',  route: '/launcher/collection', icon: 'heroRectangleStack' },
-    { id: 'play',       label: 'TOPBAR.PLAY',        route: '/launcher/play',       prominent: true },
-    { id: 'decks',      label: 'TOPBAR.DECKS',       route: '/launcher/decks',      icon: 'heroRectangleStack' },
-    { id: 'shop',       label: 'TOPBAR.SHOP',        route: '/launcher/shop',       icon: 'heroShoppingCart' },
+    { id: 'collection', label: 'TOPBAR.COLLECTION',  route: '/launcher/collection', icon: 'heroSquare3Stack3d' },
+    { id: 'play',       label: 'TOPBAR.PLAY',        route: '/launcher/play',       icon: 'heroPlay', prominent: true },
+    { id: 'decks',      label: 'TOPBAR.DECKS',       route: '/launcher/decks',      icon: 'heroArchiveBox' },
+    { id: 'shop',       label: 'TOPBAR.SHOP',        route: '/launcher/shop',       icon: 'heroCube' },
   ];
 
   readonly friendsIcon = 'heroUsers';
