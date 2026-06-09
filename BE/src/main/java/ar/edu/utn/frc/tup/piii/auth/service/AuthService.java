@@ -63,6 +63,7 @@ public class AuthService {
         log.info("Registered new user: {}", user.getUsername());
         emailVerificationService.initiateVerification(user);
         deckService.assignStarterDecksToUser(user.getId());
+        saveTrustedIp(user, registrationIp);
 
         return authTokenService.issueTokens(user, true);
     }
