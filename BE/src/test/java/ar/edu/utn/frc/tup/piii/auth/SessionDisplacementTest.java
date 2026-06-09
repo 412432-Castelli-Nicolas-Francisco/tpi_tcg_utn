@@ -82,7 +82,7 @@ class SessionDisplacementTest {
         verify(refreshTokenRepository).save(captor.capture());
         assertThat(captor.getValue().getRevokedAt()).isNotNull();
         assertThat(captor.getValue().getRevocationReason()).isEqualTo(RefreshToken.REASON_DISPLACED);
-        verify(jwtBlacklistService).blacklist(eq("jti-old"), eq(900000L));
+        verify(jwtBlacklistService).blacklist(eq("jti-old"), eq(900000L), eq("DISPLACED"));
     }
 
     @Test
@@ -123,7 +123,7 @@ class SessionDisplacementTest {
         ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
         verify(refreshTokenRepository).save(captor.capture());
         assertThat(captor.getValue().getRevocationReason()).isEqualTo(RefreshToken.REASON_DISPLACED);
-        verify(jwtBlacklistService).blacklist(eq("jti-2fa"), eq(900000L));
+        verify(jwtBlacklistService).blacklist(eq("jti-2fa"), eq(900000L), eq("DISPLACED"));
     }
 
     @Test
