@@ -39,6 +39,9 @@
     <button class="filter-chip" [class.on]="activeFilterType() === 'energy'" (click)="setFilter('energy')">
       {{ 'COLLECTION.FILTER_ENERGY' | translate }}
     </button>
+    <button class="filter-chip" [class.on]="showAllCards()" (click)="toggleShowAll()">
+      {{ 'COLLECTION.FILTER_SHOW_ALL' | translate }}
+    </button>
   </div>
 
   @if (isLoading()) {

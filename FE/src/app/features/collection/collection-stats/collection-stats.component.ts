@@ -68,13 +68,18 @@ export class CollectionStatsComponent implements OnInit {
 
   protected filteredItems = computed<CollCard[]>(() => {
     const typeFilter = this.activeFilterType();
+    const showAll = this.showAllCards();
     const query = this.searchQuery().trim().toLowerCase();
     let items = this.combinedItems();
+
+    if (!showAll) {
+      items = items.filter(i => i.count > 0);
+    }
 
     if (typeFilter !== 'all') {
       items = items.filter(i => {
         const st = (i.card.supertype ?? '').toLowerCase().replace('é', 'e');
-        return st === typeFilter && i.count > 0;
+        return st === typeFilter;
       });
     }
 
@@ -98,6 +103,7 @@ export class CollectionStatsComponent implements OnInit {
   );
 
   activeFilterType = signal<'all' | 'pokemon' | 'trainer' | 'energy'>('all');
+  showAllCards = signal(false);
   searchQuery = signal('');
   spotlightItem = signal<CollCard | null>(null);
   isLoading = signal(true);
@@ -130,6 +136,10 @@ export class CollectionStatsComponent implements OnInit {
 
   setFilter(type: 'all' | 'pokemon' | 'trainer' | 'energy') {
     this.activeFilterType.update(current => current === type ? 'all' : type);
+  }
+
+  toggleShowAll() {
+    this.showAllCards.update(v => !v);
   }
 
   setSearch(event: Event) {
