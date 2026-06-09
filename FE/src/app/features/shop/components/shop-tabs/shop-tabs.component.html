@@ -8,7 +8,7 @@
       [attr.aria-selected]="activeTab() === tab.id"
       (click)="selectTab(tab.id)"
     >
-      <span class="tab-icon">{{ tab.icon }}</span>
+      <ng-icon class="tab-icon" [name]="tab.icon" aria-hidden="true" />
       <span class="tab-label">{{ tab.label }}</span>
     </button>
   }
