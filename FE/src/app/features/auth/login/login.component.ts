@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   OnDestroy,
@@ -66,6 +67,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   canvasRef!: ElementRef<HTMLCanvasElement>;
 
   private readonly anim = inject(AnimationService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly el = inject(ElementRef);
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
@@ -130,6 +132,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     const remembered = this.authService.getRememberedUsername();
     if (remembered) {
       this.loginForm.patchValue({ usernameOrEmail: remembered, rememberMe: true });
+      this.cdr.markForCheck();
     }
 
     const oauthError = this.route.snapshot.queryParams['error'];
