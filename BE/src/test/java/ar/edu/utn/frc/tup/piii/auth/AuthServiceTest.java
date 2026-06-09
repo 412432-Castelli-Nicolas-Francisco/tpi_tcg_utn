@@ -99,7 +99,7 @@ class AuthServiceTest {
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        AuthResponse response = authService.register(request);
+        AuthResponse response = authService.register(request, "10.0.0.1");
 
         // Then
         assertNotNull(response);
@@ -107,6 +107,7 @@ class AuthServiceTest {
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
         assertTrue(!userCaptor.getValue().isEmailVerified(), "emailVerified starts false until user verifies via email");
+        assertThat(userCaptor.getValue().getRegistrationIp()).isEqualTo("10.0.0.1");
         verify(deckService).assignStarterDecksToUser(1L);
     }
 
@@ -168,7 +169,7 @@ class AuthServiceTest {
         when(userRepository.existsByEmail("ash@test.com")).thenReturn(true);
 
         // When / Then
-        assertThrows(IllegalArgumentException.class, () -> authService.register(request));
+        assertThrows(IllegalArgumentException.class, () -> authService.register(request, "1.2.3.4"));
     }
 
     @Test
@@ -238,7 +239,7 @@ class AuthServiceTest {
             .when(deckService).assignStarterDecksToUser(1L);
 
         // When / Then
-        assertThatThrownBy(() -> authService.register(request))
+        assertThatThrownBy(() -> authService.register(request, "1.2.3.4"))
             .isInstanceOf(IllegalStateException.class);
     }
 
