@@ -15,7 +15,6 @@ import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
 import ar.edu.utn.frc.tup.piii.auth.service.PasswordResetService;
-import ar.edu.utn.frc.tup.piii.auth.service.TwoFactorService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +34,6 @@ public class AuthController {
 
     private final AuthService authService;
     private final EmailVerificationService emailVerificationService;
-    private final TwoFactorService twoFactorService;
     private final PasswordResetService passwordResetService;
 
     @PostMapping("/register")
@@ -50,14 +48,16 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.login(request));
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
+                                               HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(authService.login(request, extractClientIp(httpRequest)));
     }
 
     @PostMapping("/2fa/verify")
-    public ResponseEntity<AuthResponse> verify2FA(@Valid @RequestBody TwoFactorVerifyRequest request) {
-        User user = twoFactorService.verifyChallenge(request.verificationToken(), request.code());
-        return ResponseEntity.ok(authService.issueTokens(user));
+    public ResponseEntity<AuthResponse> verify2FA(@Valid @RequestBody TwoFactorVerifyRequest request,
+                                                  HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(
+                authService.verify2FA(request.verificationToken(), request.code(), extractClientIp(httpRequest)));
     }
 
     @PostMapping("/refresh")
@@ -102,5 +102,13 @@ public class AuthController {
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         passwordResetService.resetPassword(request.email(), request.code(), request.newPassword());
         return ResponseEntity.ok().build();
+    }
+
+    private String extractClientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 }
