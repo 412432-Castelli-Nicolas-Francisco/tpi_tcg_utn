@@ -66,6 +66,9 @@ public class User implements UserDetails {
     @Builder.Default
     private int draws = 0;
 
+    @Column(name = "registration_ip", length = 45)
+    private String registrationIp;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
