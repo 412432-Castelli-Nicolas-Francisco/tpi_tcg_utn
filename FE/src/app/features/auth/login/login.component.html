@@ -112,7 +112,7 @@
                 [placeholder]="'AUTH.ERROR.MIN_LENGTH_8' | translate"
                 autocomplete="current-password"
               />
-              <button type="button" class="eye-btn" (click)="togglePassword()" aria-label="Toggle password visibility">
+              <button type="button" class="eye-btn" tabindex="-1" (click)="togglePassword()" aria-label="Toggle password visibility">
                 @if (showPassword()) {
                   <ng-icon name="heroEyeSlash" aria-hidden="true" size="16px" />
                 } @else {
@@ -239,7 +239,7 @@
                 [placeholder]="'AUTH.ERROR.MIN_LENGTH_8' | translate"
                 autocomplete="new-password"
               />
-              <button type="button" class="eye-btn" (click)="togglePassword()" aria-label="Toggle password visibility">
+              <button type="button" class="eye-btn" tabindex="-1" (click)="togglePassword()" aria-label="Toggle password visibility">
                 @if (showPassword()) {
                   <ng-icon name="heroEyeSlash" aria-hidden="true" size="16px" />
                 } @else {
@@ -279,7 +279,7 @@
                 [placeholder]="'AUTH.REGISTER.CONFIRM_PASSWORD' | translate"
                 autocomplete="new-password"
               />
-              <button type="button" class="eye-btn" (click)="toggleConfirmPassword()" aria-label="Toggle confirm password visibility">
+              <button type="button" class="eye-btn" tabindex="-1" (click)="toggleConfirmPassword()" aria-label="Toggle confirm password visibility">
                 @if (showConfirmPassword()) {
                   <ng-icon name="heroEyeSlash" aria-hidden="true" size="16px" />
                 } @else {
