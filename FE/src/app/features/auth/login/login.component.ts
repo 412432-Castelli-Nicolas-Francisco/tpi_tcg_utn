@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
@@ -62,7 +63,7 @@ export function calcPasswordStrength(password: string): number {
     '(window:resize)': 'onResize()',
   },
 })
-export class LoginComponent implements OnInit, OnDestroy {
+export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('bgCanvas', { static: true })
   canvasRef!: ElementRef<HTMLCanvasElement>;
 
@@ -129,12 +130,6 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.canvasService.init(this.canvasRef.nativeElement);
     this._initAnimations();
 
-    const remembered = this.authService.getRememberedUsername();
-    if (remembered) {
-      this.loginForm.patchValue({ usernameOrEmail: remembered, rememberMe: true });
-      this.cdr.markForCheck();
-    }
-
     const oauthError = this.route.snapshot.queryParams['error'];
     if (oauthError) {
       this.errorMessage.set(decodeURIComponent(oauthError));
@@ -148,6 +143,17 @@ export class LoginComponent implements OnInit, OnDestroy {
     }
 
     void this.loadTermsContent();
+  }
+
+  ngAfterViewInit(): void {
+    // Pre-fill remembered username AFTER formControlName directives have
+    // initialized inside the @if block and registered their _onChange callbacks.
+    // Calling patchValue here guarantees the DOM input is updated correctly.
+    const remembered = this.authService.getRememberedUsername();
+    if (remembered) {
+      this.loginForm.patchValue({ usernameOrEmail: remembered, rememberMe: true });
+      this.cdr.markForCheck();
+    }
   }
 
   ngOnDestroy(): void {
