@@ -26,6 +26,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { map } from 'rxjs';
 import gsap from 'gsap';
 
 import { AnimationService } from '../../../core/services/animation.service';
@@ -107,6 +108,10 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly errorMessage = signal('');
   readonly showTermsModal = signal(false);
   readonly termsContent = signal('');
+
+  readonly sessionDisplacedReason = toSignal(
+    this.route.queryParamMap.pipe(map(p => p.get('reason')))
+  );
 
   // Convert the register password FormControl valueChanges to a Signal
   // so that computed() re-runs reactively on every keystroke.
