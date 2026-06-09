@@ -9,6 +9,7 @@ import {
   OnInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
@@ -31,7 +32,7 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 @Component({
   selector: 'app-collection-stats',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent, LoadingSpinnerComponent, TranslatePipe],
+  imports: [CardItemComponent, LoadingSpinnerComponent, NgIconComponent, TranslatePipe],
   templateUrl: './collection-stats.component.html',
   styleUrl: './collection-stats.component.css',
 })

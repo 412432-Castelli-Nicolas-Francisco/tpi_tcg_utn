@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { NgIconComponent } from '@ng-icons/core';
 
 export type ShopTabId = 'featured' | 'packs' | 'coins' | 'history';
 
@@ -11,7 +12,7 @@ export interface ShopTab {
 
 @Component({
   selector: 'app-shop-tabs',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, NgIconComponent],
   templateUrl: './shop-tabs.component.html',
   styleUrl: './shop-tabs.component.css',
 })
@@ -23,10 +24,10 @@ export class ShopTabsComponent {
 
   get tabs(): ShopTab[] {
     return [
-      { id: 'featured', label: this.translate.instant('SHOP.TABS.FEATURED'), icon: '🏠' },
-      { id: 'packs', label: this.translate.instant('SHOP.TABS.PACKS'), icon: '🃏' },
-      { id: 'coins', label: this.translate.instant('SHOP.TABS.COINS'), icon: '🪙' },
-      { id: 'history', label: this.translate.instant('SHOP.TABS.HISTORY'), icon: '📋' },
+      { id: 'featured', label: this.translate.instant('SHOP.TABS.FEATURED'), icon: 'heroSparkles' },
+      { id: 'packs',    label: this.translate.instant('SHOP.TABS.PACKS'),    icon: 'heroRectangleStack' },
+      { id: 'coins',    label: this.translate.instant('SHOP.TABS.COINS'),    icon: 'lucideHandCoins' },
+      { id: 'history',  label: this.translate.instant('SHOP.TABS.HISTORY'),  icon: 'heroClipboardDocumentList' },
     ];
   }
 

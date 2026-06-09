@@ -1,0 +1,198 @@
+@if (isOpen()) {
+  <div class="modal-backdrop" (click)="onBackdropClick($event)" aria-hidden="true"></div>
+
+  <div class="modal-box" role="dialog" aria-modal="true" [attr.aria-label]="'FRIENDS.ARIA_PANEL' | translate">
+    <!-- Header -->
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-header-icon" aria-hidden="true">
+          <ng-icon name="heroUsers" size="18" />
+        </div>
+        <h2 class="modal-title">{{ 'FRIENDS.TITLE' | translate }}</h2>
+      </div>
+    </div>
+    <button type="button" class="modal-close" (click)="close()" aria-label="Close">
+      <ng-icon name="heroXMark" size="16" />
+    </button>
+
+    <!-- Body -->
+    <div class="modal-body">
+      <!-- Pending Friend Requests -->
+      @if (hasAnyRequests()) {
+        <div class="section">
+          <div class="section-header">
+            <span class="section-label">{{ 'FRIENDS.REQUESTS_TITLE' | translate }}</span>
+            <span class="section-count">{{ requests().length }}</span>
+          </div>
+          <div class="section-body">
+            @for (req of requests(); track req.id) {
+              <div class="row">
+                <span class="row-avatar">{{ req.fromInitials }}</span>
+                <span class="row-name">{{ req.fromUsername }}</span>
+                <div class="row-actions">
+                  <button type="button" class="action-btn accept" [attr.aria-label]="'FRIENDS.ARIA_ACCEPT' | translate" (click)="acceptRequest(req.friendshipId)">
+                    <ng-icon name="heroCheck" size="14" />
+                  </button>
+                  <button type="button" class="action-btn decline" [attr.aria-label]="'FRIENDS.ARIA_DECLINE' | translate" (click)="declineRequest(req.friendshipId)">
+                    <ng-icon name="heroXMark" size="14" />
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Game Invitations -->
+      @if (hasAnyInvitations()) {
+        <div class="section">
+          <div class="section-header">
+            <span class="section-label">{{ 'FRIENDS.INVITATIONS_TITLE' | translate }}</span>
+            <span class="section-count">{{ invitations().length }}</span>
+          </div>
+          <div class="section-body">
+            @for (inv of invitations(); track inv.id) {
+              <div class="row">
+                <span class="row-avatar">{{ inv.fromInitials }}</span>
+                <div class="row-info">
+                  <span class="row-name">{{ inv.fromUsername }}</span>
+                  <span class="row-meta">{{ inv.mode }}</span>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="action-btn accept" aria-label="Aceptar" (click)="acceptInvitation(inv.id)">
+                    <ng-icon name="heroCheck" size="14" />
+                  </button>
+                  <button type="button" class="action-btn decline" aria-label="Rechazar" (click)="declineInvitation(inv.id)">
+                    <ng-icon name="heroXMark" size="14" />
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Online Friends -->
+      @if (onlineFriends().length > 0) {
+        <div class="section">
+          <div class="section-header">
+            <span class="section-label">{{ 'FRIENDS.STATUS.ONLINE' | translate | uppercase }}</span>
+            <span class="section-count">{{ onlineFriends().length }}</span>
+          </div>
+          <div class="section-body">
+            @for (friend of onlineFriends(); track friend.id) {
+              <div class="row status-online">
+                <span class="row-avatar">{{ friend.avatarInitials }}</span>
+                <div class="row-info">
+                  <span class="row-name">{{ friend.username }}</span>
+                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot online"></span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- In Game Friends -->
+      @if (inGameFriends().length > 0) {
+        <div class="section">
+          <div class="section-header">
+            <span class="section-label">{{ 'FRIENDS.STATUS.IN_GAME' | translate | uppercase }}</span>
+            <span class="section-count">{{ inGameFriends().length }}</span>
+          </div>
+          <div class="section-body">
+            @for (friend of inGameFriends(); track friend.id) {
+              <div class="row status-in-game">
+                <span class="row-avatar">{{ friend.avatarInitials }}</span>
+                <div class="row-info">
+                  <span class="row-name">{{ friend.username }}</span>
+                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot in-game"></span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Away Friends -->
+      @if (awayFriends().length > 0) {
+        <div class="section">
+          <div class="section-header">
+            <span class="section-label">{{ 'FRIENDS.STATUS.AWAY' | translate | uppercase }}</span>
+            <span class="section-count">{{ awayFriends().length }}</span>
+          </div>
+          <div class="section-body">
+            @for (friend of awayFriends(); track friend.id) {
+              <div class="row status-away">
+                <span class="row-avatar">{{ friend.avatarInitials }}</span>
+                <div class="row-info">
+                  <span class="row-name">{{ friend.username }}</span>
+                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot away"></span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Offline Friends -->
+      @if (offlineFriends().length > 0) {
+        <div class="section">
+          <div class="section-header">
+            <span class="section-label">{{ 'FRIENDS.STATUS.OFFLINE' | translate | uppercase }}</span>
+            <span class="section-count">{{ offlineFriends().length }}</span>
+          </div>
+          <div class="section-body">
+            @for (friend of offlineFriends(); track friend.id) {
+              <div class="row status-offline">
+                <span class="row-avatar">{{ friend.avatarInitials }}</span>
+                <div class="row-info">
+                  <span class="row-name">{{ friend.username }}</span>
+                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot offline"></span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Add Friend -->
+      <div class="add-friend-section">
+        <div class="add-friend-row">
+          <input
+            class="add-friend-input"
+            type="text"
+            [placeholder]="'FRIENDS.ADD_PLACEHOLDER' | translate"
+            [formControl]="addFriendControl"
+          />
+          <button
+            type="button"
+            class="add-friend-btn"
+            [disabled]="addFriendControl.invalid || addFriendStatus() === 'loading'"
+            (click)="sendRequest()"
+          >
+            {{ 'FRIENDS.ADD_FRIEND' | translate }}
+          </button>
+        </div>
+        @if (addFriendStatus() === 'success') {
+          <span class="add-feedback success">{{ 'FRIENDS.ADD_SUCCESS' | translate }}</span>
+        }
+        @if (addFriendStatus() === 'error') {
+          <span class="add-feedback error">{{ addFriendError() }}</span>
+        }
+      </div>
+
+      <!-- Empty State -->
+      @if (!hasAnyFriends && !hasAnyRequests() && !hasAnyInvitations()) {
+        <div class="empty-state">
+          <ng-icon name="heroUserGroup" size="32" />
+          <p>{{ 'FRIENDS.EMPTY' | translate }}</p>
+        </div>
+      }
+    </div>
+  </div>
+}

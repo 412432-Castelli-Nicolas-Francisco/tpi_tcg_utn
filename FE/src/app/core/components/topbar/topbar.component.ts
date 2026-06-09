@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { NgIconComponent } from '@ng-icons/core';
 
 import { AuthService } from '../../../features/auth/shared/auth.service';
 import { FriendService } from '../../../shared/services/friend.service';
@@ -13,12 +14,13 @@ interface NavItem {
   id: string;
   label: string;
   route: string;
+  icon?: string;
   prominent?: boolean;
 }
 
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink, RouterLinkActive, TranslatePipe],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe, NgIconComponent],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,10 +37,9 @@ export class TopbarComponent {
   private readonly settingsModalService = inject(SettingsModalService);
 
   readonly showUserMenu = signal(false);
-  readonly showFriendsDropdown = signal(false);
   readonly showNotificationsDropdown = signal(false);
 
-  readonly isFriendsDrawerOpen = computed(() => this.friendService.isDrawerOpen());
+  readonly isFriendsModalOpen = computed(() => this.friendService.isFriendsModalOpen());
 
   readonly currentUser = toSignal(this.authService.currentUser$, { initialValue: null });
   readonly coins = computed(() => this.shopService.balance());
@@ -56,17 +57,23 @@ export class TopbarComponent {
   );
 
   readonly navItems: NavItem[] = [
-    { id: 'home', label: 'TOPBAR.HOME', route: '/launcher/home' },
-    { id: 'collection', label: 'TOPBAR.COLLECTION', route: '/launcher/collection' },
-    { id: 'play', label: 'TOPBAR.PLAY', route: '/launcher/play', prominent: true },
-    { id: 'decks', label: 'TOPBAR.DECKS', route: '/launcher/decks' },
-    { id: 'shop', label: 'TOPBAR.SHOP', route: '/launcher/shop' },
+    { id: 'home',       label: 'TOPBAR.HOME',       route: '/launcher/home',       icon: 'heroHome' },
+    { id: 'collection', label: 'TOPBAR.COLLECTION',  route: '/launcher/collection', icon: 'heroSquare3Stack3d' },
+    { id: 'play',       label: 'TOPBAR.PLAY',        route: '/launcher/play',       icon: 'heroPlay', prominent: true },
+    { id: 'decks',      label: 'TOPBAR.DECKS',       route: '/launcher/decks',      icon: 'heroArchiveBox' },
+    { id: 'shop',       label: 'TOPBAR.SHOP',        route: '/launcher/shop',       icon: 'heroShoppingBag' },
   ];
+
+  readonly friendsIcon = 'heroUsers';
+  readonly profileIcon = 'heroUser';
+  readonly settingsIcon = 'heroCog6Tooth';
+  readonly signOutIcon = 'heroArrowRightStartOnRectangle';
 
   readonly pendingRequests = computed(() => this.friendService.requests());
   readonly pendingInvitations = computed(() => this.friendService.invitations());
   readonly requestsBadgeCount = computed(() => this.friendService.unseenRequestsCount());
   readonly invitationsBadgeCount = computed(() => this.friendService.pendingInvitationsCount());
+  readonly totalBadgeCount = computed(() => this.friendService.totalBadgeCount());
 
   toggleUserMenu(event: MouseEvent): void {
     event.stopPropagation();
@@ -82,9 +89,9 @@ export class TopbarComponent {
   //   this.showCoinsModal.update((v) => !v);
   // }
 
-  toggleFriendsDrawer(event: MouseEvent): void {
+  toggleFriendsModal(event: MouseEvent): void {
     event.stopPropagation();
-    this.friendService.toggleDrawer();
+    this.friendService.toggleFriendsModal();
     this.showNotificationsDropdown.set(false);
     this.showUserMenu.set(false);
   }
@@ -94,25 +101,8 @@ export class TopbarComponent {
     const opening = !this.showNotificationsDropdown();
     this.showNotificationsDropdown.set(opening);
     if (opening) {
-      this.showFriendsDropdown.set(false);
       this.showUserMenu.set(false);
     }
-  }
-
-  acceptRequest(id: number): void {
-    this.friendService.acceptRequest(id);
-  }
-
-  declineRequest(id: number): void {
-    this.friendService.declineRequest(id);
-  }
-
-  acceptInvitation(id: number): void {
-    this.friendService.acceptInvitation(id);
-  }
-
-  declineInvitation(id: number): void {
-    this.friendService.declineInvitation(id);
   }
 
   // addCoins(amount: number): void {
@@ -126,7 +116,6 @@ export class TopbarComponent {
 
   onDocumentClick(): void {
     this.showUserMenu.set(false);
-    this.showFriendsDropdown.set(false);
     this.showNotificationsDropdown.set(false);
   }
 

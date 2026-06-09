@@ -3,12 +3,13 @@ import { DatePipe } from '@angular/common';
 import { PaymentHistory } from '../../../../shared/models/shop.models';
 import { CurrencyByTypePipe } from '../../pipes/currency-by-type.pipe';
 import { ArrayToDatePipe } from '../../../../shared/pipes/array-to-date.pipe';
+import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-purchase-history',
   standalone: true,
-  imports: [DatePipe, CurrencyByTypePipe, ArrayToDatePipe, TranslatePipe],
+  imports: [DatePipe, CurrencyByTypePipe, ArrayToDatePipe, NgIconComponent, TranslatePipe],
   templateUrl: './purchase-history.component.html',
   styleUrl: './purchase-history.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

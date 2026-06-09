@@ -404,12 +404,19 @@
     "SPOTLIGHT_CAPTION_LOCKED": "Open packs to discover · Esc to close"
   },
   "FRIENDS": {
+    "TITLE": "Friends",
     "SEARCH_PLACEHOLDER": "Search friend...",
     "ADD_FRIEND": "Add Friend",
+    "ADD_PLACEHOLDER": "Username...",
+    "ADD_SUCCESS": "Request sent",
     "REQUESTS_TITLE": "Friend requests",
+    "INVITATIONS_TITLE": "Game invitations",
+    "EMPTY": "No friends yet. Add one above.",
     "ARIA_PANEL": "Friends panel",
     "ARIA_SEARCH": "Search friends",
     "ARIA_ADD_FRIEND": "Add friend",
+    "ARIA_ACCEPT": "Accept",
+    "ARIA_DECLINE": "Decline",
     "STATUS": {
       "ONLINE": "Online",
       "IN_GAME": "In Game",

@@ -8,10 +8,7 @@
   } @else if (history().length === 0) {
     <div class="history-empty">
       <span class="empty-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="empty-svg">
-          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-          <polyline points="22,6 12,13 2,6"/>
-        </svg>
+        <ng-icon name="heroArchiveBox" size="24" class="empty-svg" />
       </span>
       <span class="empty-text">{{ 'SHOP.HISTORY.EMPTY' | translate }}</span>
     </div>
@@ -30,17 +27,9 @@
           <div class="history-row" [class.dimmed]="isFailedStatus(item.status)">
             <span class="col-type">
               @if (getTypeIcon(item.currency) === 'coin') {
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="type-icon coin-icon">
-                  <circle cx="12" cy="12" r="9"/>
-                  <path d="M9 10.5c.5-.3 1.2-.5 2-.5 1.5 0 2.5.8 2.5 2s-1 1.8-2.5 2c-1.5.2-2.5.8-2.5 2s1 2 2.5 2c.8 0 1.5-.2 2-.5"/>
-                  <path d="M12 6v2M12 16v2"/>
-                </svg>
+                <ng-icon name="lucideHandCoins" size="16" class="type-icon coin-icon" />
               } @else {
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="type-icon pack-icon">
-                  <rect x="3" y="5" width="18" height="14" rx="2"/>
-                  <path d="M3 8l9 5 9-5"/>
-                  <path d="M12 13V5"/>
-                </svg>
+                <ng-icon name="heroRectangleStack" size="16" class="type-icon pack-icon" />
               }
             </span>
             <span class="col-desc">{{ getDescriptionLabel(item) }}</span>
@@ -65,9 +54,7 @@
             (click)="prevPage.emit()"
             [attr.aria-label]="'SHOP.HISTORY.ARIA_PREV' | translate"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="page-icon">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
+            <ng-icon name="heroChevronLeft" size="16" class="page-icon" />
             <span>{{ 'SHOP.HISTORY.PREV' | translate }}</span>
           </button>
 
@@ -81,9 +68,7 @@
             [attr.aria-label]="'SHOP.HISTORY.ARIA_NEXT' | translate"
           >
             <span>{{ 'SHOP.HISTORY.NEXT' | translate }}</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="page-icon">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
+            <ng-icon name="heroChevronRight" size="16" class="page-icon" />
           </button>
         </div>
       }

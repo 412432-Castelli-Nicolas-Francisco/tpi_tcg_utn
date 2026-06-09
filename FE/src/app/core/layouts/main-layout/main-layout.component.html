@@ -7,8 +7,7 @@
   </div>
 </div>
 
-<div class="drawer-overlay" [class.visible]="friendService.isDrawerOpen()" (click)="friendService.closeDrawer()" aria-hidden="true"></div>
-<app-friends-drawer [class.open]="friendService.isDrawerOpen()" />
+<app-friends-modal />
 <canvas #bgCanvas class="bg-canvas" aria-hidden="true"></canvas>
 
 @if (logoutModalService.isOpen()) {
