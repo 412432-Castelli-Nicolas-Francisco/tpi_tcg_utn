@@ -138,7 +138,33 @@ public class AuthService {
     }
 
     @Transactional
+    public AuthResponse verify2FA(String rawToken, String rawCode, String clientIp) {
+        User user = twoFactorService.verifyChallenge(rawToken, rawCode);
+        saveTrustedIp(user, clientIp);
+        return authTokenService.issueTokens(user, true);
+    }
+
+    @Transactional
     public AuthResponse issueTokens(User user) {
         return authTokenService.issueTokens(user, true);
+    }
+
+    private void saveTrustedIp(User user, String clientIp) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expiry = now.plusDays(TRUSTED_IP_DAYS);
+        trustedIpRepository.findActiveByUserIdAndIpAddress(user.getId(), clientIp, now)
+                .ifPresentOrElse(
+                        tip -> {
+                            tip.setLastUsedAt(now);
+                            tip.setExpiresAt(expiry);
+                            trustedIpRepository.save(tip);
+                        },
+                        () -> trustedIpRepository.save(TrustedIp.builder()
+                                .user(user)
+                                .ipAddress(clientIp)
+                                .expiresAt(expiry)
+                                .build())
+                );
+        log.info("Trusted IP saved for user id={}: {}", user.getId(), clientIp);
     }
 }
