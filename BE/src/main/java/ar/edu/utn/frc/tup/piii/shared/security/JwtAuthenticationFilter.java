@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 
 @Slf4j
 @Component
@@ -33,20 +34,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         String token = extractToken(request);
 
-        if (token != null && jwtTokenProvider.validateToken(token)
-                && !jwtBlacklistService.isBlacklisted(jwtTokenProvider.extractJti(token))) {
-            try {
-                Long userId = jwtTokenProvider.extractUserId(token);
-                UserDetails user = userRepository.findById(userId).orElse(null);
+        if (token != null && jwtTokenProvider.validateToken(token)) {
+            String jti = jwtTokenProvider.extractJti(token);
 
-                if (user != null) {
-                    UsernamePasswordAuthenticationToken auth =
-                            new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
-                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(auth);
+            if (jwtBlacklistService.isBlacklisted(jti)) {
+                if ("DISPLACED".equals(jwtBlacklistService.getBlacklistReason(jti))) {
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write(
+                            "{\"timestamp\":\"" + LocalDateTime.now() + "\"," +
+                            "\"status\":401," +
+                            "\"error\":\"SESSION_DISPLACED\"," +
+                            "\"message\":\"Tu sesión fue cerrada porque iniciaste sesión desde otro dispositivo.\"}"
+                    );
+                    return;
                 }
-            } catch (Exception e) {
-                log.debug("Could not authenticate from JWT: {}", e.getMessage());
+                // Otras razones (logout normal): no setear auth, Spring devuelve 401
+            } else {
+                try {
+                    Long userId = jwtTokenProvider.extractUserId(token);
+                    UserDetails user = userRepository.findById(userId).orElse(null);
+                    if (user != null) {
+                        UsernamePasswordAuthenticationToken auth =
+                                new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+                        auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    }
+                } catch (Exception e) {
+                    log.debug("Could not authenticate from JWT: {}", e.getMessage());
+                }
             }
         }
 
