@@ -70,6 +70,15 @@ management:
     web:
       exposure:
         include: health,info,prometheus,metrics
+  metrics:
+    tags:
+      application: codemon-api
+    export:
+      prometheus:
+        enabled: true
+  endpoint:
+    health:
+      show-details: always
 
 springdoc:
   swagger-ui:

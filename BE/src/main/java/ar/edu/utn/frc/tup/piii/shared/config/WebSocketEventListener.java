@@ -1,0 +1,25 @@
+package ar.edu.utn.frc.tup.piii.shared.config;
+
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+import org.springframework.web.socket.messaging.SessionConnectedEvent;
+import org.springframework.web.socket.messaging.SessionDisconnectEvent;
+
+@Component
+@RequiredArgsConstructor
+public class WebSocketEventListener {
+
+    private final CodemonMetrics metrics;
+
+    @EventListener
+    public void handleSessionConnected(SessionConnectedEvent event) {
+        metrics.recordUserConnected();
+    }
+
+    @EventListener
+    public void handleSessionDisconnected(SessionDisconnectEvent event) {
+        metrics.recordUserDisconnected();
+    }
+}
