@@ -8,98 +8,10 @@
 #     --env-file .env.server \
 #     up -d --build
 #
-# Qué hace este archivo:
-#   - Agrega prometheus, grafana y los exporters (comentados en el compose base)
-#   - Los nuevos contenedores se conectan a postgres/redis/minio existentes
-#     usando host.docker.internal (los contenedores de infra NO se tocan)
-#
-# Puertos expuestos a internet:
-#   :8088  → app web (front/nginx — definido en docker-compose.yml base)
-#   :3000  → Grafana
-#
-# Puertos solo en localhost (NO expuestos a internet):
-#   :9090  → Prometheus (solo scraped por Grafana internamente)
-#   :8080  → API Spring Boot (solo vía nginx proxy)
+# El docker-compose.yml base ya tiene todos los servicios correctamente
+# configurados para el servidor (host.docker.internal, monitoring, etc).
+# Este overlay solo existe para pasar .env.server como fuente de variables.
 # ═══════════════════════════════════════════════════════════════════
 
-services:
-
-  # ─────────────────────────────────────────
-  # Override del API para apuntar a la infra
-  # local del servidor (no al tunnel)
-  # ─────────────────────────────────────────
-  api:
-    environment:
-      DB_HOST: host.docker.internal
-      DB_PORT: "5433"
-      REDIS_HOST: host.docker.internal
-      REDIS_PORT: "6379"
-      MINIO_HOST: host.docker.internal
-      MINIO_PORT: "9000"
-
-  # ─────────────────────────────────────────
-  # MONITOREO
-  # ─────────────────────────────────────────
-
-  prometheus:
-    image: prom/prometheus:v2.54.1
-    container_name: codemon_prometheus
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:9090:9090"
-    volumes:
-      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - prometheus_data:/prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--storage.tsdb.retention.time=30d'
-    networks:
-      - codemon_net
-    depends_on:
-      api:
-        condition: service_healthy
-
-  grafana:
-    image: grafana/grafana:11.2.0
-    container_name: codemon_grafana
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-    environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-codemon123}
-      GF_USERS_ALLOW_SIGN_UP: "false"
-    volumes:
-      - grafana_data:/var/lib/grafana
-      - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-    networks:
-      - codemon_net
-    depends_on:
-      - prometheus
-
-  postgres_exporter:
-    image: prometheuscommunity/postgres-exporter:v0.15.0
-    container_name: codemon_postgres_exporter
-    restart: unless-stopped
-    environment:
-      DATA_SOURCE_NAME: "postgresql://${DB_USER:-codemon_user}:${DB_PASSWORD:-codemon_pass}@host.docker.internal:${DB_PORT:-5433}/${DB_NAME:-codemon_db}?sslmode=disable"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    networks:
-      - codemon_net
-
-  redis_exporter:
-    image: oliver006/redis_exporter:v1.62.0
-    container_name: codemon_redis_exporter
-    restart: unless-stopped
-    environment:
-      REDIS_ADDR: "redis://host.docker.internal:${REDIS_PORT:-6379}"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    networks:
-      - codemon_net
-
-volumes:
-  prometheus_data:
-  grafana_data:
+# Sin overrides adicionales — todo viene del compose base + .env.server
+services: {}
