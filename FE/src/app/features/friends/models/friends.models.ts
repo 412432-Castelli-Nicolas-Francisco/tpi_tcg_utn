@@ -19,8 +19,21 @@ export interface GameInvitation {
   fromUsername: string;
   fromInitials: string;
   mode: string;
+  roomCode: string;
   sentAt: string;
   isSeen: boolean;
+}
+
+export interface FriendChallengeResponse {
+  roomCode: string;
+}
+
+export interface FriendChallengeNotification {
+  eventType: 'FRIEND_CHALLENGE';
+  fromUsername: string;
+  fromInitials: string;
+  roomCode: string;
+  sentAt: string;
 }
 
 export interface ApiFriendSummary {
