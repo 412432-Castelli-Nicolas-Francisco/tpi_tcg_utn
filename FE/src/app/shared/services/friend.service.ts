@@ -10,6 +10,7 @@ import {
   ApiPendingRequestsResponse,
   Friend,
   FriendRequest,
+  FriendRequestNotification,
   FriendshipCreatedResponse,
   GameInvitation,
 } from '../../features/friends/models/friends.models';
@@ -33,16 +34,6 @@ const MOCK_REQUESTS: FriendRequest[] = [
   },
 ];
 
-const MOCK_INVITATIONS: GameInvitation[] = [
-  {
-    id: 1,
-    fromUsername: 'Gary',
-    fromInitials: 'GA',
-    mode: 'Ranked PvP',
-    sentAt: new Date().toISOString(),
-    isSeen: false,
-  },
-];
 
 @Injectable({ providedIn: 'root' })
 export class FriendService {
@@ -55,7 +46,7 @@ export class FriendService {
 
   readonly friends = signal<Friend[]>([]);
   readonly requests = signal<FriendRequest[]>([]);
-  readonly invitations = signal<GameInvitation[]>(MOCK_INVITATIONS);
+  readonly invitations = signal<GameInvitation[]>([]);
 
   readonly pendingRequestsCount = computed(() => this.requests().length);
   readonly pendingInvitationsCount = computed(() => this.invitations().length);
@@ -145,6 +136,18 @@ export class FriendService {
       next: () => this.loadFriends(),
       error: err => console.error('[FriendService] removeFriend failed', err),
     });
+  }
+
+  appendRequest(notification: FriendRequestNotification): void {
+    const req: FriendRequest = {
+      id: notification.friendshipId,
+      friendshipId: notification.friendshipId,
+      fromUsername: notification.from.username,
+      fromInitials: notification.from.username.substring(0, 2).toUpperCase(),
+      sentAt: notification.sentAt,
+      isSeen: false,
+    };
+    this.requests.update(reqs => [...reqs, req]);
   }
 
   markRequestsAsSeen(): void {

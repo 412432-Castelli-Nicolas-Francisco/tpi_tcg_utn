@@ -20,6 +20,7 @@ import { SettingsModalComponent } from '../../../shared/components/settings-moda
 import { RouteMusicService } from '../../../shared/services/route-music.service';
 import { ShopService } from '../../../shared/services/shop.service';
 import { FriendService } from '../../../shared/services/friend.service';
+import { SocialNotificationService } from '../../../shared/services/social-notification.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -36,6 +37,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   readonly friendService = inject(FriendService);
   readonly logoutModalService = inject(LogoutModalService);
   readonly settingsModalService = inject(SettingsModalService);
+  private readonly socialNotificationService = inject(SocialNotificationService);
 
   private readonly _ = inject(RouteMusicService);
   private readonly shopService = inject(ShopService);
@@ -47,9 +49,11 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     this.launcherCanvasService.init(this.canvasRef.nativeElement);
     this.friendService.loadFriends();
     this.friendService.loadPendingRequests();
+    this.socialNotificationService.connect();
   }
 
   ngOnDestroy(): void {
+    this.socialNotificationService.disconnect();
     this.launcherCanvasService.destroy();
   }
 }
