@@ -119,15 +119,16 @@ export class CollectionStatsComponent implements OnInit {
   activeEnergyType = signal<string | null>(null);
 
   readonly energyTypes: { type: string; icon: string }[] = [
-    { type: 'Fire',      icon: 'fire'      },
-    { type: 'Water',     icon: 'water'     },
-    { type: 'Grass',     icon: 'grass'     },
-    { type: 'Lightning', icon: 'electric'  },
-    { type: 'Psychic',   icon: 'psychic'   },
-    { type: 'Fighting',  icon: 'fighting'  },
-    { type: 'Darkness',  icon: 'dark'      },
-    { type: 'Metal',     icon: 'steel'     },
-    { type: 'Fairy',     icon: 'fairy'     },
+    { type: 'Fire',      icon: 'fire_energy_card_vector_symbol_by_biochao_dezrx2m'      },
+    { type: 'Water',     icon: 'water_energy_card_vector_symbol_by_biochao_dezrx5f'     },
+    { type: 'Grass',     icon: 'grass_energy_card_vector_symbol_by_biochao_dezrx3b'     },
+    { type: 'Lightning', icon: 'electric_energy_card_vector_symbol_by_biochao_dezrx16'  },
+    { type: 'Psychic',   icon: 'psychic_energy_card_vector_symbol_by_biochao_dezrx4c'   },
+    { type: 'Fighting',  icon: 'fighting_energy_card_vector_symbol_by_biochao_dezrx1z'  },
+    { type: 'Darkness',  icon: 'dark_energy_card_vector_symbol_by_biochao_dezrx06'      },
+    { type: 'Metal',     icon: 'steel_energy_card_vector_symbol_by_biochao_dezrx4z'     },
+    { type: 'Fairy',     icon: 'fairy_energy_card_vector_symbol_by_biochao_dezrx1n'     },
+    { type: 'Colorless', icon: 'colorless_energy_card_vector_symbol_by_biochao_dezrwzj' },
   ];
   searchQuery = signal('');
   spotlightItem = signal<CollCard | null>(null);

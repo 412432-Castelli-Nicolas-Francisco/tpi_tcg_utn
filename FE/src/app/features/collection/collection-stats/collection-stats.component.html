@@ -30,31 +30,32 @@
   </div>
 
   <div class="collection-filters">
-    <button class="filter-chip" [class.on]="activeFilterType() === 'pokemon'" (click)="setFilter('pokemon')">
-      {{ 'COLLECTION.FILTER_POKEMON' | translate }}
-    </button>
-    <button class="filter-chip" [class.on]="activeFilterType() === 'trainer'" (click)="setFilter('trainer')">
-      {{ 'COLLECTION.FILTER_TRAINER' | translate }}
-    </button>
-    <button class="filter-chip" [class.on]="activeFilterType() === 'energy'" (click)="setFilter('energy')">
-      {{ 'COLLECTION.FILTER_ENERGY' | translate }}
-    </button>
-    <button class="filter-chip" [class.on]="showAllCards()" (click)="toggleShowAll()">
-      {{ 'COLLECTION.FILTER_SHOW_ALL' | translate }}
-    </button>
-  </div>
-
-  <div class="energy-type-filters">
-    @for (et of energyTypes; track et.type) {
-      <button
-        class="energy-type-btn"
-        [class.on]="activeEnergyType() === et.type"
-        [title]="et.type"
-        (click)="setEnergyType(et.type)"
-      >
-        <img [src]="'energyTypeIcons/' + et.icon + '.svg'" [alt]="et.type" class="energy-type-icon" />
+    <div class="filters-left">
+      <button class="filter-chip" [class.on]="showAllCards()" (click)="toggleShowAll()">
+        {{ 'COLLECTION.FILTER_SHOW_ALL' | translate }}
       </button>
-    }
+      <button class="filter-chip" [class.on]="activeFilterType() === 'pokemon'" (click)="setFilter('pokemon')">
+        {{ 'COLLECTION.FILTER_POKEMON' | translate }}
+      </button>
+      <button class="filter-chip" [class.on]="activeFilterType() === 'trainer'" (click)="setFilter('trainer')">
+        {{ 'COLLECTION.FILTER_TRAINER' | translate }}
+      </button>
+      <button class="filter-chip" [class.on]="activeFilterType() === 'energy'" (click)="setFilter('energy')">
+        {{ 'COLLECTION.FILTER_ENERGY' | translate }}
+      </button>
+    </div>
+
+    <div class="filters-right">
+      @for (et of energyTypes; track et.type) {
+        <button
+          class="energy-type-btn"
+          [class.on]="activeEnergyType() === et.type"
+          (click)="setEnergyType(et.type)"
+        >
+          <img [src]="'energyTypeIconsv3/' + et.icon + '.svg'" [alt]="et.type" class="energy-type-icon" />
+        </button>
+      }
+    </div>
   </div>
 
   @if (isLoading()) {

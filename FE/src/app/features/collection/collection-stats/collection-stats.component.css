@@ -135,11 +135,22 @@
 
 .collection-filters {
   display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 14px;
   flex-shrink: 0;
-  justify-content: center;
+}
+
+.filters-left {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.filters-right {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 
 .filter-chip {
@@ -168,14 +179,6 @@
   color: #c9a227;
 }
 
-.energy-type-filters {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-  flex-shrink: 0;
-  justify-content: center;
-}
 
 .energy-type-btn {
   width: 36px;
