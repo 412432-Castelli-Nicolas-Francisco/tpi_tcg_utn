@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.shop.dto.PaymentHistoryResponse;
 import ar.edu.utn.frc.tup.piii.shop.entity.CoinPackage;
 import ar.edu.utn.frc.tup.piii.shop.entity.MpPayment;
 import ar.edu.utn.frc.tup.piii.shop.repository.CoinPackageRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentRepository;
 import com.mercadopago.client.payment.PaymentClient;
 import com.mercadopago.client.preference.PreferenceBackUrlsRequest;
@@ -50,6 +51,7 @@ public class MpPaymentServiceImpl implements MpPaymentService {
     private final CoinPackageRepository coinPackageRepository;
     private final MpPaymentRepository mpPaymentRepository;
     private final ShopService shopService;
+    private final CodemonMetrics metrics;
 
     @Value("${codemon.mercadopago.access-token}")
     private String accessToken;
@@ -193,6 +195,8 @@ public class MpPaymentServiceImpl implements MpPaymentService {
                 record.setStatus(STATUS_APPROVED);
                 mpPaymentRepository.save(record);
                 shopService.addMpCoins(record.getUserId(), record.getCoinsAmount(), record.getId());
+                metrics.recordCoinsPurchased(record.getCoinsAmount());
+                metrics.recordRevenueArs(record.getPriceArs().doubleValue());
                 log.info("MP payment approved: user={} coins={} paymentId={}",
                         record.getUserId(), record.getCoinsAmount(), mpPaymentId);
             } else {

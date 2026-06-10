@@ -23,6 +23,7 @@ import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.CoinPackageRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.UserBoosterPackRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shop.repository.WalletTransactionRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -63,6 +64,7 @@ public class ShopServiceImpl implements ShopService {
     private final CardRepository cardRepository;
     private final MpPaymentRepository mpPaymentRepository;
     private final CoinPackageRepository coinPackageRepository;
+    private final CodemonMetrics metrics;
 
     @Override
     public List<BoosterPackResponse> getPacks() {
@@ -112,6 +114,7 @@ public class ShopServiceImpl implements ShopService {
                 .obtainedFrom("PURCHASE")
                 .build());
 
+        metrics.recordBoosterBought();
         log.info("User {} opened pack {} — {} cards, new balance {}", userId, packId, selectedCards.size(), newBalance);
         return new PackOpenResult(selectedCards, newBalance);
     }

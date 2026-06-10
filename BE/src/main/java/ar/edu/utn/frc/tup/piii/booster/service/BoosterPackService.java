@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPack;
 import ar.edu.utn.frc.tup.piii.shop.entity.UserBoosterPack;
 import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.UserBoosterPackRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,7 @@ public class BoosterPackService {
     private final UserBoosterPackRepository userBoosterPackRepository;
     private final RedisTemplate<String, String> redisTemplate;
     private final RedisKeyBuilder redisKeyBuilder;
+    private final CodemonMetrics metrics;
 
     public List<BoosterPackResponse> listPacks() {
         return boosterPackRepository.findAll().stream()
@@ -72,6 +74,7 @@ public class BoosterPackService {
                 .build());
 
         redisTemplate.opsForValue().set(cooldownKey, "1", Duration.ofSeconds(COOLDOWN_SECONDS));
+        metrics.recordBoosterOpened();
         log.info("User {} opened pack {} — {} cards generated", userId, packId, cards.size());
 
         String nextCooldown = LocalDateTime.now().plusSeconds(COOLDOWN_SECONDS).toString();

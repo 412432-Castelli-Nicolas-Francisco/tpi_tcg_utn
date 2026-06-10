@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +55,7 @@ public class GameCreationServiceImpl implements GameCreationService {
     private final GameRepository gameRepository;
     private final GameEngine gameEngine;
     private final UserRepository userRepository;
+    private final CodemonMetrics metrics;
 
     private final SecureRandom random = new SecureRandom();
     private Long botUserId;
@@ -115,6 +117,7 @@ public class GameCreationServiceImpl implements GameCreationService {
         gameEngine.initializeGame(game.getId(), userId, botUserId, "PVE",
             humanCards, botCards);
 
+        metrics.recordGameStarted("PVE");
         log.info("Created PVE game {} for user {} (deck {} vs bot deck {})",
             game.getId(), userId, humanDeck.getId(), botDeck.getId());
 
@@ -154,6 +157,7 @@ public class GameCreationServiceImpl implements GameCreationService {
         gameEngine.initializeGame(game.getId(), userId, request.player2Id(), "ROOM",
             player1Cards, player2Cards);
 
+        metrics.recordGameStarted("ROOM");
         log.info("Created ROOM game {} for users {} vs {} (room {})",
             game.getId(), userId, request.player2Id(), request.roomCode());
 
@@ -192,6 +196,7 @@ public class GameCreationServiceImpl implements GameCreationService {
         gameEngine.initializeGame(game.getId(), userId, request.player2Id(), "QUEUE",
             player1Cards, player2Cards);
 
+        metrics.recordGameStarted("QUEUE");
         log.info("Created QUEUE game {} for users {} vs {}",
             game.getId(), userId, request.player2Id());
 
