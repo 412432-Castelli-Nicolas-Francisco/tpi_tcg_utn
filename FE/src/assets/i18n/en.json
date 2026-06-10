@@ -266,6 +266,7 @@
   },
   "PROFILE": {
     "TAB_INFO": "Profile",
+    "TAB_LEADERBOARD": "Leaderboard",
     "INFO": {
       "TITLE": "Trainer Profile",
       "DESC": "You will be able to see your information and statistics here soon.",

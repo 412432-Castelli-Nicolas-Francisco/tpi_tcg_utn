@@ -266,6 +266,7 @@
   },
   "PROFILE": {
     "TAB_INFO": "Perfil",
+    "TAB_LEADERBOARD": "Leaderboard",
     "INFO": {
       "TITLE": "Perfil del Entrenador",
       "DESC": "Acá vas a poder ver tu información y estadísticas pronto.",
