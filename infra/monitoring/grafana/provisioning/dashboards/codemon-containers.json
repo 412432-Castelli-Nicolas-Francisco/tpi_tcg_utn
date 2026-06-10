@@ -1,0 +1,206 @@
+{
+  "uid": "codemon-containers",
+  "title": "Codemon - Contenedores Docker",
+  "tags": ["codemon"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+
+    {
+      "id": 20, "type": "text",
+      "title": "",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 },
+      "options": { "content": "## Totales del servidor", "mode": "markdown" }
+    },
+
+    {
+      "id": 1, "type": "stat", "title": "RAM usada por Docker",
+      "description": "Suma de todos los contenedores corriendo",
+      "gridPos": { "x": 0, "y": 1, "w": 6, "h": 4 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "container_memory_usage_bytes{id=\"/docker\"}", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    },
+    {
+      "id": 2, "type": "stat", "title": "RAM total del servidor",
+      "description": "Memoria física total disponible",
+      "gridPos": { "x": 6, "y": 1, "w": 6, "h": 4 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "machine_memory_bytes", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    },
+    {
+      "id": 3, "type": "gauge", "title": "RAM usada (%)",
+      "description": "Porcentaje de la RAM del servidor consumida por Docker",
+      "gridPos": { "x": 12, "y": 1, "w": 6, "h": 4 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "container_memory_usage_bytes{id=\"/docker\"} / machine_memory_bytes * 100",
+        "refId": "A"
+      }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 60 },
+            { "color": "red", "value": 85 }
+          ]}
+        }
+      }
+    },
+    {
+      "id": 4, "type": "gauge", "title": "CPU usada (%)",
+      "description": "Porcentaje de todos los cores del servidor consumido por Docker",
+      "gridPos": { "x": 18, "y": 1, "w": 6, "h": 4 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "rate(container_cpu_usage_seconds_total{id=\"/docker\"}[1m]) / machine_cpu_cores * 100",
+        "refId": "A"
+      }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 60 },
+            { "color": "red", "value": 85 }
+          ]}
+        }
+      }
+    },
+
+    {
+      "id": 21, "type": "text",
+      "title": "",
+      "gridPos": { "x": 0, "y": 5, "w": 24, "h": 1 },
+      "options": { "content": "## Por contenedor", "mode": "markdown" }
+    },
+
+    {
+      "id": 5, "type": "bargauge", "title": "RAM por contenedor",
+      "description": "Memoria actual de cada contenedor",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 10 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "topk(10, container_memory_usage_bytes{id!=\"/\",id!=\"/docker\",id!~\"/docker/buildkit.*\"})",
+        "legendFormat": "{{id}}",
+        "refId": "A"
+      }],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "orientation": "horizontal",
+        "displayMode": "gradient"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 536870912 },
+            { "color": "red", "value": 1073741824 }
+          ]}
+        }
+      }
+    },
+    {
+      "id": 6, "type": "bargauge", "title": "CPU por contenedor (%)",
+      "description": "Uso de CPU de cada contenedor como % del total del servidor",
+      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 10 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "topk(10, rate(container_cpu_usage_seconds_total{id!=\"/\",id!=\"/docker\",id!~\"/docker/buildkit.*\"}[1m]) / machine_cpu_cores * 100)",
+        "legendFormat": "{{id}}",
+        "refId": "A"
+      }],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "orientation": "horizontal",
+        "displayMode": "gradient"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 20 },
+            { "color": "red", "value": 50 }
+          ]}
+        }
+      }
+    },
+
+    {
+      "id": 22, "type": "text",
+      "title": "",
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 1 },
+      "options": { "content": "## Evolución temporal", "mode": "markdown" }
+    },
+
+    {
+      "id": 7, "type": "timeseries", "title": "RAM — total vs por contenedor",
+      "gridPos": { "x": 0, "y": 17, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "container_memory_usage_bytes{id=\"/docker\"}",
+          "legendFormat": "TOTAL Docker",
+          "refId": "A"
+        },
+        {
+          "expr": "container_memory_usage_bytes{id!=\"/\",id!=\"/docker\",id!~\"/docker/buildkit.*\"}",
+          "legendFormat": "{{id}}",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "CPU % — total vs por contenedor",
+      "gridPos": { "x": 12, "y": 17, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "rate(container_cpu_usage_seconds_total{id=\"/docker\"}[1m]) / machine_cpu_cores * 100",
+          "legendFormat": "TOTAL Docker",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(container_cpu_usage_seconds_total{id!=\"/\",id!=\"/docker\",id!~\"/docker/buildkit.*\"}[1m]) / machine_cpu_cores * 100",
+          "legendFormat": "{{id}}",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent" } }
+    },
+
+    {
+      "id": 9, "type": "timeseries", "title": "Red — bytes recibidos por contenedor",
+      "gridPos": { "x": 0, "y": 25, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "rate(container_network_receive_bytes_total{id!=\"/\",id!=\"/docker\"}[1m])",
+        "legendFormat": "{{id}}",
+        "refId": "A"
+      }],
+      "fieldConfig": { "defaults": { "unit": "Bps" } }
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Red — bytes enviados por contenedor",
+      "gridPos": { "x": 12, "y": 25, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "rate(container_network_transmit_bytes_total{id!=\"/\",id!=\"/docker\"}[1m])",
+        "legendFormat": "{{id}}",
+        "refId": "A"
+      }],
+      "fieldConfig": { "defaults": { "unit": "Bps" } }
+    }
+  ]
+}

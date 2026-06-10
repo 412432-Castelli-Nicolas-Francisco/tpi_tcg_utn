@@ -1,0 +1,160 @@
+package ar.edu.utn.frc.tup.piii.shared.metrics;
+
+import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.concurrent.atomic.AtomicInteger;
+
+@Component
+public class CodemonMetrics {
+
+    private final Counter usersRegistered;
+    private final AtomicInteger usersOnline;
+    private final RefreshTokenRepository refreshTokenRepository;
+
+    private final Counter coinsPurchased;
+    private final Counter revenueArs;
+    private final Counter boosterPacksBought;
+    private final Counter boosterPacksOpened;
+
+    private final Counter gamesStarted;
+    private final Counter gamesFinished;
+    private final Counter gamesCancelled;
+    private final AtomicInteger gamesActive;
+    private final Timer gameDuration;
+
+    private final AtomicInteger queueSize;
+    private final Counter matchesFound;
+    private final Counter queueTimeouts;
+    private final Timer matchmakingWaitTime;
+
+    private final Counter chatMessagesSent;
+
+    public CodemonMetrics(MeterRegistry registry, RefreshTokenRepository refreshTokenRepository) {
+        this.refreshTokenRepository = refreshTokenRepository;
+
+        this.usersRegistered = Counter.builder("codemon.users.registered")
+            .description("Total de usuarios registrados")
+            .register(registry);
+
+        this.usersOnline = new AtomicInteger(0);
+        Gauge.builder("codemon.users.online", usersOnline, AtomicInteger::get)
+            .description("Usuarios en partida o matchmaking (WebSocket activo)")
+            .register(registry);
+
+        Gauge.builder("codemon.users.logged_in", this,
+                m -> m.refreshTokenRepository.countDistinctActiveUsers(LocalDateTime.now()))
+            .description("Usuarios con sesión activa (refresh token válido)")
+            .register(registry);
+
+        this.coinsPurchased = Counter.builder("codemon.coins.purchased")
+            .description("Total de Codemones (coins) vendidos")
+            .register(registry);
+
+        this.revenueArs = Counter.builder("codemon.revenue.ars")
+            .description("Total de pesos argentinos recibidos")
+            .register(registry);
+
+        this.boosterPacksBought = Counter.builder("codemon.booster.bought")
+            .description("Total de sobres comprados")
+            .register(registry);
+
+        this.boosterPacksOpened = Counter.builder("codemon.booster.opened")
+            .description("Total de sobres abiertos")
+            .register(registry);
+
+        this.gamesStarted = Counter.builder("codemon.games.started")
+            .description("Partidas iniciadas")
+            .register(registry);
+
+        this.gamesFinished = Counter.builder("codemon.games.finished")
+            .description("Partidas terminadas")
+            .register(registry);
+
+        this.gamesCancelled = Counter.builder("codemon.games.cancelled")
+            .description("Partidas canceladas/abandonadas")
+            .register(registry);
+
+        this.gamesActive = new AtomicInteger(0);
+        Gauge.builder("codemon.games.active", gamesActive, AtomicInteger::get)
+            .description("Partidas en curso ahora mismo")
+            .register(registry);
+
+        this.gameDuration = Timer.builder("codemon.games.duration")
+            .description("Duración de las partidas")
+            .publishPercentiles(0.5, 0.90, 0.99)
+            .register(registry);
+
+        this.queueSize = new AtomicInteger(0);
+        Gauge.builder("codemon.queue.size", queueSize, AtomicInteger::get)
+            .description("Usuarios en cola de matchmaking ahora mismo")
+            .register(registry);
+
+        this.matchesFound = Counter.builder("codemon.matchmaking.found")
+            .description("Matches encontrados en cola")
+            .register(registry);
+
+        this.queueTimeouts = Counter.builder("codemon.matchmaking.timeouts")
+            .description("Usuarios que se fueron de la cola por timeout")
+            .register(registry);
+
+        this.matchmakingWaitTime = Timer.builder("codemon.matchmaking.wait_time")
+            .description("Tiempo de espera hasta encontrar match")
+            .publishPercentiles(0.5, 0.90)
+            .register(registry);
+
+        this.chatMessagesSent = Counter.builder("codemon.chat.messages")
+            .description("Mensajes de chat enviados")
+            .register(registry);
+    }
+
+    public void recordUserRegistered()           { usersRegistered.increment(); }
+
+    public void recordUserConnected()            { usersOnline.incrementAndGet(); }
+    public void recordUserDisconnected()         { usersOnline.decrementAndGet(); }
+
+    public void recordCoinsPurchased(long coins) { coinsPurchased.increment(coins); }
+    public void recordRevenueArs(double amount)  { revenueArs.increment(amount); }
+
+    public void recordBoosterBought()            { boosterPacksBought.increment(); }
+    public void recordBoosterOpened()            { boosterPacksOpened.increment(); }
+
+    public void recordGameStarted(String type) {
+        gamesStarted.increment();
+        gamesActive.incrementAndGet();
+    }
+
+    public void recordGameFinished(Duration duration) {
+        gamesFinished.increment();
+        gamesActive.decrementAndGet();
+        gameDuration.record(duration);
+    }
+
+    public void recordGameCancelled() {
+        gamesCancelled.increment();
+        gamesActive.decrementAndGet();
+    }
+
+    public void recordUserJoinedQueue()  { queueSize.incrementAndGet(); }
+    public void recordUserLeftQueue()    { queueSize.decrementAndGet(); }
+
+    public void recordMatchFound(Duration waitTime) {
+        matchesFound.increment();
+        queueSize.decrementAndGet();
+        queueSize.decrementAndGet();
+        matchmakingWaitTime.record(waitTime);
+    }
+
+    public void recordQueueTimeout() {
+        queueTimeouts.increment();
+        queueSize.decrementAndGet();
+    }
+
+    public void recordChatMessage()      { chatMessagesSent.increment(); }
+}

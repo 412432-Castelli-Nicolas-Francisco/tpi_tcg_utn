@@ -8,6 +8,7 @@ import ar.edu.utn.frc.tup.piii.lobby.entity.QueueEntry;
 import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
 import ar.edu.utn.frc.tup.piii.lobby.repository.QueueEntryRepository;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +52,7 @@ public class MatchmakingService {
     private final SimpMessagingTemplate messagingTemplate;
     private final StringRedisTemplate redisTemplate;
     private final RedisKeyBuilder keyBuilder;
+    private final CodemonMetrics metrics;
 
     @Value("${spring.profiles.active:dev}")
     private String profile;
@@ -93,6 +95,7 @@ public class MatchmakingService {
             Duration.ofMinutes(10)
         );
 
+        metrics.recordUserJoinedQueue();
         log.info("User {} joined matchmaking queue (ELO={})", userId, rating.getCurrentRating());
         return entry;
     }
@@ -104,6 +107,7 @@ public class MatchmakingService {
             e.setStatus("CANCELLED");
             queueEntryRepo.save(e);
         });
+        metrics.recordUserLeftQueue();
         log.info("User {} left matchmaking queue", userId);
     }
 
@@ -238,6 +242,7 @@ public class MatchmakingService {
         timeoutEvent.put("private",             true);
         timeoutEvent.put("privateTargetUserId", userId);
         messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/matchmaking", timeoutEvent);
+        metrics.recordQueueTimeout();
         log.info("User {} timed out from matchmaking queue", userId);
     }
 
@@ -279,6 +284,8 @@ public class MatchmakingService {
         messagingTemplate.convertAndSendToUser(user1Id.toString(), "/queue/matchmaking", event);
         messagingTemplate.convertAndSendToUser(user2Id.toString(), "/queue/matchmaking", event2);
 
+        Duration waitTime = Duration.between(entry1.getJoinTime(), LocalDateTime.now());
+        metrics.recordMatchFound(waitTime);
         log.info("Match created: game {} — users {} vs {}", gameResponse.gameId(), user1Id, user2Id);
     }
 

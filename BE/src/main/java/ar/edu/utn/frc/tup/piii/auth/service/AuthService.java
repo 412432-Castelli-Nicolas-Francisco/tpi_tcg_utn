@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import static ar.edu.utn.frc.tup.piii.auth.service.LoginEventService.METHOD_PASSWORD;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
 import ar.edu.utn.frc.tup.piii.shared.exception.EmailNotVerifiedException;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shared.exception.SessionDisplacedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +44,7 @@ public class AuthService {
     private final TwoFactorService twoFactorService;
     private final JwtBlacklistService jwtBlacklistService;
     private final LoginEventService loginEventService;
+    private final CodemonMetrics metrics;
 
     @Transactional
     public AuthResponse register(RegisterRequest request, String registrationIp, String userAgent, String acceptLanguage) {
@@ -69,6 +71,7 @@ public class AuthService {
         deckService.assignStarterDecksToUser(user.getId());
         saveTrustedIp(user, registrationIp);
         loginEventService.record(user, registrationIp, METHOD_PASSWORD, userAgent, acceptLanguage);
+        metrics.recordUserRegistered();
 
         return authTokenService.issueTokens(user, true);
     }
