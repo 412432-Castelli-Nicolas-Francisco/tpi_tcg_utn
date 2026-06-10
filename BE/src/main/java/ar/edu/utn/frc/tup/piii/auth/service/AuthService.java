@@ -10,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
 import ar.edu.utn.frc.tup.piii.auth.repository.TrustedIpRepository;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import static ar.edu.utn.frc.tup.piii.auth.service.LoginEventService.METHOD_PASSWORD;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
 import ar.edu.utn.frc.tup.piii.shared.exception.EmailNotVerifiedException;
 import ar.edu.utn.frc.tup.piii.shared.exception.SessionDisplacedException;
@@ -41,6 +42,7 @@ public class AuthService {
     private final EmailVerificationService emailVerificationService;
     private final TwoFactorService twoFactorService;
     private final JwtBlacklistService jwtBlacklistService;
+    private final LoginEventService loginEventService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request, String registrationIp) {
@@ -71,7 +73,7 @@ public class AuthService {
     }
 
     @Transactional
-    public LoginResponse login(LoginRequest request, String clientIp) {
+    public LoginResponse login(LoginRequest request, String clientIp, String userAgent) {
         User user = resolveUser(request.usernameOrEmail());
 
         if (user.getPasswordHash() == null) {
@@ -95,6 +97,7 @@ public class AuthService {
         }
 
         saveTrustedIp(user, clientIp);
+        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent);
         displaceExistingSessions(user);
         log.info("User logged in from trusted IP: {}", user.getUsername());
         return LoginResponse.tokens(authTokenService.issueTokens(user, request.rememberMe()));
@@ -149,16 +152,18 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse verify2FA(String rawToken, String rawCode, String clientIp) {
+    public AuthResponse verify2FA(String rawToken, String rawCode, String clientIp, String userAgent) {
         User user = twoFactorService.verifyChallenge(rawToken, rawCode);
         saveTrustedIp(user, clientIp);
+        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent);
         displaceExistingSessions(user);
         return authTokenService.issueTokens(user, true);
     }
 
     @Transactional
-    public AuthResponse issueTokensAndTrustIp(User user, String clientIp) {
+    public AuthResponse issueTokensAndTrustIp(User user, String clientIp, String userAgent) {
         saveTrustedIp(user, clientIp);
+        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent);
         return authTokenService.issueTokens(user, true);
     }
 

@@ -51,14 +51,16 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
                                                HttpServletRequest httpRequest) {
-        return ResponseEntity.ok(authService.login(request, extractClientIp(httpRequest)));
+        return ResponseEntity.ok(authService.login(request,
+                extractClientIp(httpRequest), extractUserAgent(httpRequest)));
     }
 
     @PostMapping("/2fa/verify")
     public ResponseEntity<AuthResponse> verify2FA(@Valid @RequestBody TwoFactorVerifyRequest request,
                                                   HttpServletRequest httpRequest) {
-        return ResponseEntity.ok(
-                authService.verify2FA(request.verificationToken(), request.code(), extractClientIp(httpRequest)));
+        return ResponseEntity.ok(authService.verify2FA(
+                request.verificationToken(), request.code(),
+                extractClientIp(httpRequest), extractUserAgent(httpRequest)));
     }
 
     @PostMapping("/refresh")
@@ -79,7 +81,8 @@ public class AuthController {
     public ResponseEntity<AuthResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request,
                                                     HttpServletRequest httpRequest) {
         User verifiedUser = emailVerificationService.verifyCode(request.email(), request.code());
-        return ResponseEntity.ok(authService.issueTokensAndTrustIp(verifiedUser, extractClientIp(httpRequest)));
+        return ResponseEntity.ok(authService.issueTokensAndTrustIp(
+                verifiedUser, extractClientIp(httpRequest), extractUserAgent(httpRequest)));
     }
 
     @PostMapping("/resend-code")
@@ -114,5 +117,13 @@ public class AuthController {
             return forwarded.split(",")[0].trim();
         }
         return request.getRemoteAddr();
+    }
+
+    private String extractUserAgent(HttpServletRequest request) {
+        String ua = request.getHeader("User-Agent");
+        if (ua != null && ua.length() > 500) {
+            return ua.substring(0, 500);
+        }
+        return ua;
     }
 }
