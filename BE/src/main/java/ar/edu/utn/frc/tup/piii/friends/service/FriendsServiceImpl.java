@@ -9,6 +9,7 @@ import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestsResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendSummary;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendshipCreatedResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.PendingRequestDto;
+import ar.edu.utn.frc.tup.piii.friends.dto.PresenceChangedNotification;
 import ar.edu.utn.frc.tup.piii.friends.entity.Friendship;
 import ar.edu.utn.frc.tup.piii.friends.entity.FriendshipStatus;
 import ar.edu.utn.frc.tup.piii.friends.repository.FriendshipRepository;
@@ -34,6 +35,7 @@ public class FriendsServiceImpl implements FriendsService {
     private final FriendshipRepository friendshipRepository;
     private final UserRepository userRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private final PresenceService presenceService;
 
     @Override
     @Transactional
@@ -183,7 +185,31 @@ public class FriendsServiceImpl implements FriendsService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Friendship not found"));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public void broadcastPresenceToFriends(Long userId, String presenceStatus) {
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            log.warn("broadcastPresenceToFriends: userId={} not found", userId);
+            return;
+        }
+
+        PresenceChangedNotification notification = new PresenceChangedNotification(
+                "PRESENCE_CHANGED", userId, user.getUsername(), presenceStatus);
+
+        friendshipRepository.findByRequesterIdAndStatus(userId, FriendshipStatus.ACCEPTED)
+                .forEach(f -> userRepository.findById(f.getReceiverId()).ifPresent(friend ->
+                        messagingTemplate.convertAndSendToUser(friend.getUsername(), "/queue/social", notification)));
+
+        friendshipRepository.findByReceiverIdAndStatus(userId, FriendshipStatus.ACCEPTED)
+                .forEach(f -> userRepository.findById(f.getRequesterId()).ifPresent(friend ->
+                        messagingTemplate.convertAndSendToUser(friend.getUsername(), "/queue/social", notification)));
+
+        log.debug("PRESENCE_CHANGED broadcast userId={} status={}", userId, presenceStatus);
+    }
+
     private FriendSummary toSummary(User user) {
-        return new FriendSummary(user.getId(), user.getUsername(), user.getSkillRating(), false);
+        return new FriendSummary(user.getId(), user.getUsername(), user.getSkillRating(),
+                presenceService.getPresence(user.getId()));
     }
 }

@@ -1,7 +1,7 @@
 export interface Friend {
   id: number;
   username: string;
-  status: 'online' | 'in-game' | 'away' | 'offline';
+  status: 'online' | 'playing' | 'in-game' | 'away' | 'offline';
   avatarInitials: string;
 }
 
@@ -27,7 +27,14 @@ export interface ApiFriendSummary {
   id: number;
   username: string;
   skillRating: number;
-  online: boolean;
+  presenceStatus: string;
+}
+
+export interface PresenceChangedNotification {
+  eventType: 'PRESENCE_CHANGED';
+  userId: number;
+  username: string;
+  presenceStatus: string;
 }
 
 export interface ApiFriendListItem {

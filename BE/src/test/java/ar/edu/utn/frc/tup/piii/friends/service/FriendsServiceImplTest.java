@@ -2,8 +2,10 @@ package ar.edu.utn.frc.tup.piii.friends.service;
 
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.friends.dto.FriendListItemResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestBody;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestNotification;
+import ar.edu.utn.frc.tup.piii.friends.dto.PresenceChangedNotification;
 import ar.edu.utn.frc.tup.piii.friends.entity.Friendship;
 import ar.edu.utn.frc.tup.piii.friends.entity.FriendshipStatus;
 import ar.edu.utn.frc.tup.piii.friends.repository.FriendshipRepository;
@@ -18,6 +20,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,6 +37,7 @@ class FriendsServiceImplTest {
     @Mock private FriendshipRepository friendshipRepository;
     @Mock private UserRepository userRepository;
     @Mock private SimpMessagingTemplate messagingTemplate;
+    @Mock private PresenceService presenceService;
 
     @InjectMocks private FriendsServiceImpl service;
 
@@ -62,6 +66,7 @@ class FriendsServiceImplTest {
         when(userRepository.findById(requesterId)).thenReturn(Optional.of(requester));
         when(friendshipRepository.findBetweenUsers(requesterId, receiverId)).thenReturn(Optional.empty());
         when(friendshipRepository.save(any())).thenReturn(saved);
+        when(presenceService.getPresence(requesterId)).thenReturn("ONLINE");
 
         // When
         service.sendRequest(requesterId, new FriendRequestBody("misty"));
@@ -70,7 +75,7 @@ class FriendsServiceImplTest {
         ArgumentCaptor<FriendRequestNotification> captor =
                 ArgumentCaptor.forClass(FriendRequestNotification.class);
         verify(messagingTemplate).convertAndSendToUser(
-                eq(receiverId.toString()),
+                eq("misty"),
                 eq("/queue/social"),
                 captor.capture()
         );
@@ -134,6 +139,121 @@ class FriendsServiceImplTest {
                 .extracting(e -> ((ResponseStatusException) e).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
 
+        verify(messagingTemplate, never()).convertAndSendToUser(any(), any(), any());
+    }
+
+    // -------------------------------------------------------------------------
+    // getFriends — presenceStatus from Redis
+    // -------------------------------------------------------------------------
+
+    @Test
+    void getFriends_returnsOnlineStatusFromRedis() {
+        // Given
+        Long userId   = 1L;
+        Long friendId = 2L;
+
+        User friend = User.builder().id(friendId).username("misty").skillRating(950).build();
+        Friendship friendship = Friendship.builder()
+                .id(10L)
+                .requesterId(userId)
+                .receiverId(friendId)
+                .status(FriendshipStatus.ACCEPTED)
+                .build();
+
+        when(friendshipRepository.findByRequesterIdAndStatus(userId, FriendshipStatus.ACCEPTED))
+                .thenReturn(List.of(friendship));
+        when(friendshipRepository.findByReceiverIdAndStatus(userId, FriendshipStatus.ACCEPTED))
+                .thenReturn(List.of());
+        when(userRepository.findById(friendId)).thenReturn(Optional.of(friend));
+        when(presenceService.getPresence(friendId)).thenReturn("ONLINE");
+
+        // When
+        List<FriendListItemResponse> result = service.getFriends(userId);
+
+        // Then
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).friend().presenceStatus()).isEqualTo("ONLINE");
+    }
+
+    @Test
+    void getFriends_returnsOfflineWhenNotInRedis() {
+        // Given
+        Long userId   = 1L;
+        Long friendId = 2L;
+
+        User friend = User.builder().id(friendId).username("misty").skillRating(950).build();
+        Friendship friendship = Friendship.builder()
+                .id(10L)
+                .requesterId(userId)
+                .receiverId(friendId)
+                .status(FriendshipStatus.ACCEPTED)
+                .build();
+
+        when(friendshipRepository.findByRequesterIdAndStatus(userId, FriendshipStatus.ACCEPTED))
+                .thenReturn(List.of(friendship));
+        when(friendshipRepository.findByReceiverIdAndStatus(userId, FriendshipStatus.ACCEPTED))
+                .thenReturn(List.of());
+        when(userRepository.findById(friendId)).thenReturn(Optional.of(friend));
+        when(presenceService.getPresence(friendId)).thenReturn("OFFLINE");
+
+        // When
+        List<FriendListItemResponse> result = service.getFriends(userId);
+
+        // Then
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).friend().presenceStatus()).isEqualTo("OFFLINE");
+    }
+
+    // -------------------------------------------------------------------------
+    // broadcastPresenceToFriends
+    // -------------------------------------------------------------------------
+
+    @Test
+    void broadcastPresenceToFriends_sendsToAllAcceptedFriends() {
+        // Given
+        Long userId   = 1L;
+        Long friendId = 2L;
+
+        User user   = User.builder().id(userId).username("ash").build();
+        User friend = User.builder().id(friendId).username("misty").build();
+
+        Friendship friendship = Friendship.builder()
+                .requesterId(userId)
+                .receiverId(friendId)
+                .status(FriendshipStatus.ACCEPTED)
+                .build();
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(friendshipRepository.findByRequesterIdAndStatus(userId, FriendshipStatus.ACCEPTED))
+                .thenReturn(List.of(friendship));
+        when(friendshipRepository.findByReceiverIdAndStatus(userId, FriendshipStatus.ACCEPTED))
+                .thenReturn(List.of());
+        when(userRepository.findById(friendId)).thenReturn(Optional.of(friend));
+
+        // When
+        service.broadcastPresenceToFriends(userId, "ONLINE");
+
+        // Then
+        ArgumentCaptor<PresenceChangedNotification> captor =
+                ArgumentCaptor.forClass(PresenceChangedNotification.class);
+        verify(messagingTemplate).convertAndSendToUser(
+                eq("misty"), eq("/queue/social"), captor.capture());
+
+        PresenceChangedNotification notification = captor.getValue();
+        assertThat(notification.eventType()).isEqualTo("PRESENCE_CHANGED");
+        assertThat(notification.username()).isEqualTo("ash");
+        assertThat(notification.presenceStatus()).isEqualTo("ONLINE");
+    }
+
+    @Test
+    void broadcastPresenceToFriends_userNotFound_doesNothing() {
+        // Given
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // When
+        service.broadcastPresenceToFriends(99L, "ONLINE");
+
+        // Then
         verify(messagingTemplate, never()).convertAndSendToUser(any(), any(), any());
     }
 }

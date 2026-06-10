@@ -14,6 +14,8 @@ import {
   FriendshipCreatedResponse,
   GameInvitation,
 } from '../../features/friends/models/friends.models';
+
+export type OnlineStatus = Friend['status'];
 import { environment } from '../../../environments/environment';
 
 const MOCK_FRIENDS: Friend[] = [
@@ -158,6 +160,12 @@ export class FriendService {
     this.invitations.update(inv => inv.map(i => ({ ...i, isSeen: true })));
   }
 
+  updateFriendPresence(username: string, status: OnlineStatus): void {
+    this.friends.update(list =>
+      list.map(f => f.username === username ? { ...f, status } : f)
+    );
+  }
+
   acceptInvitation(id: number): void {
     this.invitations.update(inv => inv.filter(i => i.id !== id));
   }
@@ -169,10 +177,14 @@ export class FriendService {
   // -------------------------------------------------------------------------
 
   private mapToFriend(friendshipId: number, summary: ApiFriendSummary): Friend {
+    const status: OnlineStatus =
+      summary.presenceStatus === 'ONLINE'   ? 'online'  :
+      summary.presenceStatus === 'PLAYING'  ? 'playing' :
+      'offline';
     return {
       id: friendshipId,
       username: summary.username,
-      status: summary.online ? 'online' : 'offline',
+      status,
       avatarInitials: summary.username.substring(0, 2).toUpperCase(),
     };
   }

@@ -21,4 +21,6 @@ public interface FriendsService {
     Map<String, String> rejectRequest(Long friendshipId, Long userId);
 
     void removeFriend(Long friendshipId, Long userId);
+
+    void broadcastPresenceToFriends(Long userId, String presenceStatus);
 }
