@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.shared.metrics;
 
+import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -7,6 +8,7 @@ import io.micrometer.core.instrument.Timer;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
@@ -14,6 +16,7 @@ public class CodemonMetrics {
 
     private final Counter usersRegistered;
     private final AtomicInteger usersOnline;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     private final Counter coinsPurchased;
     private final Counter revenueArs;
@@ -33,14 +36,21 @@ public class CodemonMetrics {
 
     private final Counter chatMessagesSent;
 
-    public CodemonMetrics(MeterRegistry registry) {
+    public CodemonMetrics(MeterRegistry registry, RefreshTokenRepository refreshTokenRepository) {
+        this.refreshTokenRepository = refreshTokenRepository;
+
         this.usersRegistered = Counter.builder("codemon.users.registered")
             .description("Total de usuarios registrados")
             .register(registry);
 
         this.usersOnline = new AtomicInteger(0);
         Gauge.builder("codemon.users.online", usersOnline, AtomicInteger::get)
-            .description("Usuarios conectados vía WebSocket ahora mismo")
+            .description("Usuarios en partida o matchmaking (WebSocket activo)")
+            .register(registry);
+
+        Gauge.builder("codemon.users.logged_in", this,
+                m -> m.refreshTokenRepository.countDistinctActiveUsers(LocalDateTime.now()))
+            .description("Usuarios con sesión activa (refresh token válido)")
             .register(registry);
 
         this.coinsPurchased = Counter.builder("codemon.coins.purchased")

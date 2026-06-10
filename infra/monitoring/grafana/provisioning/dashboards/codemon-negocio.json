@@ -8,16 +8,27 @@
   "time": { "from": "now-3h", "to": "now" },
   "panels": [
     {
-      "id": 1, "type": "stat", "title": "Usuarios Conectados Ahora",
-      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 4 },
+      "id": 13, "type": "stat", "title": "Usuarios con Sesión Activa",
+      "description": "Usuarios con refresh token válido — están logueados aunque no estén jugando",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
       "datasource": "Prometheus",
-      "targets": [{ "expr": "codemon_users_online", "refId": "A" }],
+      "targets": [{ "expr": "codemon_users_logged_in", "refId": "A" }],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
       "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "green", "value": null }] } } }
     },
     {
+      "id": 1, "type": "stat", "title": "En Partida o Matchmaking",
+      "description": "Usuarios con WebSocket activo — jugando o esperando rival",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "codemon_users_online", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "yellow", "value": null }] } } }
+    },
+    {
       "id": 2, "type": "stat", "title": "Partidas en Curso",
-      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 4 },
+      "description": "Juegos activos ahora (PVP cuenta 1 aunque haya 2 jugadores, PVE también cuenta 1)",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "codemon_games_active", "refId": "A" }],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
@@ -25,7 +36,8 @@
     },
     {
       "id": 3, "type": "stat", "title": "En Cola de Matchmaking",
-      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 4 },
+      "description": "Esperando rival PVP — tienen WebSocket pero aún sin partida",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "codemon_queue_size", "refId": "A" }],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
