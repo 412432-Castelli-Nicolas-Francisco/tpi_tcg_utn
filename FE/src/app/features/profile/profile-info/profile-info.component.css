@@ -38,6 +38,45 @@
   min-height: 0;
 }
 
+/* ── Back button (public mode) ───────────────────────── */
+
+.pi-back-row {
+  grid-column: 1 / -1;
+  padding-bottom: 4px;
+}
+
+.pi-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: #64748b;
+  font-family: 'Nunito', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.pi-back-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Avatar sin overlay editable */
+.pi-avatar--readonly {
+  cursor: default;
+}
+
+.pi-avatar--readonly:hover .pi-avatar-overlay {
+  display: none;
+}
+
 /* ── Loading / Error ─────────────────────────────────── */
 
 .pi-loading {

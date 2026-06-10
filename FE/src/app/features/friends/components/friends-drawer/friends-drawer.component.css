@@ -336,6 +336,66 @@
 .status-dot.away    { background: #f97316; box-shadow: 0 0 6px rgba(249, 115, 22, 0.5); }
 .status-dot.offline { background: #374151; box-shadow: 0 0 6px rgba(55, 65, 81, 0.2); }
 
+/* ── Friend Item (row + expandable actions) ── */
+.friend-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.friend-item .row {
+  cursor: pointer;
+}
+
+.friend-actions {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px 8px 52px;
+  animation: actionsExpand 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes actionsExpand {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.friend-action-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
+  border: 1px solid;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  transition: background 0.15s, border-color 0.15s;
+  flex-shrink: 0;
+}
+
+.friend-action-btn--profile {
+  background: rgba(99, 102, 241, 0.08);
+  border-color: rgba(99, 102, 241, 0.25);
+  color: #818cf8;
+}
+
+.friend-action-btn--profile:hover {
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(99, 102, 241, 0.45);
+}
+
+.friend-action-btn--remove {
+  background: rgba(239, 68, 68, 0.06);
+  border-color: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+
+.friend-action-btn--remove:hover {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.38);
+}
+
 /* ── Empty State ── */
 .empty-state {
   display: flex;

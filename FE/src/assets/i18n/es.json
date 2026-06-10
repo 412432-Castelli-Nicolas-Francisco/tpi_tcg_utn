@@ -284,6 +284,8 @@
       "WIN_RATE": "Tasa de Victoria",
       "MATCH_HISTORY": "Historial de Partidas",
       "NO_MATCH_HISTORY": "Sin Registro de Partidas",
+      "MATCH_HISTORY_UNAVAILABLE": "El historial de partidas no está disponible en el perfil público.",
+      "BACK_TO_MY_PROFILE": "Volver a mi perfil",
       "VS": "vs.",
       "LEAGUE": {
         "BRONZE": "Bronce",
@@ -454,6 +456,10 @@
       "IN_GAME": "En Partida",
       "AWAY": "Ausente",
       "OFFLINE": "Desconectado"
+    },
+    "ACTIONS": {
+      "VIEW_PROFILE": "Ver perfil",
+      "REMOVE": "Eliminar"
     }
   },
   "LEADERBOARD": {

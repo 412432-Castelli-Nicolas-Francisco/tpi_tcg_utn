@@ -1,16 +1,18 @@
 <div class="profile-page">
-  <nav class="profile-tabs" aria-label="Profile navigation">
-    @for (tab of tabs; track tab.id) {
-      <a
-        class="profile-tab"
-        [routerLink]="tab.route"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-      >
-        {{ tab.label | translate }}
-      </a>
-    }
-  </nav>
+  @if (!isPublicMode()) {
+    <nav class="profile-tabs" aria-label="Profile navigation">
+      @for (tab of tabs; track tab.id) {
+        <a
+          class="profile-tab"
+          [routerLink]="tab.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          {{ tab.label | translate }}
+        </a>
+      }
+    </nav>
+  }
   <div class="profile-content">
     <router-outlet />
   </div>

@@ -43,6 +43,7 @@ import {
   heroShoppingBag,
   heroXMark,
   heroUserGroup,
+  heroUserMinus,
 } from '@ng-icons/heroicons/outline';
 import { lucideHandCoins, lucideBoxes } from '@ng-icons/lucide';
 
@@ -95,6 +96,7 @@ export const appConfig: ApplicationConfig = {
       heroShoppingBag,
       heroXMark,
       heroUserGroup,
+      heroUserMinus,
       lucideHandCoins,
       lucideBoxes,
     }),
