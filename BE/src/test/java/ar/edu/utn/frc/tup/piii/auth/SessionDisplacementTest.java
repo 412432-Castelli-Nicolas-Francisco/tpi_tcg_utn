@@ -77,7 +77,7 @@ class SessionDisplacementTest {
         when(jwtTokenProvider.getExpiryMs()).thenReturn(900000L);
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
-        authService.login(request, "1.2.3.4", "Mozilla/5.0");
+        authService.login(request, "1.2.3.4", "Mozilla/5.0", null);
 
         ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
         verify(refreshTokenRepository).save(captor.capture());
@@ -99,7 +99,7 @@ class SessionDisplacementTest {
                 .thenReturn(Collections.emptyList());
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
-        authService.login(request, "1.2.3.4", "Mozilla/5.0");
+        authService.login(request, "1.2.3.4", "Mozilla/5.0", null);
 
         verify(jwtBlacklistService, never()).blacklist(anyString(), anyLong());
         verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
@@ -119,7 +119,7 @@ class SessionDisplacementTest {
         when(jwtTokenProvider.getExpiryMs()).thenReturn(900000L);
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
-        authService.verify2FA("token", "123456", "5.5.5.5", "Mozilla/5.0");
+        authService.verify2FA("token", "123456", "5.5.5.5", "Mozilla/5.0", null);
 
         ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
         verify(refreshTokenRepository).save(captor.capture());
@@ -184,7 +184,7 @@ class SessionDisplacementTest {
                 .thenReturn(List.of(tokenWithoutJti));
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
-        authService.login(request, "1.2.3.4", "Mozilla/5.0");
+        authService.login(request, "1.2.3.4", "Mozilla/5.0", null);
 
         verify(jwtBlacklistService, never()).blacklist(anyString(), anyLong());
         ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);

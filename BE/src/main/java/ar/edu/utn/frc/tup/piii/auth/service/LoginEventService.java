@@ -20,12 +20,14 @@ public class LoginEventService {
     private final LoginEventRepository loginEventRepository;
 
     @Transactional
-    public void record(User user, String ipAddress, String loginMethod, String userAgent) {
+    public void record(User user, String ipAddress, String loginMethod, String userAgent, String acceptLanguage) {
         loginEventRepository.save(LoginEvent.builder()
                 .user(user)
                 .ipAddress(ipAddress)
                 .loginMethod(loginMethod)
                 .userAgent(userAgent)
+                .acceptLanguage(acceptLanguage != null && acceptLanguage.length() > 100
+                        ? acceptLanguage.substring(0, 100) : acceptLanguage)
                 .build());
         log.info("Login event recorded for user id={} method={} ip={}", user.getId(), loginMethod, ipAddress);
     }

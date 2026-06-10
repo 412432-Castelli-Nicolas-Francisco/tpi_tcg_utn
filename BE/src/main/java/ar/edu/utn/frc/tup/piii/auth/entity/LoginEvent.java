@@ -43,6 +43,9 @@ public class LoginEvent {
     @Column(name = "user_agent", length = 500)
     private String userAgent;
 
+    @Column(name = "accept_language", length = 100)
+    private String acceptLanguage;
+
     @Column(name = "logged_in_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime loggedInAt = LocalDateTime.now();

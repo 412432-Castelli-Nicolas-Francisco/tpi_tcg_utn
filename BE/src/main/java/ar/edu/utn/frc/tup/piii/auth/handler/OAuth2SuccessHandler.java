@@ -32,12 +32,13 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
                                         HttpServletResponse response,
                                         Authentication authentication) throws IOException {
         CustomOAuth2User principal = (CustomOAuth2User) authentication.getPrincipal();
-        String clientIp   = extractClientIp(request);
-        String userAgent  = extractUserAgent(request);
-        String provider   = principal.getProvider();
+        String clientIp      = extractClientIp(request);
+        String userAgent     = extractUserAgent(request);
+        String acceptLanguage = extractAcceptLanguage(request);
+        String provider      = principal.getProvider();
 
-        AuthResponse tokens = authService.issueTokensAndTrustIp(principal.getUser(), clientIp, userAgent);
-        loginEventService.record(principal.getUser(), clientIp, provider, userAgent);
+        AuthResponse tokens = authService.issueTokensAndTrustIp(principal.getUser(), clientIp, userAgent, acceptLanguage);
+        loginEventService.record(principal.getUser(), clientIp, provider, userAgent, acceptLanguage);
 
         String redirectUrl = UriComponentsBuilder
                 .fromUriString(frontendUrl + "/auth/callback")
@@ -64,5 +65,13 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
             return ua.substring(0, 500);
         }
         return ua;
+    }
+
+    private String extractAcceptLanguage(HttpServletRequest request) {
+        String lang = request.getHeader("Accept-Language");
+        if (lang != null && lang.length() > 100) {
+            return lang.substring(0, 100);
+        }
+        return lang;
     }
 }

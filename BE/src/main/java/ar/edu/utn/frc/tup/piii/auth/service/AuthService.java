@@ -45,7 +45,7 @@ public class AuthService {
     private final LoginEventService loginEventService;
 
     @Transactional
-    public AuthResponse register(RegisterRequest request, String registrationIp) {
+    public AuthResponse register(RegisterRequest request, String registrationIp, String userAgent, String acceptLanguage) {
         if (!request.password().equals(request.confirmPassword())) {
             throw new BadCredentialsException("Passwords do not match");
         }
@@ -68,12 +68,13 @@ public class AuthService {
         emailVerificationService.initiateVerification(user);
         deckService.assignStarterDecksToUser(user.getId());
         saveTrustedIp(user, registrationIp);
+        loginEventService.record(user, registrationIp, METHOD_PASSWORD, userAgent, acceptLanguage);
 
         return authTokenService.issueTokens(user, true);
     }
 
     @Transactional
-    public LoginResponse login(LoginRequest request, String clientIp, String userAgent) {
+    public LoginResponse login(LoginRequest request, String clientIp, String userAgent, String acceptLanguage) {
         User user = resolveUser(request.usernameOrEmail());
 
         if (user.getPasswordHash() == null) {
@@ -97,7 +98,7 @@ public class AuthService {
         }
 
         saveTrustedIp(user, clientIp);
-        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent);
+        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent, acceptLanguage);
         displaceExistingSessions(user);
         log.info("User logged in from trusted IP: {}", user.getUsername());
         return LoginResponse.tokens(authTokenService.issueTokens(user, request.rememberMe()));
@@ -152,18 +153,18 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse verify2FA(String rawToken, String rawCode, String clientIp, String userAgent) {
+    public AuthResponse verify2FA(String rawToken, String rawCode, String clientIp, String userAgent, String acceptLanguage) {
         User user = twoFactorService.verifyChallenge(rawToken, rawCode);
         saveTrustedIp(user, clientIp);
-        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent);
+        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent, acceptLanguage);
         displaceExistingSessions(user);
         return authTokenService.issueTokens(user, true);
     }
 
     @Transactional
-    public AuthResponse issueTokensAndTrustIp(User user, String clientIp, String userAgent) {
+    public AuthResponse issueTokensAndTrustIp(User user, String clientIp, String userAgent, String acceptLanguage) {
         saveTrustedIp(user, clientIp);
-        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent);
+        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent, acceptLanguage);
         return authTokenService.issueTokens(user, true);
     }
 
