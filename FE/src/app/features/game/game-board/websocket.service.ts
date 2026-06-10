@@ -56,6 +56,13 @@ export interface StatusAppliedVM {
   condition: string;
 }
 
+export interface HealEventVM {
+  /** Monotonic counter so components can react to each heal even on identical payloads. */
+  tick: number;
+  pokemonInstanceId: string;
+  amount: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class WebSocketService {
   private readonly gameService = inject(GameService);
@@ -99,11 +106,15 @@ export class WebSocketService {
   private readonly _lastStatusApplied = signal<StatusAppliedVM | null>(null);
   readonly lastStatusApplied = this._lastStatusApplied.asReadonly();
 
+  private readonly _lastHeal = signal<HealEventVM | null>(null);
+  readonly lastHeal = this._lastHeal.asReadonly();
+
   private _damageTick = 0;
   private _koTick = 0;
   private _statusTickCounter = 0;
   private _attackTick = 0;
   private _statusAppliedCounter = 0;
+  private _healTick = 0;
 
   constructor() {
     // Frente B + C safety net — if a pending action gets auto-cancelled because
@@ -262,7 +273,13 @@ export class WebSocketService {
   /** Called by the EventSequencer so state changes land after their animations. */
   applyStateSync(event: GameEvent): void {
     const next = event.payload?.['state'] as GameStateDTO | undefined;
-    if (next) this.optimisticStore.setServerState(next);
+    if (next) {
+      this.optimisticStore.setServerState(next);
+      // Release the heavy GameStateDTO after applying — the state lives in the
+      // store now. Without this, every STATE_SYNC event kept in _events and
+      // _sequencedEvents would retain a full board snapshot indefinitely.
+      if (event.payload) delete event.payload['state'];
+    }
     const txId = event.payload?.['txId'] as string | undefined;
     if (txId) {
       this.optimisticStore.commit(txId);
@@ -329,6 +346,16 @@ export class WebSocketService {
       tick: this._statusAppliedCounter,
       targetInstanceId: String(p['targetInstanceId'] ?? ''),
       condition: String(p['condition'] ?? ''),
+    });
+  }
+
+  applyHeal(event: GameEvent): void {
+    const p = event.payload ?? {};
+    this._healTick++;
+    this._lastHeal.set({
+      tick: this._healTick,
+      pokemonInstanceId: String(p['pokemonInstanceId'] ?? ''),
+      amount: Number(p['amount'] ?? 0),
     });
   }
 }

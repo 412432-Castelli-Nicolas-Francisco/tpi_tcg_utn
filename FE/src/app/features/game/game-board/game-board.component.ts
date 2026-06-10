@@ -66,11 +66,30 @@ import { ActivePokemonComponent } from '../components/active-pokemon/active-poke
 import { PrizeStackComponent } from '../components/prize-stack/prize-stack.component';
 import { SettingsMenuComponent } from '../components/settings-menu/settings-menu.component';
 import { StadiumZoneComponent } from '../components/stadium-zone/stadium-zone.component';
-import { requiredPromptFor, isEligibleItemTarget } from '../utils/game.utils';
+import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from '../utils/game.utils';
 import { canAttachEnergy } from '../utils/energy-attach.utils';
 import { gsap } from 'gsap';
 
 const ACTIVE_DROP_ID = 'active-drop';
+
+/**
+ * Glyph drawn inside the attack projectile + burst particles, keyed by the
+ * attacker's primary type. Read together with the type-specific colors in
+ * styles.css (.attack-projectile[data-type=...] / .attack-impact[...]).
+ */
+const ATTACK_PROJECTILE_GLYPH: Record<string, string> = {
+  Fire: '🔥',
+  Water: '💧',
+  Grass: '🍃',
+  Lightning: '⚡',
+  Psychic: '✦',
+  Fighting: '💥',
+  Darkness: '🌑',
+  Metal: '✦',
+  Dragon: '🐲',
+  Fairy: '✨',
+  Colorless: '★',
+};
 const DEFAULT_MUSIC_VOLUME = 12;
 const MAX_MUSIC_GAIN = 0.28;
 const HAND_CARD_FALLBACK_WIDTH = 122;
@@ -291,6 +310,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly lastStatusTick = this.wsService.lastStatusTick;
   readonly lastStatusApplied = this.wsService.lastStatusApplied;
   readonly lastAttackDeclared = this.wsService.lastAttackDeclared;
+  readonly lastHeal = this.wsService.lastHeal;
 
   readonly opponentLabel = this.translate.instant('GAME.BOARD.OPPONENT_LABEL');
   readonly youLabel = this.translate.instant('GAME.BOARD.YOU_LABEL');
@@ -644,10 +664,13 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       previews.forEach((p) => {
         p.eligible = p.supertype === 'Energy' && (p.subtypes ?? []).includes('Basic');
       });
+      const hasEligible = previews.some((p) => p.eligible);
       return {
         title: "Professor's Letter — search basic Energy",
-        subtitle: 'Choose up to 2 basic Energy cards to put in your hand.',
-        cards: previews,
+        subtitle: hasEligible
+          ? 'Choose up to 2 basic Energy cards to put in your hand.'
+          : 'There are no basic Energy cards in your deck. Skip to shuffle.',
+        cards: hasEligible ? previews : [],
         maxSelectable: 2,
         confirmLabel: 'Take',
         allowSkip: true,
@@ -1051,13 +1074,23 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.wsService.applyAttackDeclared(event);
         const attackerId = String(p['attackerId'] ?? '');
         const defenderId = String(p['defenderId'] ?? '');
-        if (attackerId && defenderId) {
+        const attackName = String(p['attackName'] ?? '');
+        // Self-targeted heal attacks (e.g. Corsola's Refresh) shouldn't fire a
+        // projectile at the opponent — the BE still emits a defenderId on every
+        // ATTACK_DECLARED, but the attack never touches the opponent. Detect by
+        // looking at the attacker's attack definition: no base damage + text
+        // mentioning "from this Pokémon" is the canonical heal-self wording.
+        const selfTargeted = this.isSelfTargetedAttack(attackerId, attackName);
+        if (attackerId && defenderId && !selfTargeted) {
           this.playAttackProjectile(attackerId, defenderId);
         }
-        const attackName = String(p['attackName'] ?? '');
         if (attackName) this.showCombatBanner(attackName);
         return this.delay(GameBoardComponent.ATTACK_ANIM_MS);
       }
+
+      case 'POKEMON_HEALED':
+        this.wsService.applyHeal(event);
+        return;
 
       case 'DAMAGE_DEALT': {
         this.wsService.applyDamage(event);
@@ -2220,9 +2253,17 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const toX = d.left + d.width / 2;
     const toY = d.top + d.height / 2;
 
-    const size = 28;
+    // Resolve the attacker's primary type so the projectile reads as the
+    // correct elemental attack (Fire → orange flame, Water → blue droplet,
+    // Lightning → yellow bolt, etc). Falls back to Colorless.
+    const attackerType = this.findInPlayPrimaryType(attackerInstanceId) ?? 'Colorless';
+    const glyph = ATTACK_PROJECTILE_GLYPH[attackerType] ?? ATTACK_PROJECTILE_GLYPH['Colorless'];
+
+    const size = 36;
     const orb = document.createElement('div');
     orb.className = 'attack-projectile';
+    orb.dataset['type'] = attackerType;
+    orb.textContent = glyph;
     orb.style.width = `${size}px`;
     orb.style.height = `${size}px`;
     layer.appendChild(orb);
@@ -2230,9 +2271,23 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     // Impact pulse: a ring that expands on the defender's slot when the orb arrives.
     const impact = document.createElement('div');
     impact.className = 'attack-impact';
+    impact.dataset['type'] = attackerType;
     impact.style.width = `${Math.max(56, d.width * 0.7)}px`;
     impact.style.height = `${Math.max(56, d.height * 0.7)}px`;
     layer.appendChild(impact);
+
+    // Trailing burst: 4 emoji particles fire from the impact point outward
+    // (only sticks for ~360ms after impact). Reads as "splash" / "sparks" /
+    // "embers" depending on the elemental type.
+    const burstParticles: HTMLElement[] = [];
+    for (let i = 0; i < 4; i++) {
+      const p = document.createElement('div');
+      p.className = 'attack-burst';
+      p.dataset['type'] = attackerType;
+      p.textContent = glyph;
+      layer.appendChild(p);
+      burstParticles.push(p);
+    }
 
     const midX = (fromX + toX) / 2;
     // Arc peaks above the midpoint by ~80px so the trajectory reads as an
@@ -2258,10 +2313,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const cleanup = () => {
       orb.remove();
       impact.remove();
+      burstParticles.forEach(p => p.remove());
     };
 
-    gsap.timeline({ onComplete: cleanup, onInterrupt: cleanup })
-      // Charge up at attacker (30ms): scale + fade in.
+    const tl = gsap.timeline({ onComplete: cleanup, onInterrupt: cleanup })
+      // Charge up at attacker (80ms): scale + fade in.
       .to(orb, { scale: 1, autoAlpha: 1, duration: 0.08, ease: 'sine.out' })
       // Arc to midpoint (180ms).
       .to(orb, {
@@ -2283,6 +2339,89 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       .to(orb, { autoAlpha: 0, scale: 2.2, duration: 0.18, ease: 'power2.out' })
       .to(impact, { autoAlpha: 1, scale: 1, duration: 0.18, ease: 'power2.out' }, '<')
       .to(impact, { autoAlpha: 0, scale: 1.6, duration: 0.22, ease: 'power2.in' });
+
+    // Burst particles: kick out radially from the defender's center on impact.
+    // Hand-placed offsets give the splash some asymmetry so it doesn't read as
+    // a perfect cross.
+    const burstOffsets = [
+      { dx: -34, dy: -22 },
+      { dx:  36, dy: -18 },
+      { dx: -28, dy:  30 },
+      { dx:  30, dy:  34 },
+    ];
+    burstParticles.forEach((part, i) => {
+      const off = burstOffsets[i];
+      gsap.set(part, {
+        x: toX - 12,
+        y: toY - 12,
+        scale: 0.4,
+        autoAlpha: 0,
+        force3D: true,
+      });
+      // Time burst start to coincide with the impact ring (after orb arrival
+      // ~420ms into the timeline, but using absolute delay keeps it simple).
+      tl.to(part, {
+        x: toX - 12 + off.dx,
+        y: toY - 12 + off.dy,
+        scale: 1.1,
+        autoAlpha: 1,
+        duration: 0.16,
+        ease: 'power2.out',
+      }, 0.42 + i * 0.02)
+        .to(part, {
+          x: toX - 12 + off.dx * 1.6,
+          y: toY - 12 + off.dy * 1.6 + 8, // slight gravity
+          scale: 0.6,
+          autoAlpha: 0,
+          duration: 0.24,
+          ease: 'power2.in',
+        }, '>');
+    });
+  }
+
+  /**
+   * Resolve the primary type of an in-play pokemon (`types[0]`) by searching
+   * both player's and opponent's active/bench. Returns null if not found —
+   * the projectile then falls back to Colorless.
+   */
+  /**
+   * Returns true when the attack only affects the attacker itself (heal-self
+   * with no opponent-facing damage). Used to skip the projectile + combat-hit
+   * visuals for attacks like Corsola's Refresh.
+   */
+  private isSelfTargetedAttack(attackerInstanceId: string, attackName: string): boolean {
+    if (!attackerInstanceId || !attackName) return false;
+    const candidates: (InPlayPokemonDTO | null | undefined)[] = [
+      this.myBoard()?.active,
+      ...(this.myBoard()?.bench ?? []),
+      this.opponentBoard()?.active,
+      ...(this.opponentBoard()?.bench ?? []),
+    ];
+    for (const c of candidates) {
+      if (!c || c.instanceId !== attackerInstanceId) continue;
+      const def = c.attacks?.find(a => a.name === attackName);
+      if (!def) return false;
+      const text = (def.text ?? '').toLowerCase();
+      // "from this Pokémon" / "from this Pokemon" is the canonical heal-self
+      // wording in the official card text. Combined with zero base damage, it
+      // pins down attacks that never target the opponent.
+      const selfHeal = /from this pok[eé]mon/.test(text) && /heal/.test(text);
+      return selfHeal && (def.baseDamage ?? 0) <= 0;
+    }
+    return false;
+  }
+
+  private findInPlayPrimaryType(instanceId: string): string | null {
+    const candidates: (InPlayPokemonDTO | null | undefined)[] = [
+      this.myBoard()?.active,
+      ...(this.myBoard()?.bench ?? []),
+      this.opponentBoard()?.active,
+      ...(this.opponentBoard()?.bench ?? []),
+    ];
+    for (const c of candidates) {
+      if (c && c.instanceId === instanceId) return c.types?.[0] ?? null;
+    }
+    return null;
   }
 
   /**
@@ -2622,11 +2761,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       return { type: ActionType.EVOLVE_POKEMON, cardId: card.id };
     }
     if (card.supertype === 'Trainer') {
-      const sub = card.subtypes ?? [];
       let type = ActionType.PLAY_ITEM;
-      if (sub.includes('Supporter')) type = ActionType.PLAY_SUPPORTER;
-      else if (sub.includes('Stadium')) type = ActionType.PLAY_STADIUM;
-      else if (sub.includes('Pokémon Tool')) type = ActionType.PLAY_TOOL;
+      if (hasSubtype(card, 'Pokemon Tool')) type = ActionType.PLAY_TOOL;
+      else if (hasSubtype(card, 'Supporter')) type = ActionType.PLAY_SUPPORTER;
+      else if (hasSubtype(card, 'Stadium')) type = ActionType.PLAY_STADIUM;
       return { type, cardId: card.id };
     }
     return null;
@@ -2692,7 +2830,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       return { type: ActionType.EVOLVE_POKEMON, cardId: card.id, targetPokemonId: target.instanceId };
     }
 
-    if (card.supertype === 'Trainer' && subs.includes('Pokémon Tool')) {
+    if (card.supertype === 'Trainer' && hasSubtype(card, 'Pokemon Tool')) {
       return { type: ActionType.PLAY_TOOL, cardId: card.id, targetPokemonId: target.instanceId };
     }
 

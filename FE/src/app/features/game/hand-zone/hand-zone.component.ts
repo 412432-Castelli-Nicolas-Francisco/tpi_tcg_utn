@@ -12,6 +12,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Card, isPokemonSupertype } from '../../../shared/models/card.models';
 import { ActionType, GameAction } from '../game-board/game.models';
 import { GameService } from '../game-board/game.service';
+import { hasSubtype } from '../utils/game.utils';
 
 function extractInstanceIdFromDropListId(listId: string): string | null {
   if (listId === 'active-drop') return null;
@@ -29,11 +30,9 @@ function extractInstanceIdFromDropListId(listId: string): string | null {
 function resolveActionType(card: Card): ActionType | null {
   if (card.supertype === 'Energy') return ActionType.ATTACH_ENERGY;
   if (card.supertype === 'Trainer') {
-    const sub = card.subtypes ?? [];
-    if (sub.includes('Item') || sub.includes('ACE SPEC')) return ActionType.PLAY_ITEM;
-    if (sub.includes('Supporter')) return ActionType.PLAY_SUPPORTER;
-    if (sub.includes('Stadium')) return ActionType.PLAY_STADIUM;
-    if (sub.includes('Pokemon Tool')) return ActionType.PLAY_TOOL;
+    if (hasSubtype(card, 'Pokemon Tool')) return ActionType.PLAY_TOOL;
+    if (hasSubtype(card, 'Supporter')) return ActionType.PLAY_SUPPORTER;
+    if (hasSubtype(card, 'Stadium')) return ActionType.PLAY_STADIUM;
     return ActionType.PLAY_ITEM;
   }
   if (isPokemonSupertype(card.supertype)) {

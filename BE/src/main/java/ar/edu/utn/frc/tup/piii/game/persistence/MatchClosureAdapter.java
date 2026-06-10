@@ -32,11 +32,20 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class MatchClosureAdapter implements MatchClosurePort {
 
+    /**
+     * How many of the most recent snapshots to keep for a finished game. The
+     * engine no longer needs them once the match is closed; we retain a small
+     * tail purely so that we can inspect the final state if a post-mortem is
+     * ever needed.
+     */
+    private static final int FINISHED_GAME_SNAPSHOT_TAIL = 3;
+
     private final GameRepository gameRepository;
     private final UserRepository userRepository;
     private final SkillRatingRepository skillRatingRepository;
     private final ExperienceTransactionRepository experienceTransactionRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final GameStateSnapshotRepository snapshotRepository;
 
     @Autowired
     private CodemonMetrics metrics;
@@ -70,6 +79,8 @@ public class MatchClosureAdapter implements MatchClosurePort {
         game.setDisconnectedPlayerId(null);
         game.setDisconnectStartedAt(null);
         gameRepository.save(game);
+
+        pruneOldSnapshots(gameId);
 
         winner.setWins(winner.getWins() + 1);
         loser.setLosses(loser.getLosses() + 1);
@@ -232,6 +243,23 @@ public class MatchClosureAdapter implements MatchClosurePort {
             .map(this::toResult)
             .ifPresent(result -> results.put(loserId, result));
         return results;
+    }
+
+    /**
+     * Best-effort: never let snapshot pruning break match closure. If the
+     * DELETE fails (lock contention, transient DB error) the row stays and the
+     * next scheduled cleanup — if we ever add one — will catch it.
+     */
+    private void pruneOldSnapshots(Long gameId) {
+        try {
+            int deleted = snapshotRepository.deleteOldSnapshotsKeepingLatest(
+                gameId, FINISHED_GAME_SNAPSHOT_TAIL);
+            if (deleted > 0) {
+                log.debug("Pruned {} old snapshots for finished game {}", deleted, gameId);
+            }
+        } catch (RuntimeException ex) {
+            log.warn("Snapshot pruning failed for game {}: {}", gameId, ex.getMessage());
+        }
     }
 
     private PlayerMatchResult toResult(ExperienceTransaction transaction) {

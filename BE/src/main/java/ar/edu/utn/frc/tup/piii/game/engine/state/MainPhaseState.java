@@ -310,6 +310,12 @@ public class MainPhaseState extends AbstractEmptyState {
             return;
         }
 
+        Playability playability = canPlayItem(pb, card, action);
+        if (!playability.playable()) {
+            fail(ctx, playability.reason());
+            return;
+        }
+
         PlayItemContext itemCtx = new PlayItemContext(pb, card);
         List<CardHandler> handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());
         for (CardHandler h : handlers) {
@@ -615,6 +621,55 @@ public class MainPhaseState extends AbstractEmptyState {
     private void handleEndTurn(GameContext ctx, GameAction action) {
         ctx.setLastResult(GameActionResult.success(List.of()));
         ctx.transitionTo(new EndPhaseState(statusEffectManager, handlerRegistry));
+    }
+
+    private record Playability(boolean playable, String reason) {
+        static Playability ok() { return new Playability(true, null); }
+        static Playability no(String reason) { return new Playability(false, reason); }
+    }
+
+    private Playability canPlayItem(PlayerBoard pb, Card card, GameAction action) {
+        String name = card.getName();
+        if (name == null) return Playability.ok();
+        if (name.equalsIgnoreCase("Potion")) return canPlayPotion(pb, action);
+        if (name.equalsIgnoreCase("Super Potion")) return canPlaySuperPotion(pb, action);
+        return Playability.ok();
+    }
+
+    private Playability canPlayPotion(PlayerBoard pb, GameAction action) {
+        String targetId = action.targetPokemonId();
+        if (targetId != null) {
+            InPlayPokemon target = findPokemonByInstanceId(pb, targetId);
+            if (target == null) return Playability.no("Invalid target for Potion");
+            if (target.getDamage() <= 0) return Playability.no("NO_EFFECT:Target Pokémon has no damage to heal");
+            return Playability.ok();
+        }
+        boolean anyDamaged = streamMyPokemon(pb).anyMatch(p -> p.getDamage() > 0);
+        if (!anyDamaged) return Playability.no("NO_EFFECT:No damaged Pokémon to heal");
+        return Playability.ok();
+    }
+
+    private Playability canPlaySuperPotion(PlayerBoard pb, GameAction action) {
+        String targetId = action.targetPokemonId();
+        if (targetId != null) {
+            InPlayPokemon target = findPokemonByInstanceId(pb, targetId);
+            if (target == null) return Playability.no("Invalid target for Super Potion");
+            if (target.getDamage() <= 0) return Playability.no("NO_EFFECT:Target Pokémon has no damage to heal");
+            if (target.getAttachedEnergies().isEmpty())
+                return Playability.no("NO_EFFECT:Target Pokémon has no Energy to discard");
+            return Playability.ok();
+        }
+        boolean anyValid = streamMyPokemon(pb)
+            .anyMatch(p -> p.getDamage() > 0 && !p.getAttachedEnergies().isEmpty());
+        if (!anyValid) return Playability.no("NO_EFFECT:No damaged Pokémon with Energy attached");
+        return Playability.ok();
+    }
+
+    private java.util.stream.Stream<InPlayPokemon> streamMyPokemon(PlayerBoard pb) {
+        java.util.stream.Stream<InPlayPokemon> active = pb.getActive() != null
+            ? java.util.stream.Stream.of(pb.getActive())
+            : java.util.stream.Stream.empty();
+        return java.util.stream.Stream.concat(active, pb.getBench().stream());
     }
 
     private void applyItemEffect(GameContext ctx, PlayerBoard pb, Card card, GameAction action) {

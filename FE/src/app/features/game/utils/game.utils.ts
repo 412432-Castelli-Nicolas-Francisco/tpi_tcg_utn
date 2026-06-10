@@ -44,6 +44,16 @@ export function isEligibleItemTarget(
   return true;
 }
 
+function normalizeLabel(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/** Accent/case-insensitive subtype check (mirrors BE normalization). */
+export function hasSubtype(card: Card, subtype: string): boolean {
+  const target = normalizeLabel(subtype);
+  return (card.subtypes ?? []).some(s => normalizeLabel(s) === target);
+}
+
 /** Action types that use pendingTargetAction for own-Pokemon selection. */
 export const OWN_TARGET_ACTION_TYPES: ActionType[] = [
   ActionType.ATTACH_ENERGY,

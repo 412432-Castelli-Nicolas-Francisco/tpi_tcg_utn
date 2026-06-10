@@ -16,6 +16,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
+import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.KnockOutResolver;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
@@ -42,6 +43,7 @@ public class AttackPhaseState extends AbstractEmptyState {
     private final CardHandlerRegistry registry;
     private final StatusEffectManager statusEffectManager;
     private final KnockOutResolver knockOutResolver;
+    private final EnergyRequirementValidator energyRequirementValidator = new EnergyRequirementValidator();
 
     public AttackPhaseState() {
         this(null, new AttackPipeline(), new CardHandlerRegistry(List.of()), null);
@@ -123,6 +125,17 @@ public class AttackPhaseState extends AbstractEmptyState {
             AttackDefinition attack = findAttack(attacker, action.attackName());
             if (attack == null) {
                 failAndReturnToMain(ctx, "Attack not found: " + safeValue(action.attackName()));
+                return;
+            }
+
+            // Validate energy BEFORE publishing ATTACK_DECLARED so the FE doesn't
+            // play the attack animation for an attack the engine will reject.
+            if (!energyRequirementValidator.canAfford(
+                attack.getCost(),
+                attacker.getAttachedEnergies(),
+                ctx.getEnergyProfileLookup()
+            )) {
+                failAndReturnToMain(ctx, "Insufficient energy for attack");
                 return;
             }
 

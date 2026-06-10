@@ -37,6 +37,7 @@ class MatchClosureAdapterTest {
     private SkillRatingRepository skillRatingRepository;
     private ExperienceTransactionRepository experienceRepository;
     private JdbcTemplate jdbcTemplate;
+    private GameStateSnapshotRepository snapshotRepository;
     private MatchClosureAdapter adapter;
 
     @BeforeEach
@@ -46,12 +47,14 @@ class MatchClosureAdapterTest {
         skillRatingRepository = mock(SkillRatingRepository.class);
         experienceRepository = mock(ExperienceTransactionRepository.class);
         jdbcTemplate = mock(JdbcTemplate.class);
+        snapshotRepository = mock(GameStateSnapshotRepository.class);
         adapter = new MatchClosureAdapter(
             gameRepository,
             userRepository,
             skillRatingRepository,
             experienceRepository,
-            jdbcTemplate
+            jdbcTemplate,
+            snapshotRepository
         );
         when(experienceRepository.findByUserIdAndGameId(any(), any())).thenReturn(Optional.empty());
         when(experienceRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));

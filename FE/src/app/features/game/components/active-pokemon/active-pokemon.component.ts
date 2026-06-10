@@ -12,7 +12,7 @@ import {
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { gsap } from 'gsap';
 import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../game-board/game.models';
-import { AttackDeclaredVM, DamageEventVM, KoEventVM, StatusAppliedVM, StatusTickVM } from '../../game-board/websocket.service';
+import { AttackDeclaredVM, DamageEventVM, HealEventVM, KoEventVM, StatusAppliedVM, StatusTickVM } from '../../game-board/websocket.service';
 import { Card } from '../../../../shared/models/card.models';
 
 const TYPE_ICON: Record<string, string> = {
@@ -20,6 +20,7 @@ const TYPE_ICON: Record<string, string> = {
   Psychic: '🔮', Fighting: '👊', Darkness: '🌑', Metal: '⚙',
   Dragon: '🐉', Fairy: '✨', Colorless: '◎',
 };
+
 
 const STATUS_LABEL: Record<StatusCondition, string> = {
   [StatusCondition.POISONED]: 'PSN',
@@ -216,6 +217,15 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
             </div>
           }
 
+          <!-- Heal aura + "+N" floater (POKEMON_HEALED) -->
+          @if (healVisible(); as hv) {
+            <div class="heal-aura"></div>
+            <div class="heal-floater">+{{ hv.amount }}</div>
+            <div class="heal-sparkle heal-sparkle--a">✦</div>
+            <div class="heal-sparkle heal-sparkle--b">✦</div>
+            <div class="heal-sparkle heal-sparkle--c">✦</div>
+          }
+
           <!-- Status APPLIED announce (covers all 5 conditions) -->
           @if (statusAppliedVisible(); as sa) {
             <div class="status-applied-tint" [attr.data-cond]="sa.condition"></div>
@@ -277,10 +287,6 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       transition: box-shadow .35s ease, filter .15s ease;
       will-change: transform;
     }
-    /* Force every descendant (img, badges, HP bar, energies, statuses) to
-       inherit the card's pointer cursor — some browsers reset cursor on
-       <img> and absolutely-positioned overlays. */
-    .active-card * { cursor: inherit; }
     .active-card::before {
       content: attr(data-tooltip);
       position: absolute;
@@ -324,7 +330,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         0 12px 26px -2px rgba(0,0,0,.68),
         0 24px 44px -8px rgba(0,0,0,.45),
         0 36px 60px -14px rgba(0,0,0,.30);
-      animation: active-breathe-player 2.8s ease-in-out infinite;
+      animation: active-breathe 2.8s ease-in-out infinite;
     }
     .active-card.side-opponent {
       transform:
@@ -335,22 +341,12 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         0 -12px 24px -2px rgba(0,0,0,.60),
         0 -22px 40px -8px rgba(0,0,0,.40),
         0 -34px 56px -14px rgba(0,0,0,.26);
-      animation: active-breathe-opponent 3.2s ease-in-out infinite;
+      animation: active-breathe 3.2s ease-in-out infinite;
     }
     .active-card.is-hit { animation: hit-shake .55s ease-out; }
 
     /* Breathing: animates only the outer glow; thickness layers stay constant */
-    @keyframes active-breathe-player {
-      0%, 100% { box-shadow:
-        0 3px 0 rgba(0,0,0,.62),
-        0 9px 22px rgba(0,0,0,.58),
-        0 18px 34px rgba(0,0,0,.32); }
-      50%       { box-shadow:
-        0 4px 0 rgba(0,0,0,.66),
-        0 12px 28px rgba(0,0,0,.62),
-        0 24px 44px rgba(0,0,0,.36); }
-    }
-    @keyframes active-breathe-opponent {
+    @keyframes active-breathe {
       0%, 100% { box-shadow:
         0 3px 0 rgba(0,0,0,.62),
         0 9px 22px rgba(0,0,0,.58),
@@ -361,8 +357,8 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         0 24px 44px rgba(0,0,0,.36); }
     }
 
-    /* Stop breathing while selected; hit-shake takes priority via specificity */
-    .active-card.selected.side-player { animation: none; }
+    /* Stop breathing while selected; hit-shake/ko/attacking take priority via their own !important or higher-specificity rules */
+    .active-card.selected.side-player:not(.is-koing):not(.is-hit) { animation: none; }
 
     @media (prefers-reduced-motion: reduce) {
       .active-card.side-player, .active-card.side-opponent { animation: none; }
@@ -445,6 +441,13 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         0 0 0 1px rgba(15, 23, 42, .18) inset;
       pointer-events: none;
       z-index: 4;
+      transform-origin: 100% 0%;
+      transition:
+        transform .25s cubic-bezier(.34,1.56,.64,1),
+        background .25s ease-out,
+        color .25s ease-out,
+        border-color .25s ease-out,
+        box-shadow .25s ease-out;
     }
     .hp-corner.hp-mid {
       background: linear-gradient(180deg, rgba(254, 243, 199, .98), rgba(251, 191, 36, .93));
@@ -467,15 +470,6 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     /* HP damage animation: scale up ~1.65×, swap to a red glowing palette,
        and tick the digits down in JS. Anchored to the top-right so growth
        expands toward the card body instead of off-screen. */
-    .hp-corner {
-      transform-origin: 100% 0%;
-      transition:
-        transform .25s cubic-bezier(.34,1.56,.64,1),
-        background .25s ease-out,
-        color .25s ease-out,
-        border-color .25s ease-out,
-        box-shadow .25s ease-out;
-    }
     .hp-corner.hp-corner--damage {
       transform: scale(1.65);
       background: linear-gradient(180deg, #fecaca, #b91c1c);
@@ -607,9 +601,6 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       cursor: not-allowed;
       filter: grayscale(.35);
     }
-    .attack-chip[aria-busy='true'] {
-      cursor: wait;
-    }
     .attack-chip__main {
       min-width: 0;
       display: flex;
@@ -623,7 +614,6 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       font-size: .72rem;
       font-weight: 700;
       line-height: 1.05;
-      letter-spacing: 0;
     }
     .attack-chip__cost {
       display: flex;
@@ -701,16 +691,19 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       100% { opacity: 0; }
     }
 
-    /* ── Damage floater ────────────────────────────────────────────── */
+    /* ── Damage floater ──────────────────────────────────────────────
+       --df-rgb drives the glow color; variants only swap the rgb triple
+       and the body color, keeping a single text-shadow declaration. */
     .damage-floater {
+      --df-rgb: 239,68,68;
       position: absolute;
       top: 38%; left: 50%;
       transform: translate(-50%, -50%);
       font-size: 2.2rem; font-weight: 700;
       color: #fff;
       text-shadow:
-        0 0 10px rgba(239,68,68,.95),
-        0 0 24px rgba(239,68,68,.7),
+        0 0 10px rgba(var(--df-rgb),.95),
+        0 0 24px rgba(var(--df-rgb),.7),
         0 3px 0 rgba(0,0,0,.7);
       animation: dmg-float .9s ease-out both;
       pointer-events: none;
@@ -720,22 +713,11 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     }
     .damage-floater--weak  { color: #fde68a; }
     .damage-floater--resist { color: #bfdbfe; }
-    /* Self-damage gets its own palette so the player can immediately tell
-       "this Pokémon hit itself" apart from a normal incoming attack. */
-    .damage-floater--self {
-      color: #fbcfe8;
-      text-shadow:
-        0 0 10px rgba(236,72,153,.95),
-        0 0 24px rgba(236,72,153,.7),
-        0 3px 0 rgba(0,0,0,.7);
-    }
+    .damage-floater--self { --df-rgb: 236,72,153; color: #fbcfe8; }
     .damage-floater--self[data-cause="RECOIL"],
     .damage-floater--self[data-cause="FLIP_TAILS_SELF_DAMAGE"] {
+      --df-rgb: 251,146,60;
       color: #fed7aa;
-      text-shadow:
-        0 0 10px rgba(251,146,60,.95),
-        0 0 24px rgba(251,146,60,.7),
-        0 3px 0 rgba(0,0,0,.7);
     }
     .damage-floater .dmg-tag {
       font-size: .85rem; font-weight: 600;
@@ -780,7 +762,6 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       animation: ko-faint 1.1s ease-in forwards;
       pointer-events: none;
     }
-    .active-card.is-koing.selected { animation: ko-faint 1.1s ease-in forwards; }
     @keyframes ko-faint {
       0%   { transform: translate(0,0) rotate(0); filter: none; }
       6%   { transform: translate(-7px,2px) rotate(-3deg); filter: brightness(1.4); }
@@ -857,6 +838,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     }
 
     .status-floater {
+      --sf-rgb: 168,85,247;
       position: absolute;
       top: 46%; left: 50%;
       transform: translate(-50%, -50%);
@@ -867,19 +849,12 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       white-space: nowrap;
       display: flex; align-items: baseline; gap: .35rem;
       animation: status-float 1s ease-out both;
-    }
-    .status-floater[data-source="POISONED"] {
       text-shadow:
-        0 0 10px rgba(168, 85, 247, .95),
-        0 0 22px rgba(168, 85, 247, .65),
-        0 2px 0 rgba(0, 0, 0, .7);
+        0 0 10px rgba(var(--sf-rgb),.95),
+        0 0 22px rgba(var(--sf-rgb),.65),
+        0 2px 0 rgba(0,0,0,.7);
     }
-    .status-floater[data-source="BURNED"] {
-      text-shadow:
-        0 0 10px rgba(249, 115, 22, .95),
-        0 0 22px rgba(249, 115, 22, .65),
-        0 2px 0 rgba(0, 0, 0, .7);
-    }
+    .status-floater[data-source="BURNED"] { --sf-rgb: 249,115,22; }
     .status-floater__src {
       font-size: .68rem; font-weight: 600;
       padding: 2px 5px; border-radius: 4px;
@@ -898,25 +873,21 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
        board), brightens it, then snaps back. Side-specific keyframes so
        the player's pokemon lunges UP and the opponent's lunges DOWN.
        Overrides the base side-* transform via specificity. */
-    .active-card.side-player.is-attacking {
-      animation: attack-lunge-player .7s cubic-bezier(.4, 0, .25, 1.45) both !important;
+    /* Shared keyframe; --lunge-dir flips rotateX/translateY for opponent side. */
+    .active-card.is-attacking {
       z-index: 10;
     }
+    .active-card.side-player.is-attacking,
     .active-card.side-opponent.is-attacking {
-      animation: attack-lunge-opponent .7s cubic-bezier(.4, 0, .25, 1.45) both !important;
-      z-index: 10;
+      animation: attack-lunge .7s cubic-bezier(.4,0,.25,1.45) both !important;
     }
-    @keyframes attack-lunge-player {
-      0%   { transform: perspective(900px) rotateX(-7deg) translateZ(12px) translateY(0)     scale(1);    filter: brightness(1); }
-      35%  { transform: perspective(900px) rotateX(-7deg) translateZ(22px) translateY(-22px) scale(1.05); filter: brightness(1.25); }
-      55%  { transform: perspective(900px) rotateX(-7deg) translateZ(24px) translateY(-26px) scale(1.06); filter: brightness(1.35); }
-      100% { transform: perspective(900px) rotateX(-7deg) translateZ(12px) translateY(0)     scale(1);    filter: brightness(1); }
-    }
-    @keyframes attack-lunge-opponent {
-      0%   { transform: perspective(900px) rotateX(7deg)  translateZ(12px) translateY(0)    scale(1);    filter: brightness(1); }
-      35%  { transform: perspective(900px) rotateX(7deg)  translateZ(22px) translateY(22px) scale(1.05); filter: brightness(1.25); }
-      55%  { transform: perspective(900px) rotateX(7deg)  translateZ(24px) translateY(26px) scale(1.06); filter: brightness(1.35); }
-      100% { transform: perspective(900px) rotateX(7deg)  translateZ(12px) translateY(0)    scale(1);    filter: brightness(1); }
+    .active-card.side-player.is-attacking   { --lunge-dir: 1; }
+    .active-card.side-opponent.is-attacking { --lunge-dir: -1; }
+    @keyframes attack-lunge {
+      0%   { transform: perspective(900px) rotateX(calc(-7deg * var(--lunge-dir))) translateZ(12px) translateY(0) scale(1); filter: brightness(1); }
+      35%  { transform: perspective(900px) rotateX(calc(-7deg * var(--lunge-dir))) translateZ(22px) translateY(calc(-22px * var(--lunge-dir))) scale(1.05); filter: brightness(1.25); }
+      55%  { transform: perspective(900px) rotateX(calc(-7deg * var(--lunge-dir))) translateZ(24px) translateY(calc(-26px * var(--lunge-dir))) scale(1.06); filter: brightness(1.35); }
+      100% { transform: perspective(900px) rotateX(calc(-7deg * var(--lunge-dir))) translateZ(12px) translateY(0) scale(1); filter: brightness(1); }
     }
 
     /* ── Status APPLIED (POISONED!/BURNED!/etc.) ──────────────────────
@@ -1027,6 +998,9 @@ export class ActivePokemonComponent {
   /** Last STATUS_APPLIED event. Plays a colored flash + floater ("BURNED!",
    *  "POISONED!" etc.) on the matching pokemon. */
   readonly incomingStatusApplied = input<StatusAppliedVM | null>(null);
+  /** Last POKEMON_HEALED event. Plays a green heal aura + "+N" floater when
+   *  pokemonInstanceId matches this pokemon (e.g. Corsola's Refresh). */
+  readonly incomingHeal    = input<HealEventVM | null>(null);
 
   readonly select         = output<InPlayPokemonDTO>();
   readonly attackDeclared = output<string>();
@@ -1085,6 +1059,12 @@ export class ActivePokemonComponent {
   readonly statusAppliedVisible = this._statusApplied.asReadonly();
   private _lastAppliedStatusAppliedTick = -1;
   private _statusAppliedTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // Heal animation state (POKEMON_HEALED — Refresh, Recover, etc.).
+  private readonly _healing = signal<HealEventVM | null>(null);
+  readonly healVisible = this._healing.asReadonly();
+  private _lastAppliedHealTick = -1;
+  private _healTimer: ReturnType<typeof setTimeout> | null = null;
 
   // HP-corner damage animation. When `pokemon.currentHp` drops we scale the
   // corner badge up, tint it red, and tick the number down from the previous
@@ -1213,6 +1193,10 @@ export class ActivePokemonComponent {
       if (atk.tick === this._lastAppliedAttackTick) return;
       if (atk.attackerId !== p.instanceId) return;
       this._lastAppliedAttackTick = atk.tick;
+      // Skip the lunge for non-damaging attacks (status-only / effect-only):
+      // they shouldn't visually look like a physical strike.
+      const def = p.attacks.find(a => a.name === atk.attackName);
+      if (def && (def.baseDamage ?? 0) <= 0) return;
       this._attacking.set(true);
       if (this._attackTimer) clearTimeout(this._attackTimer);
       this._attackTimer = setTimeout(() => this._attacking.set(false), 700);

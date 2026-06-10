@@ -259,7 +259,6 @@ const TYPE_ICON: Record<string, string> = {
         0 3px 0 0 rgba(0,0,0,.78),
         0 10px 22px -2px rgba(0,0,0,.65),
         0 18px 36px -8px rgba(0,0,0,.55);
-      animation: bench-enter-player 300ms cubic-bezier(.2,.78,.22,1) both;
     }
     .bench-slot--occupied.bench-slot--opponent {
       border-color: rgba(252, 165, 165, 0.65);
@@ -269,7 +268,6 @@ const TYPE_ICON: Record<string, string> = {
         0 -3px 0 0 rgba(0,0,0,.65),
         0 -10px 20px -2px rgba(0,0,0,.50),
         0 -18px 32px -8px rgba(0,0,0,.42);
-      animation: bench-enter-opponent 300ms cubic-bezier(.2,.78,.22,1) both;
     }
 
     /* Hover: aumenta la elevación 3D — más translateZ, scale y glow direccional.
@@ -300,12 +298,12 @@ const TYPE_ICON: Record<string, string> = {
 
     /* Entry animations (Fase 7a) */
     @keyframes bench-enter-player {
-      from { opacity: 0; transform: translateY(18px) scale(.88); }
-      to   { opacity: 1; transform: translateY(0) scale(1); }
+      from { transform: translateY(18px) scale(.88); }
+      to   { transform: translateY(0) scale(1); }
     }
     @keyframes bench-enter-opponent {
-      from { opacity: 0; transform: translateY(-18px) scale(.88); }
-      to   { opacity: 1; transform: translateY(0) scale(1); }
+      from { transform: translateY(-18px) scale(.88); }
+      to   { transform: translateY(0) scale(1); }
     }
 
     @media (prefers-reduced-motion: reduce) {

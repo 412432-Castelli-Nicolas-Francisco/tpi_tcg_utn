@@ -7,6 +7,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { Card } from '../../../../shared/models/card.models';
 import { CardService } from '../../../../shared/services/card.service';
@@ -280,7 +281,7 @@ export class StadiumZoneComponent {
       // Capture the previous card so it can play the exit animation while
       // the new one fetches and enters. Setting outgoingCard only when there
       // is something to leave avoids triggering the animation on initial mount.
-      const previous = this.card();
+      const previous = untracked(() => this.card());
       if (previous) {
         if (this.leaveTimer) clearTimeout(this.leaveTimer);
         this.outgoingCard.set(previous);
