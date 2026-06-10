@@ -4,7 +4,6 @@ import SockJS from 'sockjs-client';
 import { environment } from '../../../environments/environment';
 import { ACCESS_TOKEN_KEY } from '../../features/auth/shared/auth.service';
 import {
-  FriendChallengeNotification,
   FriendRequestNotification,
   PresenceChangedNotification,
 } from '../../features/friends/models/friends.models';
@@ -69,11 +68,6 @@ export class SocialNotificationService {
 
     if (notification.eventType === 'FRIEND_REQUEST_RECEIVED') {
       this.friendService.appendRequest(notification as FriendRequestNotification);
-      return;
-    }
-
-    if (notification.eventType === 'FRIEND_CHALLENGE') {
-      this.friendService.appendInvitation(notification as FriendChallengeNotification);
       return;
     }
 

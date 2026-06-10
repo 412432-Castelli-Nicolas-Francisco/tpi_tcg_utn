@@ -2,8 +2,6 @@ package ar.edu.utn.frc.tup.piii.friends.controller;
 
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import jakarta.validation.Valid;
-import ar.edu.utn.frc.tup.piii.friends.dto.FriendChallengeRequest;
-import ar.edu.utn.frc.tup.piii.friends.dto.FriendChallengeResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendListItemResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestBody;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestsResponse;
@@ -71,14 +69,6 @@ public class FriendsController {
     public void removeFriend(@PathVariable Long friendshipId,
                              @AuthenticationPrincipal UserDetails principal) {
         friendsService.removeFriend(friendshipId, extractUserId(principal));
-    }
-
-    @PostMapping("/{friendshipId}/challenge")
-    @ResponseStatus(HttpStatus.CREATED)
-    public FriendChallengeResponse challengeFriend(@PathVariable Long friendshipId,
-                                                   @Valid @RequestBody FriendChallengeRequest body,
-                                                   @AuthenticationPrincipal UserDetails principal) {
-        return friendsService.challengeFriend(extractUserId(principal), friendshipId, body.deckId());
     }
 
     // -------------------------------------------------------------------------

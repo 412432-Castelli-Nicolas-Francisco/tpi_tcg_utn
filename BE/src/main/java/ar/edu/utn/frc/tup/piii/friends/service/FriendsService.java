@@ -1,6 +1,5 @@
 package ar.edu.utn.frc.tup.piii.friends.service;
 
-import ar.edu.utn.frc.tup.piii.friends.dto.FriendChallengeResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendListItemResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestBody;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestsResponse;
@@ -24,6 +23,4 @@ public interface FriendsService {
     void removeFriend(Long friendshipId, Long userId);
 
     void broadcastPresenceToFriends(Long userId, String presenceStatus);
-
-    FriendChallengeResponse challengeFriend(Long challengerId, Long friendshipId, Long deckId);
 }

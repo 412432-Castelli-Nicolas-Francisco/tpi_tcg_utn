@@ -56,14 +56,6 @@ export class PrivateRoomComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const pending = this.matchmakingService.pendingChallengeRoom();
-    if (pending) {
-      this.roomCode.set(pending);
-      this.isWaiting.set(true);
-      this.matchmakingService.clearPendingChallengeRoom();
-      return;
-    }
-
     this.deckService.getMyDecks().subscribe({
       next: (list) => {
         const valid = list.filter((d) => d.cardCount === 60);
