@@ -9,7 +9,10 @@ import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestsResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendSummary;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendshipCreatedResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.PendingRequestDto;
+import ar.edu.utn.frc.tup.piii.friends.dto.FriendChallengeNotification;
+import ar.edu.utn.frc.tup.piii.friends.dto.FriendChallengeResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.PresenceChangedNotification;
+import ar.edu.utn.frc.tup.piii.lobby.service.RoomService;
 import ar.edu.utn.frc.tup.piii.friends.entity.Friendship;
 import ar.edu.utn.frc.tup.piii.friends.entity.FriendshipStatus;
 import ar.edu.utn.frc.tup.piii.friends.repository.FriendshipRepository;
@@ -36,6 +39,7 @@ public class FriendsServiceImpl implements FriendsService {
     private final UserRepository userRepository;
     private final SimpMessagingTemplate messagingTemplate;
     private final PresenceService presenceService;
+    private final RoomService roomService;
 
     @Override
     @Transactional
@@ -206,6 +210,45 @@ public class FriendsServiceImpl implements FriendsService {
                         messagingTemplate.convertAndSendToUser(friend.getUsername(), "/queue/social", notification)));
 
         log.debug("PRESENCE_CHANGED broadcast userId={} status={}", userId, presenceStatus);
+    }
+
+    @Override
+    @Transactional
+    public FriendChallengeResponse challengeFriend(Long challengerId, Long friendshipId, Long deckId) {
+        log.debug("challengeFriend challengerId={} friendshipId={} deckId={}", challengerId, friendshipId, deckId);
+
+        Friendship friendship = findOrThrow(friendshipId);
+
+        if (friendship.getStatus() != FriendshipStatus.ACCEPTED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Friendship is not accepted");
+        }
+        if (!friendship.getRequesterId().equals(challengerId) && !friendship.getReceiverId().equals(challengerId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not part of this friendship");
+        }
+
+        Long friendId = friendship.getRequesterId().equals(challengerId)
+                ? friendship.getReceiverId()
+                : friendship.getRequesterId();
+
+        User challenger = userRepository.findById(challengerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Challenger not found"));
+        User friend = userRepository.findById(friendId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Friend not found"));
+
+        String roomCode = roomService.createRoom(challengerId, deckId).code();
+
+        String initials = challenger.getUsername().substring(0, Math.min(2, challenger.getUsername().length())).toUpperCase();
+        FriendChallengeNotification notification = new FriendChallengeNotification(
+                "FRIEND_CHALLENGE",
+                challenger.getUsername(),
+                initials,
+                roomCode,
+                java.time.LocalDateTime.now().toString()
+        );
+        messagingTemplate.convertAndSendToUser(friend.getUsername(), "/queue/social", notification);
+        log.info("FRIEND_CHALLENGE sent from userId={} to userId={} roomCode={}", challengerId, friendId, roomCode);
+
+        return new FriendChallengeResponse(roomCode);
     }
 
     private FriendSummary toSummary(User user) {
