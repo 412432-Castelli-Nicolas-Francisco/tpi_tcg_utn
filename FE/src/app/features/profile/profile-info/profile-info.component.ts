@@ -10,23 +10,14 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ProfileService, RecentGame, UserProfile } from '../services/profile.service';
-
-const DEMO_GAMES: RecentGame[] = [
-  { opponentUsername: 'MistyWater',  result: 'WIN',  date: '2025-05-20T18:30:00', matchType: 'RANKED', deckName: 'Fire Blaze'    },
-  { opponentUsername: 'BrockRock',   result: 'LOSS', date: '2025-05-19T15:10:00', matchType: 'PVP',    deckName: 'Water Surge'   },
-  { opponentUsername: 'GaryOak',     result: 'WIN',  date: '2025-05-18T20:45:00', matchType: 'RANKED', deckName: 'Fire Blaze'    },
-  { opponentUsername: 'TrainerRed',  result: 'WIN',  date: '2025-05-17T21:00:00', matchType: 'RANKED', deckName: 'Thunder Strike' },
-  { opponentUsername: 'LanceD',      result: 'LOSS', date: '2025-05-16T19:25:00', matchType: 'PVP',    deckName: 'Fire Blaze'    },
-  { opponentUsername: 'ErikaFlower', result: 'DRAW', date: '2025-05-15T14:55:00', matchType: 'PVP',    deckName: 'Grass Control' },
-  { opponentUsername: 'SurgeVolt',   result: 'WIN',  date: '2025-05-14T22:10:00', matchType: 'RANKED', deckName: 'Thunder Strike' },
-];
+import { TranslatePipe } from '@ngx-translate/core';
+import { ProfileService, UserProfile } from '../services/profile.service';
 
 @Component({
   selector: 'app-profile-info',
   templateUrl: './profile-info.component.html',
   styleUrl: './profile-info.component.css',
-  imports: [DatePipe, DecimalPipe, FormsModule],
+  imports: [DatePipe, DecimalPipe, FormsModule, TranslatePipe],
 })
 export class ProfileInfoComponent {
   @ViewChild('avatarInput') avatarInput!: ElementRef<HTMLInputElement>;
@@ -65,11 +56,7 @@ export class ProfileInfoComponent {
       .pipe(takeUntilDestroyed())
       .subscribe({
         next: (data) => {
-          const resolved: UserProfile = {
-            ...data,
-            recentGames: data.recentGames?.length ? data.recentGames : DEMO_GAMES,
-          };
-          this.profile.set(resolved);
+          this.profile.set(data);
           this.usernameInput.set(data.username);
           this.loading.set(false);
         },
@@ -158,6 +145,8 @@ export class ProfileInfoComponent {
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   winRatePct(p: UserProfile): string {
-    return (p.winRate * 100).toFixed(0) + '%';
+    const total = p.wins + p.losses + p.draws;
+    if (total === 0) return '0%';
+    return ((p.wins / total) * 100).toFixed(0) + '%';
   }
 }
