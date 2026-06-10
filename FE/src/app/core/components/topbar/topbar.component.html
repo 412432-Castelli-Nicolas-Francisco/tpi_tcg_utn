@@ -38,10 +38,10 @@
         <button
           type="button"
           class="friends-btn"
-          [class.active]="isFriendsModalOpen()"
+          [class.active]="isFriendsDrawerOpen()"
           aria-label="Friends list"
-          [attr.aria-expanded]="isFriendsModalOpen()"
-          (click)="toggleFriendsModal($event)"
+          [attr.aria-expanded]="isFriendsDrawerOpen()"
+          (click)="toggleFriendsDrawer($event)"
         >
           <ng-icon [name]="friendsIcon" aria-hidden="true" />
           @if (totalBadgeCount() > 0) {

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, Renderer2, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { UpperCasePipe } from '@angular/common';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
 
 import { FriendService } from '../../../../shared/services/friend.service';
@@ -11,14 +10,13 @@ type AddFriendStatus = 'idle' | 'loading' | 'success' | 'error';
 @Component({
   selector: 'app-friends-modal',
   host: { 'tabindex': '-1' },
-  imports: [NgIconComponent, TranslatePipe, UpperCasePipe, ReactiveFormsModule],
+  imports: [NgIconComponent, TranslatePipe, ReactiveFormsModule],
   templateUrl: './friends-modal.component.html',
   styleUrl: './friends-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FriendsModalComponent implements OnInit {
   private readonly friendService = inject(FriendService);
-  private readonly translate = inject(TranslateService);
   private readonly renderer = inject(Renderer2);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -28,18 +26,9 @@ export class FriendsModalComponent implements OnInit {
   readonly addFriendError = signal('');
 
   readonly isOpen = computed(() => this.friendService.isFriendsModalOpen());
-  readonly friends = computed(() => this.friendService.friends());
   readonly requests = computed(() => this.friendService.requests());
-  readonly invitations = computed(() => this.friendService.invitations());
-
-  readonly onlineFriends = computed(() => this.friends().filter(f => f.status === 'online'));
-  readonly inGameFriends = computed(() => this.friends().filter(f => f.status === 'in-game'));
-  readonly awayFriends = computed(() => this.friends().filter(f => f.status === 'away'));
-  readonly offlineFriends = computed(() => this.friends().filter(f => f.status === 'offline'));
 
   readonly hasAnyRequests = computed(() => this.requests().length > 0);
-  readonly hasAnyInvitations = computed(() => this.invitations().length > 0);
-  readonly hasAnyFriends = computed(() => this.friends().length > 0);
 
   ngOnInit(): void {
     this.friendService.loadFriends();
@@ -68,14 +57,6 @@ export class FriendsModalComponent implements OnInit {
     this.friendService.declineRequest(friendshipId);
   }
 
-  acceptInvitation(id: number): void {
-    this.friendService.acceptInvitation(id);
-  }
-
-  declineInvitation(id: number): void {
-    this.friendService.declineInvitation(id);
-  }
-
   sendRequest(): void {
     const username = this.addFriendControl.value?.trim();
     if (!username || this.addFriendStatus() === 'loading') return;
@@ -102,12 +83,4 @@ export class FriendsModalComponent implements OnInit {
     }
   }
 
-  get statusLabel(): Record<string, string> {
-    return {
-      online: this.translate.instant('FRIENDS.STATUS.ONLINE'),
-      'in-game': this.translate.instant('FRIENDS.STATUS.IN_GAME'),
-      away: this.translate.instant('FRIENDS.STATUS.AWAY'),
-      offline: this.translate.instant('FRIENDS.STATUS.OFFLINE'),
-    };
-  }
 }
