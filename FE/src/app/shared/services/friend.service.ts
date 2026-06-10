@@ -9,6 +9,8 @@ import {
   ApiPendingRequestItem,
   ApiPendingRequestsResponse,
   Friend,
+  FriendChallengeNotification,
+  FriendChallengeResponse,
   FriendRequest,
   FriendRequestNotification,
   FriendshipCreatedResponse,
@@ -138,6 +140,23 @@ export class FriendService {
       next: () => this.loadFriends(),
       error: err => console.error('[FriendService] removeFriend failed', err),
     });
+  }
+
+  challengeFriend(friendshipId: number, deckId: number): Observable<FriendChallengeResponse> {
+    return this.http.post<FriendChallengeResponse>(`${this.apiUrl}/${friendshipId}/challenge`, { deckId });
+  }
+
+  appendInvitation(notification: FriendChallengeNotification): void {
+    const inv: GameInvitation = {
+      id: Date.now(),
+      fromUsername: notification.fromUsername,
+      fromInitials: notification.fromInitials,
+      mode: 'challenge',
+      roomCode: notification.roomCode,
+      sentAt: notification.sentAt,
+      isSeen: false,
+    };
+    this.invitations.update(list => [...list, inv]);
   }
 
   appendRequest(notification: FriendRequestNotification): void {

@@ -28,6 +28,18 @@ export class MatchmakingService {
   private readonly _events = signal<MatchmakingEvent | null>(null);
   readonly events = this._events.asReadonly();
 
+  private readonly _pendingChallengeRoom = signal<string | null>(null);
+  readonly pendingChallengeRoom = this._pendingChallengeRoom.asReadonly();
+
+  activateChallengeRoom(roomCode: string): void {
+    this._pendingChallengeRoom.set(roomCode);
+    this.connectMatchmakingWs();
+  }
+
+  clearPendingChallengeRoom(): void {
+    this._pendingChallengeRoom.set(null);
+  }
+
   startPve(deckId: number, difficulty: DifficultyLevel): Observable<CreateGameResponse> {
     return this.gameService.createGame({
       deckId,
