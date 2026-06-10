@@ -605,8 +605,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private buildBrowserConfig(card: Card, sourceCards: Card[]): DeckDiscardBrowserConfig | null {
     const name = (card.name ?? '').toLowerCase();
-    const previews: BrowserCardPreview[] = sourceCards.map((c) => ({
+    const previews: BrowserCardPreview[] = sourceCards.map((c, i) => ({
       cardId: c.id,
+      instanceKey: `${c.id}:${i}`,
       name: c.name,
       imageUrl: c.imageSmallUrl,
       supertype: c.supertype,
@@ -1062,12 +1063,18 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.wsService.applyDamage(event);
         const pairedKO = this.consumeFollowingKO(event, context, String(p['defenderId'] ?? ''));
         const finalDamage = Number(p['finalDamage'] ?? 0);
+        const isSelfDamage = Boolean(p['selfDamage']);
         if (finalDamage > 0) this.playAttackHitSound();
         const tags: string[] = [];
-        if (p['weaknessApplied']) tags.push('×2 weakness');
-        if (p['resistanceApplied']) tags.push('−20 resistance');
-        if (p['direct']) tags.push('direct');
-        if (tags.length === 0 && finalDamage === 0) tags.push('no damage');
+        if (p['weaknessApplied']) tags.push(this.translate.instant('GAME.BOARD.WEAKNESS_X2'));
+        if (p['resistanceApplied']) tags.push(this.translate.instant('GAME.BOARD.RESISTANCE_MINUS_20'));
+        if (isSelfDamage) {
+          const causeKey = this.selfDamageCauseLabelKey(String(p['selfDamageCause'] ?? ''));
+          tags.push(this.translate.instant(causeKey));
+        } else if (p['direct']) {
+          tags.push(this.translate.instant('GAME.BOARD.DIRECT_DAMAGE'));
+        }
+        if (tags.length === 0 && finalDamage === 0) tags.push(this.translate.instant('GAME.BOARD.NO_DAMAGE'));
         if (tags.length > 0) {
           this.showCombatBanner(`${finalDamage} dmg · ${tags.join(' · ')}`);
         }
@@ -1149,11 +1156,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       }
 
       case 'COIN_FLIP':
-        if (p['context'] !== 'FIRST_TURN') return;
-        return this.coinFlipOverlay.showAndWait({
-          result: p['result'] as 'HEADS' | 'TAILS',
-          winnerPlayerId: p['winnerPlayerId'] as number,
-        });
+        return this.dispatchCoinFlip(p);
 
       case 'MULLIGAN': {
         const isOwn = (p['playerId'] as number) === this.myUserId();
@@ -1784,6 +1787,15 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   private _combatBannerTimer: ReturnType<typeof setTimeout> | null = null;
   /** Single writer for `combatBanner` — clears any pending fade so a newer
    *  message can't be wiped by a stale setTimeout from the previous one. */
+  private selfDamageCauseLabelKey(cause: string): string {
+    switch (cause) {
+      case 'CONFUSION': return 'GAME.BOARD.SELF_DAMAGE_CONFUSION';
+      case 'RECOIL': return 'GAME.BOARD.SELF_DAMAGE_RECOIL';
+      case 'FLIP_TAILS_SELF_DAMAGE': return 'GAME.BOARD.SELF_DAMAGE_RECOIL';
+      default: return 'GAME.BOARD.SELF_DAMAGE';
+    }
+  }
+
   private showCombatBanner(msg: string): void {
     if (this._combatBannerTimer) clearTimeout(this._combatBannerTimer);
     this.combatBanner.set(msg);
@@ -1822,6 +1834,165 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onCoinFlipDismissed(): void {
     this.coinFlipOverlay.dismiss();
+  }
+
+  /**
+   * Maps a backend COIN_FLIP event into the overlay state. Branches on
+   * `context` (FIRST_TURN / CONFUSION_CHECK / BURNED / ASLEEP / ATTACK_EFFECT)
+   * and on `reason` for attack-effect flips, so the player sees what the flip
+   * is *for* (header) and what happened (subtitle), not just HEADS/TAILS.
+   *
+   * Returns the promise the EventSequencer awaits so multi-flip animations
+   * stay in lockstep with the surrounding events.
+   */
+  private dispatchCoinFlip(p: Record<string, unknown>): Promise<void> | void {
+    const ctx = String(p['context'] ?? '');
+    const reason = String(p['reason'] ?? ctx ?? '');
+    const result = (p['result'] as 'HEADS' | 'TAILS' | undefined) ?? undefined;
+    const rawResults = p['results'] as unknown;
+    const results: ('HEADS' | 'TAILS')[] | undefined = Array.isArray(rawResults)
+      ? (rawResults as unknown[]).map((r) => String(r) as 'HEADS' | 'TAILS')
+      : undefined;
+    const attackName = (p['attackName'] as string | undefined) ?? '';
+    const actorPlayerId = (p['actorPlayerId'] as number | undefined) ?? null;
+    const isMine = actorPlayerId != null && actorPlayerId === this.myUserId();
+    const ownerKey = isMine ? 'GAME.COIN_FLIP.OWNER.YOU' : 'GAME.COIN_FLIP.OWNER.OPPONENT';
+
+    // 1) FIRST_TURN — keep the original cinematic large overlay intact.
+    if (ctx === 'FIRST_TURN') {
+      return this.coinFlipOverlay.showAndWait({
+        variant: 'large',
+        result: result ?? 'HEADS',
+        winnerPlayerId: (p['winnerPlayerId'] as number | undefined) ?? null,
+      });
+    }
+
+    // 2) Confusion check (the attacker flips to see if confused attack fails).
+    if (ctx === 'CONFUSION_CHECK') {
+      return this.coinFlipOverlay.showAndWait({
+        variant: 'small',
+        result: result ?? 'HEADS',
+        headerKey: 'GAME.COIN_FLIP.HEADER.CONFUSION',
+        subtitleKey: result === 'HEADS'
+          ? 'GAME.COIN_FLIP.SUB.CONFUSION_OK'
+          : 'GAME.COIN_FLIP.SUB.CONFUSION_HURT',
+      });
+    }
+
+    // 3) Status ticks (BURNED, ASLEEP) — between-turns processing already logs
+    //    these, but per the design we also show a small overlay for consistency.
+    if (ctx === 'BURNED' || ctx === 'ASLEEP') {
+      return this.coinFlipOverlay.showAndWait({
+        variant: 'small',
+        result: result ?? 'HEADS',
+        headerKey: ctx === 'BURNED'
+          ? 'GAME.COIN_FLIP.HEADER.BURNED'
+          : 'GAME.COIN_FLIP.HEADER.ASLEEP',
+        subtitleKey: this.statusFlipSubtitleKey(ctx, result),
+      });
+    }
+
+    // 4) Attack effect / XY1 handlers — copy depends on `reason`.
+    if (ctx === 'ATTACK_EFFECT' || ctx === '') {
+      return this.coinFlipOverlay.showAndWait({
+        variant: 'small',
+        result,
+        results,
+        headerKey: this.attackFlipHeaderKey(reason),
+        headerParams: { attack: attackName, owner: this.translate.instant(ownerKey) },
+        subtitleKey: this.attackFlipSubtitleKey(reason, result, results, p),
+        subtitleParams: this.attackFlipSubtitleParams(reason, result, results, p),
+      });
+    }
+
+    // Fallback: still show a generic small overlay so nothing is silently dropped.
+    return this.coinFlipOverlay.showAndWait({
+      variant: 'small',
+      result: result ?? 'HEADS',
+      results,
+      headerKey: 'GAME.COIN_FLIP.HEADER.GENERIC',
+      headerParams: { attack: attackName },
+    });
+  }
+
+  private statusFlipSubtitleKey(ctx: 'BURNED' | 'ASLEEP', result?: 'HEADS' | 'TAILS'): string {
+    if (ctx === 'BURNED') {
+      return result === 'HEADS'
+        ? 'GAME.COIN_FLIP.SUB.BURNED_HEAL'
+        : 'GAME.COIN_FLIP.SUB.BURNED_DAMAGE';
+    }
+    return result === 'HEADS'
+      ? 'GAME.COIN_FLIP.SUB.ASLEEP_WAKE'
+      : 'GAME.COIN_FLIP.SUB.ASLEEP_STAY';
+  }
+
+  private attackFlipHeaderKey(reason: string): string {
+    switch (reason) {
+      case 'FLIP_HEADS_BONUS_DAMAGE':   return 'GAME.COIN_FLIP.HEADER.HEADS_BONUS';
+      case 'FLIP_TAILS_FAIL':           return 'GAME.COIN_FLIP.HEADER.TAILS_FAIL';
+      case 'FLIP_COINS_TIMES_DAMAGE':   return 'GAME.COIN_FLIP.HEADER.COINS_TIMES';
+      case 'FLIP_TAILS_SELF_DAMAGE':    return 'GAME.COIN_FLIP.HEADER.TAILS_SELF';
+      case 'DISCARD_ENERGY_DEFENDER':   return 'GAME.COIN_FLIP.HEADER.DISCARD_ENERGY';
+      case 'XY1_HANDLER':               return 'GAME.COIN_FLIP.HEADER.GENERIC_ATTACK';
+      default:                          return 'GAME.COIN_FLIP.HEADER.GENERIC_ATTACK';
+    }
+  }
+
+  private attackFlipSubtitleKey(
+    reason: string,
+    result: 'HEADS' | 'TAILS' | undefined,
+    results: ('HEADS' | 'TAILS')[] | undefined,
+    _payload: Record<string, unknown>,
+  ): string {
+    switch (reason) {
+      case 'FLIP_HEADS_BONUS_DAMAGE':
+        return result === 'HEADS'
+          ? 'GAME.COIN_FLIP.SUB.HEADS_BONUS_OK'
+          : 'GAME.COIN_FLIP.SUB.HEADS_BONUS_FAIL';
+      case 'FLIP_TAILS_FAIL':
+        return result === 'TAILS'
+          ? 'GAME.COIN_FLIP.SUB.TAILS_FAIL_MISS'
+          : 'GAME.COIN_FLIP.SUB.TAILS_FAIL_HIT';
+      case 'FLIP_COINS_TIMES_DAMAGE':
+        return results && results.length > 0
+          ? 'GAME.COIN_FLIP.SUB.COINS_TIMES_RESULT'
+          : 'GAME.COIN_FLIP.SUB.COINS_TIMES_NONE';
+      case 'FLIP_TAILS_SELF_DAMAGE':
+        return result === 'TAILS'
+          ? 'GAME.COIN_FLIP.SUB.TAILS_SELF_HURT'
+          : 'GAME.COIN_FLIP.SUB.TAILS_SELF_SAFE';
+      case 'DISCARD_ENERGY_DEFENDER':
+        return result === 'HEADS'
+          ? 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_OK'
+          : 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_FAIL';
+      case 'XY1_HANDLER':
+      default:
+        return result === 'HEADS'
+          ? 'GAME.COIN_FLIP.SUB.GENERIC_HEADS'
+          : 'GAME.COIN_FLIP.SUB.GENERIC_TAILS';
+    }
+  }
+
+  private attackFlipSubtitleParams(
+    reason: string,
+    _result: 'HEADS' | 'TAILS' | undefined,
+    results: ('HEADS' | 'TAILS')[] | undefined,
+    payload: Record<string, unknown>,
+  ): Record<string, unknown> {
+    if (reason === 'FLIP_COINS_TIMES_DAMAGE') {
+      const heads = (payload['headsCount'] as number | undefined)
+        ?? (results ? results.filter((r) => r === 'HEADS').length : 0);
+      const total = results ? results.length : (payload['coins'] as number | undefined) ?? 0;
+      const perHeads = (payload['perHeads'] as number | undefined) ?? 0;
+      return { heads, total, perHeads, bonus: heads * perHeads };
+    }
+    if (reason === 'FLIP_HEADS_BONUS_DAMAGE') {
+      return { bonus: (payload['bonus'] as number | undefined) ?? 0 };
+    }
+    if (reason === 'FLIP_TAILS_SELF_DAMAGE') {
+      return { selfDamage: (payload['selfDamage'] as number | undefined) ?? 0 };
+    }
+    return {};
   }
 
   onTakePrize(): void {

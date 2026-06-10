@@ -756,6 +756,9 @@
       "RESISTANCE_MINUS_20": "resistencia -20",
       "DIRECT_DAMAGE": "daño directo",
       "NO_DAMAGE": "sin daño",
+      "SELF_DAMAGE": "auto daño",
+      "SELF_DAMAGE_CONFUSION": "confusión · auto daño",
+      "SELF_DAMAGE_RECOIL": "retroceso · auto daño",
       "BETWEEN_TURNS": "Entre turnos",
       "CHECK_RESULT": "{{source}} verificación: {{result}}",
       "DAMAGE_FORMAT": "-{{amount}} HP ({{source}})",
@@ -806,6 +809,46 @@
       "DECK_COUNT": "Mazo: {{count}} carta(s)",
       "PLAYER_DEFAULT": "Jugador",
       "VIEW_STADIUM_DETAILS": "Ver detalles del Estadio de"
+    },
+    "COIN_FLIP": {
+      "HEADS": "CARA",
+      "TAILS": "CRUZ",
+      "OWNER": {
+        "YOU": "tu",
+        "OPPONENT": "tu oponente"
+      },
+      "HEADER": {
+        "GENERIC": "Lanzando moneda…",
+        "GENERIC_ATTACK": "{{attack}} — lanzando moneda…",
+        "HEADS_BONUS": "{{attack}}: si sale CARA, +{{bonus}} de daño",
+        "TAILS_FAIL": "{{attack}}: si sale CRUZ, el ataque falla",
+        "COINS_TIMES": "{{attack}}: daño según las CARAS",
+        "TAILS_SELF": "{{attack}}: si sale CRUZ, daño a sí mismo",
+        "DISCARD_ENERGY": "{{attack}}: si sale CARA, descarta energía",
+        "CONFUSION": "Pokémon Confundido — ¿logra atacar?",
+        "BURNED": "Quemadura — ¿se cura?",
+        "ASLEEP": "Dormido — ¿despierta?"
+      },
+      "SUB": {
+        "HEADS_BONUS_OK": "¡CARA! +{{bonus}} de daño.",
+        "HEADS_BONUS_FAIL": "Cruz. Sin daño extra.",
+        "TAILS_FAIL_MISS": "Cruz. El ataque falla.",
+        "TAILS_FAIL_HIT": "¡Cara! El ataque conecta.",
+        "COINS_TIMES_RESULT": "{{heads}} CARA(s) de {{total}}.",
+        "COINS_TIMES_NONE": "Sin tiradas.",
+        "TAILS_SELF_HURT": "Cruz. Te hacés {{selfDamage}} de daño.",
+        "TAILS_SELF_SAFE": "¡Cara! Sin auto-daño.",
+        "DISCARD_ENERGY_OK": "¡Cara! Se descarta una energía rival.",
+        "DISCARD_ENERGY_FAIL": "Cruz. No se descarta energía.",
+        "GENERIC_HEADS": "¡Cara! El efecto se aplica.",
+        "GENERIC_TAILS": "Cruz. El efecto no se aplica.",
+        "CONFUSION_OK": "¡Cara! El ataque sigue.",
+        "CONFUSION_HURT": "Cruz. Se hace 30 de daño a sí mismo.",
+        "BURNED_HEAL": "¡Cara! La quemadura se cura.",
+        "BURNED_DAMAGE": "Cruz. Recibe daño por quemadura.",
+        "ASLEEP_WAKE": "¡Cara! El Pokémon despierta.",
+        "ASLEEP_STAY": "Cruz. Sigue dormido."
+      }
     },
     "HAND": {
       "TITLE": "Mano",

@@ -188,15 +188,21 @@ abstract class Xy1CardHandler implements CardHandler {
         }
     }
 
-    protected CoinResult flipCoin(GameContext ctx, String reason) {
+    protected CoinResult flipCoin(GameContext ctx, String attackName) {
         CoinResult result = ctx != null && ctx.getRandomizer() != null
             ? ctx.getRandomizer().flipCoin()
             : CoinResult.HEADS;
         if (ctx != null) {
+            java.util.HashMap<String, Object> payload = new java.util.HashMap<>();
+            payload.put("context", "ATTACK_EFFECT");
+            payload.put("reason", "XY1_HANDLER");
+            payload.put("attackName", attackName);
+            payload.put("cardId", getCardId());
+            payload.put("result", result.name());
             ctx.enqueueEvent(GameEvent.builder()
                 .eventType(COIN_FLIP)
                 .gameId(ctx.getGameId())
-                .payload(Map.of("context", reason, "result", result.name()))
+                .payload(payload)
                 .build());
         }
         return result;

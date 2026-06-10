@@ -11,6 +11,8 @@ import { GameModalComponent } from '../game-modal/game-modal.component';
 
 export interface BrowserCardPreview {
   cardId: string;
+  /** Unique key within this browser session: `cardId:index`. Used for tracking/selection. */
+  instanceKey: string;
   name: string;
   imageUrl: string;
   supertype: string;
@@ -69,14 +71,14 @@ export interface DeckDiscardBrowserConfig {
           <p class="browser-empty">{{ 'GAME.MODAL.NO_MATCHING_CARDS' | translate }}</p>
         }
         <div class="browser-grid">
-          @for (card of config().cards; track card.cardId) {
+          @for (card of config().cards; track card.instanceKey) {
             <button
               type="button"
               class="browser-card"
-              [class.browser-card--selected]="isSelected(card.cardId)"
+              [class.browser-card--selected]="isSelected(card.instanceKey)"
               [class.browser-card--disabled]="!card.eligible"
               [disabled]="!card.eligible"
-              [attr.aria-pressed]="isSelected(card.cardId)"
+              [attr.aria-pressed]="isSelected(card.instanceKey)"
               (click)="toggle(card)"
             >
                 <img
@@ -85,7 +87,7 @@ export interface DeckDiscardBrowserConfig {
                   loading="lazy"
                   (error)="onImgError($event)"
                 />
-                @if (isSelected(card.cardId)) {
+                @if (isSelected(card.instanceKey)) {
                   <span class="browser-card__check" aria-hidden="true">
                     ✓
                   </span>
@@ -239,8 +241,8 @@ export class DeckDiscardBrowserComponent {
   readonly confirmed = output<string[]>();
   readonly cancelled = output<void>();
 
-  private readonly selectedIds = signal<string[]>([]);
-  readonly selectedCount = computed(() => this.selectedIds().length);
+  private readonly selectedKeys = signal<string[]>([]);
+  readonly selectedCount = computed(() => this.selectedKeys().length);
 
   readonly canConfirm = computed(() => {
     const cfg = this.config();
@@ -249,23 +251,28 @@ export class DeckDiscardBrowserComponent {
     return count > 0 && count <= cfg.maxSelectable;
   });
 
-  isSelected(cardId: string): boolean {
-    return this.selectedIds().includes(cardId);
+  isSelected(instanceKey: string): boolean {
+    return this.selectedKeys().includes(instanceKey);
   }
 
   toggle(card: BrowserCardPreview): void {
     if (!card.eligible) return;
-    const current = this.selectedIds();
-    if (current.includes(card.cardId)) {
-      this.selectedIds.set(current.filter((id) => id !== card.cardId));
+    const current = this.selectedKeys();
+    if (current.includes(card.instanceKey)) {
+      this.selectedKeys.set(current.filter((k) => k !== card.instanceKey));
       return;
     }
     if (current.length >= this.config().maxSelectable) return;
-    this.selectedIds.set([...current, card.cardId]);
+    this.selectedKeys.set([...current, card.instanceKey]);
   }
 
   onConfirm(): void {
-    this.confirmed.emit([...this.selectedIds()]);
+    // Emit cardIds (not instanceKeys) — BE needs card IDs, not positional keys.
+    const cards = this.config().cards;
+    const cardIds = this.selectedKeys().map(
+      (key) => cards.find((c) => c.instanceKey === key)?.cardId ?? ''
+    ).filter(Boolean);
+    this.confirmed.emit(cardIds);
   }
 
   onSkip(): void {

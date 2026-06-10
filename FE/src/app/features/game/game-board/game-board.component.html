@@ -63,9 +63,17 @@
 
 @if (coinFlipOverlay.currentFlip(); as data) {
   <app-coin-flip-overlay
-    [result]="data.result"
-    [winnerPlayerId]="data.winnerPlayerId"
+    [variant]="data.variant"
+    [result]="data.result ?? null"
+    [results]="data.results ?? null"
+    [winnerPlayerId]="data.winnerPlayerId ?? null"
     [myUserId]="myUserId() ?? 0"
+    [headerText]="data.headerText ?? null"
+    [subtitleText]="data.subtitleText ?? null"
+    [headerKey]="data.headerKey ?? null"
+    [subtitleKey]="data.subtitleKey ?? null"
+    [headerParams]="data.headerParams ?? null"
+    [subtitleParams]="data.subtitleParams ?? null"
     (dismissed)="onCoinFlipDismissed()"
   />
 }

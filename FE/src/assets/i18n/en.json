@@ -756,6 +756,9 @@
       "RESISTANCE_MINUS_20": "resistance -20",
       "DIRECT_DAMAGE": "direct damage",
       "NO_DAMAGE": "no damage",
+      "SELF_DAMAGE": "self damage",
+      "SELF_DAMAGE_CONFUSION": "confusion · self damage",
+      "SELF_DAMAGE_RECOIL": "recoil · self damage",
       "BETWEEN_TURNS": "Between turns",
       "CHECK_RESULT": "{{source}} check: {{result}}",
       "DAMAGE_FORMAT": "-{{amount}} HP ({{source}})",
@@ -806,6 +809,46 @@
       "DECK_COUNT": "Deck: {{count}} card(s)",
       "PLAYER_DEFAULT": "Player",
       "VIEW_STADIUM_DETAILS": "View details of Stadium"
+    },
+    "COIN_FLIP": {
+      "HEADS": "HEADS",
+      "TAILS": "TAILS",
+      "OWNER": {
+        "YOU": "your",
+        "OPPONENT": "your opponent's"
+      },
+      "HEADER": {
+        "GENERIC": "Flipping coin…",
+        "GENERIC_ATTACK": "{{attack}} — flipping coin…",
+        "HEADS_BONUS": "{{attack}}: if heads, +{{bonus}} damage",
+        "TAILS_FAIL": "{{attack}}: if tails, the attack does nothing",
+        "COINS_TIMES": "{{attack}}: damage per HEADS",
+        "TAILS_SELF": "{{attack}}: if tails, this Pokémon hurts itself",
+        "DISCARD_ENERGY": "{{attack}}: if heads, discard an Energy",
+        "CONFUSION": "Confused Pokémon — does it attack?",
+        "BURNED": "Burn — does it heal?",
+        "ASLEEP": "Asleep — does it wake?"
+      },
+      "SUB": {
+        "HEADS_BONUS_OK": "Heads! +{{bonus}} damage.",
+        "HEADS_BONUS_FAIL": "Tails. No bonus damage.",
+        "TAILS_FAIL_MISS": "Tails. The attack misses.",
+        "TAILS_FAIL_HIT": "Heads! The attack connects.",
+        "COINS_TIMES_RESULT": "{{heads}} of {{total}} HEADS.",
+        "COINS_TIMES_NONE": "No flips.",
+        "TAILS_SELF_HURT": "Tails. {{selfDamage}} damage to itself.",
+        "TAILS_SELF_SAFE": "Heads! No recoil.",
+        "DISCARD_ENERGY_OK": "Heads! An opponent Energy is discarded.",
+        "DISCARD_ENERGY_FAIL": "Tails. No Energy discarded.",
+        "GENERIC_HEADS": "Heads! Effect applies.",
+        "GENERIC_TAILS": "Tails. Effect does not apply.",
+        "CONFUSION_OK": "Heads! Attack proceeds.",
+        "CONFUSION_HURT": "Tails. 30 damage to itself.",
+        "BURNED_HEAL": "Heads! Burn is healed.",
+        "BURNED_DAMAGE": "Tails. Burn damage applies.",
+        "ASLEEP_WAKE": "Heads! Pokémon wakes up.",
+        "ASLEEP_STAY": "Tails. Still asleep."
+      }
     },
     "HAND": {
       "TITLE": "Hand",

@@ -13,6 +13,9 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.BunnelbyDigHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ChesnaughtSpikyShieldHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.DiggersbyDigHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.DugtrioRockTumbleHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.FairyGardenHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.HardCharmHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ShadowCircleHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.FurfrouFurCoatHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.GreninjaMistSlashHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.GreninjaWaterShurikenHandler;
@@ -85,6 +88,9 @@ public class GameEngineConfig {
             new SimisageTormentHandler(),
             new SlurpuffSweetVeilHandler(),
             new FurfrouFurCoatHandler(),
+            new FairyGardenHandler(),
+            new ShadowCircleHandler(),
+            new HardCharmHandler(),
             new MuscleBandHandler(),
             new ChesnaughtSpikyShieldHandler(),
             new VoltorbDestinyBurstHandler(),

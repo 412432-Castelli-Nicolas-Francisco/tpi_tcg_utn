@@ -1,8 +1,26 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
 
+export type CoinFace = 'HEADS' | 'TAILS';
+export type CoinFlipVariant = 'large' | 'small';
+
 export interface CoinFlipOverlayState {
-  result: 'HEADS' | 'TAILS';
-  winnerPlayerId: number;
+  /** 'large' for the FIRST_TURN cinematic; 'small' for in-match attack/status flips. */
+  variant: CoinFlipVariant;
+  /** Single-flip result. Mutually exclusive with `results` (use one). */
+  result?: CoinFace;
+  /** Multi-flip ordered results. When length > 1 the coin spins N times. */
+  results?: readonly CoinFace[];
+  /** Only meaningful for FIRST_TURN — drives the "you won / opponent won" copy. */
+  winnerPlayerId?: number | null;
+
+  /** Pre-translated strings (take precedence over keys). */
+  headerText?: string | null;
+  subtitleText?: string | null;
+  /** Or i18n keys + params resolved by the translate pipe. */
+  headerKey?: string | null;
+  subtitleKey?: string | null;
+  headerParams?: Record<string, unknown> | null;
+  subtitleParams?: Record<string, unknown> | null;
 }
 
 /**
@@ -10,11 +28,15 @@ export interface CoinFlipOverlayState {
  * `currentFlip()`; when the inner component finishes its animation it calls
  * `dismiss()` which clears the signal and resolves the Promise returned by
  * `showAndWait()`. That promise is what the EventSequencer awaits to keep the
- * coin flip in sequence with the GAME_START banner.
+ * coin flip in sequence with the surrounding events.
+ *
+ * Timeout sits just under the sequencer's 6 s dispatch cap so a stuck overlay
+ * can't deadlock the queue. Multi-flip sequences (up to ~10 coins) are timed
+ * to fit inside this window — see CoinFlipOverlayComponent.runFlipSequence.
  */
 @Injectable({ providedIn: 'root' })
 export class CoinFlipOverlayService implements OnDestroy {
-  private static readonly TIMEOUT_MS = 5000;
+  private static readonly TIMEOUT_MS = 5800;
 
   readonly currentFlip = signal<CoinFlipOverlayState | null>(null);
 

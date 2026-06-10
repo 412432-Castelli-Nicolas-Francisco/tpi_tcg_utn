@@ -111,9 +111,10 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
             class="hp-corner"
             [class.hp-low]="hpPercent(p) <= 25"
             [class.hp-mid]="hpPercent(p) <= 50 && hpPercent(p) > 25"
+            [class.hp-corner--damage]="hpAnimating()"
           >
             <span class="hp-corner__label">HP</span>
-            <span class="hp-corner__value">{{ p.currentHp }}/{{ p.maxHp }}</span>
+            <span class="hp-corner__value">{{ displayedHp() ?? p.currentHp }}/{{ p.maxHp }}</span>
           </div>
 
           <!-- Damage counter (right side arrow badge), only when damage > 0 -->
@@ -191,12 +192,18 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
 
           <!-- Damage floater (-XX) shown for ~900ms after a hit -->
           @if (hitVisible(); as h) {
+            @if (h.selfDamage) {
+              <div class="self-hit-tint" [attr.data-cause]="h.selfDamageCause"></div>
+            }
             <div class="damage-floater"
                  [class.damage-floater--weak]="h.weaknessApplied"
-                 [class.damage-floater--resist]="h.resistanceApplied">
+                 [class.damage-floater--resist]="h.resistanceApplied"
+                 [class.damage-floater--self]="h.selfDamage"
+                 [attr.data-cause]="h.selfDamage ? h.selfDamageCause : null">
               -{{ h.finalDamage }}
               @if (h.weaknessApplied) { <span class="dmg-tag">×2</span> }
               @if (h.resistanceApplied) { <span class="dmg-tag">−20</span> }
+              @if (h.selfDamage) { <span class="dmg-tag dmg-tag--self">{{ selfDamageTag(h.selfDamageCause) }}</span> }
             </div>
           }
 
@@ -457,6 +464,38 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       font-size: .56rem;
       white-space: nowrap;
     }
+    /* HP damage animation: scale up ~1.65×, swap to a red glowing palette,
+       and tick the digits down in JS. Anchored to the top-right so growth
+       expands toward the card body instead of off-screen. */
+    .hp-corner {
+      transform-origin: 100% 0%;
+      transition:
+        transform .25s cubic-bezier(.34,1.56,.64,1),
+        background .25s ease-out,
+        color .25s ease-out,
+        border-color .25s ease-out,
+        box-shadow .25s ease-out;
+    }
+    .hp-corner.hp-corner--damage {
+      transform: scale(1.65);
+      background: linear-gradient(180deg, #fecaca, #b91c1c);
+      color: #fff;
+      border-color: #fee2e2;
+      box-shadow:
+        0 0 0 2px rgba(239, 68, 68, .55),
+        0 0 18px 6px rgba(239, 68, 68, .7),
+        0 4px 10px rgba(0, 0, 0, .5);
+      animation: hp-corner-shake .35s ease-out;
+      z-index: 6;
+    }
+    .hp-corner.hp-corner--damage .hp-corner__label { opacity: 1; }
+    @keyframes hp-corner-shake {
+      0%   { transform: scale(1.65) translateX(0); }
+      25%  { transform: scale(1.7)  translateX(-2px); }
+      55%  { transform: scale(1.6)  translateX(2px); }
+      80%  { transform: scale(1.68) translateX(-1px); }
+      100% { transform: scale(1.65) translateX(0); }
+    }
 
     /* ── Damage counter (right side) ────────────────────────────────── */
     .damage-badge {
@@ -681,10 +720,50 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     }
     .damage-floater--weak  { color: #fde68a; }
     .damage-floater--resist { color: #bfdbfe; }
+    /* Self-damage gets its own palette so the player can immediately tell
+       "this Pokémon hit itself" apart from a normal incoming attack. */
+    .damage-floater--self {
+      color: #fbcfe8;
+      text-shadow:
+        0 0 10px rgba(236,72,153,.95),
+        0 0 24px rgba(236,72,153,.7),
+        0 3px 0 rgba(0,0,0,.7);
+    }
+    .damage-floater--self[data-cause="RECOIL"],
+    .damage-floater--self[data-cause="FLIP_TAILS_SELF_DAMAGE"] {
+      color: #fed7aa;
+      text-shadow:
+        0 0 10px rgba(251,146,60,.95),
+        0 0 24px rgba(251,146,60,.7),
+        0 3px 0 rgba(0,0,0,.7);
+    }
     .damage-floater .dmg-tag {
       font-size: .85rem; font-weight: 600;
       padding: 2px 5px; border-radius: 4px;
       background: rgba(0,0,0,.55);
+    }
+    .damage-floater .dmg-tag--self { background: rgba(236,72,153,.85); color: #fff; }
+    .damage-floater--self[data-cause="RECOIL"] .dmg-tag--self,
+    .damage-floater--self[data-cause="FLIP_TAILS_SELF_DAMAGE"] .dmg-tag--self {
+      background: rgba(251,146,60,.9);
+    }
+    /* Card-wide tint pulse for self-damage — mirrors status-tick-tint shape. */
+    .self-hit-tint {
+      position: absolute; inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+      mix-blend-mode: screen;
+      background: #ec4899;
+      animation: self-hit-tint-anim .9s ease-out both;
+    }
+    .self-hit-tint[data-cause="RECOIL"],
+    .self-hit-tint[data-cause="FLIP_TAILS_SELF_DAMAGE"] { background: #fb923c; }
+    @keyframes self-hit-tint-anim {
+      0%   { opacity: 0; }
+      25%  { opacity: .55; }
+      100% { opacity: 0; }
     }
     @keyframes dmg-float {
       0%   { opacity: 0; transform: translate(-50%, -10%) scale(.6); }
@@ -1007,6 +1086,22 @@ export class ActivePokemonComponent {
   private _lastAppliedStatusAppliedTick = -1;
   private _statusAppliedTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // HP-corner damage animation. When `pokemon.currentHp` drops we scale the
+  // corner badge up, tint it red, and tick the number down from the previous
+  // value to the new value so the player can see HP being subtracted in real
+  // time. While the countdown is in flight we render `displayedHp()` instead
+  // of `p.currentHp` so the visible digits trail the underlying state.
+  private readonly _hpAnimating = signal(false);
+  readonly hpAnimating = this._hpAnimating.asReadonly();
+  private readonly _displayedHp = signal<number | null>(null);
+  readonly displayedHp = this._displayedHp.asReadonly();
+  private _lastHpInstanceId: string | null = null;
+  private _lastHpValue: number | null = null;
+  private _hpTickFrame: ReturnType<typeof requestAnimationFrame> | null = null;
+  private _hpAnimTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Total duration of the HP tick + scale-up window. */
+  private static readonly HP_ANIM_MS = 1100;
+
   constructor() {
     effect(() => {
       this.pokemon();
@@ -1070,6 +1165,7 @@ export class ActivePokemonComponent {
       if (ko.tick === this._lastAppliedKoTick) return;
       if (ko.targetInstanceId !== target.instanceId) return;
       this._lastAppliedKoTick = ko.tick;
+      const koedId = ko.targetInstanceId;
       this._koing.set(true);
       if (this._koTimer) clearTimeout(this._koTimer);
       if (this._clearHoldTimer) {
@@ -1078,9 +1174,17 @@ export class ActivePokemonComponent {
       }
       this._koTimer = setTimeout(() => {
         this._koing.set(false);
-        // After the fainting effect ends, sync the snapshot to live state
-        // (which is usually null at this point) so the slot truly empties.
-        this._heldPokemon.set(this.pokemon());
+        // After the fainting effect ends, empty the slot. If state-sync is
+        // lagging and `pokemon()` still references the KO'd instance, force
+        // null so the card doesn't snap back into view (opacity 0 → 100%)
+        // while the bench-promotion prompt is up. A genuine replacement
+        // (different instanceId) is honored.
+        const live = this.pokemon();
+        if (!live || live.instanceId === koedId) {
+          this._heldPokemon.set(null);
+        } else {
+          this._heldPokemon.set(live);
+        }
       }, 1100);
     });
 
@@ -1114,6 +1218,40 @@ export class ActivePokemonComponent {
       this._attackTimer = setTimeout(() => this._attacking.set(false), 700);
     });
 
+    // HP-corner damage animation: watch `pokemon.currentHp`. Any drop (attack
+    // damage, self damage, status tick — all funnel through the same field)
+    // triggers a scale-up + red tint and counts the displayed digits down
+    // from the previous HP to the new HP over HP_ANIM_MS.
+    effect(() => {
+      const p = this.pokemon();
+      if (!p) {
+        this.cancelHpAnim();
+        this._lastHpInstanceId = null;
+        this._lastHpValue = null;
+        this._displayedHp.set(null);
+        return;
+      }
+      // Reset baseline on slot/pokemon change so the new pokemon's starting
+      // HP doesn't read as a sudden loss.
+      if (this._lastHpInstanceId !== p.instanceId) {
+        this.cancelHpAnim();
+        this._lastHpInstanceId = p.instanceId;
+        this._lastHpValue = p.currentHp;
+        this._displayedHp.set(null);
+        return;
+      }
+      const prev = this._lastHpValue ?? p.currentHp;
+      const next = p.currentHp;
+      this._lastHpValue = next;
+      if (next >= prev) {
+        // Heal or no change — drop any in-flight animation, snap to live value.
+        this.cancelHpAnim();
+        this._displayedHp.set(null);
+        return;
+      }
+      this.startHpDamageAnim(prev, next);
+    });
+
     // Status applied: colored flash + floater showing the condition name.
     effect(() => {
       const ev = this.incomingStatusApplied();
@@ -1126,6 +1264,51 @@ export class ActivePokemonComponent {
       if (this._statusAppliedTimer) clearTimeout(this._statusAppliedTimer);
       this._statusAppliedTimer = setTimeout(() => this._statusApplied.set(null), 1200);
     });
+  }
+
+  private cancelHpAnim(): void {
+    if (this._hpTickFrame != null) {
+      cancelAnimationFrame(this._hpTickFrame);
+      this._hpTickFrame = null;
+    }
+    if (this._hpAnimTimer) {
+      clearTimeout(this._hpAnimTimer);
+      this._hpAnimTimer = null;
+    }
+    this._hpAnimating.set(false);
+  }
+
+  private startHpDamageAnim(from: number, to: number): void {
+    this.cancelHpAnim();
+    this._displayedHp.set(from);
+    this._hpAnimating.set(true);
+    const start = performance.now();
+    const duration = ActivePokemonComponent.HP_ANIM_MS;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      // ease-out cubic so the digits decelerate as they settle
+      const eased = 1 - Math.pow(1 - t, 3);
+      const current = Math.round(from + (to - from) * eased);
+      this._displayedHp.set(current);
+      if (t < 1) {
+        this._hpTickFrame = requestAnimationFrame(tick);
+      } else {
+        this._hpTickFrame = null;
+        this._displayedHp.set(null);
+        this._hpAnimating.set(false);
+      }
+    };
+    this._hpTickFrame = requestAnimationFrame(tick);
+  }
+
+  /** Short tag shown next to the self-damage floater. */
+  selfDamageTag(cause: string): string {
+    switch (cause) {
+      case 'CONFUSION': return 'CNF';
+      case 'RECOIL': return 'RECOIL';
+      case 'FLIP_TAILS_SELF_DAMAGE': return 'RECOIL';
+      default: return 'SELF';
+    }
   }
 
   /** Short tag for a condition (matches the status pips already on the card). */

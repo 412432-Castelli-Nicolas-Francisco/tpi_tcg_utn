@@ -159,33 +159,37 @@ public class AttackPhaseState extends AbstractEmptyState {
         CoinResult result = ctx.getRandomizer() == null
             ? new SecureRandomizer().flipCoin()
             : ctx.getRandomizer().flipCoin();
+        java.util.HashMap<String, Object> confPayload = new java.util.HashMap<>();
+        confPayload.put("context", "CONFUSION_CHECK");
+        confPayload.put("reason", "CONFUSION_CHECK");
+        confPayload.put("actorPlayerId", ctx.getCurrentTurnPlayerId());
+        confPayload.put("targetInstanceId", safeValue(attacker.getInstanceId()));
+        confPayload.put("result", result.name());
         ctx.enqueueEvent(GameEvent.builder()
             .eventType(COIN_FLIP)
             .gameId(ctx.getGameId())
-            .payload(Map.of(
-                "context", "CONFUSION_CHECK",
-                "targetInstanceId", safeValue(attacker.getInstanceId()),
-                "result", result.name()
-            ))
+            .payload(confPayload)
             .build());
         if (result == CoinResult.HEADS) {
             return true;
         }
 
         attacker.applyDamage(30);
+        java.util.HashMap<String, Object> confDmg = new java.util.HashMap<>();
+        confDmg.put("attackerId", safeValue(attacker.getInstanceId()));
+        confDmg.put("defenderId", safeValue(attacker.getInstanceId()));
+        confDmg.put("baseDamage", 0);
+        confDmg.put("bonusDamage", 0);
+        confDmg.put("weaknessApplied", false);
+        confDmg.put("resistanceApplied", false);
+        confDmg.put("finalDamage", 30);
+        confDmg.put("direct", true);
+        confDmg.put("selfDamage", true);
+        confDmg.put("selfDamageCause", "CONFUSION");
         ctx.enqueueEvent(GameEvent.builder()
             .eventType(DAMAGE_DEALT)
             .gameId(ctx.getGameId())
-            .payload(Map.of(
-                "attackerId", safeValue(attacker.getInstanceId()),
-                "defenderId", safeValue(attacker.getInstanceId()),
-                "baseDamage", 0,
-                "bonusDamage", 0,
-                "weaknessApplied", false,
-                "resistanceApplied", false,
-                "finalDamage", 30,
-                "direct", true
-            ))
+            .payload(confDmg)
             .build());
         knockOutResolver.resolveIfKnockedOut(ctx, attacker, attacker);
         ctx.setLastResult(GameActionResult.success(List.of()));

@@ -4,10 +4,11 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 
+import java.util.HashMap;
 import java.util.Map;
 
 public class FlipHeadsBonusDamageStrategy implements AttackEffectStrategy {
-    private static final String COIN_FLIPPED = "COIN_FLIPPED";
+    private static final String COIN_FLIP = "COIN_FLIP";
 
     @Override public EffectType type() { return EffectType.FLIP_HEADS_BONUS_DAMAGE; }
 
@@ -15,21 +16,26 @@ public class FlipHeadsBonusDamageStrategy implements AttackEffectStrategy {
     public void apply(EffectContext ctx) {
         int bonus = ctx.params().path("bonus").asInt(0);
         CoinResult result = ctx.randomizer().flipCoin();
-        publishCoin(ctx, result);
+        publishCoin(ctx, result, bonus);
         if (result == CoinResult.HEADS) {
             AttackRequest req = ctx.request();
             req.setBonusDamage(req.getBonusDamage() + bonus);
         }
     }
 
-    private void publishCoin(EffectContext ctx, CoinResult result) {
+    private void publishCoin(EffectContext ctx, CoinResult result, int bonus) {
         if (ctx.game() == null) return;
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("context", "ATTACK_EFFECT");
+        payload.put("reason", "FLIP_HEADS_BONUS_DAMAGE");
+        payload.put("actorPlayerId", ctx.attackerPlayerId());
+        payload.put("attackName", ctx.request().getAttack() != null ? ctx.request().getAttack().getName() : null);
+        payload.put("result", result.name());
+        payload.put("bonus", bonus);
         ctx.game().enqueueEvent(GameEvent.builder()
-            .eventType(COIN_FLIPPED)
+            .eventType(COIN_FLIP)
             .gameId(ctx.game().getGameId())
-            .payload(Map.of(
-                "reason", "FLIP_HEADS_BONUS_DAMAGE",
-                "result", result.name()))
+            .payload(payload)
             .build());
     }
 }

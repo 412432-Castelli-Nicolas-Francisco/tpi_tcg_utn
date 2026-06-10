@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -11,7 +12,7 @@ import java.util.Map;
  * formula (currentDamage is reset to 0 and AttackResult.miss flag is raised).
  */
 public class FlipTailsFailStrategy implements AttackEffectStrategy {
-    private static final String COIN_FLIPPED = "COIN_FLIPPED";
+    private static final String COIN_FLIP = "COIN_FLIP";
 
     @Override public EffectType type() { return EffectType.FLIP_TAILS_FAIL; }
 
@@ -19,10 +20,16 @@ public class FlipTailsFailStrategy implements AttackEffectStrategy {
     public void apply(EffectContext ctx) {
         CoinResult result = ctx.randomizer().flipCoin();
         if (ctx.game() != null) {
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("context", "ATTACK_EFFECT");
+            payload.put("reason", "FLIP_TAILS_FAIL");
+            payload.put("actorPlayerId", ctx.attackerPlayerId());
+            payload.put("attackName", ctx.request().getAttack() != null ? ctx.request().getAttack().getName() : null);
+            payload.put("result", result.name());
             ctx.game().enqueueEvent(GameEvent.builder()
-                .eventType(COIN_FLIPPED)
+                .eventType(COIN_FLIP)
                 .gameId(ctx.game().getGameId())
-                .payload(Map.of("reason", "FLIP_TAILS_FAIL", "result", result.name()))
+                .payload(payload)
                 .build());
         }
         if (result == CoinResult.TAILS) {

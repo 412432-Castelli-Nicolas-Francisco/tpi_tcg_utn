@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -14,7 +15,7 @@ import java.util.Map;
  * if PLUS or FIXED, bonusDamage = heads * perHeads.
  */
 public class FlipCoinsTimesDamageStrategy implements AttackEffectStrategy {
-    private static final String COIN_FLIPPED = "COIN_FLIPPED";
+    private static final String COIN_FLIP = "COIN_FLIP";
 
     @Override public EffectType type() { return EffectType.FLIP_COINS_TIMES_DAMAGE; }
 
@@ -39,7 +40,7 @@ public class FlipCoinsTimesDamageStrategy implements AttackEffectStrategy {
                 if (r == CoinResult.HEADS) heads++;
             }
         }
-        publishFlips(ctx, results);
+        publishFlips(ctx, results, heads, coins, perHeads, untilTails);
 
         // Pre-damage formula uses bonusDamage. For TIMES attacks the bonus IS the multiplier.
         // For PLUS / FIXED attacks the bonus is the heads*perHeads bonus.
@@ -49,12 +50,23 @@ public class FlipCoinsTimesDamageStrategy implements AttackEffectStrategy {
         ctx.request().setBonusDamage(isTimes ? heads : heads * perHeads);
     }
 
-    private void publishFlips(EffectContext ctx, List<String> results) {
+    private void publishFlips(EffectContext ctx, List<String> results, int heads,
+                              int coins, int perHeads, boolean untilTails) {
         if (ctx.game() == null) return;
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("context", "ATTACK_EFFECT");
+        payload.put("reason", "FLIP_COINS_TIMES_DAMAGE");
+        payload.put("actorPlayerId", ctx.attackerPlayerId());
+        payload.put("attackName", ctx.request().getAttack() != null ? ctx.request().getAttack().getName() : null);
+        payload.put("results", results);
+        payload.put("headsCount", heads);
+        payload.put("coins", coins);
+        payload.put("perHeads", perHeads);
+        payload.put("untilTails", untilTails);
         ctx.game().enqueueEvent(GameEvent.builder()
-            .eventType(COIN_FLIPPED)
+            .eventType(COIN_FLIP)
             .gameId(ctx.game().getGameId())
-            .payload(Map.of("reason", "FLIP_COINS_TIMES_DAMAGE", "results", results))
+            .payload(payload)
             .build());
     }
 }

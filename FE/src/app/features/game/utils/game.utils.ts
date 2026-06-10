@@ -8,7 +8,7 @@ export type PromptType =
   | 'BROWSE_DECK'
   | 'BROWSE_DISCARD';
 
-const PICK_OWN_POKEMON_CARDS = ['potion', 'super potion'];
+const PICK_OWN_POKEMON_CARDS = ['potion', 'super potion', 'cassius'];
 const PICK_OWN_BENCH_CARDS = ['switch'];
 const PICK_OPPONENT_BENCH_CARDS = ['pokémon catcher', 'pokemon catcher', 'lysandre'];
 const DECK_BROWSER_CARDS = ['evosoda', 'great ball', "professor's letter"];

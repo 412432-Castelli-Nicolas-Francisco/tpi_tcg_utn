@@ -357,7 +357,7 @@ public class SetupState extends AbstractEmptyState {
         context.enqueueEvent(GameEvent.builder()
             .eventType(COIN_FLIP)
             .gameId(context.getGameId())
-            .payload(Map.of("context", "FIRST_TURN", "result", result.name(), "winnerPlayerId", winnerId))
+            .payload(Map.of("context", "FIRST_TURN", "reason", "FIRST_TURN", "result", result.name(), "winnerPlayerId", winnerId))
             .build());
     }
 

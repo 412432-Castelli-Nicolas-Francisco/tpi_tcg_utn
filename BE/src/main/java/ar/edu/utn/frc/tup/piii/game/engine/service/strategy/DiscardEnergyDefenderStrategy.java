@@ -11,7 +11,7 @@ import java.util.Map;
 
 public class DiscardEnergyDefenderStrategy implements AttackEffectStrategy {
     private static final String ENERGY_DISCARDED = "ENERGY_DISCARDED";
-    private static final String COIN_FLIPPED = "COIN_FLIPPED";
+    private static final String COIN_FLIP = "COIN_FLIP";
 
     @Override public EffectType type() { return EffectType.DISCARD_ENERGY_DEFENDER; }
 
@@ -20,10 +20,16 @@ public class DiscardEnergyDefenderStrategy implements AttackEffectStrategy {
         if (ctx.params().path("requireFlip").asBoolean(false)) {
             CoinResult r = ctx.randomizer().flipCoin();
             if (ctx.game() != null) {
+                java.util.HashMap<String, Object> payload = new java.util.HashMap<>();
+                payload.put("context", "ATTACK_EFFECT");
+                payload.put("reason", "DISCARD_ENERGY_DEFENDER");
+                payload.put("actorPlayerId", ctx.attackerPlayerId());
+                payload.put("attackName", ctx.request().getAttack() != null ? ctx.request().getAttack().getName() : null);
+                payload.put("result", r.name());
                 ctx.game().enqueueEvent(GameEvent.builder()
-                    .eventType(COIN_FLIPPED)
+                    .eventType(COIN_FLIP)
                     .gameId(ctx.game().getGameId())
-                    .payload(Map.of("reason", "DISCARD_ENERGY_DEFENDER", "result", r.name()))
+                    .payload(payload)
                     .build());
             }
             if (r != CoinResult.HEADS) return;

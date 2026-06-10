@@ -17,6 +17,9 @@ export interface DamageEventVM {
   weaknessApplied: boolean;
   resistanceApplied: boolean;
   direct: boolean;
+  selfDamage: boolean;
+  /** 'CONFUSION' | 'RECOIL' | 'FLIP_TAILS_SELF_DAMAGE' — empty when selfDamage is false. */
+  selfDamageCause: string;
 }
 
 export interface AttackDeclaredVM {
@@ -292,6 +295,8 @@ export class WebSocketService {
       weaknessApplied: Boolean(p['weaknessApplied']),
       resistanceApplied: Boolean(p['resistanceApplied']),
       direct: Boolean(p['direct']),
+      selfDamage: Boolean(p['selfDamage']),
+      selfDamageCause: String(p['selfDamageCause'] ?? ''),
     });
   }
 
