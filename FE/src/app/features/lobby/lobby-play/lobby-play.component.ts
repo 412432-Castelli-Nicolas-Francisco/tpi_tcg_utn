@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PvEModeComponent } from '../components/pve-mode/pve-mode.component';
 import { RankedModeComponent } from '../components/ranked-mode/ranked-mode.component';
 import { PrivateRoomComponent } from '../components/private-room/private-room.component';
 import { ModeCard, MatchmakingMode } from '../models/matchmaking.models';
+import { MatchmakingService } from '../services/matchmaking.service';
 
 @Component({
   selector: 'app-lobby-play',
@@ -13,7 +14,17 @@ import { ModeCard, MatchmakingMode } from '../models/matchmaking.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LobbyPlayComponent {
+  private readonly matchmakingService = inject(MatchmakingService);
+
   readonly selectedMode = signal<MatchmakingMode>(null);
+
+  constructor() {
+    effect(() => {
+      if (this.matchmakingService.pendingChallengeRoom() !== null) {
+        this.selectedMode.set('private');
+      }
+    });
+  }
 
   readonly modes: ModeCard[] = [
     {
