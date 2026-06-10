@@ -41,6 +41,25 @@ export const mockAuthInterceptor: HttpInterceptorFn = (
   const path = new URL(req.url, 'http://x').pathname;
   const key = `${req.method} ${path}`;
 
+  // Dynamic route: GET /api/users/{username} (public profile)
+  const publicProfileMatch = req.method === 'GET' && /^\/api\/users\/(?!me($|\/))([^/]+)$/.test(path);
+  if (publicProfileMatch) {
+    const username = path.split('/').pop()!;
+    return of(new HttpResponse({
+      status: 200,
+      body: {
+        username,
+        avatarUrl: null,
+        createdAt: '2024-03-10T09:00:00',
+        wins: 18,
+        losses: 7,
+        winRate: 0.72,
+        skillRating: 1380,
+        league: 'SILVER',
+      },
+    })).pipe(delay(environment.mockDelayMs));
+  }
+
   switch (key) {
     case 'POST /api/auth/login': {
       const loginBody = req.body as { usernameOrEmail?: string } | null;

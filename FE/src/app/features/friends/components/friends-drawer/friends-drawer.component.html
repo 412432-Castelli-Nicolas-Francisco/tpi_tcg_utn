@@ -65,13 +65,27 @@
         </div>
         <div class="section-body">
           @for (friend of onlineFriends(); track friend.id) {
-            <div class="row status-online">
-              <span class="row-avatar">{{ friend.avatarInitials }}</span>
-              <div class="row-info">
-                <span class="row-name">{{ friend.username }}</span>
-                <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+            <div class="friend-item">
+              <div class="row status-online" (click)="toggleFriendActions(friend.id)">
+                <span class="row-avatar">{{ friend.avatarInitials }}</span>
+                <div class="row-info">
+                  <span class="row-name">{{ friend.username }}</span>
+                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot online"></span>
               </div>
-              <span class="status-dot online"></span>
+              @if (expandedFriendId() === friend.id) {
+                <div class="friend-actions">
+                  <button class="friend-action-btn friend-action-btn--profile" (click)="viewProfile(friend.username)">
+                    <ng-icon name="heroUser" size="13" />
+                    {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
+                  </button>
+                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
+                    <ng-icon name="heroUserMinus" size="13" />
+                    {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
+                  </button>
+                </div>
+              }
             </div>
           }
         </div>
@@ -87,13 +101,27 @@
         </div>
         <div class="section-body">
           @for (friend of inGameFriends(); track friend.id) {
-            <div class="row status-in-game">
-              <span class="row-avatar">{{ friend.avatarInitials }}</span>
-              <div class="row-info">
-                <span class="row-name">{{ friend.username }}</span>
-                <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+            <div class="friend-item">
+              <div class="row status-in-game" (click)="toggleFriendActions(friend.id)">
+                <span class="row-avatar">{{ friend.avatarInitials }}</span>
+                <div class="row-info">
+                  <span class="row-name">{{ friend.username }}</span>
+                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot in-game"></span>
               </div>
-              <span class="status-dot in-game"></span>
+              @if (expandedFriendId() === friend.id) {
+                <div class="friend-actions">
+                  <button class="friend-action-btn friend-action-btn--profile" (click)="viewProfile(friend.username)">
+                    <ng-icon name="heroUser" size="13" />
+                    {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
+                  </button>
+                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
+                    <ng-icon name="heroUserMinus" size="13" />
+                    {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
+                  </button>
+                </div>
+              }
             </div>
           }
         </div>
@@ -109,13 +137,27 @@
         </div>
         <div class="section-body">
           @for (friend of awayFriends(); track friend.id) {
-            <div class="row status-away">
-              <span class="row-avatar">{{ friend.avatarInitials }}</span>
-              <div class="row-info">
-                <span class="row-name">{{ friend.username }}</span>
-                <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+            <div class="friend-item">
+              <div class="row status-away" (click)="toggleFriendActions(friend.id)">
+                <span class="row-avatar">{{ friend.avatarInitials }}</span>
+                <div class="row-info">
+                  <span class="row-name">{{ friend.username }}</span>
+                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot away"></span>
               </div>
-              <span class="status-dot away"></span>
+              @if (expandedFriendId() === friend.id) {
+                <div class="friend-actions">
+                  <button class="friend-action-btn friend-action-btn--profile" (click)="viewProfile(friend.username)">
+                    <ng-icon name="heroUser" size="13" />
+                    {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
+                  </button>
+                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
+                    <ng-icon name="heroUserMinus" size="13" />
+                    {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
+                  </button>
+                </div>
+              }
             </div>
           }
         </div>
@@ -131,13 +173,27 @@
         </div>
         <div class="section-body">
           @for (friend of offlineFriends(); track friend.id) {
-            <div class="row status-offline">
-              <span class="row-avatar">{{ friend.avatarInitials }}</span>
-              <div class="row-info">
-                <span class="row-name">{{ friend.username }}</span>
-                <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+            <div class="friend-item">
+              <div class="row status-offline" (click)="toggleFriendActions(friend.id)">
+                <span class="row-avatar">{{ friend.avatarInitials }}</span>
+                <div class="row-info">
+                  <span class="row-name">{{ friend.username }}</span>
+                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+                </div>
+                <span class="status-dot offline"></span>
               </div>
-              <span class="status-dot offline"></span>
+              @if (expandedFriendId() === friend.id) {
+                <div class="friend-actions">
+                  <button class="friend-action-btn friend-action-btn--profile" (click)="viewProfile(friend.username)">
+                    <ng-icon name="heroUser" size="13" />
+                    {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
+                  </button>
+                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
+                    <ng-icon name="heroUserMinus" size="13" />
+                    {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
+                  </button>
+                </div>
+              }
             </div>
           }
         </div>

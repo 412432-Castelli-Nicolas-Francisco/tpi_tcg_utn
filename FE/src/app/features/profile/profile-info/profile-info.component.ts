@@ -11,7 +11,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ProfileService, UserProfile } from '../services/profile.service';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ProfileService, PublicProfile, UserProfile } from '../services/profile.service';
 
 @Component({
   selector: 'app-profile-info',
@@ -24,10 +25,14 @@ export class ProfileInfoComponent {
 
   private readonly profileService = inject(ProfileService);
   private readonly destroyRef     = inject(DestroyRef);
+  private readonly route          = inject(ActivatedRoute);
+  private readonly router         = inject(Router);
 
-  readonly profile    = signal<UserProfile | null>(null);
-  readonly loading    = signal(true);
-  readonly error      = signal<string | null>(null);
+  readonly profile       = signal<UserProfile | null>(null);
+  readonly publicProfile = signal<PublicProfile | null>(null);
+  readonly isPublicMode  = signal(false);
+  readonly loading       = signal(true);
+  readonly error         = signal<string | null>(null);
 
   // Avatar
   readonly avatarSaving  = signal(false);
@@ -50,21 +55,35 @@ export class ProfileInfoComponent {
   };
 
   constructor() {
-    // Llamar en injection context garantiza que las actualizaciones de signals
-    // disparen el change detection de OnPush correctamente.
-    this.profileService.getMyProfile()
+    this.route.queryParamMap
       .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (data) => {
-          this.profile.set(data);
-          this.usernameInput.set(data.username);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set('Could not load profile. Please try again.');
-          this.loading.set(false);
-        },
+      .subscribe(params => {
+        const username = params.get('user');
+        this.loading.set(true);
+        this.error.set(null);
+
+        if (username) {
+          this.isPublicMode.set(true);
+          this.profileService.getPublicProfile(username)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: (data) => { this.publicProfile.set(data); this.loading.set(false); },
+              error: () => { this.error.set('Could not load profile. Please try again.'); this.loading.set(false); },
+            });
+        } else {
+          this.isPublicMode.set(false);
+          this.profileService.getMyProfile()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: (data) => { this.profile.set(data); this.usernameInput.set(data.username); this.loading.set(false); },
+              error: () => { this.error.set('Could not load profile. Please try again.'); this.loading.set(false); },
+            });
+        }
       });
+  }
+
+  goBackToMyProfile(): void {
+    this.router.navigate(['/launcher/profile/info']);
   }
 
   // ── Avatar ───────────────────────────────────────────────────────────────
@@ -144,8 +163,9 @@ export class ProfileInfoComponent {
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
-  winRatePct(p: UserProfile): string {
-    const total = p.wins + p.losses + p.draws;
+  winRatePct(p: UserProfile | PublicProfile): string {
+    const draws = 'draws' in p ? p.draws : 0;
+    const total = p.wins + p.losses + draws;
     if (total === 0) return '0%';
     return ((p.wins / total) * 100).toFixed(0) + '%';
   }

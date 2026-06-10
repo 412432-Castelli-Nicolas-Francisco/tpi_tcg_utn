@@ -11,8 +11,73 @@
   <div class="pi-error">⚠️ {{ error() }}</div>
 }
 
-<!-- Content -->
-@if (!loading() && !error() && profile(); as p) {
+<!-- Public Profile Content -->
+@if (!loading() && !error() && isPublicMode() && publicProfile(); as p) {
+  <div class="pi-wrap">
+
+    <!-- ══ COL IZQUIERDA — fila 1: Hero Card ══ -->
+    <div class="pi-hero">
+      <div class="pi-avatar-wrap">
+        <div class="pi-avatar pi-avatar--readonly">
+          @if (p.avatarUrl) {
+            <img [src]="p.avatarUrl" alt="avatar" class="pi-avatar-img" />
+          } @else {
+            <span class="pi-avatar-initials">{{ p.username[0].toUpperCase() }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="pi-identity">
+        <div class="pi-username-row">
+          <h2 class="pi-username">&#64;{{ p.username }}</h2>
+        </div>
+        <p class="pi-since">
+          {{ 'PROFILE.INFO.MEMBER_SINCE' | translate }} {{ p.createdAt | date:'MMM d, yyyy' }}
+        </p>
+        <div class="pi-league-row">
+          <span class="pi-league-badge" [style.--league-color]="leagueConfig[p.league].color">
+            {{ leagueConfig[p.league].icon }} {{ ('PROFILE.INFO.LEAGUE.' + p.league) | translate }}
+          </span>
+          <span class="pi-elo">ELO {{ p.skillRating | number }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ COL IZQUIERDA — fila 2: Statistics ══ -->
+    <section class="pi-panel pi-left-col">
+      <h3 class="pi-panel-title">{{ 'PROFILE.INFO.STATISTICS' | translate }}</h3>
+      <div class="pi-stat-grid">
+        <div class="pi-stat pi-stat--win">
+          <span class="pi-stat-val">{{ p.wins }}</span>
+          <span class="pi-stat-key">{{ 'PROFILE.INFO.WINS' | translate }}</span>
+        </div>
+        <div class="pi-stat pi-stat--loss">
+          <span class="pi-stat-val">{{ p.losses }}</span>
+          <span class="pi-stat-key">{{ 'PROFILE.INFO.LOSSES' | translate }}</span>
+        </div>
+      </div>
+      <div class="pi-winrate-wrap">
+        <div class="pi-winrate-label">
+          <span>{{ 'PROFILE.INFO.WIN_RATE' | translate }}</span>
+          <strong>{{ winRatePct(p) }}</strong>
+        </div>
+        <div class="pi-bar-track">
+          <div class="pi-bar-fill" [style.width]="winRatePct(p)"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ COL DERECHA — placeholder historial no disponible ══ -->
+    <section class="pi-panel pi-history-panel">
+      <h3 class="pi-panel-title">{{ 'PROFILE.INFO.MATCH_HISTORY' | translate }}</h3>
+      <p class="pi-empty">{{ 'PROFILE.INFO.MATCH_HISTORY_UNAVAILABLE' | translate }}</p>
+    </section>
+
+  </div>
+}
+
+<!-- Own Profile Content -->
+@if (!loading() && !error() && !isPublicMode() && profile(); as p) {
   <div class="pi-wrap">
 
     <!-- ══ COL IZQUIERDA — fila 1: Hero Card ══ -->

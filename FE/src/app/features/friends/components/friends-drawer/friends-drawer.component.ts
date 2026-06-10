@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { UpperCasePipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
+import { Router } from '@angular/router';
 
 import { FriendService } from '../../../../shared/services/friend.service';
 
@@ -15,6 +16,7 @@ import { FriendService } from '../../../../shared/services/friend.service';
 export class FriendsDrawerComponent {
   private readonly friendService = inject(FriendService);
   private readonly translate = inject(TranslateService);
+  private readonly router = inject(Router);
 
   readonly friends = computed(() => this.friendService.friends());
   readonly pendingRequestsCount = computed(() => this.friendService.pendingRequestsCount());
@@ -28,6 +30,7 @@ export class FriendsDrawerComponent {
   readonly hasAnyFriends = computed(() => this.friends().length > 0);
 
   readonly dismissingIds = signal<Set<number>>(new Set());
+  readonly expandedFriendId = signal<number | null>(null);
 
   close(): void {
     this.friendService.closeDrawer();
@@ -47,6 +50,20 @@ export class FriendsDrawerComponent {
 
   isDismissing(id: number): boolean {
     return this.dismissingIds().has(id);
+  }
+
+  toggleFriendActions(id: number): void {
+    this.expandedFriendId.update(current => current === id ? null : id);
+  }
+
+  viewProfile(username: string): void {
+    this.expandedFriendId.set(null);
+    this.router.navigate(['/launcher/profile/info'], { queryParams: { user: username } });
+    this.friendService.closeDrawer();
+  }
+
+  removeFriend(_id: number): void {
+    // TODO: implementar eliminación de amigo (HU futura)
   }
 
   private animateDismiss(id: number, action: () => void): void {

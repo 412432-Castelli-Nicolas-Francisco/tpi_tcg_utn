@@ -48,6 +48,16 @@
   border-bottom-color: var(--gold);
 }
 
+.profile-tab--leaderboard {
+  margin-left: auto;
+  gap: 6px;
+  color: #64748b;
+}
+
+.profile-tab--leaderboard:hover {
+  color: var(--gold);
+}
+
 /* ── Content ── */
 
 .profile-content {

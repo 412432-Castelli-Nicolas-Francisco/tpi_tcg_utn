@@ -266,6 +266,7 @@
   },
   "PROFILE": {
     "TAB_INFO": "Profile",
+    "TAB_LEADERBOARD": "Leaderboard",
     "INFO": {
       "TITLE": "Trainer Profile",
       "DESC": "You will be able to see your information and statistics here soon.",
@@ -284,6 +285,8 @@
       "WIN_RATE": "Win Rate",
       "MATCH_HISTORY": "Match History",
       "NO_MATCH_HISTORY": "No Match History",
+      "MATCH_HISTORY_UNAVAILABLE": "Match history is not available on public profiles.",
+      "BACK_TO_MY_PROFILE": "Back to my profile",
       "VS": "vs.",
       "LEAGUE": {
         "BRONZE": "Bronze",
@@ -454,6 +457,10 @@
       "IN_GAME": "In Game",
       "AWAY": "Away",
       "OFFLINE": "Offline"
+    },
+    "ACTIONS": {
+      "VIEW_PROFILE": "View profile",
+      "REMOVE": "Remove"
     }
   },
   "LEADERBOARD": {
