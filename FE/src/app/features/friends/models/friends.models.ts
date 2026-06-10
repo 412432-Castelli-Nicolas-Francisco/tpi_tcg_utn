@@ -50,3 +50,10 @@ export interface FriendshipCreatedResponse {
   friendshipId: number;
   status: string;
 }
+
+export interface FriendRequestNotification {
+  eventType: 'FRIEND_REQUEST_RECEIVED';
+  friendshipId: number;
+  from: ApiFriendSummary;
+  sentAt: string;
+}
