@@ -41,14 +41,16 @@ import { A11yModule } from '@angular/cdk/a11y';
       <div class="go-content">
         @if (matchResult(); as result) {
           <div class="go-rewards">
-            <div>
-              <span>{{ 'GAME.OVER.RATING_LABEL' | translate }}</span>
-              <strong>{{ result.ratingAfter }} ({{ signed(result.ratingDelta) }})</strong>
-            </div>
-            <div>
-              <span>{{ 'GAME.OVER.LEAGUE_LABEL' | translate }}</span>
-              <strong>{{ result.leagueAfter }}</strong>
-            </div>
+            @if (isRanked()) {
+              <div>
+                <span>{{ 'GAME.OVER.RATING_LABEL' | translate }}</span>
+                <strong>{{ result.ratingAfter }} ({{ signed(result.ratingDelta) }})</strong>
+              </div>
+              <div>
+                <span>{{ 'GAME.OVER.LEAGUE_LABEL' | translate }}</span>
+                <strong>{{ result.leagueAfter }}</strong>
+              </div>
+            }
             <div>
               <span>{{ 'GAME.OVER.XP_LABEL' | translate }}</span>
               <strong>+{{ result.awardedXp }}</strong>
@@ -111,8 +113,10 @@ export class GameOverModalComponent {
   readonly reason = input.required<string>();
   readonly myUserId = input.required<number>();
   readonly matchResult = input<MatchResultPayload | null>(null);
+  readonly matchType = input<string>('PVE');
 
   readonly isWinner = computed(() => this.winnerId() === this.myUserId());
+  readonly isRanked = computed(() => this.matchType() === 'QUEUE');
 
   readonly reasonLabel = computed(() => {
     const r = this.reason();

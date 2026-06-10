@@ -127,6 +127,7 @@ public class GameEngine {
             (ctx2, action) -> {
                 Long actingId;
                 if (ctx2.isAwaitingBenchSelection()) actingId = ctx2.getAwaitingBenchSelectionPlayerId();
+                else if (ctx2.isAwaitingAttachSelection()) actingId = ctx2.getAwaitingAttachSelectionPlayerId();
                 else if (ctx2.isAwaitingSwitchSelection()) actingId = ctx2.getAwaitingSwitchPlayerId();
                 else if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();
                 else if (ctx2.isAwaitingPrize()) actingId = ctx2.getAwaitingPrizePlayerId();
@@ -216,6 +217,20 @@ public class GameEngine {
                 && ctx.getPlayer2Id() != null
                 && ctx.getPlayer2Id().equals(ctx.getAwaitingBenchSelectionPlayerId())) {
                 GameAction botPick = buildBotBenchSelection(ctx);
+                if (botPick != null) {
+                    ctx.handleAction(botPick);
+                    ctx.drainEvents().forEach(eventPublisher::publish);
+                    snapshotRepo.save(gameId, ctx);
+                }
+            }
+
+            // PVE fast-path: if the bot's own attack (Seafaring et al.) paused for
+            // ATTACH_ENERGY_TARGETS_REQUESTED, resolve synchronously under the lock.
+            if ("PVE".equals(ctx.getMatchType())
+                && ctx.isAwaitingAttachSelection()
+                && ctx.getPlayer2Id() != null
+                && ctx.getPlayer2Id().equals(ctx.getAwaitingAttachSelectionPlayerId())) {
+                GameAction botPick = buildBotAttachSelection(ctx);
                 if (botPick != null) {
                     ctx.handleAction(botPick);
                     ctx.drainEvents().forEach(eventPublisher::publish);
@@ -436,6 +451,14 @@ public class GameEngine {
             if (action.type() != ActionType.SELECT_BENCH_TARGETS) {
                 throw new InvalidActionException("Must pick bench targets first");
             }
+        } else if (ctx.isAwaitingAttachSelection()) {
+            if (!playerId.equals(ctx.getAwaitingAttachSelectionPlayerId())) {
+                throw new NotYourTurnException("Waiting for energy-attach targets from player "
+                    + ctx.getAwaitingAttachSelectionPlayerId());
+            }
+            if (action.type() != ActionType.SELECT_ATTACH_TARGETS) {
+                throw new InvalidActionException("Must pick where to attach the Energy first");
+            }
         } else if (ctx.isAwaitingSwitchSelection()) {
             if (!playerId.equals(ctx.getAwaitingSwitchPlayerId())) {
                 throw new NotYourTurnException("Waiting for switch target from player "
@@ -509,6 +532,8 @@ public class GameEngine {
         boolean botToMove;
         if (ctx.isAwaitingBenchSelection()) {
             botToMove = botId.equals(ctx.getAwaitingBenchSelectionPlayerId());
+        } else if (ctx.isAwaitingAttachSelection()) {
+            botToMove = botId.equals(ctx.getAwaitingAttachSelectionPlayerId());
         } else if (ctx.isAwaitingSwitchSelection()) {
             botToMove = botId.equals(ctx.getAwaitingSwitchPlayerId());
         } else if (ctx.isAwaitingReplacement()) {
@@ -542,6 +567,31 @@ public class GameEngine {
             .map(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getInstanceId)
             .toList();
         return new GameAction(ActionType.SELECT_BENCH_TARGETS, botId, null, null, null,
+            Map.of("selectedInstanceIds", picks));
+    }
+
+    /**
+     * Distributes the rolled Energy cards onto the bot's bench. Strategy: pick the
+     * lowest-HP benched Pokémon for each attach (round-robins when count > bench
+     * size, since the official text allows the same target to receive multiple
+     * energies). Returns null when no selection is required.
+     */
+    private GameAction buildBotAttachSelection(GameContext ctx) {
+        if (!ctx.isAwaitingAttachSelection() || ctx.getPendingDiscardEnergyAttach() == null) {
+            return null;
+        }
+        Long botId = ctx.getAwaitingAttachSelectionPlayerId();
+        int count = ctx.getPendingDiscardEnergyAttach().getCount();
+        var bench = ctx.getPlayerBoard(botId).getBench();
+        if (bench == null || bench.isEmpty()) return null;
+        List<ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon> sorted = bench.stream()
+            .sorted(java.util.Comparator.comparingInt(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getCurrentHp))
+            .toList();
+        List<String> picks = new java.util.ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            picks.add(sorted.get(i % sorted.size()).getInstanceId());
+        }
+        return new GameAction(ActionType.SELECT_ATTACH_TARGETS, botId, null, null, null,
             Map.of("selectedInstanceIds", picks));
     }
 
@@ -780,6 +830,20 @@ public class GameEngine {
             dto.getPlayer2().setPrizesCount(ctx.getBoard().getBoard(ctx.getPlayer2Id()).getPrizes().size());
         }
 
+        // Annotate viewer's own board with unplayable item card IDs so the FE can
+        // disable them before the user attempts to play them (TCG "no effect" rule).
+        if (ctx.getBoard() != null && ctx.getCardLookup() != null) {
+            if (viewerId.equals(ctx.getPlayer1Id()) && dto.getPlayer1() != null) {
+                dto.getPlayer1().setUnplayableItemCardIds(
+                    ar.edu.utn.frc.tup.piii.game.engine.service.ItemPlayabilityEvaluator
+                        .unplayableIds(ctx.getBoard().getBoard(ctx.getPlayer1Id()), ctx.getCardLookup()));
+            } else if (viewerId.equals(ctx.getPlayer2Id()) && dto.getPlayer2() != null) {
+                dto.getPlayer2().setUnplayableItemCardIds(
+                    ar.edu.utn.frc.tup.piii.game.engine.service.ItemPlayabilityEvaluator
+                        .unplayableIds(ctx.getBoard().getBoard(ctx.getPlayer2Id()), ctx.getCardLookup()));
+            }
+        }
+
         return dto;
     }
 
@@ -973,6 +1037,30 @@ public class GameEngine {
                 ActionType.SELECT_BENCH_TARGETS, currentPlayerId, null, null, null,
                 Map.of("selectedInstanceIds", picks)));
             return;
+        }
+
+        // Symmetric path for a pending Seafaring-style attach: auto-distribute
+        // randomly so the pipeline can finish and the turn can end.
+        if (ctxSnapshot != null
+            && ctxSnapshot.isAwaitingAttachSelection()
+            && currentPlayerId.equals(ctxSnapshot.getAwaitingAttachSelectionPlayerId())
+            && ctxSnapshot.getPendingDiscardEnergyAttach() != null) {
+            var ownBench = ctxSnapshot.getPlayerBoard(currentPlayerId).getBench();
+            int count = ctxSnapshot.getPendingDiscardEnergyAttach().getCount();
+            if (ownBench != null && !ownBench.isEmpty() && count > 0) {
+                List<ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon> shuffled =
+                    new java.util.ArrayList<>(ownBench);
+                java.util.Collections.shuffle(shuffled);
+                List<String> picks = new java.util.ArrayList<>(count);
+                for (int i = 0; i < count; i++) {
+                    picks.add(shuffled.get(i % shuffled.size()).getInstanceId());
+                }
+                log.info("Turn timeout: auto-picking attach targets for game={} player={}", gameId, currentPlayerId);
+                processAction(gameId, currentPlayerId, new GameAction(
+                    ActionType.SELECT_ATTACH_TARGETS, currentPlayerId, null, null, null,
+                    Map.of("selectedInstanceIds", picks)));
+                return;
+            }
         }
 
         // Symmetric path for a pending switch (Rapid Spin et al.): auto-pick a

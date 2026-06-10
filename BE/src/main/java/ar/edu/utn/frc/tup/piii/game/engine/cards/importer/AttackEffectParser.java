@@ -125,6 +125,13 @@ public class AttackEffectParser {
     private static final Pattern OPPONENT_FORCED_SWITCH_FOLLOWUP =
         Pattern.compile("your opponent switches his or her active pokemon");
 
+    // "Flip 3 coins. For each heads, attach a Water Energy card from your
+    // discard pile to your Benched Pokémon in any way you like." (Lapras XY1)
+    private static final Pattern ATTACH_DISCARD_ENERGY_ON_FLIP_PAT =
+        Pattern.compile(
+            "flip (\\d+) coins?\\.\\s*for each heads,? attach (?:a|an|\\d+) ([a-z]+) energy(?: card)?\\s+from your discard pile to your benched pokemon"
+        );
+
     private final ObjectMapper objectMapper;
 
     public AttackEffectParser(ObjectMapper objectMapper) {
@@ -347,6 +354,18 @@ public class AttackEffectParser {
             boolean forceOpponent = OPPONENT_FORCED_SWITCH_FOLLOWUP.matcher(normalized).find();
             ObjectNode p = objectMapper.createObjectNode().put("forceOpponentSwitch", forceOpponent);
             effects.add(new ParsedAttackEffect(cardId, attackName, "SWITCH_SELF_WITH_BENCH", p));
+        }
+
+        // Seafaring-style: "Flip N coins. For each heads, attach a Water Energy
+        // card from your discard pile to your Benched Pokémon ...". The earlier
+        // FLIP_N_COINS_FOR_EACH pattern requires the text to mention "damage"
+        // for each heads, so this rule never collides with it.
+        m = ATTACH_DISCARD_ENERGY_ON_FLIP_PAT.matcher(normalized);
+        if (m.find()) {
+            ObjectNode p = objectMapper.createObjectNode()
+                .put("coins", Integer.parseInt(m.group(1)))
+                .put("energyType", capitalize(m.group(2)));
+            effects.add(new ParsedAttackEffect(cardId, attackName, "ATTACH_DISCARD_ENERGY_ON_FLIP", p));
         }
 
         return effects;

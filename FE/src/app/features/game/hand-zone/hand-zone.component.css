@@ -22,3 +22,6 @@
   border-radius: 0.25rem;
 }
 .empty-label { color: #6b7280; font-size: 0.8rem; align-self: center; }
+.hand-card--unplayable { opacity: 0.45; filter: grayscale(60%); cursor: not-allowed; }
+.hand-card--unplayable:hover { transform: none !important; box-shadow: none !important; }
+

@@ -777,6 +777,10 @@
       "APPLYING_ACTION": "Applying action...",
       "CANNOT_PLAY_THERE": "Cannot play there",
       "COMBAT_BANNER": "{{damage}} damage · {{tags}}",
+      "ATTACH_FROM_DISCARD_NO_HEADS": "{{attack}}: no heads — no Energies attached.",
+      "ATTACH_FROM_DISCARD_NO_ENERGY": "{{heads}} heads, but no {{type}} Energy in your discard pile.",
+      "ATTACH_FROM_DISCARD_NO_BENCH": "{{heads}} heads, but no Benched Pokémon.",
+      "ATTACH_FROM_DISCARD_RESOLVED": "Attached {{count}} Energy card(s) from the discard pile.",
       "FIRST_TURN_NO_ATTACK": "Cannot attack on the first turn",
       "TAP_ACTIVE_HINT": "Tap your Active Pokemon to see its actions",
       "VIEW_DETAILS": "View details of",
@@ -825,6 +829,7 @@
         "COINS_TIMES": "{{attack}}: damage per HEADS",
         "TAILS_SELF": "{{attack}}: if tails, this Pokémon hurts itself",
         "DISCARD_ENERGY": "{{attack}}: if heads, discard an Energy",
+        "ATTACH_DISCARD_ENERGY": "{{attack}}: for each heads, attach an Energy from the discard pile to your Bench",
         "CONFUSION": "Confused Pokémon — does it attack?",
         "BURNED": "Burn — does it heal?",
         "ASLEEP": "Asleep — does it wake?"
@@ -840,6 +845,8 @@
         "TAILS_SELF_SAFE": "Heads! No recoil.",
         "DISCARD_ENERGY_OK": "Heads! An opponent Energy is discarded.",
         "DISCARD_ENERGY_FAIL": "Tails. No Energy discarded.",
+        "ATTACH_DISCARD_ENERGY_RESULT": "{{heads}} of {{total}} HEADS.",
+        "ATTACH_DISCARD_ENERGY_NONE": "No flips.",
         "GENERIC_HEADS": "Heads! Effect applies.",
         "GENERIC_TAILS": "Tails. Effect does not apply.",
         "CONFUSION_OK": "Heads! Attack proceeds.",
@@ -874,7 +881,8 @@
       "PLAY_SUPPORTER_TOOLTIP": "Play Supporter",
       "PLAY_STADIUM_TOOLTIP": "Play Stadium",
       "PLAY_TOOL_TOOLTIP": "Attach Tool to a Pokemon",
-      "VIEW_DETAILS_TOOLTIP": "View details"
+      "VIEW_DETAILS_TOOLTIP": "View details",
+      "NO_EFFECT_TOOLTIP": "Can't play — would have no effect"
     },
     "DECK": {
       "TITLE": "Deck",
@@ -916,6 +924,10 @@
       "NO_MATCHING_CARDS": "No cards match the required conditions.",
       "CHOOSE_TARGETS": "Choose {{count}} target(s)",
       "BENCH_DAMAGE_DESCRIPTION": "{{attack}} will deal {{amount}} damage to each selected Benched Pokemon.",
+      "ATTACH_FROM_DISCARD_TITLE": "Attach {{count}} {{type}} Energy to your Bench",
+      "ATTACH_FROM_DISCARD_DESCRIPTION": "{{attack}} flipped {{heads}} heads. Distribute {{count}} {{type}} Energy from your discard pile across your Benched Pokémon (you may stack them).",
+      "ATTACH_FROM_DISCARD_REMOVE_ONE": "Remove one",
+      "ATTACH_FROM_DISCARD_RESET": "Start over",
       "CONFIRM_SELECTION": "Confirm selection",
       "CHOOSE_NEW_ACTIVE": "Choose your new Active Pokemon",
       "SWITCH_FORCED_DESCRIPTION": "Your opponent's {{attack}} forces you to switch.",

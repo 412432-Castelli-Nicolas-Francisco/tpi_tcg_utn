@@ -80,6 +80,7 @@ public class EffectStrategyRegistry {
             // utility
             new DrawCardsStrategy(),
             new SwitchSelfWithBenchStrategy(),
+            new AttachDiscardEnergyOnFlipStrategy(),
             // pre-damage flags
             new IgnoreWeaknessStrategy(),
             new IgnoreResistanceStrategy(),

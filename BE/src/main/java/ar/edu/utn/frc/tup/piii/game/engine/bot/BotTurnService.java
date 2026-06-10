@@ -66,6 +66,8 @@ public class BotTurnService {
         final Long actingPlayerId;
         if (context.isAwaitingBenchSelection()) {
             actingPlayerId = context.getAwaitingBenchSelectionPlayerId();
+        } else if (context.isAwaitingAttachSelection()) {
+            actingPlayerId = context.getAwaitingAttachSelectionPlayerId();
         } else if (context.isAwaitingSwitchSelection()) {
             actingPlayerId = context.getAwaitingSwitchPlayerId();
         } else if (context.isAwaitingReplacement()) {
@@ -114,6 +116,9 @@ public class BotTurnService {
         }
         if (context.isAwaitingBenchSelection()) {
             return Objects.equals(context.getAwaitingBenchSelectionPlayerId(), actingPlayerId);
+        }
+        if (context.isAwaitingAttachSelection()) {
+            return Objects.equals(context.getAwaitingAttachSelectionPlayerId(), actingPlayerId);
         }
         if (context.isAwaitingSwitchSelection()) {
             return Objects.equals(context.getAwaitingSwitchPlayerId(), actingPlayerId);

@@ -240,6 +240,17 @@ class AttackEffectParserTest {
     }
 
     @Test
+    void detects_attach_discard_energy_on_flip_for_lapras_seafaring() throws Exception {
+        JsonNode attacks = objectMapper.readTree("""
+            [{"name":"Seafaring","text":"Flip 3 coins. For each heads, attach a Water Energy card from your discard pile to your Benched Pokemon in any way you like."}]
+            """);
+        List<ParsedAttackEffect> effects = parser.parse("xy1-35", attacks);
+        ParsedAttackEffect e = find(effects, "ATTACH_DISCARD_ENERGY_ON_FLIP");
+        assertThat(e.params().get("coins").asInt()).isEqualTo(3);
+        assertThat(e.params().get("energyType").asText()).isEqualTo("Water");
+    }
+
+    @Test
     void detects_switch_self_with_forced_opponent() throws Exception {
         JsonNode attacks = objectMapper.readTree("""
             [{"name":"Rapid Spin","text":"Switch this Pokemon with 1 of your Benched Pokemon. Then, your opponent switches his or her Active Pokemon with 1 of his or her Benched Pokemon."}]

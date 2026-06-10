@@ -223,6 +223,12 @@ function validMusicTrackId(id: string | null): MusicTrackId {
   styleUrl: './game-board.component.css',
   host: {
     '(click)': 'onBoardClick($event)',
+    // Safari 26.x crashea (EXC_BREAKPOINT en NSWindow _postWindowNeedsLayout)
+    // cuando el popup-menu-proxy nativo se resuelve mientras GSAP muta el DOM
+    // bajo el ancla. Bloqueamos la ruta IPC `showPopupMenuFromFrame` desde el
+    // host: un único listener cubre todo el tablero sin parchear cada carta.
+    '(contextmenu)': '$event.preventDefault()',
+    '(dragstart)': '$event.preventDefault()',
   },
 })
 export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -312,8 +318,15 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly lastAttackDeclared = this.wsService.lastAttackDeclared;
   readonly lastHeal = this.wsService.lastHeal;
 
-  readonly opponentLabel = this.translate.instant('GAME.BOARD.OPPONENT_LABEL');
-  readonly youLabel = this.translate.instant('GAME.BOARD.YOU_LABEL');
+  readonly youLabel = signal(this.translate.instant('GAME.BOARD.YOU_LABEL'));
+  readonly opponentLabel = computed(() => {
+    const state = this.gameState();
+    if (state?.botPersonality) {
+      const p = state.botPersonality;
+      return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+    }
+    return this.matchIntroInfo().opponentName ?? this.translate.instant('GAME.BOARD.OPPONENT_LABEL');
+  });
   readonly yourStadiumLabel = this.translate.instant('GAME.BOARD.YOUR_STADIUM');
 
   readonly myUserId = signal<number | null>(null);
@@ -435,6 +448,28 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const opponentBench = this.opponentBoard()?.bench ?? [];
     return prompt.availableInstanceIds
       .map(id => opponentBench.find(p => p.instanceId === id))
+      .filter((p): p is InPlayPokemonDTO => !!p);
+  });
+
+  /** Attach-energy-from-discard prompt (Seafaring). Selected is parallel to
+   *  energyCardIds — selected[i] is the bench instance that receives
+   *  energyCardIds[i]. Repetitions are allowed ("in any way you like"). */
+  readonly attachSelectionPrompt = signal<{
+    attackName: string;
+    energyType: string;
+    count: number;
+    headsCount: number;
+    energyCardIds: string[];
+    availableInstanceIds: string[];
+    selected: string[];
+  } | null>(null);
+
+  readonly attachSelectionTargets = computed<InPlayPokemonDTO[]>(() => {
+    const prompt = this.attachSelectionPrompt();
+    if (!prompt) return [];
+    const myBench = this.myBoard()?.bench ?? [];
+    return prompt.availableInstanceIds
+      .map(id => myBench.find(p => p.instanceId === id))
       .filter((p): p is InPlayPokemonDTO => !!p);
   });
 
@@ -581,6 +616,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   );
 
   readonly myHand = signal<Card[]>([]);
+
+  readonly myUnplayableItemIds = computed<Set<string>>(() => {
+    const ids = this.myBoard()?.unplayableItemCardIds;
+    return ids ? new Set(ids) : new Set();
+  });
 
   readonly benchDropListIds = computed<string[]>(() => {
     const board = this.myBoard();
@@ -1167,6 +1207,49 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
+      case 'ATTACH_ENERGY_TARGETS_REQUESTED': {
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId !== this.myUserId()) return;
+        const rawIds = (p['availableInstanceIds'] as unknown[] | undefined) ?? [];
+        const energyCardIds = (p['energyCardIds'] as unknown[] | undefined) ?? [];
+        this.attachSelectionPrompt.set({
+          attackName: String(p['attackName'] ?? ''),
+          energyType: String(p['energyType'] ?? 'ANY'),
+          count: Number(p['count'] ?? 0),
+          headsCount: Number(p['headsCount'] ?? 0),
+          energyCardIds: energyCardIds.map(id => String(id)),
+          availableInstanceIds: rawIds.map(id => String(id)),
+          selected: [],
+        });
+        return;
+      }
+
+      case 'ATTACH_FROM_DISCARD_NOOP': {
+        // BE didn't enter the selection prompt because there's nothing to do.
+        // Show a toast so the player knows why their attack appeared to "miss".
+        const reason = String(p['reason'] ?? '');
+        const energyType = String(p['energyType'] ?? '');
+        const heads = Number(p['headsCount'] ?? 0);
+        const attackName = String(p['attackName'] ?? '');
+        const msg = this.attachNoopMessage(reason, energyType, heads, attackName);
+        if (msg) this.showActionFeedback(msg);
+        return;
+      }
+
+      case 'ATTACH_FROM_DISCARD_RESOLVED': {
+        // Summary toast — useful so the player can confirm how many energies
+        // landed and on which Pokémon, even after the modal closes.
+        const attaches = (p['attaches'] as { pokemonInstanceId: string }[] | undefined) ?? [];
+        if (attaches.length === 0) return;
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId !== this.myUserId()) return;
+        this.showActionFeedback(this.translate.instant(
+          'GAME.BOARD.ATTACH_FROM_DISCARD_RESOLVED',
+          { count: attaches.length },
+        ));
+        return;
+      }
+
       case 'SWITCH_REQUESTED': {
         const playerId = p['playerId'] as number | undefined;
         if (playerId !== this.myUserId()) return;
@@ -1257,6 +1340,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.authService.getMe().subscribe((user) => {
       this.myUserId.set(user.id);
+      this.youLabel.set(user.username);
     });
 
     // Frente A — el bootstrap del state se hace dentro de wsService.connect()
@@ -1712,6 +1796,71 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  /** Cycle a bench target into the next available attach slot. Each click
+   *  appends one pick; repetitions are allowed because Seafaring's text says
+   *  "in any way you like" (the same Pokémon can receive multiple energies). */
+  pickAttachTarget(instanceId: string): void {
+    const current = this.attachSelectionPrompt();
+    if (!current) return;
+    if (current.selected.length >= current.count) return;
+    if (!current.availableInstanceIds.includes(instanceId)) return;
+    this.attachSelectionPrompt.set({
+      ...current,
+      selected: [...current.selected, instanceId],
+    });
+  }
+
+  /** Returns how many of this pokemon's instanceId are currently selected. */
+  attachSelectionCountFor(instanceId: string): number {
+    const sel = this.attachSelectionPrompt()?.selected ?? [];
+    let n = 0;
+    for (const s of sel) if (s === instanceId) n++;
+    return n;
+  }
+
+  /** Removes the LAST attach for that bench instance — used by the
+   *  per-card "remove one" button so the player can correct mistakes. */
+  removeOneAttachFor(instanceId: string): void {
+    const current = this.attachSelectionPrompt();
+    if (!current) return;
+    const idx = current.selected.lastIndexOf(instanceId);
+    if (idx < 0) return;
+    const selected = [...current.selected];
+    selected.splice(idx, 1);
+    this.attachSelectionPrompt.set({ ...current, selected });
+  }
+
+  resetAttachSelection(): void {
+    const current = this.attachSelectionPrompt();
+    if (!current) return;
+    this.attachSelectionPrompt.set({ ...current, selected: [] });
+  }
+
+  confirmAttachSelection(): void {
+    const prompt = this.attachSelectionPrompt();
+    if (!prompt) return;
+    if (prompt.selected.length !== prompt.count) return;
+    this.attachSelectionPrompt.set(null);
+    this.onAction({
+      type: ActionType.SELECT_ATTACH_TARGETS,
+      extra: { selectedInstanceIds: prompt.selected },
+    });
+  }
+
+  private attachNoopMessage(reason: string, energyType: string, heads: number, attackName: string): string {
+    const type = energyType && energyType !== 'ANY' ? energyType : '';
+    if (reason === 'NO_HEADS') {
+      return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_NO_HEADS', { attack: attackName });
+    }
+    if (reason === 'NO_ENERGY') {
+      return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_NO_ENERGY', { type, heads });
+    }
+    if (reason === 'NO_BENCH') {
+      return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_NO_BENCH', { heads });
+    }
+    return '';
+  }
+
   /** Single-select pick for the Rapid-Spin-style switch prompt. */
   selectSwitchTarget(instanceId: string): void {
     const prompt = this.switchSelectionPrompt();
@@ -1966,6 +2115,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'FLIP_COINS_TIMES_DAMAGE':   return 'GAME.COIN_FLIP.HEADER.COINS_TIMES';
       case 'FLIP_TAILS_SELF_DAMAGE':    return 'GAME.COIN_FLIP.HEADER.TAILS_SELF';
       case 'DISCARD_ENERGY_DEFENDER':   return 'GAME.COIN_FLIP.HEADER.DISCARD_ENERGY';
+      case 'ATTACH_DISCARD_ENERGY_ON_FLIP': return 'GAME.COIN_FLIP.HEADER.ATTACH_DISCARD_ENERGY';
       case 'XY1_HANDLER':               return 'GAME.COIN_FLIP.HEADER.GENERIC_ATTACK';
       default:                          return 'GAME.COIN_FLIP.HEADER.GENERIC_ATTACK';
     }
@@ -1998,6 +2148,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         return result === 'HEADS'
           ? 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_OK'
           : 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_FAIL';
+      case 'ATTACH_DISCARD_ENERGY_ON_FLIP':
+        return results && results.length > 0
+          ? 'GAME.COIN_FLIP.SUB.ATTACH_DISCARD_ENERGY_RESULT'
+          : 'GAME.COIN_FLIP.SUB.ATTACH_DISCARD_ENERGY_NONE';
       case 'XY1_HANDLER':
       default:
         return result === 'HEADS'
@@ -2018,6 +2172,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       const total = results ? results.length : (payload['coins'] as number | undefined) ?? 0;
       const perHeads = (payload['perHeads'] as number | undefined) ?? 0;
       return { heads, total, perHeads, bonus: heads * perHeads };
+    }
+    if (reason === 'ATTACH_DISCARD_ENERGY_ON_FLIP') {
+      const heads = (payload['headsCount'] as number | undefined)
+        ?? (results ? results.filter((r) => r === 'HEADS').length : 0);
+      const total = results ? results.length : (payload['coins'] as number | undefined) ?? 0;
+      return { heads, total };
     }
     if (reason === 'FLIP_HEADS_BONUS_DAMAGE') {
       return { bonus: (payload['bonus'] as number | undefined) ?? 0 };
@@ -2385,9 +2545,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    * the projectile then falls back to Colorless.
    */
   /**
-   * Returns true when the attack only affects the attacker itself (heal-self
-   * with no opponent-facing damage). Used to skip the projectile + combat-hit
-   * visuals for attacks like Corsola's Refresh.
+   * Returns true when the attack only affects the attacker's side and never
+   * touches the opponent (heal-self, attach-from-discard, etc.). Used to skip
+   * the projectile + combat-hit visuals for support attacks like Corsola's
+   * Refresh or Lapras's Seafaring.
    */
   private isSelfTargetedAttack(attackerInstanceId: string, attackName: string): boolean {
     if (!attackerInstanceId || !attackName) return false;
@@ -2401,12 +2562,15 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       if (!c || c.instanceId !== attackerInstanceId) continue;
       const def = c.attacks?.find(a => a.name === attackName);
       if (!def) return false;
+      if ((def.baseDamage ?? 0) > 0) return false;
       const text = (def.text ?? '').toLowerCase();
-      // "from this Pokémon" / "from this Pokemon" is the canonical heal-self
-      // wording in the official card text. Combined with zero base damage, it
-      // pins down attacks that never target the opponent.
+      // "Heal X damage from this Pokémon" — canonical self-heal wording.
       const selfHeal = /from this pok[eé]mon/.test(text) && /heal/.test(text);
-      return selfHeal && (def.baseDamage ?? 0) <= 0;
+      // "Attach … from your discard pile to your Benched Pokémon" — Seafaring.
+      const attachToBench = /attach .*from your discard pile.*to your benched pok[eé]mon/.test(text);
+      // "Heal … from 1 of your (Benched) Pokémon" — own-pokemon heal.
+      const ownHeal = /heal \d+ damage from 1 of your(?: benched)? pok[eé]mon/.test(text);
+      return selfHeal || attachToBench || ownHeal;
     }
     return false;
   }

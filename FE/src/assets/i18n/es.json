@@ -777,6 +777,10 @@
       "APPLYING_ACTION": "Aplicando acción...",
       "CANNOT_PLAY_THERE": "No se puede jugar ahí",
       "COMBAT_BANNER": "{{damage}} de daño · {{tags}}",
+      "ATTACH_FROM_DISCARD_NO_HEADS": "{{attack}}: ninguna cara — no se adjuntan Energías.",
+      "ATTACH_FROM_DISCARD_NO_ENERGY": "{{heads}} cara(s), pero no hay Energías {{type}} en el descarte.",
+      "ATTACH_FROM_DISCARD_NO_BENCH": "{{heads}} cara(s), pero no tenés Pokémon en la Banca.",
+      "ATTACH_FROM_DISCARD_RESOLVED": "Se adjuntaron {{count}} Energía(s) desde el descarte.",
       "FIRST_TURN_NO_ATTACK": "No se puede atacar en el primer turno",
       "TAP_ACTIVE_HINT": "Tocá tu Pokemon Activo para ver sus acciones",
       "VIEW_DETAILS": "Ver detalles de",
@@ -825,6 +829,7 @@
         "COINS_TIMES": "{{attack}}: daño según las CARAS",
         "TAILS_SELF": "{{attack}}: si sale CRUZ, daño a sí mismo",
         "DISCARD_ENERGY": "{{attack}}: si sale CARA, descarta energía",
+        "ATTACH_DISCARD_ENERGY": "{{attack}}: por cada CARA, una Energía del descarte a la Banca",
         "CONFUSION": "Pokémon Confundido — ¿logra atacar?",
         "BURNED": "Quemadura — ¿se cura?",
         "ASLEEP": "Dormido — ¿despierta?"
@@ -840,6 +845,8 @@
         "TAILS_SELF_SAFE": "¡Cara! Sin auto-daño.",
         "DISCARD_ENERGY_OK": "¡Cara! Se descarta una energía rival.",
         "DISCARD_ENERGY_FAIL": "Cruz. No se descarta energía.",
+        "ATTACH_DISCARD_ENERGY_RESULT": "{{heads}} CARA(s) de {{total}}.",
+        "ATTACH_DISCARD_ENERGY_NONE": "Sin tiradas.",
         "GENERIC_HEADS": "¡Cara! El efecto se aplica.",
         "GENERIC_TAILS": "Cruz. El efecto no se aplica.",
         "CONFUSION_OK": "¡Cara! El ataque sigue.",
@@ -874,7 +881,8 @@
       "PLAY_SUPPORTER_TOOLTIP": "Jugar Partidario",
       "PLAY_STADIUM_TOOLTIP": "Jugar Estadio",
       "PLAY_TOOL_TOOLTIP": "Asignar Herramienta a un Pokemon",
-      "VIEW_DETAILS_TOOLTIP": "Ver detalles"
+      "VIEW_DETAILS_TOOLTIP": "Ver detalles",
+      "NO_EFFECT_TOOLTIP": "No se puede jugar — no tendría efecto"
     },
     "DECK": {
       "TITLE": "Mazo",
@@ -916,6 +924,10 @@
       "NO_MATCHING_CARDS": "No se encontraron cartas que cumplan las condiciones.",
       "CHOOSE_TARGETS": "Elegí {{count}} objetivo(s)",
       "BENCH_DAMAGE_DESCRIPTION": "{{attack}} hará {{amount}} de daño a cada Pokemon de Banca seleccionado.",
+      "ATTACH_FROM_DISCARD_TITLE": "Adjuntá {{count}} Energía {{type}} a tu Banca",
+      "ATTACH_FROM_DISCARD_DESCRIPTION": "{{attack}} sacó {{heads}} caras. Repartí {{count}} Energía {{type}} del descarte entre tus Pokémon de Banca (podés repetir el mismo Pokémon).",
+      "ATTACH_FROM_DISCARD_REMOVE_ONE": "Quitar uno",
+      "ATTACH_FROM_DISCARD_RESET": "Empezar de nuevo",
       "CONFIRM_SELECTION": "Confirmar selección",
       "CHOOSE_NEW_ACTIVE": "Elegí tu nuevo Pokemon Activo",
       "SWITCH_FORCED_DESCRIPTION": "El ataque {{attack}} de tu oponente te obliga a cambiar.",

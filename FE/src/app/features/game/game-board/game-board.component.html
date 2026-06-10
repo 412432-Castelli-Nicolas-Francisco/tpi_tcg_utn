@@ -109,6 +109,7 @@
     [reason]="data.reason"
     [myUserId]="myUserId() ?? 0"
     [matchResult]="matchResult()"
+    [matchType]="matchIntroInfo().matchType"
   />
 }
 
@@ -118,7 +119,7 @@
   <!-- Opponent player frame (top-left) -->
   <app-player-frame
     slot="top-left"
-    [nickname]="opponentLabel"
+    [nickname]="opponentLabel()"
     [avatarId]="'hex-maniac'"
     [side]="'top'"
     [isActive]="!isMyTurn() && !!currentState() && currentState() !== 'SETUP'"
@@ -165,7 +166,7 @@
     <div class="bench-stadium-divider"></div>
     <app-stadium-zone
       side="opponent"
-      [ownerLabel]="opponentLabel"
+      [ownerLabel]="opponentLabel()"
       [cardId]="opponentStadiumCardId()"
       (zoomRequested)="onZoomCard($event)"
     />
@@ -282,7 +283,7 @@
   <!-- Bottom-left: player frame + chat -->
   <div slot="bottom-left" class="bottom-left-wrap">
     <app-player-frame
-      [nickname]="youLabel"
+      [nickname]="youLabel()"
       [avatarId]="'ace-trainer'"
       [side]="'bottom'"
       [isActive]="isMyTurn()"
@@ -315,6 +316,7 @@
       [evolutionBlocked]="firstTurnAttackBlocked()"
       [prizeCardIds]="prizeCardIds()"
       [flightLandedCardIds]="flightLandedCardIds()"
+      [unplayableCardIds]="myUnplayableItemIds()"
       (actionEmitted)="onHandAction($event)"
       (cardClicked)="onHandCardClicked($event)"
       (zoomRequested)="onZoomCard($event)"
@@ -424,7 +426,7 @@
   </app-game-modal>
 }
 
-@if (benchSelectionPrompt(); as prompt) {
+@if (benchSelectionPrompt(); as benchPrompt) {
   <app-game-modal
     titleId="bench-selection-title"
     descriptionId="bench-selection-description"
@@ -434,10 +436,10 @@
       {{ 'GAME.MODAL.ACTION_REQUIRED' | translate }}
     </span>
     <h2 game-modal-title id="bench-selection-title" class="game-modal-title">
-      {{ 'GAME.MODAL.CHOOSE_TARGETS' | translate: { count: prompt.count } }}
+      {{ 'GAME.MODAL.CHOOSE_TARGETS' | translate: { count: benchPrompt.count } }}
     </h2>
     <p game-modal-description id="bench-selection-description" class="game-modal-description">
-      {{ 'GAME.MODAL.BENCH_DAMAGE_DESCRIPTION' | translate: { attack: prompt.attackName, amount: prompt.amount } }}
+      {{ 'GAME.MODAL.BENCH_DAMAGE_DESCRIPTION' | translate: { attack: benchPrompt.attackName, amount: benchPrompt.amount } }}
     </p>
 
     <ul class="game-selection-grid">
@@ -468,16 +470,84 @@
       <button
         type="button"
         class="game-modal-button game-modal-button--primary"
-        [disabled]="prompt.selected.length !== prompt.count"
+        [disabled]="benchPrompt.selected.length !== benchPrompt.count"
         (click)="confirmBenchSelection()">
         {{ 'GAME.MODAL.CONFIRM_SELECTION' | translate }}
-        ({{ prompt.selected.length }}/{{ prompt.count }})
+        ({{ benchPrompt.selected.length }}/{{ benchPrompt.count }})
       </button>
     </div>
   </app-game-modal>
 }
 
-@if (switchSelectionPrompt(); as prompt) {
+@if (attachSelectionPrompt(); as attachPrompt) {
+  <app-game-modal
+    titleId="attach-selection-title"
+    descriptionId="attach-selection-description"
+    size="wide"
+  >
+    <span game-modal-eyebrow class="game-modal-eyebrow">
+      {{ 'GAME.MODAL.ACTION_REQUIRED' | translate }}
+    </span>
+    <h2 game-modal-title id="attach-selection-title" class="game-modal-title">
+      {{ 'GAME.MODAL.ATTACH_FROM_DISCARD_TITLE' | translate: { count: attachPrompt.count, type: attachPrompt.energyType } }}
+    </h2>
+    <p game-modal-description id="attach-selection-description" class="game-modal-description">
+      {{ 'GAME.MODAL.ATTACH_FROM_DISCARD_DESCRIPTION' | translate: { attack: attachPrompt.attackName, heads: attachPrompt.headsCount, count: attachPrompt.count, type: attachPrompt.energyType } }}
+    </p>
+
+    <ul class="game-selection-grid">
+      @for (p of attachSelectionTargets(); track p.instanceId) {
+        <li>
+          <button
+            type="button"
+            class="game-selection-card"
+            [class.game-selection-card--selected]="attachSelectionCountFor(p.instanceId) > 0"
+            [attr.aria-pressed]="attachSelectionCountFor(p.instanceId) > 0"
+            (click)="pickAttachTarget(p.instanceId)">
+            @if (p.imageSmallUrl) {
+              <img [src]="p.imageSmallUrl" [alt]="p.name" />
+            } @else {
+              <span class="game-selection-card__placeholder">{{ p.name }}</span>
+            }
+            <span class="game-selection-card__name">{{ p.name }}</span>
+            <span class="game-selection-card__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+            @if (attachSelectionCountFor(p.instanceId) > 0) {
+              <span class="game-selection-card__badge">×{{ attachSelectionCountFor(p.instanceId) }}</span>
+            }
+          </button>
+          @if (attachSelectionCountFor(p.instanceId) > 0) {
+            <button
+              type="button"
+              class="game-modal-button game-modal-button--ghost"
+              (click)="removeOneAttachFor(p.instanceId)">
+              {{ 'GAME.MODAL.ATTACH_FROM_DISCARD_REMOVE_ONE' | translate }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+
+    <div game-modal-actions class="game-modal-actions">
+      <button
+        type="button"
+        class="game-modal-button game-modal-button--ghost"
+        [disabled]="attachPrompt.selected.length === 0"
+        (click)="resetAttachSelection()">
+        {{ 'GAME.MODAL.ATTACH_FROM_DISCARD_RESET' | translate }}
+      </button>
+      <button
+        type="button"
+        class="game-modal-button game-modal-button--primary"
+        [disabled]="attachPrompt.selected.length !== attachPrompt.count"
+        (click)="confirmAttachSelection()">
+        {{ 'GAME.MODAL.CONFIRM_SELECTION' | translate }}
+        ({{ attachPrompt.selected.length }}/{{ attachPrompt.count }})
+      </button>
+    </div>
+  </app-game-modal>
+}
+
+@if (switchSelectionPrompt(); as switchPrompt) {
   <app-game-modal
     titleId="switch-selection-title"
     descriptionId="switch-selection-description"
@@ -490,10 +560,10 @@
       {{ 'GAME.MODAL.CHOOSE_NEW_ACTIVE' | translate }}
     </h2>
     <p game-modal-description id="switch-selection-description" class="game-modal-description">
-      @if (prompt.reason === 'FORCED_BY_OPPONENT') {
-        {{ 'GAME.MODAL.SWITCH_FORCED_DESCRIPTION' | translate: { attack: prompt.sourceAttackName } }}
+      @if (switchPrompt.reason === 'FORCED_BY_OPPONENT') {
+        {{ 'GAME.MODAL.SWITCH_FORCED_DESCRIPTION' | translate: { attack: switchPrompt.sourceAttackName } }}
       } @else {
-        {{ 'GAME.MODAL.SWITCH_OWN_DESCRIPTION' | translate: { attack: prompt.sourceAttackName } }}
+        {{ 'GAME.MODAL.SWITCH_OWN_DESCRIPTION' | translate: { attack: switchPrompt.sourceAttackName } }}
       }
     </p>
 

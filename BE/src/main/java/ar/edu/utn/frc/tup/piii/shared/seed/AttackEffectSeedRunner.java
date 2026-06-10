@@ -28,19 +28,41 @@ public class AttackEffectSeedRunner implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (attackEffectRepository.count() > 0) {
-            log.info("Attack effects already seeded — skipping.");
+        AttackEffectParser parser = new AttackEffectParser(objectMapper);
+
+        // Bulk seed once when the table is empty.
+        if (attackEffectRepository.count() == 0) {
+            List<AttackEffect> effects = cardRepository.findAll().stream()
+                .flatMap(card -> parseCard(parser, card))
+                .toList();
+            attackEffectRepository.saveAll(effects);
+            log.info("{} attack effects loaded from real card data.", effects.size());
             return;
         }
 
-        AttackEffectParser parser = new AttackEffectParser(objectMapper);
-
-        List<AttackEffect> effects = cardRepository.findAll().stream()
-            .flatMap(card -> parseCard(parser, card))
-            .toList();
-
-        attackEffectRepository.saveAll(effects);
-        log.info("{} attack effects loaded from real card data.", effects.size());
+        // Additive migration: for already-seeded DBs, insert any rows the parser
+        // now produces but that aren't in the table yet (new patterns added to
+        // AttackEffectParser, e.g. ATTACH_DISCARD_ENERGY_ON_FLIP for Seafaring).
+        int added = 0;
+        for (Card card : cardRepository.findAll()) {
+            for (var effect : parser.parse(card.getId(), card.getAttacks())) {
+                boolean exists = attackEffectRepository
+                    .findByCardIdAndAttackNameAndEffectType(
+                        effect.cardId(), effect.attackName(), effect.effectType())
+                    .isPresent();
+                if (exists) continue;
+                attackEffectRepository.save(AttackEffect.builder()
+                    .cardId(effect.cardId())
+                    .attackName(effect.attackName())
+                    .effectType(effect.effectType())
+                    .params(effect.params())
+                    .build());
+                added++;
+            }
+        }
+        if (added > 0) {
+            log.info("Backfilled {} new attack effect rows from parser updates.", added);
+        }
     }
 
     private java.util.stream.Stream<AttackEffect> parseCard(AttackEffectParser parser, Card card) {

@@ -86,6 +86,17 @@ public class GameContext {
     private PendingBenchDamage pendingBenchDamage;
 
     /**
+     * Set while a "attach Energy from discard" attack (Seafaring) is paused
+     * waiting for the attacker to distribute the rolled energies onto bench
+     * Pokémon. The pipeline has flipped coins, pre-selected discard cards, and
+     * stops before finishing the attack; SELECT_ATTACH_TARGETS reads
+     * pendingDiscardEnergyAttach to perform the attachments and resume.
+     */
+    private boolean awaitingAttachSelection;
+    private Long awaitingAttachSelectionPlayerId;
+    private ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach pendingDiscardEnergyAttach;
+
+    /**
      * Set while an attack effect (Rapid Spin et al.) has queued one or more bench
      * switches that the players must resolve before the turn ends. Attack pipeline
      * pauses post-damage and AttackPhaseState refuses any non-CONCEDE action other

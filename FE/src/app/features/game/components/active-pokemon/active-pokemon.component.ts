@@ -962,6 +962,71 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       80%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
       100% { opacity: 0; transform: translate(-50%, -90%) scale(.95); }
     }
+
+    /* ── Heal aura (POKEMON_HEALED — Refresh, Recover, etc.) ─────── */
+    .heal-aura {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 5;
+      background: radial-gradient(circle at 50% 55%,
+        rgba(74, 222, 128, .55) 0%,
+        rgba(34, 197, 94, .35) 35%,
+        rgba(16, 185, 129, 0) 70%);
+      box-shadow:
+        0 0 18px 4px rgba(74, 222, 128, .55),
+        inset 0 0 22px rgba(187, 247, 208, .65);
+      mix-blend-mode: screen;
+      animation: heal-aura-anim 1.2s ease-out both;
+    }
+    @keyframes heal-aura-anim {
+      0%   { opacity: 0; transform: scale(.92); }
+      20%  { opacity: 1; transform: scale(1.04); }
+      55%  { opacity: 1; transform: scale(1.02); }
+      100% { opacity: 0; transform: scale(1.08); }
+    }
+    .heal-floater {
+      position: absolute;
+      left: 50%;
+      top: 38%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 7;
+      font-family: var(--font-family-base);
+      font-weight: 800;
+      font-size: 1.5rem;
+      color: #bbf7d0;
+      text-shadow:
+        0 0 8px rgba(74, 222, 128, .9),
+        0 2px 4px rgba(0, 0, 0, .55);
+      animation: heal-float .95s ease-out both;
+    }
+    @keyframes heal-float {
+      0%   { opacity: 0; transform: translate(-50%, -20%) scale(.6); }
+      18%  { opacity: 1; transform: translate(-50%, -45%) scale(1.15); }
+      35%  { opacity: 1; transform: translate(-50%, -55%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -110%) scale(.95); }
+    }
+    .heal-sparkle {
+      position: absolute;
+      pointer-events: none;
+      z-index: 6;
+      font-size: 1.05rem;
+      color: #d1fae5;
+      text-shadow: 0 0 6px rgba(74, 222, 128, .9);
+      opacity: 0;
+      animation: heal-sparkle-anim 1.1s ease-out both;
+    }
+    .heal-sparkle--a { left: 18%; top: 22%; animation-delay: 0s; }
+    .heal-sparkle--b { right: 16%; top: 30%; animation-delay: .15s; }
+    .heal-sparkle--c { left: 32%; bottom: 18%; animation-delay: .3s; }
+    @keyframes heal-sparkle-anim {
+      0%   { opacity: 0; transform: scale(.5) rotate(0deg); }
+      30%  { opacity: 1; transform: scale(1.2) rotate(40deg); }
+      70%  { opacity: .9; transform: scale(1) rotate(70deg); }
+      100% { opacity: 0; transform: scale(.7) translateY(-12px) rotate(100deg); }
+    }
   `],
   host: { class: 'block' },
 })
@@ -1200,6 +1265,21 @@ export class ActivePokemonComponent {
       this._attacking.set(true);
       if (this._attackTimer) clearTimeout(this._attackTimer);
       this._attackTimer = setTimeout(() => this._attacking.set(false), 700);
+    });
+
+    // Heal trigger: when POKEMON_HEALED addressed to this pokemon arrives,
+    // show a green aura + sparkles + "+N" floater. Used for self-heal attacks
+    // (Refresh, Recover…) instead of the projectile/hit visuals.
+    effect(() => {
+      const heal = this.incomingHeal();
+      const target = this._heldPokemon();
+      if (!heal || !target) return;
+      if (heal.tick === this._lastAppliedHealTick) return;
+      if (heal.pokemonInstanceId !== target.instanceId) return;
+      this._lastAppliedHealTick = heal.tick;
+      this._healing.set(heal);
+      if (this._healTimer) clearTimeout(this._healTimer);
+      this._healTimer = setTimeout(() => this._healing.set(null), 1200);
     });
 
     // HP-corner damage animation: watch `pokemon.currentHp`. Any drop (attack

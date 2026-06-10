@@ -11,6 +11,29 @@
   --message-lane-right: clamp(300px, 18vw, 380px);
   --message-lane-width: clamp(220px, 15vw, 280px);
   --action-message-lane-width: calc(var(--message-lane-width) * .8);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Refuerzo del bloqueo de menúes nativos: Safari abre popups específicos para
+   imágenes ("Save Image", "Copy") incluso con preventDefault si el evento se
+   procesa tarde por una pausa de GC durante GSAP. Negarle el drag y el callout
+   a las imágenes cierra esa ruta sin afectar interacción ni accesibilidad. */
+:host img {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* Excepción: el chat necesita que los mensajes sigan siendo seleccionables
+   para que el usuario pueda copiar texto. El bloqueo de menú contextual del
+   host sigue activo (no se abre el popup nativo), pero la selección y el
+   input de texto funcionan normalmente. */
+:host app-chat-toggle,
+:host app-chat-toggle * {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* ── Action error toast (HTTP errors from processAction) ───────────── */

@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
@@ -76,6 +77,10 @@ public class AttackPhaseState extends AbstractEmptyState {
     public void handleAction(GameContext context, GameAction action) {
         if (context.isAwaitingBenchSelection()) {
             handleSelectBenchTargets(context, action);
+            return;
+        }
+        if (context.isAwaitingAttachSelection()) {
+            handleSelectAttachTargets(context, action);
             return;
         }
         if (context.isAwaitingSwitchSelection()) {
@@ -212,6 +217,7 @@ public class AttackPhaseState extends AbstractEmptyState {
     private void finishAttack(GameContext ctx) {
         if (ctx.isFinished()) return;
         if (ctx.isAwaitingBenchSelection()) return;
+        if (ctx.isAwaitingAttachSelection()) return;
         // CRITICAL: blocks END_TURN while a Rapid-Spin-style switch is pending.
         // The TCG rule says the attack must resolve completely (including forced
         // switches) before the turn passes to the opponent.
@@ -290,6 +296,97 @@ public class AttackPhaseState extends AbstractEmptyState {
 
         ctx.setLastResult(GameActionResult.success(List.of()));
         finishAttack(ctx);
+    }
+
+    private void handleSelectAttachTargets(GameContext ctx, GameAction action) {
+        if (action.type() != ActionType.SELECT_ATTACH_TARGETS) {
+            fail(ctx, "You must pick where to attach the Energy first");
+            return;
+        }
+        if (!action.playerId().equals(ctx.getAwaitingAttachSelectionPlayerId())) {
+            fail(ctx, "You are not the player distributing energies");
+            return;
+        }
+        PendingDiscardEnergyAttach pending = ctx.getPendingDiscardEnergyAttach();
+        if (pending == null) {
+            fail(ctx, "No pending energy attach to apply");
+            return;
+        }
+        List<String> selected = extractSelected(action);
+        if (selected.size() != pending.getCount()) {
+            fail(ctx, "You must pick exactly " + pending.getCount() + " bench target(s)");
+            return;
+        }
+        PlayerBoard board = ctx.getPlayerBoard(action.playerId());
+
+        // Resolve each selected instance to a bench Pokémon and apply the attach.
+        // Repetitions are allowed (the official text says "in any way you like").
+        List<InPlayPokemon> bench = board.getBench();
+        List<String> energyCardIds = pending.getEnergyCardIds();
+        List<Map<String, Object>> attachLog = new ArrayList<>();
+        for (int i = 0; i < pending.getCount(); i++) {
+            String iid = selected.get(i);
+            InPlayPokemon target = null;
+            for (InPlayPokemon b : bench) {
+                if (Objects.equals(b.getInstanceId(), iid)) {
+                    target = b;
+                    break;
+                }
+            }
+            if (target == null) {
+                // Roll back the energies we already attached this turn — return them
+                // to the discard pile, then fail. Without this, a malformed action
+                // would leak energies onto the bench and out of the discard.
+                rollbackAttaches(board, energyCardIds, attachLog);
+                fail(ctx, "Selected Pokemon is not on your bench: " + safeValue(iid));
+                return;
+            }
+            String energyCardId = energyCardIds.get(i);
+            target.getAttachedEnergies().add(energyCardId);
+            Map<String, Object> entry = new HashMap<>();
+            entry.put("pokemonInstanceId", safeValue(target.getInstanceId()));
+            entry.put("energyCardId", energyCardId);
+            attachLog.add(entry);
+        }
+
+        ctx.setAwaitingAttachSelection(false);
+        ctx.setAwaitingAttachSelectionPlayerId(null);
+        ctx.setPendingDiscardEnergyAttach(null);
+
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("ATTACH_FROM_DISCARD_RESOLVED")
+            .gameId(ctx.getGameId())
+            .payload(Map.of(
+                "playerId", action.playerId(),
+                "attackName", safeValue(pending.getAttackName()),
+                "attaches", attachLog
+            ))
+            .build());
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+        finishAttack(ctx);
+    }
+
+    private void rollbackAttaches(PlayerBoard board, List<String> energyCardIds,
+                                  List<Map<String, Object>> attachLog) {
+        // attachLog holds the ones already applied. Pop the energy off each and
+        // push it back into the discard pile, preserving the original FIFO order.
+        for (int i = attachLog.size() - 1; i >= 0; i--) {
+            Map<String, Object> entry = attachLog.get(i);
+            String iid = String.valueOf(entry.get("pokemonInstanceId"));
+            String cardId = String.valueOf(entry.get("energyCardId"));
+            for (InPlayPokemon b : board.getBench()) {
+                if (Objects.equals(b.getInstanceId(), iid)) {
+                    // Remove last occurrence (the one we appended).
+                    int idx = b.getAttachedEnergies().lastIndexOf(cardId);
+                    if (idx >= 0) b.getAttachedEnergies().remove(idx);
+                    break;
+                }
+            }
+        }
+        for (String cardId : energyCardIds) {
+            board.getDiscardPile().add(cardId);
+        }
     }
 
     @SuppressWarnings("unchecked")

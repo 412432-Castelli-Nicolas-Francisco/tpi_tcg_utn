@@ -90,6 +90,13 @@ public class GameStateDTO {
 
         /** Rich summaries of energies on the active Pokemon; computed from energyProfileLookup. */
         private List<AttachedEnergySummary> activeEnergySummaries;
+
+        /**
+         * Card IDs in this player's hand that cannot be played right now because
+         * they would have no effect (TCG rule: "you can't play a Trainer that has no effect").
+         * Only populated for the viewer's own board; null for the opponent.
+         */
+        private Set<String> unplayableItemCardIds;
     }
 
     /** Builds a fully populated (unsanitized) DTO from GameContext. */
@@ -141,6 +148,14 @@ public class GameStateDTO {
             PlayerBoard board,
             Map<String, EnergyProfile> profiles,
             Map<String, ar.edu.utn.frc.tup.piii.cards.entity.Card> cardLookup) {
+        return fromBoard(board, profiles, cardLookup, null);
+    }
+
+    static PlayerStateDTO fromBoard(
+            PlayerBoard board,
+            Map<String, EnergyProfile> profiles,
+            Map<String, ar.edu.utn.frc.tup.piii.cards.entity.Card> cardLookup,
+            Set<String> unplayableItemCardIds) {
         if (board == null) return null;
         return PlayerStateDTO.builder()
             .userId(board.getUserId())
@@ -154,6 +169,7 @@ public class GameStateDTO {
             .bench(board.getBench())
             .discardPile(board.getDiscardPile())
             .activeEnergySummaries(buildSummaries(board.getActive(), profiles, cardLookup))
+            .unplayableItemCardIds(unplayableItemCardIds)
             .build();
     }
 

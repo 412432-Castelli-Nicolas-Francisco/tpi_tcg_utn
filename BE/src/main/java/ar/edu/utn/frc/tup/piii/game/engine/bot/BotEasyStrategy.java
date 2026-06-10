@@ -55,6 +55,9 @@ public class BotEasyStrategy implements BotStrategy {
         if (context.isAwaitingBenchSelection()) {
             return benchSelectionActions(context);
         }
+        if (context.isAwaitingAttachSelection()) {
+            return attachSelectionActions(context);
+        }
         if (context.isAwaitingSwitchSelection()) {
             return switchSelectionActions(context);
         }
@@ -102,6 +105,32 @@ public class BotEasyStrategy implements BotStrategy {
             .toList();
         return List.of(new GameAction(
             ActionType.SELECT_BENCH_TARGETS, playerId, null, null, null,
+            java.util.Map.of("selectedInstanceIds", picks)
+        ));
+    }
+
+    private List<GameAction> attachSelectionActions(GameContext context) {
+        Long playerId = context.getAwaitingAttachSelectionPlayerId();
+        if (playerId == null || context.getPendingDiscardEnergyAttach() == null) {
+            return List.of();
+        }
+        int count = context.getPendingDiscardEnergyAttach().getCount();
+        PlayerBoard board = context.getPlayerBoard(playerId);
+        if (board == null || board.getBench() == null || board.getBench().isEmpty()) {
+            return List.of();
+        }
+        // Distribute all energies onto the bench Pokémon with the lowest HP first;
+        // if there are more energies than benched Pokémon, the same target receives
+        // the leftovers (allowed by "in any way you like").
+        List<InPlayPokemon> sorted = board.getBench().stream()
+            .sorted(java.util.Comparator.comparingInt(InPlayPokemon::getCurrentHp))
+            .toList();
+        List<String> picks = new java.util.ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            picks.add(sorted.get(i % sorted.size()).getInstanceId());
+        }
+        return List.of(new GameAction(
+            ActionType.SELECT_ATTACH_TARGETS, playerId, null, null, null,
             java.util.Map.of("selectedInstanceIds", picks)
         ));
     }

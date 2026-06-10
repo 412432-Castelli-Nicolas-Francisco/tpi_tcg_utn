@@ -88,8 +88,9 @@ interface HandCardGroup {
           [class.hand-card--selected]="selectedCardId() === group.card.id"
           [class.hand-card--from-prize]="prizeCardIds().has(group.card.id)"
           [class.hand-card--flight-landed]="flightLandedCardIds().has(group.card.id)"
-          [attr.data-tooltip]="handTooltip(group.card, group.count)"
-          [attr.aria-label]="handTooltip(group.card, group.count)"
+          [class.hand-card--unplayable]="unplayableCardIds().has(group.card.id)"
+          [attr.data-tooltip]="unplayableCardIds().has(group.card.id) ? unplayableTooltip(group.card) : handTooltip(group.card, group.count)"
+          [attr.aria-label]="unplayableCardIds().has(group.card.id) ? unplayableTooltip(group.card) : handTooltip(group.card, group.count)"
           [style.--hand-enter-delay.ms]="0"
           [style.--fan-angle.deg]="fanAngles()[$index]"
           (click)="onCardPressed($event, group.card)"
@@ -445,6 +446,7 @@ export class HandZoneComponent {
   readonly evolutionBlocked = input<boolean>(false);
   readonly prizeCardIds = input<Set<string>>(new Set());
   readonly flightLandedCardIds = input<Set<string>>(new Set());
+  readonly unplayableCardIds = input<Set<string>>(new Set());
 
   readonly actionEmitted = output<GameAction>();
   readonly cardClicked = output<Card>();
@@ -621,6 +623,10 @@ export class HandZoneComponent {
       default:
         return `${name} · ${this.translate.instant('GAME.HAND.VIEW_DETAILS_TOOLTIP')}`;
     }
+  }
+
+  unplayableTooltip(card: Card): string {
+    return `${card.name} · ${this.translate.instant('GAME.HAND.NO_EFFECT_TOOLTIP')}`;
   }
 
   handActions(card: Card): HandActionButton[] {

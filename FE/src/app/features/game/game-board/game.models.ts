@@ -16,6 +16,7 @@ export enum ActionType {
   TAKE_PRIZE = 'TAKE_PRIZE',
   REPLACE_ACTIVE_AFTER_KO = 'REPLACE_ACTIVE_AFTER_KO',
   SELECT_BENCH_TARGETS = 'SELECT_BENCH_TARGETS',
+  SELECT_ATTACH_TARGETS = 'SELECT_ATTACH_TARGETS',
   SELECT_SWITCH_TARGET = 'SELECT_SWITCH_TARGET',
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
@@ -99,6 +100,8 @@ export interface PlayerBoardDTO {
   bench: InPlayPokemonDTO[];
   discardPile: string[];
   activeEnergySummaries?: AttachedEnergySummary[];
+  /** Card IDs that can't be played right now (TCG "no effect" rule). Only present on viewer's own board. */
+  unplayableItemCardIds?: string[] | null;
 }
 
 export interface PendingBenchDamageDTO {
