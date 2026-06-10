@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthTokenService;
 import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
 import ar.edu.utn.frc.tup.piii.auth.service.JwtTokenProvider;
+import ar.edu.utn.frc.tup.piii.auth.service.LoginEventService;
 import ar.edu.utn.frc.tup.piii.auth.service.TwoFactorService;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.isNull;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -74,6 +76,9 @@ class AuthServiceTest {
     @Mock
     private AuthTokenService authTokenService;
 
+    @Mock
+    private LoginEventService loginEventService;
+
     @InjectMocks
     private AuthService authService;
 
@@ -99,7 +104,7 @@ class AuthServiceTest {
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        AuthResponse response = authService.register(request, "10.0.0.1");
+        AuthResponse response = authService.register(request, "10.0.0.1", "Mozilla/5.0", "es-AR,es;q=0.9");
 
         // Then
         assertNotNull(response);
@@ -109,6 +114,7 @@ class AuthServiceTest {
         assertTrue(!userCaptor.getValue().isEmailVerified(), "emailVerified starts false until user verifies via email");
         assertThat(userCaptor.getValue().getRegistrationIp()).isEqualTo("10.0.0.1");
         verify(deckService).assignStarterDecksToUser(1L);
+        verify(loginEventService).record(any(User.class), eq("10.0.0.1"), eq(LoginEventService.METHOD_PASSWORD), eq("Mozilla/5.0"), isNull());
     }
 
     @Test
@@ -123,7 +129,7 @@ class AuthServiceTest {
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        LoginResponse response = authService.login(request, "1.2.3.4");
+        LoginResponse response = authService.login(request, "1.2.3.4", "Mozilla/5.0", "es-AR");
 
         // Then
         assertNotNull(response);
@@ -143,7 +149,7 @@ class AuthServiceTest {
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        LoginResponse response = authService.login(request, "1.2.3.4");
+        LoginResponse response = authService.login(request, "1.2.3.4", "Mozilla/5.0", "es-AR");
 
         // Then
         assertNotNull(response);
@@ -159,7 +165,7 @@ class AuthServiceTest {
         when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
 
         // When / Then
-        assertThrows(BadCredentialsException.class, () -> authService.login(request, "1.2.3.4"));
+        assertThrows(BadCredentialsException.class, () -> authService.login(request, "1.2.3.4", "Mozilla/5.0", null));
     }
 
     @Test
@@ -169,7 +175,7 @@ class AuthServiceTest {
         when(userRepository.existsByEmail("ash@test.com")).thenReturn(true);
 
         // When / Then
-        assertThrows(IllegalArgumentException.class, () -> authService.register(request, "1.2.3.4"));
+        assertThrows(IllegalArgumentException.class, () -> authService.register(request, "1.2.3.4", "Mozilla/5.0", null));
     }
 
     @Test
@@ -239,7 +245,7 @@ class AuthServiceTest {
             .when(deckService).assignStarterDecksToUser(1L);
 
         // When / Then
-        assertThatThrownBy(() -> authService.register(request, "1.2.3.4"))
+        assertThatThrownBy(() -> authService.register(request, "1.2.3.4", "Mozilla/5.0", null))
             .isInstanceOf(IllegalStateException.class);
     }
 
@@ -263,7 +269,7 @@ class AuthServiceTest {
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        authService.register(request, "10.0.0.1");
+        authService.register(request, "10.0.0.1", "Mozilla/5.0", null);
 
         // Then
         ArgumentCaptor<TrustedIp> captor = ArgumentCaptor.forClass(TrustedIp.class);
@@ -282,7 +288,7 @@ class AuthServiceTest {
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        AuthResponse response = authService.issueTokensAndTrustIp(user, "2.2.2.2");
+        AuthResponse response = authService.issueTokensAndTrustIp(user, "2.2.2.2", "Mozilla/5.0", null);
 
         // Then
         assertThat(response.accessToken()).isEqualTo("access.token");
@@ -305,7 +311,7 @@ class AuthServiceTest {
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        authService.login(request, "1.2.3.4");
+        authService.login(request, "1.2.3.4", "Mozilla/5.0", null);
 
         // Then: trustedIpRepository.save was called (renew)
         verify(trustedIpRepository).save(existing);
@@ -324,7 +330,7 @@ class AuthServiceTest {
         when(twoFactorService.initiateChallenge(user)).thenReturn("challenge-token");
 
         // When
-        LoginResponse response = authService.login(request, "9.9.9.9");
+        LoginResponse response = authService.login(request, "9.9.9.9", "Mozilla/5.0", null);
 
         // Then
         assertThat(response.requires2FA()).isTrue();
@@ -344,7 +350,7 @@ class AuthServiceTest {
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        LoginResponse response = authService.login(request, "1.2.3.4");
+        LoginResponse response = authService.login(request, "1.2.3.4", "Mozilla/5.0", "es-AR");
 
         // Then
         assertThat(response.requires2FA()).isFalse();
@@ -367,7 +373,7 @@ class AuthServiceTest {
         when(twoFactorService.initiateChallenge(user)).thenReturn("challenge-token");
 
         // When
-        LoginResponse response = authService.login(request, "1.2.3.4");
+        LoginResponse response = authService.login(request, "1.2.3.4", "Mozilla/5.0", "es-AR");
 
         // Then
         assertThat(response.requires2FA()).isTrue();
@@ -385,7 +391,7 @@ class AuthServiceTest {
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        authService.verify2FA("token", "123456", "5.5.5.5");
+        authService.verify2FA("token", "123456", "5.5.5.5", "Mozilla/5.0", null);
 
         // Then
         ArgumentCaptor<TrustedIp> captor = ArgumentCaptor.forClass(TrustedIp.class);
@@ -406,11 +412,65 @@ class AuthServiceTest {
         when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
 
         // When
-        authService.verify2FA("token", "123456", "1.2.3.4");
+        authService.verify2FA("token", "123456", "1.2.3.4", "Mozilla/5.0", null);
 
         // Then
         verify(trustedIpRepository).save(existing);
         assertThat(existing.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(6));
+    }
+
+    // --- Login event tests ---
+
+    @Test
+    void login_fromTrustedIp_recordsLoginEvent() {
+        // Given
+        LoginRequest request = new LoginRequest("ash@test.com", "Test123!", false);
+        User user = buildUser();
+        when(userRepository.findByEmail("ash@test.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Test123!", "hashed")).thenReturn(true);
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), anyString(), any()))
+                .thenReturn(Optional.of(buildTrustedIp(user)));
+        when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
+
+        // When
+        authService.login(request, "1.2.3.4", "Chrome/120", "en-US");
+
+        // Then
+        verify(loginEventService).record(user, "1.2.3.4", LoginEventService.METHOD_PASSWORD, "Chrome/120", "en-US");
+    }
+
+    @Test
+    void verify2FA_recordsLoginEvent() {
+        // Given
+        User user = buildUser();
+        when(twoFactorService.verifyChallenge("token", "123456")).thenReturn(user);
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("5.5.5.5"), any()))
+                .thenReturn(Optional.empty());
+        when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
+
+        // When
+        authService.verify2FA("token", "123456", "5.5.5.5", "Firefox/120", "pt-BR");
+
+        // Then
+        verify(loginEventService).record(user, "5.5.5.5", LoginEventService.METHOD_PASSWORD, "Firefox/120", "pt-BR");
+    }
+
+    @Test
+    void issueTokensAndTrustIp_recordsLoginEvent() {
+        // Given
+        User user = buildUser();
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("3.3.3.3"), any()))
+                .thenReturn(Optional.empty());
+        when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
+
+        // When
+        authService.issueTokensAndTrustIp(user, "3.3.3.3", "Safari/17", "es-AR");
+
+        // Then
+        verify(loginEventService).record(user, "3.3.3.3", LoginEventService.METHOD_PASSWORD, "Safari/17", "es-AR");
     }
 
     private User buildUser() {

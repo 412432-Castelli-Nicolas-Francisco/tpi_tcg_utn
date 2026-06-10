@@ -11,8 +11,8 @@ public class CustomOidcUser extends CustomOAuth2User implements OidcUser {
 
     private final OidcUser delegate;
 
-    public CustomOidcUser(User user, OidcUser delegate) {
-        super(user, delegate.getAttributes());
+    public CustomOidcUser(User user, OidcUser delegate, String provider) {
+        super(user, delegate.getAttributes(), provider);
         this.delegate = delegate;
     }
 
