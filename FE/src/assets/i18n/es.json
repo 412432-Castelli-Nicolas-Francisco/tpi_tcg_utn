@@ -416,6 +416,7 @@
     "FILTER_POKEMON": "Pokemon",
     "FILTER_TRAINER": "Trainer",
     "FILTER_ENERGY": "Energy",
+    "FILTER_SHOW_ALL": "Mostrar Todo",
     "SEARCH_PLACEHOLDER": "Buscar carta...",
     "LOADING": "Colección",
     "EMPTY": {

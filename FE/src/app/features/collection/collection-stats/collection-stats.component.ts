@@ -68,13 +68,30 @@ export class CollectionStatsComponent implements OnInit {
 
   protected filteredItems = computed<CollCard[]>(() => {
     const typeFilter = this.activeFilterType();
+    const energyType = this.activeEnergyType();
+    const showAll = this.showAllCards();
     const query = this.searchQuery().trim().toLowerCase();
     let items = this.combinedItems();
+
+    if (!showAll) {
+      items = items.filter(i => i.count > 0);
+    }
 
     if (typeFilter !== 'all') {
       items = items.filter(i => {
         const st = (i.card.supertype ?? '').toLowerCase().replace('é', 'e');
-        return st === typeFilter && i.count > 0;
+        return st === typeFilter;
+      });
+    }
+
+    if (energyType) {
+      items = items.filter(i => {
+        if (i.card.types?.includes(energyType)) return true;
+        if (i.card.energyProfile?.provides?.includes(energyType)) return true;
+        if (i.card.supertype === 'Energy') {
+          return i.card.name.startsWith(energyType + ' ') || i.card.name === energyType;
+        }
+        return false;
       });
     }
 
@@ -98,6 +115,21 @@ export class CollectionStatsComponent implements OnInit {
   );
 
   activeFilterType = signal<'all' | 'pokemon' | 'trainer' | 'energy'>('all');
+  showAllCards = signal(false);
+  activeEnergyType = signal<string | null>(null);
+
+  readonly energyTypes: { type: string; icon: string }[] = [
+    { type: 'Fire',      icon: 'fire_energy_card_vector_symbol_by_biochao_dezrx2m'      },
+    { type: 'Water',     icon: 'water_energy_card_vector_symbol_by_biochao_dezrx5f'     },
+    { type: 'Grass',     icon: 'grass_energy_card_vector_symbol_by_biochao_dezrx3b'     },
+    { type: 'Lightning', icon: 'electric_energy_card_vector_symbol_by_biochao_dezrx16'  },
+    { type: 'Psychic',   icon: 'psychic_energy_card_vector_symbol_by_biochao_dezrx4c'   },
+    { type: 'Fighting',  icon: 'fighting_energy_card_vector_symbol_by_biochao_dezrx1z'  },
+    { type: 'Darkness',  icon: 'dark_energy_card_vector_symbol_by_biochao_dezrx06'      },
+    { type: 'Metal',     icon: 'steel_energy_card_vector_symbol_by_biochao_dezrx4z'     },
+    { type: 'Fairy',     icon: 'fairy_energy_card_vector_symbol_by_biochao_dezrx1n'     },
+    { type: 'Colorless', icon: 'colorless_energy_card_vector_symbol_by_biochao_dezrwzj' },
+  ];
   searchQuery = signal('');
   spotlightItem = signal<CollCard | null>(null);
   isLoading = signal(true);
@@ -130,6 +162,14 @@ export class CollectionStatsComponent implements OnInit {
 
   setFilter(type: 'all' | 'pokemon' | 'trainer' | 'energy') {
     this.activeFilterType.update(current => current === type ? 'all' : type);
+  }
+
+  toggleShowAll() {
+    this.showAllCards.update(v => !v);
+  }
+
+  setEnergyType(type: string) {
+    this.activeEnergyType.update(current => current === type ? null : type);
   }
 
   setSearch(event: Event) {
