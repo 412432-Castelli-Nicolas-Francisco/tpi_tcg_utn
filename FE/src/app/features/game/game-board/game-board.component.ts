@@ -536,9 +536,14 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     return 'BASIC_POKEMON';
   });
 
-  /** Hand cards are interactive during my own setup, or on my turn in the main/attack phase. */
+  /** Hand cards are interactive during my own setup, or on my turn in the main/attack phase.
+   *  Blocked whenever a selection modal (bench targets, attach targets, switch) is open so
+   *  the player can't accidentally trigger a second action mid-prompt. */
   readonly handPlayable = computed<boolean>(() => {
     if (this.megaEvolutionEndedTurn()) return false;
+    if (this.benchSelectionPrompt()) return false;
+    if (this.attachSelectionPrompt()) return false;
+    if (this.switchSelectionPrompt()) return false;
     if (this.isSetup()) return !this.iConfirmedSetup();
     return this.isMyTurn() && (this.currentState() === 'MAIN_PHASE' || this.currentState() === 'ATTACK_PHASE');
   });
