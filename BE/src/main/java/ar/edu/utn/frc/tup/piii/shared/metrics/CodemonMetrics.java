@@ -49,7 +49,6 @@ public class CodemonMetrics {
 
         this.revenueArs = Counter.builder("codemon.revenue.ars")
             .description("Total de pesos argentinos recibidos")
-            .unit("ARS")
             .register(registry);
 
         this.boosterPacksBought = Counter.builder("codemon.booster.bought")

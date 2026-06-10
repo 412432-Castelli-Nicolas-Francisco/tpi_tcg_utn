@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.shop.repository.WalletTransactionRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +36,9 @@ public class MatchClosureAdapter implements MatchClosurePort {
     private final WalletTransactionRepository walletTransactionRepository;
     private final SkillRatingRepository skillRatingRepository;
     private final JdbcTemplate jdbcTemplate;
-    private final CodemonMetrics metrics;
+
+    @Autowired
+    private CodemonMetrics metrics;
 
     @Override
     @Transactional
