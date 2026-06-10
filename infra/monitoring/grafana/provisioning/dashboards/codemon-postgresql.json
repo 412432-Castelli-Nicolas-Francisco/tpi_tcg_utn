@@ -1,0 +1,85 @@
+{
+  "uid": "codemon-postgresql",
+  "title": "Codemon - PostgreSQL",
+  "tags": ["codemon"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "gauge", "title": "Conexiones activas",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 6 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "pg_stat_activity_count{state=\"active\"}", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 50 },
+            { "color": "red", "value": 80 }
+          ]}
+        }
+      }
+    },
+    {
+      "id": 2, "type": "stat", "title": "Tamaño de la BD",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 6 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "pg_database_size_bytes{datname=\"codemon_db\"}", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    },
+    {
+      "id": 3, "type": "gauge", "title": "Cache hit ratio (%)",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 6 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "pg_stat_database_blks_hit{datname=\"codemon_db\"} / (pg_stat_database_blks_hit{datname=\"codemon_db\"} + pg_stat_database_blks_read{datname=\"codemon_db\"}) * 100",
+        "refId": "A"
+      }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100, "unit": "percent",
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "red", "value": null },
+            { "color": "yellow", "value": 90 },
+            { "color": "green", "value": 99 }
+          ]}
+        }
+      }
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Transacciones/segundo",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "rate(pg_stat_database_xact_commit{datname=\"codemon_db\"}[1m]) + rate(pg_stat_database_xact_rollback{datname=\"codemon_db\"}[1m])",
+        "legendFormat": "txn/s", "refId": "A"
+      }]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Rollbacks por minuto",
+      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "rate(pg_stat_database_xact_rollback{datname=\"codemon_db\"}[5m])",
+        "legendFormat": "Rollbacks", "refId": "A"
+      }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "yellow", "mode": "fixed" } } }
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Deadlocks (cada 5 min)",
+      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "increase(pg_stat_database_deadlocks{datname=\"codemon_db\"}[5m])",
+        "legendFormat": "Deadlocks", "refId": "A"
+      }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "red", "mode": "fixed" } } }
+    }
+  ]
+}

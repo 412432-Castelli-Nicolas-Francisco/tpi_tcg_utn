@@ -1,0 +1,96 @@
+{
+  "uid": "codemon-sistema",
+  "title": "Codemon - Sistema",
+  "tags": ["codemon"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "gauge", "title": "CPU del proceso (%)",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 6 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "process_cpu_usage{application=\"codemon-api\"} * 100", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100, "unit": "percent",
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 60 },
+            { "color": "red", "value": 80 }
+          ]}
+        }
+      }
+    },
+    {
+      "id": 2, "type": "stat", "title": "Threads JVM activos",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 6 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "jvm_threads_live_threads{application=\"codemon-api\"}", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Heap JVM usado (%)",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 6 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "jvm_memory_used_bytes{area=\"heap\",application=\"codemon-api\"} / jvm_memory_max_bytes{area=\"heap\",application=\"codemon-api\"} * 100",
+        "legendFormat": "Heap %", "refId": "A"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "thresholds": { "steps": [{ "color": "red", "value": 80 }] } } }
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Memoria Non-Heap JVM",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "jvm_memory_used_bytes{area=\"nonheap\",application=\"codemon-api\"}", "legendFormat": "Non-Heap", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "GC pauses (segundos/minuto)",
+      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "increase(jvm_gc_pause_seconds_sum{application=\"codemon-api\"}[1m])", "legendFormat": "GC pause", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Requests/segundo",
+      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "rate(http_server_requests_seconds_count{application=\"codemon-api\"}[1m])", "legendFormat": "req/s", "refId": "A" }]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Errores 5xx por minuto",
+      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "rate(http_server_requests_seconds_count{status=~\"5..\",application=\"codemon-api\"}[1m])", "legendFormat": "5xx", "refId": "A" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "red", "mode": "fixed" } } }
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Conexiones HikariCP (activas vs máximo)",
+      "gridPos": { "x": 0, "y": 22, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "hikaricp_connections_active{application=\"codemon-api\"}", "legendFormat": "Activas", "refId": "A" },
+        { "expr": "hikaricp_connections_max{application=\"codemon-api\"}", "legendFormat": "Máximo", "refId": "B" }
+      ]
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "Cache hits vs misses",
+      "gridPos": { "x": 12, "y": 22, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "increase(cache_gets_total{result=\"hit\",application=\"codemon-api\"}[1m])", "legendFormat": "Hits", "refId": "A" },
+        { "expr": "increase(cache_gets_total{result=\"miss\",application=\"codemon-api\"}[1m])", "legendFormat": "Misses", "refId": "B" }
+      ]
+    },
+    {
+      "id": 10, "type": "heatmap", "title": "Latencia de requests HTTP",
+      "gridPos": { "x": 0, "y": 30, "w": 24, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "http_server_requests_seconds_bucket{application=\"codemon-api\"}", "refId": "A", "format": "heatmap" }]
+    }
+  ]
+}
