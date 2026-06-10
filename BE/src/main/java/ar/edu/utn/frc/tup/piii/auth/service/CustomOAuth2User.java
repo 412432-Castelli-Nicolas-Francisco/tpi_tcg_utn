@@ -11,14 +11,20 @@ public class CustomOAuth2User implements OAuth2User {
 
     private final User user;
     private final Map<String, Object> attributes;
+    private final String provider;
 
-    public CustomOAuth2User(User user, Map<String, Object> attributes) {
+    public CustomOAuth2User(User user, Map<String, Object> attributes, String provider) {
         this.user = user;
         this.attributes = attributes;
+        this.provider = provider;
     }
 
     public User getUser() {
         return user;
+    }
+
+    public String getProvider() {
+        return provider;
     }
 
     @Override

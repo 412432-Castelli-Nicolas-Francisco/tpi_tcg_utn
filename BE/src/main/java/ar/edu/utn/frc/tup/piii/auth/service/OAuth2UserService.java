@@ -45,7 +45,7 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
         String provider = request.getClientRegistration().getRegistrationId();
         Map<String, Object> attributes = oAuth2User.getAttributes();
         User user = processProviderUser(provider, attributes);
-        return new CustomOAuth2User(user, attributes);
+        return new CustomOAuth2User(user, attributes, provider);
     }
 
     @Transactional
