@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendListItemResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestBody;
+import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestNotification;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestsResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendSummary;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendshipCreatedResponse;
@@ -14,6 +15,7 @@ import ar.edu.utn.frc.tup.piii.friends.repository.FriendshipRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -31,6 +33,7 @@ public class FriendsServiceImpl implements FriendsService {
 
     private final FriendshipRepository friendshipRepository;
     private final UserRepository userRepository;
+    private final SimpMessagingTemplate messagingTemplate;
 
     @Override
     @Transactional
@@ -60,6 +63,18 @@ public class FriendsServiceImpl implements FriendsService {
 
         friendship = friendshipRepository.save(friendship);
         log.info("Friend request created id={} from={} to={}", friendship.getId(), requesterId, target.getId());
+
+        User requester = userRepository.findById(requesterId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Requester not found"));
+
+        FriendRequestNotification notification = new FriendRequestNotification(
+                "FRIEND_REQUEST_RECEIVED",
+                friendship.getId(),
+                toSummary(requester),
+                friendship.getCreatedAt().toString()
+        );
+        messagingTemplate.convertAndSendToUser(target.getId().toString(), "/queue/social", notification);
+        log.info("FRIEND_REQUEST_RECEIVED sent to userId={}", target.getId());
 
         return new FriendshipCreatedResponse(friendship.getId(), friendship.getStatus().name());
     }
