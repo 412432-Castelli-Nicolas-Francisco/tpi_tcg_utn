@@ -268,7 +268,37 @@
     "TAB_INFO": "Profile",
     "INFO": {
       "TITLE": "Trainer Profile",
-      "DESC": "You will be able to see your information and statistics here soon."
+      "DESC": "You will be able to see your information and statistics here soon.",
+      "LOADING": "Loading profile…",
+      "CHANGE_PHOTO": "Change photo",
+      "EDIT_USERNAME": "Edit username",
+      "SAVE": "Save",
+      "MEMBER_SINCE": "Member since",
+      "PTS_TO_NEXT_LEAGUE": "pts to next league",
+      "COINS": "coins",
+      "STATISTICS": "Statistics",
+      "PLAYED": "Played",
+      "WINS": "Wins",
+      "LOSSES": "Losses",
+      "DRAWS": "Draws",
+      "WIN_RATE": "Win Rate",
+      "MATCH_HISTORY": "Match History",
+      "NO_MATCH_HISTORY": "No Match History",
+      "VS": "vs.",
+      "LEAGUE": {
+        "BRONZE": "Bronze",
+        "SILVER": "Silver",
+        "GOLD": "Gold"
+      },
+      "RESULT": {
+        "WIN": "Win",
+        "LOSS": "Loss",
+        "DRAW": "Draw"
+      },
+      "MATCH_TYPE": {
+        "PVP": "PvP",
+        "RANKED": "Ranked"
+      }
     }
   },
   "POKEDEX": {

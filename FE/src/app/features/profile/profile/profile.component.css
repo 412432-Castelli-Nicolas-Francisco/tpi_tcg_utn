@@ -1,12 +1,14 @@
 :host {
   display: block;
   height: 100%;
+  overflow: hidden;
 }
 
 .profile-page {
   display: flex;
   flex-direction: column;
   height: 100%;
+  overflow: hidden;
 }
 
 /* ── Tabs ── */
@@ -51,6 +53,8 @@
 .profile-content {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;   /* no scroll en la página — el scroll va dentro del historial */
   padding: 24px;
+  display: flex;
+  flex-direction: column;
 }

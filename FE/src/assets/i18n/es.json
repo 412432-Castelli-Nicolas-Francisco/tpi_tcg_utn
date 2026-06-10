@@ -268,7 +268,37 @@
     "TAB_INFO": "Perfil",
     "INFO": {
       "TITLE": "Perfil del Entrenador",
-      "DESC": "Acá vas a poder ver tu información y estadísticas pronto."
+      "DESC": "Acá vas a poder ver tu información y estadísticas pronto.",
+      "LOADING": "Cargando perfil…",
+      "CHANGE_PHOTO": "Cambiar foto",
+      "EDIT_USERNAME": "Editar nombre de usuario",
+      "SAVE": "Guardar",
+      "MEMBER_SINCE": "Miembro desde",
+      "PTS_TO_NEXT_LEAGUE": "pts para la próxima liga",
+      "COINS": "monedas",
+      "STATISTICS": "Estadísticas",
+      "PLAYED": "Jugadas",
+      "WINS": "Victorias",
+      "LOSSES": "Derrotas",
+      "DRAWS": "Empates",
+      "WIN_RATE": "Tasa de Victoria",
+      "MATCH_HISTORY": "Historial de Partidas",
+      "NO_MATCH_HISTORY": "Sin Registro de Partidas",
+      "VS": "vs.",
+      "LEAGUE": {
+        "BRONZE": "Bronce",
+        "SILVER": "Plata",
+        "GOLD": "Oro"
+      },
+      "RESULT": {
+        "WIN": "Victoria",
+        "LOSS": "Derrota",
+        "DRAW": "Empate"
+      },
+      "MATCH_TYPE": {
+        "PVP": "PvP",
+        "RANKED": "Clasificatoria"
+      }
     }
   },
   "POKEDEX": {

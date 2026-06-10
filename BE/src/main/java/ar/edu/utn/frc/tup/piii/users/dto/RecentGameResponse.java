@@ -4,6 +4,7 @@ public record RecentGameResponse(
         String opponentUsername,
         String result,
         String date,
-        String matchType
+        String matchType,
+        String deckName
 ) {
 }
