@@ -1,0 +1,156 @@
+<div class="drawer">
+  <!-- Header -->
+  <div class="drawer-header">
+    <div class="drawer-header-left">
+      <div class="drawer-header-icon" aria-hidden="true">
+        <ng-icon name="heroUsers" size="16" />
+      </div>
+      <h2 class="drawer-title">{{ 'FRIENDS.TITLE' | translate }}</h2>
+    </div>
+    <div class="drawer-header-actions">
+      <button type="button" class="header-btn add-btn" (click)="openModal()">
+        <ng-icon name="heroUserPlus" size="14" />
+        {{ 'FRIENDS.ADD_FRIEND' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Pending Requests Zone -->
+  @if (pendingRequestsCount() > 0) {
+    <div class="notifications-zone requests-zone">
+      <button type="button" class="invitation-card requests-banner" (click)="openModal()">
+        <span class="inv-avatar requests-avatar">
+          <ng-icon name="heroUserPlus" size="14" />
+        </span>
+        <div class="inv-info">
+          <span class="inv-name">{{ 'FRIENDS.REQUESTS_TITLE' | translate }}</span>
+          <span class="inv-mode">{{ pendingRequestsCount() }} {{ 'FRIENDS.PENDING' | translate }}</span>
+        </div>
+        <ng-icon name="heroChevronRight" size="14" class="banner-chevron" />
+      </button>
+    </div>
+  }
+
+  <!-- Game Invitations Zone -->
+  @if (visibleInvitations().length > 0) {
+    <div class="notifications-zone invitations-zone">
+      @for (inv of visibleInvitations(); track inv.id) {
+        <div class="invitation-card" [class.dismissing]="isDismissing(inv.id)">
+          <span class="inv-avatar">{{ inv.fromInitials }}</span>
+          <div class="inv-info">
+            <span class="inv-name">{{ inv.fromUsername }}</span>
+            <span class="inv-mode">{{ inv.mode }}</span>
+          </div>
+          <div class="inv-actions">
+            <button type="button" class="action-btn accept" aria-label="Aceptar" (click)="acceptInvitation(inv.id)">
+              <ng-icon name="heroCheck" size="13" />
+            </button>
+            <button type="button" class="action-btn decline" aria-label="Rechazar" (click)="declineInvitation(inv.id)">
+              <ng-icon name="heroXMark" size="13" />
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Body -->
+  <div class="drawer-body">
+    <!-- Online Friends -->
+    @if (onlineFriends().length > 0) {
+      <div class="section">
+        <div class="section-header">
+          <span class="section-label">{{ 'FRIENDS.STATUS.ONLINE' | translate | uppercase }}</span>
+          <span class="section-count">{{ onlineFriends().length }}</span>
+        </div>
+        <div class="section-body">
+          @for (friend of onlineFriends(); track friend.id) {
+            <div class="row status-online">
+              <span class="row-avatar">{{ friend.avatarInitials }}</span>
+              <div class="row-info">
+                <span class="row-name">{{ friend.username }}</span>
+                <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+              </div>
+              <span class="status-dot online"></span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- In Game Friends -->
+    @if (inGameFriends().length > 0) {
+      <div class="section">
+        <div class="section-header">
+          <span class="section-label">{{ 'FRIENDS.STATUS.IN_GAME' | translate | uppercase }}</span>
+          <span class="section-count">{{ inGameFriends().length }}</span>
+        </div>
+        <div class="section-body">
+          @for (friend of inGameFriends(); track friend.id) {
+            <div class="row status-in-game">
+              <span class="row-avatar">{{ friend.avatarInitials }}</span>
+              <div class="row-info">
+                <span class="row-name">{{ friend.username }}</span>
+                <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+              </div>
+              <span class="status-dot in-game"></span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Away Friends -->
+    @if (awayFriends().length > 0) {
+      <div class="section">
+        <div class="section-header">
+          <span class="section-label">{{ 'FRIENDS.STATUS.AWAY' | translate | uppercase }}</span>
+          <span class="section-count">{{ awayFriends().length }}</span>
+        </div>
+        <div class="section-body">
+          @for (friend of awayFriends(); track friend.id) {
+            <div class="row status-away">
+              <span class="row-avatar">{{ friend.avatarInitials }}</span>
+              <div class="row-info">
+                <span class="row-name">{{ friend.username }}</span>
+                <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+              </div>
+              <span class="status-dot away"></span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Offline Friends -->
+    @if (offlineFriends().length > 0) {
+      <div class="section">
+        <div class="section-header">
+          <span class="section-label">{{ 'FRIENDS.STATUS.OFFLINE' | translate | uppercase }}</span>
+          <span class="section-count">{{ offlineFriends().length }}</span>
+        </div>
+        <div class="section-body">
+          @for (friend of offlineFriends(); track friend.id) {
+            <div class="row status-offline">
+              <span class="row-avatar">{{ friend.avatarInitials }}</span>
+              <div class="row-info">
+                <span class="row-name">{{ friend.username }}</span>
+                <span class="row-meta">{{ statusLabel[friend.status] }}</span>
+              </div>
+              <span class="status-dot offline"></span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Empty State -->
+    @if (!hasAnyFriends()) {
+      <div class="empty-state">
+        <ng-icon name="heroUserGroup" size="32" />
+        <p>{{ 'FRIENDS.EMPTY' | translate }}</p>
+      </div>
+    }
+  </div>
+
+</div>

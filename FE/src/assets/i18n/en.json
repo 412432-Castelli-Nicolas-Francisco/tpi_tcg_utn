@@ -441,6 +441,7 @@
     "ADD_PLACEHOLDER": "Username...",
     "ADD_SUCCESS": "Request sent",
     "REQUESTS_TITLE": "Friend requests",
+    "PENDING": "pending",
     "INVITATIONS_TITLE": "Game invitations",
     "EMPTY": "No friends yet. Add one above.",
     "ARIA_PANEL": "Friends panel",

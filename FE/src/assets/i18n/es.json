@@ -441,6 +441,7 @@
     "ADD_PLACEHOLDER": "Nombre de usuario...",
     "ADD_SUCCESS": "Solicitud enviada",
     "REQUESTS_TITLE": "Solicitudes de amistad",
+    "PENDING": "pendientes",
     "INVITATIONS_TITLE": "Invitaciones a partida",
     "EMPTY": "Todavía no tenés amigos. Agregá uno arriba.",
     "ARIA_PANEL": "Panel de amigos",

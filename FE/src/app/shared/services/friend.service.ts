@@ -46,8 +46,8 @@ const MOCK_INVITATIONS: GameInvitation[] = [
 
 @Injectable({ providedIn: 'root' })
 export class FriendService {
+  readonly isDrawerOpen = signal(false);
   readonly isFriendsModalOpen = signal(false);
-  readonly activeTab = signal<'all' | 'online' | 'pending' | 'add'>('all');
   readonly searchQuery = signal('');
 
   private readonly http = inject(HttpClient);
@@ -63,6 +63,14 @@ export class FriendService {
 
   readonly unseenRequestsCount = computed(() => this.requests().filter(r => !r.isSeen).length);
   readonly unseenInvitationsCount = computed(() => this.invitations().filter(i => !i.isSeen).length);
+
+  toggleDrawer(): void {
+    this.isDrawerOpen.update((v) => !v);
+  }
+
+  closeDrawer(): void {
+    this.isDrawerOpen.set(false);
+  }
 
   toggleFriendsModal(): void {
     this.isFriendsModalOpen.update((v) => !v);
