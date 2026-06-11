@@ -262,17 +262,17 @@ const RARITY_LABELS: Record<string, string> = {
           <div class="spotlight-card-column">
             <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
 
-            <img
-              [src]="cardValue.imageLargeUrl"
-              [alt]="cardValue.name"
-              class="spot-card-img-bare"
-              [class]="'spot-card-img-bare rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
-              [style.--rarity-color]="rarityColor(rk)"
-              [style.--rarity-glow]="rarityGlow(rk)"
-              (mousemove)="onTiltMove($event)"
-              (mouseleave)="onTiltLeave($event)"
-              draggable="false"
-            />
+            <div class="spot-card-tilt-wrap">
+              <img
+                [src]="cardValue.imageLargeUrl"
+                [alt]="cardValue.name"
+                class="spot-card-img-bare"
+                [class]="'spot-card-img-bare rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
+                [style.--rarity-color]="rarityColor(rk)"
+                [style.--rarity-glow]="rarityGlow(rk)"
+                draggable="false"
+              />
+            </div>
 
             <div class="spotlight-caption">
               @if (collectionCount) {
@@ -719,6 +719,18 @@ const RARITY_LABELS: Record<string, string> = {
       color: var(--rarity-color, rgba(201,162,39,0.7));
     }
 
+    .spot-card-tilt-wrap {
+      --float-offset: 0px;
+      transform: translateY(var(--float-offset));
+      transition: transform 0.18s ease-out;
+      will-change: transform;
+      transform-style: preserve-3d;
+    }
+
+    .spot-card-tilt-wrap:hover {
+      transform: translateY(var(--float-offset)) perspective(900px) rotateX(-6deg) rotateY(4deg) scale(1.02);
+    }
+
     .spot-card-img-bare {
       position: relative;
       display: block;
@@ -729,10 +741,10 @@ const RARITY_LABELS: Record<string, string> = {
         0 0 100px var(--rarity-glow),
         inset 0 1px 0 rgba(255,255,255,0.06);
       cursor: pointer;
-      transform-style: preserve-3d;
       opacity: 1;
-      transition: transform 0.18s ease-out, box-shadow 0.3s;
-      will-change: transform;
+      --mx: 50%;
+      --my: 50%;
+      transition: box-shadow 0.3s, --mx 0.3s ease-out, --my 0.3s ease-out;
     }
 
     .spot-card-img-bare.has-shimmer::before {
@@ -1221,9 +1233,10 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   }
 
   private startLoops(img: HTMLElement) {
+    const wrap = img.parentElement as HTMLElement;
     this.flotacionTL = this.anim.timeline();
-    this.flotacionTL.to(img, {
-      y: -7, duration: 2.8, ease: 'sine.inOut',
+    this.flotacionTL.to(wrap, {
+      '--float-offset': '-7px', duration: 2.8, ease: 'sine.inOut',
       repeat: -1, yoyo: true,
     });
 
@@ -1289,42 +1302,6 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
 
   matchupKey(matchup: Weakness | Resistance): string {
     return `${matchup.type}:${matchup.value}`;
-  }
-
-  onTiltMove(event: MouseEvent) {
-    const el = event.currentTarget as HTMLElement;
-    const rect = el.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width;
-    const py = (event.clientY - rect.top) / rect.height;
-
-    this.anim.to(el, {
-      rotationX: (py - 0.5) * -16,
-      rotationY: (px - 0.5) * 18,
-      transformPerspective: 1000,
-      duration: 0.15,
-      overwrite: 'auto',
-      ease: 'power2.out',
-    });
-
-    el.style.setProperty('--mx', (px * 100) + '%');
-    el.style.setProperty('--my', (py * 100) + '%');
-  }
-
-  onTiltLeave(event?: MouseEvent) {
-    const el = event ? (event.currentTarget as HTMLElement)
-      : this.elRef.nativeElement.querySelector('.spot-card-img-bare');
-    if (!el) return;
-
-    this.anim.to(el, {
-      rotationX: 0,
-      rotationY: 0,
-      transformPerspective: 1000,
-      duration: 0.3,
-      ease: 'power2.out',
-    });
-
-    el.style.setProperty('--mx', '50%');
-    el.style.setProperty('--my', '50%');
   }
 
   private errorMessage(error: unknown): string {
