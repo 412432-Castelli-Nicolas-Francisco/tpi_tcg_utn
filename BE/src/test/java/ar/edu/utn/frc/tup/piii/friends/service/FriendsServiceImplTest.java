@@ -75,7 +75,7 @@ class FriendsServiceImplTest {
         ArgumentCaptor<FriendRequestNotification> captor =
                 ArgumentCaptor.forClass(FriendRequestNotification.class);
         verify(messagingTemplate).convertAndSendToUser(
-                eq("misty"),
+                eq("2"),
                 eq("/queue/social"),
                 captor.capture()
         );
@@ -237,7 +237,7 @@ class FriendsServiceImplTest {
         ArgumentCaptor<PresenceChangedNotification> captor =
                 ArgumentCaptor.forClass(PresenceChangedNotification.class);
         verify(messagingTemplate).convertAndSendToUser(
-                eq("misty"), eq("/queue/social"), captor.capture());
+                eq("2"), eq("/queue/social"), captor.capture());
 
         PresenceChangedNotification notification = captor.getValue();
         assertThat(notification.eventType()).isEqualTo("PRESENCE_CHANGED");

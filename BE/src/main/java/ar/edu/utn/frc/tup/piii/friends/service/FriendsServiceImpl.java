@@ -75,7 +75,7 @@ public class FriendsServiceImpl implements FriendsService {
                 toSummary(requester),
                 friendship.getCreatedAt().toString()
         );
-        messagingTemplate.convertAndSendToUser(target.getUsername(), "/queue/social", notification);
+        messagingTemplate.convertAndSendToUser(target.getId().toString(), "/queue/social", notification);
         log.info("FRIEND_REQUEST_RECEIVED sent to userId={}", target.getId());
 
         return new FriendshipCreatedResponse(friendship.getId(), friendship.getStatus().name());
@@ -199,11 +199,11 @@ public class FriendsServiceImpl implements FriendsService {
 
         friendshipRepository.findByRequesterIdAndStatus(userId, FriendshipStatus.ACCEPTED)
                 .forEach(f -> userRepository.findById(f.getReceiverId()).ifPresent(friend ->
-                        messagingTemplate.convertAndSendToUser(friend.getUsername(), "/queue/social", notification)));
+                        messagingTemplate.convertAndSendToUser(friend.getId().toString(), "/queue/social", notification)));
 
         friendshipRepository.findByReceiverIdAndStatus(userId, FriendshipStatus.ACCEPTED)
                 .forEach(f -> userRepository.findById(f.getRequesterId()).ifPresent(friend ->
-                        messagingTemplate.convertAndSendToUser(friend.getUsername(), "/queue/social", notification)));
+                        messagingTemplate.convertAndSendToUser(friend.getId().toString(), "/queue/social", notification)));
 
         log.debug("PRESENCE_CHANGED broadcast userId={} status={}", userId, presenceStatus);
     }

@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.shared.config;
 
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.friends.service.FriendsService;
 import ar.edu.utn.frc.tup.piii.friends.service.PresenceService;
 import org.junit.jupiter.api.Test;
@@ -12,20 +13,22 @@ import org.springframework.messaging.Message;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.MessageBuilder;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.messaging.SessionConnectEvent;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
-import java.util.List;
+import java.security.Principal;
+import java.util.Optional;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class WebSocketEventListenerTest {
 
     @Mock private PresenceService presenceService;
     @Mock private FriendsService friendsService;
+    @Mock private UserRepository userRepository;
 
     @InjectMocks private WebSocketEventListener listener;
 
@@ -33,7 +36,8 @@ class WebSocketEventListenerTest {
     void onConnect_setsOnlineAndBroadcasts() {
         // Given
         User user = User.builder().id(1L).username("ash").build();
-        Message<byte[]> message = buildMessage(user);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        Message<byte[]> message = buildMessage(1L);
 
         // When
         listener.onConnect(new SessionConnectEvent(this, message));
@@ -47,7 +51,8 @@ class WebSocketEventListenerTest {
     void onDisconnect_setsOfflineAndBroadcasts() {
         // Given
         User user = User.builder().id(2L).username("misty").build();
-        Message<byte[]> message = buildMessage(user);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+        Message<byte[]> message = buildMessage(2L);
 
         // When
         listener.onDisconnect(new SessionDisconnectEvent(this, message, "session-1", CloseStatus.NORMAL));
@@ -72,11 +77,10 @@ class WebSocketEventListenerTest {
 
     // -------------------------------------------------------------------------
 
-    private Message<byte[]> buildMessage(User user) {
-        UsernamePasswordAuthenticationToken auth =
-                new UsernamePasswordAuthenticationToken(user, null, List.of());
+    private Message<byte[]> buildMessage(Long userId) {
+        Principal principal = userId::toString;
         StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.CONNECT);
-        accessor.setUser(auth);
+        accessor.setUser(principal);
         accessor.setLeaveMutable(true);
         return MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
     }

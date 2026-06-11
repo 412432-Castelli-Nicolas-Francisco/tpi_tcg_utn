@@ -47,6 +47,7 @@ public class SecurityConfig {
             "/actuator/**",
             "/oauth2/**",
             "/login/oauth2/**",
+            "/ws/**",
             "/error"
     };
 
