@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.auth.controller;
 
+import ar.edu.utn.frc.tup.piii.auth.dto.HeartbeatRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.Toggle2FARequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.UpdateAvatarRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.UpdateUsernameRequest;
@@ -9,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.game.progression.ProgressionCalculator;
 import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
+import ar.edu.utn.frc.tup.piii.shared.presence.PresenceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -30,6 +32,7 @@ public class UserController {
 
     private final UserRepository userRepository;
     private final SkillRatingRepository skillRatingRepository;
+    private final PresenceService presenceService;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getMe(@AuthenticationPrincipal User principal) {
@@ -85,6 +88,15 @@ public class UserController {
         User user = userRepository.findById(principal.getId()).orElseThrow();
         user.setAvatarUrl(request.avatarDataUrl());
         userRepository.save(user);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/me/heartbeat")
+    public ResponseEntity<Void> heartbeat(
+            @AuthenticationPrincipal User principal,
+            @RequestBody(required = false) HeartbeatRequest body) {
+        String state = body != null ? body.state() : null;
+        presenceService.markPresent(principal.getId(), state);
         return ResponseEntity.noContent().build();
     }
 
