@@ -10,9 +10,12 @@ import {
   ApiPendingRequestsResponse,
   Friend,
   FriendRequest,
+  FriendRequestNotification,
   FriendshipCreatedResponse,
   GameInvitation,
 } from '../../features/friends/models/friends.models';
+
+export type OnlineStatus = Friend['status'];
 import { environment } from '../../../environments/environment';
 
 const MOCK_FRIENDS: Friend[] = [
@@ -33,16 +36,6 @@ const MOCK_REQUESTS: FriendRequest[] = [
   },
 ];
 
-const MOCK_INVITATIONS: GameInvitation[] = [
-  {
-    id: 1,
-    fromUsername: 'Gary',
-    fromInitials: 'GA',
-    mode: 'Ranked PvP',
-    sentAt: new Date().toISOString(),
-    isSeen: false,
-  },
-];
 
 @Injectable({ providedIn: 'root' })
 export class FriendService {
@@ -55,7 +48,7 @@ export class FriendService {
 
   readonly friends = signal<Friend[]>([]);
   readonly requests = signal<FriendRequest[]>([]);
-  readonly invitations = signal<GameInvitation[]>(MOCK_INVITATIONS);
+  readonly invitations = signal<GameInvitation[]>([]);
 
   readonly pendingRequestsCount = computed(() => this.requests().length);
   readonly pendingInvitationsCount = computed(() => this.invitations().length);
@@ -147,12 +140,30 @@ export class FriendService {
     });
   }
 
+  appendRequest(notification: FriendRequestNotification): void {
+    const req: FriendRequest = {
+      id: notification.friendshipId,
+      friendshipId: notification.friendshipId,
+      fromUsername: notification.from.username,
+      fromInitials: notification.from.username.substring(0, 2).toUpperCase(),
+      sentAt: notification.sentAt,
+      isSeen: false,
+    };
+    this.requests.update(reqs => [...reqs, req]);
+  }
+
   markRequestsAsSeen(): void {
     this.requests.update(reqs => reqs.map(r => ({ ...r, isSeen: true })));
   }
 
   markInvitationsAsSeen(): void {
     this.invitations.update(inv => inv.map(i => ({ ...i, isSeen: true })));
+  }
+
+  updateFriendPresence(username: string, status: OnlineStatus): void {
+    this.friends.update(list =>
+      list.map(f => f.username === username ? { ...f, status } : f)
+    );
   }
 
   acceptInvitation(id: number): void {
@@ -166,10 +177,14 @@ export class FriendService {
   // -------------------------------------------------------------------------
 
   private mapToFriend(friendshipId: number, summary: ApiFriendSummary): Friend {
+    const status: OnlineStatus =
+      summary.presenceStatus === 'ONLINE'   ? 'online'  :
+      summary.presenceStatus === 'PLAYING'  ? 'playing' :
+      'offline';
     return {
       id: friendshipId,
       username: summary.username,
-      status: summary.online ? 'online' : 'offline',
+      status,
       avatarInitials: summary.username.substring(0, 2).toUpperCase(),
     };
   }

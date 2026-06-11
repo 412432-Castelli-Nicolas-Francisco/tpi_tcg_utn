@@ -1,3 +1,3 @@
 package ar.edu.utn.frc.tup.piii.friends.dto;
 
-public record FriendSummary(Long id, String username, int skillRating, boolean online) {}
+public record FriendSummary(Long id, String username, int skillRating, String presenceStatus) {}
