@@ -60,6 +60,19 @@ export interface Card {
 
 export const SUPERTYPE_ORDER: Card['supertype'][] = ['Pokémon', 'Pokemon', 'Trainer', 'Energy'];
 
+export const ENERGY_TYPES: { type: string; icon: string }[] = [
+  { type: 'Fire',      icon: 'fire_energy_card_vector_symbol_by_biochao_dezrx2m'      },
+  { type: 'Water',     icon: 'water_energy_card_vector_symbol_by_biochao_dezrx5f'     },
+  { type: 'Grass',     icon: 'grass_energy_card_vector_symbol_by_biochao_dezrx3b'     },
+  { type: 'Lightning', icon: 'electric_energy_card_vector_symbol_by_biochao_dezrx16'  },
+  { type: 'Psychic',   icon: 'psychic_energy_card_vector_symbol_by_biochao_dezrx4c'   },
+  { type: 'Fighting',  icon: 'fighting_energy_card_vector_symbol_by_biochao_dezrx1z'  },
+  { type: 'Darkness',  icon: 'dark_energy_card_vector_symbol_by_biochao_dezrx06'      },
+  { type: 'Metal',     icon: 'steel_energy_card_vector_symbol_by_biochao_dezrx4z'     },
+  { type: 'Fairy',     icon: 'fairy_energy_card_vector_symbol_by_biochao_dezrx1n'     },
+  { type: 'Colorless', icon: 'colorless_energy_card_vector_symbol_by_biochao_dezrwzj' },
+];
+
 export function isPokemonSupertype(s: string): boolean {
   return s === 'Pokémon' || s === 'Pokemon';
 }

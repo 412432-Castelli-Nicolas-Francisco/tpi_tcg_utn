@@ -14,7 +14,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { AnimationService } from '../../../core/services/animation.service';
-import { Card } from '../../../shared/models/card.models';
+import { Card, ENERGY_TYPES } from '../../../shared/models/card.models';
 import { CollectionItem, CollectionStats } from '../../../shared/models/collection.models';
 
 const PAGE_SIZE = 20;
@@ -114,18 +114,7 @@ export class CollectionStatsComponent implements OnInit {
   showAllCards = signal(false);
   activeEnergyType = signal<string | null>(null);
 
-  readonly energyTypes: { type: string; icon: string }[] = [
-    { type: 'Fire',      icon: 'fire_energy_card_vector_symbol_by_biochao_dezrx2m'      },
-    { type: 'Water',     icon: 'water_energy_card_vector_symbol_by_biochao_dezrx5f'     },
-    { type: 'Grass',     icon: 'grass_energy_card_vector_symbol_by_biochao_dezrx3b'     },
-    { type: 'Lightning', icon: 'electric_energy_card_vector_symbol_by_biochao_dezrx16'  },
-    { type: 'Psychic',   icon: 'psychic_energy_card_vector_symbol_by_biochao_dezrx4c'   },
-    { type: 'Fighting',  icon: 'fighting_energy_card_vector_symbol_by_biochao_dezrx1z'  },
-    { type: 'Darkness',  icon: 'dark_energy_card_vector_symbol_by_biochao_dezrx06'      },
-    { type: 'Metal',     icon: 'steel_energy_card_vector_symbol_by_biochao_dezrx4z'     },
-    { type: 'Fairy',     icon: 'fairy_energy_card_vector_symbol_by_biochao_dezrx1n'     },
-    { type: 'Colorless', icon: 'colorless_energy_card_vector_symbol_by_biochao_dezrwzj' },
-  ];
+  readonly energyTypes = ENERGY_TYPES;
   searchQuery = signal('');
   spotlightItem = signal<CollCard | null>(null);
   protected isLoading = computed(() => this.allCards().length === 0);
