@@ -74,78 +74,13 @@
     </div>
   } @else {
     <div class="collection-grid">
-      @for (item of filteredItems(); track item.card.id; let i = $index) {
-        <div
-          class="coll-card"
-          [class.locked]="item.count === 0"
-          (click)="openSpotlight(item, $event)"
-        >
-          <app-card-item [card]="item.card" [index]="i" />
-          @if (item.count > 0) {
-            <span class="coll-card-badge">x{{ item.count }}</span>
-          } @else {
-            <div class="coll-card-missing">
-              <span class="coll-card-missing-icon">?</span>
-              <span class="coll-card-missing-label">{{ 'COLLECTION.NOT_DISCOVERED' | translate }}</span>
-            </div>
-          }
-        </div>
+      @for (item of filteredItems(); track item.card.id) {
+        <app-card-item [card]="item.card" (cardClick)="openSpotlight($event, item.count)" />
       }
     </div>
   }
 
-  @if (spotlightItem()) {
-    @let item = spotlightItem()!;
-    @let rk = rarityKey(item.card);
-    <img class="card-flyout" [src]="item.card.imageLargeUrl || item.card.imageSmallUrl" alt="" draggable="false" />
-    <div
-      class="card-spotlight-overlay"
-      [class]="'card-spotlight-overlay spotlight-bg-' + rk + (hasCosmos(rk) ? ' has-cosmos' : '')"
-      [style.--rarity-color]="rarityColor(rk)"
-      [style.--rarity-glow]="rarityGlow(rk)"
-      (click)="closeSpotlight()"
-    >
-      <button class="spotlight-close" (click)="closeSpotlight()">x</button>
-      @if (hasCosmos(rk)) { <div class="spot-rays"></div> }
-
-      <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
-        <div class="spot-eyebrow">
-          {{ item.count === 0 ? ('COLLECTION.SPOTLIGHT_NOT_DISCOVERED' | translate) : '★ ' + rarityLabel(rk) }}
-        </div>
-
-        <div
-          class="spotlight-card"
-          [class]="'spotlight-card rarity-' + rk + (hasShimmer(rk) && item.count > 0 ? ' has-shimmer' : '') + (item.count === 0 ? ' locked-card' : '')"
-          (mousemove)="onTiltMove($event)"
-          (mouseleave)="onTiltLeave($event)"
-        >
-          <div class="spot-card-header">
-            <div class="spot-card-name">{{ item.count === 0 ? '???' : item.card.name }}</div>
-            @if (item.card.hp && item.count > 0) {
-              <div class="spot-card-hp">HP {{ item.card.hp }}</div>
-            }
-          </div>
-          <div class="spot-card-art">
-            <img [src]="item.card.imageLargeUrl || item.card.imageSmallUrl" [alt]="item.card.name" class="spot-card-img" draggable="false" />
-          </div>
-          <div class="spot-card-info">
-            <div class="spot-card-rarity">★ {{ item.count === 0 ? '???' : rarityLabel(rk) }}</div>
-            <div class="spot-card-set">{{ item.card.supertype }}</div>
-          </div>
-        </div>
-
-        <div class="spotlight-meta">
-          @if (item.card.types?.length && item.count > 0) {
-            <div class="spotlight-meta-item">{{ 'COLLECTION.SPOTLIGHT_TYPE' | translate:{type: item.card.types![0]} }}</div>
-          }
-          <div class="spotlight-meta-item">
-            {{ 'COLLECTION.SPOTLIGHT_COPIES' | translate:{count: item.count} }}
-          </div>
-        </div>
-        <div class="spotlight-caption">
-          {{ item.count === 0 ? ('COLLECTION.SPOTLIGHT_CAPTION_LOCKED' | translate) : ('POKEDEX.DETAIL.CAPTION' | translate) }}
-        </div>
-      </div>
-    </div>
+  @if (spotlightCardId(); as id) {
+    <app-card-detail [cardId]="id" [collectionCount]="spotlightCount()" (close)="closeSpotlight()" />
   }
 </div>
