@@ -96,7 +96,7 @@ public class UserController {
             @AuthenticationPrincipal User principal,
             @RequestBody(required = false) HeartbeatRequest body) {
         String state = body != null ? body.state() : null;
-        presenceService.markPresent(principal.getId(), state);
+        presenceService.recordHeartbeat(principal.getId(), state);
         return ResponseEntity.noContent().build();
     }
 

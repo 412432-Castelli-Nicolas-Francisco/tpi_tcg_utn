@@ -10,16 +10,20 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Redis-backed online-presence tracker. Each connect/heartbeat refreshes the
- * {@code {env}:presence:{userId}} key with a {@value PresenceConstants#PRESENCE_TTL_SECONDS}-second TTL;
- * the key auto-expires if the client stops refreshing it.
+ * Redis-backed presence tracker con dos namespaces de clave, con propósitos distintos:
  *
- * <p>El <b>valor</b> de la clave representa el estado de presencia
- * ({@link PresenceConstants#STATE_ACTIVE} / {@link PresenceConstants#STATE_AWAY}),
- * alimentado por el heartbeat del frontend. Los consumidores que solo necesitan saber si el
- * usuario está presente (p. ej. el módulo de amigos) chequean únicamente la existencia de la clave.
+ * <ul>
+ *   <li><b>{@code {env}:presence:{userId}}</b> — marcador de "conectado" usado por el juego
+ *       (ventana de reconexión, ver {@link PresenceConstants#PRESENCE_TTL_SECONDS}) y por el
+ *       módulo de amigos (estado online). Solo importa su <b>existencia</b>, no su valor.</li>
+ *   <li><b>{@code {env}:hbstate:{userId}}</b> — estado de presencia para el dashboard,
+ *       reportado por el heartbeat del frontend: {@code active} / {@code away} / {@code in_game}.
+ *       Es la única fuente de las métricas, así que online/ausente/en-partida quedan disjuntos
+ *       y no se contaminan con los writers del juego/amigos.</li>
+ * </ul>
  */
 @Service
 @RequiredArgsConstructor
@@ -30,40 +34,46 @@ public class PresenceService {
     @Value("${spring.profiles.active:dev}")
     private String env;
 
-    public void markOnline(Long userId) {
-        markPresent(userId, PresenceConstants.STATE_ACTIVE);
-    }
+    private static final Set<String> VALID_STATES =
+            Set.of(PresenceConstants.STATE_ACTIVE, PresenceConstants.STATE_AWAY, PresenceConstants.STATE_IN_GAME);
 
-    /**
-     * Refresca la clave de presencia del usuario con el estado dado y renueva el TTL.
-     *
-     * @param state {@link PresenceConstants#STATE_ACTIVE} o {@link PresenceConstants#STATE_AWAY}
-     */
-    public void markPresent(Long userId, String state) {
+    // ── Marcador de conexión (juego / amigos) ──────────────────────────────
+
+    public void markOnline(Long userId) {
         if (userId == null) return;
-        String value = PresenceConstants.STATE_AWAY.equals(state)
-                ? PresenceConstants.STATE_AWAY
-                : PresenceConstants.STATE_ACTIVE;
-        redis.opsForValue().set(key(userId), value, Duration.ofSeconds(PresenceConstants.PRESENCE_TTL_SECONDS));
+        redis.opsForValue().set(presenceKey(userId), "1", Duration.ofSeconds(PresenceConstants.PRESENCE_TTL_SECONDS));
     }
 
     public void markOffline(Long userId) {
         if (userId == null) return;
-        redis.delete(key(userId));
+        redis.delete(presenceKey(userId));
     }
 
     public boolean isOnline(Long userId) {
         if (userId == null) return false;
-        return Boolean.TRUE.equals(redis.hasKey(key(userId)));
+        return Boolean.TRUE.equals(redis.hasKey(presenceKey(userId)));
+    }
+
+    // ── Estado de heartbeat para el dashboard ──────────────────────────────
+
+    /**
+     * Registra el estado de presencia reportado por el heartbeat del frontend y renueva el TTL.
+     *
+     * @param state {@code active} / {@code away} / {@code in_game}; cualquier otro se trata como {@code active}.
+     */
+    public void recordHeartbeat(Long userId, String state) {
+        if (userId == null) return;
+        String value = VALID_STATES.contains(state) ? state : PresenceConstants.STATE_ACTIVE;
+        redis.opsForValue().set(hbKey(userId), value, Duration.ofSeconds(PresenceConstants.PRESENCE_TTL_SECONDS));
     }
 
     /**
-     * Cuenta cuántas claves de presencia tienen el estado pedido. Usa {@code SCAN} (no
-     * {@code KEYS}) para no bloquear Redis, y un único {@code MGET} para leer los valores.
+     * Cuenta cuántos usuarios reportaron el estado pedido en su último heartbeat. Usa {@code SCAN}
+     * (no {@code KEYS}) para no bloquear Redis, y un único {@code MGET} para leer los valores.
      */
-    public long countByState(String state) {
+    public long countHeartbeatState(String state) {
         List<String> keys = new ArrayList<>();
-        ScanOptions options = ScanOptions.scanOptions().match(env + ":presence:*").count(500).build();
+        ScanOptions options = ScanOptions.scanOptions().match(env + ":hbstate:*").count(500).build();
         try (Cursor<String> cursor = redis.scan(options)) {
             while (cursor.hasNext()) {
                 keys.add(cursor.next());
@@ -75,7 +85,11 @@ public class PresenceService {
         return values.stream().filter(state::equals).count();
     }
 
-    private String key(Long userId) {
+    private String presenceKey(Long userId) {
         return env + ":presence:" + userId;
+    }
+
+    private String hbKey(Long userId) {
+        return env + ":hbstate:" + userId;
     }
 }

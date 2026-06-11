@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { EMPTY, Subscription, catchError, interval, startWith, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../features/auth/shared/auth.service';
@@ -10,7 +11,7 @@ const HEARTBEAT_INTERVAL_MS = 30_000;
 /** Inactividad a partir de la cual el usuario pasa de "active" a "away" (ms). */
 const IDLE_THRESHOLD_MS = 60_000;
 
-type PresenceState = 'active' | 'away';
+type PresenceState = 'active' | 'away' | 'in_game';
 
 /**
  * Reporta la presencia del usuario al backend mientras la app está abierta.
@@ -27,6 +28,7 @@ type PresenceState = 'active' | 'away';
 export class HeartbeatService {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   private readonly endpoint = `${environment.apiUrl}/users/me/heartbeat`;
   private lastActivity = Date.now();
@@ -59,6 +61,10 @@ export class HeartbeatService {
   }
 
   private currentState(): PresenceState {
+    // Dentro de una partida (/game/:id) reporta "in_game" → no cuenta como online ni ausente.
+    if (this.router.url.startsWith('/game')) {
+      return 'in_game';
+    }
     const hidden = typeof document !== 'undefined' && document.visibilityState !== 'visible';
     if (hidden || Date.now() - this.lastActivity >= IDLE_THRESHOLD_MS) {
       return 'away';
