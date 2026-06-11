@@ -151,7 +151,7 @@
               </span>
               {{ 'AUTH.LOGIN.REMEMBER_ME' | translate }}
             </label>
-            <a href="#" class="forgot-link" tabindex="-1" (click)="$event.preventDefault()">{{ 'AUTH.LOGIN.FORGOT_PASSWORD' | translate }}</a>
+            <a href="#" class="forgot-link" tabindex="-1" (click)="$event.preventDefault(); navigateToForgotPassword()">{{ 'AUTH.LOGIN.FORGOT_PASSWORD' | translate }}</a>
           </div>
 
         </div>
