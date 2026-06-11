@@ -15,5 +15,11 @@ public final class PresenceConstants {
 
     public static final int PRESENCE_TTL_SECONDS = 90;
 
+    /** Valor de la clave de presencia para un usuario activo (actividad reciente). */
+    public static final String STATE_ACTIVE = "active";
+
+    /** Valor de la clave de presencia para un usuario ausente (app abierta pero inactivo). */
+    public static final String STATE_AWAY = "away";
+
     private PresenceConstants() {}
 }
