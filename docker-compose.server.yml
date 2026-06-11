@@ -97,6 +97,14 @@ services:
       - "yes"
       - --appendfsync
       - everysec
+      # maxmemory: sin esto redis_memory_max_bytes=0 y el panel "Memoria Redis (%)"
+      # de Grafana queda dividiendo por cero (sin datos). Con un límite el % es real.
+      - --maxmemory
+      - 256mb
+      # volatile-lru: solo evicta claves que YA tienen TTL (presence, caché).
+      # No toca claves sin expiración, para no perder datos de sesión/auth.
+      - --maxmemory-policy
+      - volatile-lru
     # No expuesto al host — solo accesible desde la red Docker de este stack
     volumes:
       - redis_prod_data:/data
