@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { forkJoin } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
@@ -128,13 +128,19 @@ export class CollectionStatsComponent implements OnInit {
 
   private loadData() {
     this.collectionService.getCollectionView()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isLoading.set(false)),
+      )
       .subscribe({
         next: ({ cards, owned, stats }) => {
           this.allCards.set(cards);
           this.ownedMap.set(new Map(owned.map(i => [i.card.id, i])));
           this.typeKeys = stats.typeDistribution.map(t => t.supertype);
           this.collectionStats.set(stats);
+        },
+        error: (err) => {
+          console.error('Error loading collection view', err);
         },
       });
   }

@@ -4,6 +4,7 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  Injector,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -11,6 +12,7 @@ import {
   computed,
   effect,
   inject,
+  runInInjectionContext,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -77,6 +79,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly canvasService = inject(BackgroundCanvasService);
   private readonly translate = inject(TranslateService);
+  private readonly injector = inject(Injector);
   private returnUrl = '/launcher/home';
 
   // ── Forms ────────────────────────────────────────────────────────────────
@@ -166,17 +169,19 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private _initAnimations(): void {
-    afterNextRender({
-      write: () => {
-        const card = this.el.nativeElement.querySelector('.login-card') as HTMLElement | null;
-        if (card) {
-          this.anim.fromTo(
-            card,
-            { opacity: 0, y: 24, scale: 0.97 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: EASE_SMOOTH },
-          );
-        }
-      },
+    runInInjectionContext(this.injector, () => {
+      afterNextRender({
+        write: () => {
+          const card = this.el.nativeElement.querySelector('.login-card') as HTMLElement | null;
+          if (card) {
+            this.anim.fromTo(
+              card,
+              { opacity: 0, y: 24, scale: 0.97 },
+              { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: EASE_SMOOTH },
+            );
+          }
+        },
+      });
     });
 
     effect(() => {
@@ -196,34 +201,38 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
 
     effect(() => {
       if (this.showSuccess()) {
-        afterNextRender({
-          write: () => {
-            const overlay = this.el.nativeElement.querySelector('.success-overlay') as HTMLElement | null;
-            if (overlay) {
-              this.anim.fromTo(
-                overlay,
-                { opacity: 0, scale: 0.5 },
-                { opacity: 1, scale: 1, duration: 0.5, delay: 0.1, ease: 'back.out(1.7)' },
-              );
-            }
-          },
+        runInInjectionContext(this.injector, () => {
+          afterNextRender({
+            write: () => {
+              const overlay = this.el.nativeElement.querySelector('.success-overlay') as HTMLElement | null;
+              if (overlay) {
+                this.anim.fromTo(
+                  overlay,
+                  { opacity: 0, scale: 0.5 },
+                  { opacity: 1, scale: 1, duration: 0.5, delay: 0.1, ease: 'back.out(1.7)' },
+                );
+              }
+            },
+          });
         });
       }
     });
 
     effect(() => {
       const _ = this.activeTab();
-      afterNextRender({
-        write: () => {
-          const form = this.el.nativeElement.querySelector('form') as HTMLElement | null;
-          if (form) {
-            this.anim.fromTo(
-              form,
-              { opacity: 0, y: 12 },
-              { opacity: 1, y: 0, duration: 0.6, ease: EASE_SMOOTH },
-            );
-          }
-        },
+      runInInjectionContext(this.injector, () => {
+        afterNextRender({
+          write: () => {
+            const form = this.el.nativeElement.querySelector('form') as HTMLElement | null;
+            if (form) {
+              this.anim.fromTo(
+                form,
+                { opacity: 0, y: 12 },
+                { opacity: 1, y: 0, duration: 0.6, ease: EASE_SMOOTH },
+              );
+            }
+          },
+        });
       });
     });
   }
