@@ -14,6 +14,7 @@ import { forkJoin } from 'rxjs';
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
+import { AnimationService } from '../../../core/services/animation.service';
 import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 <<<<<<< HEAD
@@ -35,7 +36,10 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 })
 export class CollectionStatsComponent implements OnInit {
   private readonly collectionService = inject(CollectionService);
+  private readonly anim = inject(AnimationService);
   private readonly destroyRef = inject(DestroyRef);
+
+  private flyoutTL: gsap.core.Timeline | null = null;
 
   protected collectionStats = signal<CollectionStats | null>(null);
 
@@ -111,6 +115,10 @@ export class CollectionStatsComponent implements OnInit {
   spotlightCount = signal(0);
   isLoading = signal(true);
 
+  constructor() {
+    this.destroyRef.onDestroy(() => this.anim.kill(this.flyoutTL));
+  }
+
   typeKeys: string[] = [];
   readonly skeletonSlots = Array.from({ length: 18 }, (_, i) => i);
 
@@ -148,12 +156,60 @@ export class CollectionStatsComponent implements OnInit {
     this.searchQuery.set(value);
   }
 
-  openSpotlight(card: Card, count: number) {
+  openSpotlight(card: Card, count: number, event: MouseEvent) {
+    const cardEl = event.currentTarget as HTMLElement;
+    const rect = cardEl?.getBoundingClientRect();
+
     this.spotlightCardId.set(card.id);
     this.spotlightCount.set(count);
+
+    if (!rect) return;
+
+    this.anim.kill(this.flyoutTL);
+
+    const flyout = document.createElement('img');
+    flyout.className = 'card-flyout';
+    flyout.src = card.imageLargeUrl || card.imageSmallUrl;
+    flyout.alt = card.name;
+    flyout.draggable = false;
+    document.body.appendChild(flyout);
+
+    this.anim.set(flyout, {
+      left: rect.left, top: rect.top,
+      width: rect.width, height: rect.height,
+      borderRadius: 6, opacity: 1,
+    });
+
+    const targetW = Math.min(300, window.innerWidth * 0.74);
+    const targetH = targetW * (342 / 245);
+    const cx = (window.innerWidth - targetW) / 2;
+    const cy = (window.innerHeight - targetH) / 2;
+
+    this.flyoutTL = this.anim.timeline({
+      onComplete: () => {
+        flyout.remove();
+        this.flyoutTL = null;
+      },
+    });
+
+    this.flyoutTL.to(flyout, {
+      left: cx, top: cy,
+      width: targetW, height: targetH,
+      borderRadius: 18,
+      duration: 0.45,
+      ease: 'power2.out',
+    }, 0);
+
+    this.flyoutTL.to(flyout, {
+      opacity: 0,
+      duration: 0.25,
+    }, 0.5);
   }
 
   closeSpotlight() {
+    this.anim.kill(this.flyoutTL);
+    const existing = document.querySelector('.card-flyout');
+    if (existing) existing.remove();
     this.spotlightCardId.set(null);
     this.spotlightCount.set(0);
   }

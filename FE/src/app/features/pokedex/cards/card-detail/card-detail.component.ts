@@ -255,6 +255,9 @@ const RARITY_LABELS: Record<string, string> = {
             </aside>
           </div>
         } @else {
+        @if (displayMode === 'collection') {
+          <div class="rarity-pulse" [style.--rarity-color]="rarityColor(rk)"></div>
+        }
         <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
           <div class="spotlight-card-column">
             <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
@@ -962,6 +965,19 @@ const RARITY_LABELS: Record<string, string> = {
     }
     @keyframes ctaPulse { 0%,100%{opacity:.4} 50%{opacity:1} }
 
+    .rarity-pulse {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 300px; height: 300px;
+      margin: -150px 0 0 -150px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--rarity-color, rgba(201,162,39,0.7)) 0%, transparent 70%);
+      transform: scale(0);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
     .spotlight-close {
       position: absolute; top: 24px; right: 24px;
       width: 42px; height: 42px;
@@ -1161,6 +1177,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     const panel = this.elRef.nativeElement.querySelector('.spotlight-details-panel') as HTMLElement;
     const eyebrow = this.elRef.nativeElement.querySelector('.spot-eyebrow') as HTMLElement;
     const badge = this.elRef.nativeElement.querySelector('.collection-count-badge') as HTMLElement;
+    const pulse = this.elRef.nativeElement.querySelector('.rarity-pulse') as HTMLElement;
     if (!img) return;
 
     this.anim.kill(this.flotacionTL);
@@ -1169,6 +1186,14 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     img.style.animation = 'none';
 
     const tl = this.anim.timeline();
+
+    if (pulse) {
+      tl.fromTo(pulse,
+        { scale: 0, opacity: 0.5 },
+        { scale: 2.5, opacity: 0, duration: 0.9, ease: 'power2.out' },
+        0,
+      );
+    }
 
     tl.fromTo(img,
       { opacity: 0, scale: 0.6, rotationY: -30, y: 80 },

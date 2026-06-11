@@ -365,4 +365,12 @@
   flex-shrink: 0;
 }
 
+.card-flyout {
+  position: fixed;
+  z-index: 9999;
+  object-fit: contain;
+  pointer-events: none;
+  will-change: left, top, width, height, opacity, border-radius;
+}
+
 

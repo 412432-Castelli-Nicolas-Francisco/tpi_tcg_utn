@@ -75,7 +75,7 @@
   } @else {
     <div class="collection-grid">
       @for (item of filteredItems(); track item.card.id) {
-        <app-card-item [card]="item.card" (cardClick)="openSpotlight($event, item.count)" />
+        <app-card-item [card]="item.card" (click)="openSpotlight(item.card, item.count, $event)" />
       }
     </div>
   }
