@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.shared.metrics;
 
 import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
+import ar.edu.utn.frc.tup.piii.shared.presence.PresenceConstants;
+import ar.edu.utn.frc.tup.piii.shared.presence.PresenceService;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -15,8 +17,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class CodemonMetrics {
 
     private final Counter usersRegistered;
-    private final AtomicInteger usersOnline;
+    private final AtomicInteger usersInGame;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final PresenceService presenceService;
 
     private final Counter coinsPurchased;
     private final Counter revenueArs;
@@ -36,16 +39,28 @@ public class CodemonMetrics {
 
     private final Counter chatMessagesSent;
 
-    public CodemonMetrics(MeterRegistry registry, RefreshTokenRepository refreshTokenRepository) {
+    public CodemonMetrics(MeterRegistry registry, RefreshTokenRepository refreshTokenRepository,
+                          PresenceService presenceService) {
         this.refreshTokenRepository = refreshTokenRepository;
+        this.presenceService = presenceService;
 
         this.usersRegistered = Counter.builder("codemon.users.registered")
             .description("Total de usuarios registrados")
             .register(registry);
 
-        this.usersOnline = new AtomicInteger(0);
-        Gauge.builder("codemon.users.online", usersOnline, AtomicInteger::get)
-            .description("Usuarios en partida o matchmaking (WebSocket activo)")
+        Gauge.builder("codemon.users.online", presenceService,
+                ps -> ps.countByState(PresenceConstants.STATE_ACTIVE))
+            .description("Usuarios presentes y activos ahora — heartbeat con actividad < 1 min")
+            .register(registry);
+
+        Gauge.builder("codemon.users.away", presenceService,
+                ps -> ps.countByState(PresenceConstants.STATE_AWAY))
+            .description("Usuarios con la app abierta pero inactivos ≥ 1 min")
+            .register(registry);
+
+        this.usersInGame = new AtomicInteger(0);
+        Gauge.builder("codemon.users.in_game", usersInGame, AtomicInteger::get)
+            .description("Usuarios dentro de una partida (WebSocket activo)")
             .register(registry);
 
         Gauge.builder("codemon.users.logged_in", this,
@@ -116,8 +131,8 @@ public class CodemonMetrics {
 
     public void recordUserRegistered()           { usersRegistered.increment(); }
 
-    public void recordUserConnected()            { usersOnline.incrementAndGet(); }
-    public void recordUserDisconnected()         { usersOnline.decrementAndGet(); }
+    public void recordUserConnected()            { usersInGame.incrementAndGet(); }
+    public void recordUserDisconnected()         { usersInGame.decrementAndGet(); }
 
     public void recordCoinsPurchased(long coins) { coinsPurchased.increment(coins); }
     public void recordRevenueArs(double amount)  { revenueArs.increment(amount); }
