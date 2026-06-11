@@ -1,29 +1,33 @@
 package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
 
-import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
-import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
-import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 
-import java.util.Locale;
-
+/**
+ * Shared base for the 5 status-applying strategies. Each concrete subclass binds
+ * an EffectType (APPLY_*) to its corresponding StatusCondition. The status is
+ * applied to the defender via StatusEffectManager — Slurpuff's Sweet Veil
+ * (handler-based ability) can still intercept and block the application.
+ */
 abstract class AbstractStatusEffectStrategy implements AttackEffectStrategy {
 
-    private final String token;
+    private final EffectType type;
     private final StatusCondition condition;
 
-    AbstractStatusEffectStrategy(String token, StatusCondition condition) {
-        this.token = token;
+    AbstractStatusEffectStrategy(EffectType type, StatusCondition condition) {
+        this.type = type;
         this.condition = condition;
     }
 
     @Override
-    public void apply(InPlayPokemon target, GameContext ctx, StatusEffectManager manager) {
-        manager.applyStatus(target, condition, ctx);
+    public final EffectType type() {
+        return type;
     }
 
     @Override
-    public boolean matches(String effectText) {
-        return effectText != null && effectText.toLowerCase(Locale.ROOT).contains(token.toLowerCase(Locale.ROOT));
+    public final void apply(EffectContext ctx) {
+        if (ctx.defender() == null || ctx.statusManager() == null) {
+            return;
+        }
+        ctx.statusManager().applyStatus(ctx.defender(), condition, ctx.game());
     }
 }

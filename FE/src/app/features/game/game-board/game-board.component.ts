@@ -1,4 +1,5 @@
-﻿import {
+import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
@@ -21,14 +22,19 @@ import {
   ActionType,
   GameAction,
   GameActionResult,
+  GameEvent,
   GameStateDTO,
   InPlayPokemonDTO,
+  MatchResultPayload,
   PlayerBoardDTO,
 } from './game.models';
 import { GameService } from './game.service';
 import { WebSocketService } from './websocket.service';
-import { AnimationService } from '../../../core/services/animation.service';
-import { DURATIONS, LAND_PROGRESS } from '../../../core/constants/animation.constants';
+import { PendingActionService, PendingScope } from '../services/pending-action.service';
+import { OptimisticGameStore } from '../services/optimistic-game-store.service';
+import { predictorFor } from '../services/optimistic-predictors';
+import { CardFlightService } from '../services/card-flight.service';
+import { EvolutionOverlayService } from '../services/evolution-overlay.service';
 import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
 import { ActionButtonsComponent } from '../action-buttons/action-buttons.component';
 import { ArenaStageComponent } from '../components/arena-stage/arena-stage.component';
@@ -37,22 +43,59 @@ import { BetweenTurnsSummaryComponent } from '../components/between-turns-summar
 import { ChatToggleComponent } from '../components/chat-toggle/chat-toggle.component';
 import { CoinFlipOverlayComponent } from '../components/coin-flip-overlay/coin-flip-overlay.component';
 import { DeckDiscardComponent } from '../components/deck-discard/deck-discard.component';
+import {
+  DeckDiscardBrowserComponent,
+  DeckDiscardBrowserConfig,
+  BrowserCardPreview,
+} from '../components/deck-discard-browser/deck-discard-browser.component';
 import { GameOverModalComponent } from '../components/game-over-modal/game-over-modal.component';
+import { GameModalComponent } from '../components/game-modal/game-modal.component';
 import { HandCountComponent } from '../components/hand-count/hand-count.component';
 import { HandZoneComponent } from '../hand-zone/hand-zone.component';
-import { MulliganModalComponent } from '../components/mulligan-modal/mulligan-modal.component';
+import { MulliganBannerComponent } from '../components/mulligan-banner/mulligan-banner.component';
+import { MulliganCeremonyService } from '../services/mulligan-ceremony.service';
+import { MatchStartBannerComponent } from '../components/match-start-banner/match-start-banner.component';
+import { MatchStartOverlayService } from '../services/match-start-overlay.service';
+import { TrainerPlayBannerComponent } from '../components/trainer-play-banner/trainer-play-banner.component';
+import { TrainerPlayOverlayService } from '../services/trainer-play-overlay.service';
+import { CoinFlipOverlayService } from '../services/coin-flip-overlay.service';
+import { EventDispatchContext, EventSequencerService } from '../services/event-sequencer.service';
 import { NotificationCenterComponent } from '../notification-center/notification-center.component';
 import { PlayerFrameComponent } from '../components/player-frame/player-frame.component';
 import { ActivePokemonComponent } from '../components/active-pokemon/active-pokemon.component';
 import { PrizeStackComponent } from '../components/prize-stack/prize-stack.component';
 import { SettingsMenuComponent } from '../components/settings-menu/settings-menu.component';
 import { StadiumZoneComponent } from '../components/stadium-zone/stadium-zone.component';
-import { requiredPromptFor, isEligibleItemTarget } from '../utils/game.utils';
+import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from '../utils/game.utils';
 import { canAttachEnergy } from '../utils/energy-attach.utils';
+import { gsap } from 'gsap';
 
 const ACTIVE_DROP_ID = 'active-drop';
+
+/**
+ * Glyph drawn inside the attack projectile + burst particles, keyed by the
+ * attacker's primary type. Read together with the type-specific colors in
+ * styles.css (.attack-projectile[data-type=...] / .attack-impact[...]).
+ */
+const ATTACK_PROJECTILE_GLYPH: Record<string, string> = {
+  Fire: '🔥',
+  Water: '💧',
+  Grass: '🍃',
+  Lightning: '⚡',
+  Psychic: '✦',
+  Fighting: '💥',
+  Darkness: '🌑',
+  Metal: '✦',
+  Dragon: '🐲',
+  Fairy: '✨',
+  Colorless: '★',
+};
 const DEFAULT_MUSIC_VOLUME = 12;
 const MAX_MUSIC_GAIN = 0.28;
+const HAND_CARD_FALLBACK_WIDTH = 122;
+const HAND_CARD_OVERLAP_PX = 20;
+const CARD_FLIGHT_LAND_MS = 1012;
+const CARD_FLIGHT_TOTAL_MS = 1120;
 const MUSIC_TRACKS = [
   {
     id: 'shredder-neozoic',
@@ -123,6 +166,9 @@ type MusicTrackId = typeof MUSIC_TRACKS[number]['id'];
 
 interface DrawFlight {
   id: number;
+  cardImageUrl: string;
+  width: number;
+  height: number;
   startX: number;
   startY: number;
   deltaX: number;
@@ -135,6 +181,7 @@ interface MatchIntroInfo {
   matchType: string;
   botDifficulty: string | null;
   deckName: string;
+  opponentName?: string | null;
 }
 
 function validMusicTrackId(id: string | null): MusicTrackId {
@@ -157,10 +204,14 @@ function validMusicTrackId(id: string | null): MusicTrackId {
     ChatToggleComponent,
     CoinFlipOverlayComponent,
     DeckDiscardComponent,
+    DeckDiscardBrowserComponent,
     GameOverModalComponent,
+    GameModalComponent,
     HandCountComponent,
     HandZoneComponent,
-    MulliganModalComponent,
+    MulliganBannerComponent,
+    MatchStartBannerComponent,
+    TrainerPlayBannerComponent,
     NotificationCenterComponent,
     PlayerFrameComponent,
     ActivePokemonComponent,
@@ -172,38 +223,110 @@ function validMusicTrackId(id: string | null): MusicTrackId {
   styleUrl: './game-board.component.css',
   host: {
     '(click)': 'onBoardClick($event)',
+    // Safari 26.x crashea (EXC_BREAKPOINT en NSWindow _postWindowNeedsLayout)
+    // cuando el popup-menu-proxy nativo se resuelve mientras GSAP muta el DOM
+    // bajo el ancla. Bloqueamos la ruta IPC `showPopupMenuFromFrame` desde el
+    // host: un único listener cubre todo el tablero sin parchear cada carta.
+    '(contextmenu)': '$event.preventDefault()',
+    '(dragstart)': '$event.preventDefault()',
   },
 })
-export class GameBoardComponent implements OnInit, OnDestroy {
+export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChild('myActiveAnchor', { read: ElementRef })
+  private myActiveAnchor?: ElementRef<HTMLElement>;
+
   @ViewChild('myDeckAnchor', { read: ElementRef })
   private myDeckAnchor?: ElementRef<HTMLElement>;
 
   @ViewChild('myHandAnchor', { read: ElementRef })
   private myHandAnchor?: ElementRef<HTMLElement>;
 
-  private readonly anim = inject(AnimationService);
+  @ViewChild('myPrizesAnchor', { read: ElementRef })
+  private myPrizesAnchor?: ElementRef<HTMLElement>;
+
+  @ViewChild('oppDeckAnchor', { read: ElementRef })
+  private oppDeckAnchor?: ElementRef<HTMLElement>;
+
+  @ViewChild('oppHandAnchor', { read: ElementRef })
+  private oppHandAnchor?: ElementRef<HTMLElement>;
+
+  @ViewChild('oppPrizesAnchor', { read: ElementRef })
+  private oppPrizesAnchor?: ElementRef<HTMLElement>;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly gameService = inject(GameService);
   private readonly wsService = inject(WebSocketService);
   private readonly authService = inject(AuthService);
   private readonly translate = inject(TranslateService);
+  private readonly pendingAction = inject(PendingActionService);
+  private readonly optimisticStore = inject(OptimisticGameStore);
+  private readonly cardFlight = inject(CardFlightService);
+  private readonly evolutionOverlay = inject(EvolutionOverlayService);
+  readonly mulliganCeremony = inject(MulliganCeremonyService);
+  readonly matchStartOverlay = inject(MatchStartOverlayService);
+  readonly trainerPlayOverlay = inject(TrainerPlayOverlayService);
+  readonly coinFlipOverlay = inject(CoinFlipOverlayService);
+  private readonly eventSequencer = inject(EventSequencerService);
+  readonly landingBenchSlotIndex = signal<number | null>(null);
+  /** Counter of in-flight PLACE_ACTIVE clones; slot stays hidden while > 0. */
+  readonly landingActive = signal<number>(0);
+  readonly handDragging = signal(false);
+
+  /**
+   * Stash for the pre-flight info of an EVOLVE_POKEMON action. Set by the call
+   * site (drop handler or tap-target handler) right before onAction so the
+   * EVOLVE branch inside onAction can resolve the flight origin without
+   * looking up a hand-card element that the predictor has already removed.
+   */
+  private _pendingEvolveFromInfo: { fromRect: DOMRect; imageUrl: string; imageLargeUrl?: string } | null = null;
+
+  // GSAP iter 6 — track prize-count transitions per side so we only trigger
+  // the deck → prize stack flights once, when the count first jumps from 0 to
+  // N (the match-start moment). The `Initialized` flag prevents the effect
+  // from firing on the very first observation, which lets users reload mid-
+  // match without replaying the setup animation.
+  private _myPrizesCountSeen = 0;
+  private _oppPrizesCountSeen = 0;
+  /** One-shot guard for replaying MULLIGAN ceremonies from the initial state
+   * snapshot (covers clients that subscribed after the live events fired). */
+  private _mulliganReplayed = false;
+  /** Cursor for the accumulating wsService.events() array — guarantees no
+   * event is missed even when several arrive synchronously (Angular effects
+   * batch on signal writes; reading `lastEvent()` only captures the latest). */
+  private _processedEventCount = 0;
+  private _myPrizesInitialized = false;
+  private _oppPrizesInitialized = false;
+  readonly isActionLocked = this.pendingAction.isLocked;
+  readonly warnSlowNetwork = this.pendingAction.warnSlowNetwork;
   private readonly battleMusic = new Audio('/audio/battle-theme.m4a');
   private readonly buttonClickSound = new Audio('/audio/button-click.m4a');
   private readonly attackHitSound = new Audio('/audio/attack-hit.m4a');
   private readonly energyAttachSound = new Audio('/audio/energy-attach.m4a');
   private readonly prizeTakenSound = new Audio('/audio/prize-taken.m4a');
   private readonly evolutionSound = new Audio('/audio/evolution-level-up.mp3');
+  private readonly mulliganSound = new Audio('/audio/turn-notification.m4a');
   private readonly victorySound = new Audio();
 
   gameId = 0;
 
   readonly gameState = this.wsService.state;
   readonly lastDamage = this.wsService.lastDamage;
+  readonly lastKO = this.wsService.lastKO;
+  readonly lastStatusTick = this.wsService.lastStatusTick;
+  readonly lastStatusApplied = this.wsService.lastStatusApplied;
   readonly lastAttackDeclared = this.wsService.lastAttackDeclared;
+  readonly lastHeal = this.wsService.lastHeal;
 
-  readonly opponentLabel = this.translate.instant('GAME.BOARD.OPPONENT_LABEL');
-  readonly youLabel = this.translate.instant('GAME.BOARD.YOU_LABEL');
+  readonly youLabel = signal(this.translate.instant('GAME.BOARD.YOU_LABEL'));
+  readonly opponentLabel = computed(() => {
+    const state = this.gameState();
+    if (state?.botPersonality) {
+      const p = state.botPersonality;
+      return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+    }
+    return this.matchIntroInfo().opponentName ?? this.translate.instant('GAME.BOARD.OPPONENT_LABEL');
+  });
   readonly yourStadiumLabel = this.translate.instant('GAME.BOARD.YOUR_STADIUM');
 
   readonly myUserId = signal<number | null>(null);
@@ -269,6 +392,87 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     return uid !== null && state?.awaitingPrizePlayerId === uid;
   });
 
+  readonly amIAwaitingBenchSelection = computed<boolean>(() => {
+    const state = this.gameState();
+    const uid = this.myUserId();
+    return uid !== null
+      && !!state?.awaitingBenchSelection
+      && state.awaitingBenchSelectionPlayerId === uid;
+  });
+
+  /** Mirror of BE awaitingSwitchSelection — true if a Rapid-Spin-style pending
+   *  switch belongs to ME. Used for overlay logic and turn-action gating. */
+  readonly amIAwaitingSwitchSelection = computed<boolean>(() => {
+    const state = this.gameState();
+    const uid = this.myUserId();
+    return uid !== null
+      && !!state?.awaitingSwitchSelection
+      && state.awaitingSwitchPlayerId === uid;
+  });
+
+  /** Driven by SWITCH_REQUESTED event. Holds the prompt context until the player
+   *  picks a bench Pokémon (or auto-resolved). Distinct from benchSelectionPrompt
+   *  because the targets come from the PLAYER'S OWN bench, not the opponent's. */
+  readonly switchSelectionPrompt = signal<{
+    reason: string;
+    sourceAttackName: string;
+    sourceCardId: string;
+    availableInstanceIds: string[];
+  } | null>(null);
+
+  readonly switchSelectionTargets = computed<InPlayPokemonDTO[]>(() => {
+    const prompt = this.switchSelectionPrompt();
+    if (!prompt) return [];
+    const myBench = this.myBoard()?.bench ?? [];
+    return prompt.availableInstanceIds
+      .map(id => myBench.find(p => p.instanceId === id))
+      .filter((p): p is InPlayPokemonDTO => !!p);
+  });
+
+  /** Locally-managed bench-selection prompt (driven by BENCH_TARGETS_REQUESTED).
+   *  Mirrors the BE await-flags but is set/cleared independently from the
+   *  EventSequencer so the overlay opens exactly when the event fires. */
+  readonly benchSelectionPrompt = signal<{
+    attackName: string;
+    amount: number;
+    count: number;
+    availableInstanceIds: string[];
+    selected: string[];
+  } | null>(null);
+
+  /** Resolved bench Pokémon DTOs for the active prompt — kept in component
+   *  scope so the overlay template stays readable. */
+  readonly benchSelectionTargets = computed<InPlayPokemonDTO[]>(() => {
+    const prompt = this.benchSelectionPrompt();
+    if (!prompt) return [];
+    const opponentBench = this.opponentBoard()?.bench ?? [];
+    return prompt.availableInstanceIds
+      .map(id => opponentBench.find(p => p.instanceId === id))
+      .filter((p): p is InPlayPokemonDTO => !!p);
+  });
+
+  /** Attach-energy-from-discard prompt (Seafaring). Selected is parallel to
+   *  energyCardIds — selected[i] is the bench instance that receives
+   *  energyCardIds[i]. Repetitions are allowed ("in any way you like"). */
+  readonly attachSelectionPrompt = signal<{
+    attackName: string;
+    energyType: string;
+    count: number;
+    headsCount: number;
+    energyCardIds: string[];
+    availableInstanceIds: string[];
+    selected: string[];
+  } | null>(null);
+
+  readonly attachSelectionTargets = computed<InPlayPokemonDTO[]>(() => {
+    const prompt = this.attachSelectionPrompt();
+    if (!prompt) return [];
+    const myBench = this.myBoard()?.bench ?? [];
+    return prompt.availableInstanceIds
+      .map(id => myBench.find(p => p.instanceId === id))
+      .filter((p): p is InPlayPokemonDTO => !!p);
+  });
+
   readonly isSetup = computed<boolean>(() => this.currentState() === 'SETUP');
 
   readonly iAmCoinFlipWinner = computed<boolean>(() => {
@@ -277,14 +481,18 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     return uid !== null && state?.coinFlipWinnerId === uid;
   });
 
-  readonly showCoinFlip = signal(false);
-  readonly coinFlipData = signal<{ result: 'HEADS' | 'TAILS'; winnerPlayerId: number } | null>(null);
-
-  readonly showMulliganModal = signal(false);
-  readonly mulliganPayload = signal<{ isOwn: boolean; count: number; extra: number } | null>(null);
+  /** True while any pre-game ceremony overlay is running (coin flip, mulligan, match start).
+   *  Used to suppress action-buttons contextual panels that react to STATE_SYNC state
+   *  independently of the EventSequencer, which would otherwise appear during animations. */
+  readonly preCeremonyActive = computed<boolean>(() =>
+    this.coinFlipOverlay.currentFlip() !== null ||
+    this.mulliganCeremony.currentBanner() !== null ||
+    this.matchStartOverlay.currentBanner() !== null
+  );
 
   readonly showGameOver = signal(false);
   readonly gameOverPayload = signal<{ winnerId: number; reason: string } | null>(null);
+  readonly matchResult = signal<MatchResultPayload | null>(null);
   private victorySoundPlayed = false;
   readonly matchStarted = signal(false);
   readonly musicBlocked = signal(false);
@@ -299,6 +507,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly matchIntroInfo = signal<MatchIntroInfo>({
     matchType: 'PVE',
     botDifficulty: null,
+    opponentName: null,
     deckName: '',
   });
   readonly introModeLabel = computed(() => {
@@ -327,9 +536,14 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     return 'BASIC_POKEMON';
   });
 
-  /** Hand cards are interactive during my own setup, or on my turn in the main/attack phase. */
+  /** Hand cards are interactive during my own setup, or on my turn in the main/attack phase.
+   *  Blocked whenever a selection modal (bench targets, attach targets, switch) is open so
+   *  the player can't accidentally trigger a second action mid-prompt. */
   readonly handPlayable = computed<boolean>(() => {
     if (this.megaEvolutionEndedTurn()) return false;
+    if (this.benchSelectionPrompt()) return false;
+    if (this.attachSelectionPrompt()) return false;
+    if (this.switchSelectionPrompt()) return false;
     if (this.isSetup()) return !this.iConfirmedSetup();
     return this.isMyTurn() && (this.currentState() === 'MAIN_PHASE' || this.currentState() === 'ATTACK_PHASE');
   });
@@ -344,12 +558,28 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   readonly oppDrawTrigger    = signal(0);
   readonly oppShuffleTrigger = signal(0);
   readonly myDrawFlights = signal<DrawFlight[]>([]);
+  readonly myPrizeFlights = signal<DrawFlight[]>([]);
+  readonly prizeCardIds = signal<Set<string>>(new Set());
+  readonly flightLandedCardIds = signal<Set<string>>(new Set());
+
+  /** Gaps the EventSequencer waits between combat events so each animation
+   *  finishes (and the user can read it) before the next event mutates the
+   *  same signal. Rule of thumb: sequencer_delay ≈ child anim duration + ~200ms
+   *  of breathing room. Banners last ≥ sequencer_delay so they don't vanish
+   *  before the next event arrives. */
+  private static readonly ATTACK_ANIM_MS = 800;          // lunge ~700ms + respiro
+  private static readonly DAMAGE_ANIM_MS = 1200;         // shake/flash ~1000ms + respiro
+  private static readonly KO_ANIM_MS = 1400;             // fade/desat ~1100ms + pausa para registrar el KO
+  private static readonly STATUS_TICK_ANIM_MS = 1300;    // floater ~1100ms + respiro entre ticks consecutivos
+  private static readonly STATUS_APPLIED_ANIM_MS = 1400; // flash ~1200ms + pausa: aplicar status es importante
+  private static readonly COMBAT_BANNER_MS = 2200;       // cubre lunge + damage en cadena
 
   static readonly TURN_LIMIT_SECONDS = 90;
   readonly turnSecondsLeft = signal<number>(GameBoardComponent.TURN_LIMIT_SECONDS);
   private _timerHandle: ReturnType<typeof setInterval> | null = null;
-  private _drawTL: gsap.core.Timeline | null = null;
+  private _drawFlightHandles: ReturnType<typeof setTimeout>[] = [];
   private _drawFlightId = 0;
+  private _nextAddFromPrize = false;
   private _lastHandSyncKey = '';
   private _lastHandIds: string[] = [];
   private _initialHandAnimationDone = false;
@@ -368,6 +598,20 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     () => (this.gameState()?.firstTurnAttackBlocked ?? false) && this.isMyTurn()
   );
 
+  readonly activeAttacksEnabled = computed<boolean>(() => {
+    const state = this.currentState();
+    return this.isMyTurn()
+      && (state === 'MAIN_PHASE' || state === 'ATTACK_PHASE')
+      && !this.amIAwaitingReplacement()
+      && !this.amIAwaitingPrize()
+      && !this.amIAwaitingBenchSelection()
+      && !this.benchSelectionPrompt()
+      && !this.amIAwaitingSwitchSelection()
+      && !this.switchSelectionPrompt()
+      && !this.gameFinished()
+      && !!this.myBoard()?.active;
+  });
+
   readonly prizesArray = computed<null[]>(() =>
     Array(this.myBoard()?.prizesCount ?? 0).fill(null)
   );
@@ -377,6 +621,11 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   );
 
   readonly myHand = signal<Card[]>([]);
+
+  readonly myUnplayableItemIds = computed<Set<string>>(() => {
+    const ids = this.myBoard()?.unplayableItemCardIds;
+    return ids ? new Set(ids) : new Set();
+  });
 
   readonly benchDropListIds = computed<string[]>(() => {
     const board = this.myBoard();
@@ -398,8 +647,153 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   readonly handDropListIds = computed<string[]>(() => ['hand-zone']);
 
+  readonly canDropOnActive = (card: Card, target: InPlayPokemonDTO | null): boolean =>
+    this.resolveDropAction(card, 'active', target) !== null;
+
+  readonly canDropOnBench = (card: Card, slotIndex: number): boolean => {
+    const target = this.myBoard()?.bench[slotIndex] ?? null;
+    return this.resolveDropAction(card, 'bench', target) !== null;
+  };
+
   readonly pendingTargetAction = signal<{ card: Card; actionType: ActionType } | null>(null);
   readonly pendingOpponentTarget = signal<{ card: Card; actionType: ActionType } | null>(null);
+  /** When a Trainer card needs the player to pick cards from their deck/discard
+   * (Evosoda / Great Ball / Professor's Letter / Max Revive). */
+  readonly pendingBrowserAction = signal<{
+    card: Card;
+    promptType: 'BROWSE_DECK' | 'BROWSE_DISCARD';
+  } | null>(null);
+
+  /** Modal config rendered when pendingBrowserAction is set; null while cards are
+   * being fetched from CardService. */
+  readonly browserConfig = signal<DeckDiscardBrowserConfig | null>(null);
+
+  private buildBrowserConfig(card: Card, sourceCards: Card[]): DeckDiscardBrowserConfig | null {
+    const name = (card.name ?? '').toLowerCase();
+    const previews: BrowserCardPreview[] = sourceCards.map((c, i) => ({
+      cardId: c.id,
+      instanceKey: `${c.id}:${i}`,
+      name: c.name,
+      imageUrl: c.imageSmallUrl,
+      supertype: c.supertype,
+      subtypes: c.subtypes ?? [],
+      eligible: true,
+    }));
+
+    if (name === 'evosoda') {
+      previews.forEach((p) => {
+        p.eligible = p.supertype === 'Pokémon'
+          && (p.subtypes.includes('Stage 1') || p.subtypes.includes('Stage 2'));
+      });
+      return {
+        title: 'Evosoda — choose an Evolution from your deck',
+        subtitle: 'Reveal it and put it into your hand. Then shuffle.',
+        cards: previews,
+        maxSelectable: 1,
+        confirmLabel: 'Take',
+        allowSkip: true,
+      };
+    }
+    if (name === 'great ball') {
+      previews.forEach((p) => { p.eligible = p.supertype === 'Pokémon'; });
+      return {
+        title: 'Great Ball — top 7 of your deck',
+        subtitle: 'Choose a Pokémon to put in your hand. The rest is shuffled back.',
+        cards: previews,
+        maxSelectable: 1,
+        confirmLabel: 'Take',
+        allowSkip: true,
+      };
+    }
+    if (name === "professor's letter") {
+      previews.forEach((p) => {
+        p.eligible = p.supertype === 'Energy' && (p.subtypes ?? []).includes('Basic');
+      });
+      const hasEligible = previews.some((p) => p.eligible);
+      return {
+        title: "Professor's Letter — search basic Energy",
+        subtitle: hasEligible
+          ? 'Choose up to 2 basic Energy cards to put in your hand.'
+          : 'There are no basic Energy cards in your deck. Skip to shuffle.',
+        cards: hasEligible ? previews : [],
+        maxSelectable: 2,
+        confirmLabel: 'Take',
+        allowSkip: true,
+      };
+    }
+    if (name === 'max revive') {
+      previews.forEach((p) => { p.eligible = p.supertype === 'Pokémon'; });
+      return {
+        title: 'Max Revive — choose a Pokémon from your discard pile',
+        subtitle: 'It returns to your Bench (without attached cards).',
+        cards: previews,
+        maxSelectable: 1,
+        confirmLabel: 'Revive',
+        allowSkip: false,
+      };
+    }
+    return null;
+  }
+
+  private openBrowserFor(card: Card, promptType: 'BROWSE_DECK' | 'BROWSE_DISCARD'): void {
+    const myBoard = this.myBoard();
+    if (!myBoard) return;
+    const name = (card.name ?? '').toLowerCase();
+
+    let cardIds: string[];
+    if (promptType === 'BROWSE_DISCARD') {
+      cardIds = [...(myBoard.discardPile ?? [])];
+    } else {
+      const deck = myBoard.deck ?? [];
+      // Great Ball peeks the top 7 (in order); other deck browsers see the full deck.
+      cardIds = name === 'great ball' ? deck.slice(0, 7) : [...deck];
+    }
+
+    if (cardIds.length === 0) {
+      // Nothing to choose from — send empty selection (BE will skip / shuffle).
+      this.onAction({
+        type: ActionType.PLAY_ITEM,
+        cardId: card.id,
+        extra: { selectedCardIds: [] },
+      });
+      this.pendingBrowserAction.set(null);
+      return;
+    }
+
+    let pending = cardIds.length;
+    const resolved = new Map<string, Card>();
+    cardIds.forEach((id) => {
+      this.cardService.getCardById(id).subscribe({
+        next: (c) => { resolved.set(id, c); if (--pending === 0) finish(); },
+        error: () => {                    if (--pending === 0) finish(); },
+      });
+    });
+
+    const finish = () => {
+      // Preserve original cardId order (important for Great Ball).
+      const ordered = cardIds.map((id) => resolved.get(id)).filter((c): c is Card => !!c);
+      const cfg = this.buildBrowserConfig(card, ordered);
+      if (cfg) this.browserConfig.set(cfg);
+      else this.pendingBrowserAction.set(null);
+    };
+  }
+
+  onBrowserConfirmed(selectedIds: string[]): void {
+    const pending = this.pendingBrowserAction();
+    if (!pending) return;
+    this.onAction({
+      type: ActionType.PLAY_ITEM,
+      cardId: pending.card.id,
+      extra: { selectedCardIds: selectedIds },
+    });
+    this.pendingBrowserAction.set(null);
+    this.browserConfig.set(null);
+  }
+
+  cancelBrowser(): void {
+    this.pendingBrowserAction.set(null);
+    this.browserConfig.set(null);
+  }
 
   readonly activeDropId = ACTIVE_DROP_ID;
 
@@ -455,6 +849,14 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     this.evolutionSound.volume = 0.48;
     this.evolutionSound.play().catch(() => {
       // The first browser interaction may still be blocked in some contexts.
+    });
+  }
+
+  private playMulliganSound(): void {
+    this.mulliganSound.currentTime = 0;
+    this.mulliganSound.volume = 0.55;
+    this.mulliganSound.play().catch(() => {
+      /* audio may be blocked until first user interaction */
     });
   }
 
@@ -570,69 +972,336 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       if (!state || uid === null) return;
       this.syncHandFromState(state, uid);
     });
-    // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game)
+    effect(() => {
+      const selected = this.selectedActivePokemon();
+      const active = this.myBoard()?.active ?? null;
+      if (!selected) return;
+      if (!active || active.instanceId !== selected.instanceId || active.currentHp <= 0) {
+        this.selectedActivePokemon.set(null);
+      }
+    });
+    // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game).
+    // STATE_SYNC is applied immediately, but GAME_OVER goes through the event sequencer with animation
+    // delays. If GAME_OVER is already in the WS queue we know the modal will fire once the sequencer
+    // drains — don't navigate to lobby in that window or the user misses the winner screen.
     effect(() => {
       if (this.gameFinished() && !this.gameOverPayload()) {
+        const hasPendingGameOver = this.wsService
+          .events()
+          .some((e) => e.eventType === 'GAME_OVER');
+        if (hasPendingGameOver) return;
         this.router.navigate(['/launcher/play']);
       }
     });
     // Surface combat feedback: attack announcement + damage modifiers as a transient banner.
+    // combatBanner is now driven directly from the sequenced dispatcher
+    // (`showCombatBanner`), not from race-prone effects on the raw signals.
+
+    this.eventSequencer.setDispatcher((event, context) => this.handleGameEvent(event, context));
+
     effect(() => {
-      const declared = this.lastAttackDeclared();
-      if (!declared) return;
-      this.combatBanner.set(declared.attackName);
-      setTimeout(() => this.combatBanner.set(null), 2200);
-    });
-    effect(() => {
-      const hit = this.lastDamage();
-      if (!hit) return;
-      if (hit.finalDamage > 0) this.playAttackHitSound();
-      const tags: string[] = [];
-      if (hit.weaknessApplied)  tags.push(this.translate.instant('GAME.BOARD.WEAKNESS_X2'));
-      if (hit.resistanceApplied) tags.push(this.translate.instant('GAME.BOARD.RESISTANCE_MINUS_20'));
-      if (hit.direct) tags.push(this.translate.instant('GAME.BOARD.DIRECT_DAMAGE'));
-      if (tags.length === 0 && hit.finalDamage === 0) tags.push(this.translate.instant('GAME.BOARD.NO_DAMAGE'));
-      if (tags.length === 0) return;
-      this.combatBanner.set(this.translate.instant('GAME.BOARD.COMBAT_BANNER', { damage: hit.finalDamage, tags: tags.join(' · ') }));
-      setTimeout(() => this.combatBanner.set(null), 2200);
+      const events = this.wsService.events();
+      if (this._processedEventCount > events.length) this._processedEventCount = 0;
+      const pending = events.slice(this._processedEventCount);
+      this._processedEventCount = events.length;
+      for (const event of pending) this.eventSequencer.enqueue(event);
     });
 
     effect(() => {
-      const event = this.wsService.lastEvent();
-      if (!event) return;
-      const p = event.payload;
+      if (!this.isMyTurn()) this.megaEvolutionEndedTurn.set(false);
+    });
 
-      if (event.eventType === 'ENERGY_ATTACHED') {
-        this.playEnergyAttachSound();
+    // GSAP iter 3 — fly a card-back from opponent deck to opponent hand-count
+    // each time they draw. The deck pulse alone left the player guessing what
+    // happened on the other side of the table.
+    effect(() => {
+      const trigger = this.oppDrawTrigger();
+      if (trigger === 0) return;
+      this.triggerOpponentDrawFlight();
+    });
+
+    // GSAP iter 6 — prize setup flights. When prizesCount transitions from 0
+    // to N (match start, after both players confirm setup), fly N card-backs
+    // from each side's deck to the corresponding prize stack with stagger.
+    effect(() => {
+      const state = this.gameState();
+      if (!state) return;
+      const count = this.myBoard()?.prizesCount ?? 0;
+      if (!this._myPrizesInitialized) {
+        this._myPrizesInitialized = true;
+        this._myPrizesCountSeen = count;
+        return;
       }
-
-      if (event.eventType === 'POKEMON_EVOLVED') {
-        this.playEvolutionSound();
+      if (count > this._myPrizesCountSeen && this._myPrizesCountSeen === 0) {
+        this.triggerPrizesSetupFlights('player', count);
       }
+      this._myPrizesCountSeen = count;
+    });
 
-      if (event.eventType === 'PRIZE_TAKEN' && p['playerId'] === this.myUserId()) {
-        this.playPrizeTakenSound();
+    effect(() => {
+      const state = this.gameState();
+      if (!state) return;
+      const count = this.opponentBoard()?.prizesCount ?? 0;
+      if (!this._oppPrizesInitialized) {
+        this._oppPrizesInitialized = true;
+        this._oppPrizesCountSeen = count;
+        return;
       }
+      if (count > this._oppPrizesCountSeen && this._oppPrizesCountSeen === 0) {
+        this.triggerPrizesSetupFlights('opponent', count);
+      }
+      this._oppPrizesCountSeen = count;
+    });
 
-      if (event.eventType === 'COIN_FLIP' && p['context'] === 'FIRST_TURN') {
-        this.coinFlipData.set({
-          result: p['result'] as 'HEADS' | 'TAILS',
-          winnerPlayerId: p['winnerPlayerId'] as number,
+    // Replay mulligan ceremony from the initial state snapshot. MULLIGAN events
+    // are emitted at game creation, *before* the FE subscribes — they're lost
+    // on the wire. GameStateDTO.mulliganCounts is persisted server-side so any
+    // client connecting before turn 1 begins still sees the ceremony. Gated by
+    // turnNumber to avoid replaying on mid-match reload.
+    effect(() => {
+      if (this._mulliganReplayed) return;
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      if (state.turnNumber > 0) {
+        // Game past setup — skip replay; the user has moved on.
+        this._mulliganReplayed = true;
+        return;
+      }
+      const counts = state.mulliganCounts;
+      if (!counts) return;
+      const entries = Object.entries(counts).filter(([, n]) => (n as number) > 0);
+      if (entries.length === 0) return;
+      this._mulliganReplayed = true;
+      // If only one player mulliganed, the opponent draws that many extras
+      // (single-player path). If both, it was the silent path with no extras.
+      const playerIds = entries.map(([id]) => Number(id));
+      const onlyOne = playerIds.length === 1;
+      for (const [pidStr, n] of entries) {
+        const pid = Number(pidStr);
+        const count = n as number;
+        this.mulliganCeremony.enqueue({
+          side: pid === uid ? 'player' : 'opponent',
+          count,
+          extra: onlyOne ? count : 0,
         });
-        this.showCoinFlip.set(true);
+      }
+    });
+  }
+
+  /**
+   * Dispatched by the EventSequencer. Returns a Promise for events that own
+   * the player's focus (overlays/banners) — the sequencer awaits it so the
+   * next event can't mount its overlay on top. Fire-and-forget events (sounds,
+   * projectiles, draw triggers) return void and don't hold the queue.
+   */
+  private handleGameEvent(event: GameEvent, context: EventDispatchContext): Promise<void> | void {
+    const p = event.payload;
+
+    switch (event.eventType) {
+      case 'STATE_SYNC':
+        this.wsService.applyStateSync(event);
+        return;
+
+      case 'ENERGY_ATTACHED':
+        this.playEnergyAttachSound();
+        return;
+
+      case 'POKEMON_EVOLVED':
+        this.playEvolutionSound();
+        return;
+
+      case 'POKEMON_KO':
+        this.wsService.applyKO(event);
+        return this.delay(GameBoardComponent.KO_ANIM_MS);
+
+      case 'ATTACK_DECLARED': {
+        this.wsService.applyAttackDeclared(event);
+        const attackerId = String(p['attackerId'] ?? '');
+        const defenderId = String(p['defenderId'] ?? '');
+        const attackName = String(p['attackName'] ?? '');
+        // Self-targeted heal attacks (e.g. Corsola's Refresh) shouldn't fire a
+        // projectile at the opponent — the BE still emits a defenderId on every
+        // ATTACK_DECLARED, but the attack never touches the opponent. Detect by
+        // looking at the attacker's attack definition: no base damage + text
+        // mentioning "from this Pokémon" is the canonical heal-self wording.
+        const selfTargeted = this.isSelfTargetedAttack(attackerId, attackName);
+        if (attackerId && defenderId && !selfTargeted) {
+          this.playAttackProjectile(attackerId, defenderId);
+        }
+        if (attackName) this.showCombatBanner(attackName);
+        return this.delay(GameBoardComponent.ATTACK_ANIM_MS);
       }
 
-      if (event.eventType === 'MULLIGAN') {
+      case 'POKEMON_HEALED':
+        this.wsService.applyHeal(event);
+        return;
+
+      case 'DAMAGE_DEALT': {
+        this.wsService.applyDamage(event);
+        const pairedKO = this.consumeFollowingKO(event, context, String(p['defenderId'] ?? ''));
+        const finalDamage = Number(p['finalDamage'] ?? 0);
+        const isSelfDamage = Boolean(p['selfDamage']);
+        if (finalDamage > 0) this.playAttackHitSound();
+        const tags: string[] = [];
+        if (p['weaknessApplied']) tags.push(this.translate.instant('GAME.BOARD.WEAKNESS_X2'));
+        if (p['resistanceApplied']) tags.push(this.translate.instant('GAME.BOARD.RESISTANCE_MINUS_20'));
+        if (isSelfDamage) {
+          const causeKey = this.selfDamageCauseLabelKey(String(p['selfDamageCause'] ?? ''));
+          tags.push(this.translate.instant(causeKey));
+        } else if (p['direct']) {
+          tags.push(this.translate.instant('GAME.BOARD.DIRECT_DAMAGE'));
+        }
+        if (tags.length === 0 && finalDamage === 0) tags.push(this.translate.instant('GAME.BOARD.NO_DAMAGE'));
+        if (tags.length > 0) {
+          this.showCombatBanner(`${finalDamage} dmg · ${tags.join(' · ')}`);
+        }
+        if (pairedKO) {
+          this.wsService.applyKO(pairedKO);
+          return this.delay(Math.max(GameBoardComponent.DAMAGE_ANIM_MS, GameBoardComponent.KO_ANIM_MS));
+        }
+        return this.delay(GameBoardComponent.DAMAGE_ANIM_MS);
+      }
+
+      case 'BETWEEN_TURNS_DAMAGE': {
+        this.wsService.applyStatusTick(event);
+        const pairedKO = this.consumeFollowingKO(event, context, String(p['targetInstanceId'] ?? ''));
+        if (pairedKO) {
+          this.wsService.applyKO(pairedKO);
+          return this.delay(Math.max(GameBoardComponent.STATUS_TICK_ANIM_MS, GameBoardComponent.KO_ANIM_MS));
+        }
+        if (Number(p['amount'] ?? 0) > 0) {
+          return this.delay(GameBoardComponent.STATUS_TICK_ANIM_MS);
+        }
+        return;
+      }
+
+      case 'STATUS_APPLIED':
+        this.wsService.applyStatusApplied(event);
+        return this.delay(GameBoardComponent.STATUS_APPLIED_ANIM_MS);
+
+      case 'TRAINER_PLAYED': {
+        // Items fire too frequently in a turn to be worth a full overlay each.
+        // Only Supporters get the ceremony — they're once-per-turn and high-impact.
+        const trainerType = String(p['trainerType'] ?? '');
+        if (trainerType !== 'SUPPORTER') return;
+        const cardId = String(p['cardId'] ?? '');
+        const playerId = p['playerId'] as number | undefined;
+        if (!cardId || playerId == null) return;
+        return this.trainerPlayOverlay.enqueueAndWait({
+          cardId,
+          side: playerId === this.myUserId() ? 'me' : 'opponent',
+        });
+      }
+
+      case 'PRIZE_TAKEN':
+        if (p['playerId'] === this.myUserId()) this.playPrizeTakenSound();
+        return;
+
+      case 'BENCH_TARGETS_REQUESTED': {
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId !== this.myUserId()) return;
+        const rawIds = (p['availableInstanceIds'] as unknown[] | undefined) ?? [];
+        this.benchSelectionPrompt.set({
+          attackName: String(p['attackName'] ?? ''),
+          amount: Number(p['amount'] ?? 0),
+          count: Number(p['count'] ?? 1),
+          availableInstanceIds: rawIds.map(id => String(id)),
+          selected: [],
+        });
+        return;
+      }
+
+      case 'ATTACH_ENERGY_TARGETS_REQUESTED': {
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId !== this.myUserId()) return;
+        const rawIds = (p['availableInstanceIds'] as unknown[] | undefined) ?? [];
+        const energyCardIds = (p['energyCardIds'] as unknown[] | undefined) ?? [];
+        this.attachSelectionPrompt.set({
+          attackName: String(p['attackName'] ?? ''),
+          energyType: String(p['energyType'] ?? 'ANY'),
+          count: Number(p['count'] ?? 0),
+          headsCount: Number(p['headsCount'] ?? 0),
+          energyCardIds: energyCardIds.map(id => String(id)),
+          availableInstanceIds: rawIds.map(id => String(id)),
+          selected: [],
+        });
+        return;
+      }
+
+      case 'ATTACH_FROM_DISCARD_NOOP': {
+        // BE didn't enter the selection prompt because there's nothing to do.
+        // Show a toast so the player knows why their attack appeared to "miss".
+        const reason = String(p['reason'] ?? '');
+        const energyType = String(p['energyType'] ?? '');
+        const heads = Number(p['headsCount'] ?? 0);
+        const attackName = String(p['attackName'] ?? '');
+        const msg = this.attachNoopMessage(reason, energyType, heads, attackName);
+        if (msg) this.showActionFeedback(msg);
+        return;
+      }
+
+      case 'ATTACH_FROM_DISCARD_RESOLVED': {
+        // Summary toast — useful so the player can confirm how many energies
+        // landed and on which Pokémon, even after the modal closes.
+        const attaches = (p['attaches'] as { pokemonInstanceId: string }[] | undefined) ?? [];
+        if (attaches.length === 0) return;
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId !== this.myUserId()) return;
+        this.showActionFeedback(this.translate.instant(
+          'GAME.BOARD.ATTACH_FROM_DISCARD_RESOLVED',
+          { count: attaches.length },
+        ));
+        return;
+      }
+
+      case 'SWITCH_REQUESTED': {
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId !== this.myUserId()) return;
+        const rawIds = (p['availableInstanceIds'] as unknown[] | undefined) ?? [];
+        this.switchSelectionPrompt.set({
+          reason: String(p['reason'] ?? 'ATTACK'),
+          sourceAttackName: String(p['sourceAttackName'] ?? ''),
+          sourceCardId: String(p['sourceCardId'] ?? ''),
+          availableInstanceIds: rawIds.map(id => String(id)),
+        });
+        return;
+      }
+
+      case 'POKEMON_SWITCHED': {
+        // Server confirmed the swap. Clear the prompt regardless of which side
+        // owned it — the next SWITCH_REQUESTED (if any) will re-open for the
+        // other player. The board will repaint from STATE_SYNC.
+        this.switchSelectionPrompt.set(null);
+        return;
+      }
+
+      case 'COIN_FLIP':
+        return this.dispatchCoinFlip(p);
+
+      case 'MULLIGAN': {
         const isOwn = (p['playerId'] as number) === this.myUserId();
-        this.mulliganPayload.set({
-          isOwn,
+        // Guard so the snapshot-replay effect doesn't double-fire if the live
+        // event happened to land before the first STATE_SYNC observation.
+        this._mulliganReplayed = true;
+        return this.mulliganCeremony.enqueueAndWait({
+          side: isOwn ? 'player' : 'opponent',
           count: (p['mulliganCount'] as number) ?? 1,
           extra: (p['extraCardsDrawn'] as number) ?? 0,
         });
-        this.showMulliganModal.set(true);
       }
 
-      if (event.eventType === 'GAME_OVER') {
+      case 'GAME_START': {
+        const firstPlayerId = p['firstPlayerId'] as number | undefined;
+        const isMe = firstPlayerId != null && firstPlayerId === this.myUserId();
+        this.playMulliganSound();
+        return this.matchStartOverlay.showAndWait({
+          firstSide: isMe ? 'me' : 'opponent',
+          turnNumber: 1,
+        });
+      }
+
+      case 'GAME_OVER': {
         const winnerId = p['winnerId'] as number;
         this.gameOverPayload.set({
           winnerId,
@@ -643,30 +1312,26 @@ export class GameBoardComponent implements OnInit, OnDestroy {
           this.victorySoundPlayed = true;
           this.playVictorySound();
         }
+        return;
       }
 
-      if (event.eventType === 'CARD_DRAWN') {
+      case 'MATCH_RESULT':
+        this.matchResult.set(p as unknown as MatchResultPayload);
+        return;
+
+      case 'CARD_DRAWN': {
         const playerId = p['playerId'] as number | undefined;
         if (playerId === this.myUserId()) {
           this.myDrawTrigger.update(n => n + 1);
         } else if (playerId != null) {
           this.oppDrawTrigger.update(n => n + 1);
         }
+        return;
       }
-
-      if (event.eventType === 'MULLIGAN') {
-        const isOwn = (p['playerId'] as number) === this.myUserId();
-        if (isOwn) {
-          this.myShuffleTrigger.update(n => n + 1);
-        } else {
-          this.oppShuffleTrigger.update(n => n + 1);
-        }
-      }
-    });
-
-    effect(() => {
-      if (!this.isMyTurn()) this.megaEvolutionEndedTurn.set(false);
-    });
+    }
+    // Shuffle trigger is no longer fired from the raw MULLIGAN event;
+    // MulliganCeremonyService schedules it inside the ceremony timeline so
+    // it lands after the hand→deck flights, not before them.
   }
 
   ngOnInit(): void {
@@ -680,21 +1345,65 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
     this.authService.getMe().subscribe((user) => {
       this.myUserId.set(user.id);
+      this.youLabel.set(user.username);
     });
 
-    this.gameService.getState(this.gameId).subscribe((state) => {
-      this.wsService.setState(state);
-    });
-
+    // Frente A — el bootstrap del state se hace dentro de wsService.connect()
+    // (onConnect dispara un único getState post-suscripción). Antes había dos
+    // llamadas paralelas redundantes; ahora una sola.
     this.wsService.connect(this.gameId);
+  }
+
+  ngAfterViewInit(): void {
+    this.mulliganCeremony.setAnchors({
+      myDeck: this.myDeckAnchor?.nativeElement ?? null,
+      oppDeck: this.oppDeckAnchor?.nativeElement ?? null,
+      myHand: this.myHandAnchor?.nativeElement ?? null,
+      oppHand: this.oppHandAnchor?.nativeElement ?? null,
+    });
+    this.mulliganCeremony.setCallbacks({
+      onPlayerShuffle: () => this.myShuffleTrigger.update(n => n + 1),
+      onOpponentShuffle: () => this.oppShuffleTrigger.update(n => n + 1),
+      onSound: () => this.playMulliganSound(),
+    });
   }
 
   ngOnDestroy(): void {
     this.wsService.disconnect();
-    this.battleMusic.pause();
-    this.battleMusic.currentTime = 0;
+    // Stop and rewind ALL audio elements so navigating away (e.g. to lobby
+    // after a win) doesn't leave the victory music — or any cached effect —
+    // playing in the background.
+    [
+      this.battleMusic,
+      this.victorySound,
+      this.buttonClickSound,
+      this.attackHitSound,
+      this.energyAttachSound,
+      this.prizeTakenSound,
+      this.evolutionSound,
+      this.mulliganSound,
+    ].forEach((audio) => {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.src = '';
+      } catch {
+        /* defensive */
+      }
+    });
     if (this._timerHandle !== null) clearInterval(this._timerHandle);
-    this.anim.kill(this._drawTL);
+    if (this._combatBannerTimer !== null) {
+      clearTimeout(this._combatBannerTimer);
+      this._combatBannerTimer = null;
+    }
+    this._drawFlightHandles.forEach((handle) => clearTimeout(handle));
+    this._drawFlightHandles = [];
+    this.mulliganCeremony.reset();
+    this.matchStartOverlay.reset();
+    this.trainerPlayOverlay.reset();
+    this.coinFlipOverlay.reset();
+    this.eventSequencer.reset();
+    this.eventSequencer.setDispatcher(null);
   }
 
   private loadMatchIntroInfo(): void {
@@ -705,7 +1414,8 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       this.matchIntroInfo.set({
         matchType: parsed.matchType ?? 'PVE',
         botDifficulty: parsed.botDifficulty ?? null,
-        deckName: parsed.deckName ?? '',
+        opponentName: parsed.opponentName ?? null,
+        deckName: parsed.deckName ?? ''
       });
     } catch {
       sessionStorage.removeItem(`codemon_game_intro_${this.gameId}`);
@@ -716,7 +1426,11 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const board = state.player1.userId === uid ? state.player1 : state.player2;
     const cardIds = board.hand ?? [];
     const handKey = `${uid}:${cardIds.join('|')}`;
-    if (handKey === this._lastHandSyncKey) return;
+    if (handKey === this._lastHandSyncKey) {
+      if (this.sameCardSequence(this.myHand().map(card => card.id), cardIds)) return;
+      untracked(() => this.refreshHand(state));
+      return;
+    }
 
     const isFirstHandSync = this._lastHandSyncKey === '';
     const previousIds = this._lastHandIds;
@@ -746,24 +1460,31 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
       this._initialHandAnimationDone = true;
       const count = Math.min(cardIds.length, 7);
+      let baseHandCount = 0;
       untracked(() => {
         this.myHand.set([]);
-        this.animateCardsIntoHand(cardIds.slice(0, count), 220);
+        baseHandCount = this.myHand().length;
+        this.animateCardsIntoHand(cardIds.slice(0, count), 220, false, baseHandCount);
       });
       return;
     }
 
-    // Cartas nuevas durante la partida (robo de turno, etc.): animación carta por carta.
+    // Cartas nuevas durante la partida (robo de turno, prize, etc.): animación carta por carta.
     if (addedCardIds.length > 0) {
+      const fromPrize = this._nextAddFromPrize;
+      this._nextAddFromPrize = false;
+      let baseHandCount = 0;
       untracked(() => {
         const cardIdsSet = new Set(cardIds);
         this.myHand.update(hand => hand.filter(c => cardIdsSet.has(c.id)));
-        this.animateCardsIntoHand(addedCardIds, 180);
+        baseHandCount = this.myHand().length;
+        this.animateCardsIntoHand(addedCardIds, 180, fromPrize, baseHandCount);
       });
       return;
     }
 
     // Sin cartas nuevas (se jugó una carta, se adjuntó energía, etc.): refresh inmediato.
+    this._nextAddFromPrize = false;
     untracked(() => this.refreshHand(state));
   }
 
@@ -773,9 +1494,11 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
     this._pendingInitialHandIds = null;
     this._initialHandAnimationDone = true;
+    let baseHandCount = 0;
     untracked(() => {
       this.myHand.set([]);
-      this.animateCardsIntoHand(pending, 220);
+      baseHandCount = this.myHand().length;
+      this.animateCardsIntoHand(pending, 220, false, baseHandCount);
     });
   }
 
@@ -798,41 +1521,60 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   /**
    * Agrega las cartas de `newCardIds` a `myHand` una por vez, sincronizadas con el
-   * vuelo de robo: cada carta aparece exactamente cuando su flight "aterriza" (87 % de
-   * 900 ms = 783 ms desde el inicio de ese vuelo individual).
+   * vuelo de robo: cada carta aparece cuando el giro termina sobre su posición final.
+   * `fromPrize = true` inserta al inicio del array y marca la carta para animación izquierda.
    */
-  private animateCardsIntoHand(newCardIds: string[], stepMs: number): void {
-    const addCards = (cardMap: Map<string, Card>): void => {
-      if (this.anim.isMotionReduced()) {
-        newCardIds.forEach((id) => {
-          const card = cardMap.get(id);
-          if (card) this.myHand.update(hand => [...hand, card]);
-        });
-        return;
-      }
-
-      this.anim.kill(this._drawTL);
-      this._drawTL = this.anim.timeline();
-
-      newCardIds.forEach((id, i) => {
-        const card = cardMap.get(id);
-        if (!card) return;
-        const staggerPos = (i * stepMs) / 1000;
-        const landPos = staggerPos + DURATIONS.flight * LAND_PROGRESS;
-
-        this._drawTL!.call(() => this.addDrawFlight(), undefined, staggerPos);
-        this._drawTL!.call(() => {
-          this.myHand.update(hand => [...hand, card]);
-        }, undefined, landPos);
-        this._drawTL!.call(() => this.removeDrawFlight(), undefined, staggerPos + DURATIONS.flight + 0.06);
-      });
-    };
-
+  private animateCardsIntoHand(
+    newCardIds: string[],
+    stepMs: number,
+    fromPrize = false,
+    baseHandCount = this.myHand().length
+  ): void {
     const existingMap = new Map(this.myHand().map(c => [c.id, c]));
     const toFetch = newCardIds.filter(id => !existingMap.has(id));
 
+    const schedule = (cardMap: Map<string, Card>): void => {
+      newCardIds.forEach((id, i) => {
+        const card = cardMap.get(id);
+        if (!card) return;
+        const flightDelay = i * stepMs;
+        const imageUrl = card.imageSmallUrl || `/api/cards/${id}/image/small`;
+        if (fromPrize) {
+          this.triggerMyPrizeFlight(flightDelay, baseHandCount, i, imageUrl);
+        } else {
+          this.triggerMyDrawFlight(flightDelay, baseHandCount, i, imageUrl);
+        }
+        const delay = i * stepMs + CARD_FLIGHT_LAND_MS;
+        const handle = setTimeout(() => {
+          this.flightLandedCardIds.update(ids => new Set([...ids, id]));
+          if (fromPrize) {
+            this.myHand.update(hand => [card, ...hand]);
+            this.prizeCardIds.update(ids => new Set([...ids, id]));
+            setTimeout(() => {
+              this.prizeCardIds.update(ids => {
+                const next = new Set(ids);
+                next.delete(id);
+                return next;
+              });
+            }, 500);
+          } else {
+            this.myHand.update(hand => [...hand, card]);
+          }
+          setTimeout(() => {
+            this.flightLandedCardIds.update(ids => {
+              const next = new Set(ids);
+              next.delete(id);
+              return next;
+            });
+          }, 180);
+          this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
+        }, delay);
+        this._drawFlightHandles.push(handle);
+      });
+    };
+
     if (toFetch.length === 0) {
-      addCards(existingMap);
+      schedule(existingMap);
       return;
     }
 
@@ -840,13 +1582,27 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     let pending = toFetch.length;
     toFetch.forEach(id => {
       this.cardService.getCardById(id).subscribe({
-        next: card => { fetched.set(id, card); if (--pending === 0) addCards(fetched); },
-        error: ()   => {                         if (--pending === 0) addCards(fetched); },
+        next: card => { fetched.set(id, card); if (--pending === 0) schedule(fetched); },
+        error: ()   => {                         if (--pending === 0) schedule(fetched); },
       });
     });
   }
 
-  private addDrawFlight(): void {
+  private triggerMyDrawFlight(
+    delayMs = 0,
+    baseHandCount = this.myHand().length,
+    sequenceIndex = 0,
+    cardImageUrl = ''
+  ): void {
+    if (delayMs > 0) {
+      const handle = setTimeout(() => {
+        this._drawFlightHandles = this._drawFlightHandles.filter((h) => h !== handle);
+        this.triggerMyDrawFlight(0, baseHandCount, sequenceIndex, cardImageUrl);
+      }, delayMs);
+      this._drawFlightHandles.push(handle);
+      return;
+    }
+
     const deckEl = this.myDeckAnchor?.nativeElement;
     const handEl = this.myHandAnchor?.nativeElement;
     if (!deckEl || !handEl) return;
@@ -857,27 +1613,128 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
     const startX = deckRect.left + deckRect.width * 0.5;
     const startY = deckRect.top + deckRect.height * 0.45;
-    const endX = handRect.left + handRect.width * 0.5;
-    const endY = handRect.top + handRect.height * 0.76;
+    const endX = this.handInsertionX(handRect, baseHandCount, sequenceIndex, 'right');
+    const endY = this.handLandingCenterY(handRect, deckRect.height);
     const deltaX = endX - startX;
     const deltaY = endY - startY;
     const id = ++this._drawFlightId;
 
     this.myDrawFlights.update((flights) => [
       ...flights,
-      { id, startX, startY, deltaX, deltaY, midX: deltaX * 0.48, midY: deltaY * 0.44 - 90 },
+      {
+        id,
+        cardImageUrl,
+        width: deckRect.width,
+        height: deckRect.height,
+        startX,
+        startY,
+        deltaX,
+        deltaY,
+        midX: deltaX * 0.48,
+        midY: deltaY * 0.44 - 90,
+      },
     ]);
+
+    const handle = setTimeout(() => {
+      this.myDrawFlights.update((flights) => flights.filter((flight) => flight.id !== id));
+      this._drawFlightHandles = this._drawFlightHandles.filter((h) => h !== handle);
+    }, CARD_FLIGHT_TOTAL_MS);
+    this._drawFlightHandles.push(handle);
   }
 
-  private removeDrawFlight(): void {
-    // remove the earliest flight remaining (FIFO)
-    this.myDrawFlights.update((flights) => {
-      if (flights.length === 0) return flights;
-      return flights.slice(1);
-    });
+  private triggerMyPrizeFlight(
+    delayMs = 0,
+    baseHandCount = this.myHand().length,
+    sequenceIndex = 0,
+    cardImageUrl = ''
+  ): void {
+    if (delayMs > 0) {
+      const handle = setTimeout(() => {
+        this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
+        this.triggerMyPrizeFlight(0, baseHandCount, sequenceIndex, cardImageUrl);
+      }, delayMs);
+      this._drawFlightHandles.push(handle);
+      return;
+    }
+
+    const prizeEl = this.myPrizesAnchor?.nativeElement;
+    const handEl = this.myHandAnchor?.nativeElement;
+    if (!prizeEl || !handEl) return;
+
+    const prizeCards = prizeEl.querySelectorAll<HTMLElement>('.card-back');
+    const prizeCardEl = prizeCards.item(prizeCards.length - 1);
+    const prizeRect = (prizeCardEl ?? prizeEl).getBoundingClientRect();
+    const handRect = handEl.getBoundingClientRect();
+
+    const startX = prizeRect.left + prizeRect.width * 0.5;
+    const startY = prizeRect.top + prizeRect.height * 0.45;
+    const endX = this.handInsertionX(handRect, baseHandCount, sequenceIndex, 'left');
+    const endY = this.handLandingCenterY(handRect, prizeRect.height);
+    const deltaX = endX - startX;
+    const deltaY = endY - startY;
+    const id = ++this._drawFlightId;
+
+    this.myPrizeFlights.update(flights => [
+      ...flights,
+      {
+        id,
+        cardImageUrl,
+        width: prizeRect.width,
+        height: prizeRect.height,
+        startX,
+        startY,
+        deltaX,
+        deltaY,
+        midX: deltaX * 0.48,
+        midY: deltaY * 0.44 - 90,
+      },
+    ]);
+
+    const handle = setTimeout(() => {
+      this.myPrizeFlights.update(flights => flights.filter(f => f.id !== id));
+      this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
+    }, CARD_FLIGHT_TOTAL_MS);
+    this._drawFlightHandles.push(handle);
   }
 
+  private handInsertionX(
+    handRect: DOMRect,
+    baseHandCount: number,
+    sequenceIndex: number,
+    side: 'left' | 'right'
+  ): number {
+    const countAfterInsert = Math.max(1, baseHandCount + sequenceIndex + 1);
+    const index = side === 'right' ? countAfterInsert - 1 : 0;
+    const step = this.handCardStepPx();
+    return handRect.left + handRect.width * 0.5 + (index - (countAfterInsert - 1) / 2) * step;
+  }
 
+  private handCardStepPx(): number {
+    const handEl = this.myHandAnchor?.nativeElement;
+    const cardImg = handEl?.querySelector('.hand-card .card-img') as HTMLElement | null;
+    const measuredWidth = cardImg?.getBoundingClientRect().width ?? 0;
+    const width = measuredWidth > 0
+      ? measuredWidth
+      : Math.max(110, Math.min(window.innerWidth * 0.0713, 140)) || HAND_CARD_FALLBACK_WIDTH;
+    return Math.max(1, width - HAND_CARD_OVERLAP_PX);
+  }
+
+  private handLandingCenterY(handRect: DOMRect, flightHeight: number): number {
+    const handWidth = this.handCardWidthPx();
+    const handHeight = handWidth * 1.4;
+    const handRestY = handWidth * 0.81;
+    const restingTop = handRect.bottom - handHeight + handRestY;
+    return restingTop + flightHeight / 2;
+  }
+
+  private handCardWidthPx(): number {
+    const handEl = this.myHandAnchor?.nativeElement;
+    const cardImg = handEl?.querySelector('.hand-card .card-img') as HTMLElement | null;
+    const measuredWidth = cardImg?.getBoundingClientRect().width ?? 0;
+    return measuredWidth > 0
+      ? measuredWidth
+      : Math.max(110, Math.min(window.innerWidth * 0.0713, 140)) || HAND_CARD_FALLBACK_WIDTH;
+  }
 
   private _resetTimer(turnStartedAt: string | null): void {
     if (this._timerHandle !== null) {
@@ -909,26 +1766,202 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     this.onAction({ type: ActionType.CONFIRM_DRAW });
   }
 
+  /** Toggle a bench Pokémon in the in-progress selection. Caps at `count`. */
+  toggleBenchSelection(instanceId: string): void {
+    const current = this.benchSelectionPrompt();
+    if (!current) return;
+    const selected = [...current.selected];
+    const idx = selected.indexOf(instanceId);
+    if (idx >= 0) {
+      selected.splice(idx, 1);
+    } else if (selected.length < current.count) {
+      selected.push(instanceId);
+    }
+    this.benchSelectionPrompt.set({ ...current, selected });
+  }
+
+  isBenchSelected(instanceId: string): boolean {
+    return this.benchSelectionPrompt()?.selected.includes(instanceId) ?? false;
+  }
+
+  /** Returns 1-based pick order for the badge, or 0 if not selected. */
+  benchSelectionOrder(instanceId: string): number {
+    const sel = this.benchSelectionPrompt()?.selected ?? [];
+    return sel.indexOf(instanceId) + 1;
+  }
+
+  confirmBenchSelection(): void {
+    const prompt = this.benchSelectionPrompt();
+    if (!prompt) return;
+    if (prompt.selected.length !== prompt.count) return;
+    this.benchSelectionPrompt.set(null);
+    this.onAction({
+      type: ActionType.SELECT_BENCH_TARGETS,
+      extra: { selectedInstanceIds: prompt.selected },
+    });
+  }
+
+  /** Cycle a bench target into the next available attach slot. Each click
+   *  appends one pick; repetitions are allowed because Seafaring's text says
+   *  "in any way you like" (the same Pokémon can receive multiple energies). */
+  pickAttachTarget(instanceId: string): void {
+    const current = this.attachSelectionPrompt();
+    if (!current) return;
+    if (current.selected.length >= current.count) return;
+    if (!current.availableInstanceIds.includes(instanceId)) return;
+    this.attachSelectionPrompt.set({
+      ...current,
+      selected: [...current.selected, instanceId],
+    });
+  }
+
+  /** Returns how many of this pokemon's instanceId are currently selected. */
+  attachSelectionCountFor(instanceId: string): number {
+    const sel = this.attachSelectionPrompt()?.selected ?? [];
+    let n = 0;
+    for (const s of sel) if (s === instanceId) n++;
+    return n;
+  }
+
+  /** Removes the LAST attach for that bench instance — used by the
+   *  per-card "remove one" button so the player can correct mistakes. */
+  removeOneAttachFor(instanceId: string): void {
+    const current = this.attachSelectionPrompt();
+    if (!current) return;
+    const idx = current.selected.lastIndexOf(instanceId);
+    if (idx < 0) return;
+    const selected = [...current.selected];
+    selected.splice(idx, 1);
+    this.attachSelectionPrompt.set({ ...current, selected });
+  }
+
+  resetAttachSelection(): void {
+    const current = this.attachSelectionPrompt();
+    if (!current) return;
+    this.attachSelectionPrompt.set({ ...current, selected: [] });
+  }
+
+  confirmAttachSelection(): void {
+    const prompt = this.attachSelectionPrompt();
+    if (!prompt) return;
+    if (prompt.selected.length !== prompt.count) return;
+    this.attachSelectionPrompt.set(null);
+    this.onAction({
+      type: ActionType.SELECT_ATTACH_TARGETS,
+      extra: { selectedInstanceIds: prompt.selected },
+    });
+  }
+
+  private attachNoopMessage(reason: string, energyType: string, heads: number, attackName: string): string {
+    const type = energyType && energyType !== 'ANY' ? energyType : '';
+    if (reason === 'NO_HEADS') {
+      return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_NO_HEADS', { attack: attackName });
+    }
+    if (reason === 'NO_ENERGY') {
+      return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_NO_ENERGY', { type, heads });
+    }
+    if (reason === 'NO_BENCH') {
+      return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_NO_BENCH', { heads });
+    }
+    return '';
+  }
+
+  /** Single-select pick for the Rapid-Spin-style switch prompt. */
+  selectSwitchTarget(instanceId: string): void {
+    const prompt = this.switchSelectionPrompt();
+    if (!prompt) return;
+    if (!prompt.availableInstanceIds.includes(instanceId)) return;
+    this.switchSelectionPrompt.set(null);
+    this.onAction({
+      type: ActionType.SELECT_SWITCH_TARGET,
+      targetPokemonId: instanceId,
+      extra: { targetInstanceId: instanceId },
+    });
+  }
+
   onAction(action: GameAction): void {
-    // Some actions (e.g. setup placements) don't emit WebSocket events, so refresh
-    // state explicitly once the action resolves to keep the board in sync.
-    this.gameService.processAction(this.gameId, action).subscribe({
+    // Frente C — gate this action behind a pending lock so the UI can block
+    // double-submits and show "waiting" feedback. The txId travels in `extra`
+    // and is echoed back by the BE in the STATE_SYNC payload.
+    if (this.pendingAction.isLocked()) {
+      return;
+    }
+    const scope = this.scopeForAction(action.type);
+    const txId = this.pendingAction.begin(action.type, scope);
+    const wired: GameAction = {
+      ...action,
+      extra: { ...(action.extra ?? {}), txId },
+    };
+
+    // Frente B — if a predictor exists for this action type, apply it now so the
+    // UI updates instantly. The STATE_SYNC (or ACTION_REJECTED) will commit/rollback
+    // the overlay when the BE confirms.
+    const uid = this.myUserId();
+    if (uid !== null) {
+      const predictor = predictorFor(uid, wired);
+      if (predictor) {
+        this.optimisticStore.applyOptimistic(txId, predictor);
+      }
+    }
+
+    // Frente B+GSAP — for EVOLVE_POKEMON, run a glow overlay on the target slot
+    // while the BE validates. The animation either reveals the new sprite
+    // (commit) or shakes + flies the card back to the hand (reject).
+    if (action.type === ActionType.EVOLVE_POKEMON && action.targetPokemonId) {
+      void this.runEvolutionOverlay(action.targetPokemonId, action.cardId, txId);
+    }
+
+    // Frente A — el state se actualiza vía STATE_SYNC por WebSocket después de cada
+    // acción procesada por el BE. Ya no hace falta refrescar con HTTP getState.
+    this.gameService.processAction(this.gameId, wired).subscribe({
       next: (result: GameActionResult) => {
         // BE returns HTTP 200 even on domain failures (insufficient energy, asleep,
         // wrong phase, etc). Surface those as a toast so the user gets feedback.
         if (result && result.success === false) {
           this.megaEvolutionEndedTurn.set(false);
+          if (action.type === ActionType.TAKE_PRIZE) this._nextAddFromPrize = false;
           this.actionError.set(result.error ?? this.translate.instant('GAME.BOARD.ACTION_ERROR'));
           setTimeout(() => this.actionError.set(null), 4000);
+          // Action rejected → roll back any optimistic overlay + release lock.
+          this.optimisticStore.rollback(txId);
+          this.pendingAction.reject(txId);
         }
-        this.refreshState();
+        // success === true: the matching STATE_SYNC will commit + resolve the pending.
       },
       error: (err) => {
         this.megaEvolutionEndedTurn.set(false);
+        if (action.type === ActionType.TAKE_PRIZE) this._nextAddFromPrize = false;
         this.showActionError(err);
-        this.refreshState();
+        // HTTP failure → roll back optimism and release the lock; the action
+        // never reached the engine in a useful way.
+        this.optimisticStore.rollback(txId);
+        this.pendingAction.resolve(txId);
       },
     });
+  }
+
+  /**
+   * Frente C — classifies which controls a given action's pending lock should affect.
+   * 'global' blocks every control; 'action' blocks only action-emitters; 'target-specific'
+   * blocks just the originating Pokémon's controls. Conservative default: 'action'.
+   */
+  private scopeForAction(type: ActionType): PendingScope {
+    switch (type) {
+      case ActionType.END_TURN:
+      case ActionType.CONCEDE:
+      case ActionType.REPLACE_ACTIVE_AFTER_KO:
+      case ActionType.SELECT_SWITCH_TARGET:
+      case ActionType.CONFIRM_SETUP:
+      case ActionType.CHOOSE_FIRST_PLAYER:
+      case ActionType.TAKE_PRIZE:
+        return 'global';
+      case ActionType.DECLARE_ATTACK:
+      case ActionType.USE_ABILITY:
+      case ActionType.RETREAT:
+        return 'target-specific';
+      default:
+        return 'action';
+    }
   }
 
   private showActionError(err: unknown): void {
@@ -938,6 +1971,48 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     setTimeout(() => this.actionError.set(null), 4000);
   }
 
+  private _combatBannerTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Single writer for `combatBanner` — clears any pending fade so a newer
+   *  message can't be wiped by a stale setTimeout from the previous one. */
+  private selfDamageCauseLabelKey(cause: string): string {
+    switch (cause) {
+      case 'CONFUSION': return 'GAME.BOARD.SELF_DAMAGE_CONFUSION';
+      case 'RECOIL': return 'GAME.BOARD.SELF_DAMAGE_RECOIL';
+      case 'FLIP_TAILS_SELF_DAMAGE': return 'GAME.BOARD.SELF_DAMAGE_RECOIL';
+      default: return 'GAME.BOARD.SELF_DAMAGE';
+    }
+  }
+
+  private showCombatBanner(msg: string): void {
+    if (this._combatBannerTimer) clearTimeout(this._combatBannerTimer);
+    this.combatBanner.set(msg);
+    this._combatBannerTimer = setTimeout(() => {
+      this._combatBannerTimer = null;
+      this.combatBanner.set(null);
+    }, GameBoardComponent.COMBAT_BANNER_MS);
+  }
+
+  private delay(ms: number): Promise<void> {
+    return new Promise<void>((resolve) => setTimeout(resolve, ms));
+  }
+
+  private consumeFollowingKO(
+    event: GameEvent,
+    context: EventDispatchContext,
+    targetInstanceId: string,
+  ): GameEvent | null {
+    if (!targetInstanceId) return null;
+    const next = context.peekNext();
+    if (!next || next.eventType !== 'POKEMON_KO' || next.gameId !== event.gameId) {
+      return null;
+    }
+    const koTarget = String(next.payload?.['targetInstanceId'] ?? '');
+    if (koTarget !== targetInstanceId) {
+      return null;
+    }
+    return context.consumeNext();
+  }
+
   private notifyMegaEvolutionTurnEnd(): void {
     this.megaEvolutionEndedTurn.set(true);
     this.combatBanner.set(this.translate.instant('GAME.NOTIFICATION.MEGA_EVOLUTION'));
@@ -945,24 +2020,215 @@ export class GameBoardComponent implements OnInit, OnDestroy {
   }
 
   onCoinFlipDismissed(): void {
-    this.showCoinFlip.set(false);
+    this.coinFlipOverlay.dismiss();
   }
 
-  onTakePrize(): void {
-    this.onAction({ type: ActionType.TAKE_PRIZE });
-  }
+  /**
+   * Maps a backend COIN_FLIP event into the overlay state. Branches on
+   * `context` (FIRST_TURN / CONFUSION_CHECK / BURNED / ASLEEP / ATTACK_EFFECT)
+   * and on `reason` for attack-effect flips, so the player sees what the flip
+   * is *for* (header) and what happened (subtitle), not just HEADS/TAILS.
+   *
+   * Returns the promise the EventSequencer awaits so multi-flip animations
+   * stay in lockstep with the surrounding events.
+   */
+  private dispatchCoinFlip(p: Record<string, unknown>): Promise<void> | void {
+    const ctx = String(p['context'] ?? '');
+    const reason = String(p['reason'] ?? ctx ?? '');
+    const result = (p['result'] as 'HEADS' | 'TAILS' | undefined) ?? undefined;
+    const rawResults = p['results'] as unknown;
+    const results: ('HEADS' | 'TAILS')[] | undefined = Array.isArray(rawResults)
+      ? (rawResults as unknown[]).map((r) => String(r) as 'HEADS' | 'TAILS')
+      : undefined;
+    const attackName = (p['attackName'] as string | undefined) ?? '';
+    const actorPlayerId = (p['actorPlayerId'] as number | undefined) ?? null;
+    const isMine = actorPlayerId != null && actorPlayerId === this.myUserId();
+    const ownerKey = isMine ? 'GAME.COIN_FLIP.OWNER.YOU' : 'GAME.COIN_FLIP.OWNER.OPPONENT';
 
-  onMulliganDismissed(): void {
-    this.showMulliganModal.set(false);
-  }
+    // 1) FIRST_TURN — keep the original cinematic large overlay intact.
+    if (ctx === 'FIRST_TURN') {
+      return this.coinFlipOverlay.showAndWait({
+        variant: 'large',
+        result: result ?? 'HEADS',
+        winnerPlayerId: (p['winnerPlayerId'] as number | undefined) ?? null,
+      });
+    }
 
-  private refreshState(): void {
-    this.gameService.getState(this.gameId).subscribe((state) => {
-      this.wsService.setState(state);
+    // 2) Confusion check (the attacker flips to see if confused attack fails).
+    if (ctx === 'CONFUSION_CHECK') {
+      return this.coinFlipOverlay.showAndWait({
+        variant: 'small',
+        result: result ?? 'HEADS',
+        headerKey: 'GAME.COIN_FLIP.HEADER.CONFUSION',
+        subtitleKey: result === 'HEADS'
+          ? 'GAME.COIN_FLIP.SUB.CONFUSION_OK'
+          : 'GAME.COIN_FLIP.SUB.CONFUSION_HURT',
+      });
+    }
+
+    // 3) Status ticks (BURNED, ASLEEP) — between-turns processing already logs
+    //    these, but per the design we also show a small overlay for consistency.
+    if (ctx === 'BURNED' || ctx === 'ASLEEP') {
+      return this.coinFlipOverlay.showAndWait({
+        variant: 'small',
+        result: result ?? 'HEADS',
+        headerKey: ctx === 'BURNED'
+          ? 'GAME.COIN_FLIP.HEADER.BURNED'
+          : 'GAME.COIN_FLIP.HEADER.ASLEEP',
+        subtitleKey: this.statusFlipSubtitleKey(ctx, result),
+      });
+    }
+
+    // 4) Attack effect / XY1 handlers — copy depends on `reason`.
+    if (ctx === 'ATTACK_EFFECT' || ctx === '') {
+      return this.coinFlipOverlay.showAndWait({
+        variant: 'small',
+        result,
+        results,
+        headerKey: this.attackFlipHeaderKey(reason),
+        headerParams: { attack: attackName, owner: this.translate.instant(ownerKey) },
+        subtitleKey: this.attackFlipSubtitleKey(reason, result, results, p),
+        subtitleParams: this.attackFlipSubtitleParams(reason, result, results, p),
+      });
+    }
+
+    // Fallback: still show a generic small overlay so nothing is silently dropped.
+    return this.coinFlipOverlay.showAndWait({
+      variant: 'small',
+      result: result ?? 'HEADS',
+      results,
+      headerKey: 'GAME.COIN_FLIP.HEADER.GENERIC',
+      headerParams: { attack: attackName },
     });
   }
 
+  private statusFlipSubtitleKey(ctx: 'BURNED' | 'ASLEEP', result?: 'HEADS' | 'TAILS'): string {
+    if (ctx === 'BURNED') {
+      return result === 'HEADS'
+        ? 'GAME.COIN_FLIP.SUB.BURNED_HEAL'
+        : 'GAME.COIN_FLIP.SUB.BURNED_DAMAGE';
+    }
+    return result === 'HEADS'
+      ? 'GAME.COIN_FLIP.SUB.ASLEEP_WAKE'
+      : 'GAME.COIN_FLIP.SUB.ASLEEP_STAY';
+  }
+
+  private attackFlipHeaderKey(reason: string): string {
+    switch (reason) {
+      case 'FLIP_HEADS_BONUS_DAMAGE':   return 'GAME.COIN_FLIP.HEADER.HEADS_BONUS';
+      case 'FLIP_TAILS_FAIL':           return 'GAME.COIN_FLIP.HEADER.TAILS_FAIL';
+      case 'FLIP_COINS_TIMES_DAMAGE':   return 'GAME.COIN_FLIP.HEADER.COINS_TIMES';
+      case 'FLIP_TAILS_SELF_DAMAGE':    return 'GAME.COIN_FLIP.HEADER.TAILS_SELF';
+      case 'DISCARD_ENERGY_DEFENDER':   return 'GAME.COIN_FLIP.HEADER.DISCARD_ENERGY';
+      case 'ATTACH_DISCARD_ENERGY_ON_FLIP': return 'GAME.COIN_FLIP.HEADER.ATTACH_DISCARD_ENERGY';
+      case 'XY1_HANDLER':               return 'GAME.COIN_FLIP.HEADER.GENERIC_ATTACK';
+      default:                          return 'GAME.COIN_FLIP.HEADER.GENERIC_ATTACK';
+    }
+  }
+
+  private attackFlipSubtitleKey(
+    reason: string,
+    result: 'HEADS' | 'TAILS' | undefined,
+    results: ('HEADS' | 'TAILS')[] | undefined,
+    _payload: Record<string, unknown>,
+  ): string {
+    switch (reason) {
+      case 'FLIP_HEADS_BONUS_DAMAGE':
+        return result === 'HEADS'
+          ? 'GAME.COIN_FLIP.SUB.HEADS_BONUS_OK'
+          : 'GAME.COIN_FLIP.SUB.HEADS_BONUS_FAIL';
+      case 'FLIP_TAILS_FAIL':
+        return result === 'TAILS'
+          ? 'GAME.COIN_FLIP.SUB.TAILS_FAIL_MISS'
+          : 'GAME.COIN_FLIP.SUB.TAILS_FAIL_HIT';
+      case 'FLIP_COINS_TIMES_DAMAGE':
+        return results && results.length > 0
+          ? 'GAME.COIN_FLIP.SUB.COINS_TIMES_RESULT'
+          : 'GAME.COIN_FLIP.SUB.COINS_TIMES_NONE';
+      case 'FLIP_TAILS_SELF_DAMAGE':
+        return result === 'TAILS'
+          ? 'GAME.COIN_FLIP.SUB.TAILS_SELF_HURT'
+          : 'GAME.COIN_FLIP.SUB.TAILS_SELF_SAFE';
+      case 'DISCARD_ENERGY_DEFENDER':
+        return result === 'HEADS'
+          ? 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_OK'
+          : 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_FAIL';
+      case 'ATTACH_DISCARD_ENERGY_ON_FLIP':
+        return results && results.length > 0
+          ? 'GAME.COIN_FLIP.SUB.ATTACH_DISCARD_ENERGY_RESULT'
+          : 'GAME.COIN_FLIP.SUB.ATTACH_DISCARD_ENERGY_NONE';
+      case 'XY1_HANDLER':
+      default:
+        return result === 'HEADS'
+          ? 'GAME.COIN_FLIP.SUB.GENERIC_HEADS'
+          : 'GAME.COIN_FLIP.SUB.GENERIC_TAILS';
+    }
+  }
+
+  private attackFlipSubtitleParams(
+    reason: string,
+    _result: 'HEADS' | 'TAILS' | undefined,
+    results: ('HEADS' | 'TAILS')[] | undefined,
+    payload: Record<string, unknown>,
+  ): Record<string, unknown> {
+    if (reason === 'FLIP_COINS_TIMES_DAMAGE') {
+      const heads = (payload['headsCount'] as number | undefined)
+        ?? (results ? results.filter((r) => r === 'HEADS').length : 0);
+      const total = results ? results.length : (payload['coins'] as number | undefined) ?? 0;
+      const perHeads = (payload['perHeads'] as number | undefined) ?? 0;
+      return { heads, total, perHeads, bonus: heads * perHeads };
+    }
+    if (reason === 'ATTACH_DISCARD_ENERGY_ON_FLIP') {
+      const heads = (payload['headsCount'] as number | undefined)
+        ?? (results ? results.filter((r) => r === 'HEADS').length : 0);
+      const total = results ? results.length : (payload['coins'] as number | undefined) ?? 0;
+      return { heads, total };
+    }
+    if (reason === 'FLIP_HEADS_BONUS_DAMAGE') {
+      return { bonus: (payload['bonus'] as number | undefined) ?? 0 };
+    }
+    if (reason === 'FLIP_TAILS_SELF_DAMAGE') {
+      return { selfDamage: (payload['selfDamage'] as number | undefined) ?? 0 };
+    }
+    return {};
+  }
+
+  onTakePrize(): void {
+    this._nextAddFromPrize = true;
+    this.onAction({ type: ActionType.TAKE_PRIZE });
+  }
+
+  onMulliganBannerDone(): void {
+    this.mulliganCeremony.acknowledgeBanner();
+  }
+
+  onMatchStartBannerDone(): void {
+    this.matchStartOverlay.acknowledge();
+  }
+
+  onTrainerPlayBannerDone(): void {
+    this.trainerPlayOverlay.acknowledge();
+  }
+
   onHandAction(action: GameAction): void {
+    if (
+      (action.type === ActionType.PLACE_BENCH || action.type === ActionType.PLAY_BASIC_POKEMON)
+      && action.cardId
+    ) {
+      const card = this.myHand().find(handCard => handCard.id === action.cardId);
+      const handEl = card ? this.findHandCardElement(card.id) : null;
+      const slotIndex = this.myBoard()?.bench.length ?? 0;
+      const slotEl = document.getElementById(`my-bench-${slotIndex}`);
+      if (card && handEl && slotEl) {
+        this.flyCardToBenchSlot(
+          handEl.getBoundingClientRect(),
+          slotEl,
+          slotIndex,
+          card,
+          110,
+        );
+      }
+    }
     this.onAction(action);
   }
 
@@ -972,6 +2238,19 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const action = this.resolveDropAction(card, 'active', this.myBoard()?.active ?? null);
     if (action) {
       this.showActionFeedback(this.translate.instant('GAME.BOARD.APPLYING_ACTION'));
+      if (action.type === ActionType.ATTACH_ENERGY && action.targetPokemonId) {
+        const fromRect = this.dropPointToRect(event, card);
+        const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
+        this.triggerEnergyAttachFlight(card.id, action.targetPokemonId, fromRect, imageUrl);
+      } else if (action.type === ActionType.EVOLVE_POKEMON) {
+        const fromRect = this.dropPointToRect(event, card);
+        const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
+        const imageLargeUrl = card.imageLargeUrl || undefined;
+        this._pendingEvolveFromInfo = { fromRect, imageUrl, imageLargeUrl };
+      } else if (action.type === ActionType.PLACE_ACTIVE) {
+        this.flyCardToActiveSlot(this.dropPointToRect(event, card), card, 40);
+      }
+      this.optimisticallyRemoveHandCard(card.id);
       this.onAction(action);
     } else {
       this.showActionFeedback(this.translate.instant('GAME.BOARD.CANNOT_PLAY_THERE'));
@@ -985,10 +2264,595 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     const action = this.resolveDropAction(card, 'bench', target);
     if (action) {
       this.showActionFeedback(this.translate.instant('GAME.BOARD.APPLYING_ACTION'));
+      if (action.type === ActionType.ATTACH_ENERGY && action.targetPokemonId) {
+        // Energy uses the arc flight (lands smaller, peaks higher) — visually
+        // distinct from a "play to bench" linear slot drop.
+        const fromRect = this.dropPointToRect(event.event, card);
+        const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
+        this.triggerEnergyAttachFlight(card.id, action.targetPokemonId, fromRect, imageUrl);
+      } else if (action.type === ActionType.EVOLVE_POKEMON) {
+        // Evolution: stash the from-info so the overlay coordinator can fire
+        // a pre-flight arc from hand to target before the glow build-up.
+        const fromRect = this.dropPointToRect(event.event, card);
+        const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
+        const imageLargeUrl = card.imageLargeUrl || undefined;
+        this._pendingEvolveFromInfo = { fromRect, imageUrl, imageLargeUrl };
+      } else if (
+        action.type === ActionType.PLACE_BENCH
+        || action.type === ActionType.PLAY_BASIC_POKEMON
+      ) {
+        this.flyCardToBenchSlot(
+          this.dropPointToRect(event.event, card),
+          event.event.container.element.nativeElement as HTMLElement,
+          event.slotIndex,
+          card,
+          40,
+        );
+      } else {
+        this.flyCardLinearlyToBenchSlot(event.event, event.slotIndex, card);
+      }
+      this.optimisticallyRemoveHandCard(card.id);
       this.onAction(action);
     } else {
       this.showActionFeedback(this.translate.instant('GAME.BOARD.CANNOT_PLAY_THERE'));
     }
+  }
+
+  /**
+   * EVOLVE_POKEMON visual coordination: mounts a glow overlay on the target,
+   * awaits the BE outcome (or a safety timeout), and either reveals the new
+   * sprite (commit) or rejects with a shake + a card flight back to the hand.
+   * Fire-and-forget; failures degrade silently — the BE's STATE_SYNC remains
+   * the source of truth.
+   */
+  private async runEvolutionOverlay(
+    targetInstanceId: string,
+    cardId: string | undefined,
+    txId: string,
+  ): Promise<void> {
+    const targetEl = this.findInPlayElement(targetInstanceId);
+    if (!targetEl) return;
+
+    // Consume the stash captured by the call site (drop or tap handler) — it
+    // holds the from-rect + image needed for the pre-flight arc. Cleared
+    // immediately so a subsequent action doesn't reuse stale info.
+    const fromInfo = this._pendingEvolveFromInfo;
+    this._pendingEvolveFromInfo = null;
+
+    // Pre-flight: the evolution card flies in an arc from the hand to the
+    // target slot, landing at full slot size. The clone disappears; the slot
+    // still shows the OLD sprite. Build-up + commit then mask the swap.
+    if (fromInfo) {
+      const slotRect = targetEl.getBoundingClientRect();
+      if (slotRect.width > 0 && slotRect.height > 0) {
+        await this.cardFlight.flyCardArc({
+          fromRect: fromInfo.fromRect,
+          toRect: slotRect,
+          cardImageUrl: fromInfo.imageUrl,
+          arcPeakPx: 120,
+          durationS: 0.42,
+        });
+      }
+    }
+
+    // Resolve base-pokemon card URL and name from current board state.
+    const board = this.myBoard();
+    const basePokemon =
+      board?.active?.instanceId === targetInstanceId
+        ? board.active
+        : board?.bench.find(p => p.instanceId === targetInstanceId) ?? null;
+    const baseCardUrl = basePokemon?.imageSmallUrl
+      || (basePokemon ? `/api/cards/${basePokemon.cardId}/image/small` : '');
+    const evoCardUrl = fromInfo?.imageLargeUrl ?? fromInfo?.imageUrl
+      ?? (cardId ? `/api/cards/${cardId}/image/small` : '');
+
+    const controller = this.evolutionOverlay.start(
+      targetEl,
+      baseCardUrl,
+      evoCardUrl,
+      basePokemon?.name,
+    );
+    const buildup = new Promise<void>(r => setTimeout(r, 320));
+    const outcomeP = this.pendingAction.awaitOutcome(txId);
+
+    try {
+      const [outcome] = await Promise.all([outcomeP, buildup]);
+      if (outcome === 'committed') {
+        await controller.commit();
+      } else {
+        const flight = cardId
+          ? this.flyEvolveCardBackToHand(targetEl, cardId)
+          : Promise.resolve();
+        await Promise.all([controller.reject(), flight]);
+      }
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  private findInPlayElement(instanceId: string): HTMLElement | null {
+    return (
+      document.getElementById(`active-${instanceId}`) ??
+      document.getElementById(`my-bench-${instanceId}`)
+    );
+  }
+
+  /**
+   * Locate any in-play pokemon's DOM element by instanceId, including the
+   * opponent's pieces. Player active uses `active-{id}`, both benches use
+   * `{my|opp}-bench-{id}`, and the opponent active is the static
+   * `opp-active-drop` (only one exists at a time).
+   */
+  private findAnyInPlayElement(instanceId: string): HTMLElement | null {
+    return (
+      document.getElementById(`active-${instanceId}`) ??
+      document.getElementById(`my-bench-${instanceId}`) ??
+      document.getElementById(`opp-bench-${instanceId}`) ??
+      (this.opponentBoard()?.active?.instanceId === instanceId
+        ? document.getElementById('opp-active-drop')
+        : null)
+    );
+  }
+
+  /**
+   * Spawn a glowing energy orb on the card-flight-layer and tween it in an
+   * arc from the attacker's center to the defender's center. The orb fades
+   * out and an impact pulse expands on the defender's slot on arrival. Total
+   * duration ~450ms — synchronizes with the damage floater that the BE
+   * publishes ~150-300ms after the ATTACK_DECLARED.
+   */
+  private playAttackProjectile(attackerInstanceId: string, defenderInstanceId: string): void {
+    const attackerEl = this.findAnyInPlayElement(attackerInstanceId);
+    const defenderEl = this.findAnyInPlayElement(defenderInstanceId);
+    if (!attackerEl || !defenderEl) return;
+
+    const layer = document.getElementById('card-flight-layer');
+    if (!layer) return;
+
+    const a = attackerEl.getBoundingClientRect();
+    const d = defenderEl.getBoundingClientRect();
+    if (a.width === 0 || d.width === 0) return;
+
+    const fromX = a.left + a.width / 2;
+    const fromY = a.top + a.height / 2;
+    const toX = d.left + d.width / 2;
+    const toY = d.top + d.height / 2;
+
+    // Resolve the attacker's primary type so the projectile reads as the
+    // correct elemental attack (Fire → orange flame, Water → blue droplet,
+    // Lightning → yellow bolt, etc). Falls back to Colorless.
+    const attackerType = this.findInPlayPrimaryType(attackerInstanceId) ?? 'Colorless';
+    const glyph = ATTACK_PROJECTILE_GLYPH[attackerType] ?? ATTACK_PROJECTILE_GLYPH['Colorless'];
+
+    const size = 36;
+    const orb = document.createElement('div');
+    orb.className = 'attack-projectile';
+    orb.dataset['type'] = attackerType;
+    orb.textContent = glyph;
+    orb.style.width = `${size}px`;
+    orb.style.height = `${size}px`;
+    layer.appendChild(orb);
+
+    // Impact pulse: a ring that expands on the defender's slot when the orb arrives.
+    const impact = document.createElement('div');
+    impact.className = 'attack-impact';
+    impact.dataset['type'] = attackerType;
+    impact.style.width = `${Math.max(56, d.width * 0.7)}px`;
+    impact.style.height = `${Math.max(56, d.height * 0.7)}px`;
+    layer.appendChild(impact);
+
+    // Trailing burst: 4 emoji particles fire from the impact point outward
+    // (only sticks for ~360ms after impact). Reads as "splash" / "sparks" /
+    // "embers" depending on the elemental type.
+    const burstParticles: HTMLElement[] = [];
+    for (let i = 0; i < 4; i++) {
+      const p = document.createElement('div');
+      p.className = 'attack-burst';
+      p.dataset['type'] = attackerType;
+      p.textContent = glyph;
+      layer.appendChild(p);
+      burstParticles.push(p);
+    }
+
+    const midX = (fromX + toX) / 2;
+    // Arc peaks above the midpoint by ~80px so the trajectory reads as an
+    // overhead lob even when attacker and defender are at similar y values.
+    const midY = (fromY + toY) / 2 - 80;
+
+    // Position the orb at its starting point (center-anchored via transform).
+    gsap.set(orb, {
+      x: fromX - size / 2,
+      y: fromY - size / 2,
+      scale: 0.4,
+      autoAlpha: 0,
+      force3D: true,
+    });
+    gsap.set(impact, {
+      x: toX - impact.offsetWidth / 2,
+      y: toY - impact.offsetHeight / 2,
+      scale: 0.2,
+      autoAlpha: 0,
+      force3D: true,
+    });
+
+    const cleanup = () => {
+      orb.remove();
+      impact.remove();
+      burstParticles.forEach(p => p.remove());
+    };
+
+    const tl = gsap.timeline({ onComplete: cleanup, onInterrupt: cleanup })
+      // Charge up at attacker (80ms): scale + fade in.
+      .to(orb, { scale: 1, autoAlpha: 1, duration: 0.08, ease: 'sine.out' })
+      // Arc to midpoint (180ms).
+      .to(orb, {
+        x: midX - size / 2,
+        y: midY - size / 2,
+        scale: 1.2,
+        duration: 0.18,
+        ease: 'sine.out',
+      })
+      // Drop into defender (160ms).
+      .to(orb, {
+        x: toX - size / 2,
+        y: toY - size / 2,
+        scale: 1.4,
+        duration: 0.16,
+        ease: 'sine.in',
+      })
+      // Impact ring + orb burst.
+      .to(orb, { autoAlpha: 0, scale: 2.2, duration: 0.18, ease: 'power2.out' })
+      .to(impact, { autoAlpha: 1, scale: 1, duration: 0.18, ease: 'power2.out' }, '<')
+      .to(impact, { autoAlpha: 0, scale: 1.6, duration: 0.22, ease: 'power2.in' });
+
+    // Burst particles: kick out radially from the defender's center on impact.
+    // Hand-placed offsets give the splash some asymmetry so it doesn't read as
+    // a perfect cross.
+    const burstOffsets = [
+      { dx: -34, dy: -22 },
+      { dx:  36, dy: -18 },
+      { dx: -28, dy:  30 },
+      { dx:  30, dy:  34 },
+    ];
+    burstParticles.forEach((part, i) => {
+      const off = burstOffsets[i];
+      gsap.set(part, {
+        x: toX - 12,
+        y: toY - 12,
+        scale: 0.4,
+        autoAlpha: 0,
+        force3D: true,
+      });
+      // Time burst start to coincide with the impact ring (after orb arrival
+      // ~420ms into the timeline, but using absolute delay keeps it simple).
+      tl.to(part, {
+        x: toX - 12 + off.dx,
+        y: toY - 12 + off.dy,
+        scale: 1.1,
+        autoAlpha: 1,
+        duration: 0.16,
+        ease: 'power2.out',
+      }, 0.42 + i * 0.02)
+        .to(part, {
+          x: toX - 12 + off.dx * 1.6,
+          y: toY - 12 + off.dy * 1.6 + 8, // slight gravity
+          scale: 0.6,
+          autoAlpha: 0,
+          duration: 0.24,
+          ease: 'power2.in',
+        }, '>');
+    });
+  }
+
+  /**
+   * Resolve the primary type of an in-play pokemon (`types[0]`) by searching
+   * both player's and opponent's active/bench. Returns null if not found —
+   * the projectile then falls back to Colorless.
+   */
+  /**
+   * Returns true when the attack only affects the attacker's side and never
+   * touches the opponent (heal-self, attach-from-discard, etc.). Used to skip
+   * the projectile + combat-hit visuals for support attacks like Corsola's
+   * Refresh or Lapras's Seafaring.
+   */
+  private isSelfTargetedAttack(attackerInstanceId: string, attackName: string): boolean {
+    if (!attackerInstanceId || !attackName) return false;
+    const candidates: (InPlayPokemonDTO | null | undefined)[] = [
+      this.myBoard()?.active,
+      ...(this.myBoard()?.bench ?? []),
+      this.opponentBoard()?.active,
+      ...(this.opponentBoard()?.bench ?? []),
+    ];
+    for (const c of candidates) {
+      if (!c || c.instanceId !== attackerInstanceId) continue;
+      const def = c.attacks?.find(a => a.name === attackName);
+      if (!def) return false;
+      if ((def.baseDamage ?? 0) > 0) return false;
+      const text = (def.text ?? '').toLowerCase();
+      // "Heal X damage from this Pokémon" — canonical self-heal wording.
+      const selfHeal = /from this pok[eé]mon/.test(text) && /heal/.test(text);
+      // "Attach … from your discard pile to your Benched Pokémon" — Seafaring.
+      const attachToBench = /attach .*from your discard pile.*to your benched pok[eé]mon/.test(text);
+      // "Heal … from 1 of your (Benched) Pokémon" — own-pokemon heal.
+      const ownHeal = /heal \d+ damage from 1 of your(?: benched)? pok[eé]mon/.test(text);
+      return selfHeal || attachToBench || ownHeal;
+    }
+    return false;
+  }
+
+  private findInPlayPrimaryType(instanceId: string): string | null {
+    const candidates: (InPlayPokemonDTO | null | undefined)[] = [
+      this.myBoard()?.active,
+      ...(this.myBoard()?.bench ?? []),
+      this.opponentBoard()?.active,
+      ...(this.opponentBoard()?.bench ?? []),
+    ];
+    for (const c of candidates) {
+      if (c && c.instanceId === instanceId) return c.types?.[0] ?? null;
+    }
+    return null;
+  }
+
+  /**
+   * GSAP iter 4 — arc flight for ATTACH_ENERGY. Lands as a smaller clone on the
+   * target Pokémon's slot. The energy pip (animated separately by the bench/
+   * active components when the predictor flips attachedEnergies) becomes visible
+   * around the same time the clone fades, so the user reads the sequence as
+   * "carta vuela → energía queda atachada".
+   */
+  private triggerEnergyAttachFlight(
+    cardId: string,
+    targetInstanceId: string,
+    fromRect: DOMRect,
+    cardImageUrl: string,
+  ): void {
+    const targetEl = this.findInPlayElement(targetInstanceId);
+    if (!targetEl) return;
+    if (fromRect.width === 0 || fromRect.height === 0) return;
+
+    const slotRect = targetEl.getBoundingClientRect();
+    if (slotRect.width === 0 || slotRect.height === 0) return;
+
+    // Energy lands smaller than the Pokémon it attaches to (~55% of slot width),
+    // centered slightly below mid-slot so the arc visually meets the energy-pip
+    // area at the bottom of the card.
+    const landingScale = 0.55;
+    const landingW = slotRect.width * landingScale;
+    const landingH = slotRect.height * landingScale;
+    const toRect = new DOMRect(
+      slotRect.left + slotRect.width / 2 - landingW / 2,
+      slotRect.top + slotRect.height * 0.62 - landingH / 2,
+      landingW,
+      landingH,
+    );
+
+    void this.cardFlight.flyCardArc({
+      fromRect,
+      toRect,
+      cardImageUrl,
+      arcPeakPx: 100,
+      durationS: 0.5,
+      landingBounce: true,
+    });
+  }
+
+  /** Tap-flow helper: look up a hand-card element by id to derive its rect. */
+  private findHandCardElement(cardId: string): HTMLElement | null {
+    return document.querySelector<HTMLElement>(`.hand-card[data-card-id="${cardId}"]`);
+  }
+
+  /** Resolves the from-rect from the hand DOM and fires the arc flight. */
+  private triggerEnergyAttachFlightFromTap(card: Card, targetInstanceId: string): void {
+    const handEl = this.findHandCardElement(card.id);
+    if (!handEl) return;
+    const fromRect = handEl.getBoundingClientRect();
+    const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
+    this.triggerEnergyAttachFlight(card.id, targetInstanceId, fromRect, imageUrl);
+  }
+
+  /** Captures the evolution card's resting hand-rect for the pre-flight. */
+  private stashEvolveFromTap(card: Card): void {
+    const handEl = this.findHandCardElement(card.id);
+    if (!handEl) return;
+    const fromRect = handEl.getBoundingClientRect();
+    const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
+    const imageLargeUrl = card.imageLargeUrl || undefined;
+    this._pendingEvolveFromInfo = { fromRect, imageUrl, imageLargeUrl };
+  }
+
+  /**
+   * Fires N staggered arc flights of card-backs from the side's deck anchor to
+   * its prize-stack anchor (match-start sequence). The prize-stack DOM
+   * receives count=N atomically via STATE_SYNC at roughly the same time, so
+   * the flights visually "land into" the appearing pile.
+   */
+  private triggerPrizesSetupFlights(side: 'player' | 'opponent', count: number): void {
+    const deckAnchor =
+      side === 'player' ? this.myDeckAnchor?.nativeElement : this.oppDeckAnchor?.nativeElement;
+    const prizesAnchor =
+      side === 'player' ? this.myPrizesAnchor?.nativeElement : this.oppPrizesAnchor?.nativeElement;
+    if (!deckAnchor || !prizesAnchor) return;
+
+    const stepMs = 140;
+    for (let i = 0; i < count; i++) {
+      const handle = setTimeout(
+        () => {
+          this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
+          this.fireSinglePrizeSetupFlight(deckAnchor, prizesAnchor);
+        },
+        i * stepMs,
+      );
+      this._drawFlightHandles.push(handle);
+    }
+  }
+
+  private fireSinglePrizeSetupFlight(deckAnchor: HTMLElement, prizesAnchor: HTMLElement): void {
+    const deckCardEl = deckAnchor.querySelector('.pile--deck .card-slot') as HTMLElement | null;
+    const fromRect = (deckCardEl ?? deckAnchor).getBoundingClientRect();
+    const prizesRect = prizesAnchor.getBoundingClientRect();
+    if (fromRect.width === 0 || prizesRect.width === 0) return;
+
+    // Keep the flying card the same visual size as the deck/prize card.
+    const landingW = fromRect.width;
+    const landingH = fromRect.height;
+    const toRect = new DOMRect(
+      prizesRect.left + prizesRect.width / 2 - landingW / 2,
+      prizesRect.top + prizesRect.height / 2 - landingH / 2,
+      landingW,
+      landingH,
+    );
+
+    void this.cardFlight.flyCardArc({
+      fromRect,
+      toRect,
+      cardImageUrl: '/card-back.png',
+      arcPeakPx: 65,
+      durationS: 0.5,
+    });
+  }
+
+  private triggerOpponentDrawFlight(): void {
+    const deckEl = this.oppDeckAnchor?.nativeElement;
+    const handEl = this.oppHandAnchor?.nativeElement;
+    if (!deckEl || !handEl) return;
+    const fromRect = deckEl.getBoundingClientRect();
+    const handRect = handEl.getBoundingClientRect();
+    // The opponent's hand is a small chip; aim for a card-size landing
+    // centered on it so the arc reads as "card slotted into hand".
+    const targetW = Math.max(48, fromRect.width * 0.55);
+    const targetH = Math.max(64, fromRect.height * 0.55);
+    const toRect = new DOMRect(
+      handRect.left + handRect.width / 2 - targetW / 2,
+      handRect.top + handRect.height / 2 - targetH / 2,
+      targetW,
+      targetH,
+    );
+    // Arc peaks ~90px above the linear midpoint (opponent draws from above so
+    // the arc goes "up-then-down" relative to them = "down-then-up" for us).
+    void this.cardFlight.flyCardArc({
+      fromRect,
+      toRect,
+      cardImageUrl: '/card-back.png',
+      arcPeakPx: 80,
+      durationS: 0.55,
+    });
+  }
+
+  private flyEvolveCardBackToHand(targetEl: HTMLElement, cardId: string): Promise<void> {
+    const handEl = this.myHandAnchor?.nativeElement;
+    if (!handEl) return Promise.resolve();
+    const fromRect = targetEl.getBoundingClientRect();
+    const handRect = handEl.getBoundingClientRect();
+    const toRect = new DOMRect(
+      handRect.left + handRect.width / 2 - fromRect.width / 2,
+      handRect.top + handRect.height / 2 - fromRect.height / 2,
+      fromRect.width,
+      fromRect.height,
+    );
+    return this.cardFlight.flyCardToRect({
+      fromRect,
+      toRect,
+      cardImageUrl: `/api/cards/${cardId}/image/small`,
+      durationS: 0.42,
+      ease: 'power2.in',
+    });
+  }
+
+  /** Builds a from-rect approximating the drag preview's position at release. */
+  private dropPointToRect(event: CdkDragDrop<unknown>, _card: Card): DOMRect {
+    const sourceEl = event.item.element.nativeElement as HTMLElement;
+    const sourceRect = sourceEl.getBoundingClientRect();
+    const drop = event.dropPoint;
+    return new DOMRect(
+      drop.x - sourceRect.width / 2,
+      drop.y - sourceRect.height / 2,
+      sourceRect.width,
+      sourceRect.height,
+    );
+  }
+
+  private flyCardLinearlyToBenchSlot(
+    event: CdkDragDrop<unknown>,
+    slotIndex: number,
+    card: Card,
+  ): void {
+    const toElement = event.container.element.nativeElement as HTMLElement;
+    const fromRect = this.dropPointToRect(event, card);
+    if (fromRect.width === 0 || fromRect.height === 0) return;
+    const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
+
+    this.landingBenchSlotIndex.set(slotIndex);
+    this.cardFlight
+      .flyCardToBench({ fromRect, toElement, cardImageUrl: imageUrl })
+      .finally(() => {
+        if (this.landingBenchSlotIndex() === slotIndex) {
+          this.landingBenchSlotIndex.set(null);
+        }
+      });
+  }
+
+  /**
+   * Arc flight for placing a Basic Pokemon on the bench. Mirrors PLACE_ACTIVE:
+   * drag drops use a compact arc, while the hand button uses a higher throw.
+   */
+  private flyCardToBenchSlot(
+    fromRect: DOMRect,
+    toElement: HTMLElement,
+    slotIndex: number,
+    card: Card,
+    arcPeakPx: number,
+  ): void {
+    const slotRect = toElement.getBoundingClientRect();
+    if (
+      fromRect.width === 0
+      || fromRect.height === 0
+      || slotRect.width === 0
+      || slotRect.height === 0
+    ) {
+      return;
+    }
+    const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
+    const durationS = arcPeakPx > 80 ? 0.44 : 0.22;
+
+    this.landingBenchSlotIndex.set(slotIndex);
+    void this.cardFlight.flyCardArc({
+      fromRect,
+      toRect: slotRect,
+      cardImageUrl: imageUrl,
+      arcPeakPx,
+      durationS,
+      landingBounce: true,
+    }).finally(() => {
+      if (this.landingBenchSlotIndex() === slotIndex) {
+        this.landingBenchSlotIndex.set(null);
+      }
+    });
+  }
+
+  /**
+   * Arc flight for PLACE_ACTIVE: clone travels from the card's origin rect
+   * to the player's active slot with a bounce settle on landing.
+   * Hides the slot via landingActive counter while the clone is in the air.
+   */
+  private flyCardToActiveSlot(fromRect: DOMRect, card: Card, arcPeakPx: number): void {
+    const activeEl = this.myActiveAnchor?.nativeElement;
+    if (!activeEl) return;
+    const slotRect = activeEl.getBoundingClientRect();
+    if (slotRect.width === 0 || slotRect.height === 0) return;
+    const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
+    const durationS = arcPeakPx > 80 ? 0.44 : 0.22;
+
+    this.landingActive.update(n => n + 1);
+    void this.cardFlight.flyCardArc({
+      fromRect,
+      toRect: slotRect,
+      cardImageUrl: imageUrl,
+      arcPeakPx,
+      durationS,
+      landingBounce: true,
+    }).finally(() => {
+      this.landingActive.update(n => Math.max(0, n - 1));
+    });
   }
 
   private showActionFeedback(message: string): void {
@@ -1012,6 +2876,11 @@ export class GameBoardComponent implements OnInit, OnDestroy {
         this.pendingOpponentTarget.set({ card, actionType: action.type });
         return;
       }
+      if (prompt === 'BROWSE_DECK' || prompt === 'BROWSE_DISCARD') {
+        this.pendingBrowserAction.set({ card, promptType: prompt });
+        this.openBrowserFor(card, prompt);
+        return;
+      }
       this.onAction(action);
       return;
     }
@@ -1021,6 +2890,12 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     if (needsTarget) {
       this.pendingTargetAction.set({ card, actionType: action.type });
       return;
+    }
+    if (action.type === ActionType.PLACE_ACTIVE) {
+      const handEl = this.findHandCardElement(card.id);
+      if (handEl) {
+        this.flyCardToActiveSlot(handEl.getBoundingClientRect(), card, 110);
+      }
     }
     this.onAction(action);
   }
@@ -1055,11 +2930,10 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       return { type: ActionType.EVOLVE_POKEMON, cardId: card.id };
     }
     if (card.supertype === 'Trainer') {
-      const sub = card.subtypes ?? [];
       let type = ActionType.PLAY_ITEM;
-      if (sub.includes('Supporter')) type = ActionType.PLAY_SUPPORTER;
-      else if (sub.includes('Stadium')) type = ActionType.PLAY_STADIUM;
-      else if (sub.includes('Pokemon Tool')) type = ActionType.PLAY_TOOL;
+      if (hasSubtype(card, 'Pokemon Tool')) type = ActionType.PLAY_TOOL;
+      else if (hasSubtype(card, 'Supporter')) type = ActionType.PLAY_SUPPORTER;
+      else if (hasSubtype(card, 'Stadium')) type = ActionType.PLAY_STADIUM;
       return { type, cardId: card.id };
     }
     return null;
@@ -1125,7 +2999,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       return { type: ActionType.EVOLVE_POKEMON, cardId: card.id, targetPokemonId: target.instanceId };
     }
 
-    if (card.supertype === 'Trainer' && subs.includes('Pokemon Tool')) {
+    if (card.supertype === 'Trainer' && hasSubtype(card, 'Pokemon Tool')) {
       return { type: ActionType.PLAY_TOOL, cardId: card.id, targetPokemonId: target.instanceId };
     }
 
@@ -1138,10 +3012,30 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     return card?.id ? card : null;
   }
 
+  private optimisticallyRemoveHandCard(cardId: string): void {
+    let removed = false;
+    this.myHand.update(hand => hand.filter(card => {
+      if (!removed && card.id === cardId) {
+        removed = true;
+        return false;
+      }
+      return true;
+    }));
+  }
+
+  private sameCardSequence(a: string[], b: string[]): boolean {
+    return a.length === b.length && a.every((id, index) => id === b[index]);
+  }
+
   onActivePokemonSelected(pokemon: InPlayPokemonDTO): void {
     const pending = this.pendingTargetAction();
     if (pending) {
       if (this.isEligibleTarget(pending, pokemon, true)) {
+        if (pending.actionType === ActionType.ATTACH_ENERGY) {
+          this.triggerEnergyAttachFlightFromTap(pending.card, pokemon.instanceId);
+        } else if (pending.actionType === ActionType.EVOLVE_POKEMON) {
+          this.stashEvolveFromTap(pending.card);
+        }
         this.onAction({ type: pending.actionType, cardId: pending.card.id, targetPokemonId: pokemon.instanceId });
         if (pending.actionType === ActionType.EVOLVE_POKEMON && pending.card.subtypes?.includes('MEGA')) {
           this.notifyMegaEvolutionTurnEnd();
@@ -1150,13 +3044,21 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       this.pendingTargetAction.set(null);
       return;
     }
-    this.selectedActivePokemon.set(pokemon);
+    this.selectedBenchIndex.set(-1);
+    this.selectedActivePokemon.update((current) =>
+      current?.instanceId === pokemon.instanceId ? null : pokemon
+    );
   }
 
   onBenchSlotSelected(event: { pokemon: InPlayPokemonDTO; index: number }): void {
     const pending = this.pendingTargetAction();
     if (pending) {
       if (this.isEligibleTarget(pending, event.pokemon, false)) {
+        if (pending.actionType === ActionType.ATTACH_ENERGY) {
+          this.triggerEnergyAttachFlightFromTap(pending.card, event.pokemon.instanceId);
+        } else if (pending.actionType === ActionType.EVOLVE_POKEMON) {
+          this.stashEvolveFromTap(pending.card);
+        }
         this.onAction({ type: pending.actionType, cardId: pending.card.id, targetPokemonId: event.pokemon.instanceId });
         if (pending.actionType === ActionType.EVOLVE_POKEMON && pending.card.subtypes?.includes('MEGA')) {
           this.notifyMegaEvolutionTurnEnd();
@@ -1166,11 +3068,16 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       return;
     }
     this.selectedBenchIndex.set(event.index);
+    this.selectedActivePokemon.set(null);
     if (this.amIAwaitingReplacement()) {
       this.onAction({ type: ActionType.REPLACE_ACTIVE_AFTER_KO, targetPokemonId: event.pokemon.instanceId });
-    } else {
-      this.selectedActivePokemon.set(event.pokemon);
     }
+  }
+
+  onActiveAttackDeclared(attackName: string): void {
+    if (!this.activeAttacksEnabled() || this.firstTurnAttackBlocked() || this.isActionLocked()) return;
+    this.selectedActivePokemon.set(null);
+    this.onAction({ type: ActionType.DECLARE_ATTACK, attackName });
   }
 
   onOpponentBenchSlotSelected(event: { pokemon: InPlayPokemonDTO; index: number }): void {

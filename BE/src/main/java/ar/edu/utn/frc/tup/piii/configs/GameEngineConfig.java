@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.service.GameSnapshotService;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashBusterSwingHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashKingsShieldHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashStanceChangeHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ArbokGastroAcidHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.BeedrillFlashNeedleHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.BisharpMetalWallopHandler;
@@ -12,15 +13,21 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.BunnelbyDigHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ChesnaughtSpikyShieldHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.DiggersbyDigHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.DugtrioRockTumbleHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.FairyGardenHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.HardCharmHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ShadowCircleHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.FurfrouFurCoatHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.GreninjaMistSlashHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.GreninjaWaterShurikenHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.InkayPunctureHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.KakunaHardenHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.KrookodileBotherHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.LunatoneMoonblastHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.MalamarMentalPanicHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.MalamarPunctureHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.MuscleBandHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.QuilladinScrunchHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.RaichuCircleCircuitHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.RhyperiorRockWreckerHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ScolipedePoisonRingHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.SimisageTormentHandler;
@@ -53,15 +60,18 @@ public class GameEngineConfig {
     private List<CardHandler> xy1Handlers() {
         return List.of(
             new GreninjaMistSlashHandler(),
+            new GreninjaWaterShurikenHandler(),
             new RhyperiorRockWreckerHandler(),
             new DugtrioRockTumbleHandler(),
             new InkayPunctureHandler(),
             new MalamarPunctureHandler(),
             new MalamarMentalPanicHandler(),
             new AegislashBusterSwingHandler(),
+            new AegislashStanceChangeHandler("xy1-85"),
             new KakunaHardenHandler(),
             new QuilladinScrunchHandler(),
             new AegislashKingsShieldHandler(),
+            new AegislashStanceChangeHandler("xy1-86"),
             new BunnelbyDigHandler(),
             new DiggersbyDigHandler(),
             new LunatoneMoonblastHandler(),
@@ -78,9 +88,14 @@ public class GameEngineConfig {
             new SimisageTormentHandler(),
             new SlurpuffSweetVeilHandler(),
             new FurfrouFurCoatHandler(),
+            new FairyGardenHandler(),
+            new ShadowCircleHandler(),
+            new HardCharmHandler(),
+            new MuscleBandHandler(),
             new ChesnaughtSpikyShieldHandler(),
             new VoltorbDestinyBurstHandler(),
-            new BeedrillFlashNeedleHandler()
+            new BeedrillFlashNeedleHandler(),
+            new RaichuCircleCircuitHandler()
         );
     }
 }

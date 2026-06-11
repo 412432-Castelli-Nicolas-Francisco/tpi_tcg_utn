@@ -6,74 +6,102 @@ import {
   input,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { MatchResultPayload } from '../../game-board/game.models';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { GameModalComponent } from '../game-modal/game-modal.component';
+import { A11yModule } from '@angular/cdk/a11y';
 
 @Component({
   selector: 'app-game-over-modal',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, GameModalComponent, A11yModule],
   template: `
-    <div class="go-backdrop">
-      <div class="go-box">
-        <p class="go-result" [class.go-win]="isWinner()" [class.go-loss]="!isWinner()">
-          {{ isWinner() ? ('GAME.OVER.YOU_WIN' | translate) : ('GAME.OVER.YOU_LOSE' | translate) }}
-        </p>
-        <p class="go-reason">{{ reasonLabel() }}</p>
-        <button class="go-btn" (click)="exit()">{{ 'GAME.OVER.BACK_TO_LOBBY' | translate }}</button>
+    <app-game-modal
+      titleId="game-over-title"
+      descriptionId="game-over-reason"
+      size="medium"
+      [tone]="isWinner() ? 'success' : 'danger'"
+    >
+      <span game-modal-eyebrow class="game-modal-eyebrow">
+        {{ 'GAME.OVER.MATCH_COMPLETE' | translate }}
+      </span>
+      <h2
+        game-modal-title
+        id="game-over-title"
+        class="game-modal-title go-result"
+        [class.go-win]="isWinner()"
+        [class.go-loss]="!isWinner()"
+      >
+        {{ isWinner() ? ('GAME.OVER.YOU_WIN' | translate) : ('GAME.OVER.YOU_LOSE' | translate) }}
+      </h2>
+      <p game-modal-description id="game-over-reason" class="game-modal-description">
+        {{ reasonLabel() }}
+      </p>
+
+      <div class="go-content">
+        @if (matchResult(); as result) {
+          <div class="go-rewards">
+            @if (isRanked()) {
+              <div>
+                <span>{{ 'GAME.OVER.RATING_LABEL' | translate }}</span>
+                <strong>{{ result.ratingAfter }} ({{ signed(result.ratingDelta) }})</strong>
+              </div>
+              <div>
+                <span>{{ 'GAME.OVER.LEAGUE_LABEL' | translate }}</span>
+                <strong>{{ result.leagueAfter }}</strong>
+              </div>
+            }
+            <div>
+              <span>{{ 'GAME.OVER.XP_LABEL' | translate }}</span>
+              <strong>+{{ result.awardedXp }}</strong>
+            </div>
+            <div>
+              <span>{{ 'GAME.OVER.LEVEL_LABEL' | translate }}</span>
+              <strong>{{ result.levelAfter }}</strong>
+            </div>
+          </div>
+          <p class="go-xp-detail">
+            {{ 'GAME.OVER.XP_BREAKDOWN' | translate: { baseXp: result.baseXp, koXp: result.koXp, dailyXp: result.dailyXp, dailyCap: result.dailyCap } }}
+          </p>
+        }
       </div>
-    </div>
+
+      <div game-modal-actions class="game-modal-actions">
+        <button
+          class="game-modal-button game-modal-button--primary"
+          type="button"
+          cdkFocusInitial
+          (click)="exit()"
+        >
+          {{ 'GAME.OVER.BACK_TO_LOBBY' | translate }}
+        </button>
+      </div>
+    </app-game-modal>
   `,
   styles: [`
-    .go-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.82);
-      z-index: 300;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      animation: fadein 0.2s ease;
-    }
-    @keyframes fadein {
-      from { opacity: 0; }
-      to   { opacity: 1; }
-    }
-    .go-box {
-      background: #1a1a2e;
-      border: 2px solid #c9a227;
-      border-radius: 1rem;
-      padding: 3rem 2.5rem;
-      text-align: center;
-      width: 90%;
-      max-width: 380px;
-    }
     .go-result {
-      font-family: 'Cinzel', serif;
-      font-size: 2.5rem;
-      font-weight: 700;
-      margin: 0 0 1rem;
+      font-size: clamp(1.8rem, 7vw, 2.6rem);
     }
-    .go-win  { color: #22c55e; }
-    .go-loss { color: #ef4444; }
-    .go-reason {
-      color: #9ca3af;
-      font-size: 1rem;
-      margin: 0 0 2rem;
+    .go-win  { color: #86efac; }
+    .go-loss { color: #fca5a5; }
+    .go-content { text-align: center; }
+    .go-rewards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .6rem;
     }
-    .go-btn {
-      min-height: 38px;
-      padding: 0.6rem 2rem;
-      background: rgba(15, 23, 42, .9);
-      color: #fef3c7;
-      border: 1px solid rgba(251, 191, 36, .62);
-      border-radius: 7px;
-      font-weight: 900;
-      font-size: .86rem;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
+    .go-rewards div {
+      display: flex;
+      flex-direction: column;
+      gap: .3rem;
+      padding: .8rem .65rem;
+      border: 1px solid rgba(255, 255, 255, .085);
+      border-radius: .75rem;
+      background: rgba(255, 255, 255, .025);
     }
-    .go-btn:hover { background: rgba(251, 191, 36, .14); border-color: rgba(251, 191, 36, .9); }
+    .go-rewards span { color: #9ca3af; font-size: .66rem; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; }
+    .go-rewards strong { color: #fef3c7; font-size: 1rem; }
+    .go-xp-detail { color: #9ca3af; font-size: .74rem; line-height: 1.5; margin: .85rem 0 0; }
   `],
   host: { class: 'block' },
 })
@@ -84,8 +112,11 @@ export class GameOverModalComponent {
   readonly winnerId = input.required<number>();
   readonly reason = input.required<string>();
   readonly myUserId = input.required<number>();
+  readonly matchResult = input<MatchResultPayload | null>(null);
+  readonly matchType = input<string>('PVE');
 
   readonly isWinner = computed(() => this.winnerId() === this.myUserId());
+  readonly isRanked = computed(() => this.matchType() === 'QUEUE');
 
   readonly reasonLabel = computed(() => {
     const r = this.reason();
@@ -98,6 +129,10 @@ export class GameOverModalComponent {
     const translated = this.translate.instant(key);
     return translated !== key ? translated : r;
   });
+
+  signed(value: number): string {
+    return value > 0 ? `+${value}` : String(value);
+  }
 
   exit(): void {
     this.router.navigate(['/launcher/play']);

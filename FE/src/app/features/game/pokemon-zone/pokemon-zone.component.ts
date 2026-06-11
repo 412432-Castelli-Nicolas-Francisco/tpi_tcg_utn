@@ -137,21 +137,21 @@ const STATUS_LABELS: Record<StatusCondition, string> = {
     .hp-row { display: flex; align-items: center; gap: 4px; }
     .hp-bar-wrapper { flex: 1; height: 6px; background: rgba(55,65,81,.9); border-radius: 3px; overflow: hidden; }
     .hp-bar { height: 100%; border-radius: 3px; transition: width 0.3s; }
-    .hp-text { font-size: 0.6rem; color: #fff; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.8); white-space: nowrap; }
+    .hp-text { font-size: 0.6rem; color: #fff; font-weight: 500; text-shadow: 0 1px 2px rgba(0,0,0,.8); white-space: nowrap; }
     .status-badges { display: flex; flex-wrap: wrap; gap: 2px; }
-    .status-badge { font-size: 0.55rem; padding: 1px 4px; border-radius: 3px; color: white; font-weight: 700; }
+    .status-badge { font-size: 0.55rem; padding: 1px 4px; border-radius: 3px; color: white; font-weight: 500; }
     .energies { display: flex; flex-wrap: wrap; gap: 2px; }
     .energy-icon { width: 13px; height: 13px; background: #374151; border-radius: 50%;
       font-size: 0.5rem; display: flex; align-items: center; justify-content: center; color: #fff; }
     .badge-ex { position: absolute; top: 2px; right: 2px; background: #f59e0b; color: #000;
-      font-size: 0.55rem; font-weight: 700; padding: 1px 3px; border-radius: 2px; }
+      font-size: 0.55rem; font-weight: 500; padding: 1px 3px; border-radius: 2px; }
     .badge-mega { position: absolute; top: 2px; left: 2px; background: #8b5cf6; color: #fff;
-      font-size: 0.55rem; font-weight: 700; padding: 1px 3px; border-radius: 2px; }
+      font-size: 0.55rem; font-weight: 500; padding: 1px 3px; border-radius: 2px; }
     .badge-ability { position: absolute; bottom: 2px; right: 2px; background: #0ea5e9; color: #fff;
-      font-size: 0.6rem; font-weight: 700; padding: 1px 4px; border-radius: 2px; }
+      font-size: 0.6rem; font-weight: 500; padding: 1px 4px; border-radius: 2px; }
     .card-back {
       position: absolute; inset: 0;
-      background: linear-gradient(135deg, #1a3a6b 0%, #0d2244 50%, #1a3a6b 100%);
+      background: #05070c url('/card-back.png') center / cover no-repeat;
       display: flex; align-items: center; justify-content: center;
       border-radius: 0.25rem;
     }

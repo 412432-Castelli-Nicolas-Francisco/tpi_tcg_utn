@@ -58,9 +58,9 @@
   border-radius: 99px;
   background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%);
   color: #0a0a0f;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -77,9 +77,9 @@
   transform: translateY(-50%);
   padding: 5px 14px;
   border-radius: 0 0 10px 10px;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.12em;
   color: #fff;
   text-transform: uppercase;
@@ -126,9 +126,9 @@
 }
 
 .coin-total {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 18px;
-  font-weight: 900;
+  font-weight: 700;
   color: #e8c547;
   text-align: center;
   line-height: 1.1;
@@ -138,8 +138,8 @@
   font-size: 15px;
   color: #f0e8d0;
   text-align: center;
-  font-weight: 900;
-  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  font-family: var(--font-family-base);
 }
 
 /* Datos económicos en 1 línea horizontal */
@@ -153,8 +153,8 @@
 }
 
 .ppk-value {
-  font-family: 'Cinzel', serif;
-  font-weight: 700;
+  font-family: var(--font-family-base);
+  font-weight: 500;
   color: rgba(240, 232, 208, 0.75);
 }
 
@@ -176,7 +176,7 @@
 
 .savings-value {
   color: #34d399;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .mp-btn {
@@ -185,9 +185,9 @@
   border: none;
   border-radius: 10px;
   background: linear-gradient(135deg, #009ee3 0%, #0075c4 100%);
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
   color: #fff;
   cursor: pointer;

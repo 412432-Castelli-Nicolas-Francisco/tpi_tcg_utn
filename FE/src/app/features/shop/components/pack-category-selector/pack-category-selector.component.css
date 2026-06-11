@@ -84,18 +84,18 @@
 }
 
 .shield-label {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   color: rgba(240, 232, 208, 0.7);
   letter-spacing: 0.05em;
   transition: color 0.25s ease;
 }
 
 .shield-sub {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 400;
+  font-weight: 200;
   color: rgba(240, 232, 208, 0.35);
   letter-spacing: 0.08em;
 }

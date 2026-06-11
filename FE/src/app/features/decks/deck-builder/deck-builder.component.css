@@ -82,9 +82,9 @@
 }
 
 .builder-pane-title {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.25em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -98,7 +98,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text-primary);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 12px;
   outline: none;
   transition: border-color 0.2s;
@@ -112,9 +112,9 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   background: rgba(255,255,255,0.03);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-dim);
@@ -180,9 +180,9 @@
   background: rgba(0,0,0,0.75);
   border: 1px solid var(--gold-dim);
   color: var(--gold-light);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 500;
   padding: 2px 7px;
   border-radius: 999px;
   letter-spacing: 0.05em;
@@ -195,9 +195,9 @@
 
 .builder-card-name {
   padding: 6px 4px;
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -211,7 +211,7 @@
   grid-column: 1 / -1;
   text-align: center;
   color: var(--text-dim);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
   padding: 40px 0;
 }
@@ -240,9 +240,9 @@
   width: 100%;
   background: transparent;
   border: none;
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 18px;
-  font-weight: 900;
+  font-weight: 700;
   color: var(--gold-light);
   outline: none;
   margin-bottom: 14px;
@@ -259,7 +259,7 @@
 }
 
 .deck-count {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
   color: var(--text-dim);
   letter-spacing: 0.15em;
@@ -268,15 +268,15 @@
 .deck-count strong {
   font-size: 22px;
   color: var(--gold-light);
-  font-weight: 700;
+  font-weight: 500;
   margin-right: 4px;
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
 }
 .deck-count.valid strong { color: #10b981; }
 .deck-count.over strong  { color: #f43f5e; }
 
 .deck-format {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -324,7 +324,7 @@
   align-items: center;
   gap: 8px;
   font-size: 11px;
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
 }
 
 .check-icon {
@@ -337,14 +337,14 @@
 .check-label {
   flex: 1;
   color: var(--text-primary);
-  font-weight: 500;
+  font-weight: 300;
 }
 .check-item.passed .check-label { color: var(--text-secondary); }
-.check-item.failed .check-label { color: var(--text-primary); font-weight: 600; }
+.check-item.failed .check-label { color: var(--text-primary); font-weight: 400; }
 
 .check-value {
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -418,9 +418,9 @@
   background: rgba(0,0,0,0.8);
   border: 1px solid var(--gold-dim);
   color: var(--gold-light);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   padding: 2px 8px;
   border-radius: 999px;
   letter-spacing: 0.05em;
@@ -450,7 +450,7 @@
   border-radius: 50%;
   border: 1px solid rgba(255,255,255,0.25);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
   display: flex;
   align-items: center;
@@ -478,9 +478,9 @@
 
 .deck-grid-name {
   padding: 8px 6px;
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -497,7 +497,7 @@
   justify-content: center;
   padding: 40px 16px;
   color: var(--text-dim);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
   letter-spacing: 0.1em;
   text-align: center;
@@ -525,9 +525,9 @@
   border-radius: 10px;
   background: linear-gradient(135deg, #b8891f, #c9a227, #e8c547, #c9a227);
   background-size: 200% auto;
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #0a0a0f;
@@ -547,9 +547,9 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   background: rgba(255,255,255,0.03);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -566,7 +566,7 @@
   background: rgba(201,168,76,0.08);
   font-family: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.04em;
   color: var(--gold-light, #c9a84c);
   cursor: pointer;
@@ -594,7 +594,7 @@
   flex: 1;
   gap: 12px;
   color: var(--text-dim);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
   padding: 40px 0;
 }
@@ -632,18 +632,18 @@
 }
 
 .deck-viewer-title {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 700;
   color: var(--gold-light);
   margin: 0;
   letter-spacing: 0.02em;
 }
 
 .deck-viewer-badge {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   padding: 4px 12px;
@@ -670,9 +670,9 @@
 }
 
 .deck-viewer-count {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--gold-light);
   line-height: 1;
 }
@@ -680,7 +680,7 @@
 .deck-viewer-count.over { color: #f43f5e; }
 
 .deck-viewer-label {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
   color: var(--text-dim);
   letter-spacing: 0.05em;
@@ -699,9 +699,9 @@
 }
 
 .viewer-section-title {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--text-dim);
@@ -750,9 +750,9 @@
   background: rgba(0,0,0,0.8);
   border: 1px solid var(--gold-dim);
   color: var(--gold-light);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   padding: 2px 8px;
   border-radius: 999px;
   letter-spacing: 0.05em;
@@ -761,9 +761,9 @@
 
 .viewer-card-name {
   padding: 8px 6px;
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;

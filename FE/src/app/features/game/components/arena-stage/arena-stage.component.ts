@@ -17,7 +17,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
  * Interactive content is projected into named slots:
  *   opp-prizes, opp-bench, opp-stadium, opp-deck, opp-hand-count, opp-active,
  *   my-prizes,  my-bench,  my-stadium,  my-deck,                   my-active,
- *   hand, hud-right, overlays, modals, toasts
+ *   hand, bottom-left, hud-right, overlays, modals, toasts
  *
  * Empty slots show a permanent red/blue glow outline (guides the user where
  * content will land). Children render via <ng-content select="[slot=...]">.
@@ -28,6 +28,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stage-frame" [class.stage-frame--started]="started()">
+
+      <!-- ╔══ 3D tiltable board surface (excludes hud-right which has  ══╗
+           ║   position:fixed descendants — those would mis-anchor if    ║
+           ║   any ancestor has transform applied to it)                  ║
+           ╚════════════════════════════════════════════════════════════╝ -->
+      <div class="stage-tilt">
 
       <!-- ── Layer 0: deep backdrop ─────────────────────────────────── -->
       <div class="stage-backdrop"></div>
@@ -140,6 +146,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
             <rect x="126" cy="51" width="8" height="8" fill="none" stroke="#60a5fa" stroke-width="0.9" stroke-opacity="0.4"/>
           </pattern>
 
+          <!-- Arena oval clip for perspective lines -->
+          <clipPath id="arenaClip">
+            <path d="M 220,310 H 1700 C 1810,310 1880,470 1880,540
+                     C 1880,610 1810,770 1700,770 H 220
+                     C 110,770 40,610 40,540 C 40,470 110,310 220,310 Z"/>
+          </clipPath>
+
           <!-- Clip: blue panel shape for circuit overlay -->
           <clipPath id="blueClip">
             <path d="M 0,1080
@@ -174,6 +187,22 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
           </filter>
           <filter id="fArena" x="-5%" y="-10%" width="110%" height="120%">
             <feDropShadow dx="0" dy="4" stdDeviation="12" flood-color="rgba(0,0,0,0.6)"/>
+          </filter>
+
+          <!-- Divider gradient: bright center, fades to transparent at edges -->
+          <linearGradient id="dividerGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%"   stop-color="#6b7280" stop-opacity="0"/>
+            <stop offset="25%"  stop-color="#9ca3af" stop-opacity="0.7"/>
+            <stop offset="50%"  stop-color="#f3f4f6" stop-opacity="1"/>
+            <stop offset="75%"  stop-color="#9ca3af" stop-opacity="0.7"/>
+            <stop offset="100%" stop-color="#6b7280" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="fDivider" x="-2%" y="-800%" width="104%" height="1700%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
           </filter>
 
         </defs>
@@ -287,9 +316,36 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
              Z"
           fill="none" stroke="url(#bevel)" stroke-width="7"/>
 
-        <!-- ── Horizontal divider line on the arena ───────────────────── -->
+        <!-- ── Inner glow on arena border ─────────────────────────────── -->
+        <path
+          d="M 220,310
+             H 1700
+             C 1810,310 1880,470 1880,540
+             C 1880,610 1810,770 1700,770
+             H 220
+             C 110,770 40,610 40,540
+             C 40,470 110,310 220,310
+             Z"
+          fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="20"
+          pointer-events="none" filter="url(#fArena)"/>
+
+        <!-- ── Horizontal divider line on the arena (gradient + glow) ── -->
         <line x1="60" y1="540" x2="1860" y2="540"
-              stroke="#6b7280" stroke-width="1.5" stroke-opacity="0.5"/>
+              stroke="url(#dividerGrad)" stroke-width="2.5" filter="url(#fDivider)"/>
+
+        <!-- ── Perspective lines converging to pokeball center ──────── -->
+        <g clip-path="url(#arenaClip)" stroke="rgba(255,255,255,0.06)" stroke-width="1" fill="none" pointer-events="none">
+          <line x1="220"  y1="310" x2="960" y2="540"/>
+          <line x1="590"  y1="310" x2="960" y2="540"/>
+          <line x1="960"  y1="310" x2="960" y2="540"/>
+          <line x1="1330" y1="310" x2="960" y2="540"/>
+          <line x1="1700" y1="310" x2="960" y2="540"/>
+          <line x1="220"  y1="770" x2="960" y2="540"/>
+          <line x1="590"  y1="770" x2="960" y2="540"/>
+          <line x1="960"  y1="770" x2="960" y2="540"/>
+          <line x1="1330" y1="770" x2="960" y2="540"/>
+          <line x1="1700" y1="770" x2="960" y2="540"/>
+        </g>
 
         <!-- ── Side rails: diagonal metallic accents with LED strips ──── -->
         <!-- Left rail -->
@@ -332,15 +388,28 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       <div class="zone zone--opp-prizes">     <ng-content select="[slot=opp-prizes]"/></div>
       <div class="zone zone--opp-bench">      <ng-content select="[slot=opp-bench]"/></div>
       <div class="zone zone--opp-deck">       <ng-content select="[slot=opp-deck]"/></div>
-      <div class="zone zone--opp-hand-count"> <ng-content select="[slot=opp-hand-count]"/></div>
       <div class="zone zone--opp-active">     <ng-content select="[slot=opp-active]"/></div>
       <div class="zone zone--my-active">      <ng-content select="[slot=my-active]"/></div>
       <div class="zone zone--my-prizes">      <ng-content select="[slot=my-prizes]"/></div>
       <div class="zone zone--my-bench">       <ng-content select="[slot=my-bench]"/></div>
       <div class="zone zone--my-deck">        <ng-content select="[slot=my-deck]"/></div>
-      <div class="zone zone--hand">           <ng-content select="[slot=hand]"/></div>
-      <div class="zone zone--hud-right">      <ng-content select="[slot=hud-right]"/></div>
       <div class="zone zone--turn-pill">      <ng-content select="[slot=turn-pill]"/></div>
+
+      </div><!-- /stage-tilt -->
+
+      <!-- ── Out of the 3D tilt frame ────────────────────────────────
+         These sit flat at the viewport plane:
+         · zone--hand: the player's own cards — held in the player's
+           hands, NOT part of the table being viewed in perspective.
+         · zone--opp-hand-count: opponent's hand peek — mirror of the
+           player's hand; must touch the top edge cleanly (inside the
+           tilt the perspective foreshortening pushed it ~1% down).
+         · zone--hud-right: action-buttons component uses position:fixed
+           descendants which break under any transform ancestor. -->
+      <div class="zone zone--hand">           <ng-content select="[slot=hand]"/></div>
+      <div class="zone zone--opp-hand-count"> <ng-content select="[slot=opp-hand-count]"/></div>
+      <div class="zone zone--bottom-left">    <ng-content select="[slot=bottom-left]"/></div>
+      <div class="zone zone--hud-right">      <ng-content select="[slot=hud-right]"/></div>
 
       <!-- ── Layer 4: static chrome (decorations) ───────────────────── -->
       <button class="chrome chrome--gear" type="button" aria-label="Settings" (click)="gearClicked.emit()">
@@ -349,12 +418,6 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
           <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
         </svg>
       </button>
-      <button class="chrome chrome--chat" type="button" aria-label="Chat">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-        </svg>
-      </button>
-
       <!-- ── Layer 5: vignette for 3D decorative depth ─────────────── -->
       <div class="stage-vignette" aria-hidden="true"></div>
 
@@ -373,7 +436,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       overflow: hidden;
       background: #02020a;
       --bench-card-w: clamp(99px, 5.98vw, 124px);
-      --active-card-w: clamp(159px, 10.35vw, 205px);
+      --active-card-w: clamp(143px, 9.32vw, 185px);
       --resource-card-w: var(--bench-card-w);
       --hand-card-w: clamp(110px, 7.13vw, 140px);
       --hand-zone-h: clamp(133px, 13.8vh, 159px);
@@ -389,6 +452,10 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       height: 100%;
       opacity: 0;
       transform: scale(.97);
+      /* perspective context — safe: perspective alone does NOT create a
+         containing block for position:fixed descendants, only transform does */
+      perspective: 1100px;
+      perspective-origin: 50% 42%;
     }
 
     .stage-frame--started {
@@ -400,10 +467,31 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       to   { opacity: 1; transform: none; }
     }
 
-    /* Layer 0 — outside-mat backdrop: rich deep space. */
+    /* ── 3D board tilt ─────────────────────────────────────────────── */
+    .stage-tilt {
+      position: absolute; inset: 0;
+      /* Rotate around the bottom edge: the player's hand stays anchored
+         at the bottom of the viewport; the opponent's side tilts away.
+         This is the "sitting at the near edge of the table" perspective.
+         transform-origin: center bottom keeps bottom fixed so the hand
+         zone never gets clipped by :host { overflow: hidden }. */
+      transform-origin: center bottom;
+      transform: rotateX(8deg);
+      transform-style: preserve-3d;
+    }
+
+    /* Layer 0 — outside-mat backdrop: rich deep space.
+       Bottom 8% extends the blueGrad's deepest stop (#050f2b) so the
+       5% gap left by the upward-shifted .stage-mat blends seamlessly
+       with the blue panel above. */
     .stage-backdrop {
       position: absolute; inset: 0;
       background:
+        linear-gradient(180deg,
+          transparent 0%,
+          transparent 92%,
+          #050f2b 96%,
+          #050f2b 100%),
         radial-gradient(ellipse 80% 55% at 50% 50%, #0e0e1a 0%, #04040a 100%);
       z-index: 0;
     }
@@ -433,9 +521,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         0 0 60px 12px rgba(59, 130, 246, 0.30);
     }
 
-    /* Layer 1 — the play mat SVG fills the frame. */
+    /* Layer 1 — the play mat SVG fills the frame.
+       Shifted up 5% to simulate the player's perspective (more blue visible
+       toward the bottom). The resulting 5% gap at the viewport bottom is
+       filled by the .stage-backdrop blue extension below. */
     .stage-mat {
-      position: absolute; inset: 0;
+      position: absolute;
+      top: -5%; left: 0;
       width: 100%; height: 100%;
       pointer-events: none;
       z-index: 1;
@@ -467,12 +559,16 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     }
 
     /* Ghost positions mirror the interactive zones. */
-    .ghost--opp-prizes { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .ghost--opp-bench  { top: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); }
-    .ghost--opp-deck   { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
-    .ghost--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .ghost--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); }
-    .ghost--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
+    /* Oponente (~82%): boxes más chicos = zona lejana en perspectiva.
+       Todos los tops descontados 5vh para acompañar el .stage-mat
+       desplazado 5% hacia arriba. */
+    .ghost--opp-prizes { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); left:  2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
+    .ghost--opp-bench  { top: calc(var(--hand-zone-h) - 13vh); left: 50%; transform: translateX(-50%); width: 50%; height: calc(var(--resource-zone-h) * 0.85); }
+    .ghost--opp-deck   { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); right: 2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
+    /* Jugador (~108%): boxes más grandes = zona cercana */
+    .ghost--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); }
+    .ghost--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 57%; height: calc(var(--resource-zone-h) * 1.10); }
+    .ghost--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); }
 
     /* Layer 3 — content zones (interactive). Stack above ghosts. */
     .zone {
@@ -483,9 +579,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       justify-content: center;
     }
 
-    .zone--opp-prizes     { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .zone--opp-bench      { top: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); background: rgba(185, 28, 28, 0.15); border-radius: 10px; }
-    .zone--opp-deck       { top: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
+    .zone--opp-prizes     { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); left:  2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
+    .zone--opp-bench      { top: calc(var(--hand-zone-h) - 13vh); left: 50%; transform: translateX(-50%); width: 50%; height: calc(var(--resource-zone-h) * 0.85); background: rgba(185, 28, 28, 0.15); border-radius: 10px; }
+    .zone--opp-deck       { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); right: 2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
     .zone--opp-hand-count {
       top: 0;
       left: 50%;
@@ -495,22 +591,35 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       align-items: flex-start;
     }
     .zone--opp-active {
-      top: 34%;
-      left: calc(50% - var(--active-lateral-offset));
+      top: 29%;
+      left: 40%;
       transform: translateX(-50%);
       width: var(--active-card-w);
       display: block;
+      z-index: 6;
     }
     .zone--my-active  {
-      bottom: 34%;
-      left: calc(50% + var(--active-lateral-offset));
+      bottom: 39%;
+      left: 60%;
       transform: translateX(-50%);
       width: var(--active-card-w);
       display: block;
+      z-index: 6;
     }
-    .zone--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 15%; height: var(--resource-zone-h); }
-    .zone--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 63%; height: var(--resource-zone-h); background: rgba(14, 58, 138, 0.15); border-radius: 10px; }
-    .zone--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 15%; height: var(--resource-zone-h); }
+    .zone--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); align-items: flex-end; }
+    .zone--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 57%; height: calc(var(--resource-zone-h) * 1.10); background: rgba(14, 58, 138, 0.15); border-radius: 10px; }
+    .zone--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); }
+
+    /* ── Fase 1: perspectiva simulada — escala por zona ─────────────── */
+    /* Oponente: ~82% (zona lejana) */
+    .zone--opp-bench  { --bench-card-w: clamp(81px, 4.90vw, 102px); }
+    .zone--opp-active { --active-card-w: clamp(147px, 9.56vw, 189px); }
+    .zone--opp-prizes { --resource-card-w: clamp(81px, 4.90vw, 102px); }
+    .zone--opp-deck   { --resource-card-w: clamp(81px, 4.90vw, 102px); }
+
+    /* Jugador: ~108% (zona cercana) */
+    .zone--my-bench   { --bench-card-w: clamp(107px, 6.46vw, 134px); }
+    .zone--my-active  { --active-card-w: clamp(155px, 10.06vw, 199px); }
 
     .zone--opp-prizes,
     .zone--opp-deck,
@@ -535,6 +644,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       background: rgba(15, 42, 90, .38);
     }
     .zone--hand       { bottom: 0; left: 19%; width: 62%; align-items: flex-end; height: var(--hand-zone-h); }
+    .zone--bottom-left {
+      left: 1.2rem;
+      bottom: 1rem;
+      z-index: 12;
+      justify-content: flex-start;
+    }
     /* NO transform here — transform on an ancestor breaks position:fixed descendants
        (the action-buttons overlays would be anchored to this zone instead of the viewport).
        Use top/bottom stretch + align-items instead. */
@@ -551,7 +666,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     .chrome--ai-label {
       top: 0.8rem; left: 1.2rem;
       color: #e5e7eb;
-      font-weight: 800;
+      font-weight: 600;
       font-size: 1.1rem;
       letter-spacing: .1em;
       text-shadow: 0 2px 8px rgba(239,68,68,.6), 0 1px 3px rgba(0,0,0,.9);
@@ -597,9 +712,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       pointer-events: none;
       background:
         radial-gradient(ellipse 85% 70% at 50% 50%,
-          transparent 40%,
-          rgba(0, 0, 0, 0.22) 75%,
-          rgba(0, 0, 0, 0.55) 100%);
+          transparent 38%,
+          rgba(0, 0, 0, 0.28) 70%,
+          rgba(0, 0, 0, 0.62) 100%);
     }
 
     /* Layer 6 — overlays / modals / toasts. */

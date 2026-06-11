@@ -9,6 +9,7 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -16,14 +17,7 @@ import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from '../../../../environments/environment';
 import { ACCESS_TOKEN_KEY } from '../../auth/shared/auth.service';
-
-interface ChatMessage {
-  playerId: number;
-  username: string;
-  text: string;
-  isBot: boolean;
-  timestamp: string;
-}
+import { ChatMessage, GameChatService } from '../services/game-chat.service';
 
 @Component({
   selector: 'app-chat-window',
@@ -39,15 +33,28 @@ export class ChatWindowComponent implements OnInit, OnDestroy, AfterViewChecked 
 
   readonly gameId = input.required<number>();
   readonly gameFinished = input<boolean>(false);
+  readonly botMessageReceived = output<void>();
+  private readonly chatService = inject(GameChatService);
 
   private readonly _messages = signal<ChatMessage[]>([]);
   readonly messages = computed(() => this._messages());
+  readonly error = signal<string | null>(null);
 
   inputText = '';
   private client: Client | null = null;
   private shouldScroll = false;
 
   ngOnInit(): void {
+    this.chatService.getHistory(this.gameId()).subscribe({
+      next: (history) => {
+        this.mergeMessages(history.messages);
+        this.connectChat();
+      },
+      error: () => this.error.set('Could not load chat history.'),
+    });
+  }
+
+  private connectChat(): void {
     const token = localStorage.getItem(ACCESS_TOKEN_KEY) ?? '';
     this.client = new Client({
       webSocketFactory: () => new SockJS(environment.wsUrl),
@@ -57,11 +64,14 @@ export class ChatWindowComponent implements OnInit, OnDestroy, AfterViewChecked 
           `/topic/game/${this.gameId()}/chat`,
           (msg: IMessage) => {
             const data = JSON.parse(msg.body) as ChatMessage;
-            this._messages.update((m) => [...m, data]);
-            this.shouldScroll = true;
+            this.mergeMessages([data]);
+            if (data.messageType === 'BOT') {
+              this.botMessageReceived.emit();
+            }
           }
         );
       },
+      reconnectDelay: 5000,
     });
     this.client.activate();
   }
@@ -80,12 +90,29 @@ export class ChatWindowComponent implements OnInit, OnDestroy, AfterViewChecked 
 
   sendMessage(): void {
     const text = this.inputText.trim();
-    if (!text || !this.client?.active) return;
-    this.client.publish({
-      destination: `/app/game/${this.gameId()}/chat`,
-      body: JSON.stringify({ text }),
+    if (!text || this.gameFinished()) return;
+    this.error.set(null);
+    this.chatService.send(this.gameId(), text).subscribe({
+      next: (message) => {
+        this.mergeMessages([message]);
+        this.inputText = '';
+      },
+      error: (err) => {
+        this.error.set(err?.error?.message ?? 'Could not send the message.');
+      },
     });
-    this.inputText = '';
+  }
+
+  private mergeMessages(incoming: ChatMessage[]): void {
+    this._messages.update((current) => {
+      const byId = new Map(current.map((message) => [message.id, message]));
+      incoming.forEach((message) => byId.set(message.id, message));
+      return [...byId.values()].sort(
+        (left, right) =>
+          new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()
+      );
+    });
+    this.shouldScroll = true;
   }
 
   private scrollToBottom(): void {

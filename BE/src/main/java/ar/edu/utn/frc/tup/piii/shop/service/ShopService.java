@@ -14,8 +14,6 @@ public interface ShopService {
 
     PackOpenResult openPack(Long packId, Long userId);
 
-    long addFreeCoins(Long userId, long amount);
-
     /** Credits coins after a confirmed Mercado Pago payment. */
     long addMpCoins(Long userId, long amount, Long mpPaymentId);
 

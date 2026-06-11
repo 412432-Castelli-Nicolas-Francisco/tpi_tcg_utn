@@ -42,8 +42,15 @@ public class RoomController {
     }
 
     @GetMapping("/{code}")
-    public RoomResponse get(@PathVariable String code) {
-        return roomService.getRoomByCode(code);
+    public RoomResponse get(@AuthenticationPrincipal UserDetails principal,
+                            @PathVariable String code) {
+        return roomService.getRoomByCode(extractUserId(principal), code);
+    }
+
+    @PostMapping("/{code}/ready")
+    public RoomResponse ready(@AuthenticationPrincipal UserDetails principal,
+                              @PathVariable String code) {
+        return roomService.markReady(extractUserId(principal), code);
     }
 
     @DeleteMapping("/{id}")

@@ -415,7 +415,7 @@ CREATE TABLE games (
     player2_deck_id        BIGINT,                       -- NULL si PVE (bot usa mazo generado)
 
     bot_difficulty          VARCHAR(10),                  -- EASY | MEDIUM | HARD (solo PVE)
-    bot_personality         VARCHAR(10),                  -- HERNAN | SANTORO | RAMIRO (solo PVE)
+    bot_personality         VARCHAR(10),                  -- HERNAN | SANTORO | RAMIRO | JOAQUIN | FABIO | JUANSE | MARTIN (solo PVE)
 
     status                 VARCHAR(15) DEFAULT 'WAITING' NOT NULL,
     current_turn_player_id BIGINT,
@@ -442,7 +442,7 @@ CREATE TABLE games (
     CONSTRAINT chk_g_match  CHECK (match_type IN ('QUEUE','ROOM','PVE')),
     CONSTRAINT chk_g_status CHECK (status IN ('WAITING','SETUP','ACTIVE','FINISHED','ABANDONED')),
     CONSTRAINT chk_g_bot    CHECK (bot_difficulty IS NULL OR bot_difficulty IN ('EASY','MEDIUM','HARD')),
-    CONSTRAINT chk_g_pers   CHECK (bot_personality IS NULL OR bot_personality IN ('HERNAN','SANTORO','RAMIRO')),
+    CONSTRAINT chk_g_pers   CHECK (bot_personality IS NULL OR bot_personality IN ('HERNAN','SANTORO','RAMIRO','JOAQUIN','FABIO','JUANSE','MARTIN')),
     CONSTRAINT chk_g_reason CHECK (end_reason IS NULL OR end_reason IN ('PRIZES','DECK_EMPTY','NO_POKEMON','SUDDEN_DEATH','CONCEDED','TIMEOUT','DISCONNECTED'))
 );
 

@@ -1,13 +1,16 @@
 package ar.edu.utn.frc.tup.piii.lobby.service;
 
+import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
+import ar.edu.utn.frc.tup.piii.lobby.dto.RoomMemberResponse;
 import ar.edu.utn.frc.tup.piii.lobby.dto.RoomResponse;
 import ar.edu.utn.frc.tup.piii.lobby.entity.GameRoom;
 import ar.edu.utn.frc.tup.piii.lobby.entity.GameRoomPlayer;
 import ar.edu.utn.frc.tup.piii.lobby.repository.GameRoomPlayerRepository;
 import ar.edu.utn.frc.tup.piii.lobby.repository.GameRoomRepository;
+import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.Lock;
@@ -39,20 +43,19 @@ public class RoomService {
     private final GameRoomRepository roomRepository;
     private final GameRoomPlayerRepository roomPlayerRepository;
     private final GameCreationService gameCreationService;
+    private final CompetitiveDeckService competitiveDeckService;
     private final LockRegistry lockRegistry;
     private final SimpMessagingTemplate messagingTemplate;
+    private final AfterCommitExecutor afterCommitExecutor;
 
     @Value("${spring.profiles.active:dev}")
     private String profile;
 
     private final SecureRandom random = new SecureRandom();
 
-    // -------------------------------------------------------------------------
-    // Public API
-    // -------------------------------------------------------------------------
-
     @Transactional
     public RoomResponse createRoom(Long userId, Long deckId) {
+        competitiveDeckService.requireValidOwnedDeck(userId, deckId);
         String code = generateUniqueCode();
         GameRoom room = roomRepository.save(GameRoom.builder()
             .creatorId(userId)
@@ -65,63 +68,98 @@ public class RoomService {
             .roomId(room.getId())
             .userId(userId)
             .deckId(deckId)
+            .ready(false)
             .build());
 
+        RoomResponse response = toResponse(room);
+        publishAfterCommit("ROOM_STATE_CHANGED", response);
         log.info("Room {} created by user {} (expires at {})", code, userId, room.getExpiresAt());
-        return toResponse(room, null);
+        return response;
     }
 
     @Transactional
-    public RoomResponse joinRoom(Long userId, Long deckId, String roomCode) {
-        Lock lock = lockRegistry.obtain(profile + ":lock:room:" + roomCode);
+    public RoomResponse joinRoom(Long userId, Long deckId, String rawRoomCode) {
+        String roomCode = normalizeCode(rawRoomCode);
+        Lock lock = roomLock(roomCode);
         lock.lock();
         try {
-            GameRoom room = roomRepository.findByRoomCode(roomCode)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                    "Room not found: " + roomCode));
-
+            GameRoom room = requireRoom(roomCode);
             validateRoomOpen(room);
-
+            if (room.getCreatorId().equals(userId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Room creator is already a member");
+            }
+            if (roomPlayerRepository.existsByRoomIdAndUserId(room.getId(), userId)) {
+                return toResponse(room);
+            }
+            if (roomPlayerRepository.countByRoomId(room.getId()) >= room.getMaxPlayers()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Room is full");
+            }
+            competitiveDeckService.requireValidOwnedDeck(userId, deckId);
             roomPlayerRepository.save(GameRoomPlayer.builder()
                 .roomId(room.getId())
                 .userId(userId)
                 .deckId(deckId)
+                .ready(false)
                 .build());
 
-            room.setStatus("ACTIVE");
-            roomRepository.save(room);
+            RoomResponse response = toResponse(room);
+            publishAfterCommit("ROOM_STATE_CHANGED", response);
+            log.info("User {} joined room {}", userId, roomCode);
+            return response;
+        } finally {
+            lock.unlock();
+        }
+    }
 
+    @Transactional
+    public RoomResponse markReady(Long userId, String rawRoomCode) {
+        String roomCode = normalizeCode(rawRoomCode);
+        Lock lock = roomLock(roomCode);
+        lock.lock();
+        try {
+            GameRoom room = requireRoom(roomCode);
+            if ("ACTIVE".equals(room.getStatus()) && room.getGameId() != null) {
+                return toResponse(room);
+            }
+            validateRoomOpen(room);
             List<GameRoomPlayer> players = roomPlayerRepository.findByRoomId(room.getId());
-            GameRoomPlayer creator = findCreator(players, room.getCreatorId());
-            GameRoomPlayer joiner  = players.stream()
-                .filter(p -> !p.getUserId().equals(room.getCreatorId()))
+            if (players.size() != room.getMaxPlayers()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Both players must join before marking ready");
+            }
+            GameRoomPlayer member = players.stream()
+                .filter(player -> player.getUserId().equals(userId))
                 .findFirst()
-                .orElseThrow();
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You are not a member of this room"));
+            competitiveDeckService.requireValidOwnedDeck(member.getUserId(), member.getDeckId());
+            if (!member.isReady()) {
+                member.setReady(true);
+                roomPlayerRepository.save(member);
+            }
 
-            CreateGameResponse gameResponse = gameCreationService.createGame(
-                creator.getUserId(),
-                new CreateGameRequest(
-                    creator.getDeckId(), "ROOM", null,
-                    joiner.getUserId(), joiner.getDeckId(), roomCode
-                )
-            );
+            players = roomPlayerRepository.findByRoomId(room.getId());
+            if (players.stream().allMatch(GameRoomPlayer::isReady)) {
+                createRoomGame(room, players);
+            }
 
-            publishRoomReady(roomCode, gameResponse.gameId(), creator.getUserId(), joiner.getUserId());
-
-            log.info("Room {} is ready — game {} created", roomCode, gameResponse.gameId());
-            return toResponse(room, gameResponse.gameId());
-
+            RoomResponse response = toResponse(room);
+            publishAfterCommit(room.getGameId() == null ? "ROOM_STATE_CHANGED" : "ROOM_READY", response);
+            return response;
         } finally {
             lock.unlock();
         }
     }
 
     @Transactional(readOnly = true)
-    public RoomResponse getRoomByCode(String roomCode) {
-        GameRoom room = roomRepository.findByRoomCode(roomCode)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                "Room not found: " + roomCode));
-        return toResponse(room, null);
+    public RoomResponse getRoomByCode(Long userId, String rawRoomCode) {
+        GameRoom room = requireRoom(normalizeCode(rawRoomCode));
+        if (!roomPlayerRepository.existsByRoomIdAndUserId(room.getId(), userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "You are not a member of this room");
+        }
+        return toResponse(room);
     }
 
     @Transactional
@@ -133,24 +171,104 @@ public class RoomService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                 "Only the room creator can cancel it");
         }
+        if ("ACTIVE".equals(room.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "An active room cannot be cancelled");
+        }
         room.setStatus("FINISHED");
         roomRepository.save(room);
+        RoomResponse response = toResponse(room);
+        publishAfterCommit("ROOM_CANCELLED", response);
         log.info("Room {} cancelled by creator {}", room.getRoomCode(), userId);
     }
 
     @Scheduled(fixedRate = 60_000)
     @Transactional
     public void cleanupExpiredRooms() {
-        List<GameRoom> expired = roomRepository.findByStatusAndExpiresAtBefore("WAITING", LocalDateTime.now());
-        if (expired.isEmpty()) return;
-        expired.forEach(r -> r.setStatus("EXPIRED"));
+        List<GameRoom> expired = roomRepository.findByStatusAndExpiresAtBefore(
+            "WAITING", LocalDateTime.now());
+        if (expired.isEmpty()) {
+            return;
+        }
+        expired.forEach(room -> room.setStatus("EXPIRED"));
         roomRepository.saveAll(expired);
+        expired.forEach(room -> publishAfterCommit("ROOM_EXPIRED", toResponse(room)));
         log.info("Cleanup: marked {} rooms as EXPIRED", expired.size());
     }
 
-    // -------------------------------------------------------------------------
-    // Private helpers
-    // -------------------------------------------------------------------------
+    private void createRoomGame(GameRoom room, List<GameRoomPlayer> players) {
+        if (room.getGameId() != null) {
+            return;
+        }
+        GameRoomPlayer creator = players.stream()
+            .filter(player -> player.getUserId().equals(room.getCreatorId()))
+            .findFirst()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Creator player record not found"));
+        GameRoomPlayer joiner = players.stream()
+            .filter(player -> !player.getUserId().equals(room.getCreatorId()))
+            .findFirst()
+            .orElseThrow();
+
+        CreateGameResponse game = gameCreationService.createGame(
+            creator.getUserId(),
+            new CreateGameRequest(
+                creator.getDeckId(), "ROOM", null,
+                joiner.getUserId(), joiner.getDeckId(), room.getRoomCode()
+            )
+        );
+        room.setGameId(game.gameId());
+        room.setStatus("ACTIVE");
+        roomRepository.save(room);
+        log.info("Room {} ready; game {} created", room.getRoomCode(), game.gameId());
+    }
+
+    private GameRoom requireRoom(String roomCode) {
+        return roomRepository.findByRoomCode(roomCode)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Room not found: " + roomCode));
+    }
+
+    private void validateRoomOpen(GameRoom room) {
+        if ("EXPIRED".equals(room.getStatus()) || room.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.GONE, "Room has expired");
+        }
+        if ("ACTIVE".equals(room.getStatus()) || "FINISHED".equals(room.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Room is no longer available");
+        }
+    }
+
+    private RoomResponse toResponse(GameRoom room) {
+        List<RoomMemberResponse> members = roomPlayerRepository.findByRoomId(room.getId()).stream()
+            .map(player -> new RoomMemberResponse(player.getUserId(), player.isReady()))
+            .toList();
+        return new RoomResponse(
+            room.getId(),
+            room.getRoomCode(),
+            room.getStatus(),
+            room.getExpiresAt(),
+            room.getGameId(),
+            members
+        );
+    }
+
+    private void publishAfterCommit(String eventType, RoomResponse room) {
+        Map<String, Object> event = new LinkedHashMap<>();
+        event.put("eventType", eventType);
+        event.put("timestamp", LocalDateTime.now().toInstant(ZoneOffset.UTC).toString());
+        event.put("payload", room);
+        afterCommitExecutor.execute(() ->
+            messagingTemplate.convertAndSend("/topic/room/" + room.code(), event));
+    }
+
+    private Lock roomLock(String roomCode) {
+        return lockRegistry.obtain(profile + ":lock:room:" + roomCode);
+    }
+
+    private String normalizeCode(String code) {
+        return code == null ? "" : code.trim().toUpperCase();
+    }
 
     private String generateUniqueCode() {
         for (int attempt = 0; attempt < MAX_CODE_RETRIES; attempt++) {
@@ -160,58 +278,14 @@ public class RoomService {
             }
         }
         throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-            "Unable to generate unique room code — please retry");
+            "Unable to generate unique room code; please retry");
     }
 
     private String randomCode() {
-        StringBuilder sb = new StringBuilder(CODE_LENGTH);
+        StringBuilder result = new StringBuilder(CODE_LENGTH);
         for (int i = 0; i < CODE_LENGTH; i++) {
-            sb.append(CHARS.charAt(random.nextInt(CHARS.length())));
+            result.append(CHARS.charAt(random.nextInt(CHARS.length())));
         }
-        return sb.toString();
-    }
-
-    private void validateRoomOpen(GameRoom room) {
-        if ("EXPIRED".equals(room.getStatus()) || room.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new ResponseStatusException(HttpStatus.GONE, "Room has expired");
-        }
-        if ("ACTIVE".equals(room.getStatus()) || "FINISHED".equals(room.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Room is no longer available");
-        }
-    }
-
-    private GameRoomPlayer findCreator(List<GameRoomPlayer> players, Long creatorId) {
-        return players.stream()
-            .filter(p -> p.getUserId().equals(creatorId))
-            .findFirst()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                "Creator player record not found"));
-    }
-
-    private void publishRoomReady(String roomCode, Long gameId, Long player1Id, Long player2Id) {
-        Map<String, Object> event = Map.of(
-            "eventType",  "ROOM_READY",
-            "roomCode",   roomCode,
-            "gameId",     gameId,
-            "timestamp",  LocalDateTime.now().toInstant(ZoneOffset.UTC).toString(),
-            "payload",    Map.of("player1Id", player1Id, "player2Id", player2Id)
-        );
-        messagingTemplate.convertAndSend("/topic/room/" + roomCode, event);
-
-        Map<String, Object> hostEvent = Map.of(
-            "eventType", "opponent_joined",
-            "data",      Map.of("gameId", gameId)
-        );
-        messagingTemplate.convertAndSendToUser(player1Id.toString(), "/queue/matchmaking", hostEvent);
-    }
-
-    private RoomResponse toResponse(GameRoom room, Long gameId) {
-        return new RoomResponse(
-            room.getId(),
-            room.getRoomCode(),
-            room.getStatus(),
-            room.getExpiresAt(),
-            gameId
-        );
+        return result.toString();
     }
 }

@@ -15,7 +15,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       <div class="pile">
         @for (i of pileIndexes(); track i) {
           <div class="card-back" [class.leaving]="leavingIndex() === i" [style.--i]="i">
-            <img src="/card-back.svg" alt="" aria-hidden="true">
+            <img src="/card-back.png" alt="" aria-hidden="true">
           </div>
         }
         @if (count() === 0) { <div class="empty">—</div> }
@@ -58,7 +58,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       background: rgba(8, 13, 28, .96);
       color: #f8fafc;
       font-size: .64rem;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1.25;
       text-align: center;
       box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
@@ -85,28 +85,51 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       width: var(--resource-card-w, 56px);
       height: calc(var(--resource-card-w, 56px) * 1.43);
       border-radius: 8px;
-      background: var(--prize-back, linear-gradient(135deg, #1a1c2e, #0a0a14));
+      background: var(--prize-back, #05070c);
       border: 2px solid #c9a227;
-      transform: translateX(calc(var(--i) * 12px));
+      transform: translateX(calc(var(--i) * 12px)) translateY(calc(var(--i) * -1.5px));
       animation: prize-spread 600ms ease-out both;
-      box-shadow: 0 4px 10px rgba(0,0,0,.45);
+      box-shadow: 0 4px 10px rgba(0,0,0,.45), var(--prize-edge-shadow, 3px 3px 0 rgba(0,0,0,.50));
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
     }
+    .card-back::before {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: 6px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.09) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 1;
+    }
     .card-back img {
-      width: calc(var(--resource-card-w, 56px) * .78);
-      height: calc(var(--resource-card-w, 56px) * .78);
-      object-fit: contain;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       pointer-events: none;
     }
     .card-back.leaving { animation: prize-leave 500ms ease-out forwards; z-index: 10; }
     :host(.side--player) .card-back {
       --prize-back: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 60%, #0f172a 100%);
+      --prize-edge-shadow: 3px 3px 0 rgba(0,0,0,.55);
+    }
+    /* Player side: center the spread horizontally inside the stack (the
+       stack is full-zone width; the .pile box has explicit width and was
+       left-aligned, leaving the controls floating off-center) and push
+       the pile downward so it sits closer to the player edge of the zone. */
+    :host(.side--player) .stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    :host(.side--player) .pile {
+      margin-top: auto;
+      transform: translateY(3vh);
     }
     :host(.side--opponent) .card-back {
       --prize-back: linear-gradient(135deg, #7f1d1d 0%, #450a0a 60%, #1a0a0a 100%);
+      --prize-edge-shadow: -3px -3px 0 rgba(0,0,0,.50);
     }
     .empty {
       width: var(--resource-card-w, 56px);
@@ -134,8 +157,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       bottom: calc(100% + 4px);
     }
     .badge { display: flex; flex-direction: column; align-items: center; padding: 2px 8px; background: rgba(0,0,0,.6); border: 1px solid var(--cta-yellow); border-radius: 4px; color: var(--cta-yellow); line-height: 1; }
-    .label { font-size: .55rem; font-weight: 700; letter-spacing: .1em; }
-    .count { font-size: 1.4rem; font-weight: 800; }
+    .label { font-size: .55rem; font-weight: 500; letter-spacing: .1em; }
+    .count { font-size: 1.4rem; font-weight: 600; }
 
     .take-prize {
       min-width: 72px;
@@ -146,7 +169,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       background: rgba(15, 23, 42, .9);
       color: #fef3c7;
       font-size: .64rem;
-      font-weight: 900;
+      font-weight: 700;
       line-height: 1;
       text-transform: uppercase;
       cursor: pointer;
@@ -171,11 +194,11 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       50% { filter: brightness(1.4) drop-shadow(0 0 8px var(--cta-yellow)); }
     }
     @keyframes prize-spread {
-      from { transform: translateX(0); }
-      to { transform: translateX(calc(var(--i) * 12px)); }
+      from { transform: translateX(0) translateY(0); }
+      to   { transform: translateX(calc(var(--i) * 12px)) translateY(calc(var(--i) * -1.5px)); }
     }
     @keyframes prize-leave {
-      to { transform: translateX(60px) translateY(-40px); opacity: 0; }
+      to { transform: translateX(52px) translateY(32px) scale(1.1); opacity: 0; }
     }
   `],
   host: { class: 'block', '[class.side--player]': 'side() === "player"', '[class.side--opponent]': 'side() === "opponent"' },

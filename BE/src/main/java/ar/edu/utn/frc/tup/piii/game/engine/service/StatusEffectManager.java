@@ -253,6 +253,9 @@ public class StatusEffectManager {
             .eventType(COIN_FLIP)
             .gameId(ctx.getGameId())
             .payload(Map.of(
+                "context", source.name(),
+                "reason", source.name(),
+                "actorPlayerId", playerId,
                 "playerId", playerId,
                 "targetInstanceId", pokemon.getInstanceId(),
                 "source", source.name(),

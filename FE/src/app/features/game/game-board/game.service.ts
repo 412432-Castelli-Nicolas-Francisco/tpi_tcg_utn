@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
+  ActiveGameResponse,
   CreateGameRequest,
   CreateGameResponse,
   GameAction,
@@ -17,6 +18,10 @@ export class GameService {
 
   createGame(req: CreateGameRequest): Observable<CreateGameResponse> {
     return this.http.post<CreateGameResponse>(this.base, req);
+  }
+
+  getMyActiveGame(): Observable<ActiveGameResponse | null> {
+    return this.http.get<ActiveGameResponse | null>(`${this.base}/me/active`);
   }
 
   getState(gameId: number): Observable<GameStateDTO> {

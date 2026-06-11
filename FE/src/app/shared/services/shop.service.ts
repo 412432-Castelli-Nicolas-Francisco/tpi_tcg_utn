@@ -36,11 +36,6 @@ export class ShopService {
       .pipe(map(r => r.balance), tap(b => this.updateBalance(b, true)));
   }
 
-  addFreeCoins(amount: number): Observable<number> {
-    return this.http.post<{ balance: number }>(`${this.baseUrl}/users/me/coins`, { amount })
-      .pipe(map(r => r.balance), tap(b => this.updateBalance(b)));
-  }
-
   getCoinPackages(): Observable<CoinPackage[]> {
     return this.http.get<CoinPackage[]>(`${this.baseUrl}/payments/coin-packages`);
   }

@@ -6,6 +6,7 @@ import { PrivateRoomComponent } from './private-room.component';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { DeckListItem } from '../../../../shared/models/card.models';
+import { AuthService } from '../../../auth/shared/auth.service';
 
 describe('PrivateRoomComponent', () => {
   let component: PrivateRoomComponent;
@@ -23,13 +24,34 @@ describe('PrivateRoomComponent', () => {
       startPve: jasmine.createSpy('startPve'),
       findMatch: jasmine.createSpy('findMatch'),
       cancelSearch: jasmine.createSpy('cancelSearch'),
-      createRoom: jasmine.createSpy('createRoom').and.returnValue(of({ code: 'ABC123' })),
-      joinRoom: jasmine.createSpy('joinRoom').and.returnValue(of({ gameId: 55 })),
+      createRoom: jasmine.createSpy('createRoom').and.returnValue(of(roomResponse('ABC123', 1))),
+      joinRoom: jasmine.createSpy('joinRoom').and.returnValue(of(roomResponse('XYZ999', 2))),
+      markRoomReady: jasmine.createSpy('markRoomReady').and.returnValue(
+        of({ ...roomResponse('XYZ999', 2), gameId: 55, status: 'ACTIVE' })
+      ),
+      getRoom: jasmine.createSpy('getRoom'),
       disconnectWs: jasmine.createSpy('disconnectWs'),
     };
   }
 
   let matchmakingServiceMock: ReturnType<typeof buildMatchmakingMock>;
+  const authServiceMock = {
+    getCurrentUser: jasmine.createSpy('getCurrentUser').and.returnValue({ id: 1 }),
+  };
+
+  function roomResponse(code: string, memberCount: number) {
+    return {
+      roomId: 1,
+      code,
+      status: 'WAITING',
+      expiresAt: new Date().toISOString(),
+      gameId: null,
+      members: Array.from({ length: memberCount }, (_, index) => ({
+        userId: index + 1,
+        ready: false,
+      })),
+    };
+  }
 
   beforeEach(async () => {
     deckServiceMock.getMyDecks.calls.reset();
@@ -42,6 +64,7 @@ describe('PrivateRoomComponent', () => {
         provideRouter([]),
         { provide: MatchmakingService, useValue: matchmakingServiceMock },
         { provide: DeckService, useValue: deckServiceMock },
+        { provide: AuthService, useValue: authServiceMock },
       ],
     }).compileComponents();
 
@@ -132,12 +155,13 @@ describe('PrivateRoomComponent', () => {
     expect(component.selectedDeckId()).toBe(20);
   });
 
-  it('should navigate to game when opponent_joined event arrives', () => {
+  it('should navigate to game when ROOM_READY event arrives', () => {
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate');
+    component.roomCode.set('ABC123');
     eventsSignal.set({
-      eventType: 'opponent_joined',
-      data: { gameId: 77 },
+      eventType: 'ROOM_READY',
+      payload: { ...roomResponse('ABC123', 2), gameId: 77, status: 'ACTIVE' },
     } as any);
     fixture.detectChanges();
     expect(router.navigate).toHaveBeenCalledWith(['/game', 77]);

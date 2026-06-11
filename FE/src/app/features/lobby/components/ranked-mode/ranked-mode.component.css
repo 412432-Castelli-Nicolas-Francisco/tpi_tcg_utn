@@ -15,7 +15,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: transparent;
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
   letter-spacing: 0.1em;
   color: var(--text-secondary);
@@ -27,9 +27,9 @@
 .btn-back:hover { border-color: var(--border-hover); color: var(--text-primary); }
 
 .mode-heading {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-primary);
   margin: 0;
   letter-spacing: 0.05em;
@@ -50,9 +50,9 @@
 .field-group { display: flex; flex-direction: column; gap: 10px; }
 
 .field-label {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.2em;
   color: var(--text-dim);
   text-transform: uppercase;
@@ -85,7 +85,7 @@
 
 .deck-item.selected { border-color: var(--gold-dim); background: rgba(201,162,39,0.06); }
 
-.deck-name { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: var(--text-primary); }
+.deck-name { font-family: var(--font-family-base); font-size: 12px; font-weight: 500; color: var(--text-primary); }
 .deck-count { font-size: 11px; color: var(--text-dim); }
 
 .action-primary {
@@ -93,9 +93,9 @@
   border: none;
   border-radius: 12px;
   background: linear-gradient(135deg, #b8891f 0%, #c9a227 40%, #e8c547 70%, #c9a227 100%);
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.12em;
   color: #0a0a0f;
   cursor: pointer;
@@ -113,9 +113,9 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   background: transparent;
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.1em;
   color: var(--text-secondary);
   cursor: pointer;
@@ -137,15 +137,15 @@
 }
 
 .stat-label {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.15em;
   color: var(--text-dim);
   text-transform: uppercase;
 }
 
-.stat-value { font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 15px; font-weight: 700; color: var(--gold-light); }
+.stat-value { font-family: var(--font-family-base); font-size: 15px; font-weight: 500; color: var(--gold-light); }
 
 /* Overlay */
 .overlay {
@@ -172,13 +172,13 @@
   text-align: center;
 }
 
-.overlay-title { font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0; }
+.overlay-title { font-family: var(--font-family-base); font-size: 18px; font-weight: 500; color: var(--text-primary); margin: 0; }
 
 .queue-stats { display: flex; gap: 32px; }
 
 .queue-stat { display: flex; flex-direction: column; gap: 4px; }
 .queue-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; }
-.queue-value { font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 24px; font-weight: 700; color: var(--gold-light); }
+.queue-value { font-family: var(--font-family-base); font-size: 24px; font-weight: 500; color: var(--gold-light); }
 
 .overlay--match .overlay-content {
   border-color: rgba(201,162,39,0.3);
@@ -186,8 +186,8 @@
 }
 
 .match-title {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  font-size: 28px; font-weight: 900;
+  font-family: var(--font-family-base);
+  font-size: 28px; font-weight: 700;
   background: linear-gradient(135deg, #fff 0%, var(--gold-light) 50%, var(--gold) 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
   margin: 0;
@@ -202,21 +202,21 @@
   background: rgba(201,162,39,0.1);
   border: 2px solid var(--gold-dim);
   display: flex; align-items: center; justify-content: center;
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 11px; font-weight: 700;
+  font-family: var(--font-family-base); font-size: 11px; font-weight: 500;
   color: var(--gold-light); text-align: center; padding: 4px;
 }
 
 .match-rank { font-size: 11px; color: var(--text-secondary); }
 
 .vs-badge {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 22px; font-weight: 900;
+  font-family: var(--font-family-base); font-size: 22px; font-weight: 700;
   color: var(--gold); text-shadow: 0 0 20px rgba(201,162,39,0.5);
 }
 
 .countdown-label { font-size: 12px; color: var(--text-secondary); margin: 0; }
 
 .countdown {
-  font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 64px; font-weight: 900;
+  font-family: var(--font-family-base); font-size: 64px; font-weight: 700;
   color: var(--gold-light); line-height: 1;
   text-shadow: 0 0 30px rgba(201,162,39,0.5);
   animation: countPulse 1s ease-in-out infinite;

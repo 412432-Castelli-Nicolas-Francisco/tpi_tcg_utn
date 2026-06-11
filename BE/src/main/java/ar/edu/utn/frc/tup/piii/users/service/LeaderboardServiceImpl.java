@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.decks.repository.DeckRepository;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
+import ar.edu.utn.frc.tup.piii.game.progression.ProgressionCalculator;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
 import ar.edu.utn.frc.tup.piii.users.dto.LeaderboardEntryResponse;
@@ -71,7 +72,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
                 computeWinRate(entry.getWins(), entry.getLosses()),
                 entry.getSkillRating(),
                 rankingPoints,
-                null
+                ProgressionCalculator.leagueFor(rankingPoints)
         );
     }
 
@@ -96,7 +97,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
                 entry.getDraws(),
                 computeWinRate(entry.getWins(), entry.getLosses()),
                 entry.getSkillRating(),
-                null
+                ProgressionCalculator.leagueFor(entry.getSkillRating())
         );
     }
 

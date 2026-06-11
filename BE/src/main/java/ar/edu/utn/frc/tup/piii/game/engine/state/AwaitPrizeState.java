@@ -18,6 +18,7 @@ import java.util.Objects;
 public class AwaitPrizeState extends AbstractEmptyState {
 
     private static final String PRIZE_TAKEN = "PRIZE_TAKEN";
+    private static final String ACTIVE_REPLACEMENT_REQUIRED = "ACTIVE_REPLACEMENT_REQUIRED";
 
     private final StatusEffectManager statusEffectManager;
     private final CardHandlerRegistry registry;
@@ -74,10 +75,33 @@ public class AwaitPrizeState extends AbstractEmptyState {
 
         victoryConditionChecker.checkPrizesWon(ctx, action.playerId());
         if (ctx.isFinished()) {
+            ctx.setPendingReplacementPlayerId(null);
             return;
         }
 
+        resolvePendingReplacement(ctx);
+
         ctx.transitionTo(new EndPhaseState(statusEffectManager, registry));
+    }
+
+    /**
+     * KO resolution may have deferred an active-replacement prompt for the KO'd player until
+     * we knew whether taking this prize would end the game. Now that the game is confirmed to
+     * continue, request the replacement so "select active" never overlaps "You Win".
+     */
+    private void resolvePendingReplacement(GameContext ctx) {
+        Long playerId = ctx.getPendingReplacementPlayerId();
+        if (playerId == null) {
+            return;
+        }
+        ctx.setPendingReplacementPlayerId(null);
+        ctx.setAwaitingReplacement(true);
+        ctx.setAwaitingReplacementPlayerId(playerId);
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType(ACTIVE_REPLACEMENT_REQUIRED)
+            .gameId(ctx.getGameId())
+            .payload(Map.of("playerId", playerId))
+            .build());
     }
 
     private int takePrizes(PlayerBoard board, int count) {

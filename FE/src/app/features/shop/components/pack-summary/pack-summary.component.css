@@ -15,9 +15,9 @@
 }
 
 .summary-title {
-  font-family: 'Cinzel Decorative', serif;
+  font-family: var(--font-family-base);
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 700;
   background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -106,17 +106,17 @@
 }
 
 .summary-name {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 500;
   text-align: center;
   color: #f0e8d0;
 }
 
 .summary-rarity {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 7px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   text-align: center;
@@ -128,13 +128,13 @@
   top: 6px;
   right: 6px;
   font-size: 7px;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   letter-spacing: 0.1em;
   padding: 2px 6px;
   border-radius: 999px;
   background: linear-gradient(135deg, #c9a227, #e8c547);
   color: #0a0a0f;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .summary-actions {
@@ -147,9 +147,9 @@
   border-radius: 12px;
   border: 1px solid rgba(201, 162, 39, 0.2);
   background: rgba(255, 255, 255, 0.04);
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.15em;
   color: rgba(240, 232, 208, 0.6);
   cursor: pointer;

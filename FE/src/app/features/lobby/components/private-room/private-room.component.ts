@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   effect,
   inject,
   output,
@@ -13,7 +14,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { DeckListItem } from '../../../../shared/models/card.models';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { MatchmakingService } from '../../services/matchmaking.service';
-import { OpponentJoinedData } from '../../models/matchmaking.models';
+import { RoomResponse } from '../../models/matchmaking.models';
+import { AuthService } from '../../../auth/shared/auth.service';
 
 type RoomMode = 'create' | 'join';
 
@@ -31,6 +33,7 @@ export class PrivateRoomComponent implements OnInit {
   private readonly deckService = inject(DeckService);
   private readonly matchmakingService = inject(MatchmakingService);
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
   readonly destroyRef = inject(DestroyRef);
 
   readonly roomMode = signal<RoomMode>('create');
@@ -42,15 +45,43 @@ export class PrivateRoomComponent implements OnInit {
   readonly inputCode = signal('');
   readonly error = signal<string | null>(null);
   readonly copied = signal(false);
+  readonly room = signal<RoomResponse | null>(null);
+  readonly isMarkingReady = signal(false);
+  readonly playerCount = computed(() => this.room()?.members.length ?? 0);
+  readonly ownReady = computed(() => {
+    const userId = this.authService.getCurrentUser()?.id;
+    return this.room()?.members.some((member) => member.userId === userId && member.ready) ?? false;
+  });
+  readonly canMarkReady = computed(
+    () => this.playerCount() === 2 && !this.ownReady() && this.room()?.gameId == null
+  );
 
   constructor() {
     effect(() => {
       const event = this.matchmakingService.events();
       if (event === null) return;
 
-      if (event.eventType === 'opponent_joined') {
-        const data = event.data as OpponentJoinedData;
-        this.router.navigate(['/game', data.gameId]);
+      if (
+        event.eventType === 'ROOM_STATE_CHANGED' ||
+        event.eventType === 'ROOM_READY'
+      ) {
+        const room = event.payload as RoomResponse;
+        if (room.code !== this.roomCode()) return;
+        this.room.set(room);
+        if (event.eventType === 'ROOM_READY' && room.gameId !== null) {
+          this.storeMatchIntro(room.gameId, room);
+          this.router.navigate(['/game', room.gameId]);
+        }
+      } else if (
+        event.eventType === 'ROOM_CANCELLED' ||
+        event.eventType === 'ROOM_EXPIRED'
+      ) {
+        const room = event.payload as RoomResponse;
+        if (room.code === this.roomCode()) {
+          this.error.set(
+            event.eventType === 'ROOM_EXPIRED' ? 'The room expired.' : 'The room was cancelled.'
+          );
+        }
       }
     });
   }
@@ -73,6 +104,7 @@ export class PrivateRoomComponent implements OnInit {
     this.matchmakingService.createRoom(deckId).subscribe({
       next: (res) => {
         this.roomCode.set(res.code);
+        this.room.set(res);
         this.isWaiting.set(true);
       },
       error: (err) => this.error.set(err?.error?.message ?? 'Could not create room.'),
@@ -86,10 +118,36 @@ export class PrivateRoomComponent implements OnInit {
     this.isJoining.set(true);
     this.error.set(null);
     this.matchmakingService.joinRoom(code, deckId).subscribe({
-      next: (res) => this.router.navigate(['/game', res.gameId]),
+      next: (res) => {
+        this.roomCode.set(res.code);
+        this.room.set(res);
+        this.isWaiting.set(true);
+        this.isJoining.set(false);
+      },
       error: (err) => {
         this.error.set(err?.error?.message ?? 'Invalid room code or room is full.');
         this.isJoining.set(false);
+      },
+    });
+  }
+
+  onReady(): void {
+    const code = this.roomCode();
+    if (!code || !this.canMarkReady()) return;
+    this.isMarkingReady.set(true);
+    this.error.set(null);
+    this.matchmakingService.markRoomReady(code).subscribe({
+      next: (room) => {
+        this.room.set(room);
+        this.isMarkingReady.set(false);
+        if (room.gameId !== null) {
+          this.storeMatchIntro(room.gameId, room);
+          this.router.navigate(['/game', room.gameId]);
+        }
+      },
+      error: (err) => {
+        this.error.set(err?.error?.message ?? 'Could not mark the room as ready.');
+        this.isMarkingReady.set(false);
       },
     });
   }
@@ -109,5 +167,18 @@ export class PrivateRoomComponent implements OnInit {
 
   onBack(): void {
     this.back.emit();
+  }
+
+  private storeMatchIntro(gameId: number, room: RoomResponse): void {
+    const currentUserId = this.authService.getCurrentUser()?.id;
+    const opponent = room.members.find((member) => member.userId !== currentUserId);
+    const deckName = this.decks().find((deck) => deck.id === this.selectedDeckId())?.name
+      ?? 'Selected deck';
+    sessionStorage.setItem(`codemon_game_intro_${gameId}`, JSON.stringify({
+      matchType: 'ROOM',
+      botDifficulty: null,
+      deckName,
+      opponentName: opponent ? `Player ${opponent.userId}` : 'Opponent',
+    }));
   }
 }

@@ -170,6 +170,17 @@
     "EYEBROW": "Temporada 4 / Sombras del Tiempo",
     "TITLE": "Elegí Modo de Juego",
     "SUBTITLE": "Seleccioná cómo querés jugar",
+    "RESUME": {
+      "TITLE": "Tenés una partida en curso",
+      "SUBTITLE": "Turno {{turn}} · {{mode}}",
+      "RESUME_BTN": "Reanudar partida",
+      "DISMISS": "Descartar",
+      "FINALIZE": "Finalizar partida",
+      "FINALIZE_TITLE": "¿Finalizar la partida?",
+      "FINALIZE_MSG": "La partida termina como derrota, igual que si te rindieras. Esta acción no se puede deshacer.",
+      "FINALIZING": "Finalizando...",
+      "CANCEL": "Cancelar"
+    },
     "MODE": {
       "PVE": {
         "TITLE": "Jugar vs IA",
@@ -628,6 +639,7 @@
       "BACK_TO_BOARD": "Volver al Tablero",
       "OPPONENT_HAND": "Mano del Oponente",
       "PLAYER_DECK": "Mazo",
+      "ACTIVE": "Activo",
       "ACTIVE_POKEMON": "Pokemon Activo",
       "BENCH": "Banca",
       "DISCARD_PILE": "Pila de Descarte",
@@ -745,6 +757,9 @@
       "RESISTANCE_MINUS_20": "resistencia -20",
       "DIRECT_DAMAGE": "daño directo",
       "NO_DAMAGE": "sin daño",
+      "SELF_DAMAGE": "auto daño",
+      "SELF_DAMAGE_CONFUSION": "confusión · auto daño",
+      "SELF_DAMAGE_RECOIL": "retroceso · auto daño",
       "BETWEEN_TURNS": "Entre turnos",
       "CHECK_RESULT": "{{source}} verificación: {{result}}",
       "DAMAGE_FORMAT": "-{{amount}} HP ({{source}})",
@@ -763,6 +778,10 @@
       "APPLYING_ACTION": "Aplicando acción...",
       "CANNOT_PLAY_THERE": "No se puede jugar ahí",
       "COMBAT_BANNER": "{{damage}} de daño · {{tags}}",
+      "ATTACH_FROM_DISCARD_NO_HEADS": "{{attack}}: ninguna cara — no se adjuntan Energías.",
+      "ATTACH_FROM_DISCARD_NO_ENERGY": "{{heads}} cara(s), pero no hay Energías {{type}} en el descarte.",
+      "ATTACH_FROM_DISCARD_NO_BENCH": "{{heads}} cara(s), pero no tenés Pokémon en la Banca.",
+      "ATTACH_FROM_DISCARD_RESOLVED": "Se adjuntaron {{count}} Energía(s) desde el descarte.",
       "FIRST_TURN_NO_ATTACK": "No se puede atacar en el primer turno",
       "TAP_ACTIVE_HINT": "Tocá tu Pokemon Activo para ver sus acciones",
       "VIEW_DETAILS": "Ver detalles de",
@@ -778,6 +797,7 @@
       "MULLIGAN_OPPONENT": "El oponente mezcló su mano de nuevo",
       "MULLIGAN_YOU_DRAW": "Robás {{count}} carta(s) extra",
       "RETREAT_CHOOSE_REPLACEMENT": "Elegí tu reemplazo",
+      "RETREAT_DESCRIPTION": "Seleccioná el Pokemon que pasará al puesto Activo y pagá el costo de retirada.",
       "RETREAT_NO_BENCH": "No hay Pokemon en la banca.",
       "RETREAT_CHOOSE_ENERGIES": "Elegí energías para descartar",
       "RETREAT_COVERS": "cubre {{paid}}/{{cost}}",
@@ -794,6 +814,49 @@
       "DECK_COUNT": "Mazo: {{count}} carta(s)",
       "PLAYER_DEFAULT": "Jugador",
       "VIEW_STADIUM_DETAILS": "Ver detalles del Estadio de"
+    },
+    "COIN_FLIP": {
+      "HEADS": "CARA",
+      "TAILS": "CRUZ",
+      "OWNER": {
+        "YOU": "tu",
+        "OPPONENT": "tu oponente"
+      },
+      "HEADER": {
+        "GENERIC": "Lanzando moneda…",
+        "GENERIC_ATTACK": "{{attack}} — lanzando moneda…",
+        "HEADS_BONUS": "{{attack}}: si sale CARA, +{{bonus}} de daño",
+        "TAILS_FAIL": "{{attack}}: si sale CRUZ, el ataque falla",
+        "COINS_TIMES": "{{attack}}: daño según las CARAS",
+        "TAILS_SELF": "{{attack}}: si sale CRUZ, daño a sí mismo",
+        "DISCARD_ENERGY": "{{attack}}: si sale CARA, descarta energía",
+        "ATTACH_DISCARD_ENERGY": "{{attack}}: por cada CARA, una Energía del descarte a la Banca",
+        "CONFUSION": "Pokémon Confundido — ¿logra atacar?",
+        "BURNED": "Quemadura — ¿se cura?",
+        "ASLEEP": "Dormido — ¿despierta?"
+      },
+      "SUB": {
+        "HEADS_BONUS_OK": "¡CARA! +{{bonus}} de daño.",
+        "HEADS_BONUS_FAIL": "Cruz. Sin daño extra.",
+        "TAILS_FAIL_MISS": "Cruz. El ataque falla.",
+        "TAILS_FAIL_HIT": "¡Cara! El ataque conecta.",
+        "COINS_TIMES_RESULT": "{{heads}} CARA(s) de {{total}}.",
+        "COINS_TIMES_NONE": "Sin tiradas.",
+        "TAILS_SELF_HURT": "Cruz. Te hacés {{selfDamage}} de daño.",
+        "TAILS_SELF_SAFE": "¡Cara! Sin auto-daño.",
+        "DISCARD_ENERGY_OK": "¡Cara! Se descarta una energía rival.",
+        "DISCARD_ENERGY_FAIL": "Cruz. No se descarta energía.",
+        "ATTACH_DISCARD_ENERGY_RESULT": "{{heads}} CARA(s) de {{total}}.",
+        "ATTACH_DISCARD_ENERGY_NONE": "Sin tiradas.",
+        "GENERIC_HEADS": "¡Cara! El efecto se aplica.",
+        "GENERIC_TAILS": "Cruz. El efecto no se aplica.",
+        "CONFUSION_OK": "¡Cara! El ataque sigue.",
+        "CONFUSION_HURT": "Cruz. Se hace 30 de daño a sí mismo.",
+        "BURNED_HEAL": "¡Cara! La quemadura se cura.",
+        "BURNED_DAMAGE": "Cruz. Recibe daño por quemadura.",
+        "ASLEEP_WAKE": "¡Cara! El Pokémon despierta.",
+        "ASLEEP_STAY": "Cruz. Sigue dormido."
+      }
     },
     "HAND": {
       "TITLE": "Mano",
@@ -819,7 +882,8 @@
       "PLAY_SUPPORTER_TOOLTIP": "Jugar Partidario",
       "PLAY_STADIUM_TOOLTIP": "Jugar Estadio",
       "PLAY_TOOL_TOOLTIP": "Asignar Herramienta a un Pokemon",
-      "VIEW_DETAILS_TOOLTIP": "Ver detalles"
+      "VIEW_DETAILS_TOOLTIP": "Ver detalles",
+      "NO_EFFECT_TOOLTIP": "No se puede jugar — no tendría efecto"
     },
     "DECK": {
       "TITLE": "Mazo",
@@ -849,9 +913,29 @@
       "EXIT": "Salir al lobby",
       "CONCEDE_TITLE": "¿Rendirse?",
       "CONCEDE_MSG": "Tu oponente gana automáticamente. Esta acción no se puede deshacer.",
+      "EXIT_TITLE": "¿Salir al lobby?",
+      "EXIT_MSG": "Vas a abandonar la partida actual y volver al lobby.",
       "CANCEL": "Cancelar"
     },
+    "MODAL": {
+      "ACTION_REQUIRED": "Acción requerida",
+      "CARD_SELECTION": "Selección de cartas",
+      "CONFIRM_ACTION": "Confirmar acción",
+      "SELECTED": "Seleccionadas",
+      "NO_MATCHING_CARDS": "No se encontraron cartas que cumplan las condiciones.",
+      "CHOOSE_TARGETS": "Elegí {{count}} objetivo(s)",
+      "BENCH_DAMAGE_DESCRIPTION": "{{attack}} hará {{amount}} de daño a cada Pokemon de Banca seleccionado.",
+      "ATTACH_FROM_DISCARD_TITLE": "Adjuntá {{count}} Energía {{type}} a tu Banca",
+      "ATTACH_FROM_DISCARD_DESCRIPTION": "{{attack}} sacó {{heads}} caras. Repartí {{count}} Energía {{type}} del descarte entre tus Pokémon de Banca (podés repetir el mismo Pokémon).",
+      "ATTACH_FROM_DISCARD_REMOVE_ONE": "Quitar uno",
+      "ATTACH_FROM_DISCARD_RESET": "Empezar de nuevo",
+      "CONFIRM_SELECTION": "Confirmar selección",
+      "CHOOSE_NEW_ACTIVE": "Elegí tu nuevo Pokemon Activo",
+      "SWITCH_FORCED_DESCRIPTION": "El ataque {{attack}} de tu oponente te obliga a cambiar.",
+      "SWITCH_OWN_DESCRIPTION": "Tu ataque {{attack}} te permite cambiar tu Pokemon Activo."
+    },
     "OVER": {
+      "MATCH_COMPLETE": "Partida finalizada",
       "YOU_WIN": "¡Ganaste!",
       "YOU_LOSE": "Perdiste",
       "BACK_TO_LOBBY": "Volver al Lobby",
@@ -859,7 +943,12 @@
       "REASON_DECK": "El mazo se quedó sin cartas",
       "REASON_NO_POKEMON": "No quedan Pokemon en juego",
       "REASON_CONCEDED": "El oponente se rindió",
-      "REASON_CONCEDED_YOU": "Te rendiste"
+      "REASON_CONCEDED_YOU": "Te rendiste",
+      "RATING_LABEL": "ELO",
+      "LEAGUE_LABEL": "Liga",
+      "XP_LABEL": "XP",
+      "LEVEL_LABEL": "Nivel",
+      "XP_BREAKDOWN": "Partida {{baseXp}} XP · KOs {{koXp}} XP · Diario {{dailyXp}}/{{dailyCap}}"
     },
     "NOTIFICATION": {
       "KNOCKED_OUT": "¡Pokemon debilitado!",

@@ -48,7 +48,10 @@ const RARITY_GLOWS: Record<string, string> = {
           <img
             [src]="card().imageSmallUrl"
             [alt]="card().name"
-            loading="lazy"
+            [loading]="index() < 12 ? 'eager' : 'lazy'"
+            [attr.fetchpriority]="index() < 12 ? 'high' : null"
+            width="245"
+            height="342"
             draggable="false"
             (error)="onImageError()"
           />
@@ -160,7 +163,7 @@ const RARITY_GLOWS: Record<string, string> = {
     .card-name {
       margin: 0;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 400;
       color: #f0e8d0;
       white-space: nowrap;
       overflow: hidden;
@@ -177,13 +180,15 @@ const RARITY_GLOWS: Record<string, string> = {
     }
 
     .card-rarity-label {
-      font-weight: 500;
+      font-weight: 300;
     }
   `
 })
 export class CardItemComponent {
   card = input.required<Card>();
   draggable = input(false);
+  /** Zero-based position in the grid. Cards with index < 12 load eagerly with high fetchpriority for LCP. */
+  index = input(999);
   cardClick = output<Card>();
 
   imageError = signal(false);

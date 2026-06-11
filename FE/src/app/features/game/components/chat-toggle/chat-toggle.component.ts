@@ -7,12 +7,27 @@ import { ChatWindowComponent } from '../../chat-window/chat-window.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ChatWindowComponent],
   template: `
-    <button class="toggle" type="button" (click)="toggle()" aria-label="Chat">
+    <button
+      class="toggle"
+      type="button"
+      (click)="toggle()"
+      [attr.aria-label]="unreadCount() > 0 ? 'Chat, ' + unreadCount() + ' unread messages' : 'Chat'"
+    >
       <span class="icon">💬</span>
+      @if (unreadCount() > 0) {
+        <span class="badge" aria-hidden="true">{{ unreadCount() }}</span>
+      }
     </button>
     <div class="panel" [class.panel--open]="isOpen()">
-      <button class="close" (click)="close()" aria-label="Close chat">×</button>
-      <app-chat-window [gameId]="gameId()" [gameFinished]="gameFinished()" />
+      <header class="panel__header">
+        <span class="panel__title">Chat</span>
+        <button class="close" type="button" (click)="close()" aria-label="Close chat">×</button>
+      </header>
+      <app-chat-window
+        [gameId]="gameId()"
+        [gameFinished]="gameFinished()"
+        (botMessageReceived)="onBotMessageReceived()"
+      />
     </div>
   `,
   styles: [`
@@ -25,16 +40,37 @@ import { ChatWindowComponent } from '../../chat-window/chat-window.component';
       cursor: pointer;
       display: flex; align-items: center; justify-content: center;
       font-size: 1.4rem;
+      position: relative;
       transition: transform .15s, border-color .15s;
     }
     .toggle:hover { transform: scale(1.08); border-color: var(--cta-yellow); }
+    .toggle:focus-visible { outline: 3px solid var(--cta-yellow); outline-offset: 2px; }
+    .badge {
+      position: absolute;
+      top: -7px;
+      right: -7px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      border: 2px solid #111827;
+      font: 500 0.7rem/16px var(--font-family-base);
+      text-align: center;
+    }
 
     .panel {
       position: fixed;
-      top: 5%; bottom: 5%; left: -340px;
+      bottom: 72px;
+      left: -340px;
       width: 320px;
-      background: rgba(15, 15, 26, .96);
-      border-right: 2px solid var(--gold);
+      height: clamp(240px, 30dvh, 360px);
+      background: rgba(10, 15, 28, .72);
+      backdrop-filter: blur(10px) saturate(115%);
+      -webkit-backdrop-filter: blur(10px) saturate(115%);
+      border-top: 1px solid rgba(255, 255, 255, .14);
+      border-bottom: 1px solid rgba(255, 255, 255, .14);
       border-radius: 0 12px 12px 0;
       transition: left .3s ease;
       z-index: var(--z-modals);
@@ -42,8 +78,27 @@ import { ChatWindowComponent } from '../../chat-window/chat-window.component';
       box-shadow: 4px 0 24px rgba(0,0,0,.6);
     }
     .panel--open { left: 0; }
+    .panel__header {
+      min-height: 52px;
+      padding: 0 12px 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(5, 8, 18, .38);
+    }
+    .panel__title {
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    app-chat-window {
+      flex: 1;
+      min-height: 0;
+    }
     .close {
-      position: absolute; top: 8px; right: 8px;
       width: 32px; height: 32px;
       border: 1px solid var(--border);
       background: transparent;
@@ -53,6 +108,12 @@ import { ChatWindowComponent } from '../../chat-window/chat-window.component';
       border-radius: 4px;
     }
     .close:hover { border-color: var(--cta-yellow); color: var(--cta-yellow); }
+    @media (max-height: 700px) {
+      .panel {
+        bottom: 64px;
+        height: min(240px, calc(100dvh - 80px));
+      }
+    }
   `],
   host: { class: 'block' },
 })
@@ -64,13 +125,33 @@ export class ChatToggleComponent {
 
   private readonly _open = signal(false);
   readonly isOpen = this._open.asReadonly();
+  readonly unreadCount = signal(0);
 
   constructor() {
     effect(() => {
-      if (this.forceToggle() > 0) this._open.update((v) => !v);
+      if (this.forceToggle() > 0) {
+        this._open.update((open) => {
+          const next = !open;
+          if (next) this.unreadCount.set(0);
+          return next;
+        });
+      }
     });
   }
 
-  toggle(): void { this._open.update((v) => !v); }
+  toggle(): void {
+    this._open.update((open) => {
+      const next = !open;
+      if (next) this.unreadCount.set(0);
+      return next;
+    });
+  }
+
+  onBotMessageReceived(): void {
+    if (!this._open()) {
+      this.unreadCount.update((count) => count + 1);
+    }
+  }
+
   close(): void { this._open.set(false); }
 }

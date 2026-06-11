@@ -6,7 +6,9 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.shared.util.DeterministicRandomizer;
 import org.junit.jupiter.api.Test;
 
@@ -74,6 +76,196 @@ class AttackPhaseStateTest {
         assertThat(ctx.isAwaitingReplacement()).isTrue();
         assertThat(ctx.getLastResult().success()).isFalse();
         assertThat(ctx.getLastResult().error()).contains("choose a new Active");
+    }
+
+    // ---------- SELECT_SWITCH_TARGET (Rapid Spin et al.) ----------
+
+    @Test
+    void select_switch_target_swaps_active_with_bench_and_preserves_energies() {
+        InPlayPokemon active = pokemonWithEnergies("blastoise", "energy-A", "energy-B");
+        active.applyDamage(20); // damage counters must be preserved
+        active.getStatusConditions().add(StatusCondition.POISONED); // must be cleared on leaving Active
+        InPlayPokemon benched = pokemonWithEnergies("squirtle", "energy-C");
+
+        GameContext ctx = contextAwaitingSwitch(PLAYER_1, active, benched, "ATTACK");
+
+        new AttackPhaseState().handleAction(ctx,
+            actionWithTarget(ActionType.SELECT_SWITCH_TARGET, PLAYER_1, benched.getInstanceId()));
+
+        PlayerBoard board = ctx.getPlayerBoard(PLAYER_1);
+        assertThat(board.getActive()).isEqualTo(benched);
+        assertThat(board.getBench()).contains(active);
+        // Energies preserved on both
+        assertThat(active.getAttachedEnergies()).containsExactly("energy-A", "energy-B");
+        assertThat(benched.getAttachedEnergies()).containsExactly("energy-C");
+        // Damage preserved on the one going to bench
+        assertThat(active.getDamage()).isEqualTo(20);
+        // Status conditions cleared on the one going to bench
+        assertThat(active.getStatusConditions()).isEmpty();
+        // Queue drained, flag cleared, finished moves on to END_PHASE
+        assertThat(ctx.isAwaitingSwitchSelection()).isFalse();
+        assertThat(ctx.getAwaitingSwitchPlayerId()).isNull();
+        assertThat(ctx.getPendingSwitches()).isEmpty();
+        assertThat(ctx.getPendingEvents())
+            .anyMatch(e -> "POKEMON_SWITCHED".equals(e.getEventType()));
+    }
+
+    @Test
+    void select_switch_target_wrong_player_is_rejected_and_queue_intact() {
+        InPlayPokemon active = pokemon("attacker");
+        InPlayPokemon benched = pokemon("bench-1");
+        GameContext ctx = contextAwaitingSwitch(PLAYER_1, active, benched, "ATTACK");
+
+        new AttackPhaseState().handleAction(ctx,
+            actionWithTarget(ActionType.SELECT_SWITCH_TARGET, PLAYER_2, benched.getInstanceId()));
+
+        assertThat(ctx.isAwaitingSwitchSelection()).isTrue();
+        assertThat(ctx.getPendingSwitches()).hasSize(1);
+        assertThat(ctx.getPlayerBoard(PLAYER_1).getActive()).isEqualTo(active);
+        assertThat(ctx.getLastResult().success()).isFalse();
+    }
+
+    @Test
+    void select_switch_target_invalid_instance_is_rejected_queue_intact() {
+        InPlayPokemon active = pokemon("attacker");
+        InPlayPokemon benched = pokemon("bench-1");
+        GameContext ctx = contextAwaitingSwitch(PLAYER_1, active, benched, "ATTACK");
+
+        new AttackPhaseState().handleAction(ctx,
+            actionWithTarget(ActionType.SELECT_SWITCH_TARGET, PLAYER_1, "not-on-bench-id"));
+
+        assertThat(ctx.isAwaitingSwitchSelection()).isTrue();
+        assertThat(ctx.getPendingSwitches()).hasSize(1);
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("not on your bench");
+    }
+
+    @Test
+    void declare_attack_or_end_turn_while_awaiting_switch_is_rejected() {
+        InPlayPokemon active = pokemon("attacker");
+        InPlayPokemon benched = pokemon("bench-1");
+        GameContext ctx = contextAwaitingSwitch(PLAYER_1, active, benched, "ATTACK");
+
+        new AttackPhaseState().handleAction(ctx,
+            action(ActionType.END_TURN, PLAYER_1, null));
+
+        assertThat(ctx.isAwaitingSwitchSelection()).isTrue();
+        assertThat(ctx.getLastResult().success()).isFalse();
+    }
+
+    @Test
+    void select_switch_with_followup_emits_prompt_for_next_player_without_advancing_turn() {
+        InPlayPokemon p1Active = pokemon("blastoise");
+        InPlayPokemon p1Bench = pokemon("p1-bench");
+        InPlayPokemon p2Active = pokemon("defender");
+        InPlayPokemon p2Bench = pokemon("p2-bench");
+
+        GameContext ctx = contextTwoSwitches(p1Active, p1Bench, p2Active, p2Bench);
+
+        // Attacker resolves their switch first
+        new AttackPhaseState().handleAction(ctx,
+            actionWithTarget(ActionType.SELECT_SWITCH_TARGET, PLAYER_1, p1Bench.getInstanceId()));
+
+        assertThat(ctx.getPlayerBoard(PLAYER_1).getActive()).isEqualTo(p1Bench);
+        // Queue still has the defender's pending switch — turn NOT advanced.
+        assertThat(ctx.isAwaitingSwitchSelection()).isTrue();
+        assertThat(ctx.getAwaitingSwitchPlayerId()).isEqualTo(PLAYER_2);
+        assertThat(ctx.getPendingSwitches()).hasSize(1);
+        // A fresh SWITCH_REQUESTED was emitted for the defender.
+        assertThat(ctx.getPendingEvents())
+            .filteredOn(e -> "SWITCH_REQUESTED".equals(e.getEventType()))
+            .hasSize(1);
+
+        // Defender resolves their switch second
+        new AttackPhaseState().handleAction(ctx,
+            actionWithTarget(ActionType.SELECT_SWITCH_TARGET, PLAYER_2, p2Bench.getInstanceId()));
+
+        assertThat(ctx.getPlayerBoard(PLAYER_2).getActive()).isEqualTo(p2Bench);
+        // Queue empty, flag cleared.
+        assertThat(ctx.isAwaitingSwitchSelection()).isFalse();
+        assertThat(ctx.getPendingSwitches()).isEmpty();
+    }
+
+    private GameContext contextAwaitingSwitch(Long awaitingPlayerId,
+                                              InPlayPokemon active,
+                                              InPlayPokemon benched,
+                                              String reason) {
+        PlayerBoard player1 = PlayerBoard.builder()
+            .userId(PLAYER_1)
+            .active(active)
+            .deck(new ArrayList<>(List.of("p1-card")))
+            .prizesCount(1)
+            .build();
+        player1.getBench().add(benched);
+
+        PlayerBoard player2 = PlayerBoard.builder()
+            .userId(PLAYER_2)
+            .active(pokemon("opponent-active"))
+            .deck(new ArrayList<>(List.of("p2-card")))
+            .prizesCount(1)
+            .build();
+
+        GameContext ctx = GameContext.builder()
+            .gameId(1L)
+            .player1Id(PLAYER_1)
+            .player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1)
+            .randomizer(new DeterministicRandomizer(CoinResult.HEADS))
+            .board(GameBoard.builder()
+                .player1Board(player1)
+                .player2Board(player2)
+                .build())
+            .build();
+
+        ctx.getPendingSwitches().add(PendingSwitchRequest.builder()
+            .playerId(awaitingPlayerId)
+            .reason(reason)
+            .sourceAttackName("Rapid Spin")
+            .build());
+        ctx.setAwaitingSwitchSelection(true);
+        ctx.setAwaitingSwitchPlayerId(awaitingPlayerId);
+        ctx.setCurrentState(new AttackPhaseState());
+        return ctx;
+    }
+
+    private GameContext contextTwoSwitches(InPlayPokemon p1Active, InPlayPokemon p1Bench,
+                                           InPlayPokemon p2Active, InPlayPokemon p2Bench) {
+        PlayerBoard player1 = PlayerBoard.builder()
+            .userId(PLAYER_1).active(p1Active)
+            .deck(new ArrayList<>(List.of("p1-card"))).prizesCount(1).build();
+        player1.getBench().add(p1Bench);
+
+        PlayerBoard player2 = PlayerBoard.builder()
+            .userId(PLAYER_2).active(p2Active)
+            .deck(new ArrayList<>(List.of("p2-card"))).prizesCount(1).build();
+        player2.getBench().add(p2Bench);
+
+        GameContext ctx = GameContext.builder()
+            .gameId(1L).player1Id(PLAYER_1).player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1)
+            .randomizer(new DeterministicRandomizer(CoinResult.HEADS))
+            .board(GameBoard.builder().player1Board(player1).player2Board(player2).build())
+            .build();
+
+        ctx.getPendingSwitches().add(PendingSwitchRequest.builder()
+            .playerId(PLAYER_1).reason("ATTACK").sourceAttackName("Rapid Spin").build());
+        ctx.getPendingSwitches().add(PendingSwitchRequest.builder()
+            .playerId(PLAYER_2).reason("FORCED_BY_OPPONENT").sourceAttackName("Rapid Spin").build());
+        ctx.setAwaitingSwitchSelection(true);
+        ctx.setAwaitingSwitchPlayerId(PLAYER_1);
+        ctx.setCurrentState(new AttackPhaseState());
+        return ctx;
+    }
+
+    private GameAction actionWithTarget(ActionType type, Long playerId, String targetInstanceId) {
+        return new GameAction(type, playerId, null, targetInstanceId, null,
+            java.util.Map.of("targetInstanceId", targetInstanceId));
+    }
+
+    private InPlayPokemon pokemonWithEnergies(String name, String... energies) {
+        InPlayPokemon p = pokemon(name);
+        p.setAttachedEnergies(new ArrayList<>(List.of(energies)));
+        return p;
     }
 
     private GameContext contextAwaitingReplacement(Long awaitingPlayerId, InPlayPokemon benchPokemon) {

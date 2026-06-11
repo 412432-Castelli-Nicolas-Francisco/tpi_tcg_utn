@@ -44,4 +44,7 @@ public class GameRoom {
 
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
+
+    @Column(name = "game_id")
+    private Long gameId;
 }

@@ -1,10 +1,12 @@
 package ar.edu.utn.frc.tup.piii.controllers;
 
+import ar.edu.utn.frc.tup.piii.shared.ratelimit.RateLimitService;
 import ar.edu.utn.frc.tup.piii.shared.security.JwtAuthenticationFilter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,6 +29,9 @@ public class PingControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockBean
+    private RateLimitService rateLimitService;
 
     @Test
     public void pingTest() throws Exception {

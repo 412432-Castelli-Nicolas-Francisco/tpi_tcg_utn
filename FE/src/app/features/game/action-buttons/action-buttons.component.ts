@@ -17,14 +17,18 @@ import { TranslatePipe } from '@ngx-translate/core';
  */
 @Component({
   selector: 'app-action-buttons',
-  standalone: true,
   imports: [TranslatePipe, RetreatDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Fixed primary CTA: it appears only on my turn but never changes position. -->
     @if (canShowEndTurn()) {
       <div class="end-turn-fixed">
-        <button class="btn-hex" type="button" (click)="endTurn()">
+        <button
+          class="btn-hex"
+          type="button"
+          [disabled]="actionLocked()"
+          [attr.aria-busy]="actionLocked()"
+          (click)="endTurn()">
           <span class="line1">{{ 'GAME.BOARD.END_TURN_LINE1' | translate }}</span><span class="line2">{{ 'GAME.BOARD.END_TURN_LINE2' | translate }}</span>
         </button>
       </div>
@@ -33,32 +37,26 @@ import { TranslatePipe } from '@ngx-translate/core';
     <div class="rail">
       <!-- Secondary actions: visible during my own main / attack phase. -->
       @if (canShowSecondaryActions()) {
-        @if (selectedPokemon(); as pokemon) {
-          @for (attack of pokemon.attacks; track attack.name) {
-            <button
-              class="btn btn--attack"
-              type="button"
-              [disabled]="firstTurnAttackBlocked()"
-              [attr.aria-disabled]="firstTurnAttackBlocked()"
-              [title]="firstTurnAttackBlocked() ? ('GAME.BOARD.FIRST_TURN_NO_ATTACK' | translate) : attack.name"
-              (click)="declareAttack(attack.name)">
-              <span class="btn__icon" aria-hidden="true">⚔</span>
-              <span class="btn__label">{{ attack.name }}</span>
-              <span class="btn__dmg">{{ attack.baseDamage }}</span>
-            </button>
-          }
+        @if (myActive(); as pokemon) {
           @for (ab of pokemon.abilities; track ab.name) {
             @if (ab.activated && !pokemon.abilitiesUsedThisTurn.includes(ab.name)) {
               <button
                 class="btn btn--ability"
                 type="button"
+                [disabled]="actionLocked()"
+                [attr.aria-busy]="actionLocked()"
                 (click)="useAbility(pokemon.instanceId, ab.name)">
                 <span class="btn__icon" aria-hidden="true">★</span>
                 <span class="btn__label">{{ ab.name }}</span>
               </button>
             }
           }
-          <button class="btn btn--retreat" type="button" (click)="retreat()">
+          <button
+            class="btn btn--retreat"
+            type="button"
+            [disabled]="actionLocked()"
+            [attr.aria-busy]="actionLocked()"
+            (click)="retreat()">
             <span class="btn__icon" aria-hidden="true">↩</span>
             <span class="btn__label">{{ 'GAME.BOARD.RETREAT' | translate }}</span>
           </button>
@@ -69,8 +67,8 @@ import { TranslatePipe } from '@ngx-translate/core';
     </div>
 
     <!-- Contextual overlays: appear centered over the stage -->
-    @if (currentState() === 'SETUP') {
-      <div class="overlay overlay--setup">
+    @if (currentState() === 'SETUP' && !ceremonyActive()) {
+      <div class="overlay overlay--setup" role="status" aria-live="polite">
         <div class="card-panel">
           <div class="counter">{{ 'GAME.BOARD.ACTIVE' | translate }}: {{ hasActive() ? '✓' : '–' }} · {{ 'GAME.BOARD.BENCH' | translate }}: {{ benchCount() }}/5</div>
           @if (confirmed()) {
@@ -79,44 +77,50 @@ import { TranslatePipe } from '@ngx-translate/core';
             <p>{{ 'GAME.BOARD.SETUP_CHOOSE_ACTIVE' | translate }}</p>
           } @else {
             <p>{{ 'GAME.BOARD.SETUP_CHOOSE_BENCH' | translate }}</p>
-            <button class="btn-primary" (click)="confirmSetup()">{{ 'GAME.BOARD.SETUP_CONFIRM' | translate }}</button>
+            <button
+              class="btn-primary"
+              [disabled]="actionLocked()"
+              [attr.aria-busy]="actionLocked()"
+              (click)="confirmSetup()">
+              {{ 'GAME.BOARD.SETUP_CONFIRM' | translate }}
+            </button>
           }
         </div>
       </div>
     }
 
     @if (amIAwaitingReplacement()) {
-      <div class="overlay overlay--replace">
+      <div class="overlay overlay--replace" role="alert" aria-live="assertive">
         <div class="card-panel">
           <p class="hl">{{ 'GAME.BOARD.KO_ACTIVE' | translate }}</p>
           <p>{{ 'GAME.BOARD.CHOOSE_REPLACEMENT' | translate }}</p>
         </div>
       </div>
     } @else if (awaitingReplacement()) {
-      <div class="overlay overlay--wait">
+      <div class="overlay overlay--wait" role="status" aria-live="polite">
         <div class="card-panel"><p>{{ 'GAME.BOARD.WAITING_REPLACEMENT' | translate }}</p></div>
       </div>
     }
 
-    @if (currentState() === 'AWAIT_FIRST_PLAYER_CHOICE') {
+    @if (currentState() === 'AWAIT_FIRST_PLAYER_CHOICE' && !ceremonyActive()) {
       @if (iAmCoinFlipWinner()) {
-        <div class="overlay overlay--choice">
+        <div class="overlay overlay--choice" role="dialog" aria-modal="true">
           <div class="card-panel">
             <p class="hl">{{ 'GAME.BOARD.COIN_FLIP_WIN' | translate }}</p>
             <div class="row">
-              <button class="btn-primary" (click)="chooseFirst(true)">{{ 'GAME.BOARD.GO_FIRST' | translate }}</button>
-              <button class="btn-primary" (click)="chooseFirst(false)">{{ 'GAME.BOARD.GO_SECOND' | translate }}</button>
+              <button class="btn-primary" [disabled]="actionLocked()" (click)="chooseFirst(true)">{{ 'GAME.BOARD.GO_FIRST' | translate }}</button>
+              <button class="btn-primary" [disabled]="actionLocked()" (click)="chooseFirst(false)">{{ 'GAME.BOARD.GO_SECOND' | translate }}</button>
             </div>
           </div>
         </div>
       } @else {
-        <div class="overlay overlay--wait">
+        <div class="overlay overlay--wait" role="status" aria-live="polite">
           <div class="card-panel"><p>{{ 'GAME.BOARD.WAITING_COIN_FLIP' | translate }}</p></div>
         </div>
       }
     }
 
-    @if (!isMyTurn() && !awaitingReplacement() && !amIAwaitingPrize() && currentState() !== 'SETUP' && currentState() !== 'AWAIT_FIRST_PLAYER_CHOICE' && !gameFinished()) {
+    @if (!isMyTurn() && !awaitingReplacement() && !amIAwaitingPrize() && currentState() !== 'SETUP' && currentState() !== 'AWAIT_FIRST_PLAYER_CHOICE' && !gameFinished() && !ceremonyActive()) {
       <div class="opp-turn-pill">{{ 'GAME.BOARD.OPPONENT_TURN_WAIT' | translate }}</div>
     }
 
@@ -132,6 +136,13 @@ import { TranslatePipe } from '@ngx-translate/core';
   `,
   styles: [`
     :host { display: block; }
+
+    /* Frente C — busy state visual feedback while an action is in-flight. */
+    button[aria-busy='true'],
+    button[disabled][aria-busy='true'] {
+      cursor: wait !important;
+      opacity: .55;
+    }
 
     .rail {
       display: flex;
@@ -158,7 +169,7 @@ import { TranslatePipe } from '@ngx-translate/core';
       width: 112px; height: 96px;
       background: linear-gradient(180deg, #ffffff 0%, #d1d5db 100%);
       color: #111827;
-      font-weight: 900;
+      font-weight: 600;
       font-size: 1rem;
       letter-spacing: .08em;
       border: 3px solid #ffffff;
@@ -203,7 +214,7 @@ import { TranslatePipe } from '@ngx-translate/core';
       border-radius: 7px;
       background: rgba(15, 23, 42, .9);
       color: #f8fafc;
-      font-weight: 800;
+      font-weight: 500;
       font-size: .84rem;
       letter-spacing: .02em;
       cursor: pointer;
@@ -235,10 +246,6 @@ import { TranslatePipe } from '@ngx-translate/core';
       text-align: center;
     }
 
-    .btn--attack  {
-      background: linear-gradient(180deg, #b91c1c 0%, #5b0d0d 100%);
-      border: 2px solid #fca5a5;
-    }
     .btn--ability {
       border-color: rgba(251, 191, 36, .58);
     }
@@ -268,51 +275,112 @@ import { TranslatePipe } from '@ngx-translate/core';
       pointer-events: auto;
     }
     .card-panel {
-      background: linear-gradient(180deg, rgba(15,15,26,.96), rgba(10,10,15,.96));
-      border: 2px solid var(--gold);
-      border-radius: 12px;
-      padding: 1rem 1.5rem;
+      min-width: min(22rem, calc(100vw - 2rem));
+      background: var(--bg-card, #0f0f1a);
+      border: 1px solid var(--border, rgba(201,162,39,.2));
+      border-radius: var(--game-modal-radius, 16px);
+      padding: 1.1rem 1.35rem;
       color: var(--text-primary);
-      box-shadow: 0 8px 32px rgba(0,0,0,.6), 0 0 24px rgba(201,162,39,.2);
+      font-family: var(--font-family-base);
+      box-shadow:
+        0 0 0 1px rgba(201,162,39,.05),
+        0 24px 60px rgba(0,0,0,.62),
+        0 0 30px rgba(201,162,39,.04),
+        inset 0 1px 0 rgba(201,162,39,.1);
       text-align: center;
       max-width: 420px;
+      animation: contextual-panel-in var(--game-modal-duration, 180ms) ease-out both;
     }
-    .card-panel .hl { color: var(--cta-yellow); font-weight: 700; margin: 0 0 .5rem; }
-    .card-panel .counter { color: var(--gold-light); font-weight: 700; margin-bottom: .5rem; }
+    .card-panel .hl {
+      color: var(--gold-light);
+      font-family: var(--font-family-base);
+      font-weight: 500;
+      letter-spacing: .05em;
+      margin: 0 0 .5rem;
+    }
+    .card-panel .counter {
+      color: var(--gold-dim);
+      font-family: var(--font-family-base);
+      font-size: .72rem;
+      font-weight: 400;
+      letter-spacing: .08em;
+      margin-bottom: .5rem;
+    }
     .card-panel p { margin: .25rem 0; }
     .card-panel .row { display: flex; gap: .75rem; justify-content: center; margin-top: .75rem; }
 
     .btn-primary {
-      min-height: 34px;
-      padding: .48rem .9rem;
-      background: rgba(15, 23, 42, .9);
-      color: #fef3c7;
-      border: 1px solid rgba(251, 191, 36, .62);
-      border-radius: 7px;
-      font-weight: 900;
-      font-size: .78rem;
+      position: relative;
+      overflow: hidden;
+      min-height: 44px;
+      padding: .65rem 1rem;
+      background: linear-gradient(135deg, #b8891f 0%, #c9a227 40%, #e8c547 70%, #c9a227 100%);
+      background-size: 200% auto;
+      color: #0a0a0f;
+      border: 0;
+      border-radius: 12px;
+      font-family: var(--font-family-base);
+      font-weight: 500;
+      font-size: .72rem;
+      letter-spacing: .1em;
       line-height: 1.1;
+      text-transform: uppercase;
       cursor: pointer;
       margin-top: .5rem;
-      box-shadow: 0 5px 14px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.07);
+      box-shadow: 0 4px 20px rgba(201,162,39,.3), inset 0 1px 0 rgba(255,255,255,.1);
+      transition: transform 250ms ease, background-position 250ms ease, box-shadow 250ms ease;
     }
     .btn-primary:hover {
-      background: rgba(251, 191, 36, .14);
-      border-color: rgba(251, 191, 36, .9);
+      background-position: right center;
+      box-shadow: 0 6px 28px rgba(201,162,39,.45), inset 0 1px 0 rgba(255,255,255,.15);
+      transform: translateY(-1px);
+    }
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.15), transparent);
+      transform: translateX(-100%);
+      transition: transform 500ms ease;
+      pointer-events: none;
+    }
+    .btn-primary:hover::after { transform: translateX(100%); }
+    .btn-primary:focus-visible {
+      outline: 3px solid rgba(251,191,36,.42);
+      outline-offset: 2px;
+    }
+
+    @keyframes contextual-panel-in {
+      from { opacity: 0; transform: translateY(.5rem) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .opp-turn-pill {
       position: fixed;
       top: 1rem; left: 50%;
       transform: translateX(-50%);
-      background: rgba(0,0,0,.75);
-      border: 1px solid #6b7280;
-      color: #d1d5db;
-      padding: .4rem 1rem;
-      border-radius: 999px;
-      font-style: italic;
-      font-size: .85rem;
+      background: rgba(201, 162, 39, .08);
+      border: 1px solid rgba(201, 162, 39, .2);
+      color: var(--text-secondary);
+      padding: .5rem .9rem;
+      border-radius: 8px;
+      font-family: var(--font-family-base);
+      font-size: .68rem;
+      font-weight: 400;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      box-shadow: 0 12px 28px rgba(0,0,0,.5);
+      backdrop-filter: blur(10px);
       z-index: var(--z-overlays);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-panel {
+        animation-duration: 1ms;
+      }
+      .btn-primary {
+        transition: none;
+      }
     }
 
   `],
@@ -325,7 +393,6 @@ export class ActionButtonsComponent {
   readonly awaitingReplacement = input<boolean>(false);
   readonly amIAwaitingReplacement = input<boolean>(false);
   readonly amIAwaitingPrize = input<boolean>(false);
-  readonly selectedPokemon = input<InPlayPokemonDTO | null>(null);
   readonly hasActive = input<boolean>(false);
   readonly benchCount = input<number>(0);
   readonly confirmed = input<boolean>(false);
@@ -334,6 +401,11 @@ export class ActionButtonsComponent {
   readonly myBench = input<InPlayPokemonDTO[] | null>(null);
   readonly activeEnergySummaries = input<AttachedEnergySummary[]>([]);
   readonly gameFinished = input<boolean>(false);
+  /** Frente C — when true, an action is in flight and controls are locked. */
+  readonly actionLocked = input<boolean>(false);
+  /** True while a pre-game ceremony overlay (coin flip, mulligan, match start) is active.
+   *  Suppresses contextual panels that react to STATE_SYNC independently of the sequencer. */
+  readonly ceremonyActive = input<boolean>(false);
 
   readonly actionEmitted = output<GameAction>();
 
@@ -370,10 +442,6 @@ export class ActionButtonsComponent {
 
   onRetreatCancelled(): void {
     this.showRetreatDialog.set(false);
-  }
-
-  declareAttack(attackName: string): void {
-    this.actionEmitted.emit({ type: ActionType.DECLARE_ATTACK, attackName });
   }
 
   takePrize(): void {

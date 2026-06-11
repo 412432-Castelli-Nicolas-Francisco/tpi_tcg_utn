@@ -95,7 +95,7 @@ const MOCK_CARDS = [
       backdrop-filter: blur(6px);
       white-space: nowrap;
     }
-    .turn-pill__t { font-weight: 700; color: #fbbf24; }
+    .turn-pill__t { font-weight: 500; color: #fbbf24; }
     .turn-pill__s { color: #8a8090; letter-spacing: .05em; font-size: .7rem; }
   `],
 })

@@ -39,9 +39,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     }
 
     .modal-title {
-      font-family: 'Cinzel', serif;
+      font-family: var(--font-family-base);
       font-size: 16px;
-      font-weight: 700;
+      font-weight: 500;
       color: var(--text-primary);
       margin-bottom: 12px;
     }

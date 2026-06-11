@@ -11,10 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { forkJoin } from 'rxjs';
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
-import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
-import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { AnimationService } from '../../../core/services/animation.service';
 import { Card } from '../../../shared/models/card.models';
@@ -32,12 +29,11 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 @Component({
   selector: 'app-collection-stats',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent, LoadingSpinnerComponent, NgIconComponent, TranslatePipe],
+  imports: [CardItemComponent, NgIconComponent, TranslatePipe],
   templateUrl: './collection-stats.component.html',
   styleUrl: './collection-stats.component.css',
 })
 export class CollectionStatsComponent implements OnInit {
-  private readonly cardService = inject(CardService);
   private readonly collectionService = inject(CollectionService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
@@ -132,32 +128,26 @@ export class CollectionStatsComponent implements OnInit {
   ];
   searchQuery = signal('');
   spotlightItem = signal<CollCard | null>(null);
-  isLoading = signal(true);
+  protected isLoading = computed(() => this.allCards().length === 0);
 
   typeKeys: string[] = [];
+  readonly skeletonSlots = Array.from({ length: 18 }, (_, i) => i);
 
   ngOnInit() {
     this.loadData();
   }
 
   private loadData() {
-    this.isLoading.set(true);
-    forkJoin({
-      cards: this.cardService.getAllCards(),
-      owned: this.collectionService.getMyCollection(),
-      stats: this.collectionService.getCollectionStats()
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ cards, owned, stats }) => {
-        this.allCards.set(cards);
-        this.ownedMap.set(new Map(owned.map(i => [i.card.id, i])));
-        this.typeKeys = stats.typeDistribution.map(t => t.supertype);
-        this.collectionStats.set(stats);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.isLoading.set(false);
-      }
-    });
+    this.collectionService.getCollectionView()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ cards, owned, stats }) => {
+          this.allCards.set(cards);
+          this.ownedMap.set(new Map(owned.map(i => [i.card.id, i])));
+          this.typeKeys = stats.typeDistribution.map(t => t.supertype);
+          this.collectionStats.set(stats);
+        },
+      });
   }
 
   setFilter(type: 'all' | 'pokemon' | 'trainer' | 'energy') {

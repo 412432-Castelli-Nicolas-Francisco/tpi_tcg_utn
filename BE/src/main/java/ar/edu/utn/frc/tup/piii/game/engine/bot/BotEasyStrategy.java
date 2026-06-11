@@ -52,6 +52,15 @@ public class BotEasyStrategy implements BotStrategy {
         if (context == null || context.getBoard() == null) {
             return List.of();
         }
+        if (context.isAwaitingBenchSelection()) {
+            return benchSelectionActions(context);
+        }
+        if (context.isAwaitingAttachSelection()) {
+            return attachSelectionActions(context);
+        }
+        if (context.isAwaitingSwitchSelection()) {
+            return switchSelectionActions(context);
+        }
         if (context.isAwaitingReplacement()) {
             return replacementActions(context);
         }
@@ -81,6 +90,75 @@ public class BotEasyStrategy implements BotStrategy {
             return endTurn(playerId);
         }
         return actions.get(random.nextInt(actions.size()));
+    }
+
+    private List<GameAction> benchSelectionActions(GameContext context) {
+        Long playerId = context.getAwaitingBenchSelectionPlayerId();
+        if (playerId == null || context.getPendingBenchDamage() == null) {
+            return List.of();
+        }
+        int count = context.getPendingBenchDamage().getCount();
+        List<String> picks = context.getOpponentBoard(playerId).getBench().stream()
+            .sorted(java.util.Comparator.comparingInt(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getCurrentHp))
+            .limit(count)
+            .map(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getInstanceId)
+            .toList();
+        return List.of(new GameAction(
+            ActionType.SELECT_BENCH_TARGETS, playerId, null, null, null,
+            java.util.Map.of("selectedInstanceIds", picks)
+        ));
+    }
+
+    private List<GameAction> attachSelectionActions(GameContext context) {
+        Long playerId = context.getAwaitingAttachSelectionPlayerId();
+        if (playerId == null || context.getPendingDiscardEnergyAttach() == null) {
+            return List.of();
+        }
+        int count = context.getPendingDiscardEnergyAttach().getCount();
+        PlayerBoard board = context.getPlayerBoard(playerId);
+        if (board == null || board.getBench() == null || board.getBench().isEmpty()) {
+            return List.of();
+        }
+        // Distribute all energies onto the bench Pokémon with the lowest HP first;
+        // if there are more energies than benched Pokémon, the same target receives
+        // the leftovers (allowed by "in any way you like").
+        List<InPlayPokemon> sorted = board.getBench().stream()
+            .sorted(java.util.Comparator.comparingInt(InPlayPokemon::getCurrentHp))
+            .toList();
+        List<String> picks = new java.util.ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            picks.add(sorted.get(i % sorted.size()).getInstanceId());
+        }
+        return List.of(new GameAction(
+            ActionType.SELECT_ATTACH_TARGETS, playerId, null, null, null,
+            java.util.Map.of("selectedInstanceIds", picks)
+        ));
+    }
+
+    private List<GameAction> switchSelectionActions(GameContext context) {
+        Long playerId = context.getAwaitingSwitchPlayerId();
+        if (playerId == null) {
+            return List.of();
+        }
+        PlayerBoard board = safeBoard(context, playerId);
+        if (board == null || board.getBench() == null) {
+            return List.of();
+        }
+        InPlayPokemon pick = board.getBench().stream()
+            .filter(p -> p != null && p.getCurrentHp() > 0)
+            .max(java.util.Comparator.comparingInt(InPlayPokemon::getCurrentHp))
+            .orElse(null);
+        if (pick == null) {
+            return List.of();
+        }
+        return List.of(new GameAction(
+            ActionType.SELECT_SWITCH_TARGET,
+            playerId,
+            null,
+            pick.getInstanceId(),
+            null,
+            java.util.Map.of("targetInstanceId", pick.getInstanceId())
+        ));
     }
 
     private List<GameAction> prizeActions(GameContext context) {

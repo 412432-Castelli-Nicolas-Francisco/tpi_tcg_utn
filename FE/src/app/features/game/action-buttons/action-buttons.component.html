@@ -1,0 +1,14 @@
+<div class="action-buttons">
+  @if (isMyTurn() && currentState() === 'MAIN_PHASE') {
+    @if (myActive(); as pokemon) {
+      <button class="btn-retreat" (click)="retreat()">Retreat</button>
+    }
+    <button class="btn-end-turn" (click)="endTurn()">End Turn</button>
+  }
+  @if (awaitingReplacement() && isMyTurn()) {
+    <p class="info-text">Choose a Pokémon from your bench to replace the active.</p>
+  }
+  @if (!isMyTurn()) {
+    <p class="info-text">Opponent's turn...</p>
+  }
+</div>

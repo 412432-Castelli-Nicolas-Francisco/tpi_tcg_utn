@@ -5,6 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
 
 import { AuthService } from '../../../features/auth/shared/auth.service';
+import { CollectionService } from '../../../shared/services/collection.service';
 import { FriendService } from '../../../shared/services/friend.service';
 import { ShopService } from '../../../shared/services/shop.service';
 import { LogoutModalService } from '../../services/logout-modal.service';
@@ -33,6 +34,7 @@ export class TopbarComponent {
   private readonly router = inject(Router);
   private readonly friendService = inject(FriendService);
   private readonly shopService = inject(ShopService);
+  private readonly collectionService = inject(CollectionService);
   private readonly logoutModalService = inject(LogoutModalService);
   private readonly settingsModalService = inject(SettingsModalService);
 
@@ -74,6 +76,14 @@ export class TopbarComponent {
   readonly requestsBadgeCount = computed(() => this.friendService.unseenRequestsCount());
   readonly invitationsBadgeCount = computed(() => this.friendService.pendingInvitationsCount());
   readonly totalBadgeCount = computed(() => this.friendService.totalBadgeCount());
+
+  prefetchRoute(itemId: string): void {
+    if (itemId === 'collection') {
+      this.collectionService.getCollectionView().subscribe({ error: () => {} });
+    } else if (itemId === 'decks') {
+      this.collectionService.getMyCollection().subscribe({ error: () => {} });
+    }
+  }
 
   toggleUserMenu(event: MouseEvent): void {
     event.stopPropagation();

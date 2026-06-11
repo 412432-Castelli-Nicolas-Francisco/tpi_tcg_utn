@@ -79,9 +79,9 @@
 .modal-title {
   font-size: 1.125rem;
   line-height: 1.5rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-main);
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   letter-spacing: 0.04em;
   margin: 0;
 }
@@ -159,11 +159,11 @@
 .card-title {
   font-size: 0.8rem;
   line-height: 1.25rem;
-  font-weight: 700;
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--terra-500);
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   margin: 0;
 }
 
@@ -191,7 +191,7 @@
 .setting-label {
   font-size: 0.8125rem;
   line-height: 1.25rem;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--text-main);
 }
 
@@ -212,7 +212,7 @@
 
 .toggle-label {
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--warm-500);
@@ -275,7 +275,7 @@
   line-height: 1rem;
   padding: 0.5rem 0.75rem;
   border-radius: 0.5rem;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .feedback--success {
@@ -308,7 +308,7 @@
   background: transparent;
   color: var(--warm-500);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   cursor: pointer;
@@ -391,7 +391,7 @@
   min-width: 2.5rem;
   text-align: right;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--terra-500);
   font-variant-numeric: tabular-nums;
 }

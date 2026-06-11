@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { WebSocketService } from '../../game-board/websocket.service';
+import { EventSequencerService } from '../../services/event-sequencer.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 interface BetweenTurnsItem {
@@ -63,16 +63,17 @@ function formatCondition(translate: TranslateService, condition: string): string
       right: var(--message-lane-right, 20rem);
       transform: none;
       z-index: var(--z-modals, 40);
-      background: linear-gradient(180deg, rgba(15,15,26,.96), rgba(10,10,15,.96));
-      border: 2px solid var(--gold, #c9a227);
-      border-radius: 0.75rem;
+      background: rgba(201, 162, 39, .08);
+      border: 1px solid rgba(201, 162, 39, .2);
+      border-radius: 8px;
       padding: 0.75rem 1rem;
       width: var(--message-lane-width, 260px);
       min-width: 180px;
       max-width: calc(100vw - 2rem);
       color: var(--text-primary, #f0e8d0);
+      font-family: var(--font-family-base);
       text-align: center;
-      box-shadow: 0 8px 32px rgba(0,0,0,.7), 0 0 24px rgba(201,162,39,.25);
+      box-shadow: 0 12px 28px rgba(0,0,0,.5);
       animation: btsIn 0.25s ease-out;
     }
     @keyframes btsIn {
@@ -81,9 +82,11 @@ function formatCondition(translate: TranslateService, condition: string): string
     }
     .bts-heading {
       font-size: 0.7rem;
+      font-family: var(--font-family-base);
+      font-weight: 400;
       text-transform: uppercase;
       letter-spacing: 0.1em;
-      color: #9ca3af;
+      color: var(--gold-dim, #8a6e1a);
       margin: 0 0 0.5rem;
     }
     .bts-list {
@@ -99,11 +102,11 @@ function formatCondition(translate: TranslateService, condition: string): string
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 1rem;
+      gap: .2rem;
       font-size: 0.875rem;
     }
-    .bts-label { color: #d1d5db; }
-    .bts-detail { color: #f59e0b; font-weight: 600; white-space: nowrap; }
+    .bts-label { color: var(--text-secondary, #8a8090); }
+    .bts-detail { color: var(--gold, #c9a227); font-weight: 400; white-space: nowrap; }
     @media (max-width: 900px) {
       .bts-panel {
         top: auto;
@@ -116,7 +119,7 @@ function formatCondition(translate: TranslateService, condition: string): string
   host: { class: 'block' },
 })
 export class BetweenTurnsSummaryComponent {
-  private readonly ws = inject(WebSocketService);
+  private readonly sequencer = inject(EventSequencerService);
   private readonly translate = inject(TranslateService);
 
   private readonly _items = signal<BetweenTurnsItem[]>([]);
@@ -124,8 +127,11 @@ export class BetweenTurnsSummaryComponent {
   readonly visible = computed(() => this._items().length > 0);
 
   constructor() {
+    // Consume from the EventSequencer (post-dispatch), not raw ws.lastEvent(),
+    // so summary entries appear after the matching animation finishes instead
+    // of racing it.
     effect(() => {
-      const event = this.ws.lastEvent();
+      const event = this.sequencer.lastSequencedEvent();
       if (!event) return;
       const p = event.payload;
 

@@ -6,8 +6,9 @@
   </div>
 
   <div class="mode-body">
-    <!-- Mode toggle -->
-    <div class="tab-row">
+    @if (!roomCode()) {
+      <!-- Mode toggle -->
+      <div class="tab-row">
       <button
         type="button"
         class="tab-btn"
@@ -24,10 +25,10 @@
       >
         {{ 'PRIVATE.JOIN_ROOM' | translate }}
       </button>
-    </div>
+      </div>
 
-    <!-- Deck selector (shared) -->
-    <div class="field-group">
+      <!-- Deck selector (shared) -->
+      <div class="field-group">
       <label class="field-label">{{ 'PRIVATE.SELECT_DECK' | translate }}</label>
       @if (decks().length === 0) {
         <p class="field-empty">{{ 'PRIVATE.NO_DECKS' | translate }} <a href="/launcher/decks">{{ 'PRIVATE.BUILD_ONE' | translate }}</a></p>
@@ -46,9 +47,10 @@
           }
         </div>
       }
-    </div>
+      </div>
+    }
 
-    @if (roomMode() === 'create') {
+    @if (roomMode() === 'create' && !roomCode()) {
       @if (!roomCode()) {
         <button
           type="button"
@@ -58,20 +60,10 @@
         >
           {{ 'PRIVATE.CREATE_PRIVATE_ROOM' | translate }}
         </button>
-      } @else {
-        <div class="room-code-panel">
-          <span class="room-code-label">{{ 'PRIVATE.YOUR_ROOM_CODE' | translate }}</span>
-          <div class="room-code">{{ roomCode() }}</div>
-          <button type="button" class="btn-copy" (click)="onCopyCode()">
-            @if (copied()) { ✓ {{ 'PRIVATE.COPIED' | translate }} } @else { {{ 'PRIVATE.COPY_CODE' | translate }} }
-          </button>
-          <p class="room-waiting">{{ 'PRIVATE.WAITING' | translate }}</p>
-          <div class="spinner" aria-hidden="true"></div>
-        </div>
       }
     }
 
-    @if (roomMode() === 'join') {
+    @if (roomMode() === 'join' && !roomCode()) {
       <div class="field-group">
         <label class="field-label" for="room-code-input">{{ 'PRIVATE.ROOM_CODE_LABEL' | translate }}</label>
         <input
@@ -93,6 +85,37 @@
       >
         @if (isJoining()) { {{ 'PRIVATE.JOINING' | translate }} } @else { {{ 'PRIVATE.JOIN' | translate }} }
       </button>
+    }
+
+    @if (roomCode()) {
+      <div class="room-code-panel">
+        <span class="room-code-label">Room Code</span>
+        <div class="room-code">{{ roomCode() }}</div>
+        <button type="button" class="btn-copy" (click)="onCopyCode()">
+          @if (copied()) { Copied } @else { Copy Code }
+        </button>
+        <p class="room-waiting">
+          {{ playerCount() }}/2 players connected.
+          @if (playerCount() < 2) {
+            Waiting for an opponent...
+          } @else if (ownReady()) {
+            You are ready. Waiting for the other player...
+          } @else {
+            Both players are here.
+          }
+        </p>
+        @if (playerCount() < 2 || ownReady()) {
+          <div class="spinner" aria-hidden="true"></div>
+        }
+        <button
+          type="button"
+          class="action-primary"
+          [disabled]="!canMarkReady() || isMarkingReady()"
+          (click)="onReady()"
+        >
+          @if (isMarkingReady()) { Confirming... } @else if (ownReady()) { Ready } @else { Ready }
+        </button>
+      </div>
     }
 
     @if (error()) {

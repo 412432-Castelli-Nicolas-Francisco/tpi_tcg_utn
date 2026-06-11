@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.cards.service;
 
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionItemResponse;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionStatsResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CollectionViewResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -34,4 +35,10 @@ public interface UserCollectionService {
      * @return stats including counts, distributions, and recently obtained cards
      */
     CollectionStatsResponse getCollectionStats(Long userId);
+
+    /**
+     * Aggregated view used by the Collection screen — composes the catalog
+     * summary, owned items, and stats into a single response.
+     */
+    CollectionViewResponse getCollectionView(Long userId);
 }

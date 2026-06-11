@@ -416,7 +416,113 @@ class CardHandlersXY1Test {
             .anySatisfy(h -> assertThat(h).isInstanceOf(MalamarMentalPanicHandler.class));
     }
 
-    @Test 
+    @Test
+    void greninja_water_shuriken_moves_30_damage_from_source_to_destination() {
+        GreninjaWaterShurikenHandler handler = new GreninjaWaterShurikenHandler();
+        InPlayPokemon greninja = pokemon("xy1-41");
+        greninja.applyDamage(60);
+        InPlayPokemon destination = pokemon("opponent");
+        GameContext ctx = context(greninja, destination);
+
+        handler.onBeforeUseAbility(new UseAbilityContext("Water Shuriken", greninja, java.util.Map.of(
+            "sourceInstanceId", greninja.getInstanceId(),
+            "destinationInstanceId", destination.getInstanceId()
+        )), ctx);
+
+        assertThat(greninja.getDamage()).isEqualTo(30);
+        assertThat(greninja.getCurrentHp()).isEqualTo(130);
+        assertThat(destination.getDamage()).isEqualTo(30);
+        assertThat(destination.getCurrentHp()).isEqualTo(130);
+        assertThat(ctx.getPendingEvents()).anyMatch(e -> "DAMAGE_COUNTERS_MOVED".equals(e.getEventType()));
+    }
+
+    @Test
+    void greninja_water_shuriken_rejects_if_source_has_less_than_30_damage() {
+        GreninjaWaterShurikenHandler handler = new GreninjaWaterShurikenHandler();
+        InPlayPokemon greninja = pokemon("xy1-41");
+        greninja.applyDamage(20);
+        InPlayPokemon destination = pokemon("opponent");
+        GameContext ctx = context(greninja, destination);
+
+        assertThatThrownBy(() -> handler.onBeforeUseAbility(new UseAbilityContext("Water Shuriken", greninja,
+            java.util.Map.of("sourceInstanceId", greninja.getInstanceId(),
+                "destinationInstanceId", destination.getInstanceId())), ctx))
+            .isInstanceOf(GameActionBlockedException.class);
+    }
+
+    @Test
+    void greninja_water_shuriken_rejects_if_instance_ids_missing() {
+        GreninjaWaterShurikenHandler handler = new GreninjaWaterShurikenHandler();
+        InPlayPokemon greninja = pokemon("xy1-41");
+        greninja.applyDamage(60);
+        GameContext ctx = context(greninja, pokemon("opponent"));
+
+        assertThatThrownBy(() -> handler.onBeforeUseAbility(
+            new UseAbilityContext("Water Shuriken", greninja, java.util.Map.of()), ctx))
+            .isInstanceOf(GameActionBlockedException.class);
+    }
+
+    @Test
+    void aegislash_stance_change_swaps_sword_to_shield_preserving_state() {
+        AegislashStanceChangeHandler handler = new AegislashStanceChangeHandler("xy1-85");
+        InPlayPokemon sword = pokemon("xy1-85");
+        sword.applyDamage(40);
+        sword.getAttachedEnergies().add("metal-energy");
+        sword.setAttachedTool("xy1-tool");
+        sword.getStatusConditions().add(StatusCondition.POISONED);
+        sword.getMarker().addMarker("SOME_MARKER", "xy1-85");
+
+        GameContext ctx = context(sword, pokemon("opponent"));
+        ctx.getPlayerBoard(PLAYER_1).getHand().add("xy1-86");
+
+        ar.edu.utn.frc.tup.piii.cards.entity.Card shieldCard =
+            ar.edu.utn.frc.tup.piii.cards.entity.Card.builder()
+                .id("xy1-86").name("Aegislash").supertype("Pokémon").hp("150").build();
+        ctx.getCardLookup().put("xy1-86", shieldCard);
+
+        handler.onBeforeUseAbility(new UseAbilityContext("Stance Change", sword), ctx);
+
+        InPlayPokemon newActive = ctx.getPlayerBoard(PLAYER_1).getActive();
+        assertThat(newActive.getCardId()).isEqualTo("xy1-86");
+        assertThat(newActive.getInstanceId()).isEqualTo(sword.getInstanceId());
+        assertThat(newActive.getDamage()).isEqualTo(40);
+        assertThat(newActive.getCurrentHp()).isEqualTo(110); // 150 maxHp - 40 damage
+        assertThat(newActive.getAttachedEnergies()).containsExactly("metal-energy");
+        assertThat(newActive.getAttachedTool()).isEqualTo("xy1-tool");
+        assertThat(newActive.getStatusConditions()).contains(StatusCondition.POISONED);
+        assertThat(newActive.getMarker().hasMarker("SOME_MARKER", "xy1-85")).isTrue();
+        assertThat(newActive.getAbilitiesUsedThisTurn()).contains("Stance Change");
+        assertThat(ctx.getPlayerBoard(PLAYER_1).getHand()).contains("xy1-85");
+        assertThat(ctx.getPlayerBoard(PLAYER_1).getHand()).doesNotContain("xy1-86");
+        assertThat(ctx.getPendingEvents()).anyMatch(e -> "POKEMON_EVOLVED".equals(e.getEventType()));
+    }
+
+    @Test
+    void aegislash_stance_change_rejects_if_not_active() {
+        AegislashStanceChangeHandler handler = new AegislashStanceChangeHandler("xy1-85");
+        InPlayPokemon sword = pokemon("xy1-85");
+        InPlayPokemon active = pokemon("other-active");
+        GameContext ctx = context(active, pokemon("opponent"));
+        ctx.getPlayerBoard(PLAYER_1).getBench().add(sword);
+        ctx.getPlayerBoard(PLAYER_1).getHand().add("xy1-86");
+
+        assertThatThrownBy(() -> handler.onBeforeUseAbility(
+            new UseAbilityContext("Stance Change", sword), ctx))
+            .isInstanceOf(GameActionBlockedException.class);
+    }
+
+    @Test
+    void aegislash_stance_change_rejects_if_other_form_not_in_hand() {
+        AegislashStanceChangeHandler handler = new AegislashStanceChangeHandler("xy1-85");
+        InPlayPokemon sword = pokemon("xy1-85");
+        GameContext ctx = context(sword, pokemon("opponent"));
+
+        assertThatThrownBy(() -> handler.onBeforeUseAbility(
+            new UseAbilityContext("Stance Change", sword), ctx))
+            .isInstanceOf(GameActionBlockedException.class);
+    }
+
+    @Test
     void game_engine_config_registers_xy1_pojo_handlers() {
         CardHandlerRegistry registry = new GameEngineConfig().cardHandlerRegistry();
 

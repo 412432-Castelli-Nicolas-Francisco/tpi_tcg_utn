@@ -194,6 +194,28 @@ class MainPhaseStateTest {
     }
 
     @Test
+    void evolve_rejected_on_first_turn_because_turnsInPlay_is_zero() {
+        // On the first turn, DrawPhaseState skips preparePokemonForTurn(), so setup
+        // pokemon keep turnsInPlay=0 — the same check that blocks evolving a pokemon
+        // just played to bench also blocks first-turn evolution.
+        Card squirtle = basicPokemon("xy1-3", "Squirtle");
+        Card wartortle = stage1Pokemon("xy1-2", "Wartortle", "Squirtle");
+        registerCard(squirtle);
+        registerCard(wartortle);
+
+        InPlayPokemon activeSquirtle = inPlay("xy1-3", "Squirtle");
+        activeSquirtle.setTurnsInPlay(0);
+        pb1.setActive(activeSquirtle);
+        pb1.getHand().add("xy1-2");
+
+        state.handleAction(ctx, new GameAction(
+            ActionType.EVOLVE_POKEMON, P1, "xy1-2", activeSquirtle.getInstanceId(), null, null));
+
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("1 turn");
+    }
+
+    @Test
     void evolve_rejected_when_already_evolved_this_turn() {
         Card squirtle = basicPokemon("xy1-3", "Squirtle");
         Card wartortle = stage1Pokemon("xy1-2", "Wartortle", "Squirtle");
@@ -423,6 +445,22 @@ class MainPhaseStateTest {
         assertThat(ctx.getBoard().getActiveStadiumCardId()).isEqualTo("xy1-st2");
         assertThat(pb2.getDiscardPile()).contains("xy1-st1");
         assertThat(pb1.getDiscardPile()).doesNotContain("xy1-st1");
+    }
+
+    @Test
+    void pokemon_tool_with_accented_subtype_can_be_attached() {
+        Card muscleBand = trainerCard("xy1-121", "Muscle Band", "Pokémon Tool");
+        registerCard(muscleBand);
+        pb1.getHand().add("xy1-121");
+        InPlayPokemon active = inPlay("xy1-10", "Pikachu");
+        pb1.setActive(active);
+
+        state.handleAction(ctx, action(
+            ActionType.PLAY_TOOL, P1, "xy1-121", active.getInstanceId()));
+
+        assertThat(ctx.getLastResult().success()).isTrue();
+        assertThat(pb1.getHand()).doesNotContain("xy1-121");
+        assertThat(active.getAttachedTool()).isEqualTo("xy1-121");
     }
 
     @Test

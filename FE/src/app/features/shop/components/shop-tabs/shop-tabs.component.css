@@ -16,9 +16,9 @@
   border-radius: 8px;
   background: transparent;
   color: rgba(240, 232, 208, 0.5);
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.1em;
   cursor: pointer;
   transition: all 0.2s ease;

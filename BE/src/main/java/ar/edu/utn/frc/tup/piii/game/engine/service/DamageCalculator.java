@@ -3,9 +3,7 @@ package ar.edu.utn.frc.tup.piii.game.engine.service;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
-import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
-import ar.edu.utn.frc.tup.piii.game.engine.model.DamageType;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.WeaknessRule;
 
@@ -69,19 +67,6 @@ public class DamageCalculator {
             return Math.max(0, damage + value);
         }
         return Math.max(0, damage - value);
-    }
-
-    public int calculateDamageBeforeModifiers(AttackDefinition attack, int bonusDamage) {
-        if (attack == null) {
-            return 0;
-        }
-        DamageType damageType = attack.getDamageType() == null ? DamageType.NONE : attack.getDamageType();
-        return switch (damageType) {
-            case FIXED -> attack.getBaseDamage();
-            case PLUS -> attack.getBaseDamage() + bonusDamage;
-            case TIMES -> attack.getBaseDamage() * bonusDamage;
-            case NONE -> 0;
-        };
     }
 
     private WeaknessRule matchingRule(InPlayPokemon attacker, List<WeaknessRule> rules) {

@@ -13,7 +13,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
         <div class="card-stack">
           @for (i of cardIndices(); track i) {
             <div class="card-back">
-              <img src="/card-back.svg" alt="" aria-hidden="true">
+              <img src="/card-back.png" alt="" aria-hidden="true">
             </div>
           }
         </div>
@@ -30,7 +30,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       position: relative;
       display: inline-flex;
       align-items: flex-start;
-      height: calc(var(--hand-card-w, 122px) * .38);
+      /* Match the player's hand peek (~0.59 × card width visible) so the
+         opponent's cards mirror the player's hand at the top edge. */
+      height: calc(var(--hand-card-w, 122px) * .59);
       overflow: visible;
     }
     .stack-wrap::after {
@@ -47,7 +49,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       background: rgba(8, 13, 28, .96);
       color: #f8fafc;
       font-size: .64rem;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1.25;
       text-align: center;
       box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 12px rgba(251,191,36,.18);
@@ -66,10 +68,12 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       display: flex;
       align-items: flex-start;
       padding: 0 .5rem;
-      transform: translateY(calc(var(--hand-card-w, 122px) * -1.02));
+      /* card height = card_w × 1.4; translateY = -(1.4 − 0.59)w = -0.81w
+         leaves a 0.59w peek visible at the top, mirroring the player. */
+      transform: translateY(calc(var(--hand-card-w, 122px) * -.81));
     }
     .card-window {
-      height: calc(var(--hand-card-w, 122px) * .38);
+      height: calc(var(--hand-card-w, 122px) * .59);
       overflow: hidden;
     }
 
@@ -90,9 +94,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     }
     .card-back:first-child { margin-left: 0; }
     .card-back img {
-      width: calc(var(--hand-card-w, 122px) * .78);
-      height: calc(var(--hand-card-w, 122px) * .78);
-      object-fit: contain;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       pointer-events: none;
     }
 
@@ -104,7 +108,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       border: 1px solid rgba(252, 165, 165, .55);
       color: #fde68a;
       font-size: .72rem;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1;
       padding: 2px 6px;
       border-radius: 999px;

@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import { AttachedEnergySummary, InPlayPokemonDTO } from '../../game-board/game.models';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { GameModalComponent } from '../game-modal/game-modal.component';
+import { A11yModule } from '@angular/cdk/a11y';
 
 const DCE_ID = 'xy1-130';
 
@@ -18,49 +20,67 @@ function unitFor(cardId: string): number {
 
 @Component({
   selector: 'app-retreat-dialog',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, GameModalComponent, A11yModule],
   template: `
-    <div class="fixed inset-0 z-[200] flex items-center justify-center bg-black/65">
-      <div class="bg-[var(--bg-card,#1e2536)] border border-[var(--border-hover,#4a5568)] rounded-xl p-6 w-full max-w-md shadow-2xl text-[var(--text-primary,#e2e8f0)]">
-        <h2 class="text-lg font-bold mb-4">{{ 'GAME.BOARD.RETREAT' | translate }}</h2>
+    <app-game-modal
+      titleId="retreat-dialog-title"
+      descriptionId="retreat-dialog-description"
+      size="medium"
+    >
+      <span game-modal-eyebrow class="game-modal-eyebrow">
+        {{ 'GAME.MODAL.ACTION_REQUIRED' | translate }}
+      </span>
+      <h2 game-modal-title id="retreat-dialog-title" class="game-modal-title">
+        {{ 'GAME.BOARD.RETREAT' | translate }}
+      </h2>
+      <p game-modal-description id="retreat-dialog-description" class="game-modal-description">
+        {{ 'GAME.BOARD.RETREAT_DESCRIPTION' | translate }}
+      </p>
 
-        <section class="mb-5">
-          <p class="text-sm font-semibold mb-2 text-[var(--text-secondary,#a0aec0)]">{{ 'GAME.BOARD.RETREAT_CHOOSE_REPLACEMENT' | translate }}</p>
+      <div class="retreat-content">
+        <section class="retreat-section">
+          <p class="retreat-section__title">{{ 'GAME.BOARD.RETREAT_CHOOSE_REPLACEMENT' | translate }}</p>
           @if (bench().length === 0) {
-            <p class="text-sm italic text-red-400">{{ 'GAME.BOARD.RETREAT_NO_BENCH' | translate }}</p>
+            <p class="retreat-empty">{{ 'GAME.BOARD.RETREAT_NO_BENCH' | translate }}</p>
           }
-          @for (pokemon of bench(); track pokemon.instanceId) {
-            <label class="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-white/5 transition-colors">
+          <div class="retreat-options">
+            @for (pokemon of bench(); track pokemon.instanceId) {
+              <label
+                class="retreat-option"
+                [class.retreat-option--selected]="chosenBenchId() === pokemon.instanceId"
+              >
               <input
                 type="radio"
-                class="accent-blue-400"
+                name="retreat-replacement"
                 [value]="pokemon.instanceId"
                 [checked]="chosenBenchId() === pokemon.instanceId"
                 (change)="chosenBenchId.set(pokemon.instanceId)"
               />
-              <span class="text-sm">{{ pokemon.name }} ({{ pokemon.currentHp }}/{{ pokemon.maxHp }} HP)</span>
-            </label>
-          }
+                <span>
+                  <strong>{{ pokemon.name }}</strong>
+                  <small>{{ pokemon.currentHp }}/{{ pokemon.maxHp }} HP</small>
+                </span>
+              </label>
+            }
+          </div>
         </section>
 
         @if (active().retreatCost > 0) {
-          <section class="mb-5">
-            <p class="text-sm font-semibold mb-1 text-[var(--text-secondary,#a0aec0)]">
+          <section class="retreat-section">
+            <p class="retreat-section__title retreat-section__title--split">
               {{ 'GAME.BOARD.RETREAT_CHOOSE_ENERGIES' | translate }}
               <span
-                class="ml-2 text-xs font-normal"
-                [class.text-green-400]="paidUnits() >= active().retreatCost"
-                [class.text-yellow-400]="paidUnits() < active().retreatCost"
+                class="retreat-cost"
+                [class.retreat-cost--ready]="paidUnits() >= active().retreatCost"
               >
-                ({{ 'GAME.BOARD.RETREAT_COVERS' | translate: { paid: paidUnits(), cost: active().retreatCost } }})
+                {{ 'GAME.BOARD.RETREAT_COVERS' | translate: { paid: paidUnits(), cost: active().retreatCost } }}
               </span>
             </p>
             @if (active().attachedEnergies.length === 0) {
-              <p class="text-sm italic text-red-400">{{ 'GAME.BOARD.RETREAT_NO_ENERGIES' | translate }}</p>
+              <p class="retreat-empty">{{ 'GAME.BOARD.RETREAT_NO_ENERGIES' | translate }}</p>
             }
-            <div class="flex flex-wrap gap-2">
+            <div class="retreat-chips">
               @for (energy of active().attachedEnergies; track $index) {
                 <button
                   type="button"
@@ -74,62 +94,133 @@ function unitFor(cardId: string): number {
             </div>
           </section>
         }
-
-        <div class="flex justify-end gap-3 mt-6">
-          <button
-            type="button"
-            class="retreat-button"
-            (click)="cancelled.emit()"
-          >
-            {{ 'COMMON.CANCEL' | translate }}
-          </button>
-          <button
-            type="button"
-            class="retreat-button"
-            [disabled]="!canConfirm()"
-            (click)="confirm()"
-          >
-            {{ 'GAME.BOARD.RETREAT_CONFIRM' | translate }}
-          </button>
-        </div>
       </div>
-    </div>
+
+      <div game-modal-actions class="game-modal-actions">
+        <button type="button" class="game-modal-button" (click)="cancelled.emit()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <button
+          type="button"
+          class="game-modal-button game-modal-button--primary"
+          [disabled]="!canConfirm()"
+          cdkFocusInitial
+          (click)="confirm()"
+        >
+          {{ 'GAME.BOARD.RETREAT_CONFIRM' | translate }}
+        </button>
+      </div>
+    </app-game-modal>
   `,
   styles: [`
-    .retreat-chip,
-    .retreat-button {
-      border: 1px solid rgba(251, 191, 36, .5);
-      border-radius: 7px;
-      background: rgba(15, 23, 42, .9);
-      color: #f8fafc;
-      font-weight: 900;
-      line-height: 1;
+    .retreat-content {
+      display: grid;
+      gap: 1rem;
+    }
+    .retreat-section {
+      padding: .9rem;
+      border: 1px solid rgba(255, 255, 255, .085);
+      border-radius: .8rem;
+      background: rgba(255, 255, 255, .025);
+    }
+    .retreat-section__title {
+      margin: 0 0 .7rem;
+      color: #ded9e5;
+      font-size: .78rem;
+      font-weight: 500;
+      line-height: 1.35;
+    }
+    .retreat-section__title--split {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+    }
+    .retreat-options {
+      display: grid;
+      gap: .45rem;
+    }
+    .retreat-option {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      min-height: 3.1rem;
+      padding: .55rem .7rem;
+      border: 1px solid transparent;
+      border-radius: .7rem;
+      background: rgba(255, 255, 255, .025);
       cursor: pointer;
-      box-shadow: 0 3px 10px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.06);
-      transition: background .12s ease, border-color .12s ease, opacity .12s ease;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+    .retreat-option:hover,
+    .retreat-option--selected {
+      border-color: rgba(232, 197, 71, .48);
+      background: rgba(201, 162, 39, .09);
+    }
+    .retreat-option input {
+      width: 1.1rem;
+      height: 1.1rem;
+      accent-color: var(--gold-light);
+    }
+    .retreat-option span {
+      display: grid;
+      gap: .18rem;
+    }
+    .retreat-option strong {
+      color: var(--text-primary);
+      font-size: .82rem;
+    }
+    .retreat-option small {
+      color: var(--text-secondary);
+      font-size: .68rem;
+    }
+    .retreat-empty {
+      margin: 0;
+      color: #fca5a5;
+      font-size: .78rem;
+      line-height: 1.45;
+    }
+    .retreat-cost {
+      flex: 0 0 auto;
+      padding: .25rem .5rem;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, .12);
+      color: #fcd34d;
+      font-size: .66rem;
+      font-weight: 500;
+    }
+    .retreat-cost--ready {
+      background: rgba(34, 197, 94, .12);
+      color: #86efac;
+    }
+    .retreat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
     }
     .retreat-chip {
-      min-height: 26px;
-      padding: .32rem .7rem;
+      min-height: 2.6rem;
+      padding: .55rem .75rem;
+      border: 1px solid rgba(255, 255, 255, .13);
+      border-radius: .65rem;
+      background: rgba(255, 255, 255, .04);
+      color: #d8d3df;
+      font: inherit;
       font-size: .72rem;
-    }
-    .retreat-button {
-      min-height: 34px;
-      padding: .48rem .9rem;
-      font-size: .78rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
     }
     .retreat-chip:hover,
-    .retreat-button:hover:not(:disabled),
     .retreat-chip--selected {
-      background: rgba(251, 191, 36, .14);
-      border-color: rgba(251, 191, 36, .9);
+      background: rgba(201, 162, 39, .12);
+      border-color: rgba(232, 197, 71, .65);
       color: #fef3c7;
     }
-    .retreat-button:disabled {
-      cursor: not-allowed;
-      opacity: .42;
-      filter: grayscale(.45);
-      box-shadow: none;
+    .retreat-chip:focus-visible,
+    .retreat-option:has(input:focus-visible) {
+      outline: 3px solid rgba(251, 191, 36, .42);
+      outline-offset: 2px;
     }
   `],
 })

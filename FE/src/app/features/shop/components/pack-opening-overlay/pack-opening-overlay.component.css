@@ -51,9 +51,9 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.2em;
   color: #e8c547;
   padding: 6px 16px;
@@ -99,9 +99,9 @@
 }
 
 .pack-title-eyebrow {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.4em;
   color: rgba(201, 162, 39, 0.6);
   text-transform: uppercase;
@@ -109,9 +109,9 @@
 }
 
 .pack-title-main {
-  font-family: 'Cinzel Decorative', serif;
+  font-family: var(--font-family-base);
   font-size: 28px;
-  font-weight: 900;
+  font-weight: 700;
   background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -207,9 +207,9 @@
 }
 
 .pack-brand {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 9px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.3em;
   color: rgba(255, 255, 255, 0.5);
   text-transform: uppercase;
@@ -217,9 +217,9 @@
 }
 
 .pack-name-big {
-  font-family: 'Cinzel Decorative', serif;
+  font-family: var(--font-family-base);
   font-size: 16px;
-  font-weight: 900;
+  font-weight: 700;
   background: linear-gradient(135deg, #e8c547, #c9a227);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -258,7 +258,7 @@
   padding: 4px 12px;
   border: 1px solid rgba(201, 162, 39, 0.4);
   border-radius: 999px;
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 8px;
   letter-spacing: 0.2em;
   color: #c9a227;
@@ -267,9 +267,9 @@
 }
 
 .pack-cta {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.25em;
   color: rgba(240, 232, 208, 0.6);
   text-transform: uppercase;
@@ -338,7 +338,7 @@
 }
 
 .reveal-counter {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
   letter-spacing: 0.3em;
   color: rgba(240, 232, 208, 0.5);
@@ -347,7 +347,7 @@
 
 .reveal-counter span {
   color: #e8c547;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .pending-stack {
@@ -383,7 +383,7 @@
 }
 
 .tap-hint {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-family-base);
   font-size: 11px;
   letter-spacing: 0.3em;
   color: rgba(240, 232, 208, 0.5);

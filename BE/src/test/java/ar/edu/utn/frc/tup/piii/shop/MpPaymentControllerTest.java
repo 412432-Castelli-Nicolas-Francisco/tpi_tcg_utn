@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.shop;
 import ar.edu.utn.frc.tup.piii.shop.controller.MpPaymentController;
 import ar.edu.utn.frc.tup.piii.shop.dto.PaymentHistoryResponse;
 import ar.edu.utn.frc.tup.piii.shop.service.MpPaymentService;
+import ar.edu.utn.frc.tup.piii.shared.ratelimit.RateLimitService;
 import ar.edu.utn.frc.tup.piii.shared.security.JwtAuthenticationFilter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +44,9 @@ class MpPaymentControllerTest {
 
     @MockBean
     private MpPaymentService mpPaymentService;
+
+    @MockBean
+    private RateLimitService rateLimitService;
 
     @BeforeEach
     void setupAuth() {

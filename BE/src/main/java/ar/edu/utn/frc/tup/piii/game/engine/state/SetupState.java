@@ -126,6 +126,20 @@ public class SetupState extends AbstractEmptyState {
                 }
                 redrawWithoutMulliganCount(context, context.getPlayer1Id());
                 redrawWithoutMulliganCount(context, context.getPlayer2Id());
+                // Persist the silent-loop redraws too so clients that connect
+                // *after* setup completes (i.e. miss the live MULLIGAN events
+                // emitted before subscription) can still replay the ceremony
+                // from the snapshotted GameStateDTO.
+                context.getMulliganCounts().merge(context.getPlayer1Id(), 1, Integer::sum);
+                context.getMulliganCounts().merge(context.getPlayer2Id(), 1, Integer::sum);
+                // Observability: publish MULLIGAN events so the FE can show
+                // the shuffle animation and the modal even in the rare case
+                // where both players need to redraw simultaneously (no extra
+                // cards drawn because neither player "lost" the mulligan).
+                boolean p1NowHasBasic = hasBasicPokemon(context, context.getPlayerBoard(context.getPlayer1Id()).getHand());
+                boolean p2NowHasBasic = hasBasicPokemon(context, context.getPlayerBoard(context.getPlayer2Id()).getHand());
+                publishMulligan(context, context.getPlayer1Id(), safety, p1NowHasBasic, 0);
+                publishMulligan(context, context.getPlayer2Id(), safety, p2NowHasBasic, 0);
                 continue;
             }
 
@@ -155,13 +169,19 @@ public class SetupState extends AbstractEmptyState {
             drawInitialHand(context, mulliganPlayerId);
 
             boolean finalMulligan = hasBasicPokemon(context, mulliganBoard.getHand());
-            int extraCards = finalMulligan ? Math.max(0, mulliganCount - 1) : 0;
+            // PTCG rule: opponent draws 1 extra card per mulligan, not per
+            // mulligan beyond the first. Previously the formula was
+            // (mulliganCount - 1) which undercounted by 1 (e.g. 5 mulligans
+            // → 4 extras instead of 5).
+            int extraCards = finalMulligan ? mulliganCount : 0;
             publishMulligan(context, mulliganPlayerId, mulliganCount, finalMulligan, extraCards);
             if (finalMulligan) {
                 drawCards(context, context.getPlayerBoard(opponentId), extraCards, true);
             }
         }
-        context.getMulliganCounts().put(mulliganPlayerId, mulliganCount);
+        // Merge instead of put so single-player path stacks on top of any
+        // silent-loop redraws this player already accumulated.
+        context.getMulliganCounts().merge(mulliganPlayerId, mulliganCount, Integer::sum);
     }
 
     private void returnHandToDeck(PlayerBoard board) {
@@ -337,7 +357,7 @@ public class SetupState extends AbstractEmptyState {
         context.enqueueEvent(GameEvent.builder()
             .eventType(COIN_FLIP)
             .gameId(context.getGameId())
-            .payload(Map.of("context", "FIRST_TURN", "result", result.name(), "winnerPlayerId", winnerId))
+            .payload(Map.of("context", "FIRST_TURN", "reason", "FIRST_TURN", "result", result.name(), "winnerPlayerId", winnerId))
             .build());
     }
 

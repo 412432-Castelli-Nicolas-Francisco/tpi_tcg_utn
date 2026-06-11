@@ -18,6 +18,16 @@
     </h1>
 
     <div class="tiles">
+      <div class="tile-wrapper">
+        <div class="floating-deck" aria-hidden="true">
+          <div class="floating-deck__stack">
+            @for (i of deckLayers; track i) {
+              <span class="floating-deck__card floating-deck__card--layer" [style.--i]="i"></span>
+            }
+            <span class="floating-deck__card floating-deck__card--top"></span>
+          </div>
+          <span class="floating-deck__shadow"></span>
+        </div>
       <a class="tile" routerLink="/launcher/decks">
         <span class="tile-icon" aria-hidden="true">
           <ng-icon name="heroCpuChip" size="24" />
@@ -28,7 +38,27 @@
         </div>
         <span class="tile-arrow" aria-hidden="true">→</span>
       </a>
+      </div>
 
+      <div class="tile-wrapper">
+        <div class="floating-catalog" aria-hidden="true">
+          @for (face of catalogFaces(); track $index; let i = $index) {
+            <div class="floating-catalog__card" [class.floating-catalog__card--right]="i === 1">
+              <div class="floating-catalog__flipper" [class.is-flipped]="face.flipped">
+                <div class="floating-catalog__face floating-catalog__face--front">
+                  @if (face.front) {
+                    <img [src]="face.front.imageUrl" alt="" class="floating-catalog__img" />
+                  }
+                </div>
+                <div class="floating-catalog__face floating-catalog__face--back">
+                  @if (face.back) {
+                    <img [src]="face.back.imageUrl" alt="" class="floating-catalog__img" />
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
       <a class="tile" routerLink="/launcher/cards">
         <span class="tile-icon" aria-hidden="true">
           <ng-icon name="heroRectangleStack" size="24" />
@@ -39,7 +69,21 @@
         </div>
         <span class="tile-arrow" aria-hidden="true">→</span>
       </a>
+      </div>
 
+      <div class="tile-wrapper">
+        <div class="floating-shop" aria-hidden="true">
+          <div class="floating-shop__card-stage">
+            @if (shopCard(); as sc) {
+              @for (s of [sc]; track s.id) {
+                <img [src]="s.imageUrl" alt="" class="floating-shop__card" />
+              }
+            }
+          </div>
+          <div class="floating-shop__pack">
+            <div class="floating-shop__pack-glow"></div>
+          </div>
+        </div>
       <a class="tile" routerLink="/launcher/shop">
         <span class="tile-icon" aria-hidden="true">
           <ng-icon name="heroCube" size="24" />
@@ -50,6 +94,7 @@
         </div>
         <span class="tile-arrow" aria-hidden="true">→</span>
       </a>
+      </div>
     </div>
   </div>
 </div>

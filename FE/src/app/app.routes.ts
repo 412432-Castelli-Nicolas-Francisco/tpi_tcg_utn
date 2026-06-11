@@ -89,7 +89,7 @@ export const routes: Routes = [
       },
       {
         path: 'cards',
-        data: { title: 'NAV.CARDS' },
+        data: { title: 'NAV.CARDS', preload: true },
         loadComponent: () =>
           import('./features/pokedex/cards/cards.component').then((m) => m.CardsComponent),
       },
@@ -104,8 +104,10 @@ export const routes: Routes = [
         path: 'leaderboard',
         data: { title: 'NAV.LEADERBOARD' },
         loadComponent: () =>
-          import('./features/leaderboard/leaderboard/leaderboard.component')
-            .then((m) => m.LeaderboardComponent),
+          import('./features/leaderboard/pages/leaderboard/leaderboard.component')
+.then(
+            (m) => m.LeaderboardComponent
+          ),
       },
       {
         path: 'profile',
@@ -118,13 +120,13 @@ export const routes: Routes = [
       },
       {
         path: 'decks',
-        data: { title: 'NAV.DECKS' },
+        data: { title: 'NAV.DECKS', preload: true },
         loadChildren: () =>
           import('./features/decks/decks.routes').then((m) => m.decksRoutes),
       },
       {
         path: 'collection',
-        data: { title: 'NAV.COLLECTION' },
+        data: { title: 'NAV.COLLECTION', preload: true },
         loadChildren: () =>
           import('./features/collection/collection.routes').then((m) => m.collectionRoutes),
       },

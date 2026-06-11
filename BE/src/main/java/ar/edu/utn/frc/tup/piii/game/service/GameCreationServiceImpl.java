@@ -7,12 +7,14 @@ import ar.edu.utn.frc.tup.piii.decks.entity.Deck;
 import ar.edu.utn.frc.tup.piii.decks.entity.DeckCard;
 import ar.edu.utn.frc.tup.piii.decks.repository.DeckCardRepository;
 import ar.edu.utn.frc.tup.piii.decks.repository.DeckRepository;
+import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
+import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,6 +51,16 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class GameCreationServiceImpl implements GameCreationService {
 
+    /**
+     * Bot personalities allowed by the {@code chk_g_pers} CHECK on the games
+     * table. Picked at random on PVE creation so that until the personality
+     * affects bot strategy the column is at least populated (and there's no
+     * silent flat-default that biases later analytics).
+     */
+    private static final String[] BOT_PERSONALITIES = {
+        "HERNAN", "SANTORO", "RAMIRO", "JOAQUIN", "FABIO", "JUANSE", "MARTIN"
+    };
+
     private final DeckRepository deckRepository;
     private final DeckCardRepository deckCardRepository;
     private final CardRepository cardRepository;
@@ -56,6 +68,9 @@ public class GameCreationServiceImpl implements GameCreationService {
     private final GameEngine gameEngine;
     private final UserRepository userRepository;
     private final CodemonMetrics metrics;
+    private final CompetitiveDeckService competitiveDeckService;
+    private final BotChatService botChatService;
+    private final AfterCommitExecutor afterCommitExecutor;
 
     private final SecureRandom random = new SecureRandom();
     private Long botUserId;
@@ -91,6 +106,10 @@ public class GameCreationServiceImpl implements GameCreationService {
     // -------------------------------------------------------------------------
 
     private CreateGameResponse createPveGame(Long userId, CreateGameRequest request) {
+        if (request.botDifficulty() != null && !"EASY".equals(request.botDifficulty())) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                "Only EASY bot difficulty is currently available");
+        }
         Deck humanDeck = loadDeck(request.deckId(), userId);
         List<Card> humanCards = expandDeck(humanDeck.getId());
 
@@ -102,20 +121,23 @@ public class GameCreationServiceImpl implements GameCreationService {
         Deck botDeck = starters.get(random.nextInt(starters.size()));
         List<Card> botCards = expandDeck(botDeck.getId());
 
+        String personality = BOT_PERSONALITIES[random.nextInt(BOT_PERSONALITIES.length)];
         Game game = gameRepository.save(Game.builder()
             .matchType("PVE")
             .player1Id(userId)
             .player1DeckId(humanDeck.getId())
             .player2Id(botUserId)
             .player2DeckId(botDeck.getId())
-            .botDifficulty(request.botDifficulty() != null ? request.botDifficulty() : "EASY")
+            .botDifficulty("EASY")
+            .botPersonality(personality)
             .status("ACTIVE")
             .turnNumber(0)
             .startedAt(LocalDateTime.now())
             .build());
 
-        gameEngine.initializeGame(game.getId(), userId, botUserId, "PVE",
+        gameEngine.initializeGame(game.getId(), userId, botUserId, "PVE", personality,
             humanCards, botCards);
+        afterCommitExecutor.execute(() -> botChatService.onGameCreated(game));
 
         metrics.recordGameStarted("PVE");
         log.info("Created PVE game {} for user {} (deck {} vs bot deck {})",
@@ -134,12 +156,11 @@ public class GameCreationServiceImpl implements GameCreationService {
                 "player2Id, player2DeckId, and roomCode are required for ROOM matches");
         }
 
-        Deck player1Deck = loadDeck(request.deckId(), userId);
+        Deck player1Deck = competitiveDeckService.requireValidOwnedDeck(userId, request.deckId());
         List<Card> player1Cards = expandDeck(player1Deck.getId());
 
-        Deck player2Deck = deckRepository.findById(request.player2DeckId())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                "Deck not found: " + request.player2DeckId()));
+        Deck player2Deck = competitiveDeckService.requireValidOwnedDeck(
+            request.player2Id(), request.player2DeckId());
         List<Card> player2Cards = expandDeck(player2Deck.getId());
 
         Game game = gameRepository.save(Game.builder()
@@ -174,12 +195,11 @@ public class GameCreationServiceImpl implements GameCreationService {
                 "player2Id and player2DeckId are required for QUEUE matches");
         }
 
-        Deck player1Deck = loadDeck(request.deckId(), userId);
+        Deck player1Deck = competitiveDeckService.requireValidOwnedDeck(userId, request.deckId());
         List<Card> player1Cards = expandDeck(player1Deck.getId());
 
-        Deck player2Deck = deckRepository.findById(request.player2DeckId())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                "Deck not found: " + request.player2DeckId()));
+        Deck player2Deck = competitiveDeckService.requireValidOwnedDeck(
+            request.player2Id(), request.player2DeckId());
         List<Card> player2Cards = expandDeck(player2Deck.getId());
 
         Game game = gameRepository.save(Game.builder()

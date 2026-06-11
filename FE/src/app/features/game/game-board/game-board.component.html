@@ -24,6 +24,14 @@
   <div class="action-error-toast" role="alert">{{ msg }}</div>
 }
 
+<!-- Frente C — visible warning when an action is taking longer than expected -->
+@if (warnSlowNetwork()) {
+  <div class="slow-network-badge" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    Esperando respuesta del servidor…
+  </div>
+}
+
 @if (actionFeedback(); as msg) {
   <div class="action-feedback-toast" role="status" aria-live="polite">{{ msg }}</div>
 }
@@ -53,21 +61,45 @@
   </div>
 }
 
-@if (showCoinFlip() && coinFlipData(); as data) {
+@if (coinFlipOverlay.currentFlip(); as data) {
   <app-coin-flip-overlay
-    [result]="data.result"
-    [winnerPlayerId]="data.winnerPlayerId"
+    [variant]="data.variant"
+    [result]="data.result ?? null"
+    [results]="data.results ?? null"
+    [winnerPlayerId]="data.winnerPlayerId ?? null"
     [myUserId]="myUserId() ?? 0"
+    [headerText]="data.headerText ?? null"
+    [subtitleText]="data.subtitleText ?? null"
+    [headerKey]="data.headerKey ?? null"
+    [subtitleKey]="data.subtitleKey ?? null"
+    [headerParams]="data.headerParams ?? null"
+    [subtitleParams]="data.subtitleParams ?? null"
     (dismissed)="onCoinFlipDismissed()"
   />
 }
 
-@if (showMulliganModal() && mulliganPayload(); as data) {
-  <app-mulligan-modal
-    [isOwnMulligan]="data.isOwn"
-    [mulliganCount]="data.count"
-    [extraCardsDrawn]="data.extra"
-    (dismissed)="onMulliganDismissed()"
+@if (mulliganCeremony.currentBanner(); as ev) {
+  <app-mulligan-banner
+    [side]="ev.side"
+    [count]="ev.count"
+    [extra]="ev.extra"
+    (done)="onMulliganBannerDone()"
+  />
+}
+
+@if (matchStartOverlay.currentBanner(); as ms) {
+  <app-match-start-banner
+    [firstSide]="ms.firstSide"
+    [turnNumber]="ms.turnNumber"
+    (done)="onMatchStartBannerDone()"
+  />
+}
+
+@if (trainerPlayOverlay.currentPlay(); as tp) {
+  <app-trainer-play-banner
+    [cardId]="tp.cardId"
+    [side]="tp.side"
+    (done)="onTrainerPlayBannerDone()"
   />
 }
 
@@ -76,6 +108,8 @@
     [winnerId]="data.winnerId"
     [reason]="data.reason"
     [myUserId]="myUserId() ?? 0"
+    [matchResult]="matchResult()"
+    [matchType]="matchIntroInfo().matchType"
   />
 }
 
@@ -85,32 +119,36 @@
   <!-- Opponent player frame (top-left) -->
   <app-player-frame
     slot="top-left"
-    [nickname]="opponentLabel"
+    [nickname]="opponentLabel()"
     [avatarId]="'hex-maniac'"
     [side]="'top'"
     [isActive]="!isMyTurn() && !!currentState() && currentState() !== 'SETUP'"
   />
 
   <!-- Opponent deck + discard -->
-  <app-deck-discard
-    slot="opp-deck"
-    side="opponent"
-    [deckSize]="opponentBoard()?.deckSize ?? 0"
-    [discardPile]="opponentBoard()?.discardPile ?? []"
-    [drawTrigger]="oppDrawTrigger()"
-    [shuffleTrigger]="oppShuffleTrigger()"
-  />
+  <div slot="opp-deck" #oppDeckAnchor class="board-slot-anchor">
+    <app-deck-discard
+      side="opponent"
+      [deckSize]="opponentBoard()?.deckSize ?? 0"
+      [discardPile]="opponentBoard()?.discardPile ?? []"
+      [drawTrigger]="oppDrawTrigger()"
+      [shuffleTrigger]="oppShuffleTrigger()"
+    />
+  </div>
 
   <!-- Opponent hand count (top centre chip) -->
-  <app-hand-count slot="opp-hand-count" [count]="opponentBoard()?.handCount ?? 0" />
+  <div slot="opp-hand-count" #oppHandAnchor class="board-slot-anchor">
+    <app-hand-count [count]="opponentBoard()?.handCount ?? 0" />
+  </div>
 
   <!-- Opponent prizes -->
-  <app-prize-stack
-    slot="opp-prizes"
-    side="opponent"
-    [count]="opponentBoard()?.prizesCount ?? 0"
-    [canTake]="false"
-  />
+  <div slot="opp-prizes" #oppPrizesAnchor class="board-slot-anchor">
+    <app-prize-stack
+      side="opponent"
+      [count]="opponentBoard()?.prizesCount ?? 0"
+      [canTake]="false"
+    />
+  </div>
 
   <!-- Opponent bench + stadium (combined row, spacer balances stadium so bench is screen-centered) -->
   <div slot="opp-bench" class="bench-stadium-row">
@@ -119,13 +157,16 @@
       side="opponent"
       [bench]="opponentBoard()?.bench ?? []"
       idPrefix="opp-bench"
+      [incomingHit]="lastDamage()"
+      [incomingKO]="lastKO()"
+      [incomingStatusApplied]="lastStatusApplied()"
       (slotSelected)="onOpponentBenchSlotSelected($event)"
       (zoomRequested)="onZoomCard($event)"
     />
     <div class="bench-stadium-divider"></div>
     <app-stadium-zone
       side="opponent"
-      [ownerLabel]="opponentLabel"
+      [ownerLabel]="opponentLabel()"
       [cardId]="opponentStadiumCardId()"
       (zoomRequested)="onZoomCard($event)"
     />
@@ -138,7 +179,13 @@
     [pokemon]="opponentBoard()?.active ?? null"
     [energySummaries]="opponentBoard()?.activeEnergySummaries ?? []"
     [incomingHit]="lastDamage()"
+    [incomingKO]="lastKO()"
+    [incomingStatusTick]="lastStatusTick()"
+    [incomingStatusApplied]="lastStatusApplied()"
+    [incomingAttack]="lastAttackDeclared()"
+    [incomingHeal]="lastHeal()"
     dropListId="opp-active-drop"
+    [suppressHoverLift]="handDragging()"
     (zoomRequested)="onZoomCard($event)"
   />
 
@@ -151,31 +198,45 @@
       [awaitingReplacement]="awaitingReplacement()"
       [amIAwaitingReplacement]="amIAwaitingReplacement()"
       [amIAwaitingPrize]="amIAwaitingPrize()"
-      [selectedPokemon]="selectedActivePokemon()"
       [hasActive]="hasActive()"
       [benchCount]="myBoard()?.bench?.length ?? 0"
       [confirmed]="iConfirmedSetup()"
       [iAmCoinFlipWinner]="iAmCoinFlipWinner()"
+      [ceremonyActive]="preCeremonyActive()"
       [myActive]="myBoard()?.active ?? null"
       [myBench]="myBoard()?.bench ?? []"
       [activeEnergySummaries]="myBoard()?.activeEnergySummaries ?? []"
       [gameFinished]="gameFinished()"
+      [actionLocked]="isActionLocked()"
       (actionEmitted)="onAction($event)"
     />
   </div>
 
   <!-- My active -->
   <app-active-pokemon
+    #myActiveAnchor
     slot="my-active"
     side="player"
     [pokemon]="myBoard()?.active ?? null"
     [energySummaries]="myBoard()?.activeEnergySummaries ?? []"
     [selected]="selectedActivePokemon()?.instanceId === myBoard()?.active?.instanceId"
     [incomingHit]="lastDamage()"
+    [incomingKO]="lastKO()"
+    [incomingStatusTick]="lastStatusTick()"
+    [incomingStatusApplied]="lastStatusApplied()"
+    [incomingAttack]="lastAttackDeclared()"
+    [incomingHeal]="lastHeal()"
     [dropListId]="activeDropListId()"
     [connectedLists]="handDropListIds()"
     [dropEnabled]="handPlayable()"
+    [dropAllowed]="canDropOnActive"
+    [landing]="landingActive() > 0"
+    [suppressHoverLift]="handDragging()"
+    [attacksEnabled]="activeAttacksEnabled()"
+    [firstTurnAttackBlocked]="firstTurnAttackBlocked()"
+    [actionLocked]="isActionLocked()"
     (select)="onActivePokemonSelected($event)"
+    (attackDeclared)="onActiveAttackDeclared($event)"
     (cardDropped)="onActiveCardDropped($event)"
     (zoomRequested)="onZoomCard($event)"
   />
@@ -187,9 +248,15 @@
       side="player"
       [bench]="myBoard()?.bench ?? []"
       [connectedLists]="benchDropListIds()"
+      [dropAllowed]="canDropOnBench"
       idPrefix="my-bench"
       [selectedIndex]="selectedBenchIndex()"
       [highlight]="amIAwaitingReplacement()"
+      [landingSlotIndex]="landingBenchSlotIndex()"
+      [suppressHoverLift]="handDragging()"
+      [incomingHit]="lastDamage()"
+      [incomingKO]="lastKO()"
+      [incomingStatusApplied]="lastStatusApplied()"
       (slotSelected)="onBenchSlotSelected($event)"
       (cardDropped)="onBenchCardDropped($event)"
       (zoomRequested)="onZoomCard($event)"
@@ -204,18 +271,19 @@
   </div>
 
   <!-- My prizes -->
-  <app-prize-stack
-    slot="my-prizes"
-    side="player"
-    [count]="myBoard()?.prizesCount ?? 0"
-    [canTake]="amIAwaitingPrize()"
-    (takePrize)="onTakePrize()"
-  />
+  <div slot="my-prizes" #myPrizesAnchor class="board-slot-anchor">
+    <app-prize-stack
+      side="player"
+      [count]="myBoard()?.prizesCount ?? 0"
+      [canTake]="amIAwaitingPrize()"
+      (takePrize)="onTakePrize()"
+    />
+  </div>
 
   <!-- Bottom-left: player frame + chat -->
   <div slot="bottom-left" class="bottom-left-wrap">
     <app-player-frame
-      [nickname]="youLabel"
+      [nickname]="youLabel()"
       [avatarId]="'ace-trainer'"
       [side]="'bottom'"
       [isActive]="isMyTurn()"
@@ -245,9 +313,14 @@
       [hasActive]="hasActive()"
       [benchSlotsRemaining]="benchSlotsRemaining()"
       [isSetup]="isSetup()"
+      [evolutionBlocked]="firstTurnAttackBlocked()"
+      [prizeCardIds]="prizeCardIds()"
+      [flightLandedCardIds]="flightLandedCardIds()"
+      [unplayableCardIds]="myUnplayableItemIds()"
       (actionEmitted)="onHandAction($event)"
       (cardClicked)="onHandCardClicked($event)"
       (zoomRequested)="onZoomCard($event)"
+      (draggingChange)="handDragging.set($event)"
     />
   </div>
 
@@ -272,11 +345,42 @@
     aria-hidden="true"
     [style.left.px]="flight.startX"
     [style.top.px]="flight.startY"
+    [style.width.px]="flight.width"
+    [style.height.px]="flight.height"
     [style.--draw-dx]="flight.deltaX + 'px'"
     [style.--draw-dy]="flight.deltaY + 'px'"
     [style.--draw-mid-x]="flight.midX + 'px'"
     [style.--draw-mid-y]="flight.midY + 'px'"
-  ></div>
+  >
+    <div class="draw-flight-card__inner">
+      <div class="draw-flight-card__face draw-flight-card__back"></div>
+      <div class="draw-flight-card__face draw-flight-card__front">
+        <img [src]="flight.cardImageUrl" alt="" draggable="false" />
+      </div>
+    </div>
+  </div>
+}
+
+@for (flight of myPrizeFlights(); track flight.id) {
+  <div
+    class="draw-flight-card prize-flight-card"
+    aria-hidden="true"
+    [style.left.px]="flight.startX"
+    [style.top.px]="flight.startY"
+    [style.width.px]="flight.width"
+    [style.height.px]="flight.height"
+    [style.--draw-dx]="flight.deltaX + 'px'"
+    [style.--draw-dy]="flight.deltaY + 'px'"
+    [style.--draw-mid-x]="flight.midX + 'px'"
+    [style.--draw-mid-y]="flight.midY + 'px'"
+  >
+    <div class="draw-flight-card__inner">
+      <div class="draw-flight-card__face draw-flight-card__back"></div>
+      <div class="draw-flight-card__face draw-flight-card__front">
+        <img [src]="flight.cardImageUrl" alt="" draggable="false" />
+      </div>
+    </div>
+  </div>
 }
 
 @if (zoomCardId(); as id) {
@@ -284,29 +388,216 @@
 }
 
 @if (!matchStarted()) {
-  <div class="match-start-overlay" role="dialog" aria-modal="true" aria-labelledby="match-start-title">
-    <div class="match-start-panel">
-      <span class="match-start-panel__kicker">{{ 'GAME.BOARD.CODEMON_BATTLE' | translate }}</span>
-      <h2 id="match-start-title">{{ 'GAME.BOARD.BATTLEFIELD_READY' | translate }}</h2>
-      <p class="match-start-panel__copy">
-        {{ 'GAME.BOARD.REVIEW_SETUP' | translate }}
-      </p>
-      <div class="match-start-panel__facts">
-        <span>{{ 'GAME.BOARD.MODE_LABEL' | translate: { mode: introModeLabel() } }}</span>
-        @if (matchIntroInfo().botDifficulty; as difficulty) {
-          <span>{{ 'GAME.BOARD.DIFFICULTY_LABEL' | translate: { difficulty } }}</span>
-        }
-        <span>{{ 'GAME.BOARD.DECK_LABEL' | translate: { name: matchIntroInfo().deckName } }}</span>
-      </div>
-      <button class="match-start-panel__button" type="button" (click)="startMatch()">
+  <app-game-modal
+    titleId="match-start-title"
+    descriptionId="match-start-description"
+    size="medium"
+  >
+    <span game-modal-eyebrow class="game-modal-eyebrow">
+      {{ 'GAME.BOARD.CODEMON_BATTLE' | translate }}
+    </span>
+    <h2 game-modal-title id="match-start-title" class="game-modal-title">
+      {{ 'GAME.BOARD.BATTLEFIELD_READY' | translate }}
+    </h2>
+    <p game-modal-description id="match-start-description" class="game-modal-description">
+      {{ 'GAME.BOARD.REVIEW_SETUP' | translate }}
+    </p>
+
+    <div class="match-start-facts">
+      <span>{{ 'GAME.BOARD.MODE_LABEL' | translate: { mode: introModeLabel() } }}</span>
+      @if (matchIntroInfo().botDifficulty; as difficulty) {
+        <span>{{ 'GAME.BOARD.DIFFICULTY_LABEL' | translate: { difficulty } }}</span>
+      }
+      <span>{{ 'GAME.BOARD.DECK_LABEL' | translate: { name: matchIntroInfo().deckName } }}</span>
+      @if (matchIntroInfo().opponentName; as opponentName) {
+        <span>{{ 'GAME.BOARD.OPPONENT_NAME_LABEL' | translate: { name: opponentName } }}</span>
+      }
+    </div>
+
+    <div game-modal-actions class="game-modal-actions game-modal-actions--center">
+      <button
+        class="game-modal-button game-modal-button--primary"
+        type="button"
+        (click)="startMatch()"
+      >
         {{ 'GAME.BOARD.START_BATTLE' | translate }}
       </button>
     </div>
-  </div>
+  </app-game-modal>
+}
+
+@if (benchSelectionPrompt(); as benchPrompt) {
+  <app-game-modal
+    titleId="bench-selection-title"
+    descriptionId="bench-selection-description"
+    size="wide"
+  >
+    <span game-modal-eyebrow class="game-modal-eyebrow">
+      {{ 'GAME.MODAL.ACTION_REQUIRED' | translate }}
+    </span>
+    <h2 game-modal-title id="bench-selection-title" class="game-modal-title">
+      {{ 'GAME.MODAL.CHOOSE_TARGETS' | translate: { count: benchPrompt.count } }}
+    </h2>
+    <p game-modal-description id="bench-selection-description" class="game-modal-description">
+      {{ 'GAME.MODAL.BENCH_DAMAGE_DESCRIPTION' | translate: { attack: benchPrompt.attackName, amount: benchPrompt.amount } }}
+    </p>
+
+    <ul class="game-selection-grid">
+      @for (p of benchSelectionTargets(); track p.instanceId) {
+        <li>
+          <button
+            type="button"
+            class="game-selection-card"
+            [class.game-selection-card--selected]="isBenchSelected(p.instanceId)"
+            [attr.aria-pressed]="isBenchSelected(p.instanceId)"
+            (click)="toggleBenchSelection(p.instanceId)">
+            @if (p.imageSmallUrl) {
+              <img [src]="p.imageSmallUrl" [alt]="p.name" />
+            } @else {
+              <span class="game-selection-card__placeholder">{{ p.name }}</span>
+            }
+            <span class="game-selection-card__name">{{ p.name }}</span>
+            <span class="game-selection-card__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+            @if (benchSelectionOrder(p.instanceId) > 0) {
+              <span class="game-selection-card__badge">{{ benchSelectionOrder(p.instanceId) }}</span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+
+    <div game-modal-actions class="game-modal-actions">
+      <button
+        type="button"
+        class="game-modal-button game-modal-button--primary"
+        [disabled]="benchPrompt.selected.length !== benchPrompt.count"
+        (click)="confirmBenchSelection()">
+        {{ 'GAME.MODAL.CONFIRM_SELECTION' | translate }}
+        ({{ benchPrompt.selected.length }}/{{ benchPrompt.count }})
+      </button>
+    </div>
+  </app-game-modal>
+}
+
+@if (attachSelectionPrompt(); as attachPrompt) {
+  <app-game-modal
+    titleId="attach-selection-title"
+    descriptionId="attach-selection-description"
+    size="wide"
+  >
+    <span game-modal-eyebrow class="game-modal-eyebrow">
+      {{ 'GAME.MODAL.ACTION_REQUIRED' | translate }}
+    </span>
+    <h2 game-modal-title id="attach-selection-title" class="game-modal-title">
+      {{ 'GAME.MODAL.ATTACH_FROM_DISCARD_TITLE' | translate: { count: attachPrompt.count, type: attachPrompt.energyType } }}
+    </h2>
+    <p game-modal-description id="attach-selection-description" class="game-modal-description">
+      {{ 'GAME.MODAL.ATTACH_FROM_DISCARD_DESCRIPTION' | translate: { attack: attachPrompt.attackName, heads: attachPrompt.headsCount, count: attachPrompt.count, type: attachPrompt.energyType } }}
+    </p>
+
+    <ul class="game-selection-grid">
+      @for (p of attachSelectionTargets(); track p.instanceId) {
+        <li>
+          <button
+            type="button"
+            class="game-selection-card"
+            [class.game-selection-card--selected]="attachSelectionCountFor(p.instanceId) > 0"
+            [attr.aria-pressed]="attachSelectionCountFor(p.instanceId) > 0"
+            (click)="pickAttachTarget(p.instanceId)">
+            @if (p.imageSmallUrl) {
+              <img [src]="p.imageSmallUrl" [alt]="p.name" />
+            } @else {
+              <span class="game-selection-card__placeholder">{{ p.name }}</span>
+            }
+            <span class="game-selection-card__name">{{ p.name }}</span>
+            <span class="game-selection-card__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+            @if (attachSelectionCountFor(p.instanceId) > 0) {
+              <span class="game-selection-card__badge">×{{ attachSelectionCountFor(p.instanceId) }}</span>
+            }
+          </button>
+          @if (attachSelectionCountFor(p.instanceId) > 0) {
+            <button
+              type="button"
+              class="game-modal-button game-modal-button--ghost"
+              (click)="removeOneAttachFor(p.instanceId)">
+              {{ 'GAME.MODAL.ATTACH_FROM_DISCARD_REMOVE_ONE' | translate }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+
+    <div game-modal-actions class="game-modal-actions">
+      <button
+        type="button"
+        class="game-modal-button game-modal-button--ghost"
+        [disabled]="attachPrompt.selected.length === 0"
+        (click)="resetAttachSelection()">
+        {{ 'GAME.MODAL.ATTACH_FROM_DISCARD_RESET' | translate }}
+      </button>
+      <button
+        type="button"
+        class="game-modal-button game-modal-button--primary"
+        [disabled]="attachPrompt.selected.length !== attachPrompt.count"
+        (click)="confirmAttachSelection()">
+        {{ 'GAME.MODAL.CONFIRM_SELECTION' | translate }}
+        ({{ attachPrompt.selected.length }}/{{ attachPrompt.count }})
+      </button>
+    </div>
+  </app-game-modal>
+}
+
+@if (switchSelectionPrompt(); as switchPrompt) {
+  <app-game-modal
+    titleId="switch-selection-title"
+    descriptionId="switch-selection-description"
+    size="wide"
+  >
+    <span game-modal-eyebrow class="game-modal-eyebrow">
+      {{ 'GAME.MODAL.ACTION_REQUIRED' | translate }}
+    </span>
+    <h2 game-modal-title id="switch-selection-title" class="game-modal-title">
+      {{ 'GAME.MODAL.CHOOSE_NEW_ACTIVE' | translate }}
+    </h2>
+    <p game-modal-description id="switch-selection-description" class="game-modal-description">
+      @if (switchPrompt.reason === 'FORCED_BY_OPPONENT') {
+        {{ 'GAME.MODAL.SWITCH_FORCED_DESCRIPTION' | translate: { attack: switchPrompt.sourceAttackName } }}
+      } @else {
+        {{ 'GAME.MODAL.SWITCH_OWN_DESCRIPTION' | translate: { attack: switchPrompt.sourceAttackName } }}
+      }
+    </p>
+
+    <ul class="game-selection-grid">
+      @for (p of switchSelectionTargets(); track p.instanceId) {
+        <li>
+          <button
+            type="button"
+            class="game-selection-card"
+            (click)="selectSwitchTarget(p.instanceId)">
+            @if (p.imageSmallUrl) {
+              <img [src]="p.imageSmallUrl" [alt]="p.name" />
+            } @else {
+              <span class="game-selection-card__placeholder">{{ p.name }}</span>
+            }
+            <span class="game-selection-card__name">{{ p.name }}</span>
+            <span class="game-selection-card__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </app-game-modal>
 }
 
 @if (musicBlocked()) {
   <div class="music-blocked-toast" role="status">
     {{ 'GAME.BOARD.MUSIC_BLOCKED' | translate }}
   </div>
+}
+
+@if (browserConfig(); as cfg) {
+  <app-deck-discard-browser
+    [config]="cfg"
+    (confirmed)="onBrowserConfirmed($event)"
+    (cancelled)="cancelBrowser()"
+  />
 }

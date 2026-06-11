@@ -61,22 +61,25 @@ public class DrawPhaseState extends AbstractEmptyState {
         context.setTurnNumber(context.getTurnNumber() + 1);
         context.setTurnStartedAt(Instant.now());
         context.resetTurnFlags();
-        preparePokemonForTurn(activePlayerBoard.getAllPokemonInPlay());
         publishTurnStart(context, activePlayerId);
 
-        if (activePlayerBoard.getDeck().isEmpty()) {
-            victoryConditionChecker.checkDeckEmpty(context);
-            return;
-        }
-
-        String cardId = activePlayerBoard.getDeck().remove(0);
-        activePlayerBoard.getHand().add(cardId);
-
         if (context.isFirstTurn()) {
+            // El jugador que empieza no roba ni puede evolucionar en su primer turno.
+            // Los Pokémon quedan con turnsInPlay=0 (valor de setup) para que el check
+            // existente de turnsInPlay<1 los bloquee naturalmente, igual que un Pokémon
+            // recién jugado a mitad de turno.
             context.setFirstTurnAttackBlocked(true);
+        } else {
+            preparePokemonForTurn(activePlayerBoard.getAllPokemonInPlay());
+            if (activePlayerBoard.getDeck().isEmpty()) {
+                victoryConditionChecker.checkDeckEmpty(context);
+                return;
+            }
+            String cardId = activePlayerBoard.getDeck().remove(0);
+            activePlayerBoard.getHand().add(cardId);
+            publishCardDrawn(context, activePlayerId, cardId, activePlayerBoard.getDeck().size());
         }
 
-        publishCardDrawn(context, activePlayerId, cardId, activePlayerBoard.getDeck().size());
         context.setLastResult(GameActionResult.success(List.of()));
         if (handlerRegistry == null || statusEffectManager == null) {
             context.transitionTo(new MainPhaseState());

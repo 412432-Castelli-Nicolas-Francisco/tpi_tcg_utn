@@ -2,8 +2,10 @@ package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.Marker;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.EventPublisherPort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.MatchClosurePort;
@@ -52,6 +54,7 @@ class GameEngineTest {
             lockRegistry,
             mock(AttackEffectRepositoryPort.class),
             mock(MatchClosurePort.class),
+            mock(ar.edu.utn.frc.tup.piii.game.repository.GameRepository.class),
             "test"
         );
     }
@@ -104,13 +107,15 @@ class GameEngineTest {
     }
 
     @Test
-    void getState_deckIsNullForBothPlayers_onlyDeckSizeVisible() {
+    void getState_ownerSeesOwnDeck_opponentDeckIsNull() {
+        // Owner sees their own deck (required by Evosoda / Great Ball / Professor's
+        // Letter browsers). Opponent still only sees deckSize.
         GameContext ctx = ctxWithHands(List.of("card-A"), List.of("card-C"));
         when(snapshotRepo.loadLatest(1L)).thenReturn(Optional.of(ctx));
 
         GameStateDTO dto = engine.getState(1L, 1L);
 
-        assertThat(dto.getPlayer1().getDeck()).isNull();
+        assertThat(dto.getPlayer1().getDeck()).containsExactly("d1");
         assertThat(dto.getPlayer1().getDeckSize()).isEqualTo(1);
         assertThat(dto.getPlayer2().getDeck()).isNull();
         assertThat(dto.getPlayer2().getDeckSize()).isEqualTo(1);
@@ -179,6 +184,54 @@ class GameEngineTest {
         } catch (Exception ignored) {
             // State-level errors are acceptable — validation passed
         }
+    }
+
+    @Test
+    void processAction_pveBotReplacesActiveAfterBetweenTurnsKo() {
+        InPlayPokemon humanActive = pokemon("human-active", 100);
+        InPlayPokemon botActive = pokemon("bot-active", 100);
+        botActive.applyDamage(90);
+        botActive.getStatusConditions().add(StatusCondition.POISONED);
+        InPlayPokemon botReplacement = pokemon("bot-replacement", 80);
+
+        GameContext ctx = GameContext.builder()
+            .gameId(1L)
+            .player1Id(1L)
+            .player2Id(2L)
+            .matchType("PVE")
+            .currentTurnPlayerId(1L)
+            .turnNumber(3)
+            .currentStateName("MAIN_PHASE")
+            .board(GameBoard.builder()
+                .player1Board(PlayerBoard.builder()
+                    .userId(1L)
+                    .active(humanActive)
+                    .deck(new java.util.ArrayList<>(List.of("p1-deck")))
+                    .prizes(new java.util.ArrayList<>(List.of("p1-prize-1", "p1-prize-2")))
+                    .prizesCount(2)
+                    .build())
+                .player2Board(PlayerBoard.builder()
+                    .userId(2L)
+                    .active(botActive)
+                    .bench(new java.util.ArrayList<>(List.of(botReplacement)))
+                    .deck(new java.util.ArrayList<>(List.of("p2-draw")))
+                    .prizes(new java.util.ArrayList<>(List.of("p2-prize")))
+                    .prizesCount(1)
+                    .build())
+                .build())
+            .build();
+        when(snapshotRepo.loadLatest(1L)).thenReturn(Optional.of(ctx));
+
+        GameAction endTurn = new GameAction(ActionType.END_TURN, 1L, null, null, null, null);
+
+        GameActionResult result = engine.processAction(1L, 1L, endTurn);
+
+        assertThat(result.success()).isTrue();
+        assertThat(ctx.isAwaitingReplacement()).isFalse();
+        assertThat(ctx.getPlayerBoard(2L).getActive()).isEqualTo(botReplacement);
+        assertThat(ctx.getPlayerBoard(2L).getBench()).doesNotContain(botReplacement);
+        assertThat(ctx.getCurrentTurnPlayerId()).isEqualTo(2L);
+        assertThat(ctx.getCurrentStateName()).isEqualTo("MAIN_PHASE");
     }
 
     // -------------------------------------------------------------------------
@@ -250,5 +303,14 @@ class GameEngineTest {
         // @JsonIgnore fields must be null after roundtrip — GameEngine re-injects them on load
         assertThat(restored.getRandomizer()).isNull();
         assertThat(restored.getCurrentState()).isNull();
+    }
+
+    private static InPlayPokemon pokemon(String cardId, int hp) {
+        return InPlayPokemon.builder()
+            .cardId(cardId)
+            .name(cardId)
+            .maxHp(hp)
+            .currentHp(hp)
+            .build();
     }
 }

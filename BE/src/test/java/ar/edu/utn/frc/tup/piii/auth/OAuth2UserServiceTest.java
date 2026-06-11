@@ -67,6 +67,7 @@ class OAuth2UserServiceTest {
         mockSuperLoadUser(spyService, googleAttributes("google-sub-123", "ash@gmail.com", "Ash Ketchum"));
         when(oAuthAccountRepository.findByProviderAndProviderId("google", "google-sub-123"))
                 .thenReturn(Optional.of(account));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(existingUser));
 
         // When
         OAuth2User result = spyService.loadUser(googleRequest);

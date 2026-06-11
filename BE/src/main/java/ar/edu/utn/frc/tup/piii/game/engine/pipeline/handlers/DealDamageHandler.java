@@ -21,6 +21,11 @@ public class DealDamageHandler extends AttackHandler {
         if (finalDamage > 0) {
             request.getDefender().applyDamage(finalDamage);
             request.markDamaged(request.getDefender());
+        }
+
+        // Emit for any attack that had printed damage, even if reduced to 0 by tools/resistance.
+        // Pure-effect attacks (baseDamage = 0) are excluded to avoid spurious events.
+        if (finalDamage > 0 || request.getBaseDamage() > 0) {
             publishDamageDealt(request, finalDamage, false);
         }
         return proceed(request);

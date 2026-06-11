@@ -44,6 +44,7 @@ class GameEngineConcedeTest {
             lockRegistry,
             mock(AttackEffectRepositoryPort.class),
             mock(MatchClosurePort.class),
+            mock(ar.edu.utn.frc.tup.piii.game.repository.GameRepository.class),
             "test"
         );
     }

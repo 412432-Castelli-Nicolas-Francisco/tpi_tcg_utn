@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthTokenService;
 import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
+import ar.edu.utn.frc.tup.piii.auth.service.JwtBlacklistService;
 import ar.edu.utn.frc.tup.piii.auth.service.JwtTokenProvider;
 import ar.edu.utn.frc.tup.piii.auth.service.LoginEventService;
 import ar.edu.utn.frc.tup.piii.auth.service.TwoFactorService;
@@ -32,6 +33,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -59,6 +61,12 @@ class AuthServiceTest {
     private JwtTokenProvider jwtTokenProvider;
 
     @Mock
+    private AuthTokenService authTokenService;
+
+    @Mock
+    private JwtBlacklistService jwtBlacklistService;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @Mock
@@ -74,9 +82,6 @@ class AuthServiceTest {
     private TrustedIpRepository trustedIpRepository;
 
     @Mock
-    private AuthTokenService authTokenService;
-
-    @Mock
     private LoginEventService loginEventService;
 
     @InjectMocks
@@ -85,12 +90,9 @@ class AuthServiceTest {
     private static final AuthResponse FAKE_AUTH =
             new AuthResponse("access.token", "refresh-uuid", 900L);
 
-    private void injectRefreshExpiry() {
-        // refreshExpiryMs now lives in AuthTokenService — stub authTokenService instead
-    }
 
     @Test
-    void register_success_emailVerifiedTrue() {
+    void register_success_emailVerifiedFalse() {
         // Given
         RegisterRequest request = new RegisterRequest("ash", "ash@test.com", "Test123!", "Test123!");
         when(userRepository.existsByEmail("ash@test.com")).thenReturn(false);
@@ -111,7 +113,7 @@ class AuthServiceTest {
         assertEquals("access.token", response.accessToken());
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
-        assertTrue(!userCaptor.getValue().isEmailVerified(), "emailVerified starts false until user verifies via email");
+        assertFalse(userCaptor.getValue().isEmailVerified(), "emailVerified starts false until user verifies via email");
         assertThat(userCaptor.getValue().getRegistrationIp()).isEqualTo("10.0.0.1");
         verify(deckService).assignStarterDecksToUser(1L);
         verify(loginEventService).record(any(User.class), eq("10.0.0.1"), eq(LoginEventService.METHOD_PASSWORD), eq("Mozilla/5.0"), isNull());
@@ -182,14 +184,14 @@ class AuthServiceTest {
     void refresh_valid_token_returns_new_access_token() {
         // Given
         User user = buildUser();
-        String fakeHash = sha256("valid-uuid");
+        String tokenHash = sha256("valid-uuid");
         RefreshToken stored = RefreshToken.builder()
                 .user(user)
-                .tokenHash(fakeHash)
+                .tokenHash(tokenHash)
                 .expiresAt(LocalDateTime.now().plusDays(7))
                 .build();
-        when(authTokenService.hashToken("valid-uuid")).thenReturn(fakeHash);
-        when(refreshTokenRepository.findByTokenHash(fakeHash)).thenReturn(Optional.of(stored));
+        when(authTokenService.hashToken("valid-uuid")).thenReturn(tokenHash);
+        when(refreshTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(stored));
         when(jwtTokenProvider.generateAccessToken(user)).thenReturn("new.access.token");
         when(jwtTokenProvider.getExpiryMs()).thenReturn(900000L);
 
@@ -215,15 +217,15 @@ class AuthServiceTest {
     void refresh_revoked_token_throws_badCredentials() {
         // Given
         User user = buildUser();
-        String fakeHash = sha256("revoked-uuid");
+        String tokenHash = sha256("revoked-uuid");
         RefreshToken stored = RefreshToken.builder()
                 .user(user)
-                .tokenHash(fakeHash)
+                .tokenHash(tokenHash)
                 .expiresAt(LocalDateTime.now().plusDays(7))
                 .revokedAt(LocalDateTime.now().minusHours(1))
                 .build();
-        when(authTokenService.hashToken("revoked-uuid")).thenReturn(fakeHash);
-        when(refreshTokenRepository.findByTokenHash(fakeHash)).thenReturn(Optional.of(stored));
+        when(authTokenService.hashToken("revoked-uuid")).thenReturn(tokenHash);
+        when(refreshTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(stored));
 
         // When / Then
         assertThrows(BadCredentialsException.class, () -> authService.refresh("revoked-uuid"));

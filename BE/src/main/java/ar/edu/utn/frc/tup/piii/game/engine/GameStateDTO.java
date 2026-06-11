@@ -32,12 +32,26 @@ public class GameStateDTO {
     private Long awaitingReplacementPlayerId;
     private boolean awaitingPrize;
     private Long awaitingPrizePlayerId;
+    /**
+     * True while a Rapid-Spin-style attack effect has queued one or more bench
+     * switches that must be resolved before END_TURN can fire. FE uses this on
+     * reconnect/STATE_SYNC to re-show the switch prompt overlay.
+     */
+    private boolean awaitingSwitchSelection;
+    private Long awaitingSwitchPlayerId;
     private boolean finished;
     private Long winnerId;
     private String matchType;
+    private String botPersonality;
     private boolean firstTurnAttackBlocked;
     private Long coinFlipWinnerId;
     private Set<Long> setupConfirmedPlayerIds;
+    /**
+     * Per-player count of redraws during SETUP. Persisted so clients that
+     * connect after the live MULLIGAN events were emitted can still replay
+     * the ceremony from the snapshot (turnNumber=0 gate on the FE).
+     */
+    private Map<Long, Integer> mulliganCounts;
     private boolean energyAttachedThisTurn;
     private boolean supporterPlayedThisTurn;
     private boolean retreatedThisTurn;
@@ -76,6 +90,13 @@ public class GameStateDTO {
 
         /** Rich summaries of energies on the active Pokemon; computed from energyProfileLookup. */
         private List<AttachedEnergySummary> activeEnergySummaries;
+
+        /**
+         * Card IDs in this player's hand that cannot be played right now because
+         * they would have no effect (TCG rule: "you can't play a Trainer that has no effect").
+         * Only populated for the viewer's own board; null for the opponent.
+         */
+        private Set<String> unplayableItemCardIds;
     }
 
     /** Builds a fully populated (unsanitized) DTO from GameContext. */
@@ -102,12 +123,16 @@ public class GameStateDTO {
             .awaitingReplacementPlayerId(ctx.getAwaitingReplacementPlayerId())
             .awaitingPrize(ctx.isAwaitingPrize())
             .awaitingPrizePlayerId(ctx.getAwaitingPrizePlayerId())
+            .awaitingSwitchSelection(ctx.isAwaitingSwitchSelection())
+            .awaitingSwitchPlayerId(ctx.getAwaitingSwitchPlayerId())
             .finished(ctx.isFinished())
             .winnerId(ctx.getWinnerId())
             .matchType(ctx.getMatchType())
+            .botPersonality(ctx.getBotPersonality())
             .firstTurnAttackBlocked(ctx.isFirstTurnAttackBlocked())
             .coinFlipWinnerId(ctx.getCoinFlipWinnerId())
             .setupConfirmedPlayerIds(ctx.getSetupConfirmedPlayerIds())
+            .mulliganCounts(ctx.getMulliganCounts())
             .energyAttachedThisTurn(ctx.isEnergyAttachedThisTurn())
             .supporterPlayedThisTurn(ctx.isSupporterPlayedThisTurn())
             .retreatedThisTurn(ctx.isRetreatedThisTurn())
@@ -123,6 +148,14 @@ public class GameStateDTO {
             PlayerBoard board,
             Map<String, EnergyProfile> profiles,
             Map<String, ar.edu.utn.frc.tup.piii.cards.entity.Card> cardLookup) {
+        return fromBoard(board, profiles, cardLookup, null);
+    }
+
+    static PlayerStateDTO fromBoard(
+            PlayerBoard board,
+            Map<String, EnergyProfile> profiles,
+            Map<String, ar.edu.utn.frc.tup.piii.cards.entity.Card> cardLookup,
+            Set<String> unplayableItemCardIds) {
         if (board == null) return null;
         return PlayerStateDTO.builder()
             .userId(board.getUserId())
@@ -136,6 +169,7 @@ public class GameStateDTO {
             .bench(board.getBench())
             .discardPile(board.getDiscardPile())
             .activeEnergySummaries(buildSummaries(board.getActive(), profiles, cardLookup))
+            .unplayableItemCardIds(unplayableItemCardIds)
             .build();
     }
 

@@ -15,6 +15,9 @@ export enum ActionType {
   DECLARE_ATTACK = 'DECLARE_ATTACK',
   TAKE_PRIZE = 'TAKE_PRIZE',
   REPLACE_ACTIVE_AFTER_KO = 'REPLACE_ACTIVE_AFTER_KO',
+  SELECT_BENCH_TARGETS = 'SELECT_BENCH_TARGETS',
+  SELECT_ATTACH_TARGETS = 'SELECT_ATTACH_TARGETS',
+  SELECT_SWITCH_TARGET = 'SELECT_SWITCH_TARGET',
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
   CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
@@ -88,12 +91,26 @@ export interface PlayerBoardDTO {
   userId: number;
   hand: string[] | null;
   handCount: number;
+  /** Full deck of cardIds — only present for the viewer's own board (BE sanitizes
+   * the opponent's to null). Needed for Evosoda / Great Ball / Professor's Letter. */
+  deck?: string[] | null;
   deckSize: number;
   prizesCount: number;
   active: InPlayPokemonDTO | null;
   bench: InPlayPokemonDTO[];
   discardPile: string[];
   activeEnergySummaries?: AttachedEnergySummary[];
+  /** Card IDs that can't be played right now (TCG "no effect" rule). Only present on viewer's own board. */
+  unplayableItemCardIds?: string[] | null;
+}
+
+export interface PendingBenchDamageDTO {
+  attackerInstanceId: string;
+  defenderInstanceId: string;
+  attackName: string;
+  amount: number;
+  count: number;
+  applyWeaknessResistance: boolean;
 }
 
 export interface GameStateDTO {
@@ -105,12 +122,23 @@ export interface GameStateDTO {
   awaitingReplacementPlayerId: number | null;
   awaitingPrize: boolean;
   awaitingPrizePlayerId: number | null;
+  awaitingBenchSelection?: boolean;
+  awaitingBenchSelectionPlayerId?: number | null;
+  pendingBenchDamage?: PendingBenchDamageDTO | null;
+  /** True while an attack effect (Rapid Spin et al.) queued a bench switch
+   *  that must be resolved before END_TURN can fire. */
+  awaitingSwitchSelection?: boolean;
+  awaitingSwitchPlayerId?: number | null;
   finished: boolean;
   winnerId: number | null;
   matchType: string;
+  botPersonality?: string | null;
   firstTurnAttackBlocked: boolean;
   coinFlipWinnerId: number | null;
   setupConfirmedPlayerIds: number[];
+  /** Per-player redraw count during SETUP. Used to replay the mulligan
+   * ceremony for clients that subscribed after the live MULLIGAN events. */
+  mulliganCounts?: Record<number, number> | null;
   energyAttachedThisTurn: boolean;
   supporterPlayedThisTurn: boolean;
   retreatedThisTurn: boolean;
@@ -131,11 +159,34 @@ export interface GameEvent {
   privateTargetUserId?: number | null;
 }
 
+export interface MatchResultPayload {
+  result: 'WIN' | 'LOSS';
+  ratingBefore: number;
+  ratingAfter: number;
+  ratingDelta: number;
+  leagueBefore: 'BRONZE' | 'SILVER' | 'GOLD';
+  leagueAfter: 'BRONZE' | 'SILVER' | 'GOLD';
+  baseXp: number;
+  koXp: number;
+  requestedXp: number;
+  awardedXp: number;
+  dailyXp: number;
+  dailyCap: number;
+  experienceBefore: number;
+  experienceAfter: number;
+  levelBefore: number;
+  levelAfter: number;
+}
+
 export interface GameAction {
   type: ActionType;
   cardId?: string;
   targetPokemonId?: string;
   attackName?: string;
+  /**
+   * Free-form bag for action-specific data. Frente C piggybacks a `txId` here so
+   * the BE can echo it in STATE_SYNC and the FE can release its pending lock.
+   */
   extra?: Record<string, unknown>;
 }
 
@@ -155,4 +206,13 @@ export interface CreateGameResponse {
   gameId: number;
   matchType: string;
   status: string;
+}
+
+export interface ActiveGameResponse {
+  gameId: number;
+  matchType: string;
+  roomCode: string | null;
+  botDifficulty: string | null;
+  opponentId: number | null;
+  turnNumber: number;
 }

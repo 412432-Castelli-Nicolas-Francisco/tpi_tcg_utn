@@ -21,6 +21,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.KnockOutResolver;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.game.engine.service.strategy.EffectStrategyRegistry;
 import ar.edu.utn.frc.tup.piii.game.persistence.entity.AttackEffect;
 
 import java.util.List;
@@ -29,6 +30,13 @@ import java.util.Optional;
 public class AttackPipeline {
 
     private final AttackHandler head;
+    /**
+     * First handler of the post-bench-damage sub-segment (postDamage → checkKnockout).
+     * Used to resume the pipeline after the attacker picks bench targets via
+     * SELECT_BENCH_TARGETS. The main {@link #process(AttackRequest)} entry point
+     * still runs the full chain.
+     */
+    private final AttackHandler postBenchHead;
 
     public AttackPipeline() {
         this(new CardHandlerRegistry(List.of()), null, new ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer());
@@ -59,15 +67,16 @@ public class AttackPipeline {
     ) {
         StatusEffectManager statusEffectManager = new StatusEffectManager(randomizer, registry, victoryConditionChecker);
         KnockOutResolver knockOutResolver = new KnockOutResolver(victoryConditionChecker, registry);
+        EffectStrategyRegistry strategyRegistry = EffectStrategyRegistry.defaultRegistry(statusEffectManager, randomizer);
 
         var validate = new ValidateAttackHandler(energyRequirementValidator);
-        var calculateBase = new CalculateBaseDamageHandler(damageCalculator);
-        var attackerEffects = new ApplyAttackerEffectsHandler(registry, effectRepository);
+        var calculateBase = new CalculateBaseDamageHandler();
+        var attackerEffects = new ApplyAttackerEffectsHandler(registry, effectRepository, strategyRegistry);
         var weakness = new ApplyWeaknessHandler(damageCalculator);
         var resistance = new ApplyResistanceHandler(damageCalculator);
         var defenderEffects = new ApplyDefenderEffectsHandler(registry);
         var dealDamage = new DealDamageHandler();
-        var executeEffect = new ExecuteAttackEffectHandler(effectRepository, statusEffectManager);
+        var executeEffect = new ExecuteAttackEffectHandler(effectRepository, strategyRegistry);
         var benchDamage = new BenchDamageHandler(effectRepository, damageCalculator);
         var postDamage = new CardEffectsPostDamageHandler(registry);
         var checkKnockout = new CheckKnockoutHandler(knockOutResolver);
@@ -84,10 +93,20 @@ public class AttackPipeline {
             .setNext(checkKnockout);
 
         this.head = validate;
+        this.postBenchHead = postDamage;
     }
 
     public AttackResult process(AttackRequest request) {
         return head.handle(request);
+    }
+
+    /**
+     * Resumes the pipeline after a bench-target selection. Runs only
+     * post-damage card effects + KO check; the upstream segment already
+     * executed before the pause.
+     */
+    public AttackResult processPostBenchDamage(AttackRequest request) {
+        return postBenchHead.handle(request);
     }
 
     private static final class NoOpAttackEffectRepository implements AttackEffectRepositoryPort {

@@ -6,6 +6,9 @@ import ar.edu.utn.frc.tup.piii.auth.dto.UpdateUsernameRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.UserResponse;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.game.progression.ProgressionCalculator;
+import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
+import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,9 +29,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class UserController {
 
     private final UserRepository userRepository;
+    private final SkillRatingRepository skillRatingRepository;
 
     @GetMapping("/me")
-    public ResponseEntity<UserResponse> getMe(@AuthenticationPrincipal User user) {
+    public ResponseEntity<UserResponse> getMe(@AuthenticationPrincipal User principal) {
+        User user = userRepository.findById(principal.getId()).orElseThrow();
+        int rating = skillRatingRepository.findByUserId(user.getId())
+            .map(SkillRating::getCurrentRating)
+            .orElse(ProgressionCalculator.INITIAL_RATING);
         return ResponseEntity.ok(new UserResponse(
                 user.getId(),
                 user.getUsername(),
@@ -36,10 +44,13 @@ public class UserController {
                 user.isEmailVerified(),
                 user.isTwoFactorEnabled(),
                 user.getVirtualCurrencyBalance(),
-                user.getSkillRating(),
+                rating,
                 user.getWins(),
                 user.getLosses(),
-                user.getDraws()
+                user.getDraws(),
+                user.getExperienceTotal(),
+                ProgressionCalculator.levelFor(user.getExperienceTotal()),
+                ProgressionCalculator.leagueFor(rating)
         ));
     }
 
@@ -59,7 +70,10 @@ public class UserController {
                 user.getId(), user.getUsername(), user.getEmail(),
                 user.isEmailVerified(), user.isTwoFactorEnabled(),
                 user.getVirtualCurrencyBalance(), user.getSkillRating(),
-                user.getWins(), user.getLosses(), user.getDraws()
+                user.getWins(), user.getLosses(), user.getDraws(),
+                user.getExperienceTotal(),
+                ProgressionCalculator.levelFor(user.getExperienceTotal()),
+                ProgressionCalculator.leagueFor(user.getSkillRating())
         ));
     }
 

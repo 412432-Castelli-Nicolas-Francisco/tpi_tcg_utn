@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, catchError, map, of, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, finalize, map, of, shareReplay, switchMap, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   AuthResponse,
@@ -39,7 +39,19 @@ export class AuthService {
 
   readonly sessionDisplacedByTab = signal(false);
 
+  /** Fires a proactive refresh this many ms before the access token expires. */
+  private static readonly PROACTIVE_LEAD_MS = 60_000;
+
+  /** Shared in-flight refresh observable — single-flight across concurrent callers. */
+  private refreshInFlight: Observable<AuthResponse> | null = null;
+
+  /** Scheduled handle for the next proactive refresh; null when not scheduled. */
+  private proactiveRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor() {
+    // Schedule a proactive refresh on app load so a returning user with a still-valid
+    // (but soon-to-expire) token refreshes before the first HTTP 401 happens.
+    this.scheduleProactiveRefresh();
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', (event: StorageEvent) => {
         if (
@@ -94,6 +106,7 @@ export class AuthService {
           localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
           localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
           localStorage.setItem(SESSION_ID_KEY, crypto.randomUUID());
+          this.scheduleProactiveRefresh();
           return this.getMe().pipe(
             tap((user) => this.currentUserSubject.next(user)),
             catchError(() => of(null)),
@@ -111,6 +124,7 @@ export class AuthService {
           localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
           localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
           localStorage.setItem(SESSION_ID_KEY, crypto.randomUUID());
+          this.scheduleProactiveRefresh();
         }),
         switchMap((r) =>
           this.getMe().pipe(
@@ -130,6 +144,7 @@ export class AuthService {
         tap((r) => {
           localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
           localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
+          this.scheduleProactiveRefresh();
         }),
         switchMap((r) =>
           this.getMe().pipe(
@@ -142,15 +157,67 @@ export class AuthService {
   }
 
   refresh(): Observable<AuthResponse> {
+    // Single-flight: if a refresh is already in flight, every caller waits on
+    // the same observable instead of firing parallel POST /auth/refresh that
+    // would race each other and rotate the refresh token multiple times.
+    if (this.refreshInFlight) {
+      return this.refreshInFlight;
+    }
     const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
-    return this.http
+    this.refreshInFlight = this.http
       .post<AuthResponse>(`${environment.apiUrl}/auth/refresh`, { refreshToken })
       .pipe(
         tap((response) => {
           localStorage.setItem(ACCESS_TOKEN_KEY, response.accessToken);
           localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
-        })
+          this.scheduleProactiveRefresh();
+        }),
+        finalize(() => {
+          this.refreshInFlight = null;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false })
       );
+    return this.refreshInFlight;
+  }
+
+  /**
+   * Schedules a single setTimeout to refresh the access token shortly before it
+   * expires. Cancels any previously scheduled refresh. If the token is already
+   * expired (or about to be), fires the refresh immediately.
+   */
+  private scheduleProactiveRefresh(): void {
+    this.clearProactiveRefresh();
+    const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+    if (!token) return;
+    const expMs = this.readJwtExpiryMs(token);
+    if (expMs == null) return;
+    const delay = expMs - Date.now() - AuthService.PROACTIVE_LEAD_MS;
+    if (delay <= 0) {
+      this.refresh().subscribe({ error: () => {} });
+      return;
+    }
+    this.proactiveRefreshTimer = setTimeout(() => {
+      this.proactiveRefreshTimer = null;
+      this.refresh().subscribe({ error: () => {} });
+    }, delay);
+  }
+
+  private clearProactiveRefresh(): void {
+    if (this.proactiveRefreshTimer != null) {
+      clearTimeout(this.proactiveRefreshTimer);
+      this.proactiveRefreshTimer = null;
+    }
+  }
+
+  private readJwtExpiryMs(token: string): number | null {
+    try {
+      const parts = token.split('.');
+      if (parts.length < 2) return null;
+      const payload = JSON.parse(atob(parts[1]));
+      return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+    } catch {
+      return null;
+    }
   }
 
   verifyEmail(email: string, code: string): Observable<AuthResponse> {
@@ -235,6 +302,7 @@ export class AuthService {
         .post(`${environment.apiUrl}/auth/logout`, { refreshToken })
         .subscribe({ error: () => {} });
     }
+    this.clearProactiveRefresh();
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     this.currentUserSubject.next(null);

@@ -10,12 +10,12 @@
 .lobby-header { text-align: center; display: flex; flex-direction: column; gap: 10px; }
 
 .lobby-eyebrow {
-  font-family: 'Cinzel', serif; font-size: 10px; font-weight: 600;
+  font-family: var(--font-family-base); font-size: 10px; font-weight: 400;
   letter-spacing: 0.3em; color: var(--gold-dim); text-transform: uppercase;
 }
 
 .lobby-title {
-  font-family: 'Cinzel Decorative', serif; font-size: 36px; font-weight: 900;
+  font-family: var(--font-family-base); font-size: 36px; font-weight: 700;
   background: linear-gradient(135deg, #fff 0%, var(--gold-light) 40%, var(--gold) 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
   filter: drop-shadow(0 4px 16px rgba(201, 162, 39, 0.3)); margin: 0;
@@ -48,8 +48,78 @@
 
 .mode-icon { font-size: 36px; line-height: 1; }
 
-.mode-title { font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; color: var(--text-primary); margin: 0; letter-spacing: 0.05em; }
+.mode-title { font-family: var(--font-family-base); font-size: 15px; font-weight: 500; color: var(--text-primary); margin: 0; letter-spacing: 0.05em; }
 
 .mode-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin: 0; flex: 1; }
 
 .mode-arrow { font-size: 16px; color: var(--text-dim); transition: all 0.2s ease; align-self: flex-end; }
+
+.resume-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  width: 100%; max-width: 860px;
+  padding: 16px 22px;
+  background: linear-gradient(135deg, rgba(201,162,39,0.12), rgba(201,162,39,0.04));
+  border: 1px solid rgba(201,162,39,0.45);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(201,162,39,0.18);
+  backdrop-filter: blur(8px);
+}
+
+.resume-banner__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.resume-banner__title { font-size: 14px; font-weight: 600; color: var(--gold-light); letter-spacing: 0.04em; }
+.resume-banner__sub { font-size: 12px; color: var(--text-secondary); }
+
+.resume-banner__actions { display: flex; gap: 10px; flex-shrink: 0; }
+
+.resume-banner__resume,
+.resume-banner__dismiss {
+  font-family: var(--font-family-base); font-size: 12px; font-weight: 600;
+  padding: 8px 16px; border-radius: 8px; cursor: pointer;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.resume-banner__resume {
+  background: var(--gold); border: 1px solid var(--gold); color: #1a1a1a;
+}
+.resume-banner__resume:hover { background: var(--gold-light); border-color: var(--gold-light); }
+
+.resume-banner__dismiss {
+  background: transparent; border: 1px solid var(--border); color: var(--text-secondary);
+}
+.resume-banner__dismiss:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+.resume-banner__finalize {
+  background: transparent; border: 1px solid rgba(239,68,68,0.55); color: #fca5a5;
+}
+.resume-banner__finalize:hover:not(:disabled) {
+  background: rgba(239,68,68,0.14); border-color: #ef4444; color: #fecaca;
+}
+.resume-banner__finalize:disabled,
+.resume-banner__dismiss:disabled { opacity: 0.55; cursor: default; }
+
+.finalize-overlay {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-items: center;
+  background: rgba(0,0,0,0.62); backdrop-filter: blur(4px);
+  padding: 24px;
+}
+
+.finalize-dialog {
+  width: 100%; max-width: 420px;
+  padding: 24px 26px 22px;
+  background: var(--bg-card, #0f0f1a);
+  border: 1px solid rgba(239,68,68,0.4);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.05);
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+.finalize-dialog__title {
+  margin: 0; font-family: var(--font-family-base); font-size: 18px; font-weight: 700;
+  color: #fecaca;
+}
+.finalize-dialog__msg { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+.finalize-dialog__error { margin: 0; font-size: 12px; color: #fca5a5; }
+
+.finalize-dialog__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }

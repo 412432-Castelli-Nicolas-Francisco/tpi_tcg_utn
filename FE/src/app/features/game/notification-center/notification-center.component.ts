@@ -10,6 +10,7 @@
 } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from '../game-board/websocket.service';
+import { EventSequencerService } from '../services/event-sequencer.service';
 import { GameEvent } from '../game-board/game.models';
 
 interface Toast {
@@ -37,9 +38,11 @@ const CONDITION_LABELS: Record<string, string> = {
   CONFUSED: 'Confused',
 };
 
+// ATTACK_DECLARED and DAMAGE_DEALT are intentionally NOT in this set:
+// the `combatBanner` already presents the attack name + damage tags inline,
+// and the EventSequencer guarantees those banners are shown serially. Adding a
+// toast on top would duplicate the same information in two surfaces.
 const TOAST_EVENTS = new Set([
-  'ATTACK_DECLARED',
-  'DAMAGE_DEALT',
   'POKEMON_KO',
   'POKEMON_PLAYED',
   'ENERGY_ATTACHED',
@@ -56,6 +59,11 @@ const TOAST_EVENTS = new Set([
   'BETWEEN_TURNS_DAMAGE',
   'MULLIGAN',
   'TURN_START',
+  // Connection / timeout signals — emitted by GameEngine handleDisconnection/
+  // handleReconnection and forceEndTurnOnTimeout.
+  'PLAYER_DISCONNECTED',
+  'PLAYER_RECONNECTED',
+  'TURN_TIMEOUT',
 ]);
 
 let toastCounter = 0;
@@ -75,6 +83,8 @@ const TOAST_STACK_GAP_PX = 58;
       @for (toast of toasts(); track toast.id) {
         <div
           class="toast toast--{{ toast.type }}"
+          role="status"
+          aria-live="polite"
           [class.toast--battle-position]="toast.lane === 'battle'"
           [class.toast--action-position]="toast.lane === 'action'"
           [class.toast--turn-position]="toast.lane === 'turn'"
@@ -92,20 +102,26 @@ const TOAST_STACK_GAP_PX = 58;
       pointer-events: none;
     }
     .toast {
+      --toast-accent: var(--gold, #c9a227);
+      --toast-tint: rgba(201, 162, 39, .08);
       position: fixed;
       top: var(--message-lane-top, calc(50% - 4.5rem));
       width: var(--message-lane-width, 260px);
       max-width: calc(100vw - 2rem);
-      padding: 0.6rem 1rem;
-      border-radius: 0.5rem;
-      color: white;
-      font-weight: 600;
-      font-size: .85rem;
-      line-height: 1.25;
+      min-height: 2.75rem;
+      padding: .65rem .85rem;
+      border: 1px solid color-mix(in srgb, var(--toast-accent) 28%, transparent);
+      border-radius: 8px;
+      background: var(--toast-tint);
+      color: var(--toast-accent);
+      font-family: var(--font-family-base);
+      font-weight: 400;
+      font-size: .8rem;
+      line-height: 1.35;
       text-align: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,.5);
-      animation: slideInRight 0.25s ease;
-      border-right: 3px solid rgba(255,255,255,.4);
+      box-shadow: 0 12px 28px rgba(0,0,0,.5);
+      backdrop-filter: blur(10px);
+      animation: slideInRight var(--game-modal-duration, 180ms) ease-out;
       transform: translateY(var(--toast-offset, 0px));
     }
     .toast--battle-position {
@@ -115,8 +131,6 @@ const TOAST_STACK_GAP_PX = 58;
       left: 1rem;
       width: clamp(190px, 15vw, 270px);
       animation-name: slideInLeft;
-      border-right: 0;
-      border-left: 3px solid rgba(255,255,255,.4);
     }
     .toast--turn-position {
       top: calc(50% + 1.1rem);
@@ -124,14 +138,12 @@ const TOAST_STACK_GAP_PX = 58;
       left: 1rem;
       width: clamp(190px, 15vw, 270px);
       animation-name: slideInLeft;
-      border-right: 0;
-      border-left: 3px solid rgba(255,255,255,.4);
     }
-    .toast--ko { background: linear-gradient(90deg, #991b1b, #dc2626); }
-    .toast--prize { background: linear-gradient(90deg, #92400e, #d97706); }
-    .toast--status { background: linear-gradient(90deg, #5b21b6, #7c3aed); }
-    .toast--turn { background: linear-gradient(90deg, #1e40af, #2563eb); }
-    .toast--info { background: linear-gradient(90deg, #1f2937, #374151); }
+    .toast--ko { --toast-accent: #f43f5e; --toast-tint: rgba(244, 63, 94, .08); }
+    .toast--prize { --toast-accent: #c9a227; --toast-tint: rgba(201, 162, 39, .08); }
+    .toast--status { --toast-accent: #a78bfa; --toast-tint: rgba(167, 139, 250, .08); }
+    .toast--turn { --toast-accent: #e8c547; --toast-tint: rgba(201, 162, 39, .08); }
+    .toast--info { --toast-accent: #8a8090; --toast-tint: rgba(138, 128, 144, .08); }
     @keyframes slideInRight {
       from { transform: translate(24px, var(--toast-offset, 0px)); opacity: 0; }
       to { transform: translate(0, var(--toast-offset, 0px)); opacity: 1; }
@@ -155,11 +167,15 @@ const TOAST_STACK_GAP_PX = 58;
         width: min(260px, calc(100vw - 2rem));
       }
     }
+    @media (prefers-reduced-motion: reduce) {
+      .toast { animation-duration: 1ms; }
+    }
   `],
   host: { class: 'block' },
 })
 export class NotificationCenterComponent implements OnDestroy {
   private readonly ws = inject(WebSocketService);
+  private readonly sequencer = inject(EventSequencerService);
   private readonly translate = inject(TranslateService);
   private readonly turnSound = new Audio('/audio/turn-notification.m4a');
 
@@ -178,8 +194,10 @@ export class NotificationCenterComponent implements OnDestroy {
   private pendingAttackTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    // Consume from the EventSequencer (post-dispatch stream), not raw ws.events(),
+    // so toasts surface in the same global order as banners/overlays/animations.
     effect(() => {
-      const events = this.ws.events();
+      const events = this.sequencer.sequencedEvents();
       if (this.processedEventCount > events.length) {
         this.processedEventCount = 0;
       }
@@ -202,28 +220,6 @@ export class NotificationCenterComponent implements OnDestroy {
     if (!TOAST_EVENTS.has(event.eventType)) return;
     // MULLIGAN for own player is handled by the game-board modal — skip it here
     if (event.eventType === 'MULLIGAN' && event.payload['playerId'] === this.myUserId()) return;
-
-    if (event.eventType === 'ATTACK_DECLARED') {
-      this.pendingAttack = {
-        attackerId: String(event.payload['attackerId'] ?? ''),
-        defenderId: String(event.payload['defenderId'] ?? ''),
-        attackName: String(event.payload['attackName'] ?? ''),
-      };
-      if (this.pendingAttackTimer) clearTimeout(this.pendingAttackTimer);
-      this.pendingAttackTimer = setTimeout(() => {
-        if (!this.pendingAttack) return;
-        const attack = this.pendingAttack;
-        this.pendingAttack = null;
-        this.enqueueMessage(
-          this.translate.instant('GAME.NOTIFICATION.ATTACK_DEALS', { attacker: this.pokemonName(attack.attackerId), defender: this.pokemonName(attack.defenderId), attack: attack.attackName, damage: '' }),
-          'ko',
-          { lane: 'battle' }
-        );
-      }, ATTACK_FALLBACK_DELAY_MS);
-      this.timers.push(this.pendingAttackTimer);
-      return;
-    }
-
     this.enqueue(event);
   }
 
@@ -369,6 +365,21 @@ export class NotificationCenterComponent implements OnDestroy {
         return this.translate.instant('GAME.NOTIFICATION.OPPONENT_RESHUFFLED');
       case 'TURN_START':
         return this.translate.instant('GAME.NOTIFICATION.TURN_STARTED', { turnNumber: p['turnNumber'] ?? '' });
+      case 'PLAYER_DISCONNECTED': {
+        const isMe = Number(p['playerId']) === this.myUserId();
+        const seconds = Number(p['graceSeconds'] ?? 90);
+        return isMe
+          ? `You disconnected. Reconnecting (${seconds}s grace)…`
+          : `Opponent disconnected. ${seconds}s to reconnect.`;
+      }
+      case 'PLAYER_RECONNECTED': {
+        const isMe = Number(p['playerId']) === this.myUserId();
+        return isMe ? `You're back online.` : `Opponent reconnected.`;
+      }
+      case 'TURN_TIMEOUT': {
+        const isMe = Number(p['playerId']) === this.myUserId();
+        return isMe ? `Your turn timed out.` : `Opponent's turn timed out.`;
+      }
       default:
         return event.eventType;
     }
@@ -393,6 +404,9 @@ export class NotificationCenterComponent implements OnDestroy {
       case 'BETWEEN_TURNS_DAMAGE': return 'status';
       case 'MULLIGAN': return 'info';
       case 'TURN_START': return 'turn';
+      case 'PLAYER_DISCONNECTED': return 'status';
+      case 'PLAYER_RECONNECTED': return 'info';
+      case 'TURN_TIMEOUT': return 'status';
       default: return 'info';
     }
   }
@@ -468,13 +482,13 @@ export class NotificationCenterComponent implements OnDestroy {
 
   private pokemonName(instanceId: string): string {
     const state = this.ws.state();
-    if (!state || instanceId.length === 0) return 'Pokemon';
+    if (!state || instanceId.length === 0) return 'Pokémon';
     const boards = [state.player1, state.player2];
     for (const board of boards) {
       if (board.active?.instanceId === instanceId) return board.active.name;
       const benchMatch = board.bench.find((pokemon) => pokemon.instanceId === instanceId);
       if (benchMatch) return benchMatch.name;
     }
-    return 'Pokemon';
+    return 'Pokémon';
   }
 }

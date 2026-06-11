@@ -170,6 +170,17 @@
     "EYEBROW": "Season 4 / Shadows of Time",
     "TITLE": "Choose Game Mode",
     "SUBTITLE": "Select how you want to play",
+    "RESUME": {
+      "TITLE": "You have a match in progress",
+      "SUBTITLE": "Turn {{turn}} · {{mode}}",
+      "RESUME_BTN": "Resume match",
+      "DISMISS": "Dismiss",
+      "FINALIZE": "Finalize match",
+      "FINALIZE_TITLE": "Finalize the match?",
+      "FINALIZE_MSG": "The match will end as a loss, just like conceding. This action cannot be undone.",
+      "FINALIZING": "Finalizing...",
+      "CANCEL": "Cancel"
+    },
     "MODE": {
       "PVE": {
         "TITLE": "Play vs AI",
@@ -628,6 +639,7 @@
       "BACK_TO_BOARD": "Back to Board",
       "OPPONENT_HAND": "Opponent's Hand",
       "PLAYER_DECK": "Deck",
+      "ACTIVE": "Active",
       "ACTIVE_POKEMON": "Active Pokemon",
       "BENCH": "Bench",
       "DISCARD_PILE": "Discard Pile",
@@ -745,6 +757,9 @@
       "RESISTANCE_MINUS_20": "resistance -20",
       "DIRECT_DAMAGE": "direct damage",
       "NO_DAMAGE": "no damage",
+      "SELF_DAMAGE": "self damage",
+      "SELF_DAMAGE_CONFUSION": "confusion · self damage",
+      "SELF_DAMAGE_RECOIL": "recoil · self damage",
       "BETWEEN_TURNS": "Between turns",
       "CHECK_RESULT": "{{source}} check: {{result}}",
       "DAMAGE_FORMAT": "-{{amount}} HP ({{source}})",
@@ -763,6 +778,10 @@
       "APPLYING_ACTION": "Applying action...",
       "CANNOT_PLAY_THERE": "Cannot play there",
       "COMBAT_BANNER": "{{damage}} damage · {{tags}}",
+      "ATTACH_FROM_DISCARD_NO_HEADS": "{{attack}}: no heads — no Energies attached.",
+      "ATTACH_FROM_DISCARD_NO_ENERGY": "{{heads}} heads, but no {{type}} Energy in your discard pile.",
+      "ATTACH_FROM_DISCARD_NO_BENCH": "{{heads}} heads, but no Benched Pokémon.",
+      "ATTACH_FROM_DISCARD_RESOLVED": "Attached {{count}} Energy card(s) from the discard pile.",
       "FIRST_TURN_NO_ATTACK": "Cannot attack on the first turn",
       "TAP_ACTIVE_HINT": "Tap your Active Pokemon to see its actions",
       "VIEW_DETAILS": "View details of",
@@ -778,6 +797,7 @@
       "MULLIGAN_OPPONENT": "Opponent reshuffled their hand",
       "MULLIGAN_YOU_DRAW": "You draw {{count}} extra card(s)",
       "RETREAT_CHOOSE_REPLACEMENT": "Choose your replacement",
+      "RETREAT_DESCRIPTION": "Choose the Pokemon that will become Active and pay the retreat cost.",
       "RETREAT_NO_BENCH": "No Pokemon on the bench.",
       "RETREAT_CHOOSE_ENERGIES": "Choose energies to discard",
       "RETREAT_COVERS": "covers {{paid}}/{{cost}}",
@@ -794,6 +814,49 @@
       "DECK_COUNT": "Deck: {{count}} card(s)",
       "PLAYER_DEFAULT": "Player",
       "VIEW_STADIUM_DETAILS": "View details of Stadium"
+    },
+    "COIN_FLIP": {
+      "HEADS": "HEADS",
+      "TAILS": "TAILS",
+      "OWNER": {
+        "YOU": "your",
+        "OPPONENT": "your opponent's"
+      },
+      "HEADER": {
+        "GENERIC": "Flipping coin…",
+        "GENERIC_ATTACK": "{{attack}} — flipping coin…",
+        "HEADS_BONUS": "{{attack}}: if heads, +{{bonus}} damage",
+        "TAILS_FAIL": "{{attack}}: if tails, the attack does nothing",
+        "COINS_TIMES": "{{attack}}: damage per HEADS",
+        "TAILS_SELF": "{{attack}}: if tails, this Pokémon hurts itself",
+        "DISCARD_ENERGY": "{{attack}}: if heads, discard an Energy",
+        "ATTACH_DISCARD_ENERGY": "{{attack}}: for each heads, attach an Energy from the discard pile to your Bench",
+        "CONFUSION": "Confused Pokémon — does it attack?",
+        "BURNED": "Burn — does it heal?",
+        "ASLEEP": "Asleep — does it wake?"
+      },
+      "SUB": {
+        "HEADS_BONUS_OK": "Heads! +{{bonus}} damage.",
+        "HEADS_BONUS_FAIL": "Tails. No bonus damage.",
+        "TAILS_FAIL_MISS": "Tails. The attack misses.",
+        "TAILS_FAIL_HIT": "Heads! The attack connects.",
+        "COINS_TIMES_RESULT": "{{heads}} of {{total}} HEADS.",
+        "COINS_TIMES_NONE": "No flips.",
+        "TAILS_SELF_HURT": "Tails. {{selfDamage}} damage to itself.",
+        "TAILS_SELF_SAFE": "Heads! No recoil.",
+        "DISCARD_ENERGY_OK": "Heads! An opponent Energy is discarded.",
+        "DISCARD_ENERGY_FAIL": "Tails. No Energy discarded.",
+        "ATTACH_DISCARD_ENERGY_RESULT": "{{heads}} of {{total}} HEADS.",
+        "ATTACH_DISCARD_ENERGY_NONE": "No flips.",
+        "GENERIC_HEADS": "Heads! Effect applies.",
+        "GENERIC_TAILS": "Tails. Effect does not apply.",
+        "CONFUSION_OK": "Heads! Attack proceeds.",
+        "CONFUSION_HURT": "Tails. 30 damage to itself.",
+        "BURNED_HEAL": "Heads! Burn is healed.",
+        "BURNED_DAMAGE": "Tails. Burn damage applies.",
+        "ASLEEP_WAKE": "Heads! Pokémon wakes up.",
+        "ASLEEP_STAY": "Tails. Still asleep."
+      }
     },
     "HAND": {
       "TITLE": "Hand",
@@ -819,7 +882,8 @@
       "PLAY_SUPPORTER_TOOLTIP": "Play Supporter",
       "PLAY_STADIUM_TOOLTIP": "Play Stadium",
       "PLAY_TOOL_TOOLTIP": "Attach Tool to a Pokemon",
-      "VIEW_DETAILS_TOOLTIP": "View details"
+      "VIEW_DETAILS_TOOLTIP": "View details",
+      "NO_EFFECT_TOOLTIP": "Can't play — would have no effect"
     },
     "DECK": {
       "TITLE": "Deck",
@@ -849,9 +913,29 @@
       "EXIT": "Exit to lobby",
       "CONCEDE_TITLE": "Concede?",
       "CONCEDE_MSG": "Your opponent wins automatically. This action cannot be undone.",
+      "EXIT_TITLE": "Exit to lobby?",
+      "EXIT_MSG": "You will leave the current match and return to the lobby.",
       "CANCEL": "Cancel"
     },
+    "MODAL": {
+      "ACTION_REQUIRED": "Action required",
+      "CARD_SELECTION": "Card selection",
+      "CONFIRM_ACTION": "Confirm action",
+      "SELECTED": "Selected",
+      "NO_MATCHING_CARDS": "No cards match the required conditions.",
+      "CHOOSE_TARGETS": "Choose {{count}} target(s)",
+      "BENCH_DAMAGE_DESCRIPTION": "{{attack}} will deal {{amount}} damage to each selected Benched Pokemon.",
+      "ATTACH_FROM_DISCARD_TITLE": "Attach {{count}} {{type}} Energy to your Bench",
+      "ATTACH_FROM_DISCARD_DESCRIPTION": "{{attack}} flipped {{heads}} heads. Distribute {{count}} {{type}} Energy from your discard pile across your Benched Pokémon (you may stack them).",
+      "ATTACH_FROM_DISCARD_REMOVE_ONE": "Remove one",
+      "ATTACH_FROM_DISCARD_RESET": "Start over",
+      "CONFIRM_SELECTION": "Confirm selection",
+      "CHOOSE_NEW_ACTIVE": "Choose your new Active Pokemon",
+      "SWITCH_FORCED_DESCRIPTION": "Your opponent's {{attack}} forces you to switch.",
+      "SWITCH_OWN_DESCRIPTION": "Your {{attack}} lets you switch your Active Pokemon."
+    },
     "OVER": {
+      "MATCH_COMPLETE": "Match complete",
       "YOU_WIN": "You Win!",
       "YOU_LOSE": "You Lose",
       "BACK_TO_LOBBY": "Back to Lobby",
@@ -859,7 +943,12 @@
       "REASON_DECK": "Deck ran out of cards",
       "REASON_NO_POKEMON": "No Pokemon left in play",
       "REASON_CONCEDED": "Opponent conceded",
-      "REASON_CONCEDED_YOU": "You conceded"
+      "REASON_CONCEDED_YOU": "You conceded",
+      "RATING_LABEL": "ELO",
+      "LEAGUE_LABEL": "League",
+      "XP_LABEL": "XP",
+      "LEVEL_LABEL": "Level",
+      "XP_BREAKDOWN": "Match {{baseXp}} XP · KOs {{koXp}} XP · Daily {{dailyXp}}/{{dailyCap}}"
     },
     "NOTIFICATION": {
       "KNOCKED_OUT": "Pokemon knocked out!",

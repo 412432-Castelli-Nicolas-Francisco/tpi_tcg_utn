@@ -2,7 +2,7 @@ import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatchmakingService } from './matchmaking.service';
-import { GameService } from '../../game/services/game.service';
+import { GameService } from '../../game/game-board/game.service';
 import { environment } from '../../../../environments/environment';
 import { of } from 'rxjs';
 
@@ -63,13 +63,13 @@ describe('MatchmakingService', () => {
     environment.useMocks = true;
     service.findMatch(1).subscribe();
     tick(1000);
-    expect(service.events()?.eventType).toBe('queue_position_update');
+    expect(service.events()?.eventType).toBe('QUEUE_POSITION_UPDATE');
   }));
 
   it('mock findMatch emits match_found after 4s', fakeAsync(() => {
     environment.useMocks = true;
     service.findMatch(1).subscribe();
     tick(4000);
-    expect(service.events()?.eventType).toBe('match_found');
+    expect(service.events()?.eventType).toBe('MATCH_FOUND');
   }));
 });
