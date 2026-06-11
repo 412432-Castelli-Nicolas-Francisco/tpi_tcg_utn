@@ -1,0 +1,177 @@
+<div class="selector">
+  @if (selectedDeck(); as deck) {
+    <div class="selected-card">
+      <div class="deck-box deck-box--compact" aria-hidden="true">
+        <span class="deck-layer deck-layer--3"></span>
+        <span class="deck-layer deck-layer--2"></span>
+        <span class="deck-layer deck-layer--1"></span>
+        <img class="deck-cover" [src]="coverUrl(deck)" alt="" />
+      </div>
+
+      <div class="selected-info">
+        <span class="selected-kicker">
+          @if (deck.isFavorite) {
+            <span class="favorite-star" aria-hidden="true">★</span>
+            {{ 'DECK_SELECTOR.FAVORITE' | translate }}
+          } @else {
+            {{ 'DECK_SELECTOR.SELECTED' | translate }}
+          }
+        </span>
+        <strong class="selected-name">{{ deck.name }}</strong>
+        <span class="selected-count">
+          {{ 'DECK_SELECTOR.CARD_COUNT' | translate: { count: deck.cardCount } }}
+        </span>
+      </div>
+
+      <button
+        type="button"
+        class="change-btn"
+        [disabled]="disabled()"
+        (click)="openModal($event)"
+      >
+        {{ 'DECK_SELECTOR.CHANGE' | translate }}
+      </button>
+    </div>
+  } @else {
+    <div class="empty-state">
+      <div class="deck-box deck-box--empty" aria-hidden="true">
+        <span class="deck-layer deck-layer--2"></span>
+        <span class="deck-layer deck-layer--1"></span>
+        <img class="deck-cover" src="/card-back.png" alt="" />
+      </div>
+      <div>
+        <strong>{{ 'DECK_SELECTOR.NO_VALID_TITLE' | translate }}</strong>
+        <p>{{ 'DECK_SELECTOR.NO_VALID_DESC' | translate }}</p>
+        <a href="/launcher/decks">{{ 'DECK_SELECTOR.CREATE' | translate }}</a>
+      </div>
+      @if (decks().length > 0) {
+        <button type="button" class="change-btn" (click)="openModal($event)">
+          {{ 'DECK_SELECTOR.VIEW_DECKS' | translate }}
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (isOpen()) {
+  <div class="modal-backdrop" (click)="onBackdropClick($event)">
+    <section
+      class="deck-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deck-selector-title"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (touchstart)="onTouchStart($event)"
+      (touchend)="onTouchEnd($event)"
+    >
+      <header class="modal-header">
+        <div>
+          <p class="modal-eyebrow">{{ 'DECK_SELECTOR.MODAL_EYEBROW' | translate }}</p>
+          <h2 id="deck-selector-title">{{ 'DECK_SELECTOR.MODAL_TITLE' | translate }}</h2>
+        </div>
+        <button
+          type="button"
+          class="close-btn"
+          [attr.aria-label]="'DECK_SELECTOR.CLOSE' | translate"
+          (click)="closeModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <div class="carousel">
+        <button
+          type="button"
+          class="nav-btn nav-btn--prev"
+          [attr.aria-label]="'DECK_SELECTOR.PREVIOUS' | translate"
+          (click)="move(-1)"
+        >
+          ‹
+        </button>
+
+        <div class="carousel-stage">
+          <div class="carousel-track">
+            @for (deck of decks(); track deck.id; let index = $index) {
+              <button
+                type="button"
+                class="carousel-deck"
+                [class.carousel-deck--active]="index === activeIndex()"
+                [class.carousel-deck--invalid]="!isDeckValid(deck)"
+                [class.carousel-deck--selected]="deck.id === selectedDeckId()"
+                [style]="getCardStyle(index)"
+                [attr.aria-label]="deck.name"
+                [attr.aria-current]="deck.id === selectedDeckId() ? 'true' : null"
+                (click)="onDeckClick(deck, index)"
+              >
+                <span class="deck-box deck-box--modal" aria-hidden="true">
+                  <span class="deck-layer deck-layer--4"></span>
+                  <span class="deck-layer deck-layer--3"></span>
+                  <span class="deck-layer deck-layer--2"></span>
+                  <span class="deck-layer deck-layer--1"></span>
+                  <img class="deck-cover" [src]="coverUrl(deck)" alt="" />
+                  <span class="deck-box-shine"></span>
+                </span>
+                <span class="carousel-name">{{ deck.name }}</span>
+                @if (!isDeckValid(deck)) {
+                  <span class="invalid-badge">{{ 'DECK_SELECTOR.INCOMPLETE' | translate }}</span>
+                }
+              </button>
+            }
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="nav-btn nav-btn--next"
+          [attr.aria-label]="'DECK_SELECTOR.NEXT' | translate"
+          (click)="move(1)"
+        >
+          ›
+        </button>
+      </div>
+
+      @if (activeDeck(); as deck) {
+        <footer class="deck-details">
+          <div class="deck-details-copy">
+            <div class="deck-title-row">
+              <h3>{{ deck.name }}</h3>
+              <button
+                type="button"
+                class="favorite-btn"
+                [class.favorite-btn--active]="deck.isFavorite"
+                [disabled]="favoritePendingId() !== null"
+                [attr.aria-label]="
+                  (deck.isFavorite ? 'DECKS.FAVORITE.UNMARK' : 'DECKS.FAVORITE.MARK') | translate
+                "
+                (click)="onFavoriteClick($event, deck)"
+              >
+                {{ deck.isFavorite ? '★' : '☆' }}
+              </button>
+            </div>
+            <p>{{ 'DECK_SELECTOR.CARD_COUNT' | translate: { count: deck.cardCount } }}</p>
+            @if (!isDeckValid(deck)) {
+              <p class="invalid-reason">
+                {{ 'DECK_SELECTOR.INVALID_REASON' | translate: { reason: invalidReason(deck) } }}
+              </p>
+            } @else {
+              <p class="select-hint">{{ 'DECK_SELECTOR.SELECT_HINT' | translate }}</p>
+            }
+          </div>
+
+          <div class="dots" [attr.aria-label]="'DECK_SELECTOR.POSITION' | translate">
+            @for (item of decks(); track item.id; let index = $index) {
+              <button
+                type="button"
+                class="dot"
+                [class.dot--active]="index === activeIndex()"
+                [attr.aria-label]="item.name"
+                (click)="activeIndex.set(index)"
+              ></button>
+            }
+          </div>
+        </footer>
+      }
+    </section>
+  </div>
+}

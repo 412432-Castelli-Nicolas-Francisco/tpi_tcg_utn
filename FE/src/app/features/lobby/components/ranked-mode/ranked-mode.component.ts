@@ -7,6 +7,7 @@ import {
   inject,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -17,11 +18,11 @@ import { DeckListItem } from '../../../../shared/models/card.models';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { MatchFoundData, QueueUpdateData } from '../../models/matchmaking.models';
+import { DeckSelectorComponent } from '../deck-selector/deck-selector.component';
 
 @Component({
   selector: 'app-ranked-mode',
-  standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, DeckSelectorComponent],
   templateUrl: './ranked-mode.component.html',
   styleUrl: './ranked-mode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +50,7 @@ export class RankedModeComponent implements OnInit {
   readonly wins = signal(12);
   readonly losses = signal(8);
   readonly points = signal(1250);
+  readonly deckSelector = viewChild(DeckSelectorComponent);
 
   constructor() {
     effect(() => {
@@ -76,9 +78,8 @@ export class RankedModeComponent implements OnInit {
   ngOnInit(): void {
     this.deckService.getMyDecks().subscribe({
       next: (list) => {
-        const valid = list.filter((d) => d.cardCount === 60);
-        this.decks.set(valid);
-        if (valid.length > 0) this.selectedDeckId.set(valid[0].id);
+        this.decks.set(list);
+        this.selectedDeckId.set(this.getInitialDeckId(list));
       },
       error: () => this.error.set('Could not load decks.'),
     });
@@ -115,6 +116,28 @@ export class RankedModeComponent implements OnInit {
     this.back.emit();
   }
 
+  onDeckSelected(deckId: number): void {
+    this.selectedDeckId.set(deckId);
+  }
+
+  onFavoriteChanged(deckId: number): void {
+    this.deckService.toggleFavorite(deckId).subscribe({
+      next: (isFavorite) => {
+        this.decks.update((decks) =>
+          decks.map((deck) => ({
+            ...deck,
+            isFavorite: isFavorite ? deck.id === deckId : deck.id === deckId ? false : deck.isFavorite,
+          }))
+        );
+        this.deckSelector()?.favoriteUpdateComplete();
+      },
+      error: () => {
+        this.error.set('Could not update favorite deck.');
+        this.deckSelector()?.favoriteUpdateComplete();
+      },
+    });
+  }
+
   private startCountdown(gameId: number): void {
     timer(0, 1000)
       .pipe(take(4), takeUntilDestroyed(this.destroyRef))
@@ -135,5 +158,10 @@ export class RankedModeComponent implements OnInit {
       deckName,
       opponentName,
     }));
+  }
+
+  private getInitialDeckId(decks: DeckListItem[]): number | null {
+    const validDecks = decks.filter((deck) => deck.isValid ?? deck.cardCount === 60);
+    return validDecks.find((deck) => deck.isFavorite)?.id ?? validDecks[0]?.id ?? null;
   }
 }

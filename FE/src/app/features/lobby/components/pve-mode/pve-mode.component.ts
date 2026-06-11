@@ -7,6 +7,7 @@ import {
   inject,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -14,11 +15,11 @@ import { DeckListItem } from '../../../../shared/models/card.models';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { DifficultyLevel } from '../../models/matchmaking.models';
+import { DeckSelectorComponent } from '../deck-selector/deck-selector.component';
 
 @Component({
   selector: 'app-pve-mode',
-  standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, DeckSelectorComponent],
   templateUrl: './pve-mode.component.html',
   styleUrl: './pve-mode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,15 +41,13 @@ export class PvEModeComponent implements OnInit {
   readonly canPlay = computed(() => this.selectedDeckId() !== null && !this.loading());
 
   readonly difficulties: DifficultyLevel[] = ['EASY', 'MEDIUM', 'HARD'];
+  readonly deckSelector = viewChild(DeckSelectorComponent);
 
   ngOnInit(): void {
     this.deckService.getMyDecks().subscribe({
       next: (list) => {
-        const valid = list.filter((d) => d.cardCount === 60);
-        this.decks.set(valid);
-        if (valid.length > 0) {
-          this.selectedDeckId.set(valid[0].id);
-        }
+        this.decks.set(list);
+        this.selectedDeckId.set(this.getInitialDeckId(list));
       },
       error: () => this.error.set('Could not load decks.'),
     });
@@ -78,5 +77,32 @@ export class PvEModeComponent implements OnInit {
 
   onBack(): void {
     this.back.emit();
+  }
+
+  onDeckSelected(deckId: number): void {
+    this.selectedDeckId.set(deckId);
+  }
+
+  onFavoriteChanged(deckId: number): void {
+    this.deckService.toggleFavorite(deckId).subscribe({
+      next: (isFavorite) => {
+        this.decks.update((decks) =>
+          decks.map((deck) => ({
+            ...deck,
+            isFavorite: isFavorite ? deck.id === deckId : deck.id === deckId ? false : deck.isFavorite,
+          }))
+        );
+        this.deckSelector()?.favoriteUpdateComplete();
+      },
+      error: () => {
+        this.error.set('Could not update favorite deck.');
+        this.deckSelector()?.favoriteUpdateComplete();
+      },
+    });
+  }
+
+  private getInitialDeckId(decks: DeckListItem[]): number | null {
+    const validDecks = decks.filter((deck) => deck.isValid ?? deck.cardCount === 60);
+    return validDecks.find((deck) => deck.isFavorite)?.id ?? validDecks[0]?.id ?? null;
   }
 }

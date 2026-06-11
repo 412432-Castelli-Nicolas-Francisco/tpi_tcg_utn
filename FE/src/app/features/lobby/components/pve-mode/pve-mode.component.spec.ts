@@ -6,6 +6,7 @@ import { PvEModeComponent } from './pve-mode.component';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { DeckListItem } from '../../../../shared/models/card.models';
+import { provideTranslateService } from '@ngx-translate/core';
 
 describe('PvEModeComponent', () => {
   let component: PvEModeComponent;
@@ -23,6 +24,7 @@ describe('PvEModeComponent', () => {
 
   const deckServiceMock = {
     getMyDecks: jasmine.createSpy('getMyDecks').and.returnValue(of([])),
+    toggleFavorite: jasmine.createSpy('toggleFavorite').and.returnValue(of(true)),
   };
 
   beforeEach(async () => {
@@ -34,6 +36,7 @@ describe('PvEModeComponent', () => {
       imports: [PvEModeComponent],
       providers: [
         provideRouter([]),
+        provideTranslateService(),
         { provide: MatchmakingService, useValue: matchmakingServiceMock },
         { provide: DeckService, useValue: deckServiceMock },
       ],
@@ -74,6 +77,54 @@ describe('PvEModeComponent', () => {
 
     expect(component.selectedDeckId()).toBe(7);
     expect(component.canPlay()).toBeTrue();
+  });
+
+  it('should prefer the favorite valid deck', () => {
+    const firstDeck = {
+      id: 7,
+      name: 'First Deck',
+      cardCount: 60,
+      isValid: true,
+      isFavorite: false,
+    } as DeckListItem;
+    const favoriteDeck = {
+      id: 8,
+      name: 'Favorite Deck',
+      cardCount: 60,
+      isValid: true,
+      isFavorite: true,
+    } as DeckListItem;
+    deckServiceMock.getMyDecks.and.returnValue(of([firstDeck, favoriteDeck]));
+
+    fixture = TestBed.createComponent(PvEModeComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.selectedDeckId()).toBe(8);
+  });
+
+  it('should ignore an invalid favorite and select the first valid deck', () => {
+    const invalidFavorite = {
+      id: 3,
+      name: 'Invalid Favorite',
+      cardCount: 60,
+      isValid: false,
+      isFavorite: true,
+    } as DeckListItem;
+    const validDeck = {
+      id: 4,
+      name: 'Valid Deck',
+      cardCount: 60,
+      isValid: true,
+      isFavorite: false,
+    } as DeckListItem;
+    deckServiceMock.getMyDecks.and.returnValue(of([invalidFavorite, validDeck]));
+
+    fixture = TestBed.createComponent(PvEModeComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.selectedDeckId()).toBe(4);
   });
 
   it('should not select a deck with cardCount !== 60', () => {

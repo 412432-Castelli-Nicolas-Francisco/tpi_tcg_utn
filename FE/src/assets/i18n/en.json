@@ -429,6 +429,25 @@
       "ERROR_SAVE": "Failed to save deck. Please try again."
     }
   },
+  "DECK_SELECTOR": {
+    "SELECTED": "Selected deck",
+    "FAVORITE": "Favorite deck",
+    "CARD_COUNT": "{{count}}/60 cards",
+    "CHANGE": "Change deck",
+    "CREATE": "Create a deck",
+    "VIEW_DECKS": "View my decks",
+    "NO_VALID_TITLE": "No deck is ready",
+    "NO_VALID_DESC": "You need a valid 60-card deck to play.",
+    "MODAL_EYEBROW": "Pre-match setup",
+    "MODAL_TITLE": "Choose your deck",
+    "CLOSE": "Close deck selector",
+    "PREVIOUS": "Previous deck",
+    "NEXT": "Next deck",
+    "POSITION": "Carousel position",
+    "INCOMPLETE": "Unavailable",
+    "INVALID_REASON": "Cannot be used: {{reason}}",
+    "SELECT_HINT": "Click the box again to use this deck."
+  },
   "COLLECTION": {
     "UNIQUE_CARDS": "Unique Cards",
     "TOTAL_COPIES": "Total Copies",

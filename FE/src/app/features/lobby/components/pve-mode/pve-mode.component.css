@@ -70,55 +70,10 @@
   text-transform: uppercase;
 }
 
-.field-empty {
-  font-size: 13px;
-  color: var(--text-secondary);
-  margin: 0;
-}
-
-.field-empty a { color: var(--gold-dim); text-decoration: underline; }
-
 .field-error {
   font-size: 12px;
   color: #f87171;
   margin: 0;
-}
-
-.deck-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 200px;
-  overflow-y: auto;
-}
-
-.deck-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  cursor: pointer;
-  text-align: left;
-  transition: all 0.2s;
-}
-
-.deck-item:hover { border-color: var(--border-hover); }
-
-.deck-item.selected { border-color: var(--gold-dim); background: rgba(201,162,39,0.06); }
-
-.deck-name {
-  font-family: var(--font-family-base);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.deck-count {
-  font-size: 11px;
-  color: var(--text-dim);
 }
 
 .action-primary {

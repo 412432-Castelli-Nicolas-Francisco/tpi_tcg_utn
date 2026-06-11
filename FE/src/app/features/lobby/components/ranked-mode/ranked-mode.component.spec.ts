@@ -6,6 +6,7 @@ import { RankedModeComponent } from './ranked-mode.component';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { DeckListItem } from '../../../../shared/models/card.models';
+import { provideTranslateService } from '@ngx-translate/core';
 
 describe('RankedModeComponent', () => {
   let component: RankedModeComponent;
@@ -14,6 +15,7 @@ describe('RankedModeComponent', () => {
 
   const deckServiceMock = {
     getMyDecks: jasmine.createSpy('getMyDecks').and.returnValue(of([])),
+    toggleFavorite: jasmine.createSpy('toggleFavorite').and.returnValue(of(true)),
   };
 
   function buildMatchmakingMock() {
@@ -46,6 +48,7 @@ describe('RankedModeComponent', () => {
       imports: [RankedModeComponent],
       providers: [
         provideRouter([]),
+        provideTranslateService(),
         { provide: MatchmakingService, useValue: matchmakingServiceMock },
         { provide: DeckService, useValue: deckServiceMock },
       ],

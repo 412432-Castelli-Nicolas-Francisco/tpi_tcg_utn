@@ -90,13 +90,6 @@
             <img class="art-img" src="/lobby-modes/ranked-mode-detail.jpg" alt="" aria-hidden="true" />
             <span class="art-shade" aria-hidden="true"></span>
             <span class="art-accent-layer" aria-hidden="true"></span>
-            <span class="art-ash" aria-hidden="true">
-              <span></span><span></span><span></span><span></span><span></span>
-              <span></span><span></span><span></span><span></span><span></span>
-              <span></span><span></span><span></span><span></span><span></span>
-              <span></span><span></span><span></span><span></span><span></span>
-              <span></span><span></span><span></span><span></span>
-            </span>
             <div class="art-overlay">
               <p class="art-mode-label">{{ 'LOBBY.MODE.RANKED.EYEBROW' | translate }}</p>
               <h2 class="art-title">{{ 'LOBBY.MODE.RANKED.TITLE' | translate }}</h2>
@@ -128,13 +121,17 @@
       }
 
       @default {
-        <div class="mode-grid">
+        <div class="mode-grid" [class.mode-grid--transitioning]="transitioningMode()">
           @for (mode of modes; track mode.id) {
             <button
               type="button"
               class="mode-card mode-card--{{ mode.id }}"
+              [class.mode-card--selected]="transitioningMode() === mode.id"
+              [class.mode-card--dismissed]="transitioningMode() && transitioningMode() !== mode.id"
               [attr.aria-label]="mode.title | translate"
+              [disabled]="transitioningMode() !== null"
               (click)="selectMode(mode.id)"
+              (animationend)="completeModeTransition(mode.id, $event)"
             >
               <img class="mode-art" [src]="mode.imageUrl" alt="" aria-hidden="true" />
               <span class="mode-shade" aria-hidden="true"></span>
@@ -147,6 +144,15 @@
                 <span class="mode-lightning" aria-hidden="true"></span>
                 <span class="mode-lightning mode-lightning--extra" aria-hidden="true"></span>
                 <span class="mode-lightning mode-lightning--down" aria-hidden="true"></span>
+              }
+              @if (mode.id === 'ranked') {
+                <span class="ranked-ash" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span>
+                </span>
               }
             </button>
           }

@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, filter, map, of, switchMap, take, timer } from 'rxjs';
 import { delay } from 'rxjs/operators';
@@ -21,6 +21,7 @@ import {
 export class MatchmakingService {
   private readonly http = inject(HttpClient);
   private readonly gameService = inject(GameService);
+  private readonly ngZone = inject(NgZone);
   private readonly base = `${environment.apiUrl}/matchmaking`;
 
   private wsClient: Client | null = null;
@@ -150,7 +151,7 @@ export class MatchmakingService {
       connectHeaders: { Authorization: `Bearer ${token}` },
       onConnect: () => {
         this.wsClient!.subscribe('/user/queue/matchmaking', (message: IMessage) => {
-          this._events.set(JSON.parse(message.body) as MatchmakingEvent);
+          this.ngZone.run(() => this._events.set(JSON.parse(message.body) as MatchmakingEvent));
         });
         this.roomSubscriptions.clear();
         for (const code of this.activeRoomCodes) {
@@ -172,7 +173,7 @@ export class MatchmakingService {
     const subscription = this.wsClient.subscribe(
       `/topic/room/${code}`,
       (message: IMessage) => {
-        this._events.set(JSON.parse(message.body) as MatchmakingEvent);
+        this.ngZone.run(() => this._events.set(JSON.parse(message.body) as MatchmakingEvent));
       }
     );
     this.roomSubscriptions.set(code, subscription);

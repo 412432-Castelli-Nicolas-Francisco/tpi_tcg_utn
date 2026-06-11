@@ -429,6 +429,25 @@
       "ERROR_SAVE": "Error al guardar el mazo. Intentá de nuevo."
     }
   },
+  "DECK_SELECTOR": {
+    "SELECTED": "Mazo seleccionado",
+    "FAVORITE": "Mazo favorito",
+    "CARD_COUNT": "{{count}}/60 cartas",
+    "CHANGE": "Cambiar mazo",
+    "CREATE": "Crear un mazo",
+    "VIEW_DECKS": "Ver mis mazos",
+    "NO_VALID_TITLE": "No hay un mazo listo",
+    "NO_VALID_DESC": "Necesitás un mazo válido de 60 cartas para jugar.",
+    "MODAL_EYEBROW": "Preparación prepartida",
+    "MODAL_TITLE": "Elegí tu mazo",
+    "CLOSE": "Cerrar selector de mazos",
+    "PREVIOUS": "Mazo anterior",
+    "NEXT": "Mazo siguiente",
+    "POSITION": "Posición en el carrusel",
+    "INCOMPLETE": "No disponible",
+    "INVALID_REASON": "No se puede usar: {{reason}}",
+    "SELECT_HINT": "Hacé clic nuevamente sobre la caja para usar este mazo."
+  },
   "COLLECTION": {
     "UNIQUE_CARDS": "Cartas Únicas",
     "TOTAL_COPIES": "Copias Totales",

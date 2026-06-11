@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PvEModeComponent } from '../components/pve-mode/pve-mode.component';
@@ -15,11 +23,13 @@ import { ActionType, ActiveGameResponse } from '../../game/game-board/game.model
   styleUrl: './lobby-play.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LobbyPlayComponent implements OnInit {
+export class LobbyPlayComponent implements OnInit, OnDestroy {
   private readonly gameService = inject(GameService);
   private readonly router = inject(Router);
+  private transitionTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly selectedMode = signal<MatchmakingMode>(null);
+  readonly transitioningMode = signal<MatchmakingMode>(null);
   readonly activeGame = signal<ActiveGameResponse | null>(null);
 
   readonly headerKeys = computed(() => {
@@ -62,12 +72,47 @@ export class LobbyPlayComponent implements OnInit {
     });
   }
 
+  ngOnDestroy(): void {
+    this.clearTransitionTimer();
+  }
+
   selectMode(id: MatchmakingMode): void {
+    if (!id || this.transitioningMode()) return;
+    this.transitioningMode.set(id);
+    this.transitionTimer = setTimeout(() => this.finishModeTransition(id), 500);
+  }
+
+  completeModeTransition(id: MatchmakingMode, event: AnimationEvent): void {
+    if (
+      !id ||
+      this.transitioningMode() !== id ||
+      event.target !== event.currentTarget ||
+      event.animationName !== 'selected-mode-transition'
+    ) {
+      return;
+    }
+
+    this.finishModeTransition(id);
+  }
+
+  private finishModeTransition(id: MatchmakingMode): void {
+    if (!id || this.transitioningMode() !== id) return;
+
+    this.clearTransitionTimer();
     this.selectedMode.set(id);
+    this.transitioningMode.set(null);
   }
 
   goBack(): void {
+    this.clearTransitionTimer();
+    this.transitioningMode.set(null);
     this.selectedMode.set(null);
+  }
+
+  private clearTransitionTimer(): void {
+    if (this.transitionTimer === null) return;
+    clearTimeout(this.transitionTimer);
+    this.transitionTimer = null;
   }
 
   resumeActiveGame(): void {
