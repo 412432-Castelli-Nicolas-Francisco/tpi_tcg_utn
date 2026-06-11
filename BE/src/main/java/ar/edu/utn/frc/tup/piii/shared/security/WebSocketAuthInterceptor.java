@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
+import org.springframework.messaging.MessagingException;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
@@ -28,23 +29,23 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
         if (accessor != null && StompCommand.CONNECT.equals(accessor.getCommand())) {
             String authHeader = accessor.getFirstNativeHeader("Authorization");
-            if (authHeader != null && authHeader.startsWith("Bearer ")) {
-                String token = authHeader.substring(7);
-                try {
-                    if (jwtTokenProvider.validateToken(token)) {
-                        Long userId = jwtTokenProvider.extractUserId(token);
-                        UserDetails user = userRepository.findById(userId).orElse(null);
-                        if (user != null) {
-                            UsernamePasswordAuthenticationToken auth =
-                                    new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
-                            accessor.setUser(auth);
-                            log.debug("WebSocket authenticated: userId={} username={}", userId, user.getUsername());
-                        }
-                    }
-                } catch (Exception e) {
-                    log.debug("WebSocket auth failed: {}", e.getMessage());
-                }
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                throw new MessagingException("Missing or invalid Authorization header");
             }
+
+            String token = authHeader.substring(7);
+            if (!jwtTokenProvider.validateToken(token)) {
+                throw new MessagingException("Invalid or expired token");
+            }
+
+            Long userId = jwtTokenProvider.extractUserId(token);
+            UserDetails user = userRepository.findById(userId)
+                    .orElseThrow(() -> new MessagingException("User not found"));
+
+            UsernamePasswordAuthenticationToken auth =
+                    new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+            accessor.setUser(auth);
+            log.debug("WebSocket authenticated: userId={} username={}", userId, user.getUsername());
         }
         return message;
     }
