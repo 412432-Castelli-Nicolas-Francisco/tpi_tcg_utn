@@ -639,6 +639,7 @@
       "BACK_TO_BOARD": "Back to Board",
       "OPPONENT_HAND": "Opponent's Hand",
       "PLAYER_DECK": "Deck",
+      "ACTIVE": "Active",
       "ACTIVE_POKEMON": "Active Pokemon",
       "BENCH": "Bench",
       "DISCARD_PILE": "Discard Pile",
@@ -942,7 +943,12 @@
       "REASON_DECK": "Deck ran out of cards",
       "REASON_NO_POKEMON": "No Pokemon left in play",
       "REASON_CONCEDED": "Opponent conceded",
-      "REASON_CONCEDED_YOU": "You conceded"
+      "REASON_CONCEDED_YOU": "You conceded",
+      "RATING_LABEL": "ELO",
+      "LEAGUE_LABEL": "League",
+      "XP_LABEL": "XP",
+      "LEVEL_LABEL": "Level",
+      "XP_BREAKDOWN": "Match {{baseXp}} XP · KOs {{koXp}} XP · Daily {{dailyXp}}/{{dailyCap}}"
     },
     "NOTIFICATION": {
       "KNOCKED_OUT": "Pokemon knocked out!",

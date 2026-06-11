@@ -639,6 +639,7 @@
       "BACK_TO_BOARD": "Volver al Tablero",
       "OPPONENT_HAND": "Mano del Oponente",
       "PLAYER_DECK": "Mazo",
+      "ACTIVE": "Activo",
       "ACTIVE_POKEMON": "Pokemon Activo",
       "BENCH": "Banca",
       "DISCARD_PILE": "Pila de Descarte",
@@ -942,7 +943,12 @@
       "REASON_DECK": "El mazo se quedó sin cartas",
       "REASON_NO_POKEMON": "No quedan Pokemon en juego",
       "REASON_CONCEDED": "El oponente se rindió",
-      "REASON_CONCEDED_YOU": "Te rendiste"
+      "REASON_CONCEDED_YOU": "Te rendiste",
+      "RATING_LABEL": "ELO",
+      "LEAGUE_LABEL": "Liga",
+      "XP_LABEL": "XP",
+      "LEVEL_LABEL": "Nivel",
+      "XP_BREAKDOWN": "Partida {{baseXp}} XP · KOs {{koXp}} XP · Diario {{dailyXp}}/{{dailyCap}}"
     },
     "NOTIFICATION": {
       "KNOCKED_OUT": "¡Pokemon debilitado!",

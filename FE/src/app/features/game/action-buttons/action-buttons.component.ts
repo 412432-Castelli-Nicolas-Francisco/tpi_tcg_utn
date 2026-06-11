@@ -77,13 +77,13 @@ import { TranslatePipe } from '@ngx-translate/core';
             <p>{{ 'GAME.BOARD.SETUP_CHOOSE_ACTIVE' | translate }}</p>
           } @else {
             <p>{{ 'GAME.BOARD.SETUP_CHOOSE_BENCH' | translate }}</p>
-            <button class="btn-primary" (click)="confirmSetup()">{{ 'GAME.BOARD.SETUP_CONFIRM' | translate }}</button>
-            <p>Tap more Basics to add to your Bench, then confirm.</p>
             <button
               class="btn-primary"
               [disabled]="actionLocked()"
               [attr.aria-busy]="actionLocked()"
-              (click)="confirmSetup()">Confirm Setup</button>
+              (click)="confirmSetup()">
+              {{ 'GAME.BOARD.SETUP_CONFIRM' | translate }}
+            </button>
           }
         </div>
       </div>
