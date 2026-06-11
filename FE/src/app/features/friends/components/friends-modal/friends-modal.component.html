@@ -187,7 +187,7 @@
       </div>
 
       <!-- Empty State -->
-      @if (!hasAnyFriends && !hasAnyRequests() && !hasAnyInvitations()) {
+      @if (!hasAnyFriends() && !hasAnyRequests() && !hasAnyInvitations()) {
         <div class="empty-state">
           <ng-icon name="heroUserGroup" size="32" />
           <p>{{ 'FRIENDS.EMPTY' | translate }}</p>
