@@ -75,6 +75,8 @@ class SelectivePreloadStrategy implements PreloadingStrategy {
 }
 import { jwtInterceptor } from './features/auth/shared/jwt.interceptor';
 import { AuthService } from './features/auth/shared/auth.service';
+import { SettingsService } from './shared/services/settings.service';
+import { HeartbeatService } from './core/presence/heartbeat.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -163,6 +165,27 @@ export const appConfig: ApplicationConfig = {
               )
             : of(null);
       },
+      multi: true,
+    },
+    {
+      provide: APP_INITIALIZER,
+      useFactory: () => {
+        const heartbeatService = inject(HeartbeatService);
+        return () => {
+          heartbeatService.start();
+          return of(null);
+        };
+      },
+      multi: true,
+    },
+    {
+      provide: APP_INITIALIZER,
+      useFactory: () => {
+        const settingsService = inject(SettingsService);
+        const translate = inject(TranslateService);
+        return () => translate.use(settingsService.language()).pipe(catchError(() => of(null)));
+      },
+      deps: [SettingsService, TranslateService],
       multi: true,
     },
   ]
