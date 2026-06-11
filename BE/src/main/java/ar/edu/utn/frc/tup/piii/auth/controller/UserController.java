@@ -70,7 +70,10 @@ public class UserController {
                 user.getId(), user.getUsername(), user.getEmail(),
                 user.isEmailVerified(), user.isTwoFactorEnabled(),
                 user.getVirtualCurrencyBalance(), user.getSkillRating(),
-                user.getWins(), user.getLosses(), user.getDraws()
+                user.getWins(), user.getLosses(), user.getDraws(),
+                user.getExperienceTotal(),
+                ProgressionCalculator.levelFor(user.getExperienceTotal()),
+                ProgressionCalculator.leagueFor(user.getSkillRating())
         ));
     }
 

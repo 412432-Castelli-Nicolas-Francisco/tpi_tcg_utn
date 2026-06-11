@@ -8,7 +8,6 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { CdkDropList, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CdkDrag, CdkDropList, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { InPlayPokemonDTO, StatusCondition } from '../game-board/game.models';

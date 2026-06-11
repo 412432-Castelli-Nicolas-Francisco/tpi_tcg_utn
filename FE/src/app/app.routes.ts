@@ -110,14 +110,6 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'settings',
-        loadComponent: () =>
-          import('./features/profile/settings/settings.component')
-.then(
-            (m) => m.SettingsComponent
-          ),
-      },
-      {
         path: 'profile',
         data: { title: 'NAV.PROFILE' },
         loadComponent: () =>

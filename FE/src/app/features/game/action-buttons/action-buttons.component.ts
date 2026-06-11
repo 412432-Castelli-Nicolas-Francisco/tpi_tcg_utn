@@ -23,15 +23,13 @@ import { TranslatePipe } from '@ngx-translate/core';
     <!-- Fixed primary CTA: it appears only on my turn but never changes position. -->
     @if (canShowEndTurn()) {
       <div class="end-turn-fixed">
-        <button class="btn-hex" type="button" (click)="endTurn()">
-          <span class="line1">{{ 'GAME.BOARD.END_TURN_LINE1' | translate }}</span><span class="line2">{{ 'GAME.BOARD.END_TURN_LINE2' | translate }}</span>
         <button
           class="btn-hex"
           type="button"
           [disabled]="actionLocked()"
           [attr.aria-busy]="actionLocked()"
           (click)="endTurn()">
-          <span class="line1">END</span><span class="line2">TURN</span>
+          <span class="line1">{{ 'GAME.BOARD.END_TURN_LINE1' | translate }}</span><span class="line2">{{ 'GAME.BOARD.END_TURN_LINE2' | translate }}</span>
         </button>
       </div>
     }

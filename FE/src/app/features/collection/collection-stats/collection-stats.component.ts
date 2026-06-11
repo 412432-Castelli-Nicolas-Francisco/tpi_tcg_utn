@@ -29,7 +29,7 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 @Component({
   selector: 'app-collection-stats',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent, TranslatePipe],
+  imports: [CardItemComponent, NgIconComponent, TranslatePipe],
   templateUrl: './collection-stats.component.html',
   styleUrl: './collection-stats.component.css',
 })

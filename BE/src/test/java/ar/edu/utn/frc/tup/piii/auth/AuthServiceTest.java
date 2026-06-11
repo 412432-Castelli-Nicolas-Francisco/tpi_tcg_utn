@@ -82,9 +82,6 @@ class AuthServiceTest {
     private TrustedIpRepository trustedIpRepository;
 
     @Mock
-    private AuthTokenService authTokenService;
-
-    @Mock
     private LoginEventService loginEventService;
 
     @InjectMocks
