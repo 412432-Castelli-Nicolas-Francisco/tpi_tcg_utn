@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PvEModeComponent } from '../components/pve-mode/pve-mode.component';
@@ -21,6 +21,17 @@ export class LobbyPlayComponent implements OnInit {
 
   readonly selectedMode = signal<MatchmakingMode>(null);
   readonly activeGame = signal<ActiveGameResponse | null>(null);
+
+  readonly headerKeys = computed(() => {
+    const mode = this.selectedMode();
+    if (!mode) return { eyebrow: null, title: 'LOBBY.TITLE', subtitle: 'LOBBY.SUBTITLE' };
+    const k = mode.toUpperCase();
+    return {
+      eyebrow: `LOBBY.MODE.${k}.EYEBROW`,
+      title:   `LOBBY.MODE.${k}.TITLE`,
+      subtitle: `LOBBY.MODE.${k}.DESC`,
+    };
+  });
   readonly showFinalizeConfirm = signal(false);
   readonly isFinalizing = signal(false);
   readonly finalizeError = signal<string | null>(null);
@@ -29,20 +40,17 @@ export class LobbyPlayComponent implements OnInit {
     {
       id: 'pve',
       title: 'LOBBY.MODE.PVE.TITLE',
-      description: 'LOBBY.MODE.PVE.DESC',
-      icon: 'AI',
-    },
-    {
-      id: 'ranked',
-      title: 'LOBBY.MODE.RANKED.TITLE',
-      description: 'LOBBY.MODE.RANKED.DESC',
-      icon: 'RP',
+      imageUrl: '/lobby-modes/pve-play-vs-bot.jpg',
     },
     {
       id: 'private',
       title: 'LOBBY.MODE.PRIVATE.TITLE',
-      description: 'LOBBY.MODE.PRIVATE.DESC',
-      icon: 'PR',
+      imageUrl: '/lobby-modes/private-room-versus.jpg',
+    },
+    {
+      id: 'ranked',
+      title: 'LOBBY.MODE.RANKED.TITLE',
+      imageUrl: '/lobby-modes/ranked-play.jpg',
     },
   ];
 

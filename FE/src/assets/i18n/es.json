@@ -183,16 +183,22 @@
     },
     "MODE": {
       "PVE": {
-        "TITLE": "Jugar vs IA",
-        "DESC": "Practicá contra oponentes de computadora"
+        "EYEBROW": "Bots · Dificultad ajustable",
+        "TITLE": "PVE · Play vs Bot",
+        "DESC": "Practicá contra oponentes de computadora",
+        "FLAVOR": "Elegí la dificultad, prepará tu mazo de 60 cartas y enfrentá a la IA en un duelo inspirado en la era Pokémon XY."
       },
       "RANKED": {
-        "TITLE": "PVP Clasificado",
-        "DESC": "Competí en emparejamiento clasificado"
+        "EYEBROW": "Clasificatorio",
+        "TITLE": "Ranked Play",
+        "DESC": "Competí en emparejamiento clasificado",
+        "FLAVOR": "Prepará tu mejor mazo, encontrá un rival de tu nivel y ganá duelos para escalar posiciones en la liga."
       },
       "PRIVATE": {
-        "TITLE": "Sala Privada",
-        "DESC": "Jugá con amigos usando códigos de sala"
+        "EYEBROW": "PVP · Con amigos",
+        "TITLE": "Private Room",
+        "DESC": "Jugá con amigos usando códigos de sala",
+        "FLAVOR": "Creá una sala privada o ingresá con un código para enfrentar a tus amigos con los mazos que elijan."
       }
     }
   },

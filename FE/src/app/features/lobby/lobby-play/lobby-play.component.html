@@ -1,99 +1,158 @@
 <div class="lobby-page">
+  <div class="mode-selector">
 
-  @switch (selectedMode()) {
-    @case ('pve') {
-      <app-pve-mode (back)="goBack()" />
-    }
-    @case ('ranked') {
-      <app-ranked-mode (back)="goBack()" />
-    }
-    @case ('private') {
-      <app-private-room (back)="goBack()" />
-    }
-    @default {
-      <div class="mode-selector">
-        <div class="lobby-header">
-          <div class="lobby-eyebrow">{{ 'LOBBY.EYEBROW' | translate }}</div>
-          <h1 class="lobby-title">{{ 'LOBBY.TITLE' | translate }}</h1>
-          <p class="lobby-sub">{{ 'LOBBY.SUBTITLE' | translate }}</p>
+    <div class="lobby-header">
+      @if (headerKeys().eyebrow; as eyebrow) {
+        <div class="lobby-eyebrow">{{ eyebrow | translate }}</div>
+      }
+      <div class="lobby-title-frame">
+        <span class="lobby-title-rail lobby-title-rail--left" aria-hidden="true"></span>
+        <h1 class="lobby-title">{{ headerKeys().title | translate }}</h1>
+        <span class="lobby-title-rail lobby-title-rail--right" aria-hidden="true"></span>
+      </div>
+      <div class="lobby-sub-row">
+        <span aria-hidden="true"></span>
+        <p class="lobby-sub">{{ headerKeys().subtitle | translate }}</p>
+        <span aria-hidden="true"></span>
+      </div>
+    </div>
+
+    @if (activeGame(); as game) {
+      <div class="resume-banner" role="status">
+        <div class="resume-banner__text">
+          <strong class="resume-banner__title">{{ 'LOBBY.RESUME.TITLE' | translate }}</strong>
+          <span class="resume-banner__sub">
+            {{ 'LOBBY.RESUME.SUBTITLE' | translate: { turn: game.turnNumber, mode: game.matchType } }}
+          </span>
         </div>
+        <div class="resume-banner__actions">
+          <button type="button" class="resume-banner__dismiss" (click)="dismissResumeBanner()">
+            {{ 'LOBBY.RESUME.DISMISS' | translate }}
+          </button>
+          <button type="button" class="resume-banner__finalize" (click)="openFinalizeConfirm()">
+            {{ 'LOBBY.RESUME.FINALIZE' | translate }}
+          </button>
+          <button type="button" class="resume-banner__resume" (click)="resumeActiveGame()">
+            {{ 'LOBBY.RESUME.RESUME_BTN' | translate }}
+          </button>
+        </div>
+      </div>
 
-        @if (activeGame(); as game) {
-          <div class="resume-banner" role="status">
-            <div class="resume-banner__text">
-              <strong class="resume-banner__title">{{ 'LOBBY.RESUME.TITLE' | translate }}</strong>
-              <span class="resume-banner__sub">
-                {{ 'LOBBY.RESUME.SUBTITLE' | translate: { turn: game.turnNumber, mode: game.matchType } }}
-              </span>
-            </div>
-            <div class="resume-banner__actions">
-              <button type="button" class="resume-banner__dismiss" (click)="dismissResumeBanner()">
-                {{ 'LOBBY.RESUME.DISMISS' | translate }}
+      @if (showFinalizeConfirm()) {
+        <div class="finalize-overlay" role="dialog" aria-modal="true" aria-labelledby="finalize-title">
+          <div class="finalize-dialog">
+            <h2 id="finalize-title" class="finalize-dialog__title">
+              {{ 'LOBBY.RESUME.FINALIZE_TITLE' | translate }}
+            </h2>
+            <p class="finalize-dialog__msg">
+              {{ 'LOBBY.RESUME.FINALIZE_MSG' | translate }}
+            </p>
+            @if (finalizeError(); as err) {
+              <p class="finalize-dialog__error">{{ err }}</p>
+            }
+            <div class="finalize-dialog__actions">
+              <button type="button" class="resume-banner__dismiss" [disabled]="isFinalizing()" (click)="cancelFinalize()">
+                {{ 'LOBBY.RESUME.CANCEL' | translate }}
               </button>
-              <button type="button" class="resume-banner__finalize" (click)="openFinalizeConfirm()">
-                {{ 'LOBBY.RESUME.FINALIZE' | translate }}
-              </button>
-              <button type="button" class="resume-banner__resume" (click)="resumeActiveGame()">
-                {{ 'LOBBY.RESUME.RESUME_BTN' | translate }}
+              <button type="button" class="resume-banner__finalize" [disabled]="isFinalizing()" (click)="confirmFinalize()">
+                @if (isFinalizing()) { {{ 'LOBBY.RESUME.FINALIZING' | translate }} }
+                @else { {{ 'LOBBY.RESUME.FINALIZE' | translate }} }
               </button>
             </div>
           </div>
+        </div>
+      }
+    }
 
-          @if (showFinalizeConfirm()) {
-            <div class="finalize-overlay" role="dialog" aria-modal="true" aria-labelledby="finalize-title">
-              <div class="finalize-dialog">
-                <h2 id="finalize-title" class="finalize-dialog__title">
-                  {{ 'LOBBY.RESUME.FINALIZE_TITLE' | translate }}
-                </h2>
-                <p class="finalize-dialog__msg">
-                  {{ 'LOBBY.RESUME.FINALIZE_MSG' | translate }}
-                </p>
-                @if (finalizeError(); as err) {
-                  <p class="finalize-dialog__error">{{ err }}</p>
-                }
-                <div class="finalize-dialog__actions">
-                  <button
-                    type="button"
-                    class="resume-banner__dismiss"
-                    [disabled]="isFinalizing()"
-                    (click)="cancelFinalize()"
-                  >
-                    {{ 'LOBBY.RESUME.CANCEL' | translate }}
-                  </button>
-                  <button
-                    type="button"
-                    class="resume-banner__finalize"
-                    [disabled]="isFinalizing()"
-                    (click)="confirmFinalize()"
-                  >
-                    @if (isFinalizing()) {
-                      {{ 'LOBBY.RESUME.FINALIZING' | translate }}
-                    } @else {
-                      {{ 'LOBBY.RESUME.FINALIZE' | translate }}
-                    }
-                  </button>
-                </div>
-              </div>
+    @switch (selectedMode()) {
+
+      @case ('pve') {
+        <div class="mode-panel">
+          <div class="mode-art-panel mode-art-panel--pve">
+            <img class="art-img" src="/lobby-modes/pve-mode-detail.jpg" alt="" aria-hidden="true" />
+            <span class="art-shade" aria-hidden="true"></span>
+            <span class="art-accent-layer" aria-hidden="true"></span>
+            <div class="art-overlay">
+              <p class="art-mode-label">{{ 'LOBBY.MODE.PVE.EYEBROW' | translate }}</p>
+              <h2 class="art-title">{{ 'LOBBY.MODE.PVE.TITLE' | translate }}</h2>
+              <p class="art-flavor">{{ 'LOBBY.MODE.PVE.FLAVOR' | translate }}</p>
             </div>
-          }
-        }
+          </div>
+          <div class="mode-panel-form">
+            <app-pve-mode (back)="goBack()" />
+          </div>
+        </div>
+      }
 
+      @case ('ranked') {
+        <div class="mode-panel">
+          <div class="mode-art-panel mode-art-panel--ranked">
+            <img class="art-img" src="/lobby-modes/ranked-mode-detail.jpg" alt="" aria-hidden="true" />
+            <span class="art-shade" aria-hidden="true"></span>
+            <span class="art-accent-layer" aria-hidden="true"></span>
+            <span class="art-ash" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+            </span>
+            <div class="art-overlay">
+              <p class="art-mode-label">{{ 'LOBBY.MODE.RANKED.EYEBROW' | translate }}</p>
+              <h2 class="art-title">{{ 'LOBBY.MODE.RANKED.TITLE' | translate }}</h2>
+              <p class="art-flavor">{{ 'LOBBY.MODE.RANKED.FLAVOR' | translate }}</p>
+            </div>
+          </div>
+          <div class="mode-panel-form">
+            <app-ranked-mode (back)="goBack()" />
+          </div>
+        </div>
+      }
+
+      @case ('private') {
+        <div class="mode-panel">
+          <div class="mode-art-panel mode-art-panel--private">
+            <img class="art-img" src="/lobby-modes/private-mode-detail.jpg" alt="" aria-hidden="true" />
+            <span class="art-shade" aria-hidden="true"></span>
+            <span class="art-accent-layer" aria-hidden="true"></span>
+            <div class="art-overlay">
+              <p class="art-mode-label">{{ 'LOBBY.MODE.PRIVATE.EYEBROW' | translate }}</p>
+              <h2 class="art-title">{{ 'LOBBY.MODE.PRIVATE.TITLE' | translate }}</h2>
+              <p class="art-flavor">{{ 'LOBBY.MODE.PRIVATE.FLAVOR' | translate }}</p>
+            </div>
+          </div>
+          <div class="mode-panel-form">
+            <app-private-room (back)="goBack()" />
+          </div>
+        </div>
+      }
+
+      @default {
         <div class="mode-grid">
           @for (mode of modes; track mode.id) {
             <button
               type="button"
-              class="mode-card"
+              class="mode-card mode-card--{{ mode.id }}"
+              [attr.aria-label]="mode.title | translate"
               (click)="selectMode(mode.id)"
             >
-              <div class="mode-icon" aria-hidden="true">{{ mode.icon }}</div>
-              <h3 class="mode-title">{{ mode.title | translate }}</h3>
-              <p class="mode-desc">{{ mode.description | translate }}</p>
-              <span class="mode-arrow">-&gt;</span>
+              <img class="mode-art" [src]="mode.imageUrl" alt="" aria-hidden="true" />
+              <span class="mode-shade" aria-hidden="true"></span>
+              <span class="mode-accent" aria-hidden="true"></span>
+              @if (mode.id === 'pve') {
+                <span class="mode-glow mode-glow--horns" aria-hidden="true"></span>
+                <span class="mode-glow mode-glow--crystals" aria-hidden="true"></span>
+              }
+              @if (mode.id === 'private') {
+                <span class="mode-lightning" aria-hidden="true"></span>
+                <span class="mode-lightning mode-lightning--extra" aria-hidden="true"></span>
+                <span class="mode-lightning mode-lightning--down" aria-hidden="true"></span>
+              }
             </button>
           }
         </div>
-      </div>
+      }
     }
-  }
 
+  </div>
 </div>

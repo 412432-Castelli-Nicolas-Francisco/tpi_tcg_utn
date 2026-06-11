@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200" role="img" aria-labelledby="title">
+  <title id="title">Temporary private room game mode artwork</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#451619"/>
+      <stop offset="1" stop-color="#100607"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ff7777" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#a3232b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1200" fill="url(#bg)"/>
+  <circle cx="400" cy="430" r="310" fill="url(#glow)" opacity=".52"/>
+  <g fill="none" stroke="#ffc0c0" opacity=".65">
+    <circle cx="322" cy="390" r="82" stroke-width="4"/>
+    <circle cx="478" cy="390" r="82" stroke-width="4"/>
+    <path d="M178 604c18-106 73-159 164-159s146 53 164 159" stroke-width="4"/>
+    <path d="M294 604c18-106 73-159 164-159 85 0 139 47 161 142" stroke-width="4"/>
+  </g>
+  <path d="M400 278v312M244 434h312" fill="none" stroke="#ffe0e0" stroke-width="2" opacity=".25"/>
+</svg>

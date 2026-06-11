@@ -183,16 +183,22 @@
     },
     "MODE": {
       "PVE": {
-        "TITLE": "Play vs AI",
-        "DESC": "Practice against computer opponents"
+        "EYEBROW": "Bots · Adjustable Difficulty",
+        "TITLE": "PVE · Play vs Bot",
+        "DESC": "Practice against computer opponents",
+        "FLAVOR": "Choose the difficulty, prepare your 60-card deck, and face the AI in a battle inspired by the Pokémon XY era."
       },
       "RANKED": {
-        "TITLE": "Ranked PVP",
-        "DESC": "Compete in ranked matchmaking"
+        "EYEBROW": "Competitive",
+        "TITLE": "Ranked Play",
+        "DESC": "Compete in ranked matchmaking",
+        "FLAVOR": "Prepare your best deck, find an opponent at your level, and win battles to climb the league rankings."
       },
       "PRIVATE": {
+        "EYEBROW": "PVP · With Friends",
         "TITLE": "Private Room",
-        "DESC": "Play with friends using room codes"
+        "DESC": "Play with friends using room codes",
+        "FLAVOR": "Create a private room or join with a code to battle your friends using the decks you choose."
       }
     }
   },

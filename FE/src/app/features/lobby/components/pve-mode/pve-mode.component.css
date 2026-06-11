@@ -1,13 +1,17 @@
 :host { @apply block; }
 
 /* Shared mode layout */
-.pve-mode { display: flex; flex-direction: column; height: 100%; }
+.pve-mode {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
 
 .mode-header {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 32px 32px 0;
+  padding: 20px 24px 0;
+  flex-shrink: 0;
 }
 
 .btn-back {
@@ -45,11 +49,10 @@
 .mode-body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 28px 32px 32px;
+  gap: 18px;
+  padding: 16px 24px 28px;
   flex: 1;
   overflow-y: auto;
-  max-width: 560px;
 }
 
 .field-group {

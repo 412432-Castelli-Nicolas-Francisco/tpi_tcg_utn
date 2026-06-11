@@ -1,10 +1,15 @@
 :host { display: block; }
 
-.private-room { display: flex; flex-direction: column; height: 100%; }
+.private-room {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
 
 .mode-header {
-  display: flex; flex-direction: column; gap: 6px;
-  padding: 32px 32px 0;
+  display: flex; flex-direction: column;
+  padding: 20px 24px 0;
+  flex-shrink: 0;
 }
 
 .btn-back {
@@ -22,8 +27,8 @@
 .mode-sub { font-size: 13px; color: var(--text-secondary); margin: 0; }
 
 .mode-body {
-  display: flex; flex-direction: column; gap: 20px;
-  padding: 28px 32px 32px; flex: 1; overflow-y: auto; max-width: 560px;
+  display: flex; flex-direction: column; gap: 18px;
+  padding: 16px 24px 28px; flex: 1; overflow-y: auto;
 }
 
 .field-group { display: flex; flex-direction: column; gap: 10px; }
