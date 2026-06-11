@@ -9,12 +9,17 @@ import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestsResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendSummary;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendshipCreatedResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.PendingRequestDto;
+import ar.edu.utn.frc.tup.piii.friends.dto.PresenceBroadcastMessage;
 import ar.edu.utn.frc.tup.piii.friends.dto.PresenceChangedNotification;
 import ar.edu.utn.frc.tup.piii.friends.entity.Friendship;
 import ar.edu.utn.frc.tup.piii.friends.entity.FriendshipStatus;
 import ar.edu.utn.frc.tup.piii.friends.repository.FriendshipRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.http.HttpStatus;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -36,6 +41,9 @@ public class FriendsServiceImpl implements FriendsService {
     private final UserRepository userRepository;
     private final SimpMessagingTemplate messagingTemplate;
     private final PresenceService presenceService;
+    private final StringRedisTemplate stringRedisTemplate;
+    private final ChannelTopic presenceEventsTopic;
+    private final ObjectMapper objectMapper;
 
     @Override
     @Transactional
@@ -197,13 +205,24 @@ public class FriendsServiceImpl implements FriendsService {
         PresenceChangedNotification notification = new PresenceChangedNotification(
                 "PRESENCE_CHANGED", userId, user.getUsername(), presenceStatus);
 
+        List<Long> friendUserIds = new ArrayList<>();
         friendshipRepository.findByRequesterIdAndStatus(userId, FriendshipStatus.ACCEPTED)
-                .forEach(f -> userRepository.findById(f.getReceiverId()).ifPresent(friend ->
-                        messagingTemplate.convertAndSendToUser(friend.getId().toString(), "/queue/social", notification)));
-
+                .forEach(f -> friendUserIds.add(f.getReceiverId()));
         friendshipRepository.findByReceiverIdAndStatus(userId, FriendshipStatus.ACCEPTED)
-                .forEach(f -> userRepository.findById(f.getRequesterId()).ifPresent(friend ->
-                        messagingTemplate.convertAndSendToUser(friend.getId().toString(), "/queue/social", notification)));
+                .forEach(f -> friendUserIds.add(f.getRequesterId()));
+
+        // Published to Redis instead of calling convertAndSendToUser directly:
+        // each friend's STOMP session may live on a different backend instance
+        // (e.g. teammates each running their own local backend against a shared
+        // Redis). PresenceEventSubscriber re-attempts local delivery on every
+        // instance, so whichever one holds the session delivers it.
+        PresenceBroadcastMessage broadcast = new PresenceBroadcastMessage(notification, friendUserIds);
+        try {
+            stringRedisTemplate.convertAndSend(presenceEventsTopic.getTopic(), objectMapper.writeValueAsString(broadcast));
+        } catch (JsonProcessingException ex) {
+            log.warn("Failed to serialize presence broadcast for userId={}: {}", userId, ex.getMessage());
+            return;
+        }
 
         log.debug("PRESENCE_CHANGED broadcast userId={} status={}", userId, presenceStatus);
     }
