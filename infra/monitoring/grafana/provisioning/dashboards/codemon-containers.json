@@ -20,7 +20,7 @@
       "description": "Suma de todos los contenedores corriendo",
       "gridPos": { "x": 0, "y": 1, "w": 6, "h": 4 },
       "datasource": "Prometheus",
-      "targets": [{ "expr": "container_memory_usage_bytes{id=\"/docker\"}", "refId": "A" }],
+      "targets": [{ "expr": "sum(container_memory_usage_bytes{name!=\"\"})", "refId": "A" }],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
       "fieldConfig": { "defaults": { "unit": "bytes" } }
     },
@@ -39,7 +39,7 @@
       "gridPos": { "x": 12, "y": 1, "w": 6, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{
-        "expr": "container_memory_usage_bytes{id=\"/docker\"} / machine_memory_bytes * 100",
+        "expr": "sum(container_memory_usage_bytes{name!=\"\"}) / scalar(machine_memory_bytes) * 100",
         "refId": "A"
       }],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
@@ -60,7 +60,7 @@
       "gridPos": { "x": 18, "y": 1, "w": 6, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{
-        "expr": "rate(container_cpu_usage_seconds_total{id=\"/docker\"}[1m]) / machine_cpu_cores * 100",
+        "expr": "sum(rate(container_cpu_usage_seconds_total{name!=\"\"}[1m])) / scalar(machine_cpu_cores) * 100",
         "refId": "A"
       }],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
@@ -89,8 +89,8 @@
       "gridPos": { "x": 0, "y": 6, "w": 12, "h": 10 },
       "datasource": "Prometheus",
       "targets": [{
-        "expr": "topk(10, container_memory_usage_bytes{id!=\"/\",id!=\"/docker\",id!~\"/docker/buildkit.*\"})",
-        "legendFormat": "{{id}}",
+        "expr": "topk(10, container_memory_usage_bytes{name!=\"\"})",
+        "legendFormat": "{{name}}",
         "refId": "A"
       }],
       "options": {
@@ -115,8 +115,8 @@
       "gridPos": { "x": 12, "y": 6, "w": 12, "h": 10 },
       "datasource": "Prometheus",
       "targets": [{
-        "expr": "topk(10, rate(container_cpu_usage_seconds_total{id!=\"/\",id!=\"/docker\",id!~\"/docker/buildkit.*\"}[1m]) / machine_cpu_cores * 100)",
-        "legendFormat": "{{id}}",
+        "expr": "topk(10, rate(container_cpu_usage_seconds_total{name!=\"\"}[1m]) / scalar(machine_cpu_cores) * 100)",
+        "legendFormat": "{{name}}",
         "refId": "A"
       }],
       "options": {
@@ -149,13 +149,13 @@
       "datasource": "Prometheus",
       "targets": [
         {
-          "expr": "container_memory_usage_bytes{id=\"/docker\"}",
+          "expr": "sum(container_memory_usage_bytes{name!=\"\"})",
           "legendFormat": "TOTAL Docker",
           "refId": "A"
         },
         {
-          "expr": "container_memory_usage_bytes{id!=\"/\",id!=\"/docker\",id!~\"/docker/buildkit.*\"}",
-          "legendFormat": "{{id}}",
+          "expr": "container_memory_usage_bytes{name!=\"\"}",
+          "legendFormat": "{{name}}",
           "refId": "B"
         }
       ],
@@ -167,13 +167,13 @@
       "datasource": "Prometheus",
       "targets": [
         {
-          "expr": "rate(container_cpu_usage_seconds_total{id=\"/docker\"}[1m]) / machine_cpu_cores * 100",
+          "expr": "sum(rate(container_cpu_usage_seconds_total{name!=\"\"}[1m])) / scalar(machine_cpu_cores) * 100",
           "legendFormat": "TOTAL Docker",
           "refId": "A"
         },
         {
-          "expr": "rate(container_cpu_usage_seconds_total{id!=\"/\",id!=\"/docker\",id!~\"/docker/buildkit.*\"}[1m]) / machine_cpu_cores * 100",
-          "legendFormat": "{{id}}",
+          "expr": "rate(container_cpu_usage_seconds_total{name!=\"\"}[1m]) / scalar(machine_cpu_cores) * 100",
+          "legendFormat": "{{name}}",
           "refId": "B"
         }
       ],
@@ -185,8 +185,8 @@
       "gridPos": { "x": 0, "y": 25, "w": 12, "h": 8 },
       "datasource": "Prometheus",
       "targets": [{
-        "expr": "rate(container_network_receive_bytes_total{id!=\"/\",id!=\"/docker\"}[1m])",
-        "legendFormat": "{{id}}",
+        "expr": "rate(container_network_receive_bytes_total{name!=\"\"}[1m])",
+        "legendFormat": "{{name}}",
         "refId": "A"
       }],
       "fieldConfig": { "defaults": { "unit": "Bps" } }
@@ -196,8 +196,8 @@
       "gridPos": { "x": 12, "y": 25, "w": 12, "h": 8 },
       "datasource": "Prometheus",
       "targets": [{
-        "expr": "rate(container_network_transmit_bytes_total{id!=\"/\",id!=\"/docker\"}[1m])",
-        "legendFormat": "{{id}}",
+        "expr": "rate(container_network_transmit_bytes_total{name!=\"\"}[1m])",
+        "legendFormat": "{{name}}",
         "refId": "A"
       }],
       "fieldConfig": { "defaults": { "unit": "Bps" } }
