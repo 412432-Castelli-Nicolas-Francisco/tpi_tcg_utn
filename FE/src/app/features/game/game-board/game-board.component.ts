@@ -2047,10 +2047,16 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // 1) FIRST_TURN — keep the original cinematic large overlay intact.
     if (ctx === 'FIRST_TURN') {
+      const state = this.gameState();
+      const isPlayer1 = state != null && state.player1.userId === this.myUserId();
+      const myFace: 'HEADS' | 'TAILS' = isPlayer1 ? 'HEADS' : 'TAILS';
+      const opponentFace: 'HEADS' | 'TAILS' = isPlayer1 ? 'TAILS' : 'HEADS';
       return this.coinFlipOverlay.showAndWait({
         variant: 'large',
         result: result ?? 'HEADS',
         winnerPlayerId: (p['winnerPlayerId'] as number | undefined) ?? null,
+        myFace,
+        opponentFace,
       });
     }
 

@@ -28,6 +28,17 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
         <p class="cf-header">{{ hk | translate: (headerParams() ?? {}) }}</p>
       }
 
+      @if (showSideAssignment()) {
+        <div class="cf-sides">
+          <span class="cf-side cf-side--mine">
+            {{ 'GAME.COIN_FLIP.YOUR_SIDE' | translate: { face: (faceKey(myFace()!) | translate) } }}
+          </span>
+          <span class="cf-side cf-side--opp">
+            {{ 'GAME.COIN_FLIP.OPPONENT_SIDE' | translate: { face: (faceKey(opponentFace()!) | translate) } }}
+          </span>
+        </div>
+      }
+
       <div class="coin-scene" [class.coin-scene--small]="variant() === 'small'">
         <div
           class="coin"
@@ -62,6 +73,8 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
             <p class="cf-result__copy">{{ st }}</p>
           } @else if (subtitleKey(); as sk) {
             <p class="cf-result__copy">{{ sk | translate: (subtitleParams() ?? {}) }}</p>
+          } @else if (firstTurnSubtitleKey(); as ftk) {
+            <p class="cf-result__copy">{{ ftk | translate }}</p>
           }
         </div>
       }
@@ -209,6 +222,27 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
       100%    { left: 135%; opacity: 0; }
     }
 
+    .cf-sides {
+      display: flex;
+      gap: .75rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      max-width: min(34rem, calc(100vw - 2rem));
+    }
+    .cf-side {
+      font-family: var(--font-family-base);
+      font-size: .85rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      padding: .35rem .85rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.5);
+      color: #fff;
+    }
+    .cf-side--mine { color: #ffd86b; border-color: rgba(255,216,107,.5); }
+    .cf-side--opp { color: #a4b6c4; border-color: rgba(164,182,196,.4); }
+
     .cf-fading { animation: cfFadeOut 400ms ease-in forwards; }
 
     @keyframes cfFadeOut {
@@ -257,6 +291,9 @@ export class CoinFlipOverlayComponent implements OnInit, OnDestroy {
   readonly variant = input<CoinFlipVariant>('large');
   readonly winnerPlayerId = input<number | null>(null);
   readonly myUserId = input<number>(0);
+  /** FIRST_TURN side assignment: which face means each player wins. */
+  readonly myFace = input<CoinFace | null>(null);
+  readonly opponentFace = input<CoinFace | null>(null);
 
   /** Optional pre-translated strings (take precedence over keys). */
   readonly headerText = input<string | null>(null);
@@ -280,6 +317,14 @@ export class CoinFlipOverlayComponent implements OnInit, OnDestroy {
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
 
   readonly isMulti = computed(() => (this.results()?.length ?? 0) > 1);
+
+  readonly showSideAssignment = computed(() =>
+    this.variant() === 'large' && this.myFace() !== null && this.opponentFace() !== null
+  );
+
+  faceKey(face: CoinFace): string {
+    return face === 'HEADS' ? 'GAME.COIN_FLIP.HEADS' : 'GAME.COIN_FLIP.TAILS';
+  }
 
   /** Resolved face used to compute legacy "you won the flip" copy on large. */
   private readonly effectiveSingleResult = computed<CoinFace>(() => {

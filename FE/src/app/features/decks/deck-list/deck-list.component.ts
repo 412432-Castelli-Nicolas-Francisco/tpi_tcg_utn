@@ -16,6 +16,8 @@ import { DeckDraftService } from '../../../shared/services/deck-draft.service';
 import { DeckListItem } from '../../../shared/models/card.models';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 
+type StarterDeckType = 'fire' | 'grass' | 'water';
+
 @Component({
   selector: 'app-deck-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,9 +36,33 @@ export class DeckListComponent implements OnInit {
   isLoading = signal(true);
   pendingDeleteDeck = signal<DeckListItem | null>(null);
   showDraftModal = signal(false);
+  activeFilter = signal<'all' | 'favorite' | 'starter' | 'custom'>('all');
+  searchTerm = signal('');
+
   readonly validDeckCount = computed(() => this.decks().filter((deck) => deck.isValid).length);
   readonly starterDeckCount = computed(() => this.decks().filter((deck) => deck.isStarter).length);
   readonly customDeckCount = computed(() => this.decks().filter((deck) => !deck.isStarter).length);
+  readonly favoriteDeckCount = computed(() => this.decks().filter((deck) => deck.isFavorite).length);
+
+  readonly filteredDecks = computed(() => {
+    const f = this.activeFilter();
+    const term = this.searchTerm().toLowerCase().trim();
+    return this.decks().filter(d => {
+      if (f === 'favorite' && !d.isFavorite) return false;
+      if (f === 'starter' && !d.isStarter) return false;
+      if (f === 'custom' && d.isStarter) return false;
+      if (term && !d.name.toLowerCase().includes(term)) return false;
+      return true;
+    });
+  });
+
+  setFilter(value: 'all' | 'favorite' | 'starter' | 'custom') {
+    this.activeFilter.set(value);
+  }
+
+  onSearchInput(event: Event) {
+    this.searchTerm.set((event.target as HTMLInputElement).value);
+  }
 
   get draftModalConfig() {
     return {
@@ -75,6 +101,21 @@ export class DeckListComponent implements OnInit {
     }
 
     return this.translate.instant('DECKS.VALIDATION.GENERIC');
+  }
+
+  getStarterDeckType(deck: DeckListItem): StarterDeckType | null {
+    if (!deck.isStarter) return null;
+
+    const normalizedName = deck.name.toLocaleLowerCase();
+    if (normalizedName.includes('fire') || normalizedName.includes('fuego')) return 'fire';
+    if (normalizedName.includes('grass') || normalizedName.includes('planta')) return 'grass';
+    if (normalizedName.includes('water') || normalizedName.includes('agua')) return 'water';
+    return null;
+  }
+
+  getDeckImage(deck: DeckListItem): string {
+    const starterType = this.getStarterDeckType(deck);
+    return starterType ? `/decks/starter-${starterType}.png` : '/decks/custom-1.png';
   }
 
   ngOnInit() {

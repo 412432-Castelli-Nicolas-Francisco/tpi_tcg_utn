@@ -123,6 +123,10 @@ export class MatchmakingService {
     this.activeRoomCodes.clear();
   }
 
+  clearEvents(): void {
+    this._events.set(null);
+  }
+
   private watchRoom(code: string): Observable<void> {
     this.activeRoomCodes.add(code);
     return this.ensureConnected().pipe(

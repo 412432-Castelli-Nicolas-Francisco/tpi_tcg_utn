@@ -191,6 +191,58 @@ export class DeckBuilderComponent implements OnInit {
     this.deckCards().filter(dc => dc.card.supertype === 'Energy')
   );
 
+  // ── Viewer (read-only) state ──
+  viewerSearchTerm = signal('');
+  viewerActiveFilter = signal<'all' | 'pokemon' | 'trainer' | 'energy'>('all');
+  selectedViewerCard = signal<Card | null>(null);
+
+  pokemonCount = computed(() =>
+    this.pokemonCards().reduce((s, dc) => s + dc.quantity, 0)
+  );
+  trainerCount = computed(() =>
+    this.trainerCards().reduce((s, dc) => s + dc.quantity, 0)
+  );
+  energyCount = computed(() =>
+    this.energyCards().reduce((s, dc) => s + dc.quantity, 0)
+  );
+
+  pokemonTypeDots = computed(() => {
+    const types = new Set<string>();
+    this.pokemonCards().forEach(dc => (dc.card.types ?? []).forEach(t => types.add(t)));
+    return [...types].slice(0, 5);
+  });
+
+  viewerFilteredPokemon = computed(() => this.applyViewerFilter(this.pokemonCards()));
+  viewerFilteredTrainer = computed(() => this.applyViewerFilter(this.trainerCards()));
+  viewerFilteredEnergy = computed(() => this.applyViewerFilter(this.energyCards()));
+
+  private applyViewerFilter(list: DeckCardEntry[]): DeckCardEntry[] {
+    const term = this.viewerSearchTerm().toLowerCase().trim();
+    if (!term) return list;
+    return list.filter(dc => dc.card.name.toLowerCase().includes(term));
+  }
+
+  viewerShowSection(section: 'pokemon' | 'trainer' | 'energy'): boolean {
+    const f = this.viewerActiveFilter();
+    return f === 'all' || f === section;
+  }
+
+  onViewerSearchInput(event: Event) {
+    this.viewerSearchTerm.set((event.target as HTMLInputElement).value);
+  }
+
+  onViewerFilterClick(value: 'all' | 'pokemon' | 'trainer' | 'energy') {
+    this.viewerActiveFilter.set(value);
+  }
+
+  openViewerCardDetail(card: Card) {
+    this.selectedViewerCard.set(card);
+  }
+
+  closeViewerCardDetail() {
+    this.selectedViewerCard.set(null);
+  }
+
   ngOnInit() {
     this.energyTypeDebounce$.pipe(
       debounceTime(300),

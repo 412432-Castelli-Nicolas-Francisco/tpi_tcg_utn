@@ -880,6 +880,8 @@
     "COIN_FLIP": {
       "HEADS": "HEADS",
       "TAILS": "TAILS",
+      "YOUR_SIDE": "You: {{face}}",
+      "OPPONENT_SIDE": "Opponent: {{face}}",
       "OWNER": {
         "YOU": "your",
         "OPPONENT": "your opponent's"

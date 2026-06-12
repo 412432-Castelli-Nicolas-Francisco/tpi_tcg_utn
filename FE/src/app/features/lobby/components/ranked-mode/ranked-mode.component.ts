@@ -61,6 +61,7 @@ export class RankedModeComponent implements OnInit {
   readonly deckSelector = viewChild(DeckSelectorComponent);
 
   constructor() {
+    this.matchmakingService.clearEvents();
     effect(() => {
       const event = this.matchmakingService.events();
       if (event === null) return;

@@ -2,22 +2,78 @@
 
   @if (isReadOnly()) {
     <!-- ═══════════════════════════════════════════════════════════════════
-         READ-ONLY: Full-width gallery view for starter decks
+         READ-ONLY: Gallery view for starter / shared decks
          ═══════════════════════════════════════════════════════════════════ -->
     <div class="deck-viewer">
-      <div class="deck-viewer-head">
-        <h1 class="deck-viewer-title">{{ deckName() }}</h1>
-        <span class="deck-viewer-badge">{{ 'DECKS.LABEL_STARTER' | translate }}</span>
+
+      <!-- Hero header -->
+      <header class="viewer-hero">
+        <div class="viewer-hero-main">
+          <div class="viewer-hero-eyebrow">
+            <span class="viewer-hero-badge">{{ 'DECKS.LABEL_STARTER' | translate }}</span>
+            <span class="viewer-hero-format">{{ 'DECKS.BUILDER.FORMAT_STANDARD' | translate }}</span>
+          </div>
+          <h1 class="viewer-hero-title">{{ deckName() }}</h1>
+          <div class="viewer-hero-meta">
+            <span class="viewer-hero-count"
+                  [class.valid]="totalCards() === 60"
+                  [class.over]="totalCards() > 60">
+              {{ totalCards() }}<span class="viewer-hero-count-sep">/60</span>
+            </span>
+            <span class="viewer-hero-label">{{ 'DECKS.BUILDER.CARDS' | translate }}</span>
+          </div>
+        </div>
+        <button class="viewer-hero-close" type="button" (click)="onCancel()" [attr.aria-label]="'COMMON.CLOSE' | translate">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </header>
+
+      <!-- Stats tiles -->
+      <div class="viewer-stats-grid">
+        <div class="viewer-stat-tile">
+          <span class="viewer-stat-icon" aria-hidden="true">⚡</span>
+          <div class="viewer-stat-body">
+            <span class="viewer-stat-value">{{ pokemonCount() }}</span>
+            <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.POKEMON' | translate }}</span>
+          </div>
+          @if (pokemonTypeDots().length) {
+            <div class="viewer-stat-dots">
+              @for (t of pokemonTypeDots(); track t) {
+                <span class="viewer-stat-dot" [attr.data-type]="t" [title]="t"></span>
+              }
+            </div>
+          }
+        </div>
+        <div class="viewer-stat-tile">
+          <span class="viewer-stat-icon" aria-hidden="true">🎒</span>
+          <div class="viewer-stat-body">
+            <span class="viewer-stat-value">{{ trainerCount() }}</span>
+            <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.TRAINER' | translate }}</span>
+          </div>
+        </div>
+        <div class="viewer-stat-tile">
+          <span class="viewer-stat-icon" aria-hidden="true">✦</span>
+          <div class="viewer-stat-body">
+            <span class="viewer-stat-value">{{ energyCount() }}</span>
+            <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.ENERGY' | translate }}</span>
+          </div>
+        </div>
       </div>
 
-      <div class="deck-viewer-stats">
-        <div class="deck-viewer-count-wrap">
-          <span class="deck-viewer-count"
-                [class.valid]="totalCards() === 60"
-                [class.over]="totalCards() > 60">
-            {{ totalCards() }}
-          </span>
-          <span class="deck-viewer-label">/ 60 {{ 'DECKS.BUILDER.CARDS' | translate }}</span>
+      <!-- Utility bar -->
+      <div class="viewer-utility-bar">
+        <input
+          class="builder-search viewer-search"
+          type="text"
+          placeholder="{{ 'DECKS.BUILDER.SEARCH_PLACEHOLDER' | translate }}"
+          [value]="viewerSearchTerm()"
+          (input)="onViewerSearchInput($event)"
+        />
+        <div class="viewer-filter-chips">
+          <button class="filter-chip" [class.on]="viewerActiveFilter() === 'all'" (click)="onViewerFilterClick('all')" type="button">{{ 'COMMON.ALL' | translate }}</button>
+          <button class="filter-chip" [class.on]="viewerActiveFilter() === 'pokemon'" (click)="onViewerFilterClick('pokemon')" type="button">{{ 'POKEDEX.FILTER.POKEMON' | translate }}</button>
+          <button class="filter-chip" [class.on]="viewerActiveFilter() === 'trainer'" (click)="onViewerFilterClick('trainer')" type="button">{{ 'POKEDEX.FILTER.TRAINER' | translate }}</button>
+          <button class="filter-chip" [class.on]="viewerActiveFilter() === 'energy'" (click)="onViewerFilterClick('energy')" type="button">{{ 'POKEDEX.FILTER.ENERGY' | translate }}</button>
         </div>
       </div>
 
@@ -30,12 +86,15 @@
             <p class="builder-error-hint">{{ 'DECKS.BUILDER.ERROR_LOAD_HINT' | translate }}</p>
           </div>
         } @else {
-          @if (pokemonCards().length) {
-            <div class="viewer-section">
-              <div class="viewer-section-title">{{ 'POKEDEX.FILTER.POKEMON' | translate }}</div>
+          @if (viewerShowSection('pokemon') && viewerFilteredPokemon().length) {
+            <section class="viewer-section">
+              <h2 class="viewer-section-title">
+                <span class="viewer-section-name">{{ 'POKEDEX.FILTER.POKEMON' | translate }}</span>
+                <span class="viewer-section-count">· {{ pokemonCount() }}</span>
+              </h2>
               <div class="viewer-grid">
-                @for (dc of pokemonCards(); track dc.card.id) {
-                  <div class="viewer-card">
+                @for (dc of viewerFilteredPokemon(); track dc.card.id) {
+                  <button type="button" class="viewer-card" [attr.data-rarity]="dc.card.rarity" (click)="openViewerCardDetail(dc.card)">
                     <div class="viewer-card-face">
                       <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" />
                       @if (dc.quantity > 1) {
@@ -43,17 +102,20 @@
                       }
                     </div>
                     <div class="viewer-card-name">{{ dc.card.name }}</div>
-                  </div>
+                  </button>
                 }
               </div>
-            </div>
+            </section>
           }
-          @if (trainerCards().length) {
-            <div class="viewer-section">
-              <div class="viewer-section-title">{{ 'POKEDEX.FILTER.TRAINER' | translate }}</div>
+          @if (viewerShowSection('trainer') && viewerFilteredTrainer().length) {
+            <section class="viewer-section">
+              <h2 class="viewer-section-title">
+                <span class="viewer-section-name">{{ 'POKEDEX.FILTER.TRAINER' | translate }}</span>
+                <span class="viewer-section-count">· {{ trainerCount() }}</span>
+              </h2>
               <div class="viewer-grid">
-                @for (dc of trainerCards(); track dc.card.id) {
-                  <div class="viewer-card">
+                @for (dc of viewerFilteredTrainer(); track dc.card.id) {
+                  <button type="button" class="viewer-card" [attr.data-rarity]="dc.card.rarity" (click)="openViewerCardDetail(dc.card)">
                     <div class="viewer-card-face">
                       <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" />
                       @if (dc.quantity > 1) {
@@ -61,17 +123,20 @@
                       }
                     </div>
                     <div class="viewer-card-name">{{ dc.card.name }}</div>
-                  </div>
+                  </button>
                 }
               </div>
-            </div>
+            </section>
           }
-          @if (energyCards().length) {
-            <div class="viewer-section">
-              <div class="viewer-section-title">{{ 'POKEDEX.FILTER.ENERGY' | translate }}</div>
+          @if (viewerShowSection('energy') && viewerFilteredEnergy().length) {
+            <section class="viewer-section">
+              <h2 class="viewer-section-title">
+                <span class="viewer-section-name">{{ 'POKEDEX.FILTER.ENERGY' | translate }}</span>
+                <span class="viewer-section-count">· {{ energyCount() }}</span>
+              </h2>
               <div class="viewer-grid">
-                @for (dc of energyCards(); track dc.card.id) {
-                  <div class="viewer-card">
+                @for (dc of viewerFilteredEnergy(); track dc.card.id) {
+                  <button type="button" class="viewer-card" [attr.data-rarity]="dc.card.rarity" (click)="openViewerCardDetail(dc.card)">
                     <div class="viewer-card-face">
                       <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" />
                       @if (dc.quantity > 1) {
@@ -79,17 +144,41 @@
                       }
                     </div>
                     <div class="viewer-card-name">{{ dc.card.name }}</div>
-                  </div>
+                  </button>
                 }
               </div>
-            </div>
+            </section>
+          }
+          @if (viewerSearchTerm() && !viewerFilteredPokemon().length && !viewerFilteredTrainer().length && !viewerFilteredEnergy().length) {
+            <div class="viewer-empty">{{ 'DECKS.BUILDER.NO_CARDS' | translate }}</div>
           }
         }
       </div>
 
-      <div class="deck-viewer-footer">
-        <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CLOSE' | translate }}</button>
-      </div>
+      <!-- Card detail modal -->
+      @if (selectedViewerCard(); as sel) {
+        <div class="viewer-card-modal" (click)="closeViewerCardDetail()">
+          <div class="viewer-card-modal-inner" (click)="$event.stopPropagation()">
+            <button class="viewer-card-modal-close" type="button" (click)="closeViewerCardDetail()" [attr.aria-label]="'COMMON.CLOSE' | translate">✕</button>
+            <img class="viewer-card-modal-img" [src]="sel.imageLargeUrl || sel.imageSmallUrl" [alt]="sel.name" />
+            <div class="viewer-card-modal-info">
+              <h3 class="viewer-card-modal-name">{{ sel.name }}</h3>
+              <div class="viewer-card-modal-meta">
+                <span class="viewer-card-modal-pill">{{ sel.supertype }}</span>
+                @if (sel.rarity) { <span class="viewer-card-modal-pill rarity">{{ sel.rarity }}</span> }
+                @if (sel.hp) { <span class="viewer-card-modal-pill hp">HP {{ sel.hp }}</span> }
+              </div>
+              @if (sel.types?.length) {
+                <div class="viewer-card-modal-types">
+                  @for (t of sel.types; track t) {
+                    <span class="viewer-card-modal-type" [attr.data-type]="t">{{ t }}</span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
     </div>
   } @else {
     <!-- ═══════════════════════════════════════════════════════════════════
@@ -97,13 +186,16 @@
          ═══════════════════════════════════════════════════════════════════ -->
     <div class="builder-pane">
       <div class="builder-pane-head">
-        <input
-          class="deck-name-input"
-          type="text"
-          [value]="deckName()"
-          (input)="onNameInput($event)"
-          placeholder="{{ 'DECKS.BUILDER.NAME_PLACEHOLDER' | translate }}"
-        />
+        <div class="builder-pane-head-title-wrap">
+          <span class="builder-pane-eyebrow">{{ 'DECKS.EYEBROW' | translate }}</span>
+          <input
+            class="deck-name-input builder-pane-title-input"
+            type="text"
+            [value]="deckName()"
+            (input)="onNameInput($event)"
+            placeholder="{{ 'DECKS.BUILDER.NAME_PLACEHOLDER' | translate }}"
+          />
+        </div>
         <input
           class="builder-search"
           type="text"
@@ -162,6 +254,7 @@
                 [cdkDragData]="card"
                 [cdkDragDisabled]="getAvailableToAdd(card.id) === 0"
                 [class.exhausted]="getAvailableToAdd(card.id) === 0"
+                [attr.data-rarity]="card.rarity"
                 (click)="onCardDropFromPool(card)"
                 (pointerdown)="onCardPointerDown($event)"
               >
@@ -249,7 +342,7 @@
           </div>
         } @else {
           @for (dc of filteredDeckCards(); track dc.card.id) {
-            <div class="deck-grid-card" (click)="onGridCardClick(dc)">
+            <div class="deck-grid-card" [attr.data-rarity]="dc.card.rarity" (click)="onGridCardClick(dc)">
               <div class="deck-grid-face">
                 <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" draggable="false" />
                 <div class="deck-grid-qty">×{{ dc.quantity }}</div>

@@ -12,6 +12,9 @@ export interface CoinFlipOverlayState {
   results?: readonly CoinFace[];
   /** Only meaningful for FIRST_TURN — drives the "you won / opponent won" copy. */
   winnerPlayerId?: number | null;
+  /** FIRST_TURN only — face assigned to each player (player1=HEADS, player2=TAILS). */
+  myFace?: CoinFace | null;
+  opponentFace?: CoinFace | null;
 
   /** Pre-translated strings (take precedence over keys). */
   headerText?: string | null;
