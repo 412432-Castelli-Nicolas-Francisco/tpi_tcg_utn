@@ -192,6 +192,7 @@ export class WebSocketService {
             .subscribe((s) => this.optimisticStore.setServerState(s));
         }
       },
+      onStompError: (frame) => console.error('[WS Game] STOMP error', frame),
       reconnectDelay: 5000,
     });
 

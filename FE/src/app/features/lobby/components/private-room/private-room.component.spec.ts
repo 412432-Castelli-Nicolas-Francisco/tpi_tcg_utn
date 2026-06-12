@@ -7,6 +7,7 @@ import { MatchmakingService } from '../../services/matchmaking.service';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { DeckListItem } from '../../../../shared/models/card.models';
 import { AuthService } from '../../../auth/shared/auth.service';
+import { provideTranslateService } from '@ngx-translate/core';
 
 describe('PrivateRoomComponent', () => {
   let component: PrivateRoomComponent;
@@ -15,6 +16,7 @@ describe('PrivateRoomComponent', () => {
 
   const deckServiceMock = {
     getMyDecks: jasmine.createSpy('getMyDecks').and.returnValue(of([])),
+    toggleFavorite: jasmine.createSpy('toggleFavorite').and.returnValue(of(true)),
   };
 
   function buildMatchmakingMock() {
@@ -62,6 +64,7 @@ describe('PrivateRoomComponent', () => {
       imports: [PrivateRoomComponent],
       providers: [
         provideRouter([]),
+        provideTranslateService(),
         { provide: MatchmakingService, useValue: matchmakingServiceMock },
         { provide: DeckService, useValue: deckServiceMock },
         { provide: AuthService, useValue: authServiceMock },

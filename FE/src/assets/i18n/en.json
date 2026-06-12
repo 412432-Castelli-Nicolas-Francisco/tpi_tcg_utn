@@ -183,16 +183,22 @@
     },
     "MODE": {
       "PVE": {
-        "TITLE": "Play vs AI",
-        "DESC": "Practice against computer opponents"
+        "EYEBROW": "Bots · Adjustable Difficulty",
+        "TITLE": "PVE · Play vs Bot",
+        "DESC": "Practice against computer opponents",
+        "FLAVOR": "Choose the difficulty, prepare your 60-card deck, and face the AI in a battle inspired by the Pokémon XY era."
       },
       "RANKED": {
-        "TITLE": "Ranked PVP",
-        "DESC": "Compete in ranked matchmaking"
+        "EYEBROW": "Competitive",
+        "TITLE": "Ranked Play",
+        "DESC": "Compete in ranked matchmaking",
+        "FLAVOR": "Prepare your best deck, find an opponent at your level, and win battles to climb the league rankings."
       },
       "PRIVATE": {
+        "EYEBROW": "PVP · With Friends",
         "TITLE": "Private Room",
-        "DESC": "Play with friends using room codes"
+        "DESC": "Play with friends using room codes",
+        "FLAVOR": "Create a private room or join with a code to battle your friends using the decks you choose."
       }
     }
   },
@@ -212,6 +218,7 @@
     "CURRENT_RANK": "Current Rank",
     "WL_RECORD": "W/L Record",
     "POINTS": "Points",
+    "STATS_ERROR": "Statistics could not be refreshed. Showing the player's latest available data.",
     "SELECT_DECK": "Select Deck",
     "NO_DECKS": "No valid decks (60 cards required).",
     "BUILD_ONE": "Build one →",
@@ -365,11 +372,46 @@
     }
   },
   "DECKS": {
+    "EYEBROW": "Battle archive",
     "TITLE": "My Decks",
+    "SUBTITLE": "Prepare your strategy, review your decks, and choose what to bring into your next battle.",
+    "LOADING": "Preparing your decks",
+    "OPEN": "Open deck {{name}}",
+    "IMAGE_ALT": "Deck box for {{name}}",
     "CREATE_NEW": "Create New Deck",
+    "CREATE": {
+      "KICKER": "New strategy",
+      "DESCRIPTION": "Build a 60-card deck from your collection.",
+      "ACTION": "Start building"
+    },
     "LABEL_STARTER": "Starter",
     "LABEL_STANDARD": "Standard",
     "CARD_COUNT": "{{count}}/60 cards",
+    "SUMMARY": {
+      "LABEL": "Deck summary",
+      "TOTAL": "Total",
+      "READY": "Ready",
+      "CUSTOM": "Created",
+      "STARTER": "Starter"
+    },
+    "STATUS": {
+      "READY": "Ready",
+      "INVALID": "Invalid",
+      "INCOMPLETE": "Incomplete"
+    },
+    "CAPACITY": {
+      "EXACT": "Full card count",
+      "PROGRESS": "In progress"
+    },
+    "VALIDATION": {
+      "SIZE": "The deck must contain exactly 60 cards.",
+      "NO_BASIC": "At least one Basic Pokémon is required.",
+      "COPIES": "There are more than 4 copies of {{name}}.",
+      "ACE_SPEC": "Only one ACE SPEC card is allowed.",
+      "SPECIAL_ENERGY": "There are more than 4 Special Energy cards.",
+      "UNKNOWN_CARD": "a card",
+      "GENERIC": "Review the deck-building rules."
+    },
     "FAVORITE": {
       "MARK": "Mark as favorite",
       "UNMARK": "Unmark as favorite"
@@ -377,7 +419,8 @@
     "EMPTY": "You don't have any decks yet. Create your first one!",
     "DELETE": {
       "TITLE": "Delete Deck",
-      "MESSAGE": "Delete \"{{name}}\"? This action cannot be undone."
+      "MESSAGE": "Delete \"{{name}}\"? This action cannot be undone.",
+      "ACTION_LABEL": "Delete deck {{name}}"
     },
     "DRAFT": {
       "TITLE": "Resume Draft?",
@@ -422,6 +465,25 @@
       "ERROR_LOAD_HINT": "Check the console (F12) for details or try reloading the page.",
       "ERROR_SAVE": "Failed to save deck. Please try again."
     }
+  },
+  "DECK_SELECTOR": {
+    "SELECTED": "Selected deck",
+    "FAVORITE": "Favorite deck",
+    "CARD_COUNT": "{{count}}/60 cards",
+    "CHANGE": "Change deck",
+    "CREATE": "Create a deck",
+    "VIEW_DECKS": "View my decks",
+    "NO_VALID_TITLE": "No deck is ready",
+    "NO_VALID_DESC": "You need a valid 60-card deck to play.",
+    "MODAL_EYEBROW": "Pre-match setup",
+    "MODAL_TITLE": "Choose your deck",
+    "CLOSE": "Close deck selector",
+    "PREVIOUS": "Previous deck",
+    "NEXT": "Next deck",
+    "POSITION": "Carousel position",
+    "INCOMPLETE": "Unavailable",
+    "INVALID_REASON": "Cannot be used: {{reason}}",
+    "SELECT_HINT": "Click the box again to use this deck."
   },
   "COLLECTION": {
     "UNIQUE_CARDS": "Unique Cards",
@@ -818,6 +880,8 @@
     "COIN_FLIP": {
       "HEADS": "HEADS",
       "TAILS": "TAILS",
+      "YOUR_SIDE": "You: {{face}}",
+      "OPPONENT_SIDE": "Opponent: {{face}}",
       "OWNER": {
         "YOU": "your",
         "OPPONENT": "your opponent's"

@@ -55,6 +55,5 @@ export interface RoomResponse {
 export interface ModeCard {
   id: MatchmakingMode;
   title: string;
-  description: string;
-  icon: string;
+  imageUrl: string;
 }

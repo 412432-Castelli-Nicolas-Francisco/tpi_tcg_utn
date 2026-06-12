@@ -1,8 +1,6 @@
 <div class="pve-mode">
   <div class="mode-header">
     <button type="button" class="btn-back" (click)="onBack()">{{ 'COMMON.BACK' | translate }}</button>
-    <h2 class="mode-heading">{{ 'PVE.TITLE' | translate }}</h2>
-    <p class="mode-sub">{{ 'PVE.SUBTITLE' | translate }}</p>
   </div>
 
   <div class="mode-body">
@@ -23,26 +21,15 @@
       </div>
     </div>
 
-    <!-- Deck selector -->
     <div class="field-group">
       <label class="field-label">{{ 'PVE.SELECT_DECK' | translate }}</label>
-      @if (decks().length === 0) {
-        <p class="field-empty">{{ 'PVE.NO_DECKS' | translate }} <a href="/launcher/decks">{{ 'PVE.BUILD_ONE' | translate }}</a></p>
-      } @else {
-        <div class="deck-list">
-          @for (deck of decks(); track deck.id) {
-            <button
-              type="button"
-              class="deck-item"
-              [class.selected]="selectedDeckId() === deck.id"
-              (click)="selectedDeckId.set(deck.id)"
-            >
-              <span class="deck-name">{{ deck.name }}</span>
-              <span class="deck-count">{{ deck.cardCount }} {{ 'COMMON.CARDS' | translate }}</span>
-            </button>
-          }
-        </div>
-      }
+      <app-deck-selector
+        [decks]="decks()"
+        [selectedDeckId]="selectedDeckId()"
+        [disabled]="loading()"
+        (deckSelected)="onDeckSelected($event)"
+        (favoriteChanged)="onFavoriteChanged($event)"
+      />
     </div>
 
     @if (error()) {

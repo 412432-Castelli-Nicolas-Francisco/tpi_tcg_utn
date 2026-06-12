@@ -1,63 +1,169 @@
 <div class="decks-page">
-  <div class="decks-page-head">
-    <h1 class="decks-page-title">{{ 'DECKS.TITLE' | translate }}</h1>
-  </div>
+  <header class="decks-header">
+    <div class="decks-eyebrow">{{ 'DECKS.EYEBROW' | translate }}</div>
+    <div class="decks-title-frame">
+      <span class="decks-title-rail decks-title-rail--left" aria-hidden="true"></span>
+      <h1 class="decks-page-title">{{ 'DECKS.TITLE' | translate }}</h1>
+      <span class="decks-title-rail decks-title-rail--right" aria-hidden="true"></span>
+    </div>
+    <p class="decks-page-subtitle">{{ 'DECKS.SUBTITLE' | translate }}</p>
+
+  </header>
+
+  @if (!isLoading() && decks().length > 0) {
+    <div class="decks-toolbar">
+      <input
+        class="decks-search"
+        type="text"
+        [value]="searchTerm()"
+        (input)="onSearchInput($event)"
+        placeholder="{{ 'DECKS.BUILDER.SEARCH_PLACEHOLDER' | translate }}"
+      />
+      <div class="decks-filter-tabs" role="tablist">
+        <button class="decks-filter-tab" role="tab" type="button"
+                [class.on]="activeFilter() === 'all'"
+                (click)="setFilter('all')">
+          {{ 'COMMON.ALL' | translate }}
+          <span class="decks-filter-count">{{ decks().length }}</span>
+        </button>
+        <button class="decks-filter-tab" role="tab" type="button"
+                [class.on]="activeFilter() === 'favorite'"
+                (click)="setFilter('favorite')"
+                [attr.aria-label]="'DECKS.FAVORITE.MARK' | translate">
+          <i class="fa-solid fa-star" aria-hidden="true"></i>
+          <span class="decks-filter-count">{{ favoriteDeckCount() }}</span>
+        </button>
+        <button class="decks-filter-tab" role="tab" type="button"
+                [class.on]="activeFilter() === 'starter'"
+                (click)="setFilter('starter')">
+          {{ 'DECKS.LABEL_STARTER' | translate }}
+          <span class="decks-filter-count">{{ starterDeckCount() }}</span>
+        </button>
+        <button class="decks-filter-tab" role="tab" type="button"
+                [class.on]="activeFilter() === 'custom'"
+                (click)="setFilter('custom')">
+          {{ 'DECKS.SUMMARY.CUSTOM' | translate }}
+          <span class="decks-filter-count">{{ customDeckCount() }}</span>
+        </button>
+        <span class="decks-toolbar-divider" aria-hidden="true"></span>
+        <div class="decks-toolbar-stat" [title]="'DECKS.SUMMARY.READY' | translate">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+          <span>{{ validDeckCount() }}<span class="decks-toolbar-stat-sep">/</span>{{ decks().length }}</span>
+        </div>
+      </div>
+    </div>
+  }
 
   @if (isLoading()) {
-    <div class="decks-loading">
-      <div class="decks-spinner"></div>
+    <div class="decks-loading" role="status">
+      <div class="decks-spinner" aria-hidden="true"></div>
+      <span>{{ 'DECKS.LOADING' | translate }}</span>
     </div>
   }
 
   @if (!isLoading()) {
     <div class="decks-list">
-      <div class="new-deck-card" (click)="onCreateDeck()">
-        <div class="new-deck-icon">+</div>
-        <div class="new-deck-label">{{ 'DECKS.CREATE_NEW' | translate }}</div>
-      </div>
+      <button type="button" class="new-deck-card" (click)="onCreateDeck()">
+        <span class="new-deck-art" aria-hidden="true">
+          <img ngSrc="/decks/custom-1.png" alt="" fill priority />
+          <span class="new-deck-art-shade"></span>
+          <span class="new-deck-icon">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          </span>
+        </span>
+        <span class="deck-card-foot">
+          <span class="deck-card-foot-name">{{ 'DECKS.CREATE_NEW' | translate }}</span>
+          <span class="deck-card-foot-meta">{{ 'DECKS.CREATE.KICKER' | translate }}</span>
+        </span>
+      </button>
 
-      @for (deck of decks(); track deck.id) {
-        <div class="deck-card" (click)="onOpenDeck(deck)">
+      @for (deck of filteredDecks(); track deck.id) {
+        <article
+          class="deck-card"
+          [class.deck-card--favorite]="deck.isFavorite"
+          [class.deck-card--starter]="deck.isStarter"
+          [class.deck-card--invalid]="!deck.isValid"
+          [class.deck-card--fire]="getStarterDeckType(deck) === 'fire'"
+          [class.deck-card--grass]="getStarterDeckType(deck) === 'grass'"
+          [class.deck-card--water]="getStarterDeckType(deck) === 'water'"
+        >
+          <button
+            type="button"
+            class="deck-card-open"
+            (click)="onOpenDeck(deck)"
+            [attr.aria-label]="('DECKS.OPEN' | translate:{name: deck.name})"
+          >
+            <span class="deck-card-art">
+              <img
+                [ngSrc]="getDeckImage(deck)"
+                [alt]="('DECKS.IMAGE_ALT' | translate:{name: deck.name})"
+                fill
+              />
+              <span class="deck-art-atmosphere" aria-hidden="true"></span>
+            </span>
+
+            <span class="deck-card-corner" aria-hidden="true">
+              <i
+                class="fa-solid"
+                [class.fa-circle-check]="deck.isValid"
+                [class.fa-circle-exclamation]="!deck.isValid"
+                [class.deck-card-corner--ready]="deck.isValid"
+              ></i>
+            </span>
+          </button>
+
           @if (!deck.isStarter) {
             <button
+              type="button"
               class="deck-favorite-btn"
+              [class.deck-favorite-btn--active]="deck.isFavorite"
               [attr.aria-label]="deck.isFavorite ? ('DECKS.FAVORITE.UNMARK' | translate) : ('DECKS.FAVORITE.MARK' | translate)"
+              [attr.aria-pressed]="deck.isFavorite"
               (click)="onToggleFavorite(deck, $event)">
-              {{ deck.isFavorite ? '⭐' : '☆' }}
+              <i
+                [class]="deck.isFavorite ? 'fa-solid fa-star' : 'fa-regular fa-star'"
+                aria-hidden="true"
+              ></i>
             </button>
           }
-          <div class="deck-card-banner">
-            @if (deck.previewImageUrls?.length) {
-              <div class="deck-preview-cards">
-                @for (url of deck.previewImageUrls; track url) {
-                  <img [src]="url" alt="" class="deck-preview-card" loading="lazy" />
-                }
-              </div>
-              <div class="deck-banner-overlay"></div>
+
+          <div class="deck-card-hover-actions">
+            @if (!deck.isStarter) {
+              <button
+                type="button"
+                class="deck-mini-btn"
+                [attr.aria-label]="('DECKS.DELETE.ACTION_LABEL' | translate:{name: deck.name})"
+                (click)="onDeleteDeck(deck)"
+              >
+                <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="deck-mini-btn deck-mini-btn--primary" (click)="onEditDeck(deck)" [attr.aria-label]="'COMMON.EDIT' | translate">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
             } @else {
-              <div class="deck-banner-gradient" [style]="getDeckBannerStyle(deck.id)">🎴</div>
+              <button type="button" class="deck-mini-btn deck-mini-btn--primary" (click)="onViewDeck(deck)" [attr.aria-label]="'COMMON.VIEW' | translate">
+                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+              </button>
             }
           </div>
-          <div class="deck-card-body">
-            <div class="deck-card-name">{{ deck.name }}</div>
-            <div class="deck-card-meta">
-              <span>{{ deck.isStarter ? ('DECKS.LABEL_STARTER' | translate) : ('DECKS.LABEL_STANDARD' | translate) }}</span> · {{ 'DECKS.CARD_COUNT' | translate:{count: deck.cardCount} }}
-            </div>
-            <div class="deck-progress">
-              <div class="deck-progress-bar" [style.width]="(deck.cardCount / 60 * 100) + '%'"></div>
-            </div>
-            <div class="deck-card-actions">
-              @if (!deck.isStarter) {
-                <button class="deck-action-btn" (click)="onDeleteDeck(deck); $event.stopPropagation()">{{ 'COMMON.DELETE' | translate }}</button>
-                <button class="deck-action-btn primary" (click)="onEditDeck(deck); $event.stopPropagation()">{{ 'COMMON.EDIT' | translate }}</button>
-              } @else {
-                <button class="deck-action-btn primary" (click)="onViewDeck(deck); $event.stopPropagation()">{{ 'COMMON.VIEW' | translate }}</button>
-              }
-            </div>
+
+          <div class="deck-card-foot">
+            <span class="deck-card-foot-name" [title]="deck.name">{{ deck.name }}</span>
+            <span class="deck-card-foot-meta">
+              <span class="deck-card-foot-type">{{ deck.isStarter ? ('DECKS.LABEL_STARTER' | translate) : ('DECKS.LABEL_STANDARD' | translate) }}</span>
+              <span class="deck-card-foot-sep" aria-hidden="true">·</span>
+              <span class="deck-card-foot-count" [class.is-ready]="deck.cardCount === 60">{{ deck.cardCount }}/60</span>
+            </span>
           </div>
-        </div>
+        </article>
       } @empty {
-        <div class="decks-empty">{{ 'DECKS.EMPTY' | translate }}</div>
+        <div class="decks-empty">
+          <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+          <strong>{{ 'DECKS.EMPTY' | translate }}</strong>
+          <button type="button" class="deck-action-btn primary" (click)="onCreateDeck()">
+            {{ 'DECKS.CREATE_NEW' | translate }}
+          </button>
+        </div>
       }
     </div>
   }
@@ -79,8 +185,8 @@
         <h2 class="modal-title">{{ 'DECKS.DELETE.TITLE' | translate }}</h2>
         <p class="modal-message">{{ 'DECKS.DELETE.MESSAGE' | translate:{name: pendingDeleteDeck()!.name} }}</p>
         <div class="modal-actions">
-          <button class="deck-action-btn" (click)="onCancelDelete()">{{ 'COMMON.CANCEL' | translate }}</button>
-          <button class="deck-action-btn danger" (click)="onConfirmDelete()">{{ 'COMMON.DELETE' | translate }}</button>
+          <button type="button" class="deck-action-btn" (click)="onCancelDelete()">{{ 'COMMON.CANCEL' | translate }}</button>
+          <button type="button" class="deck-action-btn danger" (click)="onConfirmDelete()">{{ 'COMMON.DELETE' | translate }}</button>
         </div>
       </div>
     </div>

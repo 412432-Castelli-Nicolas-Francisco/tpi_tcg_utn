@@ -8,21 +8,24 @@ import {
   inject,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { EMPTY, catchError, interval, switchMap, takeWhile } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DeckListItem } from '../../../../shared/models/card.models';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { RoomResponse } from '../../models/matchmaking.models';
 import { AuthService } from '../../../auth/shared/auth.service';
+import { DeckSelectorComponent } from '../deck-selector/deck-selector.component';
 
 type RoomMode = 'create' | 'join';
 
 @Component({
   selector: 'app-private-room',
-  standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, DeckSelectorComponent],
   templateUrl: './private-room.component.html',
   styleUrl: './private-room.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +58,7 @@ export class PrivateRoomComponent implements OnInit {
   readonly canMarkReady = computed(
     () => this.playerCount() === 2 && !this.ownReady() && this.room()?.gameId == null
   );
+  readonly deckSelector = viewChild(DeckSelectorComponent);
 
   constructor() {
     effect(() => {
@@ -89,9 +93,8 @@ export class PrivateRoomComponent implements OnInit {
   ngOnInit(): void {
     this.deckService.getMyDecks().subscribe({
       next: (list) => {
-        const valid = list.filter((d) => d.cardCount === 60);
-        this.decks.set(valid);
-        if (valid.length > 0) this.selectedDeckId.set(valid[0].id);
+        this.decks.set(list);
+        this.selectedDeckId.set(this.getInitialDeckId(list));
       },
       error: () => this.error.set('Could not load decks.'),
     });
@@ -106,6 +109,7 @@ export class PrivateRoomComponent implements OnInit {
         this.roomCode.set(res.code);
         this.room.set(res);
         this.isWaiting.set(true);
+        this.startRoomPolling(res.code);
       },
       error: (err) => this.error.set(err?.error?.message ?? 'Could not create room.'),
     });
@@ -123,6 +127,7 @@ export class PrivateRoomComponent implements OnInit {
         this.room.set(res);
         this.isWaiting.set(true);
         this.isJoining.set(false);
+        this.startRoomPolling(res.code);
       },
       error: (err) => {
         this.error.set(err?.error?.message ?? 'Invalid room code or room is full.');
@@ -169,6 +174,42 @@ export class PrivateRoomComponent implements OnInit {
     this.back.emit();
   }
 
+  onDeckSelected(deckId: number): void {
+    this.selectedDeckId.set(deckId);
+  }
+
+  onFavoriteChanged(deckId: number): void {
+    this.deckService.toggleFavorite(deckId).subscribe({
+      next: (isFavorite) => {
+        this.decks.update((decks) =>
+          decks.map((deck) => ({
+            ...deck,
+            isFavorite: isFavorite ? deck.id === deckId : deck.id === deckId ? false : deck.isFavorite,
+          }))
+        );
+        this.deckSelector()?.favoriteUpdateComplete();
+      },
+      error: () => {
+        this.error.set('Could not update favorite deck.');
+        this.deckSelector()?.favoriteUpdateComplete();
+      },
+    });
+  }
+
+  private startRoomPolling(code: string): void {
+    interval(3000).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      switchMap(() => this.matchmakingService.getRoom(code).pipe(catchError(() => EMPTY))),
+      takeWhile((room) => room.gameId == null, true),
+    ).subscribe((room) => {
+      this.room.set(room);
+      if (room.gameId != null) {
+        this.storeMatchIntro(room.gameId, room);
+        this.router.navigate(['/game', room.gameId]);
+      }
+    });
+  }
+
   private storeMatchIntro(gameId: number, room: RoomResponse): void {
     const currentUserId = this.authService.getCurrentUser()?.id;
     const opponent = room.members.find((member) => member.userId !== currentUserId);
@@ -180,5 +221,10 @@ export class PrivateRoomComponent implements OnInit {
       deckName,
       opponentName: opponent ? `Player ${opponent.userId}` : 'Opponent',
     }));
+  }
+
+  private getInitialDeckId(decks: DeckListItem[]): number | null {
+    const validDecks = decks.filter((deck) => deck.isValid ?? deck.cardCount === 60);
+    return validDecks.find((deck) => deck.isFavorite)?.id ?? validDecks[0]?.id ?? null;
   }
 }

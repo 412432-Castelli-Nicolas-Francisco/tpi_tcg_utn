@@ -13,6 +13,7 @@ import { CdkDrag, CdkDropList, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { InPlayPokemonDTO, StatusCondition } from '../game-board/game.models';
 import { DamageEventVM, KoEventVM, StatusAppliedVM } from '../game-board/websocket.service';
 import { Card } from '../../../shared/models/card.models';
+import { energyIconUrl } from '../utils/energy-icon.utils';
 
 const BENCH_SIZE = 5;
 
@@ -30,12 +31,6 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
   [StatusCondition.PARALYZED]:'#eab308',
   [StatusCondition.ASLEEP]:   '#6366f1',
   [StatusCondition.CONFUSED]: '#ec4899',
-};
-
-const TYPE_ICON: Record<string, string> = {
-  Fire: '🔥', Water: '💧', Grass: '🌿', Lightning: '⚡',
-  Psychic: '🔮', Fighting: '👊', Darkness: '🌑', Metal: '⚙',
-  Dragon: '🐉', Fairy: '✨', Colorless: '◎',
 };
 
 /**
@@ -120,7 +115,14 @@ const TYPE_ICON: Record<string, string> = {
             @if (slot.attachedEnergies.length > 0) {
               <div class="bench-energies">
                 @for (e of slot.attachedEnergies; track $index) {
-                  <span class="bench-energy-pip" [title]="e">{{ typeIcon(e) }}</span>
+                  <span class="bench-energy-pip" [title]="e">
+                    <img
+                      class="bench-energy-pip__icon"
+                      [src]="energyIconUrl(e)"
+                      alt=""
+                      draggable="false"
+                    />
+                  </span>
                 }
               </div>
             }
@@ -444,6 +446,12 @@ const TYPE_ICON: Record<string, string> = {
       line-height: 1;
       animation: energy-pip-pop .55s cubic-bezier(.2,.78,.22,1) both;
     }
+    .bench-energy-pip__icon {
+      width: 100%; height: 100%;
+      display: block;
+      border-radius: 50%;
+      pointer-events: none;
+    }
     @keyframes energy-pip-pop {
       0%   { transform: scale(.3) rotate(0deg); opacity: 0; }
       45%  { transform: scale(2.1) rotate(180deg); opacity: 1; filter: brightness(1.7); }
@@ -634,6 +642,8 @@ const TYPE_ICON: Record<string, string> = {
   host: { class: 'block h-full' },
 })
 export class BenchZoneComponent {
+  readonly energyIconUrl = energyIconUrl;
+
   private readonly translate = inject(TranslateService);
 
   readonly bench          = input<InPlayPokemonDTO[]>([]);
@@ -838,7 +848,6 @@ export class BenchZoneComponent {
 
   statusLabel(s: StatusCondition): string { return STATUS_LABEL[s] ?? s; }
   statusColor(s: StatusCondition): string { return STATUS_COLOR[s] ?? '#6b7280'; }
-  typeIcon(type: string): string          { return TYPE_ICON[type] ?? '◎'; }
 
   benchTooltip(p: InPlayPokemonDTO): string {
     const damage = p.damage > 0 ? ' · ' + this.translate.instant('GAME.BOARD.DAMAGE_TAKEN', { damage: p.damage }) : '';

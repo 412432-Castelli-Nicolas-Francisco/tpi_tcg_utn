@@ -183,16 +183,22 @@
     },
     "MODE": {
       "PVE": {
-        "TITLE": "Jugar vs IA",
-        "DESC": "Practicá contra oponentes de computadora"
+        "EYEBROW": "Bots · Dificultad ajustable",
+        "TITLE": "PVE · Play vs Bot",
+        "DESC": "Practicá contra oponentes de computadora",
+        "FLAVOR": "Elegí la dificultad, prepará tu mazo de 60 cartas y enfrentá a la IA en un duelo inspirado en la era Pokémon XY."
       },
       "RANKED": {
-        "TITLE": "PVP Clasificado",
-        "DESC": "Competí en emparejamiento clasificado"
+        "EYEBROW": "Clasificatorio",
+        "TITLE": "Ranked Play",
+        "DESC": "Competí en emparejamiento clasificado",
+        "FLAVOR": "Prepará tu mejor mazo, encontrá un rival de tu nivel y ganá duelos para escalar posiciones en la liga."
       },
       "PRIVATE": {
-        "TITLE": "Sala Privada",
-        "DESC": "Jugá con amigos usando códigos de sala"
+        "EYEBROW": "PVP · Con amigos",
+        "TITLE": "Private Room",
+        "DESC": "Jugá con amigos usando códigos de sala",
+        "FLAVOR": "Creá una sala privada o ingresá con un código para enfrentar a tus amigos con los mazos que elijan."
       }
     }
   },
@@ -212,6 +218,7 @@
     "CURRENT_RANK": "Rango Actual",
     "WL_RECORD": "Récord G/P",
     "POINTS": "Puntos",
+    "STATS_ERROR": "No se pudieron actualizar las estadísticas. Se muestran los últimos datos del jugador.",
     "SELECT_DECK": "Seleccionar Mazo",
     "NO_DECKS": "No hay mazos válidos (60 cartas requeridas).",
     "BUILD_ONE": "Armá uno →",
@@ -365,11 +372,46 @@
     }
   },
   "DECKS": {
+    "EYEBROW": "Archivo de combate",
     "TITLE": "Mis Mazos",
+    "SUBTITLE": "Prepará tu estrategia, revisá tus mazos y elegí cuál llevar a tu próxima batalla.",
+    "LOADING": "Preparando tus mazos",
+    "OPEN": "Abrir mazo {{name}}",
+    "IMAGE_ALT": "Caja del mazo {{name}}",
     "CREATE_NEW": "Crear Mazo Nuevo",
+    "CREATE": {
+      "KICKER": "Nueva estrategia",
+      "DESCRIPTION": "Construí un mazo de 60 cartas desde tu colección.",
+      "ACTION": "Comenzar construcción"
+    },
     "LABEL_STARTER": "Inicial",
     "LABEL_STANDARD": "Estándar",
     "CARD_COUNT": "{{count}}/60 cartas",
+    "SUMMARY": {
+      "LABEL": "Resumen de mazos",
+      "TOTAL": "Totales",
+      "READY": "Listos",
+      "CUSTOM": "Creados",
+      "STARTER": "Iniciales"
+    },
+    "STATUS": {
+      "READY": "Listo",
+      "INVALID": "No válido",
+      "INCOMPLETE": "Incompleto"
+    },
+    "CAPACITY": {
+      "EXACT": "Cantidad completa",
+      "PROGRESS": "En progreso"
+    },
+    "VALIDATION": {
+      "SIZE": "El mazo debe tener exactamente 60 cartas.",
+      "NO_BASIC": "Falta al menos un Pokémon Básico.",
+      "COPIES": "Hay más de 4 copias de {{name}}.",
+      "ACE_SPEC": "Solo se permite una carta ACE SPEC.",
+      "SPECIAL_ENERGY": "Hay más de 4 Energías Especiales.",
+      "UNKNOWN_CARD": "una carta",
+      "GENERIC": "Revisá las reglas de construcción del mazo."
+    },
     "FAVORITE": {
       "MARK": "Marcar como favorito",
       "UNMARK": "Desmarcar como favorito"
@@ -377,7 +419,8 @@
     "EMPTY": "Todavía no tenés mazos. ¡Creá tu primero!",
     "DELETE": {
       "TITLE": "Eliminar Mazo",
-      "MESSAGE": "¿Eliminar \"{{name}}\"? Esta acción no se puede deshacer."
+      "MESSAGE": "¿Eliminar \"{{name}}\"? Esta acción no se puede deshacer.",
+      "ACTION_LABEL": "Eliminar mazo {{name}}"
     },
     "DRAFT": {
       "TITLE": "¿Reanudar Borrador?",
@@ -422,6 +465,25 @@
       "ERROR_LOAD_HINT": "Revisá la consola (F12) para más detalles o intentá recargar la página.",
       "ERROR_SAVE": "Error al guardar el mazo. Intentá de nuevo."
     }
+  },
+  "DECK_SELECTOR": {
+    "SELECTED": "Mazo seleccionado",
+    "FAVORITE": "Mazo favorito",
+    "CARD_COUNT": "{{count}}/60 cartas",
+    "CHANGE": "Cambiar mazo",
+    "CREATE": "Crear un mazo",
+    "VIEW_DECKS": "Ver mis mazos",
+    "NO_VALID_TITLE": "No hay un mazo listo",
+    "NO_VALID_DESC": "Necesitás un mazo válido de 60 cartas para jugar.",
+    "MODAL_EYEBROW": "Preparación prepartida",
+    "MODAL_TITLE": "Elegí tu mazo",
+    "CLOSE": "Cerrar selector de mazos",
+    "PREVIOUS": "Mazo anterior",
+    "NEXT": "Mazo siguiente",
+    "POSITION": "Posición en el carrusel",
+    "INCOMPLETE": "No disponible",
+    "INVALID_REASON": "No se puede usar: {{reason}}",
+    "SELECT_HINT": "Hacé clic nuevamente sobre la caja para usar este mazo."
   },
   "COLLECTION": {
     "UNIQUE_CARDS": "Cartas Únicas",
@@ -818,6 +880,8 @@
     "COIN_FLIP": {
       "HEADS": "CARA",
       "TAILS": "CRUZ",
+      "YOUR_SIDE": "Vos: {{face}}",
+      "OPPONENT_SIDE": "Rival: {{face}}",
       "OWNER": {
         "YOU": "tu",
         "OPPONENT": "tu oponente"

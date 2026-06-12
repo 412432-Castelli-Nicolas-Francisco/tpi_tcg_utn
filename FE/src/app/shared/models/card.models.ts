@@ -93,12 +93,11 @@ export interface DeckCardApiEntry {
 export interface DeckListItem {
   id: number;
   name: string;
-  description: string;
   isFavorite: boolean;
   isStarter: boolean;
   cardCount: number;
-  createdAt: string;
-  updatedAt: string;
+  isValid: boolean;
+  errors: string[];
   previewImageUrls?: string[];
 }
 

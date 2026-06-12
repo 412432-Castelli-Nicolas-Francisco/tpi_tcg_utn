@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PvEModeComponent } from '../components/pve-mode/pve-mode.component';
@@ -15,12 +23,27 @@ import { ActionType, ActiveGameResponse } from '../../game/game-board/game.model
   styleUrl: './lobby-play.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LobbyPlayComponent implements OnInit {
+export class LobbyPlayComponent implements OnInit, OnDestroy {
+  private static readonly MODE_TRANSITION_FALLBACK_MS = 1025;
+
   private readonly gameService = inject(GameService);
   private readonly router = inject(Router);
+  private transitionTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly selectedMode = signal<MatchmakingMode>(null);
+  readonly transitioningMode = signal<MatchmakingMode>(null);
   readonly activeGame = signal<ActiveGameResponse | null>(null);
+
+  readonly headerKeys = computed(() => {
+    const mode = this.selectedMode();
+    if (!mode) return { eyebrow: null, title: 'LOBBY.TITLE', subtitle: 'LOBBY.SUBTITLE' };
+    const k = mode.toUpperCase();
+    return {
+      eyebrow: `LOBBY.MODE.${k}.EYEBROW`,
+      title:   `LOBBY.MODE.${k}.TITLE`,
+      subtitle: `LOBBY.MODE.${k}.DESC`,
+    };
+  });
   readonly showFinalizeConfirm = signal(false);
   readonly isFinalizing = signal(false);
   readonly finalizeError = signal<string | null>(null);
@@ -29,20 +52,17 @@ export class LobbyPlayComponent implements OnInit {
     {
       id: 'pve',
       title: 'LOBBY.MODE.PVE.TITLE',
-      description: 'LOBBY.MODE.PVE.DESC',
-      icon: 'AI',
-    },
-    {
-      id: 'ranked',
-      title: 'LOBBY.MODE.RANKED.TITLE',
-      description: 'LOBBY.MODE.RANKED.DESC',
-      icon: 'RP',
+      imageUrl: '/lobby-modes/pve-play-vs-bot.jpg',
     },
     {
       id: 'private',
       title: 'LOBBY.MODE.PRIVATE.TITLE',
-      description: 'LOBBY.MODE.PRIVATE.DESC',
-      icon: 'PR',
+      imageUrl: '/lobby-modes/private-room-versus.jpg',
+    },
+    {
+      id: 'ranked',
+      title: 'LOBBY.MODE.RANKED.TITLE',
+      imageUrl: '/lobby-modes/ranked-play.jpg',
     },
   ];
 
@@ -54,12 +74,50 @@ export class LobbyPlayComponent implements OnInit {
     });
   }
 
+  ngOnDestroy(): void {
+    this.clearTransitionTimer();
+  }
+
   selectMode(id: MatchmakingMode): void {
+    if (!id || this.transitioningMode()) return;
+    this.transitioningMode.set(id);
+    this.transitionTimer = setTimeout(
+      () => this.finishModeTransition(id),
+      LobbyPlayComponent.MODE_TRANSITION_FALLBACK_MS,
+    );
+  }
+
+  completeModeTransition(id: MatchmakingMode, event: AnimationEvent): void {
+    if (
+      !id ||
+      this.transitioningMode() !== id ||
+      event.target !== event.currentTarget ||
+      event.animationName !== 'selected-mode-transition'
+    ) {
+      return;
+    }
+
+    this.finishModeTransition(id);
+  }
+
+  private finishModeTransition(id: MatchmakingMode): void {
+    if (!id || this.transitioningMode() !== id) return;
+
+    this.clearTransitionTimer();
     this.selectedMode.set(id);
+    this.transitioningMode.set(null);
   }
 
   goBack(): void {
+    this.clearTransitionTimer();
+    this.transitioningMode.set(null);
     this.selectedMode.set(null);
+  }
+
+  private clearTransitionTimer(): void {
+    if (this.transitionTimer === null) return;
+    clearTimeout(this.transitionTimer);
+    this.transitionTimer = null;
   }
 
   resumeActiveGame(): void {
