@@ -223,7 +223,12 @@
     <div class="validation-checklist">
       @for (check of validationChecks(); track check.key) {
         <div class="check-item" [class.passed]="check.passed" [class.failed]="!check.passed">
-          <span class="check-icon">{{ check.passed ? '✅' : '❌' }}</span>
+          <ng-icon
+            [name]="check.passed ? 'heroCheckCircle' : 'heroExclamationTriangle'"
+            class="check-icon"
+            [class.icon-pass]="check.passed"
+            [class.icon-fail]="!check.passed"
+          />
           <span class="check-label">{{ check.key | translate }}</span>
         </div>
       }

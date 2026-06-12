@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Subject } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
+import { NgIconComponent } from '@ng-icons/core';
 import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { DeckService } from '../../../shared/services/deck.service';
@@ -23,7 +24,7 @@ import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/
 @Component({
   selector: 'app-deck-builder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DragDropModule, ConfirmModalComponent, TranslatePipe],
+  imports: [DragDropModule, ConfirmModalComponent, TranslatePipe, NgIconComponent],
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
