@@ -290,13 +290,23 @@ const RARITY_LABELS: Record<string, string> = {
           <aside class="spotlight-details-panel">
             <div class="detail-panel-header">
               <div>
-                <span class="detail-id">{{ cardValue.id }}</span>
                 <h2>{{ cardValue.name }}</h2>
+                @if (cardValue.number) {
+                  <span class="detail-number">
+                    {{ 'POKEDEX.DETAIL.NUMBER' | translate }} #{{ cardValue.number }}
+                  </span>
+                }
               </div>
               <span class="rarity-badge">{{ rarityLabel(rk) }}</span>
             </div>
 
             <div class="detail-meta-grid">
+              @if (cardValue.hp) {
+                <div class="detail-meta-item">
+                  <span>{{ 'POKEDEX.DETAIL.HP' | translate }}</span>
+                  <strong>{{ cardValue.hp }}</strong>
+                </div>
+              }
               <div class="detail-meta-item">
                 <span>{{ 'POKEDEX.DETAIL.SUPERTYPE' | translate }}</span>
                 <strong>{{ cardValue.supertype }}</strong>
@@ -331,75 +341,77 @@ const RARITY_LABELS: Record<string, string> = {
               </div>
             </div>
 
-            <section class="detail-section">
-              <h3>{{ 'POKEDEX.DETAIL.ATTACKS' | translate }}</h3>
-              @if (cardValue.attacks?.length) {
-                <div class="attack-list">
-                  @for (attack of cardValue.attacks; track attack.name) {
-                    <article class="attack-item">
-                      <div class="attack-header">
-                        <strong>{{ attack.name }}</strong>
-                        @if (attack.damage) {
-                          <span>{{ attack.damage }}</span>
+            <div class="detail-content-grid">
+              <section class="detail-section">
+                <h3>{{ 'POKEDEX.DETAIL.ATTACKS' | translate }}</h3>
+                @if (cardValue.attacks?.length) {
+                  <div class="attack-list">
+                    @for (attack of cardValue.attacks; track attack.name) {
+                      <article class="attack-item">
+                        <div class="attack-header">
+                          <strong>{{ attack.name }}</strong>
+                          @if (attack.damage) {
+                            <span>{{ attack.damage }}</span>
+                          }
+                        </div>
+                        <div class="attack-cost">{{ formatList(attack.cost) }}</div>
+                        @if (attack.text) {
+                          <p>{{ attack.text }}</p>
                         }
+                      </article>
+                    }
+                  </div>
+                } @else {
+                  <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
+                }
+              </section>
+
+              <section class="detail-section">
+                <h3>{{ 'POKEDEX.DETAIL.ABILITIES' | translate }}</h3>
+                @if (cardValue.abilities?.length) {
+                  <div class="ability-list">
+                    @for (ability of cardValue.abilities; track ability.name) {
+                      <article class="ability-item">
+                        <strong>{{ ability.name }}</strong>
+                        <span>{{ ability.type }}</span>
+                        <p>{{ ability.text }}</p>
+                      </article>
+                    }
+                  </div>
+                } @else {
+                  <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
+                }
+              </section>
+
+              <div class="detail-matchups">
+                <section class="detail-section compact">
+                  <h3>{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</h3>
+                  @if (cardValue.weaknesses?.length) {
+                    @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
+                      <div class="matchup-row">
+                        <span>{{ weakness.type }}</span>
+                        <strong>{{ weakness.value }}</strong>
                       </div>
-                      <div class="attack-cost">{{ formatList(attack.cost) }}</div>
-                      @if (attack.text) {
-                        <p>{{ attack.text }}</p>
-                      }
-                    </article>
+                    }
+                  } @else {
+                    <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
                   }
-                </div>
-              } @else {
-                <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
-              }
-            </section>
+                </section>
 
-            <section class="detail-section">
-              <h3>{{ 'POKEDEX.DETAIL.ABILITIES' | translate }}</h3>
-              @if (cardValue.abilities?.length) {
-                <div class="ability-list">
-                  @for (ability of cardValue.abilities; track ability.name) {
-                    <article class="ability-item">
-                      <strong>{{ ability.name }}</strong>
-                      <span>{{ ability.type }}</span>
-                      <p>{{ ability.text }}</p>
-                    </article>
+                <section class="detail-section compact">
+                  <h3>{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</h3>
+                  @if (cardValue.resistances?.length) {
+                    @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
+                      <div class="matchup-row">
+                        <span>{{ resistance.type }}</span>
+                        <strong>{{ resistance.value }}</strong>
+                      </div>
+                    }
+                  } @else {
+                    <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
                   }
-                </div>
-              } @else {
-                <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
-              }
-            </section>
-
-            <div class="detail-matchups">
-              <section class="detail-section compact">
-                <h3>{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</h3>
-                @if (cardValue.weaknesses?.length) {
-                  @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
-                    <div class="matchup-row">
-                      <span>{{ weakness.type }}</span>
-                      <strong>{{ weakness.value }}</strong>
-                    </div>
-                  }
-                } @else {
-                  <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
-                }
-              </section>
-
-              <section class="detail-section compact">
-                <h3>{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</h3>
-                @if (cardValue.resistances?.length) {
-                  @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
-                    <div class="matchup-row">
-                      <span>{{ resistance.type }}</span>
-                      <strong>{{ resistance.value }}</strong>
-                    </div>
-                  }
-                } @else {
-                  <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
-                }
-              </section>
+                </section>
+              </div>
             </div>
           </aside>
         </div>
@@ -464,11 +476,11 @@ const RARITY_LABELS: Record<string, string> = {
     .card-spotlight-stage {
       position: relative;
       display: grid;
-      grid-template-columns: minmax(260px, 340px) minmax(360px, 520px);
+      grid-template-columns: minmax(240px, 300px) minmax(520px, 640px);
       align-items: center;
-      gap: 34px;
+      gap: 28px;
       z-index: 2;
-      width: min(100%, 960px);
+      width: min(100%, 1000px);
       max-height: calc(100vh - 56px);
       animation: spotStageIn 0.5s 0.15s ease both;
     }
@@ -713,7 +725,7 @@ const RARITY_LABELS: Record<string, string> = {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 22px;
+      gap: 14px;
       min-width: 0;
     }
 
@@ -738,7 +750,7 @@ const RARITY_LABELS: Record<string, string> = {
     .spot-card-img-bare {
       position: relative;
       display: block;
-      width: min(300px, 74vw);
+      width: min(280px, 68vw, calc((100dvh - 116px) * .716));
       border-radius: 18px;
       box-shadow:
         0 50px 100px rgba(0,0,0,0.85),
@@ -782,10 +794,9 @@ const RARITY_LABELS: Record<string, string> = {
       position: relative;
       display: flex;
       flex-direction: column;
-      gap: 18px;
-      max-height: calc(100vh - 96px);
-      overflow: auto;
-      padding: 22px;
+      gap: 14px;
+      width: 100%;
+      padding: 18px;
       border: 1px solid rgba(255,255,255,0.12);
       border-left: 2px solid var(--rarity-color);
       border-radius: 8px;
@@ -799,33 +810,27 @@ const RARITY_LABELS: Record<string, string> = {
       backdrop-filter: blur(14px);
     }
 
-    .spotlight-details-panel::-webkit-scrollbar {
-      width: 4px;
-    }
-    .spotlight-details-panel::-webkit-scrollbar-thumb {
-      background: var(--rarity-color);
-      border-radius: 999px;
-    }
-
     .detail-panel-header {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 16px;
-      padding-bottom: 14px;
+      padding-bottom: 10px;
       border-bottom: 1px solid rgba(255,255,255,0.09);
     }
     .detail-panel-header h2 {
-      margin: 3px 0 0;
+      margin: 0;
       color: #f0e8d0;
       font-family: var(--font-family-base);
       font-size: 22px;
       line-height: 1.15;
     }
-    .detail-id {
+    .detail-number {
+      display: block;
+      margin-top: 5px;
       color: rgba(240,232,208,0.42);
-      font-size: 11px;
-      letter-spacing: 0.18em;
+      font-size: 10px;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
     }
     .rarity-badge {
@@ -844,12 +849,12 @@ const RARITY_LABELS: Record<string, string> = {
 
     .detail-meta-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
     }
     .detail-meta-item {
       min-width: 0;
-      padding: 10px;
+      padding: 8px 9px;
       border: 1px solid rgba(255,255,255,0.08);
       border-radius: 8px;
       background: rgba(255,255,255,0.035);
@@ -872,7 +877,7 @@ const RARITY_LABELS: Record<string, string> = {
     .detail-section {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 7px;
     }
     .detail-section h3 {
       margin: 0;
@@ -883,15 +888,22 @@ const RARITY_LABELS: Record<string, string> = {
       text-transform: uppercase;
     }
 
+    .detail-content-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 14px;
+    }
+
     .attack-list,
     .ability-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
     .attack-item,
     .ability-item {
-      padding: 12px;
+      padding: 9px 10px;
       border: 1px solid rgba(255,255,255,0.08);
       border-radius: 8px;
       background: rgba(0,0,0,0.2);
@@ -905,7 +917,7 @@ const RARITY_LABELS: Record<string, string> = {
     .attack-header strong,
     .ability-item strong {
       color: #f0e8d0;
-      font-size: 14px;
+      font-size: 13px;
     }
     .attack-header span {
       color: var(--rarity-color);
@@ -923,19 +935,20 @@ const RARITY_LABELS: Record<string, string> = {
     }
     .attack-item p,
     .ability-item p {
-      margin: 8px 0 0;
+      margin: 6px 0 0;
       color: rgba(240,232,208,0.68);
-      font-size: 13px;
-      line-height: 1.45;
+      font-size: 12px;
+      line-height: 1.4;
     }
 
     .detail-matchups {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      grid-column: 1 / -1;
+      gap: 8px;
     }
     .detail-section.compact {
-      padding: 12px;
+      padding: 9px 10px;
       border: 1px solid rgba(255,255,255,0.08);
       border-radius: 8px;
       background: rgba(255,255,255,0.03);
@@ -1064,7 +1077,7 @@ const RARITY_LABELS: Record<string, string> = {
     }
     @keyframes raysRotate { to { transform: translate(-50%, -50%) rotate(360deg); } }
 
-    @media (max-width: 820px) {
+    @media (max-width: 960px) {
       .card-spotlight-overlay {
         align-items: flex-start;
         justify-content: center;
@@ -1082,6 +1095,10 @@ const RARITY_LABELS: Record<string, string> = {
       .spotlight-details-panel {
         max-height: none;
         width: 100%;
+      }
+
+      .detail-content-grid {
+        grid-template-columns: 1fr;
       }
 
       .match-detail-overlay {

@@ -1,29 +1,18 @@
 <div class="reveal-card-stack" (click)="onFlip()" role="button" tabindex="0" (keydown.enter)="onFlip()" (keydown.space)="onFlip()">
   <div class="reveal-card-3d" [class.flipped]="flipped()">
     <div class="reveal-back">
-      <img src="/card-back.png" alt="" aria-hidden="true" class="reveal-back-img" draggable="false" />
+      <img src="/card-back.png" [alt]="card().name" class="reveal-back-img" draggable="false" />
     </div>
     <div class="reveal-face"
       [class]="'reveal-face rarity-' + normalizedRarity + (isHighRarity ? ' has-shimmer' : '')"
       [style.--rarity-color]="rarityColor"
       [style.--rarity-glow]="rarityGlow"
     >
-      <div class="reveal-card-header">
-        <div class="reveal-card-name">{{ card().name }}</div>
-        <div class="reveal-card-hp">❤ {{ card().hp || '—' }}</div>
-      </div>
-      <div class="reveal-card-art">
-        @if (card().imageUrl) {
-          <img [src]="card().imageUrl" [alt]="card().name" class="reveal-card-img" draggable="false" />
-        } @else {
-          {{ card().emoji }}
-        }
-        <div class="reveal-card-type">{{ card().typeIcon }}</div>
-      </div>
-      <div class="reveal-card-info">
-        <div class="reveal-card-rarity">★ {{ rarityLabel }}</div>
-        <div class="reveal-card-set">{{ card().id }}</div>
-      </div>
+      @if (card().imageUrl) {
+        <img [src]="card().imageUrl" [alt]="card().name" class="reveal-card-img" draggable="false" />
+      } @else {
+        <span class="reveal-card-emoji">{{ card().emoji }}</span>
+      }
     </div>
   </div>
 

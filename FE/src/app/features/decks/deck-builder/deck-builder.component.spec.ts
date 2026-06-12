@@ -107,4 +107,61 @@ describe('DeckBuilderComponent', () => {
     });
     expect(router.navigate).toHaveBeenCalledWith(['/launcher/decks']);
   });
+
+  it('should keep the deck quantity when opening a viewer card detail', () => {
+    const deckCard = { card: charizard, quantity: 4 };
+
+    component.openViewerCardDetail(deckCard);
+
+    expect(component.selectedViewerCard()).toBe(deckCard);
+
+    component.closeViewerCardDetail();
+
+    expect(component.selectedViewerCard()).toBeNull();
+  });
+
+  it('should position the tooltip to the left when it reaches the builder pane edge', () => {
+    const pane = document.createElement('div');
+    pane.classList.add('builder-pane');
+    const card = document.createElement('div');
+    const tooltip = document.createElement('div');
+    tooltip.classList.add('card-quick-tooltip');
+    pane.append(card);
+    card.append(tooltip);
+
+    spyOn(pane, 'getBoundingClientRect').and.returnValue(
+      { left: 100, right: 900 } as DOMRect
+    );
+    spyOn(card, 'getBoundingClientRect').and.returnValue(
+      { left: 740, right: 870 } as DOMRect
+    );
+    Object.defineProperty(tooltip, 'offsetWidth', { configurable: true, value: 180 });
+
+    component.positionTooltip({ currentTarget: card } as unknown as MouseEvent);
+
+    expect(card.classList.contains('tooltip-left')).toBeTrue();
+  });
+
+  it('should keep the tooltip on the right when it fits inside the builder pane', () => {
+    const pane = document.createElement('div');
+    pane.classList.add('builder-pane');
+    const card = document.createElement('div');
+    const tooltip = document.createElement('div');
+    tooltip.classList.add('card-quick-tooltip');
+    card.classList.add('tooltip-left');
+    pane.append(card);
+    card.append(tooltip);
+
+    spyOn(pane, 'getBoundingClientRect').and.returnValue(
+      { left: 100, right: 900 } as DOMRect
+    );
+    spyOn(card, 'getBoundingClientRect').and.returnValue(
+      { left: 250, right: 380 } as DOMRect
+    );
+    Object.defineProperty(tooltip, 'offsetWidth', { configurable: true, value: 180 });
+
+    component.positionTooltip({ currentTarget: card } as unknown as MouseEvent);
+
+    expect(card.classList.contains('tooltip-left')).toBeFalse();
+  });
 });

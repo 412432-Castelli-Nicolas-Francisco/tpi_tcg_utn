@@ -93,16 +93,17 @@
                 <span class="viewer-section-count">· {{ pokemonCount() }}</span>
               </h2>
               <div class="viewer-grid">
-                @for (dc of viewerFilteredPokemon(); track dc.card.id) {
-                  <button type="button" class="viewer-card" [attr.data-rarity]="dc.card.rarity" (click)="openViewerCardDetail(dc.card)">
-                    <div class="viewer-card-face">
-                      <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" />
-                      @if (dc.quantity > 1) {
-                        <span class="viewer-card-qty">×{{ dc.quantity }}</span>
-                      }
-                    </div>
-                    <div class="viewer-card-name">{{ dc.card.name }}</div>
-                  </button>
+                @for (dc of viewerFilteredPokemon(); track dc.card.id; let index = $index) {
+                  <div class="viewer-card-shell">
+                    <app-card-item
+                      [card]="dc.card"
+                      [index]="index"
+                      (cardClick)="openViewerCardDetail(dc)"
+                    />
+                    @if (dc.quantity > 1) {
+                      <span class="viewer-card-qty">×{{ dc.quantity }}</span>
+                    }
+                  </div>
                 }
               </div>
             </section>
@@ -114,16 +115,17 @@
                 <span class="viewer-section-count">· {{ trainerCount() }}</span>
               </h2>
               <div class="viewer-grid">
-                @for (dc of viewerFilteredTrainer(); track dc.card.id) {
-                  <button type="button" class="viewer-card" [attr.data-rarity]="dc.card.rarity" (click)="openViewerCardDetail(dc.card)">
-                    <div class="viewer-card-face">
-                      <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" />
-                      @if (dc.quantity > 1) {
-                        <span class="viewer-card-qty">×{{ dc.quantity }}</span>
-                      }
-                    </div>
-                    <div class="viewer-card-name">{{ dc.card.name }}</div>
-                  </button>
+                @for (dc of viewerFilteredTrainer(); track dc.card.id; let index = $index) {
+                  <div class="viewer-card-shell">
+                    <app-card-item
+                      [card]="dc.card"
+                      [index]="index"
+                      (cardClick)="openViewerCardDetail(dc)"
+                    />
+                    @if (dc.quantity > 1) {
+                      <span class="viewer-card-qty">×{{ dc.quantity }}</span>
+                    }
+                  </div>
                 }
               </div>
             </section>
@@ -135,16 +137,17 @@
                 <span class="viewer-section-count">· {{ energyCount() }}</span>
               </h2>
               <div class="viewer-grid">
-                @for (dc of viewerFilteredEnergy(); track dc.card.id) {
-                  <button type="button" class="viewer-card" [attr.data-rarity]="dc.card.rarity" (click)="openViewerCardDetail(dc.card)">
-                    <div class="viewer-card-face">
-                      <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" />
-                      @if (dc.quantity > 1) {
-                        <span class="viewer-card-qty">×{{ dc.quantity }}</span>
-                      }
-                    </div>
-                    <div class="viewer-card-name">{{ dc.card.name }}</div>
-                  </button>
+                @for (dc of viewerFilteredEnergy(); track dc.card.id; let index = $index) {
+                  <div class="viewer-card-shell">
+                    <app-card-item
+                      [card]="dc.card"
+                      [index]="index"
+                      (cardClick)="openViewerCardDetail(dc)"
+                    />
+                    @if (dc.quantity > 1) {
+                      <span class="viewer-card-qty">×{{ dc.quantity }}</span>
+                    }
+                  </div>
                 }
               </div>
             </section>
@@ -156,28 +159,12 @@
       </div>
 
       <!-- Card detail modal -->
-      @if (selectedViewerCard(); as sel) {
-        <div class="viewer-card-modal" (click)="closeViewerCardDetail()">
-          <div class="viewer-card-modal-inner" (click)="$event.stopPropagation()">
-            <button class="viewer-card-modal-close" type="button" (click)="closeViewerCardDetail()" [attr.aria-label]="'COMMON.CLOSE' | translate">✕</button>
-            <img class="viewer-card-modal-img" [src]="sel.imageLargeUrl || sel.imageSmallUrl" [alt]="sel.name" />
-            <div class="viewer-card-modal-info">
-              <h3 class="viewer-card-modal-name">{{ sel.name }}</h3>
-              <div class="viewer-card-modal-meta">
-                <span class="viewer-card-modal-pill">{{ sel.supertype }}</span>
-                @if (sel.rarity) { <span class="viewer-card-modal-pill rarity">{{ sel.rarity }}</span> }
-                @if (sel.hp) { <span class="viewer-card-modal-pill hp">HP {{ sel.hp }}</span> }
-              </div>
-              @if (sel.types?.length) {
-                <div class="viewer-card-modal-types">
-                  @for (t of sel.types; track t) {
-                    <span class="viewer-card-modal-type" [attr.data-type]="t">{{ t }}</span>
-                  }
-                </div>
-              }
-            </div>
-          </div>
-        </div>
+      @if (selectedViewerCard(); as selected) {
+        <app-card-detail
+          [cardId]="selected.card.id"
+          [collectionCount]="selected.quantity"
+          (close)="closeViewerCardDetail()"
+        />
       }
     </div>
   } @else {
@@ -257,6 +244,7 @@
                 [attr.data-rarity]="card.rarity"
                 (click)="onCardDropFromPool(card)"
                 (pointerdown)="onCardPointerDown($event)"
+                (mouseenter)="positionTooltip($event)"
               >
                 <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" draggable="false" />
                 <div *cdkDragPlaceholder class="drag-placeholder"></div>
@@ -265,10 +253,23 @@
                   @if (getCardQtyInDeck(card.id) > 0) {
                     <span class="builder-card-count in-deck">×{{ getCardQtyInDeck(card.id) }}</span>
                   }
-                </div>
-                <div class="builder-card-name">{{ card.name }}</div>
-                <div class="builder-card-owned">
-                  {{ 'DECKS.BUILDER.AVAILABLE' | translate:{available: getAvailableToAdd(card.id), owned: getOwnedQty(card.id)} }}
+                  <div class="card-quick-tooltip" role="tooltip">
+                    <div class="cqt-head">
+                      <span class="cqt-name">{{ card.name }}</span>
+                      @if (card.hp) { <span class="cqt-hp">HP {{ card.hp }}</span> }
+                    </div>
+                    <div class="cqt-meta">
+                      <span class="cqt-supertype">{{ card.supertype }}</span>
+                      @if (card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ card.rarity }}</span> }
+                    </div>
+                    @if (card.types?.length) {
+                      <div class="cqt-types">
+                        @for (t of card.types; track t) {
+                          <span class="cqt-type" [attr.data-type]="t">{{ t }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
                 </div>
               </div>
             } @empty {
@@ -342,7 +343,7 @@
           </div>
         } @else {
           @for (dc of filteredDeckCards(); track dc.card.id) {
-            <div class="deck-grid-card" [attr.data-rarity]="dc.card.rarity" (click)="onGridCardClick(dc)">
+            <div class="deck-grid-card" [attr.data-rarity]="dc.card.rarity" (click)="onGridCardClick(dc)" (mouseenter)="positionTooltip($event)">
               <div class="deck-grid-face">
                 <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" draggable="false" />
                 <div class="deck-grid-qty">×{{ dc.quantity }}</div>
@@ -350,8 +351,24 @@
                   <button type="button" class="grid-action-btn minus" (click)="onCardRemove(dc); $event.stopPropagation()">−</button>
                   <button type="button" class="grid-action-btn plus" (click)="onCardDropFromPool(dc.card); $event.stopPropagation()">+</button>
                 </div>
+                <div class="card-quick-tooltip" role="tooltip">
+                  <div class="cqt-head">
+                    <span class="cqt-name">{{ dc.card.name }}</span>
+                    @if (dc.card.hp) { <span class="cqt-hp">HP {{ dc.card.hp }}</span> }
+                  </div>
+                  <div class="cqt-meta">
+                    <span class="cqt-supertype">{{ dc.card.supertype }}</span>
+                    @if (dc.card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ dc.card.rarity }}</span> }
+                  </div>
+                  @if (dc.card.types?.length) {
+                    <div class="cqt-types">
+                      @for (t of dc.card.types; track t) {
+                        <span class="cqt-type" [attr.data-type]="t">{{ t }}</span>
+                      }
+                    </div>
+                  }
+                </div>
               </div>
-              <div class="deck-grid-name">{{ dc.card.name }}</div>
             </div>
           }
         }
