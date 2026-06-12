@@ -2,10 +2,8 @@
   @if (selectedDeck(); as deck) {
     <div class="selected-card">
       <div class="deck-box deck-box--compact" aria-hidden="true">
-        <span class="deck-layer deck-layer--3"></span>
-        <span class="deck-layer deck-layer--2"></span>
-        <span class="deck-layer deck-layer--1"></span>
-        <img class="deck-cover" [src]="coverUrl(deck)" alt="" />
+        <span class="deck-box-aura"></span>
+        <img class="deck-package" src="/lobby-modes/deck-box.png" alt="" />
       </div>
 
       <div class="selected-info">
@@ -35,9 +33,7 @@
   } @else {
     <div class="empty-state">
       <div class="deck-box deck-box--empty" aria-hidden="true">
-        <span class="deck-layer deck-layer--2"></span>
-        <span class="deck-layer deck-layer--1"></span>
-        <img class="deck-cover" src="/card-back.png" alt="" />
+        <img class="deck-package" src="/lobby-modes/deck-box.png" alt="" />
       </div>
       <div>
         <strong>{{ 'DECK_SELECTOR.NO_VALID_TITLE' | translate }}</strong>
@@ -105,11 +101,9 @@
                 (click)="onDeckClick(deck, index)"
               >
                 <span class="deck-box deck-box--modal" aria-hidden="true">
-                  <span class="deck-layer deck-layer--4"></span>
-                  <span class="deck-layer deck-layer--3"></span>
-                  <span class="deck-layer deck-layer--2"></span>
-                  <span class="deck-layer deck-layer--1"></span>
-                  <img class="deck-cover" [src]="coverUrl(deck)" alt="" />
+                  <span class="deck-box-aura"></span>
+                  <span class="deck-box-platform"></span>
+                  <img class="deck-package" src="/lobby-modes/deck-box.png" alt="" />
                   <span class="deck-box-shine"></span>
                 </span>
                 <span class="carousel-name">{{ deck.name }}</span>

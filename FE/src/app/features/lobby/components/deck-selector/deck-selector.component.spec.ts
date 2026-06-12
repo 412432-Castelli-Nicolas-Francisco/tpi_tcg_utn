@@ -47,12 +47,12 @@ describe('DeckSelectorComponent', () => {
     document.body.style.overflow = '';
   });
 
-  it('renders the selected deck and its cover', () => {
+  it('renders the selected deck as a deck box', () => {
     const selected = fixture.debugElement.query(By.css('.selected-card'));
-    const cover = selected.query(By.css('.deck-cover')).nativeElement as HTMLImageElement;
+    const deckBox = selected.query(By.css('.deck-package')).nativeElement as HTMLImageElement;
 
     expect(selected.nativeElement.textContent).toContain(validDeck.name);
-    expect(cover.getAttribute('src')).toBe('/cards/xerneas.png');
+    expect(deckBox.getAttribute('src')).toBe('/lobby-modes/deck-box.png');
   });
 
   it('opens centered on the current selection and locks body scrolling', () => {
@@ -115,9 +115,5 @@ describe('DeckSelectorComponent', () => {
 
     component.move(1);
     expect(component.activeIndex()).toBe(0);
-  });
-
-  it('uses the card back when no preview is available', () => {
-    expect(component.coverUrl(invalidDeck)).toBe('/card-back.png');
   });
 });

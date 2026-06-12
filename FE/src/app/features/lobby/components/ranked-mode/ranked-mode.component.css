@@ -121,6 +121,13 @@
 }
 
 .stat-value { font-family: var(--font-family-base); font-size: 15px; font-weight: 500; color: var(--gold-light); }
+.stat-value--loading { opacity: 0.55; }
+
+.stats-warning {
+  margin: -8px 0 0;
+  font-size: 11px;
+  color: var(--text-dim);
+}
 
 /* Overlay */
 .overlay {

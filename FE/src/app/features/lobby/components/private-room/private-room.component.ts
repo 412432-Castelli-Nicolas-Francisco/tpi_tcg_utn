@@ -10,7 +10,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { EMPTY, catchError, interval, switchMap, takeWhile } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DeckListItem } from '../../../../shared/models/card.models';
 import { DeckService } from '../../../../shared/services/deck.service';
@@ -107,6 +109,7 @@ export class PrivateRoomComponent implements OnInit {
         this.roomCode.set(res.code);
         this.room.set(res);
         this.isWaiting.set(true);
+        this.startRoomPolling(res.code);
       },
       error: (err) => this.error.set(err?.error?.message ?? 'Could not create room.'),
     });
@@ -124,6 +127,7 @@ export class PrivateRoomComponent implements OnInit {
         this.room.set(res);
         this.isWaiting.set(true);
         this.isJoining.set(false);
+        this.startRoomPolling(res.code);
       },
       error: (err) => {
         this.error.set(err?.error?.message ?? 'Invalid room code or room is full.');
@@ -189,6 +193,20 @@ export class PrivateRoomComponent implements OnInit {
         this.error.set('Could not update favorite deck.');
         this.deckSelector()?.favoriteUpdateComplete();
       },
+    });
+  }
+
+  private startRoomPolling(code: string): void {
+    interval(3000).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      switchMap(() => this.matchmakingService.getRoom(code).pipe(catchError(() => EMPTY))),
+      takeWhile((room) => room.gameId == null, true),
+    ).subscribe((room) => {
+      this.room.set(room);
+      if (room.gameId != null) {
+        this.storeMatchIntro(room.gameId, room);
+        this.router.navigate(['/game', room.gameId]);
+      }
     });
   }
 

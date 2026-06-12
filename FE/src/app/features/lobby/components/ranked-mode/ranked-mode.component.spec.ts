@@ -1,12 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { RankedModeComponent } from './ranked-mode.component';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { DeckService } from '../../../../shared/services/deck.service';
+import { LeaderboardService } from '../../../../shared/services/leaderboard.service';
 import { DeckListItem } from '../../../../shared/models/card.models';
 import { provideTranslateService } from '@ngx-translate/core';
+import { AuthService } from '../../../auth/shared/auth.service';
+import { User } from '../../../auth/shared/auth.models';
 
 describe('RankedModeComponent', () => {
   let component: RankedModeComponent;
@@ -16,6 +19,37 @@ describe('RankedModeComponent', () => {
   const deckServiceMock = {
     getMyDecks: jasmine.createSpy('getMyDecks').and.returnValue(of([])),
     toggleFavorite: jasmine.createSpy('toggleFavorite').and.returnValue(of(true)),
+  };
+  const currentUser: User = {
+    id: 7,
+    email: 'misty@codemon.test',
+    username: 'Misty',
+    emailVerified: true,
+    twoFactorEnabled: false,
+    virtualCurrencyBalance: 0,
+    skillRating: 1325,
+    wins: 18,
+    losses: 9,
+    draws: 1,
+    experienceTotal: 0,
+    accountLevel: 1,
+    league: 'SILVER',
+  };
+  const authServiceMock = {
+    getCurrentUser: jasmine.createSpy('getCurrentUser').and.returnValue(currentUser),
+    getMe: jasmine.createSpy('getMe').and.returnValue(of(currentUser)),
+    setCurrentUser: jasmine.createSpy('setCurrentUser'),
+  };
+  const leaderboardServiceMock = {
+    getUserStats: jasmine.createSpy('getUserStats').and.returnValue(of({
+      wins: 21,
+      losses: 10,
+      draws: 2,
+      winRate: 0.6774,
+      skillRating: 1410,
+      rankingPoints: 1410,
+      league: 'GOLD',
+    })),
   };
 
   function buildMatchmakingMock() {
@@ -42,6 +76,20 @@ describe('RankedModeComponent', () => {
   beforeEach(async () => {
     deckServiceMock.getMyDecks.calls.reset();
     deckServiceMock.getMyDecks.and.returnValue(of([]));
+    authServiceMock.getCurrentUser.calls.reset();
+    authServiceMock.getCurrentUser.and.returnValue(currentUser);
+    authServiceMock.getMe.calls.reset();
+    authServiceMock.setCurrentUser.calls.reset();
+    leaderboardServiceMock.getUserStats.calls.reset();
+    leaderboardServiceMock.getUserStats.and.returnValue(of({
+      wins: 21,
+      losses: 10,
+      draws: 2,
+      winRate: 0.6774,
+      skillRating: 1410,
+      rankingPoints: 1410,
+      league: 'GOLD',
+    }));
     matchmakingServiceMock = buildMatchmakingMock();
 
     await TestBed.configureTestingModule({
@@ -51,6 +99,8 @@ describe('RankedModeComponent', () => {
         provideTranslateService(),
         { provide: MatchmakingService, useValue: matchmakingServiceMock },
         { provide: DeckService, useValue: deckServiceMock },
+        { provide: AuthService, useValue: authServiceMock },
+        { provide: LeaderboardService, useValue: leaderboardServiceMock },
       ],
     }).compileComponents();
 
@@ -69,6 +119,32 @@ describe('RankedModeComponent', () => {
 
   it('matchFound should start as false', () => {
     expect(component.matchFound()).toBeFalse();
+  });
+
+  it('should display the authenticated player real ranked stats', () => {
+    expect(leaderboardServiceMock.getUserStats).toHaveBeenCalledWith(7);
+    expect(component.currentRank()).toBe('Gold');
+    expect(component.wins()).toBe(21);
+    expect(component.losses()).toBe(10);
+    expect(component.points()).toBe(1410);
+    expect(component.isStatsLoading()).toBeFalse();
+  });
+
+  it('should keep the authenticated user stats when ranked stats cannot be refreshed', () => {
+    leaderboardServiceMock.getUserStats.and.returnValue(
+      throwError(() => new Error('stats unavailable')),
+    );
+
+    fixture = TestBed.createComponent(RankedModeComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.currentRank()).toBe('Silver');
+    expect(component.wins()).toBe(18);
+    expect(component.losses()).toBe(9);
+    expect(component.points()).toBe(1325);
+    expect(component.statsError()).toBe('RANKED.STATS_ERROR');
+    expect(component.isStatsLoading()).toBeFalse();
   });
 
   it('onFindMatch should not call findMatch when no deck is selected', () => {

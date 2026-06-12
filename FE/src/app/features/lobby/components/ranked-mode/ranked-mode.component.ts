@@ -12,10 +12,14 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { timer } from 'rxjs';
-import { take } from 'rxjs/operators';
+import { of, timer } from 'rxjs';
+import { catchError, switchMap, take, tap } from 'rxjs/operators';
 import { DeckListItem } from '../../../../shared/models/card.models';
+import { UserStats } from '../../../../shared/models/leaderboard.models';
 import { DeckService } from '../../../../shared/services/deck.service';
+import { LeaderboardService } from '../../../../shared/services/leaderboard.service';
+import { AuthService } from '../../../auth/shared/auth.service';
+import { User } from '../../../auth/shared/auth.models';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { MatchFoundData, QueueUpdateData } from '../../models/matchmaking.models';
 import { DeckSelectorComponent } from '../deck-selector/deck-selector.component';
@@ -31,6 +35,8 @@ export class RankedModeComponent implements OnInit {
   readonly back = output<void>();
 
   private readonly deckService = inject(DeckService);
+  private readonly leaderboardService = inject(LeaderboardService);
+  private readonly authService = inject(AuthService);
   private readonly matchmakingService = inject(MatchmakingService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -45,11 +51,13 @@ export class RankedModeComponent implements OnInit {
   readonly opponentName = signal<string | null>(null);
   readonly opponentRank = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+  readonly statsError = signal<string | null>(null);
+  readonly isStatsLoading = signal(true);
 
-  readonly currentRank = signal('Bronze III');
-  readonly wins = signal(12);
-  readonly losses = signal(8);
-  readonly points = signal(1250);
+  readonly currentRank = signal('—');
+  readonly wins = signal<number | null>(null);
+  readonly losses = signal<number | null>(null);
+  readonly points = signal<number | null>(null);
   readonly deckSelector = viewChild(DeckSelectorComponent);
 
   constructor() {
@@ -76,6 +84,7 @@ export class RankedModeComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadPlayerStats();
     this.deckService.getMyDecks().subscribe({
       next: (list) => {
         this.decks.set(list);
@@ -83,6 +92,51 @@ export class RankedModeComponent implements OnInit {
       },
       error: () => this.error.set('Could not load decks.'),
     });
+  }
+
+  private loadPlayerStats(): void {
+    const cachedUser = this.authService.getCurrentUser();
+    const user$ = cachedUser
+      ? of(cachedUser)
+      : this.authService.getMe().pipe(tap((user) => this.authService.setCurrentUser(user)));
+
+    user$
+      .pipe(
+        tap((user) => this.applyUserStats(user)),
+        switchMap((user) => this.leaderboardService.getUserStats(user.id)),
+        takeUntilDestroyed(this.destroyRef),
+        catchError(() => {
+          this.statsError.set('RANKED.STATS_ERROR');
+          return of(null);
+        }),
+      )
+      .subscribe((stats) => {
+        if (stats) {
+          this.applyLeaderboardStats(stats);
+          this.statsError.set(null);
+        }
+        this.isStatsLoading.set(false);
+      });
+  }
+
+  private applyLeaderboardStats(stats: UserStats): void {
+    this.currentRank.set(this.formatLeague(stats.league));
+    this.wins.set(stats.wins);
+    this.losses.set(stats.losses);
+    this.points.set(stats.rankingPoints);
+  }
+
+  private applyUserStats(user: User): void {
+    this.currentRank.set(this.formatLeague(user.league));
+    this.wins.set(user.wins);
+    this.losses.set(user.losses);
+    this.points.set(user.skillRating);
+  }
+
+  private formatLeague(league?: string): string {
+    if (!league) return '—';
+    const normalized = league.toLowerCase();
+    return normalized.charAt(0).toUpperCase() + normalized.slice(1);
   }
 
   onFindMatch(): void {

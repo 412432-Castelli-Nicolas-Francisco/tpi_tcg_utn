@@ -125,6 +125,8 @@
 
 .mode-grid {
   --mode-grid-gap: clamp(12px, 1.4vw, 20px);
+  --mode-dismiss-duration: 264ms;
+  --mode-transition-duration: 730ms;
 
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -186,11 +188,16 @@
 
 .mode-card--selected {
   z-index: 5;
-  animation: selected-mode-transition 657ms cubic-bezier(0.2, 0.75, 0.2, 1) 240ms both;
+  animation:
+    selected-mode-transition
+    var(--mode-transition-duration)
+    cubic-bezier(0.2, 0.75, 0.2, 1)
+    var(--mode-dismiss-duration)
+    both;
 }
 
 .mode-card--dismissed {
-  animation: dismissed-mode-transition 240ms ease-in both;
+  animation: dismissed-mode-transition var(--mode-dismiss-duration) ease-in both;
 }
 
 .mode-transition-sweep {
@@ -213,7 +220,12 @@
 }
 
 .mode-card--selected .mode-transition-sweep {
-  animation: selected-mode-sweep 657ms cubic-bezier(0.2, 0.75, 0.2, 1) 240ms both;
+  animation:
+    selected-mode-sweep
+    var(--mode-transition-duration)
+    cubic-bezier(0.2, 0.75, 0.2, 1)
+    var(--mode-dismiss-duration)
+    both;
 }
 
 @keyframes selected-mode-transition {
@@ -410,8 +422,8 @@
 
 @keyframes eyeGlow {
   0%   { opacity: 0;    filter: brightness(1); }
-  25%  { opacity: 1;    filter: brightness(2.2) drop-shadow(0 0 5px rgba(255, 40, 0, 1)); }
-  100% { opacity: 0.45; filter: brightness(1.4) drop-shadow(0 0 2px rgba(255, 20, 0, 0.6)); }
+  20%  { opacity: 1;    filter: brightness(3.5) drop-shadow(0 0 8px rgba(255, 40, 0, 1)) drop-shadow(0 0 16px rgba(255, 0, 0, 0.8)); }
+  100% { opacity: 0.75; filter: brightness(2.0) drop-shadow(0 0 4px rgba(255, 20, 0, 0.85)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

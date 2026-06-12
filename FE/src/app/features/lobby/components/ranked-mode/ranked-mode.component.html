@@ -8,17 +8,30 @@
     <div class="stats-row">
       <div class="stat-card">
         <span class="stat-label">{{ 'RANKED.CURRENT_RANK' | translate }}</span>
-        <span class="stat-value">{{ currentRank() }}</span>
+        <span class="stat-value" [class.stat-value--loading]="isStatsLoading()">
+          {{ currentRank() }}
+        </span>
       </div>
       <div class="stat-card">
         <span class="stat-label">{{ 'RANKED.WL_RECORD' | translate }}</span>
-        <span class="stat-value">{{ wins() }}W — {{ losses() }}L</span>
+        <span class="stat-value" [class.stat-value--loading]="isStatsLoading()">
+          @if (wins() !== null && losses() !== null) {
+            {{ wins() }}W — {{ losses() }}L
+          } @else {
+            —
+          }
+        </span>
       </div>
       <div class="stat-card">
         <span class="stat-label">{{ 'RANKED.POINTS' | translate }}</span>
-        <span class="stat-value">{{ points() }}</span>
+        <span class="stat-value" [class.stat-value--loading]="isStatsLoading()">
+          {{ points() ?? '—' }}
+        </span>
       </div>
     </div>
+    @if (statsError()) {
+      <p class="stats-warning">{{ statsError()! | translate }}</p>
+    }
 
     <div class="field-group">
       <label class="field-label">{{ 'RANKED.SELECT_DECK' | translate }}</label>

@@ -218,6 +218,7 @@
     "CURRENT_RANK": "Rango Actual",
     "WL_RECORD": "Récord G/P",
     "POINTS": "Puntos",
+    "STATS_ERROR": "No se pudieron actualizar las estadísticas. Se muestran los últimos datos del jugador.",
     "SELECT_DECK": "Seleccionar Mazo",
     "NO_DECKS": "No hay mazos válidos (60 cartas requeridas).",
     "BUILD_ONE": "Armá uno →",

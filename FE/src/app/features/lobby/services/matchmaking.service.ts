@@ -163,6 +163,7 @@ export class MatchmakingService {
       },
       onDisconnect: () => this.connected.next(false),
       onWebSocketClose: () => this.connected.next(false),
+      onStompError: (frame) => console.error('[WS] STOMP error', frame),
       reconnectDelay: 5000,
     });
     this.wsClient.activate();

@@ -218,6 +218,7 @@
     "CURRENT_RANK": "Current Rank",
     "WL_RECORD": "W/L Record",
     "POINTS": "Points",
+    "STATS_ERROR": "Statistics could not be refreshed. Showing the player's latest available data.",
     "SELECT_DECK": "Select Deck",
     "NO_DECKS": "No valid decks (60 cards required).",
     "BUILD_ONE": "Build one →",

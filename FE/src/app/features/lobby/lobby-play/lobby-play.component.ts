@@ -24,7 +24,7 @@ import { ActionType, ActiveGameResponse } from '../../game/game-board/game.model
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LobbyPlayComponent implements OnInit, OnDestroy {
-  private static readonly MODE_TRANSITION_FALLBACK_MS = 950;
+  private static readonly MODE_TRANSITION_FALLBACK_MS = 1025;
 
   private readonly gameService = inject(GameService);
   private readonly router = inject(Router);
