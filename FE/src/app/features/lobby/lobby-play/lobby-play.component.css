@@ -142,6 +142,8 @@
   --mode-accent-solid: #4c93ff;
   --mode-center-shift: 0px;
   --mode-dismiss-shift: 0px;
+  --mode-sweep-start: -145%;
+  --mode-sweep-end: 145%;
 
   position: relative;
   isolation: isolate;
@@ -178,15 +180,40 @@
   --mode-accent-solid: #f44b4b;
   --mode-center-shift: calc(-100% - var(--mode-grid-gap));
   --mode-dismiss-shift: 24px;
+  --mode-sweep-start: 145%;
+  --mode-sweep-end: -145%;
 }
 
 .mode-card--selected {
   z-index: 5;
-  animation: selected-mode-transition 460ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  animation: selected-mode-transition 657ms cubic-bezier(0.2, 0.75, 0.2, 1) 240ms both;
 }
 
 .mode-card--dismissed {
-  animation: dismissed-mode-transition 220ms ease-in both;
+  animation: dismissed-mode-transition 240ms ease-in both;
+}
+
+.mode-transition-sweep {
+  position: absolute;
+  inset: -12% auto -12% 0;
+  z-index: 4;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--mode-accent), 0.12) 22%,
+    rgba(255, 255, 255, 0.78) 50%,
+    rgba(var(--mode-accent), 0.24) 68%,
+    transparent 100%
+  );
+  filter: blur(2px) drop-shadow(0 0 18px rgba(var(--mode-accent), 0.65));
+  opacity: 0;
+  transform: translateX(var(--mode-sweep-start)) skewX(-12deg);
+}
+
+.mode-card--selected .mode-transition-sweep {
+  animation: selected-mode-sweep 657ms cubic-bezier(0.2, 0.75, 0.2, 1) 240ms both;
 }
 
 @keyframes selected-mode-transition {
@@ -201,6 +228,23 @@
   100% {
     opacity: 0;
     transform: translateX(var(--mode-center-shift)) scale(1.075);
+  }
+}
+
+@keyframes selected-mode-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(var(--mode-sweep-start)) skewX(-12deg);
+  }
+  18% {
+    opacity: 0.9;
+  }
+  72% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(var(--mode-sweep-end)) skewX(-12deg);
   }
 }
 
@@ -257,6 +301,128 @@
   background-size: cover;
   mix-blend-mode: screen;
 }
+
+/* ── PVE floor breathing (pre-hover, masked to floor area) ── */
+
+.mode-pve-floor-breath {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 100% 30% at 50% 100%,
+    rgba(76, 147, 255, 0.495) 0%,
+    rgba(120, 200, 255, 0.252) 45%,
+    transparent 72%
+  );
+  mask-image: url('/lobby-modes/pve-floor-mask.png');
+  mask-mode: luminance;
+  mask-size: cover;
+  mask-position: 50% 48%;
+  mask-repeat: no-repeat;
+  mix-blend-mode: screen;
+  animation: pveFloorBreath 3.6s ease-in-out infinite;
+  -webkit-mask-image: url('/lobby-modes/pve-floor-mask.png');
+  -webkit-mask-mode: luminance;
+  -webkit-mask-size: cover;
+  -webkit-mask-position: 50% 48%;
+  -webkit-mask-repeat: no-repeat;
+}
+
+@keyframes pveFloorBreath {
+  0%, 100% { opacity: 0.252; }
+  50%       { opacity: 0.648; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-pve-floor-breath { animation: none; opacity: 0.315; }
+}
+
+/* ── PVP wall breathing (masked to wall behind Pikachus) ── */
+
+.mode-pvp-wall-breath {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 60% 80% at 52% 50%,
+    rgba(73, 214, 132, 0.275) 0%,
+    rgba(120, 255, 180, 0.121) 45%,
+    transparent 72%
+  );
+  mask-image: url('/lobby-modes/pvp-wall-mask.png');
+  mask-mode: luminance;
+  mask-size: cover;
+  mask-position: 50% 48%;
+  mask-repeat: no-repeat;
+  mix-blend-mode: screen;
+  animation: pvpWallBreath 6s ease-in-out infinite;
+  -webkit-mask-image: url('/lobby-modes/pvp-wall-mask.png');
+  -webkit-mask-mode: luminance;
+  -webkit-mask-size: cover;
+  -webkit-mask-position: 50% 48%;
+  -webkit-mask-repeat: no-repeat;
+}
+
+@keyframes pvpWallBreath {
+  0%, 100% { opacity: 0.143; }
+  50%       { opacity: 0.374; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-pvp-wall-breath { animation: none; opacity: 0.176; }
+}
+
+/* ── Greninja eye shine (hover only) ── */
+
+.mode-eye-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 80,  30, 1)   0%,
+    rgba(255, 20,  0,  0.8) 35%,
+    rgba(180, 0,   0,  0.4) 65%,
+    transparent             100%
+  );
+  mask-image: url('/lobby-modes/pvp-eye-mask.png');
+  mask-mode: alpha;
+  mask-size: cover;
+  mask-position: 50% 48%;
+  mask-repeat: no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: scale(1.07);
+  -webkit-mask-image: url('/lobby-modes/pvp-eye-mask.png');
+  -webkit-mask-mode: alpha;
+  -webkit-mask-size: cover;
+  -webkit-mask-position: 50% 48%;
+  -webkit-mask-repeat: no-repeat;
+}
+
+.mode-card--private:hover .mode-eye-shine,
+.mode-card--private:focus-visible .mode-eye-shine {
+  animation: eyeGlow 1.4s ease-out 60ms forwards;
+}
+
+@keyframes eyeGlow {
+  0%   { opacity: 0;    filter: brightness(1); }
+  25%  { opacity: 1;    filter: brightness(2.2) drop-shadow(0 0 5px rgba(255, 40, 0, 1)); }
+  100% { opacity: 0.45; filter: brightness(1.4) drop-shadow(0 0 2px rgba(255, 20, 0, 0.6)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-eye-shine { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-eye-shine { display: none; }
+}
+
+
 
 .mode-card--pve .mode-glow--horns {
   background-image: url('/lobby-modes/pve-mask-horns.png');
@@ -347,52 +513,6 @@
   }
 }
 
-/* ── PVE floor breathing — suelo detrás de Ash y el Pokémon ── */
-
-.mode-floor-breath {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 52%;
-  z-index: -2;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 90% 52% at 50% 100%, rgba(120, 220, 255, 0.11) 0%, rgba(255, 80, 220, 0.07) 45%, transparent 70%);
-  mix-blend-mode: screen;
-  animation: pveFloorBreath 4.2s ease-in-out infinite;
-}
-
-@keyframes pveFloorBreath {
-  0%, 100% { opacity: 0.38; }
-  50%       { opacity: 0.92; }
-}
-
-/* ── PVP wall breathing — pared detrás de Pikachu ── */
-
-.mode-wall-breath {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 72% 58% at 50% 40%, rgba(91, 221, 255, 0.1) 0%, rgba(255, 240, 100, 0.06) 48%, transparent 74%);
-  mix-blend-mode: screen;
-  animation: pvpWallBreath 3.9s ease-in-out infinite;
-}
-
-@keyframes pvpWallBreath {
-  0%, 100% { opacity: 0.38; }
-  50%       { opacity: 0.88; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mode-floor-breath,
-  .mode-wall-breath {
-    animation: none;
-    opacity: 0.45;
-  }
-}
 
 .mode-shade {
   z-index: -2;
@@ -788,7 +908,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mode-card--selected,
-  .mode-card--dismissed {
+  .mode-card--dismissed,
+  .mode-card--selected .mode-transition-sweep {
+    animation-delay: 0ms;
     animation-duration: 1ms;
   }
 
@@ -876,17 +998,11 @@
   height: 100%;
   object-fit: cover;
   object-position: center 46%;
-  filter: saturate(1.08) brightness(0.7) contrast(1.06);
   transform: scale(1.02);
 }
 
 .art-shade {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background:
-    linear-gradient(180deg, rgba(4, 5, 9, 0.55) 0%, rgba(4, 5, 9, 0.08) 42%, rgba(4, 5, 9, 0.05) 100%),
-    linear-gradient(270deg, rgba(4, 5, 9, 0.72) 0%, transparent 50%);
+  display: none;
 }
 
 .art-accent-layer {
@@ -1219,8 +1335,8 @@
 .ranked-ash > span:nth-child(24) { --ash-x: 47%; --ash-drift:    8px; --ash-size: 3.8px; --ash-duration: 6200ms; --ash-delay: -4800ms; --ash-opacity: 0.58; bottom: 40%; }
 
 @keyframes ranked-heat-pulse {
-  0%, 100% { opacity: 0.58; }
-  50% { opacity: 1; }
+  0%, 100% { opacity: 0.522; }
+  50% { opacity: 0.9; }
 }
 
 @keyframes ash-rise {
@@ -1240,7 +1356,7 @@
   }
 
   .ranked-ash::before {
-    opacity: 0.5;
+    opacity: 0.45;
   }
 
   .mode-card--ranked:hover .ranked-ash > span:nth-child(4n),

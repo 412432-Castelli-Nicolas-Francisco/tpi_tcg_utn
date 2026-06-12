@@ -136,13 +136,15 @@
               <img class="mode-art" [src]="mode.imageUrl" alt="" aria-hidden="true" />
               <span class="mode-shade" aria-hidden="true"></span>
               <span class="mode-accent" aria-hidden="true"></span>
+              <span class="mode-transition-sweep" aria-hidden="true"></span>
               @if (mode.id === 'pve') {
-                <span class="mode-floor-breath" aria-hidden="true"></span>
+                <span class="mode-pve-floor-breath" aria-hidden="true"></span>
                 <span class="mode-glow mode-glow--horns" aria-hidden="true"></span>
                 <span class="mode-glow mode-glow--crystals" aria-hidden="true"></span>
               }
               @if (mode.id === 'private') {
-                <span class="mode-wall-breath" aria-hidden="true"></span>
+                <span class="mode-pvp-wall-breath" aria-hidden="true"></span>
+                <span class="mode-eye-shine" aria-hidden="true"></span>
                 <span class="mode-lightning" aria-hidden="true"></span>
                 <span class="mode-lightning mode-lightning--extra" aria-hidden="true"></span>
                 <span class="mode-lightning mode-lightning--down" aria-hidden="true"></span>

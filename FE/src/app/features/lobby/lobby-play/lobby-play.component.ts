@@ -24,6 +24,8 @@ import { ActionType, ActiveGameResponse } from '../../game/game-board/game.model
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LobbyPlayComponent implements OnInit, OnDestroy {
+  private static readonly MODE_TRANSITION_FALLBACK_MS = 950;
+
   private readonly gameService = inject(GameService);
   private readonly router = inject(Router);
   private transitionTimer: ReturnType<typeof setTimeout> | null = null;
@@ -79,7 +81,10 @@ export class LobbyPlayComponent implements OnInit, OnDestroy {
   selectMode(id: MatchmakingMode): void {
     if (!id || this.transitioningMode()) return;
     this.transitioningMode.set(id);
-    this.transitionTimer = setTimeout(() => this.finishModeTransition(id), 500);
+    this.transitionTimer = setTimeout(
+      () => this.finishModeTransition(id),
+      LobbyPlayComponent.MODE_TRANSITION_FALLBACK_MS,
+    );
   }
 
   completeModeTransition(id: MatchmakingMode, event: AnimationEvent): void {
