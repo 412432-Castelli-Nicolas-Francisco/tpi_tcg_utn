@@ -56,7 +56,7 @@ export class ShopService {
 
   getPaymentHistory(page = 0, size = 10): Observable<PageResponse<PaymentHistory>> {
     return this.http.get<PageResponse<PaymentHistory>>(
-      `${this.baseUrl}/payments/history?page=${page}&size=${size}`
+      `${this.baseUrl}/users/me/payments?page=${page}&size=${size}`
     );
   }
 }
