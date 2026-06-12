@@ -19,12 +19,21 @@ import { CollectionService } from '../../../shared/services/collection.service';
 import { DeckService } from '../../../shared/services/deck.service';
 import { DeckDraftService } from '../../../shared/services/deck-draft.service';
 import { Card, DeckCardApiEntry, DeckCardEntry, ENERGY_TYPES, SUPERTYPE_ORDER, isPokemonSupertype } from '../../../shared/models/card.models';
+import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
+import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
 
 @Component({
   selector: 'app-deck-builder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DragDropModule, ConfirmModalComponent, TranslatePipe, NgIconComponent],
+  imports: [
+    DragDropModule,
+    CardItemComponent,
+    CardDetailComponent,
+    ConfirmModalComponent,
+    TranslatePipe,
+    NgIconComponent,
+  ],
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
@@ -194,7 +203,7 @@ export class DeckBuilderComponent implements OnInit {
   // ── Viewer (read-only) state ──
   viewerSearchTerm = signal('');
   viewerActiveFilter = signal<'all' | 'pokemon' | 'trainer' | 'energy'>('all');
-  selectedViewerCard = signal<Card | null>(null);
+  selectedViewerCard = signal<DeckCardEntry | null>(null);
 
   pokemonCount = computed(() =>
     this.pokemonCards().reduce((s, dc) => s + dc.quantity, 0)
@@ -235,8 +244,8 @@ export class DeckBuilderComponent implements OnInit {
     this.viewerActiveFilter.set(value);
   }
 
-  openViewerCardDetail(card: Card) {
-    this.selectedViewerCard.set(card);
+  openViewerCardDetail(deckCard: DeckCardEntry) {
+    this.selectedViewerCard.set(deckCard);
   }
 
   closeViewerCardDetail() {
@@ -353,6 +362,23 @@ export class DeckBuilderComponent implements OnInit {
   onNameInput(event: Event) {
     const value = (event.target as HTMLInputElement).value;
     this.deckName.set(value);
+  }
+
+  positionTooltip(event: MouseEvent) {
+    const el = event.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const tooltip = el.querySelector<HTMLElement>('.card-quick-tooltip');
+    const boundary = el.closest<HTMLElement>('.builder-pane')?.getBoundingClientRect();
+    const tooltipWidth = tooltip?.offsetWidth || 220;
+    const gap = 10;
+    const leftLimit = boundary?.left ?? 12;
+    const rightLimit = boundary?.right ?? window.innerWidth - 12;
+    const spaceLeft = rect.left - leftLimit;
+    const spaceRight = rightLimit - rect.right;
+    const fitsRight = spaceRight >= tooltipWidth + gap;
+    const fitsLeft = spaceLeft >= tooltipWidth + gap;
+
+    el.classList.toggle('tooltip-left', !fitsRight && (fitsLeft || spaceLeft > spaceRight));
   }
 
   onDescriptionInput(event: Event) {

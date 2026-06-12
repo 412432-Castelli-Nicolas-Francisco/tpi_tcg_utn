@@ -8,6 +8,7 @@ import { CardDetailComponent } from './card-detail.component';
 
 const detailCard: Card = {
   id: 'xy1-31',
+  number: '31',
   name: 'Raichu',
   supertype: 'Pokémon',
   subtypes: ['Stage 1'],
@@ -88,6 +89,8 @@ describe('CardDetailComponent', () => {
     expect(text).toContain('Metal');
     expect(text).toContain('Retreat Cost');
     expect(text).toContain('Colorless');
+    expect(text).toContain('Number #31');
+    expect(text).not.toContain(detailCard.id);
   }));
 
   it('should render None for empty attribute arrays', fakeAsync(() => {

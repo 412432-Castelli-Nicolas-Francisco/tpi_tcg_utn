@@ -30,9 +30,9 @@ const RARITY_GLOWS: Record<string, string> = {
       [style.--rarity-color]="rarityColor()"
       [style.--rarity-glow]="rarityGlow()"
       (dragstart)="onDragStart($event)"
+      (mouseenter)="positionTooltip($event)"
       (click)="onClick()"
     >
-      <div class="card-rarity-bar"></div>
       <div class="card-image-wrapper">
         @if (imageError()) {
           <div class="card-placeholder">
@@ -56,38 +56,52 @@ const RARITY_GLOWS: Record<string, string> = {
             (error)="onImageError()"
           />
         }
-      </div>
-      <div class="card-info">
-        <h4 class="card-name">{{ card().name }}</h4>
-        <span class="card-meta">
-          {{ card().supertype }}
-          @if (card().rarity) {
-            <span class="card-rarity-label" [style.color]="rarityColor()">
-              · {{ card().rarity }}
-            </span>
+
+        <!-- Hover tooltip with quick specs -->
+        <div class="card-tooltip" role="tooltip">
+          <div class="tooltip-head">
+            <span class="tooltip-name">{{ card().name }}</span>
+            @if (card().hp) {
+              <span class="tooltip-hp">HP {{ card().hp }}</span>
+            }
+          </div>
+          <div class="tooltip-meta">
+            <span class="tooltip-supertype">{{ card().supertype }}</span>
+            @if (card().rarity) {
+              <span class="tooltip-dot">·</span>
+              <span class="tooltip-rarity" [style.color]="rarityColor()">{{ card().rarity }}</span>
+            }
+          </div>
+          @if (card().types?.length) {
+            <div class="tooltip-types">
+              @for (t of card().types; track t) {
+                <span class="tooltip-type" [attr.data-type]="t">{{ t }}</span>
+              }
+            </div>
           }
-        </span>
+        </div>
       </div>
     </div>
   `,
   styles: `
     .card-item {
+      position: relative;
       display: flex;
       flex-direction: column;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #1a1c2e;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 6px;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
       cursor: pointer;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.22s ease;
       will-change: transform;
       max-width: 100%;
     }
 
     .card-item:hover {
-      transform: translateY(-4px);
-      border-color: var(--rarity-color);
-      box-shadow: 0 8px 32px var(--rarity-glow), 0 2px 8px rgba(0, 0, 0, 0.4);
+      transform: translateY(-5px);
+      z-index: 100;
     }
 
     .card-item.draggable {
@@ -98,18 +112,12 @@ const RARITY_GLOWS: Record<string, string> = {
       cursor: grabbing;
     }
 
-    .card-rarity-bar {
-      height: 4px;
-      background: var(--rarity-color);
-      flex-shrink: 0;
-    }
-
     .card-image-wrapper {
       position: relative;
       width: 100%;
       aspect-ratio: 245 / 342;
-      overflow: hidden;
-      background: linear-gradient(135deg, #0f1018 0%, #1a1c2e 100%);
+      overflow: visible;
+      background: transparent;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -120,7 +128,119 @@ const RARITY_GLOWS: Record<string, string> = {
       height: 100%;
       object-fit: contain;
       display: block;
+      filter:
+        drop-shadow(0 16px 22px rgba(0, 0, 0, 0.55))
+        drop-shadow(0 0 10px rgba(0, 0, 0, 0.3));
+      transition: filter 0.25s ease;
     }
+
+    .card-item:hover .card-image-wrapper img {
+      filter:
+        drop-shadow(0 22px 28px rgba(0, 0, 0, 0.6))
+        drop-shadow(0 0 18px var(--rarity-glow));
+    }
+
+    /* ── Hover tooltip (always to the right) ── */
+    .card-tooltip {
+      position: absolute;
+      top: 50%;
+      left: calc(100% + 10px);
+      transform: translate(-6px, -50%);
+      z-index: 20;
+      min-width: 150px;
+      max-width: 200px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(10, 11, 16, 0.92);
+      border: 1px solid var(--rarity-color);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 14px var(--rarity-glow);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 200ms ease;
+      font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    }
+    .card-item:hover .card-tooltip {
+      opacity: 1;
+      transform: translate(0, -50%);
+      transition-delay: 200ms;
+    }
+
+    .card-item.tooltip-left .card-tooltip {
+      left: auto;
+      right: calc(100% + 10px);
+      transform: translate(6px, -50%);
+    }
+    .card-item.tooltip-left:hover .card-tooltip {
+      transform: translate(0, -50%);
+    }
+
+    .tooltip-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .tooltip-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: #f0e8d0;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tooltip-hp {
+      flex-shrink: 0;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #fb7185;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+    .tooltip-meta {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 8px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(240, 232, 208, 0.55);
+    }
+    .tooltip-supertype { color: rgba(232, 197, 71, 0.85); }
+    .tooltip-dot { color: rgba(240, 232, 208, 0.3); }
+    .tooltip-rarity { font-weight: 600; }
+
+    .tooltip-types {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin-top: 5px;
+    }
+    .tooltip-type {
+      font-size: 8px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(240, 232, 208, 0.85);
+    }
+    .tooltip-type[data-type="Fire"] { background: rgba(248, 113, 113, 0.18); color: #fca5a5; }
+    .tooltip-type[data-type="Water"] { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
+    .tooltip-type[data-type="Grass"] { background: rgba(74, 222, 128, 0.18); color: #86efac; }
+    .tooltip-type[data-type="Lightning"] { background: rgba(251, 191, 36, 0.18); color: #fcd34d; }
+    .tooltip-type[data-type="Psychic"] { background: rgba(192, 132, 252, 0.18); color: #d8b4fe; }
+    .tooltip-type[data-type="Fighting"] { background: rgba(249, 115, 22, 0.18); color: #fdba74; }
+    .tooltip-type[data-type="Darkness"] { background: rgba(71, 85, 105, 0.35); color: #cbd5e1; }
+    .tooltip-type[data-type="Metal"] { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .tooltip-type[data-type="Fairy"] { background: rgba(244, 114, 182, 0.18); color: #f9a8d4; }
+    .tooltip-type[data-type="Dragon"] { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
+    .tooltip-type[data-type="Colorless"] { background: rgba(229, 231, 235, 0.15); color: #e5e7eb; }
 
     .card-placeholder {
       width: 100%;
@@ -153,34 +273,25 @@ const RARITY_GLOWS: Record<string, string> = {
     }
 
     .card-info {
-      padding: 10px 10px 12px;
+      padding: 4px 4px 0;
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      background: rgba(0, 0, 0, 0.2);
+      align-items: center;
+      background: transparent;
+      text-align: center;
     }
 
     .card-name {
       margin: 0;
-      font-size: 13px;
-      font-weight: 400;
-      color: #f0e8d0;
+      font-size: 11px;
+      font-weight: 500;
+      color: rgba(240, 232, 208, 0.9);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       line-height: 1.3;
-    }
-
-    .card-meta {
-      font-size: 11px;
-      color: rgba(240, 232, 208, 0.5);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .card-rarity-label {
-      font-weight: 300;
+      max-width: 100%;
+      letter-spacing: 0.01em;
     }
   `
 })
@@ -222,5 +333,12 @@ export class CardItemComponent {
 
   onClick() {
     this.cardClick.emit(this.card());
+  }
+
+  positionTooltip(event: MouseEvent) {
+    const el = event.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const tooltipWidth = 220;
+    el.classList.toggle('tooltip-left', rect.right + tooltipWidth > window.innerWidth - 12);
   }
 }
