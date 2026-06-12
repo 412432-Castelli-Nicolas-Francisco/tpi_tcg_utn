@@ -156,9 +156,7 @@
   color: var(--text-primary);
   cursor: pointer;
   text-align: left;
-  box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.32),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
   transition:
     border-color 280ms ease,
     box-shadow 280ms ease,
@@ -346,6 +344,53 @@
   .mode-card--pve:hover .mode-glow--crystals,
   .mode-card--pve:focus-visible .mode-glow--crystals {
     opacity: 0.82;
+  }
+}
+
+/* ── PVE floor breathing — suelo detrás de Ash y el Pokémon ── */
+
+.mode-floor-breath {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 52%;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 52% at 50% 100%, rgba(120, 220, 255, 0.11) 0%, rgba(255, 80, 220, 0.07) 45%, transparent 70%);
+  mix-blend-mode: screen;
+  animation: pveFloorBreath 4.2s ease-in-out infinite;
+}
+
+@keyframes pveFloorBreath {
+  0%, 100% { opacity: 0.38; }
+  50%       { opacity: 0.92; }
+}
+
+/* ── PVP wall breathing — pared detrás de Pikachu ── */
+
+.mode-wall-breath {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 72% 58% at 50% 40%, rgba(91, 221, 255, 0.1) 0%, rgba(255, 240, 100, 0.06) 48%, transparent 74%);
+  mix-blend-mode: screen;
+  animation: pvpWallBreath 3.9s ease-in-out infinite;
+}
+
+@keyframes pvpWallBreath {
+  0%, 100% { opacity: 0.38; }
+  50%       { opacity: 0.88; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-floor-breath,
+  .mode-wall-breath {
+    animation: none;
+    opacity: 0.45;
   }
 }
 
