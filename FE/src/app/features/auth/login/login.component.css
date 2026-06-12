@@ -31,9 +31,9 @@
   to   { --holo-angle: 360deg; }
 }
 
-@keyframes pulseOrb {
-  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
-  50%       { transform: translate(-50%, -50%) scale(1.05); opacity: 1; }
+@keyframes l1bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.02); }
 }
 
 @keyframes spin {
@@ -83,19 +83,7 @@
   pointer-events: none;
 }
 
-.pokeball-orb {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: clamp(200px, 40vw, 450px);
-  height: clamp(200px, 40vw, 450px);
-  border-radius: 50%;
-  background: radial-gradient(circle, transparent 40%, rgba(201, 162, 39, 0.03) 70%, transparent 100%);
-  border: 1px solid rgba(201, 162, 39, 0.06);
-  animation: pulseOrb 4s ease-in-out infinite;
-  pointer-events: none;
-}
+
 
 .page-wrapper {
   position: relative;
@@ -198,15 +186,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   margin-bottom: 12px;
 }
 
-.logo-area .logo-emblem svg {
-  width: 48px;
-  height: 48px;
+.logo-area .logo-emblem .logo-orb {
+  width: 56px;
+  height: 56px;
   filter: drop-shadow(0 0 12px rgba(201, 162, 39, 0.4));
+  animation: l1bob 4s ease-in-out infinite;
 }
 
 .logo-area .logo-title {

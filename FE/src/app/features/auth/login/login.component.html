@@ -4,7 +4,7 @@
   <div class="bg-noise"></div>
   <div class="bg-radial"></div>
   <div class="bg-grid"></div>
-  <div class="pokeball-orb"></div>
+  
 </div>
 
 <!-- Auth card -->
@@ -31,17 +31,36 @@
     <!-- Logo -->
     <div class="logo-area">
       <div class="logo-emblem">
-        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="32" cy="32" r="30" stroke="url(#g1)" stroke-width="2"/>
-          <path d="M2 32h22M40 32h22" stroke="url(#g1)" stroke-width="2"/>
-          <circle cx="32" cy="32" r="8" stroke="url(#g1)" stroke-width="2"/>
-          <circle cx="32" cy="32" r="4" fill="url(#g1)"/>
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" class="logo-orb">
+          <circle cx="32" cy="32" r="30" stroke="#c9a227" stroke-width="1.5" opacity="0.6" stroke-dasharray="6 10" />
+          <circle cx="32" cy="32" r="30" stroke="#c9a227" stroke-width="1" opacity="0.25" />
+          <path d="M2 32 Q2 2 32 2 Q62 2 62 32 Z" fill="url(#lg-top)" opacity="0.75" />
+          <path d="M2 32 Q2 62 32 62 Q62 62 62 32 Z" fill="url(#lg-bot)" opacity="0.5" />
+          <ellipse cx="24" cy="18" rx="13" ry="7" fill="url(#lg-shine)" transform="rotate(-28 24 18)" />
+          <line x1="2" y1="32" x2="62" y2="32" stroke="#c9a227" stroke-width="1" opacity="0.6" />
+          <circle cx="32" cy="32" r="9" fill="#0a0a0f" stroke="#c9a227" stroke-width="1.5" />
+          <g>
+            <circle cx="32" cy="32" r="5" fill="url(#lg-ctr)" />
+            <circle cx="32" cy="32" r="2.4" fill="#fff8e0" />
+          </g>
           <defs>
-            <linearGradient id="g1" x1="2" y1="32" x2="62" y2="32" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#e8c547"/>
-              <stop offset="0.5" stop-color="#c9a227"/>
-              <stop offset="1" stop-color="#8a6f1a"/>
-            </linearGradient>
+            <radialGradient id="lg-top" cx="50%" cy="0%" r="80%">
+              <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.8" />
+              <stop offset="100%" stop-color="#c9a227" stop-opacity="0.2" />
+            </radialGradient>
+            <radialGradient id="lg-bot" cx="50%" cy="100%" r="80%">
+              <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.5" />
+              <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.1" />
+            </radialGradient>
+            <radialGradient id="lg-ctr" cx="30%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fff3c4" />
+              <stop offset="55%" stop-color="#e8c547" />
+              <stop offset="100%" stop-color="#8a6e1a" />
+            </radialGradient>
+            <radialGradient id="lg-shine" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff" stop-opacity="0.9" />
+              <stop offset="100%" stop-color="#fff" stop-opacity="0" />
+            </radialGradient>
           </defs>
         </svg>
       </div>

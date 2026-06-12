@@ -60,8 +60,8 @@
 }
 
 .modal-header-icon {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   border-radius: 10px;
@@ -71,9 +71,47 @@
   flex-shrink: 0;
 }
 
-.modal-header-icon svg {
-  width: 18px;
-  height: 18px;
+@keyframes cog-spin {
+  to { transform: rotate(360deg); }
+}
+
+.header-spin {
+  animation: cog-spin 6s linear infinite;
+}
+
+@keyframes radar-sweep {
+  to { transform: rotate(360deg); }
+}
+
+.radar-sweep {
+  animation: radar-sweep 4s linear infinite;
+}
+
+@keyframes eq-pulse {
+  0%, 100% { transform: scaleY(0.5); }
+  50%      { transform: scaleY(1); }
+}
+
+.eq-bar {
+  animation: eq-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes bracket-left {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(-2px); }
+}
+
+.bracket-left {
+  animation: bracket-left 3s ease-in-out infinite;
+}
+
+@keyframes bracket-right {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(2px); }
+}
+
+.bracket-right {
+  animation: bracket-right 3s ease-in-out infinite;
 }
 
 .modal-title {

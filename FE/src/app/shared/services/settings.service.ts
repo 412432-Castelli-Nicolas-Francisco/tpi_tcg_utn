@@ -13,7 +13,7 @@ const STORAGE_KEY = 'codemon_settings';
 const DEFAULTS: AppSettings = {
   language: 'es',
   musicEnabled: true,
-  musicVolume: 70,
+  musicVolume: 30,
   sfxEnabled: true,
   sfxVolume: 50,
 };
