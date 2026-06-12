@@ -90,6 +90,7 @@ export class HomeHeroSectionComponent implements OnInit {
   private startRotation(): void {
     if (this.rotationInterval) clearInterval(this.rotationInterval);
     this.rotationInterval = setInterval(() => {
+      if (document.hidden) return; // no rotar (ni disparar CD) con la pestaña oculta
       this.catalogTick++;
       const sideIdx = this.catalogTick % 2 === 1 ? 1 : 0;
       const faces = this.catalogFaces();
@@ -138,6 +139,7 @@ export class HomeHeroSectionComponent implements OnInit {
   private startShopRotation(): void {
     if (this.shopInterval) clearInterval(this.shopInterval);
     this.shopInterval = setInterval(() => {
+      if (document.hidden) return; // no rotar (ni disparar CD) con la pestaña oculta
       this.shopCard.set(this.pickShop());
     }, 2000);
   }

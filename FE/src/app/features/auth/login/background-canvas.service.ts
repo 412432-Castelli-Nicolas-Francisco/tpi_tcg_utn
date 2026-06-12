@@ -146,6 +146,13 @@ export class BackgroundCanvasService {
   private rafId = 0;
   private frame = 0;
   private resizeHandler!: () => void;
+  private visibilityHandler?: () => void;
+  /** Fondo decorativo: 30fps es imperceptible y ahorra ~50% de CPU/GPU. */
+  private readonly frameIntervalMs = 1000 / 30;
+  private lastFrameTime = 0;
+  private reducedMotion = false;
+  /** Factor 0.4–1 según núcleos de CPU: menos partículas en equipos modestos. */
+  private quality = 1;
 
   private particles: Particle[] = [];
   private silhouettes: Silhouette[] = [];
@@ -161,11 +168,31 @@ export class BackgroundCanvasService {
     if (!ctx) return;
     this.ctx = ctx;
 
+    this.reducedMotion =
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.quality = this.computeQuality();
     this.resize();
     this.resizeHandler = () => this.resize();
     window.addEventListener('resize', this.resizeHandler);
 
     this.initEntities();
+
+    if (this.reducedMotion) {
+      this.draw(); // un frame estático
+      return;
+    }
+
+    this.visibilityHandler = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = 0;
+      } else if (!this.rafId) {
+        this.lastFrameTime = 0;
+        this.loop();
+      }
+    };
+    document.addEventListener('visibilitychange', this.visibilityHandler);
     this.loop();
   }
 
@@ -175,7 +202,23 @@ export class BackgroundCanvasService {
 
   destroy(): void {
     cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
     window.removeEventListener('resize', this.resizeHandler);
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = undefined;
+    }
+  }
+
+  private computeQuality(): number {
+    const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
+    if (cores <= 4) return 0.4;
+    if (cores <= 8) return 0.7;
+    return 1;
+  }
+
+  private scaled(base: number): number {
+    return Math.max(1, Math.round(base * this.quality));
   }
 
   private resize(): void {
@@ -188,13 +231,13 @@ export class BackgroundCanvasService {
   private get H(): number { return this.canvas?.height ?? window.innerHeight; }
 
   private initEntities(): void {
-    this.particles = Array.from({ length: 120 }, () => this.createParticle(true));
-    this.silhouettes = Array.from({ length: 16 }, () => this.createSilhouette(true));
-    this.cards = Array.from({ length: 14 }, () => this.createCard(true));
-    this.orbs = Array.from({ length: 14 }, () => this.createOrb(true));
-    this.beams = Array.from({ length: 6 }, () => this.createBeam());
-    this.stars = Array.from({ length: 5 }, () => this.createStar(true));
-    this.starField = Array.from({ length: 80 }, () => ({
+    this.particles = Array.from({ length: this.scaled(120) }, () => this.createParticle(true));
+    this.silhouettes = Array.from({ length: this.scaled(16) }, () => this.createSilhouette(true));
+    this.cards = Array.from({ length: this.scaled(14) }, () => this.createCard(true));
+    this.orbs = Array.from({ length: this.scaled(14) }, () => this.createOrb(true));
+    this.beams = Array.from({ length: this.scaled(6) }, () => this.createBeam());
+    this.stars = Array.from({ length: this.scaled(5) }, () => this.createStar(true));
+    this.starField = Array.from({ length: this.scaled(80) }, () => ({
       x: Math.random() * this.W,
       y: Math.random() * this.H,
       r: Math.random() * 1.2 + 0.2,
@@ -305,9 +348,14 @@ export class BackgroundCanvasService {
     };
   }
 
-  private loop(): void {
+  private loop(now = 0): void {
+    this.rafId = requestAnimationFrame((t) => this.loop(t));
+    // Throttle a ~30fps: saltea frames si todavía no pasó el intervalo.
+    if (now && now - this.lastFrameTime < this.frameIntervalMs) {
+      return;
+    }
+    this.lastFrameTime = now;
     this.draw();
-    this.rafId = requestAnimationFrame(() => this.loop());
   }
 
   private draw(): void {
