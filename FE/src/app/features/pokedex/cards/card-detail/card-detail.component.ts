@@ -262,7 +262,11 @@ const RARITY_LABELS: Record<string, string> = {
           <div class="spotlight-card-column">
             <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
 
-            <div class="spot-card-tilt-wrap">
+            <div
+              class="spot-card-tilt-wrap"
+              (mousemove)="onTiltMove($event)"
+              (mouseleave)="onTiltLeave($event)"
+            >
               <img
                 [src]="cardValue.imageLargeUrl"
                 [alt]="cardValue.name"
@@ -722,13 +726,13 @@ const RARITY_LABELS: Record<string, string> = {
     .spot-card-tilt-wrap {
       --float-offset: 0px;
       transform: translateY(var(--float-offset));
-      transition: transform 0.18s ease-out;
+      transition: transform 0.3s ease-out;
       will-change: transform;
       transform-style: preserve-3d;
     }
 
-    .spot-card-tilt-wrap:hover {
-      transform: translateY(var(--float-offset)) perspective(900px) rotateX(-6deg) rotateY(4deg) scale(1.02);
+    .spot-card-tilt-wrap.tilting {
+      transition: none;
     }
 
     .spot-card-img-bare {
@@ -1246,6 +1250,29 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
       duration: 2.2, ease: 'sine.inOut',
       repeat: -1, yoyo: true,
     });
+  }
+
+  onTiltMove(event: MouseEvent) {
+    const el = event.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+
+    el.classList.add('tilting');
+    el.style.transform =
+      `translateY(var(--float-offset)) perspective(900px) rotateX(${((py - 0.5) * -10).toFixed(1)}deg) rotateY(${((px - 0.5) * 10).toFixed(1)}deg) scale(1.02)`;
+
+    const img = el.querySelector('.spot-card-img-bare') as HTMLElement | null;
+    if (img) {
+      img.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+      img.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+    }
+  }
+
+  onTiltLeave(event: MouseEvent) {
+    const el = event.currentTarget as HTMLElement;
+    el.classList.remove('tilting');
+    el.style.transform = 'translateY(var(--float-offset)) perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)';
   }
 
   loadCard(cardId: string) {
