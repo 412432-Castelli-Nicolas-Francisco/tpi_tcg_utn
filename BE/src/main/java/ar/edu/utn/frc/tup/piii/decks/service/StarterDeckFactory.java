@@ -82,7 +82,9 @@ public class StarterDeckFactory {
      */
     public void repopulateDeck(Deck deck, List<Card> allCards) {
         StarterDeckConfig config = CONFIGS.stream()
-            .filter(c -> c.name().equals(deck.getName()))
+            .filter(c -> c.name().equals(deck.getName())
+                || (deck.getName() != null
+                    && deck.getName().toLowerCase().contains(c.typeFilter().toLowerCase())))
             .findFirst()
             .orElse(null);
         if (config == null) {
