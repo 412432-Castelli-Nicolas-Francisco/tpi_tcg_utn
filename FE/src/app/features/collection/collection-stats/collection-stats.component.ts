@@ -17,12 +17,7 @@ import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail
 import { AnimationService } from '../../../core/services/animation.service';
 import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
-<<<<<<< HEAD
-import { AnimationService } from '../../../core/services/animation.service';
 import { Card, ENERGY_TYPES } from '../../../shared/models/card.models';
-=======
-import { Card } from '../../../shared/models/card.models';
->>>>>>> 43ad4a6 (feat(collection): reuse CardDetailComponent in CollectionView spotlight)
 import { CollectionItem, CollectionStats } from '../../../shared/models/collection.models';
 
 interface CollCard { card: Card; count: number; typeKey: string; }
