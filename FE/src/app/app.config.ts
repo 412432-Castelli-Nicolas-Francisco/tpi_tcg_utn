@@ -1,9 +1,9 @@
-import { APP_INITIALIZER, ApplicationConfig, importProvidersFrom, inject, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
+import { APP_INITIALIZER, ApplicationConfig, ErrorHandler, inject, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
 import { PreloadingStrategy, Route, provideRouter, withPreloading } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { Observable, catchError, of, tap } from 'rxjs';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { provideIcons } from '@ng-icons/core';
 import {
@@ -51,6 +51,19 @@ import { lucideHandCoins, lucideBoxes } from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
 
+const SETTINGS_STORAGE_KEY = 'codemon_settings';
+
+function getInitialLanguage(): 'es' | 'en' {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return 'es';
+    const parsed = JSON.parse(raw) as { language?: string };
+    return parsed.language === 'en' ? 'en' : 'es';
+  } catch {
+    return 'es';
+  }
+}
+
 /**
  * Preloads only routes flagged with `data: { preload: true }`. Keeps heavy
  * routes (game-board, shop) out of the initial background-download burst.
@@ -62,7 +75,6 @@ class SelectivePreloadStrategy implements PreloadingStrategy {
 }
 import { jwtInterceptor } from './features/auth/shared/jwt.interceptor';
 import { AuthService } from './features/auth/shared/auth.service';
-import { SettingsService } from './shared/services/settings.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -114,15 +126,31 @@ export const appConfig: ApplicationConfig = {
       lucideHandCoins,
       lucideBoxes,
     }),
-    importProvidersFrom(
-      TranslateModule.forRoot({
-        defaultLanguage: 'es',
-      })
-    ),
+    provideTranslateService({
+      lang: getInitialLanguage(),
+      fallbackLang: 'es',
+    }),
     ...provideTranslateHttpLoader({
       prefix: './i18n/',
       suffix: '.json',
     }),
+    {
+      provide: ErrorHandler,
+      useValue: {
+        handleError(error: unknown): void {
+          const err = error as Record<string, unknown> & Record<symbol, unknown> & { message?: string };
+          console.error('[AngularError] message:', err.message);
+          console.error('[AngularError] ownKeys:', Object.getOwnPropertyNames(err));
+          console.error('[AngularError] symbolKeys:', Object.getOwnPropertySymbols(err).map(s => s.toString()));
+          for (const key of Object.getOwnPropertyNames(err)) {
+            console.error(`[AngularError] ${key}:`, err[key]);
+          }
+          for (const sym of Object.getOwnPropertySymbols(err)) {
+            console.error(`[AngularError] Symbol(${sym.toString()}):`, err[sym]);
+          }
+        },
+      },
+    },
     {
       provide: APP_INITIALIZER,
       useFactory: () => {
@@ -135,16 +163,6 @@ export const appConfig: ApplicationConfig = {
               )
             : of(null);
       },
-      multi: true,
-    },
-    {
-      provide: APP_INITIALIZER,
-      useFactory: () => {
-        const settingsService = inject(SettingsService);
-        const translate = inject(TranslateService);
-        return () => translate.use(settingsService.language()).pipe(catchError(() => of(null)));
-      },
-      deps: [SettingsService, TranslateService],
       multi: true,
     },
   ]

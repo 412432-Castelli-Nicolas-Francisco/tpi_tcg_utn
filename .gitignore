@@ -7,6 +7,8 @@ Thumbs.db
 .env
 *.env.local
 docker-compose.local.yml
+application-local.yml
+*.application-local.yml
 tunnel.sh
 rebuild.sh
 
@@ -51,6 +53,11 @@ playwright/.cache/
 
 # ── Docker ────────────────────────────────────────────────────
 .docker-data/
+
+# ── Scripts personales ────────────────────────────────────────
+scripts/up.sh
+scripts/down.sh
+.tunnel.pid
 
 # ── IDEs ──────────────────────────────────────────────────────
 .idea/

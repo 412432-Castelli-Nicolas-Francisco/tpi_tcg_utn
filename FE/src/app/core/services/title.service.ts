@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { Router, NavigationEnd, ActivatedRoute } from '@angular/router';
+import { Router, NavigationEnd } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { filter, map, merge } from 'rxjs';
 
@@ -9,7 +9,6 @@ import { filter, map, merge } from 'rxjs';
 })
 export class TitleService {
   private readonly router = inject(Router);
-  private readonly activatedRoute = inject(ActivatedRoute);
   private readonly title = inject(Title);
   private readonly translate = inject(TranslateService);
 
@@ -34,7 +33,7 @@ export class TitleService {
   }
 
   private getTitleKey(): string | null {
-    let route = this.activatedRoute;
+    let route = this.router.routerState.root;
     while (route.firstChild) {
       route = route.firstChild;
     }

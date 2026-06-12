@@ -76,7 +76,7 @@ describe('CardDetailComponent', () => {
     tick();
     fixture.detectChanges();
 
-    const img = fixture.debugElement.query(By.css('.spot-card-img')).nativeElement as HTMLImageElement;
+    const img = fixture.debugElement.query(By.css('.spot-card-img-bare')).nativeElement as HTMLImageElement;
     const text = fixture.nativeElement.textContent;
 
     expect(img.getAttribute('src')).toBe(detailCard.imageLargeUrl);
