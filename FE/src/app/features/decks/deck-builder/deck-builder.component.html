@@ -97,7 +97,13 @@
          ═══════════════════════════════════════════════════════════════════ -->
     <div class="builder-pane">
       <div class="builder-pane-head">
-        <span class="builder-pane-title">{{ 'DECKS.BUILDER.COLLECTION_TITLE' | translate:{count: totalOwnedCards()} }}</span>
+        <input
+          class="deck-name-input"
+          type="text"
+          [value]="deckName()"
+          (input)="onNameInput($event)"
+          placeholder="{{ 'DECKS.BUILDER.NAME_PLACEHOLDER' | translate }}"
+        />
         <input
           class="builder-search"
           type="text"
@@ -105,6 +111,33 @@
           [value]="searchTerm()"
           (input)="onSearchInput($event)"
         />
+      </div>
+
+      <!-- Supertype chips + energy type filter (same row) -->
+      <div class="filter-row">
+        <div class="filter-row-chips">
+          @for (chip of unifiedFilterChips; track chip.value) {
+            <button
+              class="filter-chip"
+              [class.on]="chip.active"
+              (click)="onFilterChipClick(chip.value)"
+              type="button"
+            >{{ chip.label }}</button>
+          }
+        </div>
+        <div class="filter-row-divider"></div>
+        <div class="filter-row-energy">
+          @for (et of energyTypes; track et.type) {
+            <button
+              class="energy-type-btn"
+              [class.on]="activeEnergyType() === et.type"
+              type="button"
+              (click)="onEnergyTypeClick(et.type)"
+            >
+              <img [src]="'energyTypeIconsv3/' + et.icon + '.svg'" [alt]="et.type" class="energy-type-icon" />
+            </button>
+          }
+        </div>
       </div>
 
       <!-- Cards grid -->
@@ -166,14 +199,6 @@
     <div class="deck-pane-wrap" [class.collapsed]="deckPaneCollapsed()">
     <div class="builder-pane deck-pane">
     <div class="deck-stats-bar">
-      <input
-        class="deck-name-input"
-        type="text"
-        [value]="deckName()"
-        (input)="onNameInput($event)"
-        placeholder="{{ 'DECKS.BUILDER.NAME_PLACEHOLDER' | translate }}"
-      />
-
       <div class="deck-count-row">
           <span class="deck-count" [class.valid]="totalCards() === 60" [class.over]="totalCards() > 60">
             {{ 'DECKS.BUILDER.DECK_CARD_COUNT' | translate:{count: totalCards()} }}
@@ -198,24 +223,14 @@
     <div class="validation-checklist">
       @for (check of validationChecks(); track check.key) {
         <div class="check-item" [class.passed]="check.passed" [class.failed]="!check.passed">
-          <span class="check-icon">{{ check.passed ? '✅' : '❌' }}</span>
+          <ng-icon
+            [name]="check.passed ? 'heroCheckCircle' : 'heroExclamationTriangle'"
+            class="check-icon"
+            [class.icon-pass]="check.passed"
+            [class.icon-fail]="!check.passed"
+          />
           <span class="check-label">{{ check.key | translate }}</span>
-          @if (check.current) {
-            <span class="check-value">{{ check.current }}</span>
-          }
         </div>
-      }
-    </div>
-
-    <!-- Filter chips -->
-    <div class="deck-filter-chips">
-      @for (chip of unifiedFilterChips; track chip.value) {
-        <button
-          class="filter-chip"
-          [class.on]="chip.active"
-          (click)="onFilterChipClick(chip.value)"
-          type="button"
-        >{{ chip.label }}</button>
       }
     </div>
 

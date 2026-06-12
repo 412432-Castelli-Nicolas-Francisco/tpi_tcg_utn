@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { CollectionService } from '../../../shared/services/collection.service';
 import { BehaviorSubject, Observable, catchError, finalize, map, of, shareReplay, switchMap, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
@@ -31,6 +32,7 @@ export interface RegisterResponse {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly collectionService = inject(CollectionService);
 
   private readonly currentUserSubject = new BehaviorSubject<User | null>(null);
 
@@ -288,6 +290,7 @@ export class AuthService {
   }
 
   forceLogout(reason: string): void {
+    this.collectionService.invalidateAll();
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     this.currentUserSubject.next(null);
@@ -302,6 +305,7 @@ export class AuthService {
         .post(`${environment.apiUrl}/auth/logout`, { refreshToken })
         .subscribe({ error: () => {} });
     }
+    this.collectionService.invalidateAll();
     this.clearProactiveRefresh();
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);

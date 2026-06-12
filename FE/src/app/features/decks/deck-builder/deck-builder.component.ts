@@ -10,19 +10,21 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subject } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
+import { NgIconComponent } from '@ng-icons/core';
 import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { DeckService } from '../../../shared/services/deck.service';
 import { DeckDraftService } from '../../../shared/services/deck-draft.service';
-import { Card, DeckCardApiEntry, DeckCardEntry, SUPERTYPE_ORDER, isPokemonSupertype } from '../../../shared/models/card.models';
+import { Card, DeckCardApiEntry, DeckCardEntry, ENERGY_TYPES, SUPERTYPE_ORDER, isPokemonSupertype } from '../../../shared/models/card.models';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 
 @Component({
   selector: 'app-deck-builder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DragDropModule, ConfirmModalComponent, TranslatePipe],
+  imports: [DragDropModule, ConfirmModalComponent, TranslatePipe, NgIconComponent],
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
@@ -73,6 +75,11 @@ export class DeckBuilderComponent implements OnInit {
 
   // Unified filter for both panes (null = show all)
   activeFilterType = signal<'Pokémon' | 'Pokemon' | 'Trainer' | 'Energy' | null>(null);
+
+  activeEnergyType = signal<string | null>(null);
+  readonly energyTypes = ENERGY_TYPES;
+
+  private readonly energyTypeDebounce$ = new Subject<string | null>();
 
   get unifiedFilterChips() {
     const type = this.activeFilterType();
@@ -150,6 +157,7 @@ export class DeckBuilderComponent implements OnInit {
   filteredCards = computed(() => {
     const term = this.searchTerm().toLowerCase();
     const type = this.activeFilterType();
+    const energyType = this.activeEnergyType();
 
     return this.availableCards().filter(card => {
       if (term && !card.name.toLowerCase().includes(term)) return false;
@@ -159,6 +167,14 @@ export class DeckBuilderComponent implements OnInit {
         } else if (card.supertype !== type) {
           return false;
         }
+      }
+      if (energyType) {
+        if (card.types?.includes(energyType)) return true;
+        if (card.energyProfile?.provides?.includes(energyType)) return true;
+        if (card.supertype === 'Energy') {
+          return card.name.startsWith(energyType + ' ') || card.name === energyType;
+        }
+        return false;
       }
       return true;
     });
@@ -176,6 +192,11 @@ export class DeckBuilderComponent implements OnInit {
   );
 
   ngOnInit() {
+    this.energyTypeDebounce$.pipe(
+      debounceTime(300),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(type => this.activeEnergyType.set(type));
+
     const readonly = this.route.snapshot.queryParams['readonly'] === 'true';
     this.isReadOnly.set(readonly);
 
@@ -270,6 +291,11 @@ export class DeckBuilderComponent implements OnInit {
   onFilterChipClick(chipType: 'Pokémon' | 'Pokemon' | 'Trainer' | 'Energy') {
     const current = this.activeFilterType();
     this.activeFilterType.set(current === chipType ? null : chipType);
+  }
+
+  onEnergyTypeClick(type: string) {
+    const next = this.activeEnergyType() === type ? null : type;
+    this.energyTypeDebounce$.next(next);
   }
 
   onNameInput(event: Event) {
