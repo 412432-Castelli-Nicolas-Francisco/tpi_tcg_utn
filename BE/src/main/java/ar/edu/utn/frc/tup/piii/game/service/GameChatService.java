@@ -63,7 +63,7 @@ public class GameChatService {
             .message(message)
             .messageType("USER")
             .build());
-        afterCommitExecutor.execute(() -> botChatService.onHumanMessage(game));
+        afterCommitExecutor.execute(() -> botChatService.onHumanMessage(game, message));
         return response;
     }
 
