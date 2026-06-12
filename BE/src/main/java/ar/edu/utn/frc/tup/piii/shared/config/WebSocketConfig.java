@@ -125,7 +125,17 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             .orElseThrow(() -> new MessagingException("STOMP user not found"));
         Authentication authentication = new UsernamePasswordAuthenticationToken(
             user, null, user.getAuthorities());
-        accessor.setUser(new UserIdPrincipal(userId.toString(), authentication));
+        UserIdPrincipal principal = new UserIdPrincipal(userId.toString(), authentication);
+        accessor.setUser(principal);
+        // SockJS HTTP transport leaves WebSocketSession.getPrincipal() = null because
+        // authentication lives in the STOMP CONNECT frame, not in the HTTP handshake.
+        // Spring does NOT copy accessor.getUser() back to WebSocketSession after preSend,
+        // so subsequent SUBSCRIBE frames arrive with accessor.getUser() == null.
+        // We store the principal in session attributes so enforceSubscriptionMembership
+        // can recover it for those frames.
+        if (accessor.getSessionAttributes() != null) {
+            accessor.getSessionAttributes().put("STOMP_PRINCIPAL", principal);
+        }
         log.debug("STOMP CONNECT authenticated user {}", userId);
     }
 
@@ -167,8 +177,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         } catch (NumberFormatException ex) {
             throw new MessagingException("Invalid game id in subscription: " + destination);
         }
-        Principal principal = accessor.getUser();
-        Long userId = extractUserId(principal);
+        Long userId = resolveUserId(accessor);
         if (userId == null) {
             log.warn("STOMP SUBSCRIBE rejected: no authenticated principal for {}", destination);
             throw new MessagingException("Authentication required to subscribe to " + destination);
@@ -192,7 +201,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private void enforceRoomMembership(StompHeaderAccessor accessor,
                                        String destination,
                                        String roomCode) {
-        Long userId = extractUserId(accessor.getUser());
+        Long userId = resolveUserId(accessor);
         if (userId == null) {
             throw new MessagingException("Authentication required to subscribe to " + destination);
         }
@@ -204,6 +213,23 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             throw new MessagingException("Subscription denied for " + destination);
         }
         log.debug("STOMP SUBSCRIBE accepted: user {} → room {}", userId, roomCode);
+    }
+
+    /**
+     * Resolves the authenticated user id from a STOMP frame.
+     *
+     * Spring does NOT copy the principal set via {@code accessor.setUser()} in the CONNECT
+     * interceptor back into {@code WebSocketSession.getPrincipal()}, so for frames that arrive
+     * after CONNECT (e.g. SUBSCRIBE) {@code accessor.getUser()} returns null when using
+     * SockJS HTTP transports. We fall back to the principal stored in session attributes
+     * during {@link #authenticateConnect}.
+     */
+    private Long resolveUserId(StompHeaderAccessor accessor) {
+        Principal principal = accessor.getUser();
+        if (principal == null && accessor.getSessionAttributes() != null) {
+            principal = (Principal) accessor.getSessionAttributes().get("STOMP_PRINCIPAL");
+        }
+        return extractUserId(principal);
     }
 
     private Long extractUserId(Principal principal) {
