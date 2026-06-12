@@ -159,7 +159,10 @@ export const appConfig: ApplicationConfig = {
         return () =>
           authService.isAuthenticated()
             ? authService.getMe().pipe(
-                tap((user) => authService.setCurrentUser(user)),
+                tap((user) => {
+                  authService.setCurrentUser(user);
+                  authService.claimSession();
+                }),
                 catchError(() => of(null))
               )
             : of(null);

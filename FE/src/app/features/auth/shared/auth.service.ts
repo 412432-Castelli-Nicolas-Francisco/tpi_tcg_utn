@@ -83,6 +83,13 @@ export class AuthService {
         ) {
           this.sessionDisplacedByTab.set(true);
         }
+        if (
+          event.key === ACCESS_TOKEN_KEY &&
+          event.newValue === null &&
+          this.getCurrentUser() !== null
+        ) {
+          this.forceLogout('logout_other_tab');
+        }
       });
     }
   }
@@ -110,6 +117,10 @@ export class AuthService {
 
   getCurrentUser(): User | null {
     return this.currentUserSubject.getValue();
+  }
+
+  claimSession(): void {
+    localStorage.setItem(SESSION_ID_KEY, generateSessionId());
   }
 
   login(request: LoginRequest): Observable<LoginResponse> {
