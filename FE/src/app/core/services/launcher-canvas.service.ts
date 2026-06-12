@@ -267,26 +267,36 @@ export class LauncherCanvasService {
     }
   }
 
-  /** Escala la densidad de entidades según los núcleos lógicos disponibles. */
+  /**
+   * Factor para las entidades CARAS (orbes/beams/cards/siluetas: usan gradientes
+   * por frame). Las partículas/estrellas son `arc`+`fill` baratas y casi no se
+   * recortan: el ahorro real ya viene del throttle 30fps + pausa por pestaña.
+   */
   private computeQuality(): number {
     const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
-    if (cores <= 4) return 0.4;
-    if (cores <= 8) return 0.7;
+    if (cores <= 4) return 0.7;
+    if (cores <= 8) return 0.85;
     return 1;
   }
 
-  private scaled(base: number): number {
+  /** Entidades caras (gradiente por frame): escalan con `quality`. */
+  private fx(base: number): number {
     return Math.max(1, Math.round(base * this.quality));
   }
 
+  /** Partículas/estrellas baratas: piso alto, prácticamente sin recorte. */
+  private cheap(base: number): number {
+    return Math.max(1, Math.round(base * Math.max(0.9, this.quality)));
+  }
+
   private initEntities(): void {
-    this.stars = Array.from({ length: this.scaled(100) }, () => this.createStar());
-    this.cards = Array.from({ length: this.scaled(18) }, () => this.createCard(true));
-    this.silhouettes = Array.from({ length: this.scaled(20) }, () => this.createSilhouette(true));
-    this.particles = Array.from({ length: this.scaled(150) }, () => this.createParticle(true));
-    this.beams = Array.from({ length: this.scaled(8) }, () => this.createBeam());
-    this.orbs = Array.from({ length: this.scaled(16) }, () => this.createOrb(true));
-    this.shootingStars = Array.from({ length: this.scaled(6) }, () => this.createShootingStar(true));
+    this.stars = Array.from({ length: this.cheap(130) }, () => this.createStar());
+    this.cards = Array.from({ length: this.fx(18) }, () => this.createCard(true));
+    this.silhouettes = Array.from({ length: this.fx(20) }, () => this.createSilhouette(true));
+    this.particles = Array.from({ length: this.cheap(210) }, () => this.createParticle(true));
+    this.beams = Array.from({ length: this.fx(8) }, () => this.createBeam());
+    this.orbs = Array.from({ length: this.fx(16) }, () => this.createOrb(true));
+    this.shootingStars = Array.from({ length: this.fx(6) }, () => this.createShootingStar(true));
   }
 
   private resize(): void {

@@ -78,18 +78,19 @@
   pointer-events: none;
 }
 
-.bg-layer .bg-grid {
+.pokeball-orb {
   position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(201, 162, 39, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(201, 162, 39, 0.04) 1px, transparent 1px);
-  background-size: 60px 60px;
-  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 20%, transparent 80%);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(200px, 40vw, 450px);
+  height: clamp(200px, 40vw, 450px);
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 40%, rgba(201, 162, 39, 0.03) 70%, transparent 100%);
+  border: 1px solid rgba(201, 162, 39, 0.06);
+  animation: pulseOrb 4s ease-in-out infinite;
   pointer-events: none;
 }
-
-
 
 .page-wrapper {
   position: relative;

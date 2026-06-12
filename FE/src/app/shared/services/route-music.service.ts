@@ -32,8 +32,9 @@ export class RouteMusicService {
 
   private handleRoute(url: string): void {
     if (url.startsWith('/auth/')) {
+      // No precargar la música acá: bajaba ~2.2MB en el login. Arranca igual
+      // al entrar a /launcher/ (playMusic), con un mínimo delay la 1ª vez.
       this.audioService.stopMusic();
-      this.audioService.preloadMusic(this.menuTrack);
     } else if (url.startsWith('/game/')) {
       this.audioService.stopMusic();
     } else if (url.startsWith('/launcher/')) {

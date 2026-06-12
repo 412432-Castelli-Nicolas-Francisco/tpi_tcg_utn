@@ -51,7 +51,7 @@ export class HomeHeroSectionComponent implements OnInit {
 
   ngOnInit(): void {
     this.cardService
-      .getAllCards()
+      .getAllCardsSummary()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(cards => {
         const valid = cards.filter(c => !!c?.id);

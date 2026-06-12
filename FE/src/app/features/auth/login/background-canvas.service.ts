@@ -210,15 +210,22 @@ export class BackgroundCanvasService {
     }
   }
 
+  /** Factor para entidades CARAS (gradiente por frame). Ver launcher-canvas. */
   private computeQuality(): number {
     const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
-    if (cores <= 4) return 0.4;
-    if (cores <= 8) return 0.7;
+    if (cores <= 4) return 0.7;
+    if (cores <= 8) return 0.85;
     return 1;
   }
 
-  private scaled(base: number): number {
+  /** Entidades caras (orbes/beams/cards/siluetas/glow). */
+  private fx(base: number): number {
     return Math.max(1, Math.round(base * this.quality));
+  }
+
+  /** Partículas/estrellas baratas: piso alto, casi sin recorte. */
+  private cheap(base: number): number {
+    return Math.max(1, Math.round(base * Math.max(0.9, this.quality)));
   }
 
   private resize(): void {
@@ -231,13 +238,13 @@ export class BackgroundCanvasService {
   private get H(): number { return this.canvas?.height ?? window.innerHeight; }
 
   private initEntities(): void {
-    this.particles = Array.from({ length: this.scaled(120) }, () => this.createParticle(true));
-    this.silhouettes = Array.from({ length: this.scaled(16) }, () => this.createSilhouette(true));
-    this.cards = Array.from({ length: this.scaled(14) }, () => this.createCard(true));
-    this.orbs = Array.from({ length: this.scaled(14) }, () => this.createOrb(true));
-    this.beams = Array.from({ length: this.scaled(6) }, () => this.createBeam());
-    this.stars = Array.from({ length: this.scaled(5) }, () => this.createStar(true));
-    this.starField = Array.from({ length: this.scaled(80) }, () => ({
+    this.particles = Array.from({ length: this.cheap(170) }, () => this.createParticle(true));
+    this.silhouettes = Array.from({ length: this.fx(16) }, () => this.createSilhouette(true));
+    this.cards = Array.from({ length: this.fx(14) }, () => this.createCard(true));
+    this.orbs = Array.from({ length: this.fx(14) }, () => this.createOrb(true));
+    this.beams = Array.from({ length: this.fx(6) }, () => this.createBeam());
+    this.stars = Array.from({ length: this.fx(5) }, () => this.createStar(true));
+    this.starField = Array.from({ length: this.cheap(110) }, () => ({
       x: Math.random() * this.W,
       y: Math.random() * this.H,
       r: Math.random() * 1.2 + 0.2,
