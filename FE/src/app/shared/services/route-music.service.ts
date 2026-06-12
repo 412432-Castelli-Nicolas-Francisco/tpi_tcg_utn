@@ -1,4 +1,4 @@
-import { Injectable, effect, inject } from '@angular/core';
+import { Injectable, Injector, effect, inject, runInInjectionContext } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { AudioService } from './audio.service';
@@ -9,15 +9,18 @@ export class RouteMusicService {
   private readonly router = inject(Router);
   private readonly audioService = inject(AudioService);
   private readonly settingsService = inject(SettingsService);
+  private readonly injector = inject(Injector);
 
   private readonly menuTrack = '/audio/menu-theme.mp3';
   private readonly fadeDurationMs = 400;
 
   constructor() {
-    effect(() => {
-      this.settingsService.musicEnabled();
-      this.settingsService.musicVolume();
-      this.audioService.updateVolumes();
+    runInInjectionContext(this.injector, () => {
+      effect(() => {
+        this.settingsService.musicEnabled();
+        this.settingsService.musicVolume();
+        this.audioService.updateVolumes();
+      });
     });
 
     this.handleRoute(this.router.url);

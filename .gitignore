@@ -54,6 +54,11 @@ playwright/.cache/
 # ── Docker ────────────────────────────────────────────────────
 .docker-data/
 
+# ── Scripts personales ────────────────────────────────────────
+scripts/up.sh
+scripts/down.sh
+.tunnel.pid
+
 # ── IDEs ──────────────────────────────────────────────────────
 .idea/
 *.iml

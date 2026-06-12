@@ -182,26 +182,23 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
           }
         },
       });
-    });
+      effect(() => {
+        if (this.shake()) {
+          const card = this.el.nativeElement.querySelector('.login-card') as HTMLElement | null;
+          if (!card) return;
+          this.anim.killTweensOf(card);
+          this.anim
+            .timeline()
+            .to(card, { x: -8, duration: 0.1, ease: 'power2.inOut' })
+            .to(card, { x: 8, duration: 0.1, ease: 'power2.inOut' })
+            .to(card, { x: -5, duration: 0.1, ease: 'power2.inOut' })
+            .to(card, { x: 5, duration: 0.1, ease: 'power2.inOut' })
+            .to(card, { x: 0, duration: 0.1, ease: 'power2.inOut' });
+        }
+      });
 
-    effect(() => {
-      if (this.shake()) {
-        const card = this.el.nativeElement.querySelector('.login-card') as HTMLElement | null;
-        if (!card) return;
-        this.anim.killTweensOf(card);
-        this.anim
-          .timeline()
-          .to(card, { x: -8, duration: 0.1, ease: 'power2.inOut' })
-          .to(card, { x: 8, duration: 0.1, ease: 'power2.inOut' })
-          .to(card, { x: -5, duration: 0.1, ease: 'power2.inOut' })
-          .to(card, { x: 5, duration: 0.1, ease: 'power2.inOut' })
-          .to(card, { x: 0, duration: 0.1, ease: 'power2.inOut' });
-      }
-    });
-
-    effect(() => {
-      if (this.showSuccess()) {
-        runInInjectionContext(this.injector, () => {
+      effect(() => {
+        if (this.showSuccess()) {
           afterNextRender({
             write: () => {
               const overlay = this.el.nativeElement.querySelector('.success-overlay') as HTMLElement | null;
@@ -213,14 +210,12 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
                 );
               }
             },
-          });
-        });
-      }
-    });
+          }, { injector: this.injector });
+        }
+      });
 
-    effect(() => {
-      const _ = this.activeTab();
-      runInInjectionContext(this.injector, () => {
+      effect(() => {
+        const _ = this.activeTab();
         afterNextRender({
           write: () => {
             const form = this.el.nativeElement.querySelector('form') as HTMLElement | null;
@@ -232,7 +227,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
               );
             }
           },
-        });
+        }, { injector: this.injector });
       });
     });
   }
