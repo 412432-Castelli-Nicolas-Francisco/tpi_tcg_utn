@@ -372,11 +372,46 @@
     }
   },
   "DECKS": {
+    "EYEBROW": "Archivo de combate",
     "TITLE": "Mis Mazos",
+    "SUBTITLE": "Prepará tu estrategia, revisá tus mazos y elegí cuál llevar a tu próxima batalla.",
+    "LOADING": "Preparando tus mazos",
+    "OPEN": "Abrir mazo {{name}}",
+    "IMAGE_ALT": "Caja del mazo {{name}}",
     "CREATE_NEW": "Crear Mazo Nuevo",
+    "CREATE": {
+      "KICKER": "Nueva estrategia",
+      "DESCRIPTION": "Construí un mazo de 60 cartas desde tu colección.",
+      "ACTION": "Comenzar construcción"
+    },
     "LABEL_STARTER": "Inicial",
     "LABEL_STANDARD": "Estándar",
     "CARD_COUNT": "{{count}}/60 cartas",
+    "SUMMARY": {
+      "LABEL": "Resumen de mazos",
+      "TOTAL": "Totales",
+      "READY": "Listos",
+      "CUSTOM": "Creados",
+      "STARTER": "Iniciales"
+    },
+    "STATUS": {
+      "READY": "Listo",
+      "INVALID": "No válido",
+      "INCOMPLETE": "Incompleto"
+    },
+    "CAPACITY": {
+      "EXACT": "Cantidad completa",
+      "PROGRESS": "En progreso"
+    },
+    "VALIDATION": {
+      "SIZE": "El mazo debe tener exactamente 60 cartas.",
+      "NO_BASIC": "Falta al menos un Pokémon Básico.",
+      "COPIES": "Hay más de 4 copias de {{name}}.",
+      "ACE_SPEC": "Solo se permite una carta ACE SPEC.",
+      "SPECIAL_ENERGY": "Hay más de 4 Energías Especiales.",
+      "UNKNOWN_CARD": "una carta",
+      "GENERIC": "Revisá las reglas de construcción del mazo."
+    },
     "FAVORITE": {
       "MARK": "Marcar como favorito",
       "UNMARK": "Desmarcar como favorito"
@@ -384,7 +419,8 @@
     "EMPTY": "Todavía no tenés mazos. ¡Creá tu primero!",
     "DELETE": {
       "TITLE": "Eliminar Mazo",
-      "MESSAGE": "¿Eliminar \"{{name}}\"? Esta acción no se puede deshacer."
+      "MESSAGE": "¿Eliminar \"{{name}}\"? Esta acción no se puede deshacer.",
+      "ACTION_LABEL": "Eliminar mazo {{name}}"
     },
     "DRAFT": {
       "TITLE": "¿Reanudar Borrador?",

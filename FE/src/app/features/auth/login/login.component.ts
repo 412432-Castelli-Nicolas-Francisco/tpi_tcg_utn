@@ -130,13 +130,18 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   // ── Lifecycle ────────────────────────────────────────────────────────────
   private _animInited = false;
 
+  constructor() {
+    // afterNextRender() and effect() must run in an injection context.
+    // ngOnInit is not one, so the animation wiring lives here instead.
+    this._initAnimations();
+  }
+
   ngOnInit(): void {
     this.returnUrl = this.route.snapshot.queryParams['returnUrl'] ?? '/launcher/home';
     if (this.router.url.startsWith('/auth/register')) {
       this.activeTab.set('register');
     }
     this.canvasService.init(this.canvasRef.nativeElement);
-    this._initAnimations();
 
     const oauthError = this.route.snapshot.queryParams['error'];
     if (oauthError) {

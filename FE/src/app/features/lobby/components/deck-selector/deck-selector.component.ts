@@ -106,7 +106,7 @@ export class DeckSelectorComponent implements OnDestroy {
   getCardStyle(index: number): Record<string, string> {
     const offset = this.getRelativeOffset(index);
     const distance = Math.abs(offset);
-    const translateX = offset * 218;
+    const translateX = offset * 184;
     const translateZ = distance === 0 ? 90 : distance === 1 ? 10 : -80;
     const rotateY = offset * -24;
     const scale = distance === 0 ? 1 : distance === 1 ? 0.78 : 0.62;

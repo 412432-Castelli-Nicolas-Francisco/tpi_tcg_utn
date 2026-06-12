@@ -14,6 +14,7 @@ import { gsap } from 'gsap';
 import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../game-board/game.models';
 import { AttackDeclaredVM, DamageEventVM, HealEventVM, KoEventVM, StatusAppliedVM, StatusTickVM } from '../../game-board/websocket.service';
 import { Card } from '../../../../shared/models/card.models';
+import { energyIconUrl } from '../../utils/energy-icon.utils';
 
 const TYPE_ICON: Record<string, string> = {
   Fire: '🔥', Water: '💧', Grass: '🌿', Lightning: '⚡',
@@ -132,12 +133,24 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
               @if (energySummaries().length > 0) {
                 @for (s of energySummaries(); track s.cardId) {
                   <span class="energy-pip" [title]="s.name + (s.providesAny ? ' (any type)' : '')">
-                    {{ typeIcon(primaryProvidedType(s)) }}
+                    <img
+                      class="energy-pip__icon"
+                      [src]="energyIconUrl(primaryProvidedType(s))"
+                      alt=""
+                      draggable="false"
+                    />
                   </span>
                 }
               } @else {
                 @for (e of p.attachedEnergies; track $index) {
-                  <span class="energy-pip" [title]="e">{{ typeIcon(e) }}</span>
+                  <span class="energy-pip" [title]="e">
+                    <img
+                      class="energy-pip__icon"
+                      [src]="energyIconUrl(e)"
+                      alt=""
+                      draggable="false"
+                    />
+                  </span>
                 }
               }
             </div>
@@ -593,6 +606,12 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       font-size: .94rem;
       line-height: 1;
       animation: energy-pip-pop .55s cubic-bezier(.2,.78,.22,1) both;
+    }
+    .energy-pip__icon {
+      width: 100%; height: 100%;
+      display: block;
+      border-radius: 50%;
+      pointer-events: none;
     }
     @keyframes energy-pip-pop {
       0%   { transform: scale(.3) rotate(0deg); opacity: 0; }
@@ -1105,6 +1124,8 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
   host: { class: 'block' },
 })
 export class ActivePokemonComponent {
+  readonly energyIconUrl = energyIconUrl;
+
   private readonly host = inject(ElementRef<HTMLElement>);
 
   readonly pokemon         = input<InPlayPokemonDTO | null>(null);

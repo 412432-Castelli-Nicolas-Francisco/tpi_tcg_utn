@@ -801,11 +801,12 @@
 .resume-banner__actions { display: flex; gap: 10px; flex-shrink: 0; }
 
 .resume-banner__resume,
-.resume-banner__dismiss {
+.resume-banner__dismiss,
+.resume-banner__finalize {
   font-family: var(--font-family-base); font-size: 12px; font-weight: 600;
   padding: 8px 16px; border-radius: 8px; cursor: pointer;
   letter-spacing: 0.06em; text-transform: uppercase;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
 
 .resume-banner__resume {
@@ -819,10 +820,12 @@
 .resume-banner__dismiss:hover { border-color: var(--border-hover); color: var(--text-primary); }
 
 .resume-banner__finalize {
-  background: transparent; border: 1px solid rgba(239,68,68,0.55); color: #fca5a5;
+  background: #dc2626; border: 1px solid #dc2626; color: #fff;
 }
 .resume-banner__finalize:hover:not(:disabled) {
-  background: rgba(239,68,68,0.14); border-color: #ef4444; color: #fecaca;
+  background: #ef4444; border-color: #ef4444; color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px rgba(220,38,38,0.32);
 }
 .resume-banner__finalize:disabled,
 .resume-banner__dismiss:disabled { opacity: 0.55; cursor: default; }

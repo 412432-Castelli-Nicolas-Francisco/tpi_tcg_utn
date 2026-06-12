@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -10,7 +19,7 @@ import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/
 @Component({
   selector: 'app-deck-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmModalComponent, TranslatePipe],
+  imports: [ConfirmModalComponent, NgOptimizedImage, TranslatePipe],
   templateUrl: './deck-list.component.html',
   styleUrl: './deck-list.component.css',
 })
@@ -21,23 +30,13 @@ export class DeckListComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly DECK_GRADIENTS = [
-    'linear-gradient(135deg, #7c2d12, #c2410c)',
-    'linear-gradient(135deg, #1e3a5f, #0369a1)',
-    'linear-gradient(135deg, #14532d, #15803d)',
-    'linear-gradient(135deg, #312e81, #6d28d9)',
-    'linear-gradient(135deg, #78350f, #b45309)',
-    'linear-gradient(135deg, #1c1917, #44403c)',
-  ];
-
-  getDeckBannerStyle(id: number): string {
-    return `background: ${this.DECK_GRADIENTS[id % this.DECK_GRADIENTS.length]}`;
-  }
-
   decks = signal<DeckListItem[]>([]);
   isLoading = signal(true);
   pendingDeleteDeck = signal<DeckListItem | null>(null);
   showDraftModal = signal(false);
+  readonly validDeckCount = computed(() => this.decks().filter((deck) => deck.isValid).length);
+  readonly starterDeckCount = computed(() => this.decks().filter((deck) => deck.isStarter).length);
+  readonly customDeckCount = computed(() => this.decks().filter((deck) => !deck.isStarter).length);
 
   get draftModalConfig() {
     return {
@@ -46,6 +45,36 @@ export class DeckListComponent implements OnInit {
       confirmLabel: this.translate.instant('DECKS.DRAFT.RESUME'),
       cancelLabel: this.translate.instant('DECKS.DRAFT.CREATE_NEW'),
     };
+  }
+
+  getDeckStatusKey(deck: DeckListItem): string {
+    if (deck.isValid) return 'DECKS.STATUS.READY';
+    return deck.cardCount === 60 ? 'DECKS.STATUS.INVALID' : 'DECKS.STATUS.INCOMPLETE';
+  }
+
+  getDeckIssue(deck: DeckListItem): string {
+    const error = deck.errors?.[0] ?? '';
+
+    if (error.startsWith('DECK_SIZE_INVALID')) {
+      return this.translate.instant('DECKS.VALIDATION.SIZE');
+    }
+    if (error.startsWith('NO_BASIC_POKEMON')) {
+      return this.translate.instant('DECKS.VALIDATION.NO_BASIC');
+    }
+    if (error.startsWith('TOO_MANY_COPIES')) {
+      const cardName = error.match(/card "(.+?)"/)?.[1];
+      return this.translate.instant('DECKS.VALIDATION.COPIES', {
+        name: cardName ?? this.translate.instant('DECKS.VALIDATION.UNKNOWN_CARD'),
+      });
+    }
+    if (error.startsWith('TOO_MANY_ACE_SPEC')) {
+      return this.translate.instant('DECKS.VALIDATION.ACE_SPEC');
+    }
+    if (error.startsWith('TOO_MANY_SPECIAL_ENERGIES')) {
+      return this.translate.instant('DECKS.VALIDATION.SPECIAL_ENERGY');
+    }
+
+    return this.translate.instant('DECKS.VALIDATION.GENERIC');
   }
 
   ngOnInit() {

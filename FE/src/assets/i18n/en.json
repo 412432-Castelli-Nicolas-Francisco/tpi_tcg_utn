@@ -372,11 +372,46 @@
     }
   },
   "DECKS": {
+    "EYEBROW": "Battle archive",
     "TITLE": "My Decks",
+    "SUBTITLE": "Prepare your strategy, review your decks, and choose what to bring into your next battle.",
+    "LOADING": "Preparing your decks",
+    "OPEN": "Open deck {{name}}",
+    "IMAGE_ALT": "Deck box for {{name}}",
     "CREATE_NEW": "Create New Deck",
+    "CREATE": {
+      "KICKER": "New strategy",
+      "DESCRIPTION": "Build a 60-card deck from your collection.",
+      "ACTION": "Start building"
+    },
     "LABEL_STARTER": "Starter",
     "LABEL_STANDARD": "Standard",
     "CARD_COUNT": "{{count}}/60 cards",
+    "SUMMARY": {
+      "LABEL": "Deck summary",
+      "TOTAL": "Total",
+      "READY": "Ready",
+      "CUSTOM": "Created",
+      "STARTER": "Starter"
+    },
+    "STATUS": {
+      "READY": "Ready",
+      "INVALID": "Invalid",
+      "INCOMPLETE": "Incomplete"
+    },
+    "CAPACITY": {
+      "EXACT": "Full card count",
+      "PROGRESS": "In progress"
+    },
+    "VALIDATION": {
+      "SIZE": "The deck must contain exactly 60 cards.",
+      "NO_BASIC": "At least one Basic Pokémon is required.",
+      "COPIES": "There are more than 4 copies of {{name}}.",
+      "ACE_SPEC": "Only one ACE SPEC card is allowed.",
+      "SPECIAL_ENERGY": "There are more than 4 Special Energy cards.",
+      "UNKNOWN_CARD": "a card",
+      "GENERIC": "Review the deck-building rules."
+    },
     "FAVORITE": {
       "MARK": "Mark as favorite",
       "UNMARK": "Unmark as favorite"
@@ -384,7 +419,8 @@
     "EMPTY": "You don't have any decks yet. Create your first one!",
     "DELETE": {
       "TITLE": "Delete Deck",
-      "MESSAGE": "Delete \"{{name}}\"? This action cannot be undone."
+      "MESSAGE": "Delete \"{{name}}\"? This action cannot be undone.",
+      "ACTION_LABEL": "Delete deck {{name}}"
     },
     "DRAFT": {
       "TITLE": "Resume Draft?",

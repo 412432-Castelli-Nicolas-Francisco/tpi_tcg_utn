@@ -354,10 +354,11 @@ export class DeckBuilderComponent implements OnInit {
     const owned = this.ownedQtyMap().get(card.id) ?? 0;
     if (currentQty >= owned) return;
 
+    if (!this.isBasicEnergy(card) && this.getQtyByName(card.name) >= 4) {
+      return;
+    }
+
     if (existing) {
-      if (!this.isBasicEnergy(card) && existing.quantity >= 4) {
-        return;
-      }
       const updated = current.map(dc =>
         dc.card.id === card.id ? { ...dc, quantity: dc.quantity + 1 } : dc
       );
@@ -469,10 +470,21 @@ export class DeckBuilderComponent implements OnInit {
   }
 
   private hasDuplicateViolations(): boolean {
-    return this.deckCards().some(dc => {
-      if (this.isBasicEnergy(dc.card)) return false;
-      return dc.quantity > 4;
-    });
+    const countByName = new Map<string, number>();
+    for (const dc of this.deckCards()) {
+      if (this.isBasicEnergy(dc.card)) continue;
+      countByName.set(dc.card.name, (countByName.get(dc.card.name) ?? 0) + dc.quantity);
+    }
+    for (const count of countByName.values()) {
+      if (count > 4) return true;
+    }
+    return false;
+  }
+
+  private getQtyByName(name: string): number {
+    return this.deckCards()
+      .filter(dc => dc.card.name === name)
+      .reduce((sum, dc) => sum + dc.quantity, 0);
   }
 
   private isBasicEnergy(card: Card): boolean {
@@ -494,6 +506,12 @@ export class DeckBuilderComponent implements OnInit {
       .filter(dc => this.isAceSpec(dc.card))
       .reduce((sum, dc) => sum + dc.quantity, 0);
 
+    const countByName = new Map<string, number>();
+    for (const dc of current) {
+      if (this.isBasicEnergy(dc.card)) continue;
+      countByName.set(dc.card.name, (countByName.get(dc.card.name) ?? 0) + dc.quantity);
+    }
+
     for (const card of this.availableCards()) {
       if (total >= 60) break;
 
@@ -506,7 +524,9 @@ export class DeckBuilderComponent implements OnInit {
       } else if (this.isAceSpec(card)) {
         maxAdd = (aceSpecCount < 1 ? 1 : 0) - alreadyInDeck;
       } else {
-        maxAdd = Math.min(4, owned) - alreadyInDeck;
+        const usedByName = countByName.get(card.name) ?? 0;
+        const remainingByName = Math.max(0, 4 - usedByName);
+        maxAdd = Math.min(remainingByName, owned - alreadyInDeck);
       }
 
       const toAdd = Math.min(maxAdd, 60 - total);
@@ -519,6 +539,9 @@ export class DeckBuilderComponent implements OnInit {
       }
 
       if (this.isAceSpec(card)) aceSpecCount += toAdd;
+      if (!this.isBasicEnergy(card)) {
+        countByName.set(card.name, (countByName.get(card.name) ?? 0) + toAdd);
+      }
       total += toAdd;
     }
 
