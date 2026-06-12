@@ -80,6 +80,13 @@ management:
     export:
       prometheus:
         enabled: true
+    distribution:
+      # Publica los buckets de http_server_requests_seconds para poder calcular
+      # percentiles (p50/p95/p99) y alimentar el heatmap de latencia en Grafana.
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 50ms, 100ms, 200ms, 500ms, 1s, 2s
   endpoint:
     health:
       show-details: always

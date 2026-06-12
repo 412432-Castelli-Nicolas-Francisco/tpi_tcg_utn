@@ -1,4 +1,4 @@
-package ar.edu.utn.frc.tup.piii.game.scheduler;
+package ar.edu.utn.frc.tup.piii.game.engine.jobs;
 
 import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
 import lombok.RequiredArgsConstructor;

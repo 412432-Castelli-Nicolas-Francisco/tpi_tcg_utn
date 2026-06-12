@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Client, IMessage } from '@stomp/stompjs';
+import { Router } from '@angular/router';
 import SockJS from 'sockjs-client';
 import { environment } from '../../../environments/environment';
 import { ACCESS_TOKEN_KEY } from '../../features/auth/shared/auth.service';
@@ -11,15 +12,24 @@ import { FriendService, OnlineStatus } from './friend.service';
 
 const HEARTBEAT_INTERVAL_MS = 60_000;
 
+/** Inactividad a partir de la cual el usuario pasa de "active" a "away" (ms). */
+const IDLE_THRESHOLD_MS = 60_000;
+
+type PresenceState = 'active' | 'away' | 'in_game';
+
 @Injectable({ providedIn: 'root' })
 export class SocialNotificationService {
   private readonly friendService = inject(FriendService);
+  private readonly router = inject(Router);
 
   private client: Client | null = null;
   private heartbeatInterval: ReturnType<typeof setInterval> | null = null;
+  private lastActivity = Date.now();
+  private activityBound = false;
 
   connect(): void {
     if (this.client?.active) return;
+    this.bindActivityTracking();
 
     const token = localStorage.getItem(ACCESS_TOKEN_KEY) ?? '';
 
@@ -51,7 +61,11 @@ export class SocialNotificationService {
     this.stopHeartbeat();
     this.heartbeatInterval = setInterval(() => {
       if (this.client?.active) {
-        this.client.publish({ destination: '/app/presence/heartbeat' });
+        this.client.publish({
+          destination: '/app/presence/heartbeat',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ state: this.currentState() }),
+        });
       }
     }, HEARTBEAT_INTERVAL_MS);
   }
@@ -61,6 +75,28 @@ export class SocialNotificationService {
       clearInterval(this.heartbeatInterval);
       this.heartbeatInterval = null;
     }
+  }
+
+  /** Estado de presencia para el dashboard: dentro de una partida, navegando o ausente. */
+  private currentState(): PresenceState {
+    if (this.router.url.startsWith('/game')) {
+      return 'in_game';
+    }
+    const hidden = typeof document !== 'undefined' && document.visibilityState !== 'visible';
+    if (hidden || Date.now() - this.lastActivity >= IDLE_THRESHOLD_MS) {
+      return 'away';
+    }
+    return 'active';
+  }
+
+  private bindActivityTracking(): void {
+    if (this.activityBound || typeof window === 'undefined') return;
+    this.activityBound = true;
+    const markActivity = () => (this.lastActivity = Date.now());
+    ['mousemove', 'keydown', 'scroll', 'touchstart', 'click'].forEach((e) =>
+      window.addEventListener(e, markActivity, { passive: true })
+    );
+    document.addEventListener('visibilitychange', markActivity);
   }
 
   private handleMessage(msg: IMessage): void {

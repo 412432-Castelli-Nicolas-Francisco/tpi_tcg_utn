@@ -8,27 +8,45 @@
   "time": { "from": "now-3h", "to": "now" },
   "panels": [
     {
-      "id": 13, "type": "stat", "title": "Usuarios con Sesión Activa",
-      "description": "Usuarios con refresh token válido — están logueados aunque no estén jugando",
-      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "id": 14, "type": "stat", "title": "Usuarios Online",
+      "description": "Presentes y activos ahora — app abierta con actividad hace < 1 min",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
       "datasource": "Prometheus",
-      "targets": [{ "expr": "codemon_users_logged_in", "refId": "A" }],
+      "targets": [{ "expr": "codemon_users_online", "refId": "A" }],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
       "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "green", "value": null }] } } }
     },
     {
-      "id": 1, "type": "stat", "title": "En Partida o Matchmaking",
-      "description": "Usuarios con WebSocket activo — jugando o esperando rival",
-      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "id": 15, "type": "stat", "title": "Usuarios Ausentes",
+      "description": "App abierta pero inactivos ≥ 1 min, o con la pestaña en segundo plano",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
       "datasource": "Prometheus",
-      "targets": [{ "expr": "codemon_users_online", "refId": "A" }],
+      "targets": [{ "expr": "codemon_users_away", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "orange", "value": null }] } } }
+    },
+    {
+      "id": 13, "type": "stat", "title": "Usuarios con Sesión Activa",
+      "description": "Usuarios con refresh token válido — están logueados aunque no estén jugando",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "codemon_users_logged_in", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "blue", "value": null }] } } }
+    },
+    {
+      "id": 1, "type": "stat", "title": "Usuarios en Partida",
+      "description": "Usuarios con WebSocket activo — dentro de una partida",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "codemon_users_in_game", "refId": "A" }],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
       "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "yellow", "value": null }] } } }
     },
     {
       "id": 2, "type": "stat", "title": "Partidas en Curso",
       "description": "Juegos activos ahora (PVP cuenta 1 aunque haya 2 jugadores, PVE también cuenta 1)",
-      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "codemon_games_active", "refId": "A" }],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
@@ -37,7 +55,7 @@
     {
       "id": 3, "type": "stat", "title": "En Cola de Matchmaking",
       "description": "Esperando rival PVP — tienen WebSocket pero aún sin partida",
-      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "codemon_queue_size", "refId": "A" }],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },

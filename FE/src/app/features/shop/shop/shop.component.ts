@@ -105,7 +105,8 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly isModalOpen = computed(() => this.selectedPackForModal() !== null);
 
   ngOnInit() {
-    this.loadPacks();
+    const hasPaymentCallback = !!this.route.snapshot.queryParamMap.get('payment');
+    this.loadPacks(hasPaymentCallback);
     this.loadCoinPackages();
     this.loadHistory();
     this.handlePaymentCallback();
@@ -116,12 +117,14 @@ export class ShopComponent implements OnInit, OnDestroy {
     }
   }
 
-  private loadPacks(): void {
+  private loadPacks(skipBalance = false): void {
     this.shopService.getPacks().subscribe({
       next: p => { this.packs.set(p); this.packsLoading.set(false); },
       error: () => { this.packsLoading.set(false); this.errorMsg.set(this.translate.instant('SHOP.ERROR.LOAD_PACKS')); },
     });
-    this.shopService.getBalance().subscribe({ error: () => {} });
+    if (!skipBalance) {
+      this.shopService.getBalance().subscribe({ error: () => {} });
+    }
   }
 
   private loadCoinPackages(): void {

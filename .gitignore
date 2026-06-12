@@ -5,12 +5,14 @@ Thumbs.db
 
 # ── Variables de entorno — NUNCA commitear ────────────────────
 .env
+.env.server
 *.env.local
 docker-compose.local.yml
 application-local.yml
 *.application-local.yml
 tunnel.sh
 rebuild.sh
+start.sh
 
 # ── Certificados TLS — NUNCA commitear claves privadas ─────────
 infra/certs/
