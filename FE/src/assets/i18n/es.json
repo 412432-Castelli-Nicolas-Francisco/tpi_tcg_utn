@@ -533,7 +533,13 @@
     },
     "ACTIONS": {
       "VIEW_PROFILE": "Ver perfil",
-      "REMOVE": "Eliminar"
+      "REMOVE": "Eliminar",
+      "CHAT": "Chat"
+    },
+    "CHAT": {
+      "EMPTY": "Todavía no hay mensajes. ¡Saludá!",
+      "PLACEHOLDER": "Escribí un mensaje...",
+      "OFFLINE_NOTICE": "Tu amigo está desconectado, va a ver tu mensaje cuando se conecte."
     }
   },
   "LEADERBOARD": {

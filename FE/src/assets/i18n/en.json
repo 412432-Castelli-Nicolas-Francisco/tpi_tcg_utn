@@ -533,7 +533,13 @@
     },
     "ACTIONS": {
       "VIEW_PROFILE": "View profile",
-      "REMOVE": "Remove"
+      "REMOVE": "Remove",
+      "CHAT": "Chat"
+    },
+    "CHAT": {
+      "EMPTY": "No messages yet. Say hi!",
+      "PLACEHOLDER": "Type a message...",
+      "OFFLINE_NOTICE": "Your friend is offline, they'll see your message once they reconnect."
     }
   },
   "LEADERBOARD": {
