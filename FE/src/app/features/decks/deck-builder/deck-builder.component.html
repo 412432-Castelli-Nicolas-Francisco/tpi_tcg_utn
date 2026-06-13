@@ -226,13 +226,15 @@
           <span>{{ 'DECKS.BUILDER.LOADING_CARDS' | translate }}</span>
         </div>
       } @else {
-        <div class="builder-body">
+        <div class="builder-body" [class.drag-over]="isDragOverPool()">
           <div class="builder-cards-grid"
                cdkDropList
                id="card-pool"
                [cdkDropListSortingDisabled]="true"
                [cdkDropListConnectedTo]="['deck-all']"
                [cdkDropListData]="filteredCards()"
+               (cdkDropListEntered)="onPoolEntered()"
+               (cdkDropListExited)="onPoolExited()"
                (cdkDropListDropped)="onDropInPool($event)">
             @for (card of filteredCards(); track card.id) {
               <div

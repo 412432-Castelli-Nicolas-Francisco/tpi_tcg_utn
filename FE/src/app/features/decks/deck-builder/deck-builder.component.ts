@@ -64,6 +64,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
   private deckLoaded = false;
 
   isDragOverDeck = signal(false);
+  isDragOverPool = signal(false);
 
   // State
   deckId = signal<number | undefined>(undefined);
@@ -504,6 +505,14 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
     this.isDragOverDeck.set(false);
   }
 
+  onPoolEntered() {
+    this.isDragOverPool.set(true);
+  }
+
+  onPoolExited() {
+    this.isDragOverPool.set(false);
+  }
+
   onCardDropFromPool(card: Card) {
     if (this.isReadOnly()) return;
     const isUpdate = this.deckCards().some(dc => dc.card.id === card.id);
@@ -572,6 +581,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
 
   onDropInPool(event: CdkDragDrop<Card[], DeckCardEntry[]>) {
     if (this.isReadOnly()) return;
+    this.isDragOverPool.set(false);
     if (event.previousContainer.id === 'deck-all') {
       this.onCardRemove(event.item.data as DeckCardEntry, false);
     }
