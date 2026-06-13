@@ -6,12 +6,11 @@ import { Router } from '@angular/router';
 
 import { ChatService } from '../../../../shared/services/chat.service';
 import { FriendService } from '../../../../shared/services/friend.service';
-import { ChatWindowComponent } from '../chat-window/chat-window.component';
 import { DirectMessage, Friend } from '../../models/friends.models';
 
 @Component({
   selector: 'app-friends-drawer',
-  imports: [NgIconComponent, TranslatePipe, UpperCasePipe, ChatWindowComponent],
+  imports: [NgIconComponent, TranslatePipe, UpperCasePipe],
   templateUrl: './friends-drawer.component.html',
   styleUrl: './friends-drawer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,11 +31,6 @@ export class FriendsDrawerComponent {
   readonly offlineFriends = computed(() => this.friends().filter(f => f.status === 'offline'));
 
   readonly hasAnyFriends = computed(() => this.friends().length > 0);
-
-  readonly activeChatFriend = computed(() => {
-    const friendshipId = this.chatService.activeFriendshipId();
-    return friendshipId !== null ? this.friends().find(f => f.id === friendshipId) ?? null : null;
-  });
 
   readonly unreadConversations = computed(() => {
     const unread = this.chatService.unreadByFriendship();

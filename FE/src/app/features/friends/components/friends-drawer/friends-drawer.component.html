@@ -244,12 +244,3 @@
   </div>
 
 </div>
-
-@if (activeChatFriend()) {
-  <app-chat-window
-    [friendshipId]="activeChatFriend()!.id"
-    [friendUsername]="activeChatFriend()!.username"
-    [friendStatus]="activeChatFriend()!.status"
-    [friendInitials]="activeChatFriend()!.avatarInitials"
-  />
-}
