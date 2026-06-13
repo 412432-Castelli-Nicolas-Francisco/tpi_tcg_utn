@@ -65,6 +65,13 @@ export interface FriendRequestNotification {
   sentAt: string;
 }
 
+export interface FriendRequestAcceptedNotification {
+  eventType: 'FRIEND_REQUEST_ACCEPTED';
+  friendshipId: number;
+  from: ApiFriendSummary;
+  sentAt: string;
+}
+
 export interface DirectMessage {
   id: number;
   friendshipId: number;

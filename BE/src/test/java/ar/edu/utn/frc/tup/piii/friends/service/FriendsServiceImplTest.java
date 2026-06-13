@@ -162,6 +162,67 @@ class FriendsServiceImplTest {
     }
 
     // -------------------------------------------------------------------------
+    // acceptRequest
+    // -------------------------------------------------------------------------
+
+    @Test
+    void acceptRequest_notifiesRequester() throws Exception {
+        // Given
+        Long requesterId = 1L;
+        Long receiverId  = 2L;
+        Long friendshipId = 10L;
+
+        User accepter = User.builder().id(receiverId).username("misty").skillRating(950).build();
+        Friendship friendship = Friendship.builder()
+                .id(friendshipId)
+                .requesterId(requesterId)
+                .receiverId(receiverId)
+                .status(FriendshipStatus.PENDING)
+                .build();
+
+        when(friendshipRepository.findById(friendshipId)).thenReturn(Optional.of(friendship));
+        when(userRepository.findById(receiverId)).thenReturn(Optional.of(accepter));
+        when(presenceService.getPresence(receiverId)).thenReturn("ONLINE");
+
+        // When
+        service.acceptRequest(friendshipId, receiverId);
+
+        // Then
+        ArgumentCaptor<String> payloadCaptor = ArgumentCaptor.forClass(String.class);
+        verify(stringRedisTemplate).convertAndSend(eq(TOPIC), payloadCaptor.capture());
+
+        SocialBroadcastMessage broadcast = objectMapper.readValue(payloadCaptor.getValue(), SocialBroadcastMessage.class);
+        FriendRequestNotification notification =
+                objectMapper.treeToValue(broadcast.notification(), FriendRequestNotification.class);
+
+        assertThat(notification.eventType()).isEqualTo("FRIEND_REQUEST_ACCEPTED");
+        assertThat(notification.from().username()).isEqualTo("misty");
+        assertThat(broadcast.recipientUserIds()).containsExactly(requesterId);
+    }
+
+    @Test
+    void acceptRequest_notReceiver_throws() {
+        // Given
+        Long friendshipId = 10L;
+        Friendship friendship = Friendship.builder()
+                .id(friendshipId)
+                .requesterId(1L)
+                .receiverId(2L)
+                .status(FriendshipStatus.PENDING)
+                .build();
+
+        when(friendshipRepository.findById(friendshipId)).thenReturn(Optional.of(friendship));
+
+        // When / Then
+        assertThatThrownBy(() -> service.acceptRequest(friendshipId, 99L))
+                .isInstanceOf(ResponseStatusException.class)
+                .extracting(e -> ((ResponseStatusException) e).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+
+        verify(stringRedisTemplate, never()).convertAndSend(anyString(), any());
+    }
+
+    // -------------------------------------------------------------------------
     // getFriends — presenceStatus from Redis
     // -------------------------------------------------------------------------
 

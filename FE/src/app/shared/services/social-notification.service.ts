@@ -119,6 +119,11 @@ export class SocialNotificationService {
       return;
     }
 
+    if (notification.eventType === 'FRIEND_REQUEST_ACCEPTED') {
+      this.friendService.loadFriends();
+      return;
+    }
+
     if (notification.eventType === 'PRESENCE_CHANGED') {
       const n = notification as PresenceChangedNotification;
       const status: OnlineStatus =

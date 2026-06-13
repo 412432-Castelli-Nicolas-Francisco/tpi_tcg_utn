@@ -161,6 +161,32 @@ public class FriendsServiceImpl implements FriendsService {
         friendshipRepository.save(friendship);
 
         log.info("Friendship accepted id={}", friendshipId);
+
+        User accepter = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Accepter not found"));
+
+        FriendRequestNotification notification = new FriendRequestNotification(
+                "FRIEND_REQUEST_ACCEPTED",
+                friendship.getId(),
+                toSummary(accepter),
+                friendship.getUpdatedAt().toString()
+        );
+
+        // Published to Redis instead of calling convertAndSendToUser directly:
+        // the requester's STOMP session may live on a different backend instance
+        // (e.g. teammates each running their own local backend against a shared
+        // Redis). SocialEventSubscriber re-attempts local delivery on every
+        // instance, so whichever one holds the session delivers it.
+        SocialBroadcastMessage broadcast = new SocialBroadcastMessage(
+                objectMapper.valueToTree(notification), List.of(friendship.getRequesterId()));
+        try {
+            stringRedisTemplate.convertAndSend(socialEventsTopic.getTopic(), objectMapper.writeValueAsString(broadcast));
+            log.info("FRIEND_REQUEST_ACCEPTED broadcast to userId={}", friendship.getRequesterId());
+        } catch (JsonProcessingException ex) {
+            log.warn("Failed to serialize friend request accepted broadcast for userId={}: {}",
+                    friendship.getRequesterId(), ex.getMessage());
+        }
+
         return Map.of("status", "ACCEPTED");
     }
 
