@@ -54,7 +54,7 @@ export class AudioService {
     this.musicCache.set(src, audio);
   }
 
-  playMusic(src: string, loop = true, fadeInMs = 0): void {
+  playMusic(src: string, loop = true, fadeInMs = 0, fadeOutMs = 0): void {
     if (this.currentMusicKey === src) {
       const audio = this.musicCache.get(src);
       if (audio && audio.paused && this.settingsService.musicEnabled()) {
@@ -64,9 +64,23 @@ export class AudioService {
       return;
     }
 
-    this.cancelFade();
-    this.stopMusic();
+    const currentAudio = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
+    const shouldFadeOut = fadeOutMs > 0 && currentAudio && !currentAudio.paused;
 
+    if (shouldFadeOut) {
+      this.cancelFade();
+      this.duckMusic(currentAudio, 0, fadeOutMs, () => {
+        this.stopMusic();
+        this.startNewTrack(src, loop, fadeInMs);
+      });
+    } else {
+      this.cancelFade();
+      this.stopMusic();
+      this.startNewTrack(src, loop, fadeInMs);
+    }
+  }
+
+  private startNewTrack(src: string, loop: boolean, fadeInMs: number): void {
     let audio = this.musicCache.get(src);
     if (!audio) {
       audio = new Audio(src);

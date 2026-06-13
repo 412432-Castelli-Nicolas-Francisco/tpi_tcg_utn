@@ -40,9 +40,9 @@ export class RouteMusicService {
     } else if (url.startsWith('/game/')) {
       this.audioService.fadeOutAndStop(this.gameTransitionMs);
     } else if (url.startsWith('/launcher/play')) {
-      this.audioService.playMusic(this.playTrack, true, this.fadeDurationMs);
+      this.audioService.playMusic(this.playTrack, true, this.fadeDurationMs, this.fadeDurationMs);
     } else if (url.startsWith('/launcher/')) {
-      this.audioService.playMusic(this.menuTrack, true, this.fadeDurationMs);
+      this.audioService.playMusic(this.menuTrack, true, this.fadeDurationMs, this.fadeDurationMs);
     }
   }
 }
