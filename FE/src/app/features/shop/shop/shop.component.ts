@@ -3,6 +3,7 @@ import { Subject, catchError, exhaustMap, filter, interval, map, of, take, takeU
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShopService } from '../../../shared/services/shop.service';
 import { CollectionService } from '../../../shared/services/collection.service';
+import { AudioService } from '../../../shared/services/audio.service';
 import { BoosterPack, CoinPackage, PageResponse, PaymentHistory } from '../../../shared/models/shop.models';
 import { Card } from '../../../shared/models/card.models';
 import { ShopThemeService } from '../services/shop-theme.service';
@@ -63,9 +64,12 @@ export class ShopComponent implements OnInit, OnDestroy {
   private readonly shopService = inject(ShopService);
   private readonly collectionService = inject(CollectionService);
   private readonly themeService = inject(ShopThemeService);
+  private readonly audioService = inject(AudioService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroy$ = new Subject<void>();
+
+  private readonly CASH_REGISTER_SFX = '/audio/cash-register.m4a';
 
   readonly activeTab = signal<ShopTabId>('featured');
   readonly packs = signal<BoosterPack[]>([]);
@@ -173,6 +177,7 @@ export class ShopComponent implements OnInit, OnDestroy {
     sessionStorage.removeItem('pendingMpPaymentId');
 
     if (status === 'success') {
+      this.audioService.playSfxWithDuck(this.CASH_REGISTER_SFX);
       const paymentId = this.route.snapshot.queryParamMap.get('payment_id')
         ?? this.route.snapshot.queryParamMap.get('collection_id');
       if (paymentId) {
@@ -198,6 +203,7 @@ export class ShopComponent implements OnInit, OnDestroy {
       next: () => {
         sessionStorage.removeItem('pendingMpPaymentId');
         this.paymentStatus.set('success');
+        this.audioService.playSfxWithDuck(this.CASH_REGISTER_SFX);
         this.shopService.getBalance().subscribe({ error: () => {} });
         setTimeout(() => this.paymentStatus.set(null), 8000);
       },
@@ -369,6 +375,7 @@ export class ShopComponent implements OnInit, OnDestroy {
         this.buyingPackageId.set(null);
         if (confirmed) {
           this.paymentStatus.set('success');
+          this.audioService.playSfxWithDuck(this.CASH_REGISTER_SFX);
           this.shopService.getBalance().subscribe({ error: () => {} });
           setTimeout(() => this.paymentStatus.set(null), 8000);
         }

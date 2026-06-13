@@ -13,6 +13,7 @@ export class AudioService {
   private fadeRafId = 0;
   private resumed = false;
   private pendingFadeMs = 0;
+  private duckRafId = 0;
 
   constructor() {
     this.setupResumeOnInteraction();
@@ -107,6 +108,16 @@ export class AudioService {
     }
   }
 
+  fadeOutAndStop(durationMs: number): void {
+    const audio = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
+    if (!audio || audio.paused) {
+      this.stopMusic();
+      return;
+    }
+    this.cancelFade();
+    this.duckMusic(audio, 0, durationMs, () => this.stopMusic());
+  }
+
   playSfx(src: string): void {
     if (!this.settingsService.sfxEnabled()) return;
 
@@ -120,6 +131,65 @@ export class AudioService {
     const clone = audio.cloneNode() as HTMLAudioElement;
     clone.volume = this.settingsService.sfxVolume() / 100;
     clone.play().catch(() => {});
+  }
+
+  playSfxWithDuck(src: string): void {
+    if (!this.settingsService.sfxEnabled()) return;
+
+    let audio = this.sfxCache.get(src);
+    if (!audio) {
+      audio = new Audio(src);
+      audio.preload = 'auto';
+      this.sfxCache.set(src, audio);
+    }
+
+    const sfx = audio.cloneNode() as HTMLAudioElement;
+    sfx.volume = this.settingsService.sfxVolume() / 100;
+
+    const musicAudio = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
+    const originalVolume = musicAudio?.volume ?? 0;
+
+    if (musicAudio && this.settingsService.musicEnabled()) {
+      this.duckMusic(musicAudio, originalVolume * 0.15, 300, () => {
+        sfx.play().catch(() => {});
+        sfx.onended = () => this.unduckMusic(musicAudio, originalVolume, 600);
+      });
+    } else {
+      sfx.play().catch(() => {});
+    }
+  }
+
+  private duckMusic(audio: HTMLAudioElement, targetVolume: number, durationMs: number, onDone: () => void): void {
+    if (this.duckRafId) cancelAnimationFrame(this.duckRafId);
+    const start = performance.now();
+    const fromVolume = audio.volume;
+    const step = (now: number) => {
+      const progress = Math.min((now - start) / durationMs, 1);
+      audio.volume = fromVolume + (targetVolume - fromVolume) * progress;
+      if (progress < 1) {
+        this.duckRafId = requestAnimationFrame(step);
+      } else {
+        this.duckRafId = 0;
+        onDone();
+      }
+    };
+    this.duckRafId = requestAnimationFrame(step);
+  }
+
+  private unduckMusic(audio: HTMLAudioElement, targetVolume: number, durationMs: number): void {
+    if (this.duckRafId) cancelAnimationFrame(this.duckRafId);
+    const start = performance.now();
+    const fromVolume = audio.volume;
+    const step = (now: number) => {
+      const progress = Math.min((now - start) / durationMs, 1);
+      audio.volume = fromVolume + (targetVolume - fromVolume) * progress;
+      if (progress < 1) {
+        this.duckRafId = requestAnimationFrame(step);
+      } else {
+        this.duckRafId = 0;
+      }
+    };
+    this.duckRafId = requestAnimationFrame(step);
   }
 
   updateVolumes(): void {
