@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
+import { AuthService } from '../../features/auth/shared/auth.service';
 import {
   DirectMessage,
   DirectMessageHistoryResponse,
@@ -12,6 +13,7 @@ import { SocialNotificationService } from './social-notification.service';
 export class ChatService {
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
+  private readonly authService = inject(AuthService);
   private readonly apiUrl = `${environment.apiUrl}/friends`;
 
   readonly conversations = signal<Record<number, DirectMessage[]>>({});
@@ -43,7 +45,12 @@ export class ChatService {
     this.http
       .get<DirectMessageHistoryResponse>(`${this.apiUrl}/${friendshipId}/messages?page=0&size=50`)
       .subscribe({
-        next: res => this.conversations.update(map => ({ ...map, [friendshipId]: res.messages })),
+        next: res => this.conversations.update(map => {
+          const extra = (map[friendshipId] ?? []).filter(
+            m => !res.messages.some(rm => rm.id === m.id)
+          );
+          return { ...map, [friendshipId]: [...res.messages, ...extra] };
+        }),
         error: err => console.error('[ChatService] loadHistory failed', err),
       });
   }
@@ -64,7 +71,8 @@ export class ChatService {
       return { ...map, [message.friendshipId]: [...existing, message] };
     });
 
-    if (this.activeFriendshipId() !== message.friendshipId) {
+    const isOwnMessage = message.senderId === this.authService.getCurrentUser()?.id;
+    if (!isOwnMessage && this.activeFriendshipId() !== message.friendshipId) {
       this.unreadByFriendship.update(map => ({
         ...map,
         [message.friendshipId]: (map[message.friendshipId] ?? 0) + 1,
