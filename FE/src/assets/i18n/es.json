@@ -601,6 +601,7 @@
       "EMPTY_DECK": "Arrastrá o hacé clic en cartas del panel izquierdo",
       "SAVE": "Guardar Mazo",
       "AUTOFILL": "Auto-completar",
+      "CLEAR_ALL": "Limpiar todo",
       "CHECK_NAME": "Nombre del mazo",
       "CHECK_COUNT": "60 cartas exactas",
       "CHECK_BASIC": "Al menos 1 Pokemon Básico",

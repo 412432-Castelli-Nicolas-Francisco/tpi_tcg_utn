@@ -378,20 +378,28 @@
     </div>
 
     <div class="builder-footer">
-      <button
-        class="builder-save-btn"
-        type="button"
-        [disabled]="!isValid()"
-        (click)="onSaveDeck()"
-      >{{ 'DECKS.BUILDER.SAVE' | translate }}</button>
       <div class="footer-secondary-row">
-        <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CANCEL' | translate }}</button>
         <button
           class="builder-autofill-btn"
           type="button"
           [disabled]="totalCards() >= 60"
           (click)="onAutoFill()"
         >{{ 'DECKS.BUILDER.AUTOFILL' | translate }}</button>
+        <button
+          class="builder-clear-btn"
+          type="button"
+          [disabled]="deckCards().length === 0"
+          (click)="onClearAll()"
+        >{{ 'DECKS.BUILDER.CLEAR_ALL' | translate }}</button>
+      </div>
+      <div class="footer-primary-row">
+        <button
+          class="builder-save-btn"
+          type="button"
+          [disabled]="!isValid()"
+          (click)="onSaveDeck()"
+        >{{ 'DECKS.BUILDER.SAVE' | translate }}</button>
+        <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CANCEL' | translate }}</button>
       </div>
     </div>
 

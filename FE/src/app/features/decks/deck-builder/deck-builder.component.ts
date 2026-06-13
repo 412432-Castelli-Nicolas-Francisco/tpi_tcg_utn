@@ -771,6 +771,11 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
     return (card.subtypes ?? []).includes('ACE SPEC');
   }
 
+  onClearAll() {
+    if (this.isReadOnly()) return;
+    this.deckCards.set([]);
+  }
+
   onAutoFill() {
     if (this.isReadOnly()) return;
 

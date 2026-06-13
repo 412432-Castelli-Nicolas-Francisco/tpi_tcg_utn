@@ -618,7 +618,8 @@
   flex-shrink: 0;
 }
 
-.footer-secondary-row {
+.footer-secondary-row,
+.footer-primary-row {
   display: flex;
   gap: 10px;
 }
@@ -679,6 +680,23 @@
 }
 .builder-autofill-btn:hover:not(:disabled) { background: rgba(201,168,76,0.18); }
 .builder-autofill-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.builder-clear-btn {
+  flex: 1;
+  padding: 11px 18px;
+  border: 1px solid rgba(244,63,94,0.5);
+  border-radius: 10px;
+  background: rgba(244,63,94,0.06);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: #f43f5e;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.builder-clear-btn:hover:not(:disabled) { background: rgba(244,63,94,0.16); border-color: #f43f5e; }
+.builder-clear-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
 .save-error {
   font-size: 11px;
