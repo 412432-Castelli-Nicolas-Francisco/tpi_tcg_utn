@@ -429,12 +429,15 @@ export class DeckBuilderComponent implements OnInit {
     this.deckPaneCollapsed.update(v => !v);
   }
 
-  private cardAddSfx(card: Card): string {
+  private cardAddSfxInfo(card: Card): { src: string; tier: 'common' | 'rare' | 'epic' | 'legendary' } {
     const r = card.rarity ?? '';
-    if (r === 'legendary' || r === 'Legendary' || r === 'Rare Holo EX') return '/audio/card-reveal-legendary.mp3';
-    if (this.rarityService.isEpicRarity(r)) return '/audio/card-reveal-rare.mp3';
-    if (this.rarityService.isHighRarity(r)) return '/audio/card-reveal-rare-tier.mp3';
-    return '/audio/card-flip.mp3';
+    if (r === 'legendary' || r === 'Legendary' || r === 'Rare Holo EX')
+      return { src: '/audio/card-reveal-legendary.mp3', tier: 'legendary' };
+    if (this.rarityService.isEpicRarity(r))
+      return { src: '/audio/card-reveal-rare.mp3', tier: 'epic' };
+    if (this.rarityService.isHighRarity(r))
+      return { src: '/audio/card-reveal-rare-tier.mp3', tier: 'rare' };
+    return { src: '/audio/card-flip.mp3', tier: 'common' };
   }
 
   private addCard(card: Card) {
@@ -449,7 +452,8 @@ export class DeckBuilderComponent implements OnInit {
       return;
     }
 
-    this.audioService.playSfx(this.cardAddSfx(card));
+    const { src, tier } = this.cardAddSfxInfo(card);
+    this.audioService.playSfxRarity(src, tier);
 
     if (existing) {
       const updated = current.map(dc =>

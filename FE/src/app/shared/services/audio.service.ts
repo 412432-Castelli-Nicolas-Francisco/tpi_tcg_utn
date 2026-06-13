@@ -147,6 +147,69 @@ export class AudioService {
     clone.play().catch(() => {});
   }
 
+  /** Corta la instancia anterior del mismo SFX antes de reproducirlo (evita solapamiento). */
+  playSfxExclusive(src: string): void {
+    if (!this.settingsService.sfxEnabled()) return;
+
+    let audio = this.sfxCache.get(src);
+    if (!audio) {
+      audio = new Audio(src);
+      audio.preload = 'auto';
+      this.sfxCache.set(src, audio);
+    }
+
+    audio.pause();
+    audio.currentTime = 0;
+    audio.volume = this.settingsService.sfxVolume() / 100;
+    audio.play().catch(() => {});
+  }
+
+  /**
+   * Reproduce un SFX con intensidad acorde a la rareza de la carta.
+   * - legendary: duckea la música casi a 0, volumen máximo
+   * - epic: duckea fuerte, volumen alto
+   * - rare: duckea suave
+   * - common: playback exclusivo normal
+   */
+  playSfxRarity(src: string, tier: 'common' | 'rare' | 'epic' | 'legendary'): void {
+    if (!this.settingsService.sfxEnabled()) return;
+
+    const base = this.settingsService.sfxVolume() / 100;
+    const volumeByTier: Record<string, number> = {
+      legendary: 1.0,
+      epic:      0.95,
+      rare:      0.88,
+      common:    0.80,
+    };
+
+    let audio = this.sfxCache.get(src);
+    if (!audio) {
+      audio = new Audio(src);
+      audio.preload = 'auto';
+      this.sfxCache.set(src, audio);
+    }
+
+    audio.pause();
+    audio.currentTime = 0;
+    audio.volume = Math.min(1, base * volumeByTier[tier]);
+
+    const musicAudio = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
+    const originalVolume = musicAudio?.volume ?? 0;
+
+    if ((tier === 'legendary' || tier === 'epic') && musicAudio && this.settingsService.musicEnabled()) {
+      const duckTarget  = tier === 'legendary' ? 0.04 : 0.10;
+      const duckMs      = tier === 'legendary' ? 150  : 200;
+      const unduckMs    = tier === 'legendary' ? 1200 : 900;
+
+      this.duckMusic(musicAudio, originalVolume * duckTarget, duckMs, () => {
+        audio!.play().catch(() => {});
+        audio!.onended = () => this.unduckMusic(musicAudio, originalVolume, unduckMs);
+      });
+    } else {
+      audio.play().catch(() => {});
+    }
+  }
+
   playSfxWithDuck(src: string): void {
     if (!this.settingsService.sfxEnabled()) return;
 

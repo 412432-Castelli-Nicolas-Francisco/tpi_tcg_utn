@@ -75,11 +75,19 @@ export class PackOpeningOverlayComponent {
     setTimeout(() => this.phase.set('reveal'), 1500);
   }
 
-  private sfxForRarity(rarity: string): string {
+  private rarityTier(rarity: string): 'common' | 'rare' | 'epic' | 'legendary' {
     const r = rarity?.toLowerCase() ?? '';
-    if (r === 'legendary' || r === 'rare holo ex') return '/audio/card-reveal-legendary.mp3';
-    if (this.rarityService.isEpicRarity(rarity)) return '/audio/card-reveal-rare.mp3';
-    if (r === 'rare' || r === 'rare holo') return '/audio/card-reveal-rare-tier.mp3';
+    if (r === 'legendary' || r === 'rare holo ex') return 'legendary';
+    if (this.rarityService.isEpicRarity(rarity)) return 'epic';
+    if (r === 'rare' || r === 'rare holo') return 'rare';
+    return 'common';
+  }
+
+  private sfxForRarity(rarity: string): string {
+    const tier = this.rarityTier(rarity);
+    if (tier === 'legendary') return '/audio/card-reveal-legendary.mp3';
+    if (tier === 'epic')      return '/audio/card-reveal-rare.mp3';
+    if (tier === 'rare')      return '/audio/card-reveal-rare-tier.mp3';
     return '/audio/card-flip.mp3';
   }
 
@@ -94,7 +102,10 @@ export class PackOpeningOverlayComponent {
     } else {
       this.flipped.set(true);
       const card = this.currentCard;
-      if (card) this.audioService.playSfx(this.sfxForRarity(card.rarity));
+      if (card) {
+        const tier = this.rarityTier(card.rarity);
+        this.audioService.playSfxRarity(this.sfxForRarity(card.rarity), tier);
+      }
     }
   }
 
