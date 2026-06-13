@@ -1,7 +1,6 @@
 package ar.edu.utn.frc.tup.piii.shared.config;
 
-import ar.edu.utn.frc.tup.piii.friends.service.ChatEventSubscriber;
-import ar.edu.utn.frc.tup.piii.friends.service.PresenceEventSubscriber;
+import ar.edu.utn.frc.tup.piii.friends.service.SocialEventSubscriber;
 import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,34 +22,18 @@ public class RedisConfig {
     }
 
     @Bean
-    public ChannelTopic presenceEventsTopic(RedisKeyBuilder redisKeyBuilder) {
-        return new ChannelTopic(redisKeyBuilder.build("presence", "events"));
+    public ChannelTopic socialEventsTopic(RedisKeyBuilder redisKeyBuilder) {
+        return new ChannelTopic(redisKeyBuilder.build("social", "events"));
     }
 
     @Bean
-    public RedisMessageListenerContainer presenceEventsListenerContainer(
+    public RedisMessageListenerContainer socialEventsListenerContainer(
             RedisConnectionFactory connectionFactory,
-            PresenceEventSubscriber presenceEventSubscriber,
-            ChannelTopic presenceEventsTopic) {
+            SocialEventSubscriber socialEventSubscriber,
+            ChannelTopic socialEventsTopic) {
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
         container.setConnectionFactory(connectionFactory);
-        container.addMessageListener(presenceEventSubscriber, presenceEventsTopic);
-        return container;
-    }
-
-    @Bean
-    public ChannelTopic chatEventsTopic(RedisKeyBuilder redisKeyBuilder) {
-        return new ChannelTopic(redisKeyBuilder.build("chat", "events"));
-    }
-
-    @Bean
-    public RedisMessageListenerContainer chatEventsListenerContainer(
-            RedisConnectionFactory connectionFactory,
-            ChatEventSubscriber chatEventSubscriber,
-            ChannelTopic chatEventsTopic) {
-        RedisMessageListenerContainer container = new RedisMessageListenerContainer();
-        container.setConnectionFactory(connectionFactory);
-        container.addMessageListener(chatEventSubscriber, chatEventsTopic);
+        container.addMessageListener(socialEventSubscriber, socialEventsTopic);
         return container;
     }
 }

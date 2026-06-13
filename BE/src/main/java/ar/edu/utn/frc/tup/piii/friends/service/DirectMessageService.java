@@ -2,10 +2,10 @@ package ar.edu.utn.frc.tup.piii.friends.service;
 
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
-import ar.edu.utn.frc.tup.piii.friends.dto.ChatBroadcastMessage;
 import ar.edu.utn.frc.tup.piii.friends.dto.DirectMessageHistoryResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.DirectMessageNotification;
 import ar.edu.utn.frc.tup.piii.friends.dto.DirectMessageResponse;
+import ar.edu.utn.frc.tup.piii.friends.dto.SocialBroadcastMessage;
 import ar.edu.utn.frc.tup.piii.friends.entity.DirectMessage;
 import ar.edu.utn.frc.tup.piii.friends.entity.Friendship;
 import ar.edu.utn.frc.tup.piii.friends.entity.FriendshipStatus;
@@ -46,7 +46,7 @@ public class DirectMessageService {
     private final UserRepository userRepository;
     private final RateLimitService rateLimitService;
     private final StringRedisTemplate stringRedisTemplate;
-    private final ChannelTopic chatEventsTopic;
+    private final ChannelTopic socialEventsTopic;
     private final ObjectMapper objectMapper;
 
     @Transactional
@@ -137,9 +137,9 @@ public class DirectMessageService {
 
     private void broadcast(DirectMessageResponse message, List<Long> recipientUserIds) {
         DirectMessageNotification notification = new DirectMessageNotification("DIRECT_MESSAGE", message);
-        ChatBroadcastMessage broadcast = new ChatBroadcastMessage(notification, recipientUserIds);
+        SocialBroadcastMessage broadcast = new SocialBroadcastMessage(objectMapper.valueToTree(notification), recipientUserIds);
         try {
-            stringRedisTemplate.convertAndSend(chatEventsTopic.getTopic(), objectMapper.writeValueAsString(broadcast));
+            stringRedisTemplate.convertAndSend(socialEventsTopic.getTopic(), objectMapper.writeValueAsString(broadcast));
         } catch (JsonProcessingException ex) {
             log.warn("Failed to serialize direct message broadcast for friendshipId={}: {}",
                 message.friendshipId(), ex.getMessage());

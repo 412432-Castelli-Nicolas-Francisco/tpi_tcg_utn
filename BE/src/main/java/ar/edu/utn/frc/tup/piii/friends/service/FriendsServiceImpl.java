@@ -9,8 +9,8 @@ import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestsResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendSummary;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendshipCreatedResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.PendingRequestDto;
-import ar.edu.utn.frc.tup.piii.friends.dto.PresenceBroadcastMessage;
 import ar.edu.utn.frc.tup.piii.friends.dto.PresenceChangedNotification;
+import ar.edu.utn.frc.tup.piii.friends.dto.SocialBroadcastMessage;
 import ar.edu.utn.frc.tup.piii.friends.entity.Friendship;
 import ar.edu.utn.frc.tup.piii.friends.entity.FriendshipStatus;
 import ar.edu.utn.frc.tup.piii.friends.repository.FriendshipRepository;
@@ -21,7 +21,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.http.HttpStatus;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -39,10 +38,9 @@ public class FriendsServiceImpl implements FriendsService {
 
     private final FriendshipRepository friendshipRepository;
     private final UserRepository userRepository;
-    private final SimpMessagingTemplate messagingTemplate;
     private final PresenceService presenceService;
     private final StringRedisTemplate stringRedisTemplate;
-    private final ChannelTopic presenceEventsTopic;
+    private final ChannelTopic socialEventsTopic;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -83,8 +81,20 @@ public class FriendsServiceImpl implements FriendsService {
                 toSummary(requester),
                 friendship.getCreatedAt().toString()
         );
-        messagingTemplate.convertAndSendToUser(target.getId().toString(), "/queue/social", notification);
-        log.info("FRIEND_REQUEST_RECEIVED sent to userId={}", target.getId());
+
+        // Published to Redis instead of calling convertAndSendToUser directly:
+        // the target's STOMP session may live on a different backend instance
+        // (e.g. teammates each running their own local backend against a shared
+        // Redis). SocialEventSubscriber re-attempts local delivery on every
+        // instance, so whichever one holds the session delivers it.
+        SocialBroadcastMessage broadcast = new SocialBroadcastMessage(
+                objectMapper.valueToTree(notification), List.of(target.getId()));
+        try {
+            stringRedisTemplate.convertAndSend(socialEventsTopic.getTopic(), objectMapper.writeValueAsString(broadcast));
+            log.info("FRIEND_REQUEST_RECEIVED broadcast to userId={}", target.getId());
+        } catch (JsonProcessingException ex) {
+            log.warn("Failed to serialize friend request broadcast for userId={}: {}", target.getId(), ex.getMessage());
+        }
 
         return new FriendshipCreatedResponse(friendship.getId(), friendship.getStatus().name());
     }
@@ -214,11 +224,12 @@ public class FriendsServiceImpl implements FriendsService {
         // Published to Redis instead of calling convertAndSendToUser directly:
         // each friend's STOMP session may live on a different backend instance
         // (e.g. teammates each running their own local backend against a shared
-        // Redis). PresenceEventSubscriber re-attempts local delivery on every
+        // Redis). SocialEventSubscriber re-attempts local delivery on every
         // instance, so whichever one holds the session delivers it.
-        PresenceBroadcastMessage broadcast = new PresenceBroadcastMessage(notification, friendUserIds);
+        SocialBroadcastMessage broadcast = new SocialBroadcastMessage(
+                objectMapper.valueToTree(notification), friendUserIds);
         try {
-            stringRedisTemplate.convertAndSend(presenceEventsTopic.getTopic(), objectMapper.writeValueAsString(broadcast));
+            stringRedisTemplate.convertAndSend(socialEventsTopic.getTopic(), objectMapper.writeValueAsString(broadcast));
         } catch (JsonProcessingException ex) {
             log.warn("Failed to serialize presence broadcast for userId={}: {}", userId, ex.getMessage());
             return;
