@@ -9,9 +9,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/friends")
@@ -27,6 +30,16 @@ public class DirectMessageController {
                                                  @RequestParam(defaultValue = "0") int page,
                                                  @RequestParam(defaultValue = "50") int size) {
         return directMessageService.getHistory(friendshipId, extractUserId(principal), page, size);
+    }
+
+    @GetMapping("/messages/unread")
+    public Map<Long, Long> unreadCounts(@AuthenticationPrincipal UserDetails principal) {
+        return directMessageService.getUnreadCounts(extractUserId(principal));
+    }
+
+    @PostMapping("/{friendshipId}/messages/read")
+    public void markAsRead(@PathVariable Long friendshipId, @AuthenticationPrincipal UserDetails principal) {
+        directMessageService.markAsRead(friendshipId, extractUserId(principal));
     }
 
     private Long extractUserId(UserDetails principal) {

@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -108,6 +109,30 @@ public class DirectMessageService {
             result.getTotalElements(),
             result.getTotalPages()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, Long> getUnreadCounts(Long userId) {
+        List<Long> friendshipIds = new ArrayList<>();
+        friendshipRepository.findByRequesterIdAndStatus(userId, FriendshipStatus.ACCEPTED)
+            .forEach(f -> friendshipIds.add(f.getId()));
+        friendshipRepository.findByReceiverIdAndStatus(userId, FriendshipStatus.ACCEPTED)
+            .forEach(f -> friendshipIds.add(f.getId()));
+
+        Map<Long, Long> result = new HashMap<>();
+        for (Long friendshipId : friendshipIds) {
+            long count = directMessageRepository.countByFriendshipIdAndSenderIdNotAndReadAtIsNull(friendshipId, userId);
+            if (count > 0) {
+                result.put(friendshipId, count);
+            }
+        }
+        return result;
+    }
+
+    @Transactional
+    public void markAsRead(Long friendshipId, Long userId) {
+        requireParticipant(friendshipId, userId);
+        directMessageRepository.markAsRead(friendshipId, userId, LocalDateTime.now());
     }
 
     private void broadcast(DirectMessageResponse message, List<Long> recipientUserIds) {
