@@ -6,17 +6,20 @@ import ar.edu.utn.frc.tup.piii.friends.dto.FriendListItemResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestBody;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestNotification;
 import ar.edu.utn.frc.tup.piii.friends.dto.PresenceChangedNotification;
+import ar.edu.utn.frc.tup.piii.friends.dto.SocialBroadcastMessage;
 import ar.edu.utn.frc.tup.piii.friends.entity.Friendship;
 import ar.edu.utn.frc.tup.piii.friends.entity.FriendshipStatus;
 import ar.edu.utn.frc.tup.piii.friends.repository.FriendshipRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.http.HttpStatus;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -26,6 +29,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -34,19 +38,35 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class FriendsServiceImplTest {
 
+    private static final String TOPIC = "test:social:events";
+
     @Mock private FriendshipRepository friendshipRepository;
     @Mock private UserRepository userRepository;
-    @Mock private SimpMessagingTemplate messagingTemplate;
     @Mock private PresenceService presenceService;
+    @Mock private StringRedisTemplate stringRedisTemplate;
 
-    @InjectMocks private FriendsServiceImpl service;
+    private FriendsServiceImpl service;
+    private ObjectMapper objectMapper;
+
+    @BeforeEach
+    void setUp() {
+        objectMapper = new ObjectMapper();
+        service = new FriendsServiceImpl(
+                friendshipRepository,
+                userRepository,
+                presenceService,
+                stringRedisTemplate,
+                new ChannelTopic(TOPIC),
+                objectMapper
+        );
+    }
 
     // -------------------------------------------------------------------------
     // sendRequest
     // -------------------------------------------------------------------------
 
     @Test
-    void sendRequest_emitsNotificationToReceiver() {
+    void sendRequest_emitsNotificationToReceiver() throws Exception {
         // Given
         Long requesterId = 1L;
         Long receiverId  = 2L;
@@ -72,17 +92,16 @@ class FriendsServiceImplTest {
         service.sendRequest(requesterId, new FriendRequestBody("misty"));
 
         // Then
-        ArgumentCaptor<FriendRequestNotification> captor =
-                ArgumentCaptor.forClass(FriendRequestNotification.class);
-        verify(messagingTemplate).convertAndSendToUser(
-                eq("2"),
-                eq("/queue/social"),
-                captor.capture()
-        );
+        ArgumentCaptor<String> payloadCaptor = ArgumentCaptor.forClass(String.class);
+        verify(stringRedisTemplate).convertAndSend(eq(TOPIC), payloadCaptor.capture());
 
-        FriendRequestNotification notification = captor.getValue();
+        SocialBroadcastMessage broadcast = objectMapper.readValue(payloadCaptor.getValue(), SocialBroadcastMessage.class);
+        FriendRequestNotification notification =
+                objectMapper.treeToValue(broadcast.notification(), FriendRequestNotification.class);
+
         assertThat(notification.eventType()).isEqualTo("FRIEND_REQUEST_RECEIVED");
         assertThat(notification.from().username()).isEqualTo("ash");
+        assertThat(broadcast.recipientUserIds()).containsExactly(receiverId);
     }
 
     @Test
@@ -99,7 +118,7 @@ class FriendsServiceImplTest {
                 .extracting(e -> ((ResponseStatusException) e).getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
 
-        verify(messagingTemplate, never()).convertAndSendToUser(any(), any(), any());
+        verify(stringRedisTemplate, never()).convertAndSend(anyString(), any());
     }
 
     @Test
@@ -125,7 +144,7 @@ class FriendsServiceImplTest {
                 .extracting(e -> ((ResponseStatusException) e).getStatusCode())
                 .isEqualTo(HttpStatus.CONFLICT);
 
-        verify(messagingTemplate, never()).convertAndSendToUser(any(), any(), any());
+        verify(stringRedisTemplate, never()).convertAndSend(anyString(), any());
     }
 
     @Test
@@ -139,7 +158,7 @@ class FriendsServiceImplTest {
                 .extracting(e -> ((ResponseStatusException) e).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
 
-        verify(messagingTemplate, never()).convertAndSendToUser(any(), any(), any());
+        verify(stringRedisTemplate, never()).convertAndSend(anyString(), any());
     }
 
     // -------------------------------------------------------------------------
@@ -209,13 +228,12 @@ class FriendsServiceImplTest {
     // -------------------------------------------------------------------------
 
     @Test
-    void broadcastPresenceToFriends_sendsToAllAcceptedFriends() {
+    void broadcastPresenceToFriends_sendsToAllAcceptedFriends() throws Exception {
         // Given
         Long userId   = 1L;
         Long friendId = 2L;
 
-        User user   = User.builder().id(userId).username("ash").build();
-        User friend = User.builder().id(friendId).username("misty").build();
+        User user = User.builder().id(userId).username("ash").build();
 
         Friendship friendship = Friendship.builder()
                 .requesterId(userId)
@@ -228,21 +246,22 @@ class FriendsServiceImplTest {
                 .thenReturn(List.of(friendship));
         when(friendshipRepository.findByReceiverIdAndStatus(userId, FriendshipStatus.ACCEPTED))
                 .thenReturn(List.of());
-        when(userRepository.findById(friendId)).thenReturn(Optional.of(friend));
 
         // When
         service.broadcastPresenceToFriends(userId, "ONLINE");
 
         // Then
-        ArgumentCaptor<PresenceChangedNotification> captor =
-                ArgumentCaptor.forClass(PresenceChangedNotification.class);
-        verify(messagingTemplate).convertAndSendToUser(
-                eq("2"), eq("/queue/social"), captor.capture());
+        ArgumentCaptor<String> payloadCaptor = ArgumentCaptor.forClass(String.class);
+        verify(stringRedisTemplate).convertAndSend(eq(TOPIC), payloadCaptor.capture());
 
-        PresenceChangedNotification notification = captor.getValue();
+        SocialBroadcastMessage broadcast = objectMapper.readValue(payloadCaptor.getValue(), SocialBroadcastMessage.class);
+        PresenceChangedNotification notification =
+                objectMapper.treeToValue(broadcast.notification(), PresenceChangedNotification.class);
+
         assertThat(notification.eventType()).isEqualTo("PRESENCE_CHANGED");
         assertThat(notification.username()).isEqualTo("ash");
         assertThat(notification.presenceStatus()).isEqualTo("ONLINE");
+        assertThat(broadcast.recipientUserIds()).containsExactly(friendId);
     }
 
     @Test
@@ -254,6 +273,6 @@ class FriendsServiceImplTest {
         service.broadcastPresenceToFriends(99L, "ONLINE");
 
         // Then
-        verify(messagingTemplate, never()).convertAndSendToUser(any(), any(), any());
+        verify(stringRedisTemplate, never()).convertAndSend(anyString(), any());
     }
 }

@@ -2,9 +2,10 @@ package ar.edu.utn.frc.tup.piii.friends.service;
 
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
-import ar.edu.utn.frc.tup.piii.friends.dto.ChatBroadcastMessage;
 import ar.edu.utn.frc.tup.piii.friends.dto.DirectMessageHistoryResponse;
+import ar.edu.utn.frc.tup.piii.friends.dto.DirectMessageNotification;
 import ar.edu.utn.frc.tup.piii.friends.dto.DirectMessageResponse;
+import ar.edu.utn.frc.tup.piii.friends.dto.SocialBroadcastMessage;
 import ar.edu.utn.frc.tup.piii.friends.entity.DirectMessage;
 import ar.edu.utn.frc.tup.piii.friends.entity.Friendship;
 import ar.edu.utn.frc.tup.piii.friends.entity.FriendshipStatus;
@@ -41,7 +42,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class DirectMessageServiceTest {
 
-    private static final String TOPIC = "test:chat:events";
+    private static final String TOPIC = "test:social:events";
 
     @Mock private FriendshipRepository friendshipRepository;
     @Mock private DirectMessageRepository directMessageRepository;
@@ -94,9 +95,10 @@ class DirectMessageServiceTest {
         ArgumentCaptor<String> payloadCaptor = ArgumentCaptor.forClass(String.class);
         verify(stringRedisTemplate).convertAndSend(eq(TOPIC), payloadCaptor.capture());
 
-        ChatBroadcastMessage broadcast = objectMapper.readValue(payloadCaptor.getValue(), ChatBroadcastMessage.class);
-        assertThat(broadcast.notification().eventType()).isEqualTo("DIRECT_MESSAGE");
-        assertThat(broadcast.notification().message().content()).isEqualTo("hello world");
+        SocialBroadcastMessage broadcast = objectMapper.readValue(payloadCaptor.getValue(), SocialBroadcastMessage.class);
+        DirectMessageNotification notification = objectMapper.treeToValue(broadcast.notification(), DirectMessageNotification.class);
+        assertThat(notification.eventType()).isEqualTo("DIRECT_MESSAGE");
+        assertThat(notification.message().content()).isEqualTo("hello world");
         assertThat(broadcast.recipientUserIds()).containsExactlyInAnyOrder(1L, 2L);
     }
 
