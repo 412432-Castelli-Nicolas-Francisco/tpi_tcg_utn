@@ -1106,6 +1106,10 @@
   height: var(--drag-card-height);
 }
 
+#deck-all .drag-placeholder {
+  display: none;
+}
+
 /* ═════════════════════════════════════════════════════════════════════
    Quick spec tooltip (reusable for builder-card + deck-grid-card)
    ═════════════════════════════════════════════════════════════════════ */
