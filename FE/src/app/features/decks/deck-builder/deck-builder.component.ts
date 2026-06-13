@@ -11,6 +11,7 @@ import {
   signal,
   ViewChildren,
 } from '@angular/core';
+import { Point } from '@angular/cdk/drag-drop';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -56,10 +57,13 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
   private readonly audioService = inject(AudioService);
   private readonly rarityService = inject(RarityService);
   private readonly animationService = inject(AnimationService);
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @ViewChildren('deckGridCard') deckGridCards!: QueryList<ElementRef<HTMLElement>>;
   private previousDeckCardIds = new Set<string>();
   private deckLoaded = false;
+
+  isDragOverDeck = signal(false);
 
   // State
   deckId = signal<number | undefined>(undefined);
@@ -464,6 +468,14 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
     this.deckDescription.set(value);
   }
 
+  onDeckEntered() {
+    this.isDragOverDeck.set(true);
+  }
+
+  onDeckExited() {
+    this.isDragOverDeck.set(false);
+  }
+
   onCardDropFromPool(card: Card) {
     if (this.isReadOnly()) return;
     const isUpdate = this.deckCards().some(dc => dc.card.id === card.id);
@@ -473,12 +485,56 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
 
   onDropInDeck(event: CdkDragDrop<DeckCardEntry[]>) {
     if (this.isReadOnly()) return;
+    this.isDragOverDeck.set(false);
     if (event.previousContainer.id === 'card-pool') {
       const card = event.item.data as Card;
       const isUpdate = this.deckCards().some(dc => dc.card.id === card.id);
       this.addCard(card);
       if (isUpdate) this.animateQuantityBadge(card.id);
+      this.flyCardToDeckCenter(event.dropPoint, card.imageSmallUrl);
     }
+  }
+
+  private flyCardToDeckCenter(dropPoint: Point, imageUrl: string): void {
+    const deckBody = this.elementRef.nativeElement.querySelector<HTMLElement>('.deck-body');
+    if (!deckBody) return;
+
+    const deckRect = deckBody.getBoundingClientRect();
+    const centerX = deckRect.left + deckRect.width / 2;
+    const centerY = deckRect.top + deckRect.height / 2;
+
+    const ghost = document.createElement('img');
+    ghost.src = imageUrl;
+    ghost.setAttribute('aria-hidden', 'true');
+    Object.assign(ghost.style, {
+      position: 'fixed',
+      zIndex: '9999',
+      pointerEvents: 'none',
+      width: '60px',
+      borderRadius: '8px',
+      opacity: '0.9',
+      left: `${dropPoint.x - 30}px`,
+      top: `${dropPoint.y - 30}px`,
+      transformOrigin: 'center',
+    });
+    document.body.appendChild(ghost);
+
+    const cleanup = () => { ghost.parentNode?.removeChild(ghost); };
+
+    if (this.animationService.isMotionReduced()) {
+      cleanup();
+      return;
+    }
+
+    this.animationService.to(ghost, {
+      x: centerX - dropPoint.x,
+      y: centerY - dropPoint.y,
+      scale: 0.35,
+      opacity: 0,
+      duration: 0.38,
+      ease: 'power2.in',
+      onComplete: cleanup,
+    });
   }
 
   onGridCardClick(dc: DeckCardEntry) {

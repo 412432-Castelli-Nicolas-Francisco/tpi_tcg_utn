@@ -329,11 +329,14 @@
     </div>
 
     <!-- Card grid scroll container -->
-    <div class="deck-body">
+    <div class="deck-body" [class.drag-over]="isDragOverDeck()">
       <div class="deck-grid"
            cdkDropList
            id="deck-all"
+           [cdkDropListSortingDisabled]="true"
            [cdkDropListConnectedTo]="['card-pool']"
+           (cdkDropListEntered)="onDeckEntered()"
+           (cdkDropListExited)="onDeckExited()"
            (cdkDropListDropped)="onDropInDeck($event)">
         @if (isLoadingDeck()) {
           <div class="builder-loading"><img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading"></div>
