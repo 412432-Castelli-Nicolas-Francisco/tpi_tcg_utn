@@ -12,7 +12,6 @@ import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize, forkJoin } from 'rxjs';
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
-import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
 import { AnimationService } from '../../../core/services/animation.service';
 import { CardService } from '../../../shared/services/card.service';
@@ -25,7 +24,7 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 @Component({
   selector: 'app-collection-stats',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardItemComponent, CardDetailComponent, LoadingSpinnerComponent, NgIconComponent, TranslatePipe],
+  imports: [CardItemComponent, CardDetailComponent, NgIconComponent, TranslatePipe],
   templateUrl: './collection-stats.component.html',
   styleUrl: './collection-stats.component.css',
 })

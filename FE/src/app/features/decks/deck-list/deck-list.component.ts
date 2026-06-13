@@ -22,7 +22,7 @@ type StarterDeckType = 'fire' | 'grass' | 'water';
 @Component({
   selector: 'app-deck-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmModalComponent, LoadingSpinnerComponent, TranslatePipe],
+  imports: [NgOptimizedImage, ConfirmModalComponent, LoadingSpinnerComponent, TranslatePipe],
   templateUrl: './deck-list.component.html',
   styleUrl: './deck-list.component.css',
 })
