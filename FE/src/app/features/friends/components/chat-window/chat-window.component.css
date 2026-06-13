@@ -3,7 +3,7 @@
   flex-direction: column;
   position: fixed;
   right: 312px;
-  bottom: 0;
+  bottom: 12px;
   width: 280px;
   height: 380px;
   z-index: 199;
