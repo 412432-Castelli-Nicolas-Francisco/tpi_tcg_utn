@@ -6,11 +6,12 @@ import { Router } from '@angular/router';
 
 import { ChatService } from '../../../../shared/services/chat.service';
 import { FriendService } from '../../../../shared/services/friend.service';
+import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal.component';
 import { DirectMessage, Friend } from '../../models/friends.models';
 
 @Component({
   selector: 'app-friends-drawer',
-  imports: [NgIconComponent, TranslatePipe, UpperCasePipe],
+  imports: [NgIconComponent, TranslatePipe, UpperCasePipe, ConfirmModalComponent],
   templateUrl: './friends-drawer.component.html',
   styleUrl: './friends-drawer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +52,7 @@ export class FriendsDrawerComponent {
 
   readonly dismissingIds = signal<Set<number>>(new Set());
   readonly expandedFriendId = signal<number | null>(null);
+  readonly pendingRemoveFriend = signal<Friend | null>(null);
 
   close(): void {
     this.friendService.closeDrawer();
@@ -87,8 +89,20 @@ export class FriendsDrawerComponent {
     this.friendService.closeDrawer();
   }
 
-  removeFriend(_id: number): void {
-    // TODO: implementar eliminación de amigo (HU futura)
+  removeFriend(friend: Friend): void {
+    this.expandedFriendId.set(null);
+    this.pendingRemoveFriend.set(friend);
+  }
+
+  onConfirmRemoveFriend(): void {
+    const friend = this.pendingRemoveFriend();
+    if (!friend) return;
+    this.pendingRemoveFriend.set(null);
+    this.animateDismiss(friend.id, () => this.friendService.removeFriend(friend.id));
+  }
+
+  onCancelRemoveFriend(): void {
+    this.pendingRemoveFriend.set(null);
   }
 
   private animateDismiss(id: number, action: () => void): void {
