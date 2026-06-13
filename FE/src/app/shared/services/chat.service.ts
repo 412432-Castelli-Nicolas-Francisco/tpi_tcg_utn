@@ -1,0 +1,74 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
+import { environment } from '../../../environments/environment';
+import {
+  DirectMessage,
+  DirectMessageHistoryResponse,
+  DirectMessageNotification,
+} from '../../features/friends/models/friends.models';
+import { SocialNotificationService } from './social-notification.service';
+
+@Injectable({ providedIn: 'root' })
+export class ChatService {
+  private readonly http = inject(HttpClient);
+  private readonly injector = inject(Injector);
+  private readonly apiUrl = `${environment.apiUrl}/friends`;
+
+  readonly conversations = signal<Record<number, DirectMessage[]>>({});
+  readonly activeFriendshipId = signal<number | null>(null);
+  readonly unreadByFriendship = signal<Record<number, number>>({});
+
+  readonly activeMessages = computed(() => {
+    const friendshipId = this.activeFriendshipId();
+    return friendshipId !== null ? this.conversations()[friendshipId] ?? [] : [];
+  });
+
+  readonly totalUnreadCount = computed(() =>
+    Object.values(this.unreadByFriendship()).reduce((sum, count) => sum + count, 0)
+  );
+
+  openChat(friendshipId: number): void {
+    this.activeFriendshipId.set(friendshipId);
+    this.unreadByFriendship.update(({ [friendshipId]: _removed, ...rest }) => rest);
+    if (!this.conversations()[friendshipId]) {
+      this.loadHistory(friendshipId);
+    }
+  }
+
+  closeChat(): void {
+    this.activeFriendshipId.set(null);
+  }
+
+  loadHistory(friendshipId: number): void {
+    this.http
+      .get<DirectMessageHistoryResponse>(`${this.apiUrl}/${friendshipId}/messages?page=0&size=50`)
+      .subscribe({
+        next: res => this.conversations.update(map => ({ ...map, [friendshipId]: res.messages })),
+        error: err => console.error('[ChatService] loadHistory failed', err),
+      });
+  }
+
+  sendMessage(friendshipId: number, content: string): void {
+    const trimmed = content.trim();
+    if (!trimmed) return;
+    this.injector
+      .get(SocialNotificationService)
+      .publish(`/app/chat/${friendshipId}/send`, { content: trimmed });
+  }
+
+  appendIncoming(notification: DirectMessageNotification): void {
+    const message = notification.message;
+    this.conversations.update(map => {
+      const existing = map[message.friendshipId] ?? [];
+      if (existing.some(m => m.id === message.id)) return map;
+      return { ...map, [message.friendshipId]: [...existing, message] };
+    });
+
+    if (this.activeFriendshipId() !== message.friendshipId) {
+      this.unreadByFriendship.update(map => ({
+        ...map,
+        [message.friendshipId]: (map[message.friendshipId] ?? 0) + 1,
+      }));
+    }
+  }
+}
