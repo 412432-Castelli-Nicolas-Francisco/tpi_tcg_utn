@@ -60,6 +60,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     this.launcherCanvasService.init(this.canvasRef.nativeElement);
     this.friendService.loadFriends();
     this.friendService.loadPendingRequests();
+    this.chatService.loadUnreadCounts();
     this.socialNotificationService.connect();
   }
 

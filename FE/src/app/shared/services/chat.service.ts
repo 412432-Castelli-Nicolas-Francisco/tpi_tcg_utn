@@ -32,6 +32,7 @@ export class ChatService {
   openChat(friendshipId: number): void {
     this.activeFriendshipId.set(friendshipId);
     this.unreadByFriendship.update(({ [friendshipId]: _removed, ...rest }) => rest);
+    this.markAsRead(friendshipId);
     if (!this.conversations()[friendshipId]) {
       this.loadHistory(friendshipId);
     }
@@ -39,6 +40,21 @@ export class ChatService {
 
   closeChat(): void {
     this.activeFriendshipId.set(null);
+  }
+
+  loadUnreadCounts(): void {
+    this.http.get<Record<string, number>>(`${this.apiUrl}/messages/unread`).subscribe({
+      next: counts => this.unreadByFriendship.set(
+        Object.fromEntries(Object.entries(counts).map(([id, count]) => [Number(id), count]))
+      ),
+      error: err => console.error('[ChatService] loadUnreadCounts failed', err),
+    });
+  }
+
+  markAsRead(friendshipId: number): void {
+    this.http.post(`${this.apiUrl}/${friendshipId}/messages/read`, {}).subscribe({
+      error: err => console.error('[ChatService] markAsRead failed', err),
+    });
   }
 
   loadHistory(friendshipId: number): void {
@@ -72,11 +88,15 @@ export class ChatService {
     });
 
     const isOwnMessage = message.senderId === this.authService.getCurrentUser()?.id;
-    if (!isOwnMessage && this.activeFriendshipId() !== message.friendshipId) {
-      this.unreadByFriendship.update(map => ({
-        ...map,
-        [message.friendshipId]: (map[message.friendshipId] ?? 0) + 1,
-      }));
+    if (!isOwnMessage) {
+      if (this.activeFriendshipId() === message.friendshipId) {
+        this.markAsRead(message.friendshipId);
+      } else {
+        this.unreadByFriendship.update(map => ({
+          ...map,
+          [message.friendshipId]: (map[message.friendshipId] ?? 0) + 1,
+        }));
+      }
     }
   }
 }
