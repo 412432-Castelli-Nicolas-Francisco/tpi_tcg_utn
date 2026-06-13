@@ -529,7 +529,8 @@
       "ONLINE": "En Línea",
       "IN_GAME": "En Partida",
       "AWAY": "Ausente",
-      "OFFLINE": "Desconectado"
+      "OFFLINE": "Desconectado",
+      "PLAYING": "Jugando"
     },
     "ACTIONS": {
       "VIEW_PROFILE": "Ver perfil",

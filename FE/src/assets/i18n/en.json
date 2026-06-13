@@ -529,7 +529,8 @@
       "ONLINE": "Online",
       "IN_GAME": "In Game",
       "AWAY": "Away",
-      "OFFLINE": "Offline"
+      "OFFLINE": "Offline",
+      "PLAYING": "Playing"
     },
     "ACTIONS": {
       "VIEW_PROFILE": "View profile",
