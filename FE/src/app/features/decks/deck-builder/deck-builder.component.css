@@ -476,6 +476,7 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   align-content: start;
+  min-height: 100%;
 }
 
 .deck-grid-card {
