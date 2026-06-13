@@ -60,6 +60,8 @@ playwright/.cache/
 scripts/up.sh
 scripts/down.sh
 .tunnel.pid
+es_sfx*.py
+PERFORMANCE_REPORT.md
 
 # ── IDEs ──────────────────────────────────────────────────────
 .idea/
