@@ -18,6 +18,8 @@ import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { DeckService } from '../../../shared/services/deck.service';
 import { DeckDraftService } from '../../../shared/services/deck-draft.service';
+import { AudioService } from '../../../shared/services/audio.service';
+import { RarityService } from '../../shop/services/rarity.service';
 import { Card, DeckCardApiEntry, DeckCardEntry, ENERGY_TYPES, SUPERTYPE_ORDER, isPokemonSupertype } from '../../../shared/models/card.models';
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
@@ -46,6 +48,8 @@ export class DeckBuilderComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly audioService = inject(AudioService);
+  private readonly rarityService = inject(RarityService);
 
   // State
   deckId = signal<number | undefined>(undefined);
@@ -350,6 +354,7 @@ export class DeckBuilderComponent implements OnInit {
   }
 
   onFilterChipClick(chipType: 'Pokémon' | 'Pokemon' | 'Trainer' | 'Energy') {
+    this.audioService.playSfx('/audio/button-click.m4a');
     const current = this.activeFilterType();
     this.activeFilterType.set(current === chipType ? null : chipType);
   }
@@ -424,6 +429,17 @@ export class DeckBuilderComponent implements OnInit {
     this.deckPaneCollapsed.update(v => !v);
   }
 
+  private cardAddSfxInfo(card: Card): { src: string; tier: 'common' | 'rare' | 'epic' | 'legendary' } {
+    const r = card.rarity ?? '';
+    if (r === 'legendary' || r === 'Legendary' || r === 'Rare Holo EX')
+      return { src: '/audio/card-reveal-legendary.mp3', tier: 'legendary' };
+    if (this.rarityService.isEpicRarity(r))
+      return { src: '/audio/card-reveal-rare.mp3', tier: 'epic' };
+    if (this.rarityService.isHighRarity(r))
+      return { src: '/audio/card-reveal-rare-tier.mp3', tier: 'rare' };
+    return { src: '/audio/card-flip.mp3', tier: 'common' };
+  }
+
   private addCard(card: Card) {
     const current = this.deckCards();
     const existing = current.find(dc => dc.card.id === card.id);
@@ -435,6 +451,9 @@ export class DeckBuilderComponent implements OnInit {
     if (!this.isBasicEnergy(card) && this.getQtyByName(card.name) >= 4) {
       return;
     }
+
+    const { src, tier } = this.cardAddSfxInfo(card);
+    this.audioService.playSfxRarity(src, tier);
 
     if (existing) {
       const updated = current.map(dc =>
@@ -452,6 +471,7 @@ export class DeckBuilderComponent implements OnInit {
 
   onCardRemove(deckCard: DeckCardEntry) {
     if (this.isReadOnly()) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     const current = this.deckCards();
     if (deckCard.quantity > 1) {
       const updated = current.map(dc =>
@@ -493,6 +513,7 @@ export class DeckBuilderComponent implements OnInit {
 
     observable.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
+        this.audioService.playSfx('/audio/deck-save.mp3');
         this.draftService.clear();
         this.router.navigate(['/launcher/decks']);
       },

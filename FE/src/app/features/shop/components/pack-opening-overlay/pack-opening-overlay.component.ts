@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, afterNextRender } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, afterNextRender, inject } from '@angular/core';
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { Card } from '../../../../shared/models/card.models';
 import { PackTheme } from '../../services/shop-theme.service';
 import { RarityService } from '../../services/rarity.service';
+import { AudioService } from '../../../../shared/services/audio.service';
 import { CardRevealComponent } from '../card-reveal/card-reveal.component';
 import { PackSummaryComponent, SummaryCard } from '../pack-summary/pack-summary.component';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -39,6 +40,8 @@ export class PackOpeningOverlayComponent {
   readonly revealedCount = signal(0);
   readonly flipped = signal(false);
 
+  private readonly audioService = inject(AudioService);
+
   constructor(
     private readonly rarityService: RarityService,
     private readonly elementRef: ElementRef<HTMLElement>,
@@ -67,8 +70,25 @@ export class PackOpeningOverlayComponent {
   }
 
   startOpening(): void {
+    this.audioService.playSfx('/audio/pack-open.mp3');
     this.phase.set('opening');
     setTimeout(() => this.phase.set('reveal'), 1500);
+  }
+
+  private rarityTier(rarity: string): 'common' | 'rare' | 'epic' | 'legendary' {
+    const r = rarity?.toLowerCase() ?? '';
+    if (r === 'legendary' || r === 'rare holo ex') return 'legendary';
+    if (this.rarityService.isEpicRarity(rarity)) return 'epic';
+    if (r === 'rare' || r === 'rare holo') return 'rare';
+    return 'common';
+  }
+
+  private sfxForRarity(rarity: string): string {
+    const tier = this.rarityTier(rarity);
+    if (tier === 'legendary') return '/audio/card-reveal-legendary.mp3';
+    if (tier === 'epic')      return '/audio/card-reveal-rare.mp3';
+    if (tier === 'rare')      return '/audio/card-reveal-rare-tier.mp3';
+    return '/audio/card-flip.mp3';
   }
 
   flipCard(): void {
@@ -81,6 +101,11 @@ export class PackOpeningOverlayComponent {
       }
     } else {
       this.flipped.set(true);
+      const card = this.currentCard;
+      if (card) {
+        const tier = this.rarityTier(card.rarity);
+        this.audioService.playSfxRarity(this.sfxForRarity(card.rarity), tier);
+      }
     }
   }
 

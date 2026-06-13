@@ -95,13 +95,15 @@ const RARITY_GLOWS: Record<string, string> = {
       background: transparent;
       cursor: pointer;
       transition: transform 0.22s ease;
-      will-change: transform;
       max-width: 100%;
     }
 
+    /* Promover a capa GPU sólo durante el hover, no permanentemente:
+       con cientos de cartas, un will-change fijo consume GPU de más. */
     .card-item:hover {
       transform: translateY(-5px);
       z-index: 100;
+      will-change: transform;
     }
 
     .card-item.draggable {

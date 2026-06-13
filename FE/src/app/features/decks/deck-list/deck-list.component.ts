@@ -13,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DeckService } from '../../../shared/services/deck.service';
 import { DeckDraftService } from '../../../shared/services/deck-draft.service';
+import { AudioService } from '../../../shared/services/audio.service';
 import { DeckListItem } from '../../../shared/models/card.models';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
@@ -32,6 +33,7 @@ export class DeckListComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly audioService = inject(AudioService);
 
   decks = signal<DeckListItem[]>([]);
   isLoading = signal(true);
@@ -169,6 +171,7 @@ export class DeckListComponent implements OnInit {
 
   onToggleFavorite(deck: DeckListItem, event: Event) {
     event.stopPropagation();
+    this.audioService.playSfx('/audio/turn-notification.m4a');
     this.deckService.toggleFavorite(deck.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (newState: boolean) => {
         this.decks.update(all => {
@@ -184,12 +187,14 @@ export class DeckListComponent implements OnInit {
 
   onDeleteDeck(deck: DeckListItem) {
     if (deck.isStarter) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.pendingDeleteDeck.set(deck);
   }
 
   onConfirmDelete() {
     const deck = this.pendingDeleteDeck();
     if (!deck) return;
+    this.audioService.playSfx('/audio/prize-taken.m4a');
     this.pendingDeleteDeck.set(null);
     this.deckService.deleteDeck(deck.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {

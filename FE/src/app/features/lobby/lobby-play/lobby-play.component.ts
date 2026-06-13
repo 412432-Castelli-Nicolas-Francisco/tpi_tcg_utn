@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AudioService } from '../../../shared/services/audio.service';
 import { PvEModeComponent } from '../components/pve-mode/pve-mode.component';
 import { RankedModeComponent } from '../components/ranked-mode/ranked-mode.component';
 import { PrivateRoomComponent } from '../components/private-room/private-room.component';
@@ -28,6 +29,7 @@ export class LobbyPlayComponent implements OnInit, OnDestroy {
 
   private readonly gameService = inject(GameService);
   private readonly router = inject(Router);
+  private readonly audioService = inject(AudioService);
   private transitionTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly selectedMode = signal<MatchmakingMode>(null);
@@ -80,6 +82,7 @@ export class LobbyPlayComponent implements OnInit, OnDestroy {
 
   selectMode(id: MatchmakingMode): void {
     if (!id || this.transitioningMode()) return;
+    this.audioService.playSfxWithDuck('/audio/mode-select.mp3');
     this.transitioningMode.set(id);
     this.transitionTimer = setTimeout(
       () => this.finishModeTransition(id),
@@ -109,6 +112,7 @@ export class LobbyPlayComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.clearTransitionTimer();
     this.transitioningMode.set(null);
     this.selectedMode.set(null);

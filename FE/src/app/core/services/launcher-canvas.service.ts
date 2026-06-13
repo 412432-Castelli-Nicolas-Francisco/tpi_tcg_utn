@@ -199,6 +199,14 @@ export class LauncherCanvasService {
   private rafId = 0;
   private frame = 0;
   private resizeHandler?: () => void;
+  private visibilityHandler?: () => void;
+  /** Fondo decorativo: 30fps es imperceptible y ahorra ~50% de CPU/GPU. */
+  private readonly frameIntervalMs = 1000 / 30;
+  private lastFrameTime = 0;
+  /** true si el usuario pidió menos animación a nivel SO. */
+  private reducedMotion = false;
+  /** Factor 0.4–1 según núcleos de CPU: menos partículas en equipos modestos. */
+  private quality = 1;
 
   private stars: Star[] = [];
   private cards: Card[] = [];
@@ -217,29 +225,78 @@ export class LauncherCanvasService {
     }
 
     this.ctx = ctx;
+    this.reducedMotion =
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.quality = this.computeQuality();
     this.resize();
     this.resizeHandler = () => this.resize();
     window.addEventListener('resize', this.resizeHandler);
     this.initEntities();
+
+    if (this.reducedMotion) {
+      // Un solo frame estático: misma estética, cero animación.
+      this.renderFrame();
+      return;
+    }
+
+    // Pausar el loop cuando la pestaña no está visible (no gastar CPU de fondo).
+    this.visibilityHandler = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = 0;
+      } else if (!this.rafId) {
+        this.lastFrameTime = 0;
+        this.draw();
+      }
+    };
+    document.addEventListener('visibilitychange', this.visibilityHandler);
     this.draw();
   }
 
   destroy(): void {
     cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
     if (this.resizeHandler) {
       window.removeEventListener('resize', this.resizeHandler);
       this.resizeHandler = undefined;
     }
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = undefined;
+    }
+  }
+
+  /**
+   * Factor para las entidades CARAS (orbes/beams/cards/siluetas: usan gradientes
+   * por frame). Las partículas/estrellas son `arc`+`fill` baratas y casi no se
+   * recortan: el ahorro real ya viene del throttle 30fps + pausa por pestaña.
+   */
+  private computeQuality(): number {
+    const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
+    if (cores <= 4) return 0.7;
+    if (cores <= 8) return 0.85;
+    return 1;
+  }
+
+  /** Entidades caras (gradiente por frame): escalan con `quality`. */
+  private fx(base: number): number {
+    return Math.max(1, Math.round(base * this.quality));
+  }
+
+  /** Partículas/estrellas baratas: piso alto, prácticamente sin recorte. */
+  private cheap(base: number): number {
+    return Math.max(1, Math.round(base * Math.max(0.9, this.quality)));
   }
 
   private initEntities(): void {
-    this.stars = Array.from({ length: 100 }, () => this.createStar());
-    this.cards = Array.from({ length: 18 }, () => this.createCard(true));
-    this.silhouettes = Array.from({ length: 20 }, () => this.createSilhouette(true));
-    this.particles = Array.from({ length: 150 }, () => this.createParticle(true));
-    this.beams = Array.from({ length: 8 }, () => this.createBeam());
-    this.orbs = Array.from({ length: 16 }, () => this.createOrb(true));
-    this.shootingStars = Array.from({ length: 6 }, () => this.createShootingStar(true));
+    this.stars = Array.from({ length: this.cheap(130) }, () => this.createStar());
+    this.cards = Array.from({ length: this.fx(18) }, () => this.createCard(true));
+    this.silhouettes = Array.from({ length: this.fx(20) }, () => this.createSilhouette(true));
+    this.particles = Array.from({ length: this.cheap(210) }, () => this.createParticle(true));
+    this.beams = Array.from({ length: this.fx(8) }, () => this.createBeam());
+    this.orbs = Array.from({ length: this.fx(16) }, () => this.createOrb(true));
+    this.shootingStars = Array.from({ length: this.fx(6) }, () => this.createShootingStar(true));
   }
 
   private resize(): void {
@@ -251,7 +308,22 @@ export class LauncherCanvasService {
     this.canvas.height = window.innerHeight;
   }
 
-  private draw(): void {
+  private draw(now = 0): void {
+    if (!this.canvas || !this.ctx) {
+      return;
+    }
+
+    this.rafId = requestAnimationFrame((t) => this.draw(t));
+
+    // Throttle a ~30fps: saltea frames si todavía no pasó el intervalo.
+    if (now && now - this.lastFrameTime < this.frameIntervalMs) {
+      return;
+    }
+    this.lastFrameTime = now;
+    this.renderFrame();
+  }
+
+  private renderFrame(): void {
     if (!this.canvas || !this.ctx) {
       return;
     }
@@ -266,7 +338,6 @@ export class LauncherCanvasService {
     this.drawSilhouettes(width, height);
     this.drawShootingStars(width);
     this.drawParticles(height);
-    this.rafId = requestAnimationFrame(() => this.draw());
   }
 
   private drawStars(): void {

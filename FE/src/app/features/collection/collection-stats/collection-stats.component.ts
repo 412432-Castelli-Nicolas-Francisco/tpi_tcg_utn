@@ -18,6 +18,7 @@ import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { Card, ENERGY_TYPES } from '../../../shared/models/card.models';
 import { CollectionItem, CollectionStats } from '../../../shared/models/collection.models';
+import { AudioService } from '../../../shared/services/audio.service';
 
 interface CollCard { card: Card; count: number; typeKey: string; }
 
@@ -32,6 +33,7 @@ export class CollectionStatsComponent implements OnInit {
   private readonly collectionService = inject(CollectionService);
   private readonly anim = inject(AnimationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly audioService = inject(AudioService);
 
   private flyoutTL: gsap.core.Timeline | null = null;
 
@@ -140,14 +142,17 @@ export class CollectionStatsComponent implements OnInit {
   }
 
   setFilter(type: 'all' | 'pokemon' | 'trainer' | 'energy') {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.activeFilterType.update(current => current === type ? 'all' : type);
   }
 
   toggleShowAll() {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.showAllCards.update(v => !v);
   }
 
   setEnergyType(type: string) {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.activeEnergyType.update(current => current === type ? null : type);
   }
 
@@ -157,6 +162,7 @@ export class CollectionStatsComponent implements OnInit {
   }
 
   openSpotlight(card: Card, count: number, event: MouseEvent) {
+    this.audioService.playSfx('/audio/card-flip.mp3');
     const cardEl = event.currentTarget as HTMLElement;
     const rect = cardEl?.getBoundingClientRect();
 
@@ -207,6 +213,7 @@ export class CollectionStatsComponent implements OnInit {
   }
 
   closeSpotlight() {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.anim.kill(this.flyoutTL);
     const existing = document.querySelector('.card-flyout');
     if (existing) existing.remove();
