@@ -451,16 +451,44 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
     const rect = el.getBoundingClientRect();
     const tooltip = el.querySelector<HTMLElement>('.card-quick-tooltip');
     const boundary = el.closest<HTMLElement>('.builder-pane')?.getBoundingClientRect();
-    const tooltipWidth = tooltip?.offsetWidth || 220;
-    const gap = 10;
-    const leftLimit = boundary?.left ?? 12;
-    const rightLimit = boundary?.right ?? window.innerWidth - 12;
-    const spaceLeft = rect.left - leftLimit;
-    const spaceRight = rightLimit - rect.right;
-    const fitsRight = spaceRight >= tooltipWidth + gap;
-    const fitsLeft = spaceLeft >= tooltipWidth + gap;
 
-    el.classList.toggle('tooltip-left', !fitsRight && (fitsLeft || spaceLeft > spaceRight));
+    const tooltipW = tooltip?.offsetWidth  || 200;
+    const tooltipH = tooltip?.offsetHeight || 120;
+    const gap = 10;
+
+    const leftLimit   = boundary?.left   ?? 12;
+    const rightLimit  = boundary?.right  ?? window.innerWidth - 12;
+    const topLimit    = boundary?.top    ?? 0;
+    const bottomLimit = boundary?.bottom ?? window.innerHeight;
+
+    const spaceRight = rightLimit  - rect.right;
+    const spaceLeft  = rect.left   - leftLimit;
+    const spaceBelow = bottomLimit - rect.bottom;
+    const spaceAbove = rect.top    - topLimit;
+
+    const fitsRight = spaceRight >= tooltipW + gap;
+    const fitsLeft  = spaceLeft  >= tooltipW + gap;
+
+    const cardCenterY    = rect.top + rect.height / 2;
+    const fitsVertically = (cardCenterY - tooltipH / 2) >= topLimit &&
+                           (cardCenterY + tooltipH / 2) <= bottomLimit;
+
+    const fitsBelow = spaceBelow >= tooltipH + gap;
+    const fitsAbove = spaceAbove >= tooltipH + gap;
+
+    el.classList.remove('tooltip-left', 'tooltip-bottom', 'tooltip-top');
+
+    if (fitsRight && fitsVertically) {
+      // default: right side
+    } else if (fitsLeft && fitsVertically) {
+      el.classList.add('tooltip-left');
+    } else if (fitsBelow) {
+      el.classList.add('tooltip-bottom');
+    } else if (fitsAbove) {
+      el.classList.add('tooltip-top');
+    } else {
+      el.classList.toggle('tooltip-left', spaceLeft > spaceRight);
+    }
   }
 
   onDescriptionInput(event: Event) {
