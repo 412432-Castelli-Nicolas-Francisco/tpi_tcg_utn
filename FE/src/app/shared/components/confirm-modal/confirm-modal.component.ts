@@ -18,6 +18,10 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     </div>
   `,
   styles: [`
+    :host {
+      display: contents;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
