@@ -30,6 +30,15 @@
   padding: 0.6rem 0.75rem;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
+  cursor: grab;
+}
+
+:host.dragging {
+  user-select: none;
+}
+
+:host.dragging .chat-header {
+  cursor: grabbing;
 }
 
 .chat-avatar {

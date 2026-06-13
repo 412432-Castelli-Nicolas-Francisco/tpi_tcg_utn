@@ -3,12 +3,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  HostBinding,
+  HostListener,
   OnInit,
   ViewChild,
   computed,
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIconComponent } from '@ng-icons/core';
@@ -36,12 +39,71 @@ export class ChatWindowComponent implements OnInit, AfterViewChecked {
 
   private readonly chatService = inject(ChatService);
   private readonly authService = inject(AuthService);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   readonly messages = computed(() => this.chatService.conversations()[this.friendshipId()] ?? []);
   readonly currentUserId = this.authService.getCurrentUser()?.id ?? null;
 
   inputText = '';
   private lastMessageCount = 0;
+
+  private readonly position = signal<{ left: number; top: number } | null>(null);
+  private dragging = false;
+  private dragOffsetX = 0;
+  private dragOffsetY = 0;
+
+  @HostBinding('class.dragging')
+  get isDragging(): boolean {
+    return this.dragging;
+  }
+
+  @HostBinding('style.left.px')
+  get hostLeft(): number | null {
+    return this.position()?.left ?? null;
+  }
+
+  @HostBinding('style.top.px')
+  get hostTop(): number | null {
+    return this.position()?.top ?? null;
+  }
+
+  @HostBinding('style.right')
+  get hostRight(): string | null {
+    return this.position() ? 'auto' : null;
+  }
+
+  @HostBinding('style.bottom')
+  get hostBottom(): string | null {
+    return this.position() ? 'auto' : null;
+  }
+
+  startDrag(event: MouseEvent): void {
+    if ((event.target as HTMLElement).closest('.chat-close')) return;
+
+    const rect = this.elementRef.nativeElement.getBoundingClientRect();
+    this.position.set({ left: rect.left, top: rect.top });
+    this.dragOffsetX = event.clientX - rect.left;
+    this.dragOffsetY = event.clientY - rect.top;
+    this.dragging = true;
+    event.preventDefault();
+  }
+
+  @HostListener('document:mousemove', ['$event'])
+  onDrag(event: MouseEvent): void {
+    if (!this.dragging) return;
+
+    const el = this.elementRef.nativeElement;
+    const maxLeft = window.innerWidth - el.offsetWidth;
+    const maxTop = window.innerHeight - el.offsetHeight;
+    const left = Math.min(Math.max(event.clientX - this.dragOffsetX, 0), Math.max(maxLeft, 0));
+    const top = Math.min(Math.max(event.clientY - this.dragOffsetY, 0), Math.max(maxTop, 0));
+    this.position.set({ left, top });
+  }
+
+  @HostListener('document:mouseup')
+  endDrag(): void {
+    this.dragging = false;
+  }
 
   ngOnInit(): void {
     this.chatService.openChat(this.friendshipId());

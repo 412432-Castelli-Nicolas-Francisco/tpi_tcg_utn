@@ -1,5 +1,5 @@
 <div class="chat-window">
-  <div class="chat-header">
+  <div class="chat-header" (mousedown)="startDrag($event)">
     <span class="chat-avatar">{{ friendInitials() }}</span>
     <div class="chat-header-info">
       <span class="chat-friend-name">{{ friendUsername() }}</span>
