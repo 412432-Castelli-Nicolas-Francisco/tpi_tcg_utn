@@ -54,6 +54,24 @@
     </div>
   }
 
+  <!-- Unread Messages Zone -->
+  @if (unreadConversations().length > 0) {
+    <div class="notifications-zone messages-zone">
+      @for (item of unreadConversations(); track item.friend.id) {
+        <button type="button" class="invitation-card message-card" (click)="openChat(item.friend.id)">
+          <span class="inv-avatar message-avatar">{{ item.friend.avatarInitials }}</span>
+          <div class="inv-info">
+            <span class="inv-name">{{ item.friend.username }}</span>
+            @if (item.lastMessage) {
+              <span class="inv-mode message-preview">{{ item.lastMessage.content }}</span>
+            }
+          </div>
+          <span class="message-badge">{{ item.count }}</span>
+        </button>
+      }
+    </div>
+  }
+
   <!-- Body -->
   <div class="drawer-body">
     <!-- Online Friends -->
@@ -79,6 +97,10 @@
                   <button class="friend-action-btn friend-action-btn--profile" (click)="viewProfile(friend.username)">
                     <ng-icon name="heroUser" size="13" />
                     {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
+                  </button>
+                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
+                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
+                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
                   </button>
                   <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
                     <ng-icon name="heroUserMinus" size="13" />
@@ -116,6 +138,10 @@
                     <ng-icon name="heroUser" size="13" />
                     {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
                   </button>
+                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
+                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
+                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
+                  </button>
                   <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
                     <ng-icon name="heroUserMinus" size="13" />
                     {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
@@ -151,6 +177,10 @@
                   <button class="friend-action-btn friend-action-btn--profile" (click)="viewProfile(friend.username)">
                     <ng-icon name="heroUser" size="13" />
                     {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
+                  </button>
+                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
+                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
+                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
                   </button>
                   <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
                     <ng-icon name="heroUserMinus" size="13" />
@@ -188,6 +218,10 @@
                     <ng-icon name="heroUser" size="13" />
                     {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
                   </button>
+                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
+                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
+                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
+                  </button>
                   <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
                     <ng-icon name="heroUserMinus" size="13" />
                     {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
@@ -210,3 +244,12 @@
   </div>
 
 </div>
+
+@if (activeChatFriend()) {
+  <app-chat-window
+    [friendshipId]="activeChatFriend()!.id"
+    [friendUsername]="activeChatFriend()!.username"
+    [friendStatus]="activeChatFriend()!.status"
+    [friendInitials]="activeChatFriend()!.avatarInitials"
+  />
+}

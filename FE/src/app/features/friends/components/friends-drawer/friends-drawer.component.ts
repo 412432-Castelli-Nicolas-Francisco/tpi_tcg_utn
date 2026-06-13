@@ -4,17 +4,21 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
 import { Router } from '@angular/router';
 
+import { ChatService } from '../../../../shared/services/chat.service';
 import { FriendService } from '../../../../shared/services/friend.service';
+import { ChatWindowComponent } from '../chat-window/chat-window.component';
+import { DirectMessage, Friend } from '../../models/friends.models';
 
 @Component({
   selector: 'app-friends-drawer',
-  imports: [NgIconComponent, TranslatePipe, UpperCasePipe],
+  imports: [NgIconComponent, TranslatePipe, UpperCasePipe, ChatWindowComponent],
   templateUrl: './friends-drawer.component.html',
   styleUrl: './friends-drawer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FriendsDrawerComponent {
   private readonly friendService = inject(FriendService);
+  private readonly chatService = inject(ChatService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
 
@@ -28,6 +32,28 @@ export class FriendsDrawerComponent {
   readonly offlineFriends = computed(() => this.friends().filter(f => f.status === 'offline'));
 
   readonly hasAnyFriends = computed(() => this.friends().length > 0);
+
+  readonly activeChatFriend = computed(() => {
+    const friendshipId = this.chatService.activeFriendshipId();
+    return friendshipId !== null ? this.friends().find(f => f.id === friendshipId) ?? null : null;
+  });
+
+  readonly unreadConversations = computed(() => {
+    const unread = this.chatService.unreadByFriendship();
+    const conversations = this.chatService.conversations();
+    const friends = this.friends();
+
+    return Object.entries(unread)
+      .filter(([, count]) => count > 0)
+      .map(([friendshipIdStr, count]) => {
+        const friendshipId = Number(friendshipIdStr);
+        const friend = friends.find(f => f.id === friendshipId);
+        if (!friend) return null;
+        const messages = conversations[friendshipId] ?? [];
+        return { friend, count, lastMessage: messages[messages.length - 1] };
+      })
+      .filter((entry): entry is { friend: Friend; count: number; lastMessage: DirectMessage } => entry !== null);
+  });
 
   readonly dismissingIds = signal<Set<number>>(new Set());
   readonly expandedFriendId = signal<number | null>(null);
@@ -54,6 +80,11 @@ export class FriendsDrawerComponent {
 
   toggleFriendActions(id: number): void {
     this.expandedFriendId.update(current => current === id ? null : id);
+  }
+
+  openChat(friendshipId: number): void {
+    this.expandedFriendId.set(null);
+    this.chatService.openChat(friendshipId);
   }
 
   viewProfile(username: string): void {
