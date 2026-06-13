@@ -1,11 +1,15 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   OnInit,
-  signal
+  QueryList,
+  signal,
+  ViewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -14,6 +18,7 @@ import { forkJoin, Subject } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { NgIconComponent } from '@ng-icons/core';
+import { AnimationService } from '../../../core/services/animation.service';
 import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { DeckService } from '../../../shared/services/deck.service';
@@ -39,7 +44,7 @@ import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
-export class DeckBuilderComponent implements OnInit {
+export class DeckBuilderComponent implements OnInit, AfterViewInit {
   private readonly cardService = inject(CardService);
   private readonly collectionService = inject(CollectionService);
   private readonly deckService = inject(DeckService);
@@ -50,6 +55,11 @@ export class DeckBuilderComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly audioService = inject(AudioService);
   private readonly rarityService = inject(RarityService);
+  private readonly animationService = inject(AnimationService);
+
+  @ViewChildren('deckGridCard') deckGridCards!: QueryList<ElementRef<HTMLElement>>;
+  private previousDeckCardIds = new Set<string>();
+  private deckLoaded = false;
 
   // State
   deckId = signal<number | undefined>(undefined);
@@ -257,6 +267,55 @@ export class DeckBuilderComponent implements OnInit {
     this.selectedViewerCard.set(null);
   }
 
+  ngAfterViewInit() {
+    this.deckGridCards.changes.pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.animateNewDeckCards());
+  }
+
+  private animateNewDeckCards(): void {
+    const allCurrentIds = new Set(this.deckCards().map(dc => dc.card.id));
+
+    if (!this.deckLoaded) {
+      if (!this.isLoadingDeck() && !this.isLoadingCards()) {
+        this.previousDeckCardIds = allCurrentIds;
+        this.deckLoaded = true;
+      }
+      return;
+    }
+
+    const newIds = [...allCurrentIds].filter(id => !this.previousDeckCardIds.has(id));
+    if (newIds.length > 0) {
+      this.deckGridCards.forEach(ref => {
+        const cardId = ref.nativeElement.dataset['cardId'];
+        if (cardId && newIds.includes(cardId)) {
+          this.animationService.fromTo(
+            ref.nativeElement,
+            { scale: 0.6, opacity: 0, y: -10 },
+            { scale: 1, opacity: 1, y: 0, duration: 0.3, ease: 'back.out(1.4)', clearProps: 'transform,opacity' }
+          );
+        }
+      });
+    }
+
+    this.previousDeckCardIds = allCurrentIds;
+  }
+
+  private getDeckCardElement(cardId: string): HTMLElement | null {
+    return this.deckGridCards.find(ref => ref.nativeElement.dataset['cardId'] === cardId)?.nativeElement ?? null;
+  }
+
+  private animateQuantityBadge(cardId: string): void {
+    setTimeout(() => {
+      const badge = this.getDeckCardElement(cardId)?.querySelector<HTMLElement>('.deck-grid-qty');
+      if (!badge) return;
+      this.animationService.fromTo(badge,
+        { scale: 1.5 },
+        { scale: 1, duration: 0.25, ease: 'back.out(2)' }
+      );
+    }, 0);
+  }
+
   ngOnInit() {
     this.searchTermDebounce$.pipe(
       debounceTime(200),
@@ -407,13 +466,18 @@ export class DeckBuilderComponent implements OnInit {
 
   onCardDropFromPool(card: Card) {
     if (this.isReadOnly()) return;
+    const isUpdate = this.deckCards().some(dc => dc.card.id === card.id);
     this.addCard(card);
+    if (isUpdate) this.animateQuantityBadge(card.id);
   }
 
   onDropInDeck(event: CdkDragDrop<DeckCardEntry[]>) {
     if (this.isReadOnly()) return;
     if (event.previousContainer.id === 'card-pool') {
-      this.addCard(event.item.data as Card);
+      const card = event.item.data as Card;
+      const isUpdate = this.deckCards().some(dc => dc.card.id === card.id);
+      this.addCard(card);
+      if (isUpdate) this.animateQuantityBadge(card.id);
     }
   }
 
@@ -425,7 +489,7 @@ export class DeckBuilderComponent implements OnInit {
   onDropInPool(event: CdkDragDrop<Card[], DeckCardEntry[]>) {
     if (this.isReadOnly()) return;
     if (event.previousContainer.id === 'deck-all') {
-      this.onCardRemove(event.item.data as DeckCardEntry);
+      this.onCardRemove(event.item.data as DeckCardEntry, false);
     }
   }
 
@@ -483,16 +547,31 @@ export class DeckBuilderComponent implements OnInit {
     }
   }
 
-  onCardRemove(deckCard: DeckCardEntry) {
+  onCardRemove(deckCard: DeckCardEntry, animate = true) {
     if (this.isReadOnly()) return;
     this.audioService.playSfx('/audio/button-click.m4a');
     const current = this.deckCards();
     if (deckCard.quantity > 1) {
-      const updated = current.map(dc =>
+      this.deckCards.set(current.map(dc =>
         dc.card.id === deckCard.card.id ? { ...dc, quantity: dc.quantity - 1 } : dc
-      );
-      this.deckCards.set(updated);
+      ));
+      if (animate) this.animateQuantityBadge(deckCard.card.id);
     } else {
+      if (animate) {
+        const el = this.getDeckCardElement(deckCard.card.id);
+        if (el) {
+          this.animationService.to(el, {
+            scale: 0.75,
+            opacity: 0,
+            duration: 0.18,
+            ease: 'power2.in',
+            onComplete: () => {
+              this.deckCards.set(this.deckCards().filter(dc => dc.card.id !== deckCard.card.id));
+            }
+          });
+          return;
+        }
+      }
       this.deckCards.set(current.filter(dc => dc.card.id !== deckCard.card.id));
     }
   }

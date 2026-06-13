@@ -343,7 +343,7 @@
           </div>
         } @else {
           @for (dc of filteredDeckCards(); track dc.card.id) {
-            <div class="deck-grid-card" [attr.data-rarity]="dc.card.rarity" (click)="onGridCardClick(dc)" (mouseenter)="positionTooltip($event)">
+            <div class="deck-grid-card" #deckGridCard [attr.data-card-id]="dc.card.id" [attr.data-rarity]="dc.card.rarity" (click)="onGridCardClick(dc)" (mouseenter)="positionTooltip($event)">
               <div class="deck-grid-face">
                 <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" draggable="false" />
                 <div class="deck-grid-qty">×{{ dc.quantity }}</div>
