@@ -12,6 +12,7 @@ export class RouteMusicService {
   private readonly injector = inject(Injector);
 
   private readonly menuTrack = '/audio/menu-theme.mp3';
+  private readonly playTrack = '/audio/phoenix-rising.m4a';
   private readonly fadeDurationMs = 400;
   private readonly gameTransitionMs = 1500;
 
@@ -38,6 +39,8 @@ export class RouteMusicService {
       this.audioService.stopMusic();
     } else if (url.startsWith('/game/')) {
       this.audioService.fadeOutAndStop(this.gameTransitionMs);
+    } else if (url.startsWith('/launcher/play')) {
+      this.audioService.playMusic(this.playTrack, true, this.fadeDurationMs);
     } else if (url.startsWith('/launcher/')) {
       this.audioService.playMusic(this.menuTrack, true, this.fadeDurationMs);
     }

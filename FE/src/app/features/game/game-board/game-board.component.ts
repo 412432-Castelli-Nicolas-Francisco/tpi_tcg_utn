@@ -98,11 +98,6 @@ const CARD_FLIGHT_LAND_MS = 1012;
 const CARD_FLIGHT_TOTAL_MS = 1120;
 const MUSIC_TRACKS = [
   {
-    id: 'phoenix-rising',
-    name: 'Phoenix Rising',
-    src: '/audio/phoenix-rising.m4a',
-  },
-  {
     id: 'shredder-neozoic',
     name: 'Battle song 1',
     src: '/audio/battle-theme.m4a',
