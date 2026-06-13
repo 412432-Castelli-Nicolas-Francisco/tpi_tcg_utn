@@ -55,10 +55,7 @@
   }
 
   @if (isLoading()) {
-    <div class="decks-loading" role="status">
-      <div class="decks-spinner" aria-hidden="true"></div>
-      <span>{{ 'DECKS.LOADING' | translate }}</span>
-    </div>
+    <app-loading-spinner />
   }
 
   @if (!isLoading()) {

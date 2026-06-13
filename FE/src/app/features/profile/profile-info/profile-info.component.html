@@ -1,7 +1,7 @@
 <!-- Loading -->
 @if (loading()) {
   <div class="pi-loading">
-    <div class="pi-spinner"></div>
+    <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading">
     <span>{{ 'PROFILE.INFO.LOADING' | translate }}</span>
   </div>
 }
@@ -94,7 +94,7 @@
           }
           <div class="pi-avatar-overlay">
             @if (avatarSaving()) {
-              <div class="pi-spinner pi-spinner-sm"></div>
+              <img class="codemon-spinner codemon-spinner-sm" src="assets/codemon-loader.svg" alt="">
             } @else {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>

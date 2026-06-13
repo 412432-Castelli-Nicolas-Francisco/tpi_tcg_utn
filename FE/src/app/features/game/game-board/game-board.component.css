@@ -121,16 +121,10 @@
   animation: action-error-in .18s ease-out;
   pointer-events: none;
 }
-.slow-network-badge .spinner {
+.slow-network-badge .codemon-spinner {
   width: .78rem;
   height: .78rem;
-  border-radius: 50%;
-  border: 2px solid rgba(251, 191, 36, .35);
-  border-top-color: #fbbf24;
-  animation: slow-network-spin 0.9s linear infinite;
-}
-@keyframes slow-network-spin {
-  to { transform: rotate(360deg); }
+  animation: spin 0.9s linear infinite;
 }
 
 @keyframes action-error-in {

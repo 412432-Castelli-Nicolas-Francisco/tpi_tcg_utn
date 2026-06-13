@@ -36,6 +36,12 @@
   50% { transform: translateY(-3px) scale(1.02); }
 }
 
+.codemon-spinner {
+  width: 16px;
+  height: 16px;
+  animation: spin 0.7s linear infinite;
+}
+
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -485,15 +491,6 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-}
-
-.spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgba(10, 10, 15, 0.3);
-  border-top-color: #0a0a0f;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
 }
 
 .strength-bar {

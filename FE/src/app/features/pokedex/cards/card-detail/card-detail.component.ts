@@ -72,7 +72,7 @@ const RARITY_LABELS: Record<string, string> = {
 
       @if (isLoading()) {
         <div class="spotlight-state" (click)="$event.stopPropagation()">
-          <div class="spinner"></div>
+          <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading">
           <span>{{ 'POKEDEX.DETAIL.LOADING' | translate }}</span>
         </div>
       } @else if (error()) {

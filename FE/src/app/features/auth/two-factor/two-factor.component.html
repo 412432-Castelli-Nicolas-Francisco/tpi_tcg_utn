@@ -70,7 +70,7 @@
     <button type="button" class="submit-btn" [disabled]="isLoading()" (click)="onSubmit()">
       <span class="btn-inner">
         @if (isLoading()) {
-          <span class="spinner"></span>
+          <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
           {{ '2FA.VERIFYING' | translate }}
         } @else {
           {{ '2FA.SUBMIT' | translate }}

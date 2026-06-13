@@ -209,10 +209,8 @@
   50%       { transform: scale(1.08); }
 }
 
-.spinner {
-  width: 44px; height: 44px;
-  border: 3px solid var(--border); border-top-color: var(--gold);
-  border-radius: 50%; animation: spin 0.8s linear infinite;
+.codemon-spinner {
+  width: 44px;
+  height: 44px;
+  animation: spin 0.8s linear infinite;
 }
-
-@keyframes spin { to { transform: rotate(360deg); } }

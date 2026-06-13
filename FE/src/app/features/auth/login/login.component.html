@@ -190,7 +190,7 @@
           (keydown.tab)="$event.preventDefault(); loginFirstField.focus()">
           <span class="btn-inner">
             @if (isLoading()) {
-              <span class="spinner"></span>
+              <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
               {{ 'AUTH.LOGIN.SIGNING_IN' | translate }}
             } @else {
               {{ 'COMMON.SIGN_IN' | translate }}
@@ -353,7 +353,7 @@
           (keydown.tab)="$event.preventDefault(); regFirstField.focus()">
           <span class="btn-inner">
             @if (isLoading()) {
-              <span class="spinner"></span>
+              <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
               {{ 'AUTH.REGISTER.CREATING' | translate }}
             } @else {
               {{ 'AUTH.REGISTER.SUBMIT' | translate }}

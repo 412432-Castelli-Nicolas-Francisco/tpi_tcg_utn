@@ -97,13 +97,11 @@
 
 .room-waiting { font-size: 12px; color: var(--text-secondary); margin: 0; }
 
-.spinner {
-  width: 28px; height: 28px;
-  border: 2px solid var(--border); border-top-color: var(--gold);
-  border-radius: 50%; animation: spin 0.8s linear infinite;
+.codemon-spinner {
+  width: 28px;
+  height: 28px;
+  animation: spin 0.8s linear infinite;
 }
-
-@keyframes spin { to { transform: rotate(360deg); } }
 
 /* Join input */
 .code-input {
