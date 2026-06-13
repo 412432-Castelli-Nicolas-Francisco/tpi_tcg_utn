@@ -399,8 +399,8 @@
 
 .friend-actions {
   display: flex;
-  gap: 6px;
-  padding: 6px 8px 8px 52px;
+  gap: 4px;
+  padding: 6px 8px 8px;
   animation: actionsExpand 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -412,17 +412,20 @@
 .friend-action-btn {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
   height: 26px;
-  padding: 0 10px;
+  padding: 0 6px;
   border-radius: 5px;
   border: 1px solid;
   cursor: pointer;
   font-family: 'Nunito', sans-serif;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   transition: background 0.15s, border-color 0.15s;
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .friend-action-btn--profile {
