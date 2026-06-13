@@ -64,3 +64,25 @@ export interface FriendRequestNotification {
   from: ApiFriendSummary;
   sentAt: string;
 }
+
+export interface DirectMessage {
+  id: number;
+  friendshipId: number;
+  senderId: number;
+  senderUsername: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface DirectMessageHistoryResponse {
+  messages: DirectMessage[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface DirectMessageNotification {
+  eventType: 'DIRECT_MESSAGE';
+  message: DirectMessage;
+}
