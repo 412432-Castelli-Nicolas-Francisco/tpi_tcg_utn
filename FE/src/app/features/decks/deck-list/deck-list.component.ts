@@ -15,13 +15,14 @@ import { DeckService } from '../../../shared/services/deck.service';
 import { DeckDraftService } from '../../../shared/services/deck-draft.service';
 import { DeckListItem } from '../../../shared/models/card.models';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
+import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 
 type StarterDeckType = 'fire' | 'grass' | 'water';
 
 @Component({
   selector: 'app-deck-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmModalComponent, NgOptimizedImage, TranslatePipe],
+  imports: [NgOptimizedImage, ConfirmModalComponent, LoadingSpinnerComponent, TranslatePipe],
   templateUrl: './deck-list.component.html',
   styleUrl: './deck-list.component.css',
 })

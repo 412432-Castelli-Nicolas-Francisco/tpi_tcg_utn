@@ -101,20 +101,17 @@
 }
 
 /* spinner */
-.pi-spinner {
+.codemon-spinner {
   width: 22px;
   height: 22px;
-  border: 2px solid rgba(201, 162, 39, 0.2);
-  border-top-color: var(--gold);
-  border-radius: 50%;
-  animation: pi-spin 0.7s linear infinite;
+  animation: spin 0.7s linear infinite;
   flex-shrink: 0;
 }
-.pi-spinner-sm {
+.codemon-spinner-sm {
   width: 16px;
   height: 16px;
 }
-@keyframes pi-spin {
+@keyframes spin {
   to { transform: rotate(360deg); }
 }
 

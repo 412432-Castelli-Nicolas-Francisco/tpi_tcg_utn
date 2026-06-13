@@ -79,7 +79,7 @@
 
       <div class="deck-viewer-body">
         @if (isLoadingDeck()) {
-          <div class="builder-loading"><div class="spinner"></div></div>
+          <div class="builder-loading"><img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading"></div>
         } @else if (loadError()) {
           <div class="builder-error" role="alert">
             <p>{{ loadError() }}</p>
@@ -222,7 +222,7 @@
       <!-- Cards grid -->
       @if (isLoadingCards()) {
         <div class="builder-loading">
-          <div class="spinner"></div>
+          <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading">
           <span>{{ 'DECKS.BUILDER.LOADING_CARDS' | translate }}</span>
         </div>
       } @else {
@@ -336,7 +336,7 @@
            [cdkDropListConnectedTo]="['card-pool']"
            (cdkDropListDropped)="onDropInDeck($event)">
         @if (isLoadingDeck()) {
-          <div class="builder-loading"><div class="spinner"></div></div>
+          <div class="builder-loading"><img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading"></div>
         } @else if (filteredDeckCards().length === 0) {
           <div class="deck-grid-empty">
             <p>{{ 'DECKS.BUILDER.GRID_EMPTY' | translate }}</p>

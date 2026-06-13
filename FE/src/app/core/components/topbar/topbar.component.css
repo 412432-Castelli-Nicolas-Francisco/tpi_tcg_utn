@@ -5,6 +5,11 @@
   flex-shrink: 0;
 }
 
+@keyframes l1bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.02); }
+}
+
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -83,9 +88,10 @@
   color: var(--gold-light);
 }
 
-.topbar-logo svg {
+.topbar-logo .logo-orb {
   width: 100%;
   height: 100%;
+  animation: l1bob 4s ease-in-out infinite;
 }
 
 /* ── Desktop Navigation ── */
