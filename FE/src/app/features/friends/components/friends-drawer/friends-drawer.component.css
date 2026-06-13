@@ -389,6 +389,10 @@
   flex-direction: column;
 }
 
+.friend-item.dismissing {
+  animation: invDismiss 0.26s ease forwards;
+}
+
 .friend-item .row {
   cursor: pointer;
 }
