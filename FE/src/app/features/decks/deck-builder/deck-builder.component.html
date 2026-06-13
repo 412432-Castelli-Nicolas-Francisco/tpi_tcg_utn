@@ -282,11 +282,6 @@
   }
 
   @if (!isReadOnly()) {
-    <!-- Toggle button -->
-    <button class="deck-toggle" (click)="toggleDeckPane()" type="button" [attr.aria-label]="deckPaneCollapsed() ? 'Expand deck pane' : 'Collapse deck pane'">
-      {{ deckPaneCollapsed() ? '▶' : '◀' }}
-    </button>
-
     <!-- ═══════════════════════════════════════════════════════════════════
          DECK PANE (edit mode only)
          ═══════════════════════════════════════════════════════════════════ -->

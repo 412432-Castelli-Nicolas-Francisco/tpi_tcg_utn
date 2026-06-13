@@ -5,7 +5,7 @@
 
 .deck-builder {
   display: grid;
-  grid-template-columns: 1fr auto var(--deck-pane-width, 340px);
+  grid-template-columns: 1fr var(--deck-pane-width, 340px);
   gap: 16px;
   height: 100%;
   padding: 16px;
@@ -14,7 +14,7 @@
     radial-gradient(ellipse at top, rgba(201,162,39,0.04), transparent 60%);
 }
 .deck-builder:has(.deck-pane-wrap.collapsed) {
-  grid-template-columns: 1fr auto 0px;
+  grid-template-columns: 1fr 0px;
 }
 .deck-builder.read-only {
   grid-template-columns: 1fr;
