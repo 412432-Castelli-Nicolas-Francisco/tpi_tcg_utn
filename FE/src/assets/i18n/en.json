@@ -537,6 +537,10 @@
       "REMOVE": "Remove",
       "CHAT": "Chat"
     },
+    "REMOVE_CONFIRM": {
+      "TITLE": "Remove friend",
+      "MESSAGE": "Remove {{name}} from your friends list?"
+    },
     "CHAT": {
       "EMPTY": "No messages yet. Say hi!",
       "PLACEHOLDER": "Type a message...",
