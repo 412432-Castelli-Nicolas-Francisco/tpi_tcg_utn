@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, afterNextRender } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, afterNextRender, inject } from '@angular/core';
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { Card } from '../../../../shared/models/card.models';
 import { PackTheme } from '../../services/shop-theme.service';
 import { RarityService } from '../../services/rarity.service';
+import { AudioService } from '../../../../shared/services/audio.service';
 import { CardRevealComponent } from '../card-reveal/card-reveal.component';
 import { PackSummaryComponent, SummaryCard } from '../pack-summary/pack-summary.component';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -39,6 +40,8 @@ export class PackOpeningOverlayComponent {
   readonly revealedCount = signal(0);
   readonly flipped = signal(false);
 
+  private readonly audioService = inject(AudioService);
+
   constructor(
     private readonly rarityService: RarityService,
     private readonly elementRef: ElementRef<HTMLElement>,
@@ -67,6 +70,7 @@ export class PackOpeningOverlayComponent {
   }
 
   startOpening(): void {
+    this.audioService.playSfx('/audio/pack-open.mp3');
     this.phase.set('opening');
     setTimeout(() => this.phase.set('reveal'), 1500);
   }
@@ -81,6 +85,11 @@ export class PackOpeningOverlayComponent {
       }
     } else {
       this.flipped.set(true);
+      if (this.currentCardIsEpic) {
+        this.audioService.playSfx('/audio/card-reveal-rare.mp3');
+      } else {
+        this.audioService.playSfx('/audio/card-flip.mp3');
+      }
     }
   }
 
