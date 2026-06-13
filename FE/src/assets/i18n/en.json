@@ -529,11 +529,22 @@
       "ONLINE": "Online",
       "IN_GAME": "In Game",
       "AWAY": "Away",
-      "OFFLINE": "Offline"
+      "OFFLINE": "Offline",
+      "PLAYING": "Playing"
     },
     "ACTIONS": {
       "VIEW_PROFILE": "View profile",
-      "REMOVE": "Remove"
+      "REMOVE": "Remove",
+      "CHAT": "Chat"
+    },
+    "REMOVE_CONFIRM": {
+      "TITLE": "Remove friend",
+      "MESSAGE": "Remove {{name}} from your friends list?"
+    },
+    "CHAT": {
+      "EMPTY": "No messages yet. Say hi!",
+      "PLACEHOLDER": "Type a message...",
+      "OFFLINE_NOTICE": "Your friend is offline, they'll see your message once they reconnect."
     }
   },
   "LEADERBOARD": {

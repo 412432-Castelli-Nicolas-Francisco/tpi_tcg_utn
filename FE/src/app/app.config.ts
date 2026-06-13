@@ -46,6 +46,8 @@ import {
   heroUserMinus,
   heroCheckCircle,
   heroExclamationTriangle,
+  heroChatBubbleLeftRight,
+  heroPaperAirplane,
 } from '@ng-icons/heroicons/outline';
 import { lucideHandCoins, lucideBoxes } from '@ng-icons/lucide';
 
@@ -124,6 +126,8 @@ export const appConfig: ApplicationConfig = {
       heroUserMinus,
       heroCheckCircle,
       heroExclamationTriangle,
+      heroChatBubbleLeftRight,
+      heroPaperAirplane,
       lucideHandCoins,
       lucideBoxes,
     }),

@@ -100,6 +100,53 @@
   background: rgba(245, 158, 11, 0.03);
 }
 
+.messages-zone {
+  border-bottom: 1px solid rgba(99, 102, 241, 0.15);
+  background: rgba(99, 102, 241, 0.04);
+}
+
+.message-card {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  border-color: rgba(99, 102, 241, 0.25);
+  background: rgba(99, 102, 241, 0.06);
+}
+
+.message-card:hover {
+  background: rgba(99, 102, 241, 0.12);
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+.message-avatar {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(124, 58, 237, 0.2));
+  border-color: rgba(99, 102, 241, 0.35);
+  color: #a5b4fc;
+}
+
+.message-preview {
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.message-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: #6366f1;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: 'Nunito', sans-serif;
+  flex-shrink: 0;
+}
+
 .invitation-card {
   display: flex;
   align-items: center;
@@ -342,14 +389,18 @@
   flex-direction: column;
 }
 
+.friend-item.dismissing {
+  animation: invDismiss 0.26s ease forwards;
+}
+
 .friend-item .row {
   cursor: pointer;
 }
 
 .friend-actions {
   display: flex;
-  gap: 6px;
-  padding: 6px 8px 8px 52px;
+  gap: 4px;
+  padding: 6px 8px 8px;
   animation: actionsExpand 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -361,17 +412,20 @@
 .friend-action-btn {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
   height: 26px;
-  padding: 0 10px;
+  padding: 0 6px;
   border-radius: 5px;
   border: 1px solid;
   cursor: pointer;
   font-family: 'Nunito', sans-serif;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   transition: background 0.15s, border-color 0.15s;
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .friend-action-btn--profile {
@@ -394,6 +448,17 @@
 .friend-action-btn--remove:hover {
   background: rgba(239, 68, 68, 0.14);
   border-color: rgba(239, 68, 68, 0.38);
+}
+
+.friend-action-btn--chat {
+  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+}
+
+.friend-action-btn--chat:hover {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.38);
 }
 
 /* ── Empty State ── */

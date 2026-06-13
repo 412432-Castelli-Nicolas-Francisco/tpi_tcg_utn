@@ -17,6 +17,7 @@ import {
 
 export type OnlineStatus = Friend['status'];
 import { environment } from '../../../environments/environment';
+import { ChatService } from './chat.service';
 
 const MOCK_FRIENDS: Friend[] = [
   { id: 1, username: 'AshKetchum', status: 'in-game', avatarInitials: 'AK' },
@@ -44,6 +45,7 @@ export class FriendService {
   readonly searchQuery = signal('');
 
   private readonly http = inject(HttpClient);
+  private readonly chatService = inject(ChatService);
   private readonly apiUrl = `${environment.apiUrl}/friends`;
 
   readonly friends = signal<Friend[]>([]);
@@ -52,7 +54,9 @@ export class FriendService {
 
   readonly pendingRequestsCount = computed(() => this.requests().length);
   readonly pendingInvitationsCount = computed(() => this.invitations().length);
-  readonly totalBadgeCount = computed(() => this.pendingRequestsCount() + this.pendingInvitationsCount());
+  readonly totalBadgeCount = computed(() =>
+    this.pendingRequestsCount() + this.pendingInvitationsCount() + this.chatService.totalUnreadCount()
+  );
 
   readonly unseenRequestsCount = computed(() => this.requests().filter(r => !r.isSeen).length);
   readonly unseenInvitationsCount = computed(() => this.invitations().filter(i => !i.isSeen).length);

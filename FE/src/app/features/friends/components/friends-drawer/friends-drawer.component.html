@@ -54,6 +54,24 @@
     </div>
   }
 
+  <!-- Unread Messages Zone -->
+  @if (unreadConversations().length > 0) {
+    <div class="notifications-zone messages-zone">
+      @for (item of unreadConversations(); track item.friend.id) {
+        <button type="button" class="invitation-card message-card" (click)="openChat(item.friend.id)">
+          <span class="inv-avatar message-avatar">{{ item.friend.avatarInitials }}</span>
+          <div class="inv-info">
+            <span class="inv-name">{{ item.friend.username }}</span>
+            @if (item.lastMessage) {
+              <span class="inv-mode message-preview">{{ item.lastMessage.content }}</span>
+            }
+          </div>
+          <span class="message-badge">{{ item.count }}</span>
+        </button>
+      }
+    </div>
+  }
+
   <!-- Body -->
   <div class="drawer-body">
     <!-- Online Friends -->
@@ -65,7 +83,7 @@
         </div>
         <div class="section-body">
           @for (friend of onlineFriends(); track friend.id) {
-            <div class="friend-item">
+            <div class="friend-item" [class.dismissing]="isDismissing(friend.id)">
               <div class="row status-online" (click)="toggleFriendActions(friend.id)">
                 <span class="row-avatar">{{ friend.avatarInitials }}</span>
                 <div class="row-info">
@@ -80,7 +98,11 @@
                     <ng-icon name="heroUser" size="13" />
                     {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
                   </button>
-                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
+                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
+                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
+                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
+                  </button>
+                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend)">
                     <ng-icon name="heroUserMinus" size="13" />
                     {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
                   </button>
@@ -101,7 +123,7 @@
         </div>
         <div class="section-body">
           @for (friend of inGameFriends(); track friend.id) {
-            <div class="friend-item">
+            <div class="friend-item" [class.dismissing]="isDismissing(friend.id)">
               <div class="row status-in-game" (click)="toggleFriendActions(friend.id)">
                 <span class="row-avatar">{{ friend.avatarInitials }}</span>
                 <div class="row-info">
@@ -116,7 +138,11 @@
                     <ng-icon name="heroUser" size="13" />
                     {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
                   </button>
-                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
+                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
+                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
+                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
+                  </button>
+                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend)">
                     <ng-icon name="heroUserMinus" size="13" />
                     {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
                   </button>
@@ -137,7 +163,7 @@
         </div>
         <div class="section-body">
           @for (friend of awayFriends(); track friend.id) {
-            <div class="friend-item">
+            <div class="friend-item" [class.dismissing]="isDismissing(friend.id)">
               <div class="row status-away" (click)="toggleFriendActions(friend.id)">
                 <span class="row-avatar">{{ friend.avatarInitials }}</span>
                 <div class="row-info">
@@ -152,7 +178,11 @@
                     <ng-icon name="heroUser" size="13" />
                     {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
                   </button>
-                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
+                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
+                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
+                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
+                  </button>
+                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend)">
                     <ng-icon name="heroUserMinus" size="13" />
                     {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
                   </button>
@@ -173,7 +203,7 @@
         </div>
         <div class="section-body">
           @for (friend of offlineFriends(); track friend.id) {
-            <div class="friend-item">
+            <div class="friend-item" [class.dismissing]="isDismissing(friend.id)">
               <div class="row status-offline" (click)="toggleFriendActions(friend.id)">
                 <span class="row-avatar">{{ friend.avatarInitials }}</span>
                 <div class="row-info">
@@ -188,7 +218,11 @@
                     <ng-icon name="heroUser" size="13" />
                     {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
                   </button>
-                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend.id)">
+                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
+                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
+                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
+                  </button>
+                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend)">
                     <ng-icon name="heroUserMinus" size="13" />
                     {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
                   </button>
@@ -210,3 +244,14 @@
   </div>
 
 </div>
+
+@if (pendingRemoveFriend()) {
+  <app-confirm-modal
+    [title]="'FRIENDS.REMOVE_CONFIRM.TITLE' | translate"
+    [message]="'FRIENDS.REMOVE_CONFIRM.MESSAGE' | translate:{name: pendingRemoveFriend()!.username}"
+    [confirmLabel]="'COMMON.DELETE' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    (confirmed)="onConfirmRemoveFriend()"
+    (cancelled)="onCancelRemoveFriend()"
+  />
+}

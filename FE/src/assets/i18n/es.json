@@ -529,11 +529,22 @@
       "ONLINE": "En Línea",
       "IN_GAME": "En Partida",
       "AWAY": "Ausente",
-      "OFFLINE": "Desconectado"
+      "OFFLINE": "Desconectado",
+      "PLAYING": "Jugando"
     },
     "ACTIONS": {
       "VIEW_PROFILE": "Ver perfil",
-      "REMOVE": "Eliminar"
+      "REMOVE": "Eliminar",
+      "CHAT": "Chat"
+    },
+    "REMOVE_CONFIRM": {
+      "TITLE": "Eliminar amigo",
+      "MESSAGE": "¿Eliminar a {{name}} de tu lista de amigos?"
+    },
+    "CHAT": {
+      "EMPTY": "Todavía no hay mensajes. ¡Saludá!",
+      "PLACEHOLDER": "Escribí un mensaje...",
+      "OFFLINE_NOTICE": "Tu amigo está desconectado, va a ver tu mensaje cuando se conecte."
     }
   },
   "LEADERBOARD": {

@@ -10,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.game.repository.GameChatMessageRepository;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.shared.ratelimit.RateLimitService;
 import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
+import ar.edu.utn.frc.tup.piii.shared.util.MessageSanitizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -20,7 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -52,7 +52,7 @@ public class GameChatService {
                 "Only one chat message per second is allowed");
         }
 
-        String message = sanitize(rawMessage);
+        String message = MessageSanitizer.sanitize(rawMessage, MAX_MESSAGE_LENGTH);
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "User not found: " + userId));
@@ -103,24 +103,6 @@ public class GameChatService {
                 "You are not a player of this game");
         }
         return game;
-    }
-
-    private String sanitize(String rawMessage) {
-        if (rawMessage == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Message is required");
-        }
-        String normalized = Normalizer.normalize(rawMessage, Normalizer.Form.NFKC)
-            .replaceAll("[\\p{Cc}&&[^\\r\\n\\t]]", "")
-            .replaceAll("\\s+", " ")
-            .trim();
-        if (normalized.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Message is required");
-        }
-        if (normalized.length() > MAX_MESSAGE_LENGTH) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "Message cannot exceed 200 characters");
-        }
-        return normalized;
     }
 
     private ChatMessageResponse toResponse(GameChatMessage message) {

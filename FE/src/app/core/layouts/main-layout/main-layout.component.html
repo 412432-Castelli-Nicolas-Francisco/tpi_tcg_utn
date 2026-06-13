@@ -9,6 +9,14 @@
 
 <div class="drawer-overlay" [class.visible]="friendService.isDrawerOpen()" (click)="friendService.closeDrawer()" aria-hidden="true"></div>
 <app-friends-drawer [class.open]="friendService.isDrawerOpen()" />
+@if (activeChatFriend()) {
+  <app-chat-window
+    [friendshipId]="activeChatFriend()!.id"
+    [friendUsername]="activeChatFriend()!.username"
+    [friendStatus]="activeChatFriend()!.status"
+    [friendInitials]="activeChatFriend()!.avatarInitials"
+  />
+}
 <app-friends-modal />
 <canvas #bgCanvas class="bg-canvas" aria-hidden="true"></canvas>
 

@@ -5,9 +5,11 @@ import SockJS from 'sockjs-client';
 import { environment } from '../../../environments/environment';
 import { ACCESS_TOKEN_KEY } from '../../features/auth/shared/auth.service';
 import {
+  DirectMessageNotification,
   FriendRequestNotification,
   PresenceChangedNotification,
 } from '../../features/friends/models/friends.models';
+import { ChatService } from './chat.service';
 import { FriendService, OnlineStatus } from './friend.service';
 
 const HEARTBEAT_INTERVAL_MS = 60_000;
@@ -20,6 +22,7 @@ type PresenceState = 'active' | 'away' | 'in_game';
 @Injectable({ providedIn: 'root' })
 export class SocialNotificationService {
   private readonly friendService = inject(FriendService);
+  private readonly chatService = inject(ChatService);
   private readonly router = inject(Router);
 
   private client: Client | null = null;
@@ -55,6 +58,15 @@ export class SocialNotificationService {
     this.stopHeartbeat();
     this.client?.deactivate();
     this.client = null;
+  }
+
+  publish(destination: string, body: unknown): void {
+    if (!this.client?.active) return;
+    this.client.publish({
+      destination,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
   }
 
   private startHeartbeat(): void {
@@ -107,6 +119,11 @@ export class SocialNotificationService {
       return;
     }
 
+    if (notification.eventType === 'FRIEND_REQUEST_ACCEPTED') {
+      this.friendService.loadFriends();
+      return;
+    }
+
     if (notification.eventType === 'PRESENCE_CHANGED') {
       const n = notification as PresenceChangedNotification;
       const status: OnlineStatus =
@@ -114,6 +131,11 @@ export class SocialNotificationService {
         n.presenceStatus === 'PLAYING' ? 'playing' :
         'offline';
       this.friendService.updateFriendPresence(n.username, status);
+      return;
+    }
+
+    if (notification.eventType === 'DIRECT_MESSAGE') {
+      this.chatService.appendIncoming(notification as DirectMessageNotification);
     }
   }
 }
