@@ -625,7 +625,7 @@
 }
 
 .builder-save-btn {
-  flex: 1;
+  flex: 65;
   padding: 11px;
   border: none;
   border-radius: 10px;
@@ -648,13 +648,13 @@
 }
 
 .builder-cancel-btn {
-  flex: 1;
+  flex: 35;
   padding: 11px 18px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: rgba(255,255,255,0.03);
   font-family: var(--font-family-base);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -671,7 +671,7 @@
   border-radius: 10px;
   background: rgba(201,168,76,0.08);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 400;
   letter-spacing: 0.04em;
   color: var(--gold-light, #c9a84c);
@@ -688,7 +688,7 @@
   border-radius: 10px;
   background: rgba(244,63,94,0.06);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 400;
   letter-spacing: 0.04em;
   color: #f43f5e;
