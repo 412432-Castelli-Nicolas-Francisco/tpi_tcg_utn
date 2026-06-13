@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.shared.config;
 
+import ar.edu.utn.frc.tup.piii.friends.service.ChatEventSubscriber;
 import ar.edu.utn.frc.tup.piii.friends.service.PresenceEventSubscriber;
 import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +35,22 @@ public class RedisConfig {
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
         container.setConnectionFactory(connectionFactory);
         container.addMessageListener(presenceEventSubscriber, presenceEventsTopic);
+        return container;
+    }
+
+    @Bean
+    public ChannelTopic chatEventsTopic(RedisKeyBuilder redisKeyBuilder) {
+        return new ChannelTopic(redisKeyBuilder.build("chat", "events"));
+    }
+
+    @Bean
+    public RedisMessageListenerContainer chatEventsListenerContainer(
+            RedisConnectionFactory connectionFactory,
+            ChatEventSubscriber chatEventSubscriber,
+            ChannelTopic chatEventsTopic) {
+        RedisMessageListenerContainer container = new RedisMessageListenerContainer();
+        container.setConnectionFactory(connectionFactory);
+        container.addMessageListener(chatEventSubscriber, chatEventsTopic);
         return container;
     }
 }
