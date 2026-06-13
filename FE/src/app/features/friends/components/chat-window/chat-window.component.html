@@ -1,0 +1,50 @@
+<div class="chat-window">
+  <div class="chat-header">
+    <span class="chat-avatar">{{ friendInitials() }}</span>
+    <div class="chat-header-info">
+      <span class="chat-friend-name">{{ friendUsername() }}</span>
+      <span class="chat-friend-status">
+        <span class="status-dot" [class]="friendStatus()"></span>
+        {{ 'FRIENDS.STATUS.' + friendStatus().toUpperCase().replace('-', '_') | translate }}
+      </span>
+    </div>
+    <button type="button" class="chat-close" (click)="close()">
+      <ng-icon name="heroXMark" size="14" />
+    </button>
+  </div>
+
+  <div class="chat-messages" #messagesContainer>
+    @if (messages().length === 0) {
+      <p class="chat-empty">{{ 'FRIENDS.CHAT.EMPTY' | translate }}</p>
+    }
+    @for (msg of messages(); track msg.id) {
+      <div class="chat-msg" [class.chat-msg--own]="msg.senderId === currentUserId">
+        <span class="chat-author">{{ msg.senderUsername }}</span>
+        <span class="chat-text">{{ msg.content }}</span>
+      </div>
+    }
+  </div>
+
+  @if (friendStatus() === 'offline') {
+    <p class="chat-offline-notice">{{ 'FRIENDS.CHAT.OFFLINE_NOTICE' | translate }}</p>
+  }
+
+  <div class="chat-input-row">
+    <input
+      class="chat-input"
+      type="text"
+      [(ngModel)]="inputText"
+      maxlength="200"
+      [placeholder]="'FRIENDS.CHAT.PLACEHOLDER' | translate"
+      (keydown.enter)="sendMessage()"
+    />
+    <button
+      type="button"
+      class="chat-send"
+      [disabled]="!inputText.trim()"
+      (click)="sendMessage()"
+    >
+      <ng-icon name="heroPaperAirplane" size="14" />
+    </button>
+  </div>
+</div>
