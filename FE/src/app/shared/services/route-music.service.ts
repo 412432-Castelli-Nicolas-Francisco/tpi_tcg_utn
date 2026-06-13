@@ -13,6 +13,7 @@ export class RouteMusicService {
 
   private readonly menuTrack = '/audio/menu-theme.mp3';
   private readonly fadeDurationMs = 400;
+  private readonly gameTransitionMs = 1500;
 
   constructor() {
     runInInjectionContext(this.injector, () => {
@@ -36,7 +37,7 @@ export class RouteMusicService {
       // al entrar a /launcher/ (playMusic), con un mínimo delay la 1ª vez.
       this.audioService.stopMusic();
     } else if (url.startsWith('/game/')) {
-      this.audioService.stopMusic();
+      this.audioService.fadeOutAndStop(this.gameTransitionMs);
     } else if (url.startsWith('/launcher/')) {
       this.audioService.playMusic(this.menuTrack, true, this.fadeDurationMs);
     }

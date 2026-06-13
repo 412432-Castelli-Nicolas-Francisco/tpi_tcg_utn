@@ -98,6 +98,11 @@ const CARD_FLIGHT_LAND_MS = 1012;
 const CARD_FLIGHT_TOTAL_MS = 1120;
 const MUSIC_TRACKS = [
   {
+    id: 'phoenix-rising',
+    name: 'Phoenix Rising',
+    src: '/audio/phoenix-rising.m4a',
+  },
+  {
     id: 'shredder-neozoic',
     name: 'Battle song 1',
     src: '/audio/battle-theme.m4a',
@@ -300,6 +305,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly isActionLocked = this.pendingAction.isLocked;
   readonly warnSlowNetwork = this.pendingAction.warnSlowNetwork;
   private readonly battleMusic = new Audio('/audio/battle-theme.m4a');
+  private battleMusicFadeRafId = 0;
   private readonly buttonClickSound = new Audio('/audio/button-click.m4a');
   private readonly attackHitSound = new Audio('/audio/attack-hit.m4a');
   private readonly energyAttachSound = new Audio('/audio/energy-attach.m4a');
@@ -926,6 +932,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     localStorage.setItem('codemon_music_track', nextTrack.id);
 
     const shouldPlay = this.matchStarted() && this.musicEnabled();
+    if (this.battleMusicFadeRafId) cancelAnimationFrame(this.battleMusicFadeRafId);
     this.battleMusic.pause();
     this.battleMusic.src = nextTrack.src;
     this.battleMusic.currentTime = 0;
@@ -941,10 +948,25 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.battleMusic.currentTime = 0;
     }
     this.battleMusic.loop = true;
-    this.battleMusic.volume = this.musicGain(this.musicVolume());
-    this.battleMusic.play().catch(() => {
-      this.musicBlocked.set(true);
-    });
+    this.battleMusic.volume = 0;
+    this.battleMusic.play()
+      .then(() => this.fadeinBattleMusic(this.musicGain(this.musicVolume()), 1500))
+      .catch(() => { this.musicBlocked.set(true); });
+  }
+
+  private fadeinBattleMusic(targetVolume: number, durationMs: number): void {
+    if (this.battleMusicFadeRafId) cancelAnimationFrame(this.battleMusicFadeRafId);
+    const start = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min((now - start) / durationMs, 1);
+      this.battleMusic.volume = targetVolume * progress;
+      if (progress < 1) {
+        this.battleMusicFadeRafId = requestAnimationFrame(step);
+      } else {
+        this.battleMusicFadeRafId = 0;
+      }
+    };
+    this.battleMusicFadeRafId = requestAnimationFrame(step);
   }
 
   onZoomCard(cardId: string): void {
@@ -1369,6 +1391,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.battleMusicFadeRafId) cancelAnimationFrame(this.battleMusicFadeRafId);
     this.wsService.disconnect();
     // Stop and rewind ALL audio elements so navigating away (e.g. to lobby
     // after a win) doesn't leave the victory music — or any cached effect —
