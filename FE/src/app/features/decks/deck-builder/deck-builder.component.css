@@ -6,7 +6,7 @@
 .deck-builder {
   display: grid;
   grid-template-columns: 1fr var(--deck-pane-width, 340px);
-  gap: 16px;
+  gap: 0.625rem;
   height: 100%;
   padding: 16px;
   overflow: hidden;
