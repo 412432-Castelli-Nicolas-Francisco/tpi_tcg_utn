@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
 
 interface RankTier {
   name: string;
   minElo: number;
-  gap: string;
+  gapKey: string;
   color: string;
   glow: string;
   imagePath: string | null;
@@ -13,7 +14,7 @@ interface RankTier {
 
 @Component({
   selector: 'app-ranked-details',
-  imports: [NgOptimizedImage],
+  imports: [NgOptimizedImage, TranslatePipe],
   templateUrl: './ranked-details.component.html',
   styleUrl: './ranked-details.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,28 +24,28 @@ export class RankedDetailsComponent {
   readonly closed = output<void>();
 
   readonly ranks: RankTier[] = [
-    { name: 'Bronze',      minElo: 0,    gap: '—',                    color: '#b87333', glow: 'rgba(184,115,51,0.35)',  imagePath: '/ranks/bronze-rank.png',     symbol: '🥉' },
-    { name: 'Silver',      minElo: 1100, gap: '+100 from start',       color: '#c0c0c0', glow: 'rgba(192,192,192,0.35)', imagePath: '/ranks/silver-rank.png',     symbol: '🥈' },
-    { name: 'Gold',        minElo: 1250, gap: '+150 from Silver',      color: '#c9a227', glow: 'rgba(201,162,39,0.4)',  imagePath: '/ranks/gold-rank.png',       symbol: '🥇' },
-    { name: 'Diamond',     minElo: 1450, gap: '+200 from Gold',        color: '#5b9bd5', glow: 'rgba(91,155,213,0.4)',  imagePath: '/ranks/diamond-rank.png',    symbol: '💎' },
-    { name: 'Crimson',     minElo: 1700, gap: '+250 from Diamond',     color: '#dc2626', glow: 'rgba(220,38,38,0.4)',   imagePath: '/ranks/crimson-rank.png',    symbol: '🔴' },
-    { name: 'Iridescent',  minElo: 2000, gap: '+300 from Crimson',     color: '#a855f7', glow: 'rgba(168,85,247,0.45)', imagePath: '/ranks/iridescent-rank.png', symbol: '✨' },
+    { name: 'Bronze',     minElo: 0,    gapKey: 'RANKED_GUIDE.RANK_GAP_BRONZE',     color: '#b87333', glow: 'rgba(184,115,51,0.35)',  imagePath: '/ranks/bronze-rank.png',     symbol: '🥉' },
+    { name: 'Silver',     minElo: 1100, gapKey: 'RANKED_GUIDE.RANK_GAP_SILVER',     color: '#c0c0c0', glow: 'rgba(192,192,192,0.35)', imagePath: '/ranks/silver-rank.png',     symbol: '🥈' },
+    { name: 'Gold',       minElo: 1250, gapKey: 'RANKED_GUIDE.RANK_GAP_GOLD',       color: '#c9a227', glow: 'rgba(201,162,39,0.4)',  imagePath: '/ranks/gold-rank.png',       symbol: '🥇' },
+    { name: 'Diamond',    minElo: 1450, gapKey: 'RANKED_GUIDE.RANK_GAP_DIAMOND',    color: '#5b9bd5', glow: 'rgba(91,155,213,0.4)',  imagePath: '/ranks/diamond-rank.png',    symbol: '💎' },
+    { name: 'Crimson',    minElo: 1700, gapKey: 'RANKED_GUIDE.RANK_GAP_CRIMSON',    color: '#dc2626', glow: 'rgba(220,38,38,0.4)',   imagePath: '/ranks/crimson-rank.png',    symbol: '🔴' },
+    { name: 'Iridescent', minElo: 2000, gapKey: 'RANKED_GUIDE.RANK_GAP_IRIDESCENT', color: '#a855f7', glow: 'rgba(168,85,247,0.45)', imagePath: '/ranks/iridescent-rank.png', symbol: '✨' },
   ];
 
   readonly xpRewards = [
-    { mode: 'Ranked',    result: 'Win',  xp: 100 },
-    { mode: 'Ranked',    result: 'Loss', xp: 40  },
-    { mode: 'Room',      result: 'Win',  xp: 50  },
-    { mode: 'Room',      result: 'Loss', xp: 20  },
-    { mode: 'PvE',       result: 'Win',  xp: 30  },
-    { mode: 'PvE',       result: 'Loss', xp: 15  },
-    { mode: 'Abandon',   result: '—',    xp: 0   },
+    { modeKey: 'RANKED_GUIDE.MODE_RANKED',  result: 'Win',  resultKey: 'RANKED_GUIDE.RESULT_WIN',     xp: 100 },
+    { modeKey: 'RANKED_GUIDE.MODE_RANKED',  result: 'Loss', resultKey: 'RANKED_GUIDE.RESULT_LOSS',    xp: 40  },
+    { modeKey: 'RANKED_GUIDE.MODE_ROOM',    result: 'Win',  resultKey: 'RANKED_GUIDE.RESULT_WIN',     xp: 50  },
+    { modeKey: 'RANKED_GUIDE.MODE_ROOM',    result: 'Loss', resultKey: 'RANKED_GUIDE.RESULT_LOSS',    xp: 20  },
+    { modeKey: 'RANKED_GUIDE.MODE_PVE',     result: 'Win',  resultKey: 'RANKED_GUIDE.RESULT_WIN',     xp: 30  },
+    { modeKey: 'RANKED_GUIDE.MODE_PVE',     result: 'Loss', resultKey: 'RANKED_GUIDE.RESULT_LOSS',    xp: 15  },
+    { modeKey: 'RANKED_GUIDE.MODE_ABANDON', result: '—',    resultKey: 'RANKED_GUIDE.RESULT_NEUTRAL', xp: 0   },
   ];
 
   readonly koRewards = [
-    { type: 'Regular Pokémon', xp: 2,  prizes: 1, tag: 'regular', note: 'Any non-EX, non-Mega' },
-    { type: 'EX Pokémon',      xp: 2,  prizes: 2, tag: 'ex',      note: 'Same XP, double prize cards' },
-    { type: 'Mega Pokémon',    xp: 5,  prizes: 2, tag: 'mega',    note: 'Highest XP per KO' },
+    { typeKey: 'RANKED_GUIDE.KO_TYPE_REGULAR', xp: 2, prizes: 1, tag: 'regular', noteKey: 'RANKED_GUIDE.KO_NOTE_REGULAR' },
+    { typeKey: 'RANKED_GUIDE.KO_TYPE_EX',      xp: 2, prizes: 2, tag: 'ex',      noteKey: 'RANKED_GUIDE.KO_NOTE_EX'      },
+    { typeKey: 'RANKED_GUIDE.KO_TYPE_MEGA',    xp: 5, prizes: 2, tag: 'mega',    noteKey: 'RANKED_GUIDE.KO_NOTE_MEGA'    },
   ];
 
   // ── Zoom state ──────────────────────────────────────

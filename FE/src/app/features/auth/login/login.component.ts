@@ -124,6 +124,23 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly narrativeRegisterTitle = computed(() => `AUTH.NARRATIVE.REGISTER_TITLE_${this.narrativeIndex()}`);
   readonly narrativeRegisterBody  = computed(() => `AUTH.NARRATIVE.REGISTER_BODY_${this.narrativeIndex()}`);
 
+  private static readonly NARRATIVE_PROMISES: Record<'login' | 'register', [string, string, string][]> = {
+    login: [
+      ['AUTH.NARRATIVE.LOGIN_PROMISE_0_A', 'AUTH.NARRATIVE.LOGIN_PROMISE_0_B', 'AUTH.NARRATIVE.LOGIN_PROMISE_0_C'],
+      ['AUTH.NARRATIVE.LOGIN_PROMISE_1_A', 'AUTH.NARRATIVE.LOGIN_PROMISE_1_B', 'AUTH.NARRATIVE.LOGIN_PROMISE_1_C'],
+      ['AUTH.NARRATIVE.LOGIN_PROMISE_2_A', 'AUTH.NARRATIVE.LOGIN_PROMISE_2_B', 'AUTH.NARRATIVE.LOGIN_PROMISE_2_C'],
+    ],
+    register: [
+      ['AUTH.NARRATIVE.REGISTER_PROMISE_0_A', 'AUTH.NARRATIVE.REGISTER_PROMISE_0_B', 'AUTH.NARRATIVE.REGISTER_PROMISE_0_C'],
+      ['AUTH.NARRATIVE.REGISTER_PROMISE_1_A', 'AUTH.NARRATIVE.REGISTER_PROMISE_1_B', 'AUTH.NARRATIVE.REGISTER_PROMISE_1_C'],
+      ['AUTH.NARRATIVE.REGISTER_PROMISE_2_A', 'AUTH.NARRATIVE.REGISTER_PROMISE_2_B', 'AUTH.NARRATIVE.REGISTER_PROMISE_2_C'],
+    ],
+  };
+
+  readonly narrativePromises = computed(() =>
+    LoginComponent.NARRATIVE_PROMISES[this.activeTab()][this.narrativeIndex()]
+  );
+
   readonly trainerDisplayName = computed(() => {
     const currentUser = this.authService.getCurrentUser();
     const formValue = this.loginForm.value.usernameOrEmail?.trim();
@@ -182,7 +199,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private startNarrativeTimer(): void {
-    this.narrativeTimer = setInterval(() => this.advanceNarrative(), 5000);
+    this.narrativeTimer = setInterval(() => this.advanceNarrative(), 15000);
   }
 
   private advanceNarrative(): void {

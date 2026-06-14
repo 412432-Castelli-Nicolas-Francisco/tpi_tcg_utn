@@ -14,11 +14,11 @@
         <div class="rd-header-left">
           <span class="rd-header-sword" aria-hidden="true">⚔</span>
           <div>
-            <h2 class="rd-title" id="rd-title">Competitive Guide</h2>
-            <p class="rd-subtitle">Ranked rules · Tiers · Progression · ELO</p>
+            <h2 class="rd-title" id="rd-title">{{ 'RANKED_GUIDE.TITLE' | translate }}</h2>
+            <p class="rd-subtitle">{{ 'RANKED_GUIDE.SUBTITLE' | translate }}</p>
           </div>
         </div>
-        <button type="button" class="rd-close" (click)="onClose()" aria-label="Close">✕</button>
+        <button type="button" class="rd-close" (click)="onClose()" [attr.aria-label]="'COMMON.CLOSE' | translate">✕</button>
       </div>
 
       <!-- Scrollable body -->
@@ -28,12 +28,10 @@
         <section class="rd-section">
           <h3 class="rd-section-title">
             <span class="rd-section-line"></span>
-            <span>🏆 Rank Tiers</span>
+            <span>{{ 'RANKED_GUIDE.TIERS_TITLE' | translate }}</span>
             <span class="rd-section-line"></span>
           </h3>
-          <p class="rd-section-desc">
-            All players start at <strong>1 000 ELO</strong>. Win ranked matches to climb. Each tier has a unique emblem that displays on your profile.
-          </p>
+          <p class="rd-section-desc" [innerHTML]="'RANKED_GUIDE.TIERS_DESC' | translate"></p>
 
           <div class="rd-ranks-grid">
             @for (rank of ranks; track rank.name) {
@@ -44,7 +42,7 @@
                 (click)="onRankClick(rank)"
                 role="button"
                 tabindex="0"
-                [attr.aria-label]="'Zoom ' + rank.name + ' emblem'"
+                [attr.aria-label]="('RANKED_GUIDE.ZOOM_ARIA' | translate) + ' ' + rank.name"
               >
                 <div class="rd-rank-shine" aria-hidden="true"></div>
                 <div class="rd-rank-emblem-wrap">
@@ -56,11 +54,11 @@
                 <div class="rd-rank-info">
                   <span class="rd-rank-name">{{ rank.name }}</span>
                   @if (rank.minElo === 0) {
-                    <span class="rd-rank-elo">Starting rank</span>
-                    <span class="rd-rank-gap">1 000 ELO base</span>
+                    <span class="rd-rank-elo">{{ 'RANKED_GUIDE.STARTING_RANK' | translate }}</span>
+                    <span class="rd-rank-gap">{{ 'RANKED_GUIDE.STARTING_ELO_BASE' | translate }}</span>
                   } @else {
                     <span class="rd-rank-elo">{{ rank.minElo }}+ ELO</span>
-                    <span class="rd-rank-gap">{{ rank.gap }}</span>
+                    <span class="rd-rank-gap">{{ rank.gapKey | translate }}</span>
                   }
                 </div>
               </div>
@@ -79,40 +77,40 @@
             <section class="rd-section">
               <h3 class="rd-section-title">
                 <span class="rd-section-line"></span>
-                <span>ELO System</span>
+                <span>{{ 'RANKED_GUIDE.ELO_TITLE' | translate }}</span>
                 <span class="rd-section-line"></span>
               </h3>
 
               <div class="rd-info-row">
                 <div class="rd-info-card rd-info-card--gold">
-                  <span class="rd-info-label">K-Factor</span>
+                  <span class="rd-info-label">{{ 'RANKED_GUIDE.K_FACTOR' | translate }}</span>
                   <span class="rd-info-value">32</span>
-                  <span class="rd-info-note">Max swing / game</span>
+                  <span class="rd-info-note">{{ 'RANKED_GUIDE.K_FACTOR_NOTE' | translate }}</span>
                 </div>
                 <div class="rd-info-card">
-                  <span class="rd-info-label">Starting ELO</span>
+                  <span class="rd-info-label">{{ 'RANKED_GUIDE.STARTING_ELO' | translate }}</span>
                   <span class="rd-info-value">1 000</span>
-                  <span class="rd-info-note">All new players</span>
+                  <span class="rd-info-note">{{ 'RANKED_GUIDE.ALL_NEW_PLAYERS' | translate }}</span>
                 </div>
                 <div class="rd-info-card">
-                  <span class="rd-info-label">Matchmaking</span>
-                  <span class="rd-info-value rd-info-value--sm">Skill</span>
-                  <span class="rd-info-note">By rating proximity</span>
+                  <span class="rd-info-label">{{ 'RANKED_GUIDE.MATCHMAKING' | translate }}</span>
+                  <span class="rd-info-value rd-info-value--sm">{{ 'RANKED_GUIDE.MATCHMAKING_VALUE' | translate }}</span>
+                  <span class="rd-info-note">{{ 'RANKED_GUIDE.MATCHMAKING_NOTE' | translate }}</span>
                 </div>
               </div>
 
               <div class="rd-elo-rows">
                 <div class="rd-elo-row">
-                  <span class="rd-badge rd-badge--win">WIN</span>
-                  <p>More ELO vs. stronger opponents, less vs. weaker.</p>
+                  <span class="rd-badge rd-badge--win">{{ 'RANKED_GUIDE.BADGE_WIN' | translate }}</span>
+                  <p>{{ 'RANKED_GUIDE.WIN_DESC' | translate }}</p>
                 </div>
                 <div class="rd-elo-row">
-                  <span class="rd-badge rd-badge--loss">LOSS</span>
-                  <p>Lose more ELO to a weaker opponent, less to a stronger one.</p>
+                  <span class="rd-badge rd-badge--loss">{{ 'RANKED_GUIDE.BADGE_LOSS' | translate }}</span>
+                  <p>{{ 'RANKED_GUIDE.LOSS_DESC' | translate }}</p>
                 </div>
                 <div class="rd-elo-row">
-                  <span class="rd-badge rd-badge--abandon">QUIT</span>
-                  <p>Abandon or disconnect → <strong>0 XP</strong> + full ELO penalty.</p>
+                  <span class="rd-badge rd-badge--abandon">{{ 'RANKED_GUIDE.BADGE_QUIT' | translate }}</span>
+                  <p [innerHTML]="'RANKED_GUIDE.QUIT_DESC' | translate"></p>
                 </div>
               </div>
             </section>
@@ -121,29 +119,29 @@
             <section class="rd-section">
               <h3 class="rd-section-title">
                 <span class="rd-section-line"></span>
-                <span>📋 Ranked Rules</span>
+                <span>{{ 'RANKED_GUIDE.RULES_TITLE' | translate }}</span>
                 <span class="rd-section-line"></span>
               </h3>
               <ul class="rd-rules-list">
                 <li class="rd-rule">
                   <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
-                  <span>Deck of <strong>exactly 60 cards</strong> required to enter queue.</span>
+                  <span [innerHTML]="'RANKED_GUIDE.RULE_DECK' | translate"></span>
                 </li>
                 <li class="rd-rule">
                   <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
-                  <span>ELO updates <strong>after every match</strong>, win or loss.</span>
+                  <span [innerHTML]="'RANKED_GUIDE.RULE_ELO' | translate"></span>
                 </li>
                 <li class="rd-rule">
                   <span class="rd-rule-icon rd-rule-icon--warn">⚠</span>
-                  <span>Abandoning grants <strong>0 XP</strong> + full ELO loss penalty.</span>
+                  <span [innerHTML]="'RANKED_GUIDE.RULE_ABANDON' | translate"></span>
                 </li>
                 <li class="rd-rule">
                   <span class="rd-rule-icon rd-rule-icon--warn">⚠</span>
-                  <span>Disconnection or timeout counts as a forfeit.</span>
+                  <span>{{ 'RANKED_GUIDE.RULE_DISCONNECT' | translate }}</span>
                 </li>
                 <li class="rd-rule">
                   <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
-                  <span>Promotions apply <strong>in real time</strong> — no end-of-season resets.</span>
+                  <span [innerHTML]="'RANKED_GUIDE.RULE_PROMOTION' | translate"></span>
                 </li>
               </ul>
             </section>
@@ -154,30 +152,30 @@
           <section class="rd-section">
             <h3 class="rd-section-title">
               <span class="rd-section-line"></span>
-              <span>⚡ XP Rewards</span>
+              <span>{{ 'RANKED_GUIDE.XP_TITLE' | translate }}</span>
               <span class="rd-section-line"></span>
             </h3>
-            <p class="rd-section-desc">Daily cap: <strong class="rd-cap">1 000 XP</strong>. Used for leveling your account profile.</p>
+            <p class="rd-section-desc" [innerHTML]="'RANKED_GUIDE.XP_DESC' | translate"></p>
 
             <table class="rd-xp-table">
               <thead>
                 <tr>
-                  <th>Mode</th>
-                  <th>Result</th>
-                  <th>XP</th>
+                  <th>{{ 'RANKED_GUIDE.COL_MODE' | translate }}</th>
+                  <th>{{ 'RANKED_GUIDE.COL_RESULT' | translate }}</th>
+                  <th>{{ 'RANKED_GUIDE.COL_XP' | translate }}</th>
                 </tr>
               </thead>
               <tbody>
-                @for (row of xpRewards; track row.mode + row.result) {
+                @for (row of xpRewards; track row.modeKey + row.result) {
                   <tr [class.rd-xp-row--zero]="row.xp === 0">
-                    <td>{{ row.mode }}</td>
+                    <td>{{ row.modeKey | translate }}</td>
                     <td>
                       @if (row.result === 'Win') {
-                        <span class="rd-result rd-result--win">{{ row.result }}</span>
+                        <span class="rd-result rd-result--win">{{ row.resultKey | translate }}</span>
                       } @else if (row.result === 'Loss') {
-                        <span class="rd-result rd-result--loss">{{ row.result }}</span>
+                        <span class="rd-result rd-result--loss">{{ row.resultKey | translate }}</span>
                       } @else {
-                        <span class="rd-result rd-result--neutral">{{ row.result }}</span>
+                        <span class="rd-result rd-result--neutral">{{ row.resultKey | translate }}</span>
                       }
                     </td>
                     <td class="rd-xp-val" [class.rd-xp-val--zero]="row.xp === 0">
@@ -192,19 +190,22 @@
             <div class="rd-ko-block">
               <div class="rd-ko-header">
                 <span class="rd-ko-icon">💀</span>
-                <span class="rd-ko-title">KO Bonus XP</span>
-                <span class="rd-ko-sub">Earned per Pokémon knocked out, stacks with base XP</span>
+                <span class="rd-ko-title">{{ 'RANKED_GUIDE.KO_TITLE' | translate }}</span>
+                <span class="rd-ko-sub">{{ 'RANKED_GUIDE.KO_SUB' | translate }}</span>
               </div>
               <div class="rd-ko-cards">
-                @for (ko of koRewards; track ko.type) {
+                @for (ko of koRewards; track ko.tag) {
                   <div class="rd-ko-card rd-ko-card--{{ ko.tag }}">
                     <div class="rd-ko-card-top">
-                      <span class="rd-ko-type">{{ ko.type }}</span>
+                      <span class="rd-ko-type">{{ ko.typeKey | translate }}</span>
                       <span class="rd-ko-xp">+{{ ko.xp }} XP</span>
                     </div>
                     <div class="rd-ko-card-bottom">
-                      <span class="rd-ko-prizes">{{ ko.prizes }} prize card{{ ko.prizes > 1 ? 's' : '' }}</span>
-                      <span class="rd-ko-note">{{ ko.note }}</span>
+                      <span class="rd-ko-prizes">
+                        {{ ko.prizes }}
+                        {{ (ko.prizes > 1 ? 'RANKED_GUIDE.PRIZE_CARDS' : 'RANKED_GUIDE.PRIZE_CARD') | translate }}
+                      </span>
+                      <span class="rd-ko-note">{{ ko.noteKey | translate }}</span>
                     </div>
                   </div>
                 }
@@ -218,10 +219,10 @@
         <section class="rd-section">
           <h3 class="rd-section-title">
             <span class="rd-section-line"></span>
-            <span>🌟 Level Progression</span>
+            <span>{{ 'RANKED_GUIDE.LEVEL_TITLE' | translate }}</span>
             <span class="rd-section-line"></span>
           </h3>
-          <p class="rd-section-desc">Levels require ever-increasing XP. Shown on your profile and leaderboard.</p>
+          <p class="rd-section-desc">{{ 'RANKED_GUIDE.LEVEL_DESC' | translate }}</p>
           <div class="rd-level-track">
             <div class="rd-level-node rd-level-node--lit">Lv 1</div>
             <div class="rd-level-seg"><span>500 XP</span></div>
@@ -247,7 +248,7 @@
     (click)="onZoomClose()"
     role="dialog"
     aria-modal="true"
-    [attr.aria-label]="zoomedRank()!.name + ' emblem'"
+    [attr.aria-label]="zoomedRank()!.name"
   >
     <div
       class="rd-zoom-card"
@@ -270,6 +271,6 @@
       </div>
       <div class="rd-zoom-name">{{ zoomedRank()!.name }}</div>
     </div>
-    <p class="rd-zoom-hint">Click anywhere to close</p>
+    <p class="rd-zoom-hint">{{ 'RANKED_GUIDE.ZOOM_HINT' | translate }}</p>
   </div>
 }

@@ -570,6 +570,7 @@
 .deck-card-foot-sep { color: rgba(255, 255, 255, 0.18); }
 .deck-card-foot-count { font-variant-numeric: tabular-nums; }
 .deck-card-foot-count.is-ready { color: #70d8a0; }
+.deck-card-valid-icon { color: #70d8a0; font-size: 0.8em; }
 
 /* ── Halo accents (subtle) ── */
 .deck-card--favorite { --deck-halo: rgba(232, 197, 71, 0.18); }

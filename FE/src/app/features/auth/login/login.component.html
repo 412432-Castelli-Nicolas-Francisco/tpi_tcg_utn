@@ -17,7 +17,6 @@
     <span class="console-corner console-corner--tr" aria-hidden="true"></span>
     <span class="console-corner console-corner--bl" aria-hidden="true"></span>
     <span class="console-corner console-corner--br" aria-hidden="true"></span>
-    <span class="energy-transfer" aria-hidden="true"></span>
 
     <section class="narrative-panel" aria-live="polite">
       <div class="narrative-copy"
@@ -34,13 +33,15 @@
           <p>{{ narrativeRegisterBody() | translate }}</p>
         }
         <div class="narrative-promises" aria-label="Codemon features">
-          <span>{{ 'AUTH.NARRATIVE.COLLECT' | translate }}</span>
-          <span>{{ 'AUTH.NARRATIVE.BUILD' | translate }}</span>
-          <span>{{ 'AUTH.NARRATIVE.COMPETE' | translate }}</span>
+          @for (promise of narrativePromises(); track promise) {
+            <span>{{ promise | translate }}</span>
+          }
         </div>
       </div>
 
-      <div class="narrative-placeholder" aria-hidden="true"></div>
+      <div class="narrative-cards" aria-hidden="true">
+        <img src="images/login-cards.png" alt="" class="narrative-cards__img" />
+      </div>
     </section>
 
     <section class="login-card" aria-labelledby="auth-panel-title">
