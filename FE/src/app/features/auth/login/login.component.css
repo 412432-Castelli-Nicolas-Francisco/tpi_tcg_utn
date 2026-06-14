@@ -174,9 +174,9 @@
 }
 
 .brand-lockup {
-  display: grid;
-  justify-items: start;
-  gap: 7px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 17px;
 }
 
