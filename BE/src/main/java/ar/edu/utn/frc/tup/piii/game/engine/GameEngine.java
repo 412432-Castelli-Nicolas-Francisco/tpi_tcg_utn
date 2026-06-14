@@ -39,10 +39,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.integration.support.locks.LockRegistry;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.locks.Lock;
+import org.springframework.scheduling.TaskScheduler;
 
 /**
  * The ONLY @Service in the game engine core.
@@ -84,8 +88,12 @@ public class GameEngine {
     private final AttackEffectRepositoryPort attackEffectRepo;
     private final MatchClosurePort matchClosurePort;
     private final GameRepository gameRepository;
+    private final TaskScheduler taskScheduler;
     private final String lockPrefix;
     private final String timeoutLockKey;
+
+    /** In-memory map of revealId → scheduled auto-ACK future for mulligan timeouts. */
+    private final Map<String, ScheduledFuture<?>> pendingRevealTimers = new ConcurrentHashMap<>();
 
     // --- POJO services (created here, no @Component) ---
     @Getter
@@ -106,6 +114,7 @@ public class GameEngine {
             AttackEffectRepositoryPort attackEffectRepo,
             MatchClosurePort matchClosurePort,
             GameRepository gameRepository,
+            TaskScheduler taskScheduler,
             @Value("${spring.profiles.active:dev}") String profile) {
 
         this.registry = registry;
@@ -115,6 +124,7 @@ public class GameEngine {
         this.attackEffectRepo = attackEffectRepo;
         this.matchClosurePort = matchClosurePort;
         this.gameRepository = gameRepository;
+        this.taskScheduler = taskScheduler;
         this.lockPrefix = profile + ":lock:game:";
         this.timeoutLockKey = profile + ":lock:timeout:tick";
 
@@ -205,6 +215,7 @@ public class GameEngine {
             events.forEach(eventPublisher::publish);
 
             snapshotRepo.save(gameId, ctx);
+            syncMulliganRevealTimers(gameId, ctx);
 
             // PVE fast-path: if the game just entered AWAIT_FIRST_PLAYER_CHOICE and the bot won
             // the coin flip, resolve the choice synchronously while we still hold the lock.
@@ -403,6 +414,7 @@ public class GameEngine {
         ctx.drainEvents().forEach(eventPublisher::publish);
 
         snapshotRepo.save(gameId, ctx);
+        syncMulliganRevealTimers(gameId, ctx);
 
         // Frente A — emit STATE_SYNC so the FE has the initial board without an
         // extra HTTP GET /state on game creation.
@@ -861,26 +873,6 @@ public class GameEngine {
     private GameStateDTO sanitizeForPlayer(GameContext ctx, Long viewerId) {
         GameStateDTO dto = GameStateDTO.fromContext(ctx);
 
-        // During a mulligan, only the opponent is allowed to see and ACK the
-        // revealed hand. Persist this viewer-specific projection so reconnects
-        // cannot leave SETUP blocked behind an event that was emitted earlier.
-        dto.setPendingMulliganReveal(null);
-        if (ctx.getPendingMulliganReveals() != null) {
-            ctx.getPendingMulliganReveals().values().stream()
-                .filter(pending -> pending != null && !pending.isAcknowledged())
-                .filter(pending -> viewerId.equals(ctx.getOpponentId(pending.getPlayerId())))
-                .findFirst()
-                .ifPresent(pending -> dto.setPendingMulliganReveal(
-                    PendingMulliganReveal.builder()
-                        .revealId(pending.getRevealId())
-                        .playerId(pending.getPlayerId())
-                        .mulliganCount(pending.getMulliganCount())
-                        .handCards(new java.util.ArrayList<>(pending.getHandCards()))
-                        .deadlineEpochMs(pending.getDeadlineEpochMs())
-                        .acknowledged(false)
-                        .build()));
-        }
-
         // Hide opponent hand; show only hand count
         if (ctx.getPlayer1Id() != null && !ctx.getPlayer1Id().equals(viewerId)) {
             int count = ctx.getBoard() != null
@@ -929,6 +921,72 @@ public class GameEngine {
         }
 
         return dto;
+    }
+
+    // -------------------------------------------------------------------------
+    // Mulligan reveal timeout
+    // -------------------------------------------------------------------------
+
+    /**
+     * Schedules authoritative 10-second timers for any unacknowledged mulligan
+     * reveals in ctx. Also cancels timers for reveals that were already acknowledged.
+     * Called after every snapshot save during SETUP.
+     */
+    private void syncMulliganRevealTimers(Long gameId, GameContext ctx) {
+        if (!SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())) {
+            return;
+        }
+        Map<Long, PendingMulliganReveal> pendings = ctx.getPendingMulliganReveals();
+        if (pendings == null) return;
+        for (PendingMulliganReveal pending : pendings.values()) {
+            if (pending.isAcknowledged()) {
+                cancelMulliganRevealTimer(pending.getRevealId());
+            } else if (!pendingRevealTimers.containsKey(pending.getRevealId())
+                       && pending.getDeadlineEpochMs() > 0) {
+                scheduleRevealTimer(gameId, pending.getRevealId(), pending.getDeadlineEpochMs());
+            }
+        }
+    }
+
+    private void scheduleRevealTimer(Long gameId, String revealId, long deadlineEpochMs) {
+        ScheduledFuture<?> future = taskScheduler.schedule(
+            () -> processMulliganTimeout(gameId, revealId),
+            Instant.ofEpochMilli(deadlineEpochMs));
+        if (future != null) {
+            pendingRevealTimers.put(revealId, future);
+        }
+    }
+
+    private void cancelMulliganRevealTimer(String revealId) {
+        ScheduledFuture<?> future = pendingRevealTimers.remove(revealId);
+        if (future != null) {
+            future.cancel(false);
+        }
+    }
+
+    /**
+     * Called by the scheduled timer when a mulligan reveal acknowledgement times out.
+     * Loads the snapshot to find the expected acknowledger and auto-sends MULLIGAN_ACK
+     * on their behalf so the ceremony can advance.
+     */
+    public void processMulliganTimeout(Long gameId, String revealId) {
+        pendingRevealTimers.remove(revealId);
+        GameContext peek = snapshotRepo.loadLatest(gameId).orElse(null);
+        if (peek == null || peek.isFinished()) return;
+        if (!SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(peek.getSetupSubPhase())) return;
+        Map<Long, PendingMulliganReveal> pendings = peek.getPendingMulliganReveals();
+        if (pendings == null) return;
+        PendingMulliganReveal pending = pendings.values().stream()
+            .filter(p -> revealId.equals(p.getRevealId()) && !p.isAcknowledged())
+            .findFirst().orElse(null);
+        if (pending == null) return;
+        Long ackerId = peek.getOpponentId(pending.getPlayerId());
+        if (ackerId == null) return;
+        log.info("Mulligan reveal timeout: auto-ACKing revealId={} game={}", revealId, gameId);
+        processActionInternal(gameId, ackerId, new GameAction(
+            ActionType.MULLIGAN_ACK, ackerId, null, null, null,
+            Map.of("revealId", revealId)
+        ), true);
     }
 
     // -------------------------------------------------------------------------

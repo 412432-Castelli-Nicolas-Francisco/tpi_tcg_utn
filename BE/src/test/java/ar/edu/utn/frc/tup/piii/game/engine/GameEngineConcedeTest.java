@@ -10,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.port.SnapshotRepositoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.integration.support.locks.LockRegistry;
+import org.springframework.scheduling.TaskScheduler;
 
 import java.util.List;
 import java.util.Optional;
@@ -45,6 +46,7 @@ class GameEngineConcedeTest {
             mock(AttackEffectRepositoryPort.class),
             mock(MatchClosurePort.class),
             mock(ar.edu.utn.frc.tup.piii.game.repository.GameRepository.class),
+            mock(TaskScheduler.class),
             "test"
         );
     }

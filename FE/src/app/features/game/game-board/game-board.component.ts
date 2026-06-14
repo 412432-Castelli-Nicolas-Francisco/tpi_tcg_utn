@@ -75,11 +75,6 @@ import {
   EnergyMovePrompt,
   energyMovePromptFromState,
 } from './energy-move.utils';
-import {
-  buildMulliganAckAction,
-  pendingMulliganRevealFromState,
-} from './mulligan-reveal.utils';
-import { PendingMulliganRevealDTO } from './game.models';
 
 const ACTIVE_DROP_ID = 'active-drop';
 
@@ -303,8 +298,6 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   /** One-shot guard for replaying MULLIGAN ceremonies from the initial state
    * snapshot (covers clients that subscribed after the live events fired). */
   private _mulliganReplayed = false;
-  private readonly _handledMulliganRevealIds = new Set<string>();
-  private readonly _revealedOpponentPlayerIds = new Set<number>();
   /** Cursor for the accumulating wsService.events() array — guarantees no
    * event is missed even when several arrive synchronously (Angular effects
    * batch on signal writes; reading `lastEvent()` only captures the latest). */
@@ -574,7 +567,6 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly handHighlightMode = computed<'BASIC_POKEMON' | 'NONE'>(() => {
     if (!this.isSetup() || this.iConfirmedSetup()) return 'NONE';
-    if (this.gameState()?.setupSubPhase === 'MULLIGAN_REVEAL_PENDING') return 'NONE';
     if (this.hasActive() && this.benchSlotsRemaining() === 0) return 'NONE';
     return 'BASIC_POKEMON';
   });
@@ -588,10 +580,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.attachSelectionPrompt()) return false;
     if (this.energyMovePrompt()) return false;
     if (this.switchSelectionPrompt()) return false;
-    if (this.isSetup()) {
-      return !this.iConfirmedSetup()
-        && this.gameState()?.setupSubPhase !== 'MULLIGAN_REVEAL_PENDING';
-    }
+    if (this.isSetup()) return !this.iConfirmedSetup();
     return this.isMyTurn() && (this.currentState() === 'MAIN_PHASE' || this.currentState() === 'ATTACK_PHASE');
   });
 
@@ -1043,13 +1032,6 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.energyMovePrompt.set(null);
       }
     });
-    // MULLIGAN_REVEAL can be emitted before the browser subscribes. Restore the
-    // viewer-specific pending reveal from STATE_SYNC and ACK it after the visual
-    // ceremony so setup cannot remain blocked invisibly on reconnect.
-    effect(() => {
-      const pending = pendingMulliganRevealFromState(this.gameState(), this.myUserId());
-      if (pending) void this.presentMulliganReveal(pending);
-    });
     // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game).
     // STATE_SYNC is applied immediately, but GAME_OVER goes through the event sequencer with animation
     // delays. If GAME_OVER is already in the WS queue we know the modal will fire once the sequencer
@@ -1385,28 +1367,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'COIN_FLIP':
         return this.dispatchCoinFlip(p);
 
-      case 'MULLIGAN_REVEAL': {
-        const pending: PendingMulliganRevealDTO = {
-          revealId: String(p['revealId'] ?? ''),
-          playerId: Number(p['playerId']),
-          mulliganCount: Number(p['mulliganCount'] ?? 1),
-          handCards: ((p['handCards'] as unknown[] | undefined) ?? []).map(String),
-          deadlineEpochMs: Number(p['deadlineEpochMs'] ?? 0),
-          acknowledged: false,
-        };
-        return this.presentMulliganReveal(pending);
-      }
-
       case 'MULLIGAN': {
-        const playerId = Number(p['playerId']);
-        const isOwn = playerId === this.myUserId();
-        // The opponent's reveal already played the visual ceremony before its
-        // ACK. Keep the redraw event for state/log purposes without replaying
-        // the same banner a second time.
-        if (this._revealedOpponentPlayerIds.delete(playerId)) {
-          this._mulliganReplayed = true;
-          return;
-        }
+        const isOwn = (p['playerId'] as number) === this.myUserId();
         // Guard so the snapshot-replay effect doesn't double-fire if the live
         // event happened to land before the first STATE_SYNC observation.
         this._mulliganReplayed = true;
@@ -2100,7 +2062,6 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case ActionType.SELECT_ENERGY_MOVE:
       case ActionType.CONFIRM_SETUP:
       case ActionType.CHOOSE_FIRST_PLAYER:
-      case ActionType.MULLIGAN_ACK:
       case ActionType.TAKE_PRIZE:
         return 'global';
       case ActionType.DECLARE_ATTACK:
@@ -2354,21 +2315,6 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onMulliganBannerDone(): void {
     this.mulliganCeremony.acknowledgeBanner();
-  }
-
-  private async presentMulliganReveal(pending: PendingMulliganRevealDTO): Promise<void> {
-    if (!pending.revealId || this._handledMulliganRevealIds.has(pending.revealId)) {
-      return;
-    }
-    this._handledMulliganRevealIds.add(pending.revealId);
-    this._revealedOpponentPlayerIds.add(pending.playerId);
-    this._mulliganReplayed = true;
-    await this.mulliganCeremony.enqueueAndWait({
-      side: 'opponent',
-      count: 1,
-      extra: 0,
-    });
-    this.onAction(buildMulliganAckAction(pending.revealId));
   }
 
   onMatchStartBannerDone(): void {

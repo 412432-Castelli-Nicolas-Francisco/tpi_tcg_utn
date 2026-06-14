@@ -25,6 +25,8 @@ public class SetupState extends AbstractEmptyState {
     private static final int SUDDEN_DEATH_PRIZES = 1;
     private static final int BENCH_LIMIT = 5;
     private static final int MULLIGAN_LIMIT = 30;
+    /** How long the opponent has to acknowledge a mulligan reveal before the BE auto-ACKs. */
+    static final long MULLIGAN_REVEAL_TIMEOUT_MS = 10_000L;
 
     private static final String CARD_DRAWN = "CARD_DRAWN";
     private static final String MULLIGAN = "MULLIGAN";
@@ -189,8 +191,7 @@ public class SetupState extends AbstractEmptyState {
                 .playerId(playerId)
                 .mulliganCount(upcomingCount)
                 .handCards(new ArrayList<>(board.getHand()))
-                // Phase 4 will set deadlineEpochMs when the TaskScheduler is wired in.
-                .deadlineEpochMs(0L)
+                .deadlineEpochMs(System.currentTimeMillis() + MULLIGAN_REVEAL_TIMEOUT_MS)
                 .acknowledged(false)
                 .build();
             context.getPendingMulliganReveals().put(playerId, pending);
@@ -462,8 +463,6 @@ public class SetupState extends AbstractEmptyState {
             .eventType(MULLIGAN_REVEAL)
             .gameId(context.getGameId())
             .payload(payload)
-            .privateEvent(true)
-            .privateTargetUserId(context.getOpponentId(pending.getPlayerId()))
             .build());
     }
 

@@ -22,7 +22,6 @@ export enum ActionType {
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
   CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
-  MULLIGAN_ACK = 'MULLIGAN_ACK',
 }
 
 export enum StatusCondition {
@@ -124,17 +123,6 @@ export interface PendingEnergyMoveDTO {
   availableTargetInstanceIds: string[];
 }
 
-export type SetupSubPhase = 'INITIAL_DRAW' | 'MULLIGAN_REVEAL_PENDING' | 'PLACEMENT';
-
-export interface PendingMulliganRevealDTO {
-  revealId: string;
-  playerId: number;
-  mulliganCount: number;
-  handCards: string[];
-  deadlineEpochMs: number;
-  acknowledged: boolean;
-}
-
 export interface GameStateDTO {
   gameId: number;
   currentStateName: string;
@@ -161,8 +149,6 @@ export interface GameStateDTO {
   firstTurnAttackBlocked: boolean;
   coinFlipWinnerId: number | null;
   setupConfirmedPlayerIds: number[];
-  setupSubPhase?: SetupSubPhase | null;
-  pendingMulliganReveal?: PendingMulliganRevealDTO | null;
   /** Per-player redraw count during SETUP. Used to replay the mulligan
    * ceremony for clients that subscribed after the live MULLIGAN events. */
   mulliganCounts?: Record<number, number> | null;

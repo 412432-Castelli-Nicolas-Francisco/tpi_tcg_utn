@@ -12,12 +12,11 @@ import ar.edu.utn.frc.tup.piii.game.engine.port.EventPublisherPort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.MatchClosurePort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.SnapshotRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.service.GameSnapshotService;
-import ar.edu.utn.frc.tup.piii.game.engine.state.PendingMulliganReveal;
-import ar.edu.utn.frc.tup.piii.game.engine.state.SetupSubPhase;
 import ar.edu.utn.frc.tup.piii.shared.exception.NotYourTurnException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.integration.support.locks.LockRegistry;
+import org.springframework.scheduling.TaskScheduler;
 
 import java.util.List;
 import java.util.Optional;
@@ -58,6 +57,7 @@ class GameEngineTest {
             mock(AttackEffectRepositoryPort.class),
             mock(MatchClosurePort.class),
             mock(ar.edu.utn.frc.tup.piii.game.repository.GameRepository.class),
+            mock(TaskScheduler.class),
             "test"
         );
     }
@@ -107,31 +107,6 @@ class GameEngineTest {
         assertThat(dto.getPlayer1().getHand()).containsExactly("card-A", "card-B");
         assertThat(dto.getPlayer2().getHand()).isNull();
         assertThat(dto.getPlayer2().getHandCount()).isEqualTo(1);
-    }
-
-    @Test
-    void getState_exposesPendingMulliganRevealOnlyToExpectedOpponent() {
-        GameContext ctx = ctxWithHands(List.of("p1-basic"), List.of("p2-trainer-a", "p2-trainer-b"));
-        ctx.setCurrentStateName("SETUP");
-        ctx.setTurnNumber(0);
-        ctx.setSetupSubPhase(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
-        ctx.getPendingMulliganReveals().put(2L, PendingMulliganReveal.builder()
-            .revealId("reveal-p2")
-            .playerId(2L)
-            .mulliganCount(1)
-            .handCards(List.of("p2-trainer-a", "p2-trainer-b"))
-            .acknowledged(false)
-            .build());
-        when(snapshotRepo.loadLatest(1L)).thenReturn(Optional.of(ctx));
-
-        GameStateDTO player1View = engine.getState(1L, 1L);
-        GameStateDTO player2View = engine.getState(1L, 2L);
-
-        assertThat(player1View.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
-        assertThat(player1View.getPendingMulliganReveal().getRevealId()).isEqualTo("reveal-p2");
-        assertThat(player1View.getPendingMulliganReveal().getHandCards())
-            .containsExactly("p2-trainer-a", "p2-trainer-b");
-        assertThat(player2View.getPendingMulliganReveal()).isNull();
     }
 
     @Test

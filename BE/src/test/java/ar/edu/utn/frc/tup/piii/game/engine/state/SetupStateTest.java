@@ -357,13 +357,6 @@ class SetupStateTest {
         assertThat(context.getMulliganCounts()).doesNotContainKey(PLAYER_2);
         assertThat(context.getPendingEvents()).extracting(GameEvent::getEventType)
             .contains("MULLIGAN_REVEAL").doesNotContain("MULLIGAN");
-        assertThat(context.getPendingEvents())
-            .filteredOn(event -> "MULLIGAN_REVEAL".equals(event.getEventType()))
-            .singleElement()
-            .satisfies(event -> {
-                assertThat(event.isPrivate()).isTrue();
-                assertThat(event.getPrivateTargetUserId()).isEqualTo(PLAYER_1);
-            });
 
         // When - P1 (opponent) sends ACK
         PendingMulliganReveal reveal = context.getPendingMulliganReveals().get(PLAYER_2);
