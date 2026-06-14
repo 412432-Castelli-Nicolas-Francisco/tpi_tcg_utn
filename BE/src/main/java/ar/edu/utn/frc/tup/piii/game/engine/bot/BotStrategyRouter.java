@@ -32,7 +32,13 @@ public class BotStrategyRouter implements BotStrategy {
     }
 
     private BotStrategy delegate(GameContext context) {
-        if (context != null && "MEDIUM".equalsIgnoreCase(context.getBotDifficulty())) {
+        if (context == null || context.getBotDifficulty() == null) {
+            return easyStrategy;
+        }
+        String difficulty = context.getBotDifficulty().toUpperCase();
+        // HARD currently shares MEDIUM's strategy as placeholder until BotHardStrategy lands;
+        // the curated deck does most of the heavy lifting in this iteration.
+        if ("MEDIUM".equals(difficulty) || "HARD".equals(difficulty)) {
             return mediumStrategy;
         }
         return easyStrategy;

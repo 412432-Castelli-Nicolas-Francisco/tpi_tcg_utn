@@ -14,5 +14,7 @@ public interface DeckRepository extends JpaRepository<Deck, Long> {
 
     List<Deck> findByIsStarterTrueAndUserIdIsNull();
 
+    List<Deck> findByUserIdAndIsStarterTrue(Long userId);
+
     Optional<Deck> findByUserIdAndIsFavoriteTrue(Long userId);
 }

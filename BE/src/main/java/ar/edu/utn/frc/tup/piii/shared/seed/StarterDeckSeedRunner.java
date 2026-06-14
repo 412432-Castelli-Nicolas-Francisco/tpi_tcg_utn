@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.shared.seed;
 
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
 import ar.edu.utn.frc.tup.piii.decks.entity.Deck;
@@ -37,6 +38,7 @@ public class StarterDeckSeedRunner implements CommandLineRunner {
     private final DeckCardRepository deckCardRepository;
     private final CardRepository cardRepository;
     private final StarterDeckFactory starterDeckFactory;
+    private final UserRepository userRepository;
 
     @Override
     @Transactional
@@ -58,8 +60,29 @@ public class StarterDeckSeedRunner implements CommandLineRunner {
             systemDecks = deckRepository.findByIsStarterTrueAndUserIdIsNull();
         }
 
+        // Bot-owned starters: EASY and MEDIUM each get their own 3-deck pool from the factory.
+        // HARD has its own dedicated competitive deck seeded by BotHardDeckSeedRunner.
+        ensureBotStarters("codemon_bot_easy", allCards);
+        ensureBotStarters("codemon_bot_medium", allCards);
+
         // Repopulate any starter deck (system or user) that has zero Pokemon cards
         repopulateBrokenDecks(allCards, systemDecks);
+    }
+
+    private void ensureBotStarters(String botUsername, List<Card> allCards) {
+        Long botId = userRepository.findByUsername(botUsername)
+            .map(u -> u.getId())
+            .orElse(null);
+        if (botId == null) {
+            log.warn("Bot user '{}' not found — skipping starter seed for it.", botUsername);
+            return;
+        }
+        List<Deck> botDecks = deckRepository.findByUserIdAndIsStarterTrue(botId);
+        if (botDecks.size() < 3) {
+            log.info("Bot '{}' has {} starter deck(s) — creating the missing ones.",
+                botUsername, botDecks.size());
+            starterDeckFactory.createAndPersist(botId, allCards);
+        }
     }
 
     private void repopulateBrokenDecks(List<Card> allCards, List<Deck> systemDecks) {
