@@ -321,6 +321,18 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
     }, 0);
   }
 
+  private animatePoolBadge(cardId: string): void {
+    setTimeout(() => {
+      const badge = this.elementRef.nativeElement
+        .querySelector<HTMLElement>(`[data-pool-id="${cardId}"] .builder-card-count`);
+      if (!badge) return;
+      this.animationService.fromTo(badge,
+        { scale: 1.5 },
+        { scale: 1, duration: 0.25, ease: 'back.out(2)' }
+      );
+    }, 0);
+  }
+
   ngOnInit() {
     this.searchTermDebounce$.pipe(
       debounceTime(200),
@@ -518,6 +530,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
     const isUpdate = this.deckCards().some(dc => dc.card.id === card.id);
     this.addCard(card);
     if (isUpdate) this.animateQuantityBadge(card.id);
+    this.animatePoolBadge(card.id);
   }
 
   onDropInDeck(event: CdkDragDrop<DeckCardEntry[]>) {
@@ -528,6 +541,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
       const isUpdate = this.deckCards().some(dc => dc.card.id === card.id);
       this.addCard(card);
       if (isUpdate) this.animateQuantityBadge(card.id);
+      this.animatePoolBadge(card.id);
       this.flyCardToDeckCenter(event.dropPoint, card.imageSmallUrl);
     }
   }
@@ -640,6 +654,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
         dc.card.id === deckCard.card.id ? { ...dc, quantity: dc.quantity - 1 } : dc
       ));
       if (animate) this.animateQuantityBadge(deckCard.card.id);
+      this.animatePoolBadge(deckCard.card.id);
     } else {
       if (animate) {
         const el = this.getDeckCardElement(deckCard.card.id);
@@ -651,12 +666,14 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
             ease: 'power2.in',
             onComplete: () => {
               this.deckCards.set(this.deckCards().filter(dc => dc.card.id !== deckCard.card.id));
+              this.animatePoolBadge(deckCard.card.id);
             }
           });
           return;
         }
       }
       this.deckCards.set(current.filter(dc => dc.card.id !== deckCard.card.id));
+      this.animatePoolBadge(deckCard.card.id);
     }
   }
 

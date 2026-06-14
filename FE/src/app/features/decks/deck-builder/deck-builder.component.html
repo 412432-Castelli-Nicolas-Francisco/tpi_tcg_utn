@@ -241,6 +241,7 @@
                 class="builder-card"
                 [class.exhausted]="getAvailableToAdd(card.id) === 0"
                 [attr.data-rarity]="card.rarity"
+                [attr.data-pool-id]="card.id"
                 (click)="onCardDropFromPool(card)"
                 (mouseenter)="positionTooltip($event)"
               >
@@ -255,7 +256,7 @@
                   <div *cdkDragPlaceholder class="drag-placeholder-hidden"></div>
                 </div>
                 <!-- Static card face: always visible regardless of drag state -->
-                <span class="builder-card-count">{{ getOwnedQty(card.id) }}</span>
+                <span class="builder-card-count">{{ getAvailableToAdd(card.id) }}</span>
                 <div class="builder-card-face">
                   <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" draggable="false" />
                   <div class="card-quick-tooltip" role="tooltip">
