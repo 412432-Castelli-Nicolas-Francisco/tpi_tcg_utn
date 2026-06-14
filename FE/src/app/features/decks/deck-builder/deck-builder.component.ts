@@ -583,7 +583,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
     if (this.isReadOnly()) return;
     this.isDragOverPool.set(false);
     if (event.previousContainer.id === 'deck-all') {
-      this.onCardRemove(event.item.data as DeckCardEntry, false);
+      this.onCardRemove(event.item.data as DeckCardEntry);
     }
   }
 
