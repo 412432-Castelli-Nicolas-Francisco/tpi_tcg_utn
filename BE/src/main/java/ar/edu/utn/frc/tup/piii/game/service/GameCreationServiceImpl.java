@@ -105,10 +105,14 @@ public class GameCreationServiceImpl implements GameCreationService {
     // PVE
     // -------------------------------------------------------------------------
 
+    private static final java.util.Set<String> ALLOWED_DIFFICULTIES =
+        java.util.Set.of("EASY", "MEDIUM");
+
     private CreateGameResponse createPveGame(Long userId, CreateGameRequest request) {
-        if (request.botDifficulty() != null && !"EASY".equals(request.botDifficulty())) {
+        String difficulty = request.botDifficulty() != null ? request.botDifficulty() : "EASY";
+        if (!ALLOWED_DIFFICULTIES.contains(difficulty)) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                "Only EASY bot difficulty is currently available");
+                "Unsupported bot difficulty '" + difficulty + "'. Allowed: " + ALLOWED_DIFFICULTIES);
         }
         Deck humanDeck = loadDeck(request.deckId(), userId);
         List<Card> humanCards = expandDeck(humanDeck.getId());
@@ -128,14 +132,14 @@ public class GameCreationServiceImpl implements GameCreationService {
             .player1DeckId(humanDeck.getId())
             .player2Id(botUserId)
             .player2DeckId(botDeck.getId())
-            .botDifficulty("EASY")
+            .botDifficulty(difficulty)
             .botPersonality(personality)
             .status("ACTIVE")
             .turnNumber(0)
             .startedAt(LocalDateTime.now())
             .build());
 
-        gameEngine.initializeGame(game.getId(), userId, botUserId, "PVE", personality,
+        gameEngine.initializeGame(game.getId(), userId, botUserId, "PVE", personality, difficulty,
             humanCards, botCards);
         afterCommitExecutor.execute(() -> botChatService.onGameCreated(game));
 

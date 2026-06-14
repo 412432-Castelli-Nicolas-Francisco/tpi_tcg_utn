@@ -36,7 +36,7 @@ export class MatchmakingService {
     return this.gameService.createGame({
       deckId,
       matchType: 'PVE',
-      botDifficulty: difficulty === 'EASY' ? difficulty : 'EASY',
+      botDifficulty: difficulty,
     });
   }
 

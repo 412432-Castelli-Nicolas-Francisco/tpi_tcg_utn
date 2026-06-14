@@ -1,6 +1,8 @@
 package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotEasyStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotMediumStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotStrategyRouter;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotTurnService;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
@@ -123,7 +125,10 @@ public class GameEngine {
         // construction. triggerBot=false prevents each bot action from spawning another async
         // bot turn (the BotTurnService loop already drives the whole turn).
         this.botTurnService = new BotTurnService(
-            new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
+            new BotStrategyRouter(
+                new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
+                new BotMediumStrategy(new java.security.SecureRandom(), energyValidator, registry)
+            ),
             (ctx2, action) -> {
                 Long actingId;
                 if (ctx2.isAwaitingBenchSelection()) actingId = ctx2.getAwaitingBenchSelectionPlayerId();
@@ -346,12 +351,20 @@ public class GameEngine {
                                       String matchType, String botPersonality,
                                       List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player1Deck,
                                       List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player2Deck) {
+        return initializeGame(gameId, player1Id, player2Id, matchType, botPersonality, null, player1Deck, player2Deck);
+    }
+
+    public GameContext initializeGame(Long gameId, Long player1Id, Long player2Id,
+                                      String matchType, String botPersonality, String botDifficulty,
+                                      List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player1Deck,
+                                      List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player2Deck) {
         GameContext ctx = GameContext.builder()
             .gameId(gameId)
             .player1Id(player1Id)
             .player2Id(player2Id)
             .matchType(matchType)
             .botPersonality(botPersonality)
+            .botDifficulty(botDifficulty)
             .build();
 
         // Build and link player boards

@@ -40,7 +40,7 @@ export class PvEModeComponent implements OnInit {
 
   readonly canPlay = computed(() => this.selectedDeckId() !== null && !this.loading());
 
-  readonly difficulties: DifficultyLevel[] = ['EASY', 'MEDIUM', 'HARD'];
+  readonly difficulties: DifficultyLevel[] = ['EASY', 'MEDIUM'];
   readonly deckSelector = viewChild(DeckSelectorComponent);
 
   ngOnInit(): void {

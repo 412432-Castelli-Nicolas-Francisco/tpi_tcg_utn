@@ -1,4 +1,4 @@
-export type DifficultyLevel = 'EASY' | 'MEDIUM' | 'HARD';
+export type DifficultyLevel = 'EASY' | 'MEDIUM';
 export type MatchmakingMode = 'pve' | 'ranked' | 'private' | null;
 
 export type MatchmakingEventType =

@@ -199,7 +199,7 @@ export interface GameActionResult {
 export interface CreateGameRequest {
   deckId: number;
   matchType: 'PVE' | 'PVP';
-  botDifficulty?: 'EASY';
+  botDifficulty?: 'EASY' | 'MEDIUM';
 }
 
 export interface CreateGameResponse {

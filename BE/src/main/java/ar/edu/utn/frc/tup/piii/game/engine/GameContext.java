@@ -55,6 +55,7 @@ public class GameContext {
     private Long player2Id;
     private String matchType;
     private String botPersonality;
+    private String botDifficulty;
     private Long currentTurnPlayerId;
     private int turnNumber;
     private boolean firstTurn;
