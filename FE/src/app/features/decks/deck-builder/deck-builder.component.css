@@ -1109,26 +1109,33 @@
   display: block;
 }
 
-.drag-placeholder {
-  background: rgba(201, 168, 76, 0.12);
-  border: 2px dashed var(--gold-light, #c9a84c);
-  border-radius: 8px;
-  opacity: 0.6;
+/* Transparent overlays that CDK lifts during drag — static card face below stays visible */
+.builder-card-drag-handle,
+.deck-card-drag-handle {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: grab;
 }
-
-
-.builder-card.cdk-drag-dragging {
+.builder-card-drag-handle:active,
+.deck-card-drag-handle:active {
   cursor: grabbing;
 }
 
-.builder-cards-grid .drag-placeholder {
-  align-self: start;
-  width: var(--drag-card-width);
-  height: var(--drag-card-height);
+/* Actions overlay must not intercept pointer events (would block the drag handle below).
+   Only the buttons themselves receive clicks. */
+.deck-grid-actions {
+  pointer-events: none;
+}
+.deck-grid-actions .grid-action-btn {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
 }
 
-#deck-all .drag-placeholder {
-  display: none;
+/* CDK placeholder is invisible — the static card image is always visible in its slot */
+.drag-placeholder-hidden {
+  display: none !important;
 }
 
 /* ═════════════════════════════════════════════════════════════════════

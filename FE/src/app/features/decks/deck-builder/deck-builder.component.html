@@ -239,17 +239,22 @@
             @for (card of filteredCards(); track card.id) {
               <div
                 class="builder-card"
-                cdkDrag
-                [cdkDragData]="card"
-                [cdkDragDisabled]="getAvailableToAdd(card.id) === 0"
                 [class.exhausted]="getAvailableToAdd(card.id) === 0"
                 [attr.data-rarity]="card.rarity"
                 (click)="onCardDropFromPool(card)"
-                (pointerdown)="onCardPointerDown($event)"
                 (mouseenter)="positionTooltip($event)"
               >
-                <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" draggable="false" />
-                <div *cdkDragPlaceholder class="drag-placeholder"></div>
+                <!-- Transparent drag overlay: CDK lifts this, not the visible card -->
+                <div
+                  class="builder-card-drag-handle"
+                  cdkDrag
+                  [cdkDragData]="card"
+                  [cdkDragDisabled]="getAvailableToAdd(card.id) === 0"
+                >
+                  <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" draggable="false" />
+                  <div *cdkDragPlaceholder class="drag-placeholder-hidden"></div>
+                </div>
+                <!-- Static card face: always visible regardless of drag state -->
                 <div class="builder-card-face">
                   <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" draggable="false" />
                   @if (getCardQtyInDeck(card.id) > 0) {
@@ -344,10 +349,13 @@
         } @else {
           @for (dc of filteredDeckCards(); track dc.card.id) {
             <div class="deck-grid-card" #deckGridCard
-                 cdkDrag
-                 [cdkDragData]="dc"
-                 [attr.data-card-id]="dc.card.id" [attr.data-rarity]="dc.card.rarity" (click)="onGridCardClick(dc)" (mouseenter)="positionTooltip($event)">
-              <img *cdkDragPreview [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" class="drag-preview-img" draggable="false" />
+                 [attr.data-card-id]="dc.card.id" [attr.data-rarity]="dc.card.rarity"
+                 (click)="onGridCardClick(dc)" (mouseenter)="positionTooltip($event)">
+              <!-- Transparent drag overlay: CDK lifts this, static face stays visible -->
+              <div class="deck-card-drag-handle" cdkDrag [cdkDragData]="dc">
+                <img *cdkDragPreview [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" class="drag-preview-img" draggable="false" />
+                <div *cdkDragPlaceholder class="drag-placeholder-hidden"></div>
+              </div>
               <div class="deck-grid-face">
                 <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" draggable="false" />
                 <div class="deck-grid-qty">×{{ dc.quantity }}</div>

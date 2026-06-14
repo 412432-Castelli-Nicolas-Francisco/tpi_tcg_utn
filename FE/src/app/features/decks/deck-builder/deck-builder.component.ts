@@ -587,16 +587,6 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
     }
   }
 
-  onCardPointerDown(event: PointerEvent): void {
-    const el = event.currentTarget as HTMLElement;
-    const rect = el.getBoundingClientRect();
-    const grid = el.closest<HTMLElement>('.builder-cards-grid');
-    if (grid) {
-      grid.style.setProperty('--drag-card-width', `${rect.width}px`);
-      grid.style.setProperty('--drag-card-height', `${rect.height}px`);
-    }
-  }
-
   toggleDeckPane() {
     this.deckPaneCollapsed.update(v => !v);
   }
