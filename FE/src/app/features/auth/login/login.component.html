@@ -6,88 +6,119 @@
   <div class="pokeball-orb"></div>
 </div>
 
-<!-- Auth card -->
 <div class="page-wrapper">
-  <div class="login-card">
+  <main
+    class="auth-console"
+    [class.register-mode]="activeTab() === 'register'"
+    [class.is-switching]="isModeSwitching()"
+    [class.is-authenticated]="showSuccess()"
+  >
+    <span class="console-corner console-corner--tl" aria-hidden="true"></span>
+    <span class="console-corner console-corner--tr" aria-hidden="true"></span>
+    <span class="console-corner console-corner--bl" aria-hidden="true"></span>
+    <span class="console-corner console-corner--br" aria-hidden="true"></span>
+    <span class="energy-transfer" aria-hidden="true"></span>
 
-    <!-- Success overlay -->
-    @if (showSuccess()) {
-      <div class="success-overlay">
-        <div class="success-icon">
-          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-            <path d="M6 16L13 23L26 9" stroke="#c9a227" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+    <section class="narrative-panel" aria-live="polite">
+      <div class="narrative-copy">
+        @if (showSuccess()) {
+          <h1>{{ 'AUTH.NARRATIVE.SUCCESS_TITLE' | translate:{name: trainerDisplayName()} }}</h1>
+          <p>{{ 'AUTH.NARRATIVE.SUCCESS_BODY' | translate }}</p>
+        } @else if (activeTab() === 'login') {
+          <h1>{{ 'AUTH.NARRATIVE.LOGIN_TITLE' | translate }}</h1>
+          <p>{{ 'AUTH.NARRATIVE.LOGIN_BODY' | translate }}</p>
+        } @else {
+          <h1>{{ 'AUTH.NARRATIVE.REGISTER_TITLE' | translate }}</h1>
+          <p>{{ 'AUTH.NARRATIVE.REGISTER_BODY' | translate }}</p>
+        }
+        <div class="narrative-promises" aria-label="Codemon features">
+          <span>{{ 'AUTH.NARRATIVE.COLLECT' | translate }}</span>
+          <span>{{ 'AUTH.NARRATIVE.BUILD' | translate }}</span>
+          <span>{{ 'AUTH.NARRATIVE.COMPETE' | translate }}</span>
         </div>
-        <p class="success-title">
-          @if (activeTab() === 'login') { {{ 'AUTH.LOGIN.WELCOME' | translate }} } @else { {{ 'AUTH.REGISTER.ACCOUNT_CREATED' | translate }} }
-        </p>
-        <p class="success-sub">
-          @if (activeTab() === 'login') { {{ 'AUTH.LOGIN.SIGNING_IN' | translate }} } @else { {{ 'AUTH.REGISTER.SIGNING_IN_AUTO' | translate }} }
-        </p>
       </div>
-    }
 
-    <!-- Logo -->
-    <div class="logo-area">
-      <div class="logo-emblem">
-        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" class="logo-orb">
+      <div class="narrative-placeholder" aria-hidden="true"></div>
+    </section>
+
+    <section class="login-card" aria-labelledby="auth-panel-title">
+      @if (showSuccess()) {
+        <div class="success-overlay">
+          <div class="success-icon">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <path d="M6 16L13 23L26 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <p class="success-title">{{ 'AUTH.NARRATIVE.ACCESS_GRANTED' | translate }}</p>
+          <p class="success-sub">{{ 'AUTH.LOGIN.SIGNING_IN' | translate }}</p>
+        </div>
+      }
+
+      <div class="brand-lockup" aria-label="Codemon">
+        <svg class="logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <circle cx="32" cy="32" r="30" stroke="#c9a227" stroke-width="1.5" opacity="0.6" stroke-dasharray="6 10" />
           <circle cx="32" cy="32" r="30" stroke="#c9a227" stroke-width="1" opacity="0.25" />
-          <path d="M2 32 Q2 2 32 2 Q62 2 62 32 Z" fill="url(#lg-top)" opacity="0.75" />
-          <path d="M2 32 Q2 62 32 62 Q62 62 62 32 Z" fill="url(#lg-bot)" opacity="0.5" />
-          <ellipse cx="24" cy="18" rx="13" ry="7" fill="url(#lg-shine)" transform="rotate(-28 24 18)" />
+          <path d="M2 32 Q2 2 32 2 Q62 2 62 32 Z" fill="url(#brand-top)" opacity="0.75" />
+          <path d="M2 32 Q2 62 32 62 Q62 62 62 32 Z" fill="url(#brand-bottom)" opacity="0.5" />
+          <ellipse cx="24" cy="18" rx="13" ry="7" fill="url(#brand-shine)" transform="rotate(-28 24 18)" />
           <line x1="2" y1="32" x2="62" y2="32" stroke="#c9a227" stroke-width="1" opacity="0.6" />
-          <circle cx="32" cy="32" r="9" fill="#0a0a0f" stroke="#c9a227" stroke-width="1.5" />
-          <g>
-            <circle cx="32" cy="32" r="5" fill="url(#lg-ctr)" />
-            <circle cx="32" cy="32" r="2.4" fill="#fff8e0" />
-          </g>
+          <circle cx="32" cy="32" r="9" fill="#07080d" stroke="#c9a227" stroke-width="1.5" />
+          <circle cx="32" cy="32" r="5" fill="url(#brand-center)" />
+          <circle cx="32" cy="32" r="2.4" fill="#fff8e0" />
           <defs>
-            <radialGradient id="lg-top" cx="50%" cy="0%" r="80%">
+            <radialGradient id="brand-top" cx="50%" cy="0%" r="80%">
               <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.8" />
               <stop offset="100%" stop-color="#c9a227" stop-opacity="0.2" />
             </radialGradient>
-            <radialGradient id="lg-bot" cx="50%" cy="100%" r="80%">
+            <radialGradient id="brand-bottom" cx="50%" cy="100%" r="80%">
               <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.5" />
               <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.1" />
             </radialGradient>
-            <radialGradient id="lg-ctr" cx="30%" cy="30%" r="70%">
+            <radialGradient id="brand-center" cx="30%" cy="30%" r="70%">
               <stop offset="0%" stop-color="#fff3c4" />
               <stop offset="55%" stop-color="#e8c547" />
               <stop offset="100%" stop-color="#8a6e1a" />
             </radialGradient>
-            <radialGradient id="lg-shine" cx="50%" cy="50%" r="50%">
+            <radialGradient id="brand-shine" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stop-color="#fff" stop-opacity="0.9" />
               <stop offset="100%" stop-color="#fff" stop-opacity="0" />
             </radialGradient>
           </defs>
         </svg>
+        <strong class="brand-name">CODEMON</strong>
       </div>
-      <div class="logo-title">CODEMON</div>
-      <div class="logo-subtitle">Trading Card Game</div>
-    </div>
 
-    <!-- Tabs -->
-    <div class="tab-row">
+      <div class="form-heading">
+        <span class="form-heading__index">CMN // 01</span>
+        <div>
+          <h2 id="auth-panel-title">
+            @if (activeTab() === 'login') {
+              {{ 'AUTH.LOGIN.TAB' | translate }}
+            } @else {
+              {{ 'AUTH.REGISTER.TAB' | translate }}
+            }
+          </h2>
+          <p>{{ 'AUTH.NARRATIVE.CREDENTIALS' | translate }}</p>
+        </div>
+      </div>
+
       <button
         type="button"
-        class="tab-btn"
-        tabindex="-1"
-        [class.active]="activeTab() === 'login'"
-        (click)="switchTab('login')"
+        class="auth-mode-toggle"
+        role="switch"
+        [attr.aria-checked]="activeTab() === 'register'"
+        [attr.aria-label]="'AUTH.NARRATIVE.AUTH_MODE' | translate"
+        [disabled]="isModeSwitching()"
+        (click)="toggleAuthMode()"
       >
-        {{ 'AUTH.LOGIN.TAB' | translate }}
+        <span class="auth-mode-toggle__thumb" aria-hidden="true"></span>
+        <span class="auth-mode-toggle__label" [class.active]="activeTab() === 'login'">
+          {{ 'AUTH.LOGIN.TAB' | translate }}
+        </span>
+        <span class="auth-mode-toggle__label" [class.active]="activeTab() === 'register'">
+          {{ 'AUTH.REGISTER.TAB' | translate }}
+        </span>
       </button>
-      <button
-        type="button"
-        class="tab-btn"
-        tabindex="-1"
-        [class.active]="activeTab() === 'register'"
-        (click)="switchTab('register')"
-      >
-        {{ 'AUTH.REGISTER.TAB' | translate }}
-      </button>
-    </div>
 
     <!-- Session displaced banner -->
     @if (sessionDisplacedReason() === 'session_displaced') {
@@ -97,9 +128,10 @@
       </div>
     }
 
-    <!-- ── LOGIN FORM ── -->
-    @if (activeTab() === 'login') {
-      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+    <div class="auth-form-stage">
+      <!-- ── LOGIN FORM ── -->
+      @if (activeTab() === 'login') {
+        <form class="auth-form auth-form--login" [formGroup]="loginForm" (ngSubmit)="onSubmit()">
         <div class="form-fields">
 
           <!-- Username or Email -->
@@ -142,7 +174,7 @@
                 [placeholder]="'AUTH.ERROR.MIN_LENGTH_8' | translate"
                 autocomplete="current-password"
               />
-              <button type="button" class="eye-btn" tabindex="-1" (click)="togglePassword()" aria-label="Toggle password visibility">
+              <button type="button" class="eye-btn" (click)="togglePassword()" [attr.aria-label]="'AUTH.NARRATIVE.TOGGLE_PASSWORD' | translate">
                 @if (showPassword()) {
                   <ng-icon name="heroEyeSlash" aria-hidden="true" size="16px" />
                 } @else {
@@ -159,8 +191,9 @@
 
           <!-- Remember me + Forgot -->
           <div class="options-row">
-            <label class="remember-label" (click)="loginForm.get('rememberMe')!.setValue(!loginForm.get('rememberMe')!.value)">
-              <span class="remember-box" [class.checked]="loginForm.get('rememberMe')?.value">
+            <label class="remember-label">
+              <input class="native-checkbox" type="checkbox" formControlName="rememberMe" />
+              <span class="remember-box" [class.checked]="loginForm.get('rememberMe')?.value" aria-hidden="true">
                 @if (loginForm.get('rememberMe')?.value) {
                   <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
                     <path d="M1 4L4 7L9 1" stroke="#c9a227" stroke-width="1.5" stroke-linecap="round"/>
@@ -169,7 +202,7 @@
               </span>
               {{ 'AUTH.LOGIN.REMEMBER_ME' | translate }}
             </label>
-            <a href="#" class="forgot-link" tabindex="-1" (click)="$event.preventDefault(); navigateToForgotPassword()">{{ 'AUTH.LOGIN.FORGOT_PASSWORD' | translate }}</a>
+            <a href="#" class="forgot-link" (click)="$event.preventDefault(); navigateToForgotPassword()">{{ 'AUTH.LOGIN.FORGOT_PASSWORD' | translate }}</a>
           </div>
 
         </div>
@@ -184,28 +217,38 @@
           <p class="global-error">{{ errorMessage() }}</p>
         }
 
-        <!-- Submit -->
-        <button #loginSubmit type="submit" class="submit-btn" [disabled]="isLoading()"
-          (keydown.tab)="$event.preventDefault(); loginFirstField.focus()">
-          <span class="btn-inner">
-            @if (isLoading()) {
-              <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
-              {{ 'AUTH.LOGIN.SIGNING_IN' | translate }}
-            } @else {
-              {{ 'COMMON.SIGN_IN' | translate }}
-            }
-          </span>
-        </button>
-      </form>
-    }
+          <div class="form-actions">
+            <button #loginSubmit type="submit" class="submit-btn" [disabled]="isLoading()"
+              (keydown.tab)="$event.preventDefault(); loginFirstField.focus()">
+              <span class="btn-inner">
+                @if (isLoading()) {
+                  <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
+                  {{ 'AUTH.LOGIN.SIGNING_IN' | translate }}
+                } @else {
+                  {{ 'COMMON.SIGN_IN' | translate }}
+                }
+              </span>
+            </button>
+            <button type="button" class="social-btn" (click)="loginWithGoogle()">
+              <svg width="16" height="16" viewBox="0 0 24 24">
+                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+              </svg>
+              Google
+            </button>
+          </div>
+        </form>
+      }
 
-    <!-- ── REGISTER FORM ── -->
-    @if (activeTab() === 'register') {
-      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
-        <div class="form-fields">
+      <!-- ── REGISTER FORM ── -->
+      @if (activeTab() === 'register') {
+        <form class="auth-form auth-form--register" [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+        <div class="form-fields register-grid">
 
           <!-- Trainer Name -->
-          <div class="field-group">
+          <div class="field-group field-group--full">
             <label class="field-label" for="regUsername">{{ 'AUTH.REGISTER.TRAINER_NAME' | translate }}</label>
             <div class="field-wrapper">
               <span class="field-icon">
@@ -233,7 +276,7 @@
           </div>
 
           <!-- Email -->
-          <div class="field-group">
+          <div class="field-group field-group--full">
             <label class="field-label" for="regEmail">{{ 'AUTH.REGISTER.EMAIL' | translate }}</label>
             <div class="field-wrapper">
               <span class="field-icon">
@@ -272,7 +315,7 @@
                 [placeholder]="'AUTH.ERROR.MIN_LENGTH_8' | translate"
                 autocomplete="new-password"
               />
-              <button type="button" class="eye-btn" tabindex="-1" (click)="togglePassword()" aria-label="Toggle password visibility">
+              <button type="button" class="eye-btn" (click)="togglePassword()" [attr.aria-label]="'AUTH.NARRATIVE.TOGGLE_PASSWORD' | translate">
                 @if (showPassword()) {
                   <ng-icon name="heroEyeSlash" aria-hidden="true" size="16px" />
                 } @else {
@@ -312,7 +355,7 @@
                 [placeholder]="'AUTH.REGISTER.CONFIRM_PASSWORD' | translate"
                 autocomplete="new-password"
               />
-              <button type="button" class="eye-btn" tabindex="-1" (click)="toggleConfirmPassword()" aria-label="Toggle confirm password visibility">
+              <button type="button" class="eye-btn" (click)="toggleConfirmPassword()" [attr.aria-label]="'AUTH.NARRATIVE.TOGGLE_PASSWORD' | translate">
                 @if (showConfirmPassword()) {
                   <ng-icon name="heroEyeSlash" aria-hidden="true" size="16px" />
                 } @else {
@@ -326,15 +369,16 @@
           </div>
 
           <!-- Accept Terms -->
-          <label class="terms-label" (click)="regTermsCtrl.setValue(!regTermsCtrl.value)">
-            <span class="remember-box" [class.checked]="regTermsCtrl.value">
+          <label class="terms-label">
+            <input class="native-checkbox" type="checkbox" formControlName="acceptTerms" />
+            <span class="remember-box" [class.checked]="regTermsCtrl.value" aria-hidden="true">
               @if (regTermsCtrl.value) {
                 <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
                   <path d="M1 4L4 7L9 1" stroke="#c9a227" stroke-width="1.5" stroke-linecap="round"/>
                 </svg>
               }
             </span>
-            {{ 'AUTH.REGISTER.TERMS' | translate }} <a href="#" class="terms-link" tabindex="-1" (click)="openTermsModal($event)">{{ 'AUTH.REGISTER.TERMS_LINK' | translate }}</a>
+            {{ 'AUTH.REGISTER.TERMS' | translate }} <a href="#" class="terms-link" (click)="openTermsModal($event)">{{ 'AUTH.REGISTER.TERMS_LINK' | translate }}</a>
           </label>
             @if (regTermsCtrl.invalid && regTermsCtrl.touched) {
               <span class="error-msg">{{ 'AUTH.ERROR.TERMS_REQUIRED' | translate }}</span>
@@ -347,59 +391,45 @@
           <p class="global-error">{{ errorMessage() }}</p>
         }
 
-        <!-- Submit -->
-        <button #regSubmit type="submit" class="submit-btn" [disabled]="isLoading()"
-          (keydown.tab)="$event.preventDefault(); regFirstField.focus()">
-          <span class="btn-inner">
-            @if (isLoading()) {
-              <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
-              {{ 'AUTH.REGISTER.CREATING' | translate }}
-            } @else {
-              {{ 'AUTH.REGISTER.SUBMIT' | translate }}
-            }
-          </span>
-        </button>
-      </form>
-    }
-
-    <!-- Divider -->
-    <div class="divider">
-      <span class="divider-line"></span>
-      <span class="divider-text">{{ 'AUTH.OR_CONTINUE_WITH' | translate }}</span>
-      <span class="divider-line"></span>
-    </div>
-
-    <!-- Social buttons -->
-    <div class="social-row">
-      <button type="button" class="social-btn" tabindex="-1" (click)="loginWithGoogle()">
-        <svg width="16" height="16" viewBox="0 0 24 24">
-          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-        </svg>
-        {{ 'AUTH.GOOGLE.CONTINUE' | translate }}
-      </button>
-      <button type="button" class="social-btn" tabindex="-1" disabled>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-        </svg>
-        {{ 'AUTH.GITHUB.CONTINUE' | translate }}
-      </button>
+          <div class="form-actions">
+            <button #regSubmit type="submit" class="submit-btn" [disabled]="isLoading()"
+              (keydown.tab)="$event.preventDefault(); regFirstField.focus()">
+              <span class="btn-inner">
+                @if (isLoading()) {
+                  <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
+                  {{ 'AUTH.REGISTER.CREATING' | translate }}
+                } @else {
+                  {{ 'AUTH.REGISTER.SUBMIT' | translate }}
+                }
+              </span>
+            </button>
+            <button type="button" class="social-btn" (click)="loginWithGoogle()">
+              <svg width="16" height="16" viewBox="0 0 24 24">
+                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+              </svg>
+              Google
+            </button>
+          </div>
+        </form>
+      }
     </div>
 
     <!-- Footer -->
     <div class="card-footer">
       @if (activeTab() === 'login') {
         {{ 'AUTH.LOGIN.NO_ACCOUNT' | translate }}
-        <a href="#" tabindex="-1" (click)="$event.preventDefault(); switchTab('register')">{{ 'AUTH.LOGIN.SIGN_UP_FREE' | translate }}</a>
+        <a href="#" (click)="$event.preventDefault(); switchTab('register')">{{ 'AUTH.LOGIN.SIGN_UP_FREE' | translate }}</a>
       } @else {
         {{ 'AUTH.REGISTER.HAVE_ACCOUNT' | translate }}
-        <a href="#" tabindex="-1" (click)="$event.preventDefault(); switchTab('login')">{{ 'AUTH.REGISTER.SIGN_IN' | translate }}</a>
+        <a href="#" (click)="$event.preventDefault(); switchTab('login')">{{ 'AUTH.REGISTER.SIGN_IN' | translate }}</a>
       }
     </div>
 
-  </div>
+    </section>
+  </main>
 </div>
 
 @if (showTermsModal()) {

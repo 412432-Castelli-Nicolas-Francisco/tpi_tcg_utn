@@ -24,7 +24,7 @@ export interface UserProfile {
   draws: number;
   winRate: number;
   skillRating: number;
-  league: 'BRONZE' | 'SILVER' | 'GOLD';
+  league: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | 'CRIMSON' | 'IRIDESCENT';
   rankingPoints: number;
   pointsToNextLeague: number;
   recentGames: RecentGame[];
@@ -38,7 +38,7 @@ export interface PublicProfile {
   losses: number;
   winRate: number;
   skillRating: number;
-  league: 'BRONZE' | 'SILVER' | 'GOLD';
+  league: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | 'CRIMSON' | 'IRIDESCENT';
 }
 
 @Injectable({ providedIn: 'root' })

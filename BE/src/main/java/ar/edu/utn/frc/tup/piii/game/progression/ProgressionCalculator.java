@@ -5,6 +5,11 @@ public final class ProgressionCalculator {
     public static final int INITIAL_RATING = 1000;
     public static final int ELO_K = 32;
     public static final int DAILY_XP_CAP = 1000;
+    public static final int SILVER_MIN_RATING    = 1100;
+    public static final int GOLD_MIN_RATING      = 1250;
+    public static final int DIAMOND_MIN_RATING   = 1450;
+    public static final int CRIMSON_MIN_RATING   = 1700;
+    public static final int IRIDESCENT_MIN_RATING = 2000;
 
     private ProgressionCalculator() {
     }
@@ -17,13 +22,23 @@ public final class ProgressionCalculator {
     }
 
     public static String leagueFor(int rating) {
-        if (rating >= 1500) {
-            return "GOLD";
-        }
-        if (rating >= 1200) {
-            return "SILVER";
-        }
+        if (rating >= IRIDESCENT_MIN_RATING) return "IRIDESCENT";
+        if (rating >= CRIMSON_MIN_RATING)    return "CRIMSON";
+        if (rating >= DIAMOND_MIN_RATING)    return "DIAMOND";
+        if (rating >= GOLD_MIN_RATING)       return "GOLD";
+        if (rating >= SILVER_MIN_RATING)     return "SILVER";
         return "BRONZE";
+    }
+
+    public static int pointsToNextLeague(int rating) {
+        return switch (leagueFor(rating)) {
+            case "BRONZE"     -> SILVER_MIN_RATING    - rating;
+            case "SILVER"     -> GOLD_MIN_RATING      - rating;
+            case "GOLD"       -> DIAMOND_MIN_RATING   - rating;
+            case "DIAMOND"    -> CRIMSON_MIN_RATING   - rating;
+            case "CRIMSON"    -> IRIDESCENT_MIN_RATING - rating;
+            default           -> 0;
+        };
     }
 
     public static int baseXp(String matchType, boolean won, String endReason) {

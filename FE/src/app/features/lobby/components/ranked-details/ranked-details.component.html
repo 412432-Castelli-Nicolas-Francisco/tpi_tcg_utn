@@ -1,0 +1,246 @@
+@if (isOpen()) {
+  <div class="rd-backdrop" (click)="onBackdropClick($event)" role="dialog" aria-modal="true" aria-labelledby="rd-title">
+    <div class="rd-modal">
+
+      <!-- Ember particles (ranked theme) -->
+      <div class="rd-embers" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <!-- Header -->
+      <div class="rd-header">
+        <div class="rd-header-left">
+          <span class="rd-header-sword" aria-hidden="true">⚔</span>
+          <div>
+            <h2 class="rd-title" id="rd-title">Competitive Guide</h2>
+            <p class="rd-subtitle">Ranked rules · Tiers · Progression · ELO</p>
+          </div>
+        </div>
+        <button type="button" class="rd-close" (click)="onClose()" aria-label="Close">✕</button>
+      </div>
+
+      <!-- Scrollable body -->
+      <div class="rd-body">
+
+        <!-- ── RANK TIERS ── -->
+        <section class="rd-section">
+          <h3 class="rd-section-title">
+            <span class="rd-section-line"></span>
+            <span>🏆 Rank Tiers</span>
+            <span class="rd-section-line"></span>
+          </h3>
+          <p class="rd-section-desc">
+            All players start at <strong>1 000 ELO</strong>. Win ranked matches to climb. Each tier has a unique emblem that displays on your profile.
+          </p>
+
+          <div class="rd-ranks-grid">
+            @for (rank of ranks; track rank.name) {
+              <div
+                class="rd-rank-card"
+                [style.--rank-color]="rank.color"
+                [style.--rank-glow]="rank.glow"
+              >
+                <div class="rd-rank-shine" aria-hidden="true"></div>
+                <div class="rd-rank-emblem-wrap">
+                  <div class="rd-rank-halo" aria-hidden="true"></div>
+                  @if (rank.imagePath) {
+                    <img [ngSrc]="rank.imagePath" width="640" height="440" [alt]="rank.name" class="rd-rank-img" />
+                  }
+                </div>
+                <div class="rd-rank-info">
+                  <span class="rd-rank-name">{{ rank.name }}</span>
+                  @if (rank.minElo === 0) {
+                    <span class="rd-rank-elo">Starting rank</span>
+                    <span class="rd-rank-gap">1 000 ELO base</span>
+                  } @else {
+                    <span class="rd-rank-elo">{{ rank.minElo }}+ ELO</span>
+                    <span class="rd-rank-gap">{{ rank.gap }}</span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Progression path -->
+          <div class="rd-rank-path" aria-hidden="true">
+            @for (rank of ranks; track rank.name; let last = $last) {
+              <div class="rd-path-dot" [style.--rank-color]="rank.color"></div>
+              @if (!last) {
+                <div class="rd-path-arrow">›</div>
+              }
+            }
+          </div>
+        </section>
+
+        <!-- ── ELO + XP (side by side) ── -->
+        <div class="rd-two-col">
+
+          <!-- ELO -->
+          <section class="rd-section">
+            <h3 class="rd-section-title">
+              <span class="rd-section-line"></span>
+              <span>📊 ELO System</span>
+              <span class="rd-section-line"></span>
+            </h3>
+
+            <div class="rd-info-row">
+              <div class="rd-info-card rd-info-card--gold">
+                <span class="rd-info-label">K-Factor</span>
+                <span class="rd-info-value">32</span>
+                <span class="rd-info-note">Max swing / game</span>
+              </div>
+              <div class="rd-info-card">
+                <span class="rd-info-label">Starting ELO</span>
+                <span class="rd-info-value">1 000</span>
+                <span class="rd-info-note">All new players</span>
+              </div>
+              <div class="rd-info-card">
+                <span class="rd-info-label">Matchmaking</span>
+                <span class="rd-info-value rd-info-value--sm">Skill</span>
+                <span class="rd-info-note">By rating proximity</span>
+              </div>
+            </div>
+
+            <div class="rd-elo-rows">
+              <div class="rd-elo-row">
+                <span class="rd-badge rd-badge--win">WIN</span>
+                <p>More ELO vs. stronger opponents, less vs. weaker.</p>
+              </div>
+              <div class="rd-elo-row">
+                <span class="rd-badge rd-badge--loss">LOSS</span>
+                <p>Lose more ELO to a weaker opponent, less to a stronger one.</p>
+              </div>
+              <div class="rd-elo-row">
+                <span class="rd-badge rd-badge--abandon">QUIT</span>
+                <p>Abandon or disconnect → <strong>0 XP</strong> + full ELO penalty.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- XP -->
+          <section class="rd-section">
+            <h3 class="rd-section-title">
+              <span class="rd-section-line"></span>
+              <span>⚡ XP Rewards</span>
+              <span class="rd-section-line"></span>
+            </h3>
+            <p class="rd-section-desc">Daily cap: <strong class="rd-cap">1 000 XP</strong>. Used for leveling your account profile.</p>
+
+            <table class="rd-xp-table">
+              <thead>
+                <tr>
+                  <th>Mode</th>
+                  <th>Result</th>
+                  <th>XP</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of xpRewards; track row.mode + row.result) {
+                  <tr [class.rd-xp-row--zero]="row.xp === 0">
+                    <td>{{ row.mode }}</td>
+                    <td>
+                      @if (row.result === 'Win') {
+                        <span class="rd-result rd-result--win">{{ row.result }}</span>
+                      } @else if (row.result === 'Loss') {
+                        <span class="rd-result rd-result--loss">{{ row.result }}</span>
+                      } @else {
+                        <span class="rd-result rd-result--neutral">{{ row.result }}</span>
+                      }
+                    </td>
+                    <td class="rd-xp-val" [class.rd-xp-val--zero]="row.xp === 0">
+                      @if (row.xp > 0) { +{{ row.xp }} XP } @else { 0 XP }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+
+            <!-- KO Bonus XP -->
+            <div class="rd-ko-block">
+              <div class="rd-ko-header">
+                <span class="rd-ko-icon">💀</span>
+                <span class="rd-ko-title">KO Bonus XP</span>
+                <span class="rd-ko-sub">Earned per Pokémon knocked out, stacks with base XP</span>
+              </div>
+              <div class="rd-ko-cards">
+                @for (ko of koRewards; track ko.type) {
+                  <div class="rd-ko-card rd-ko-card--{{ ko.tag }}">
+                    <div class="rd-ko-card-top">
+                      <span class="rd-ko-type">{{ ko.type }}</span>
+                      <span class="rd-ko-xp">+{{ ko.xp }} XP</span>
+                    </div>
+                    <div class="rd-ko-card-bottom">
+                      <span class="rd-ko-prizes">{{ ko.prizes }} prize card{{ ko.prizes > 1 ? 's' : '' }}</span>
+                      <span class="rd-ko-note">{{ ko.note }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </section>
+
+        </div><!-- /rd-two-col -->
+
+        <!-- ── LEVEL + RULES (side by side) ── -->
+        <div class="rd-two-col">
+
+          <!-- Level system -->
+          <section class="rd-section">
+            <h3 class="rd-section-title">
+              <span class="rd-section-line"></span>
+              <span>🌟 Level Progression</span>
+              <span class="rd-section-line"></span>
+            </h3>
+            <p class="rd-section-desc">Levels require ever-increasing XP. Shown on your profile and leaderboard.</p>
+            <div class="rd-level-track">
+              <div class="rd-level-node rd-level-node--lit">Lv 1</div>
+              <div class="rd-level-seg"><span>500 XP</span></div>
+              <div class="rd-level-node rd-level-node--lit">Lv 2</div>
+              <div class="rd-level-seg"><span>600 XP</span></div>
+              <div class="rd-level-node">Lv 3</div>
+              <div class="rd-level-seg"><span>700 XP</span></div>
+              <div class="rd-level-node rd-level-node--dim">Lv 4</div>
+              <div class="rd-level-seg rd-level-seg--fade"><span>+100 / lv</span></div>
+              <div class="rd-level-node rd-level-node--dim">…</div>
+            </div>
+          </section>
+
+          <!-- Rules -->
+          <section class="rd-section">
+            <h3 class="rd-section-title">
+              <span class="rd-section-line"></span>
+              <span>📋 Ranked Rules</span>
+              <span class="rd-section-line"></span>
+            </h3>
+            <ul class="rd-rules-list">
+              <li class="rd-rule">
+                <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
+                <span>Deck of <strong>exactly 60 cards</strong> required to enter queue.</span>
+              </li>
+              <li class="rd-rule">
+                <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
+                <span>ELO updates <strong>after every match</strong>, win or loss.</span>
+              </li>
+              <li class="rd-rule">
+                <span class="rd-rule-icon rd-rule-icon--warn">⚠</span>
+                <span>Abandoning grants <strong>0 XP</strong> + full ELO loss penalty.</span>
+              </li>
+              <li class="rd-rule">
+                <span class="rd-rule-icon rd-rule-icon--warn">⚠</span>
+                <span>Disconnection or timeout counts as a forfeit.</span>
+              </li>
+              <li class="rd-rule">
+                <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
+                <span>Promotions apply <strong>in real time</strong> — no end-of-season resets.</span>
+              </li>
+            </ul>
+          </section>
+
+        </div><!-- /rd-two-col -->
+
+      </div><!-- /rd-body -->
+    </div><!-- /rd-modal -->
+  </div><!-- /rd-backdrop -->
+}

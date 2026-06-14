@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -10,6 +10,8 @@ import { FriendService } from '../../../shared/services/friend.service';
 import { ShopService } from '../../../shared/services/shop.service';
 import { LogoutModalService } from '../../services/logout-modal.service';
 import { SettingsModalService } from '../../services/settings-modal.service';
+import { GameService } from '../../../features/game/game-board/game.service';
+import { ActionType } from '../../../features/game/game-board/game.models';
 
 interface NavItem {
   id: string;
@@ -29,7 +31,7 @@ interface NavItem {
     '(document:click)': 'onDocumentClick()',
   },
 })
-export class TopbarComponent {
+export class TopbarComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly friendService = inject(FriendService);
@@ -37,9 +39,16 @@ export class TopbarComponent {
   private readonly collectionService = inject(CollectionService);
   private readonly logoutModalService = inject(LogoutModalService);
   private readonly settingsModalService = inject(SettingsModalService);
+  private readonly gameService = inject(GameService);
 
   readonly showUserMenu = signal(false);
   readonly showNotificationsDropdown = signal(false);
+  readonly showActiveGameMenu = signal(false);
+  readonly showFinalizeConfirm = signal(false);
+  readonly isFinalizing = signal(false);
+  readonly finalizeError = signal<string | null>(null);
+
+  readonly activeGame = computed(() => this.gameService.activeGame());
 
   readonly isFriendsDrawerOpen = computed(() => this.friendService.isDrawerOpen());
 
@@ -66,7 +75,12 @@ export class TopbarComponent {
     { id: 'shop',       label: 'TOPBAR.SHOP',        route: '/launcher/shop',       icon: 'heroShoppingBag' },
   ];
 
+  ngOnInit(): void {
+    this.gameService.loadActiveGame();
+  }
+
   readonly friendsIcon = 'heroUsers';
+  readonly activeGameIcon = 'heroBolt';
   readonly profileIcon = 'heroUser';
   readonly settingsIcon = 'heroCog6Tooth';
   readonly signOutIcon = 'heroArrowRightStartOnRectangle';
@@ -124,9 +138,65 @@ export class TopbarComponent {
   //   });
   // }
 
+  toggleActiveGameMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    const opening = !this.showActiveGameMenu();
+    this.showActiveGameMenu.set(opening);
+    if (opening) {
+      this.showUserMenu.set(false);
+      this.showNotificationsDropdown.set(false);
+    }
+    this.showFinalizeConfirm.set(false);
+  }
+
+  resumeActiveGame(): void {
+    const game = this.gameService.activeGame();
+    if (!game) return;
+    this.showActiveGameMenu.set(false);
+    this.router.navigate(['/game', game.gameId]);
+  }
+
+  dismissActiveGame(): void {
+    this.gameService.clearActiveGame();
+    this.showActiveGameMenu.set(false);
+    this.showFinalizeConfirm.set(false);
+  }
+
+  openFinalizeConfirm(): void {
+    this.finalizeError.set(null);
+    this.showFinalizeConfirm.set(true);
+  }
+
+  cancelFinalize(): void {
+    if (this.isFinalizing()) return;
+    this.showFinalizeConfirm.set(false);
+  }
+
+  confirmFinalize(): void {
+    const game = this.gameService.activeGame();
+    if (!game || this.isFinalizing()) return;
+    this.isFinalizing.set(true);
+    this.finalizeError.set(null);
+    this.gameService
+      .processAction(game.gameId, { type: ActionType.CONCEDE })
+      .subscribe({
+        next: () => {
+          this.isFinalizing.set(false);
+          this.showFinalizeConfirm.set(false);
+          this.showActiveGameMenu.set(false);
+          this.gameService.clearActiveGame();
+        },
+        error: (err) => {
+          this.isFinalizing.set(false);
+          this.finalizeError.set(err?.error?.message ?? 'Could not finalize the match.');
+        },
+      });
+  }
+
   onDocumentClick(): void {
     this.showUserMenu.set(false);
     this.showNotificationsDropdown.set(false);
+    this.showActiveGameMenu.set(false);
   }
 
   openSettings(): void {

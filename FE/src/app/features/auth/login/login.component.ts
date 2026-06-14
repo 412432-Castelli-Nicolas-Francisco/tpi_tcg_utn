@@ -32,7 +32,12 @@ import gsap from 'gsap';
 
 import { AnimationService } from '../../../core/services/animation.service';
 import { EASE_SMOOTH, DURATIONS } from '../../../core/constants/animation.constants';
-import { AuthService, PENDING_2FA_TOKEN_KEY, PENDING_VERIFICATION_EMAIL_KEY } from '../shared/auth.service';
+import {
+  AuthService,
+  LAUNCHER_ENTRY_KEY,
+  PENDING_2FA_TOKEN_KEY,
+  PENDING_VERIFICATION_EMAIL_KEY,
+} from '../shared/auth.service';
 import { BackgroundCanvasService } from './background-canvas.service';
 import { LoginRequest, LoginResponse, RegisterRequest } from '../shared/auth.models';
 
@@ -110,6 +115,12 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly errorMessage = signal('');
   readonly showTermsModal = signal(false);
   readonly termsContent = signal('');
+  readonly isModeSwitching = signal(false);
+  readonly trainerDisplayName = computed(() => {
+    const currentUser = this.authService.getCurrentUser();
+    const formValue = this.loginForm.value.usernameOrEmail?.trim();
+    return currentUser?.username || formValue || this.translate.instant('AUTH.NARRATIVE.TRAINER');
+  });
 
   readonly sessionDisplacedReason = toSignal(
     this.route.queryParamMap.pipe(map(p => p.get('reason')))
@@ -128,6 +139,8 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ── Lifecycle ────────────────────────────────────────────────────────────
   private _animInited = false;
+  private modeSwitchTimer: ReturnType<typeof setTimeout> | null = null;
+  private navigationTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     // afterNextRender() and effect() must run in an injection context.
@@ -170,6 +183,8 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.canvasService.destroy();
+    if (this.modeSwitchTimer) clearTimeout(this.modeSwitchTimer);
+    if (this.navigationTimer) clearTimeout(this.navigationTimer);
   }
 
   private _initAnimations(): void {
@@ -243,11 +258,21 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     this.router.navigate(['/auth/forgot-password']);
   }
 
-  // ── Tab ──────────────────────────────────────────────────────────────────
+  // ── Auth mode ────────────────────────────────────────────────────────────
+  toggleAuthMode(): void {
+    this.switchTab(this.activeTab() === 'login' ? 'register' : 'login');
+  }
+
   switchTab(tab: 'login' | 'register'): void {
+    if (tab === this.activeTab() || this.isModeSwitching()) return;
+    this.isModeSwitching.set(true);
     this.activeTab.set(tab);
     this.errorMessage.set('');
     this.shake.set(false);
+    this.modeSwitchTimer = setTimeout(() => {
+      this.isModeSwitching.set(false);
+      this.modeSwitchTimer = null;
+    }, 620);
   }
 
   // ── Submit ───────────────────────────────────────────────────────────────
@@ -288,7 +313,11 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         this.showSuccess.set(true);
-        setTimeout(() => this.router.navigateByUrl(this.returnUrl), 1500);
+        sessionStorage.setItem(LAUNCHER_ENTRY_KEY, 'true');
+        this.navigationTimer = setTimeout(() => {
+          void this.router.navigateByUrl(this.returnUrl);
+          this.navigationTimer = null;
+        }, 700);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
@@ -382,10 +411,6 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   // ── Social login ─────────────────────────────────────────────────────────
   loginWithGoogle(): void {
     window.location.href = '/oauth2/authorization/google';
-  }
-
-  loginWithGitHub(): void {
-    window.location.href = '/oauth2/authorization/github';
   }
 
   // Form control accessors for template

@@ -62,6 +62,63 @@
 
   <div class="topbar-right">
     <div class="social-group">
+      @if (activeGame(); as game) {
+        <div class="active-game-wrap">
+          <button
+            type="button"
+            class="active-game-btn"
+            [class.open]="showActiveGameMenu()"
+            aria-label="Active game"
+            [attr.aria-expanded]="showActiveGameMenu()"
+            (click)="toggleActiveGameMenu($event)"
+          >
+            <ng-icon [name]="activeGameIcon" aria-hidden="true" />
+            <span class="active-game-pulse" aria-hidden="true"></span>
+          </button>
+
+          @if (showActiveGameMenu()) {
+            <div class="active-game-dropdown" role="menu" (click)="$event.stopPropagation()">
+              @if (!showFinalizeConfirm()) {
+                <div class="agd-header">
+                  <span class="agd-title">{{ 'LOBBY.RESUME.TITLE' | translate }}</span>
+                  <span class="agd-meta">{{ 'LOBBY.RESUME.SUBTITLE' | translate: { turn: game.turnNumber, mode: game.matchType } }}</span>
+                </div>
+                <div class="dropdown-sep"></div>
+                <button type="button" class="menu-item agd-resume" role="menuitem" (click)="resumeActiveGame()">
+                  <ng-icon name="heroPlay" aria-hidden="true" />
+                  {{ 'LOBBY.RESUME.RESUME_BTN' | translate }}
+                </button>
+                <button type="button" class="menu-item agd-finalize" role="menuitem" (click)="openFinalizeConfirm()">
+                  <ng-icon name="heroXMark" aria-hidden="true" />
+                  {{ 'LOBBY.RESUME.FINALIZE' | translate }}
+                </button>
+                <div class="dropdown-sep"></div>
+                <button type="button" class="menu-item" role="menuitem" (click)="dismissActiveGame()">
+                  {{ 'LOBBY.RESUME.DISMISS' | translate }}
+                </button>
+              } @else {
+                <div class="agd-confirm">
+                  <p class="agd-confirm-title">{{ 'LOBBY.RESUME.FINALIZE_TITLE' | translate }}</p>
+                  <p class="agd-confirm-msg">{{ 'LOBBY.RESUME.FINALIZE_MSG' | translate }}</p>
+                  @if (finalizeError(); as err) {
+                    <p class="agd-confirm-error">{{ err }}</p>
+                  }
+                  <div class="agd-confirm-actions">
+                    <button type="button" class="menu-item" [disabled]="isFinalizing()" (click)="cancelFinalize()">
+                      {{ 'LOBBY.RESUME.CANCEL' | translate }}
+                    </button>
+                    <button type="button" class="menu-item agd-finalize" [disabled]="isFinalizing()" (click)="confirmFinalize()">
+                      @if (isFinalizing()) { {{ 'LOBBY.RESUME.FINALIZING' | translate }} }
+                      @else { {{ 'LOBBY.RESUME.FINALIZE' | translate }} }
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
       <div class="friends-menu-wrap">
         <button
           type="button"

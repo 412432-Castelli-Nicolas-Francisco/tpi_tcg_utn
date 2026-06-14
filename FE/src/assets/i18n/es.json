@@ -89,6 +89,23 @@
     "GOOGLE": {
       "CONTINUE": "Continuar con Google"
     },
+    "NARRATIVE": {
+      "SYSTEM": "Sistema de entrenador · Núcleo en línea",
+      "LOGIN_TITLE": "Bienvenido, entrenador",
+      "LOGIN_BODY": "La energía despierta y una nueva batalla te espera. Identificate para volver a tu colección.",
+      "REGISTER_TITLE": "Tu aventura comienza aquí",
+      "REGISTER_BODY": "Creá tu identidad como entrenador y preparate para construir estrategias, descubrir afinidades y dominar la arena.",
+      "SUCCESS_TITLE": "Bienvenido, {{name}}",
+      "SUCCESS_BODY": "Credenciales confirmadas. Sincronizando tu consola Codemon.",
+      "COLLECT": "Coleccioná",
+      "BUILD": "Construí",
+      "COMPETE": "Competí",
+      "TRAINER": "Entrenador",
+      "ACCESS_GRANTED": "Acceso concedido",
+      "CREDENTIALS": "Identificación segura de entrenador",
+      "AUTH_MODE": "Modo de autenticación",
+      "TOGGLE_PASSWORD": "Mostrar u ocultar contraseña"
+    },
     "GITHUB": {
       "CONTINUE": "Continuar con GitHub"
     },
@@ -309,7 +326,10 @@
       "LEAGUE": {
         "BRONZE": "Bronce",
         "SILVER": "Plata",
-        "GOLD": "Oro"
+        "GOLD": "Oro",
+        "DIAMOND": "Diamante",
+        "CRIMSON": "Carmesí",
+        "IRIDESCENT": "Iridiscente"
       },
       "RESULT": {
         "WIN": "Victoria",
@@ -416,6 +436,7 @@
       "MARK": "Marcar como favorito",
       "UNMARK": "Desmarcar como favorito"
     },
+    "SEARCH_PLACEHOLDER": "Buscar mazo...",
     "EMPTY": "Todavía no tenés mazos. ¡Creá tu primero!",
     "DELETE": {
       "TITLE": "Eliminar Mazo",

@@ -135,6 +135,18 @@ class UserControllerTest {
     }
 
     @Test
+    void getPublicProfile_usesCanonicalRankingPointsForRatingAndLeague() throws Exception {
+        when(userRepository.findByUsername("ash")).thenReturn(Optional.of(mockUser));
+        when(leaderboardService.getUserStats(1L))
+                .thenReturn(new UserStatsResponse(10, 4, 1, 0.71, 1250, 1510, "GOLD"));
+
+        mockMvc.perform(get("/api/users/ash"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.skillRating").value(1510))
+                .andExpect(jsonPath("$.league").value("GOLD"));
+    }
+
+    @Test
     void getPublicProfile_withUnknownUsername_returns404() throws Exception {
         // Given
         when(userRepository.findByUsername("unknown")).thenReturn(Optional.empty());

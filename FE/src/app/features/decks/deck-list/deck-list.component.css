@@ -473,18 +473,21 @@
   transform: scale(1.08);
 }
 
-/* ── Hover actions overlay (bottom of art) ── */
+/* ── Hover actions overlay (top of art, between corner icons) ── */
 .deck-card-hover-actions {
   position: absolute;
-  inset: auto 0 0 0;
+  top: 6px;
+  left: 38px;
+  right: 38px;
+  bottom: auto;
   z-index: 6;
   display: flex;
   gap: 6px;
   justify-content: center;
-  padding: 8px;
-  background: linear-gradient(to top, rgba(6, 7, 11, 0.85), transparent);
+  padding: 0;
+  background: none;
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(-4px);
   pointer-events: none;
   transition: opacity 200ms ease, transform 220ms ease;
 }

@@ -8,7 +8,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -18,7 +18,7 @@ import { ProfileService, PublicProfile, UserProfile } from '../services/profile.
   selector: 'app-profile-info',
   templateUrl: './profile-info.component.html',
   styleUrl: './profile-info.component.css',
-  imports: [DatePipe, DecimalPipe, FormsModule, TranslatePipe],
+  imports: [DatePipe, DecimalPipe, FormsModule, NgOptimizedImage, TranslatePipe],
 })
 export class ProfileInfoComponent {
   @ViewChild('avatarInput') avatarInput!: ElementRef<HTMLInputElement>;
@@ -48,10 +48,13 @@ export class ProfileInfoComponent {
     this.avatarPreview() ?? this.profile()?.avatarUrl ?? null
   );
 
-  readonly leagueConfig: Record<string, { icon: string; label: string; color: string }> = {
-    BRONZE: { icon: '🥉', label: 'Bronze', color: '#cd7f32' },
-    SILVER: { icon: '🥈', label: 'Silver', color: '#c0c0c0' },
-    GOLD:   { icon: '🥇', label: 'Gold',   color: '#c9a227' },
+  readonly leagueConfig: Record<string, { image: string; label: string }> = {
+    BRONZE:     { image: '/ranks/bronze.png',     label: 'Bronze' },
+    SILVER:     { image: '/ranks/silver.png',     label: 'Silver' },
+    GOLD:       { image: '/ranks/gold.png',       label: 'Gold' },
+    DIAMOND:    { image: '/ranks/diamond.png',    label: 'Diamond' },
+    CRIMSON:    { image: '/ranks/crimson.png',    label: 'Crimson' },
+    IRIDESCENT: { image: '/ranks/iridescent.png', label: 'Iridescent' },
   };
 
   constructor() {

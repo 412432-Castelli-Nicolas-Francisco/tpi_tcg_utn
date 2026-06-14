@@ -17,53 +17,6 @@
       </div>
     </div>
 
-    @if (activeGame(); as game) {
-      <div class="resume-banner" role="status">
-        <div class="resume-banner__text">
-          <strong class="resume-banner__title">{{ 'LOBBY.RESUME.TITLE' | translate }}</strong>
-          <span class="resume-banner__sub">
-            {{ 'LOBBY.RESUME.SUBTITLE' | translate: { turn: game.turnNumber, mode: game.matchType } }}
-          </span>
-        </div>
-        <div class="resume-banner__actions">
-          <button type="button" class="resume-banner__dismiss" (click)="dismissResumeBanner()">
-            {{ 'LOBBY.RESUME.DISMISS' | translate }}
-          </button>
-          <button type="button" class="resume-banner__finalize" (click)="openFinalizeConfirm()">
-            {{ 'LOBBY.RESUME.FINALIZE' | translate }}
-          </button>
-          <button type="button" class="resume-banner__resume" (click)="resumeActiveGame()">
-            {{ 'LOBBY.RESUME.RESUME_BTN' | translate }}
-          </button>
-        </div>
-      </div>
-
-      @if (showFinalizeConfirm()) {
-        <div class="finalize-overlay" role="dialog" aria-modal="true" aria-labelledby="finalize-title">
-          <div class="finalize-dialog">
-            <h2 id="finalize-title" class="finalize-dialog__title">
-              {{ 'LOBBY.RESUME.FINALIZE_TITLE' | translate }}
-            </h2>
-            <p class="finalize-dialog__msg">
-              {{ 'LOBBY.RESUME.FINALIZE_MSG' | translate }}
-            </p>
-            @if (finalizeError(); as err) {
-              <p class="finalize-dialog__error">{{ err }}</p>
-            }
-            <div class="finalize-dialog__actions">
-              <button type="button" class="resume-banner__dismiss" [disabled]="isFinalizing()" (click)="cancelFinalize()">
-                {{ 'LOBBY.RESUME.CANCEL' | translate }}
-              </button>
-              <button type="button" class="resume-banner__finalize" [disabled]="isFinalizing()" (click)="confirmFinalize()">
-                @if (isFinalizing()) { {{ 'LOBBY.RESUME.FINALIZING' | translate }} }
-                @else { {{ 'LOBBY.RESUME.FINALIZE' | translate }} }
-              </button>
-            </div>
-          </div>
-        </div>
-      }
-    }
-
     @switch (selectedMode()) {
 
       @case ('pve') {

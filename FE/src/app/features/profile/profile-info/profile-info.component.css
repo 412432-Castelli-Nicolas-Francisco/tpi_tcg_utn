@@ -352,7 +352,7 @@
   margin: 0;
 }
 
-/* league badge */
+/* league emblem */
 .pi-league-row {
   display: flex;
   align-items: center;
@@ -360,20 +360,13 @@
   flex-wrap: wrap;
 }
 
-.pi-league-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 12px;
-  border-radius: 20px;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--league-color, var(--gold));
-  font-family: 'Cinzel', serif;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--league-color, var(--gold));
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.pi-league-emblem {
+  display: block;
+  width: auto;
+  height: 64px;
+  max-width: 104px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.45));
 }
 
 .pi-elo {

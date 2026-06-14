@@ -89,6 +89,23 @@
     "GOOGLE": {
       "CONTINUE": "Continue with Google"
     },
+    "NARRATIVE": {
+      "SYSTEM": "Trainer system · Core online",
+      "LOGIN_TITLE": "Welcome, trainer",
+      "LOGIN_BODY": "Energy awakens and a new battle awaits. Identify yourself to return to your collection.",
+      "REGISTER_TITLE": "Your adventure starts here",
+      "REGISTER_BODY": "Create your trainer identity and prepare to build strategies, discover affinities, and master the arena.",
+      "SUCCESS_TITLE": "Welcome, {{name}}",
+      "SUCCESS_BODY": "Credentials confirmed. Synchronizing your Codemon console.",
+      "COLLECT": "Collect",
+      "BUILD": "Build",
+      "COMPETE": "Compete",
+      "TRAINER": "Trainer",
+      "ACCESS_GRANTED": "Access granted",
+      "CREDENTIALS": "Secure trainer identification",
+      "AUTH_MODE": "Authentication mode",
+      "TOGGLE_PASSWORD": "Show or hide password"
+    },
     "GITHUB": {
       "CONTINUE": "Continue with GitHub"
     },
@@ -309,7 +326,10 @@
       "LEAGUE": {
         "BRONZE": "Bronze",
         "SILVER": "Silver",
-        "GOLD": "Gold"
+        "GOLD": "Gold",
+        "DIAMOND": "Diamond",
+        "CRIMSON": "Crimson",
+        "IRIDESCENT": "Iridescent"
       },
       "RESULT": {
         "WIN": "Win",
@@ -416,6 +436,7 @@
       "MARK": "Mark as favorite",
       "UNMARK": "Unmark as favorite"
     },
+    "SEARCH_PLACEHOLDER": "Search deck...",
     "EMPTY": "You don't have any decks yet. Create your first one!",
     "DELETE": {
       "TITLE": "Delete Deck",

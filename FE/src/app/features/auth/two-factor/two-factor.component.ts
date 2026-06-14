@@ -14,7 +14,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { AuthService, PENDING_2FA_TOKEN_KEY } from '../shared/auth.service';
+import { AuthService, LAUNCHER_ENTRY_KEY, PENDING_2FA_TOKEN_KEY } from '../shared/auth.service';
 
 @Component({
   selector: 'app-two-factor',
@@ -128,8 +128,9 @@ export class TwoFactorComponent implements OnInit, AfterViewInit, OnDestroy {
       next: () => {
         this.isLoading.set(false);
         sessionStorage.removeItem(PENDING_2FA_TOKEN_KEY);
+        sessionStorage.setItem(LAUNCHER_ENTRY_KEY, 'true');
         this.authService.setCurrentUser(null);
-        this.router.navigate(['/launcher']);
+        void this.router.navigate(['/launcher']);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);

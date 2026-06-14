@@ -1,4 +1,4 @@
-import { APP_INITIALIZER, ApplicationConfig, ErrorHandler, inject, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
+import { APP_INITIALIZER, ApplicationConfig, ErrorHandler, Injectable, inject, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
 import { PreloadingStrategy, Route, provideRouter, withPreloading } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
@@ -70,6 +70,7 @@ function getInitialLanguage(): 'es' | 'en' {
  * Preloads only routes flagged with `data: { preload: true }`. Keeps heavy
  * routes (game-board, shop) out of the initial background-download burst.
  */
+@Injectable({ providedIn: 'root' })
 class SelectivePreloadStrategy implements PreloadingStrategy {
   preload(route: Route, load: () => Observable<unknown>): Observable<unknown> {
     return route.data?.['preload'] ? load() : of(null);

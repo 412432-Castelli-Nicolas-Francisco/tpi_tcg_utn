@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -23,10 +24,11 @@ import { User } from '../../../auth/shared/auth.models';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { MatchFoundData, QueueUpdateData } from '../../models/matchmaking.models';
 import { DeckSelectorComponent } from '../deck-selector/deck-selector.component';
+import { RankedDetailsComponent } from '../ranked-details/ranked-details.component';
 
 @Component({
   selector: 'app-ranked-mode',
-  imports: [TranslatePipe, DeckSelectorComponent],
+  imports: [NgOptimizedImage, TranslatePipe, DeckSelectorComponent, RankedDetailsComponent],
   templateUrl: './ranked-mode.component.html',
   styleUrl: './ranked-mode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,10 +57,12 @@ export class RankedModeComponent implements OnInit {
   readonly isStatsLoading = signal(true);
 
   readonly currentRank = signal('—');
+  readonly currentRankImage = signal<string | null>(null);
   readonly wins = signal<number | null>(null);
   readonly losses = signal<number | null>(null);
   readonly points = signal<number | null>(null);
   readonly deckSelector = viewChild(DeckSelectorComponent);
+  readonly showRankedDetails = signal(false);
 
   constructor() {
     this.matchmakingService.clearEvents();
@@ -122,6 +126,7 @@ export class RankedModeComponent implements OnInit {
 
   private applyLeaderboardStats(stats: UserStats): void {
     this.currentRank.set(this.formatLeague(stats.league));
+    this.currentRankImage.set(this.leagueImage(stats.league));
     this.wins.set(stats.wins);
     this.losses.set(stats.losses);
     this.points.set(stats.rankingPoints);
@@ -129,6 +134,7 @@ export class RankedModeComponent implements OnInit {
 
   private applyUserStats(user: User): void {
     this.currentRank.set(this.formatLeague(user.league));
+    this.currentRankImage.set(this.leagueImage(user.league));
     this.wins.set(user.wins);
     this.losses.set(user.losses);
     this.points.set(user.skillRating);
@@ -138,6 +144,10 @@ export class RankedModeComponent implements OnInit {
     if (!league) return '—';
     const normalized = league.toLowerCase();
     return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+  }
+
+  private leagueImage(league?: string): string | null {
+    return league ? `/ranks/${league.toLowerCase()}-rank.png` : null;
   }
 
   onFindMatch(): void {

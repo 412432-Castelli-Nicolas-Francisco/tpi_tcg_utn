@@ -164,8 +164,8 @@ export interface MatchResultPayload {
   ratingBefore: number;
   ratingAfter: number;
   ratingDelta: number;
-  leagueBefore: 'BRONZE' | 'SILVER' | 'GOLD';
-  leagueAfter: 'BRONZE' | 'SILVER' | 'GOLD';
+  leagueBefore: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | 'CRIMSON' | 'IRIDESCENT';
+  leagueAfter: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | 'CRIMSON' | 'IRIDESCENT';
   baseXp: number;
   koXp: number;
   requestedXp: number;

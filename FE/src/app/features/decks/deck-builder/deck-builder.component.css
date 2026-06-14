@@ -179,6 +179,7 @@
 .builder-body {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 16px;
 }
 .builder-body::-webkit-scrollbar { width: 4px; }
@@ -462,6 +463,7 @@
 .deck-body {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   min-height: 0;
   padding: 12px;
 }
@@ -953,6 +955,7 @@
 .deck-viewer-body {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 22px 24px 28px;
 }
 .deck-viewer-body::-webkit-scrollbar { width: 4px; }
