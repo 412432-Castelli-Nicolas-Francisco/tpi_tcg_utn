@@ -173,6 +173,12 @@ export interface GameStateDTO {
   /** Per-player redraw count during SETUP. Used to replay the mulligan
    * ceremony for clients that subscribed after the live MULLIGAN events. */
   mulliganCounts?: Record<number, number> | null;
+  /**
+   * Non-null while setupSubPhase === MULLIGAN_REVEAL_PENDING. Used to rebuild
+   * modal/overlay on reconnect using the original server deadline (no timer restart).
+   * handCards is null for the viewer who is the mulligan player.
+   */
+  pendingMulliganReveals?: PendingMulliganRevealDTO[] | null;
   energyAttachedThisTurn: boolean;
   supporterPlayedThisTurn: boolean;
   retreatedThisTurn: boolean;
