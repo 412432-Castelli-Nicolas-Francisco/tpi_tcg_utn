@@ -271,7 +271,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
               this.anim.fromTo(
                 overlay,
                 { opacity: 0, scale: 0.5 },
-                { opacity: 1, scale: 1, duration: 0.5, delay: 0.1, ease: 'back.out(1.7)' },
+                { opacity: 1, scale: 1, duration: 1.5, delay: 0.1, ease: 'back.out(1.7)' },
               );
             }
           },
@@ -368,7 +368,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
         this.navigationTimer = setTimeout(() => {
           void this.router.navigateByUrl(this.returnUrl);
           this.navigationTimer = null;
-        }, 700);
+        }, 2200);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
