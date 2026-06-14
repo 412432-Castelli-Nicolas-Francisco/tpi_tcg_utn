@@ -174,9 +174,9 @@
 }
 
 .brand-lockup {
-  display: grid;
-  justify-items: center;
-  gap: 7px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 17px;
 }
 
@@ -227,6 +227,7 @@
   line-height: 1.0;
   color: #fffaf0;
   text-wrap: balance;
+  white-space: pre-line;
 }
 
 .narrative-copy > p {

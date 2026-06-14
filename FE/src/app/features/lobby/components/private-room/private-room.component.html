@@ -37,8 +37,8 @@
       </div>
     }
 
-    @if (roomMode() === 'create' && !roomCode()) {
-      @if (!roomCode()) {
+    @if (!roomCode()) {
+      @if (roomMode() === 'create') {
         <button
           type="button"
           class="action-primary"
@@ -47,31 +47,29 @@
         >
           {{ 'PRIVATE.CREATE_PRIVATE_ROOM' | translate }}
         </button>
+      } @else {
+        <button
+          type="button"
+          class="action-primary"
+          [disabled]="selectedDeckId() === null || inputCode().length < 6 || isJoining()"
+          (click)="onJoinRoom()"
+        >
+          @if (isJoining()) { {{ 'PRIVATE.JOINING' | translate }} } @else { {{ 'PRIVATE.JOIN' | translate }} }
+        </button>
+
+        <div class="field-group">
+          <label class="field-label" for="room-code-input">{{ 'PRIVATE.ROOM_CODE_LABEL' | translate }}</label>
+          <input
+            id="room-code-input"
+            type="text"
+            class="code-input"
+            placeholder="ABC123"
+            maxlength="6"
+            [value]="inputCode()"
+            (input)="setInputCode($any($event.target).value)"
+          />
+        </div>
       }
-    }
-
-    @if (roomMode() === 'join' && !roomCode()) {
-      <div class="field-group">
-        <label class="field-label" for="room-code-input">{{ 'PRIVATE.ROOM_CODE_LABEL' | translate }}</label>
-        <input
-          id="room-code-input"
-          type="text"
-          class="code-input"
-          placeholder="ABC123"
-          maxlength="6"
-          [value]="inputCode()"
-          (input)="setInputCode($any($event.target).value)"
-        />
-      </div>
-
-      <button
-        type="button"
-        class="action-primary"
-        [disabled]="selectedDeckId() === null || inputCode().length < 6 || isJoining()"
-        (click)="onJoinRoom()"
-      >
-        @if (isJoining()) { {{ 'PRIVATE.JOINING' | translate }} } @else { {{ 'PRIVATE.JOIN' | translate }} }
-      </button>
     }
 
     @if (roomCode()) {
