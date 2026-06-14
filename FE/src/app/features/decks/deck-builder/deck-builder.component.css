@@ -189,7 +189,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, 130px);
   justify-content: center;
-  gap: 12px;
+  column-gap: 12px;
+  row-gap: 28px;
   align-content: start;
 }
 
@@ -474,8 +475,9 @@
 /* ── Deck card grid ── */
 .deck-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 12px;
+  row-gap: 28px;
   align-content: start;
   min-height: 100%;
 }

@@ -255,11 +255,9 @@
                   <div *cdkDragPlaceholder class="drag-placeholder-hidden"></div>
                 </div>
                 <!-- Static card face: always visible regardless of drag state -->
+                <span class="builder-card-count">{{ getOwnedQty(card.id) }}</span>
                 <div class="builder-card-face">
                   <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" draggable="false" />
-                  @if (getCardQtyInDeck(card.id) > 0) {
-                    <span class="builder-card-count">{{ getCardQtyInDeck(card.id) }}</span>
-                  }
                   <div class="card-quick-tooltip" role="tooltip">
                     <div class="cqt-head">
                       <span class="cqt-name">{{ card.name }}</span>
@@ -356,9 +354,9 @@
                 <img *cdkDragPreview [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" class="drag-preview-img" draggable="false" />
                 <div *cdkDragPlaceholder class="drag-placeholder-hidden"></div>
               </div>
+              <div class="deck-grid-qty">{{ dc.quantity }}</div>
               <div class="deck-grid-face">
                 <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" draggable="false" />
-                <div class="deck-grid-qty">{{ dc.quantity }}</div>
                 <div class="deck-grid-actions">
                   <button type="button" class="grid-action-btn minus" (click)="onCardRemove(dc); $event.stopPropagation()">−</button>
                   <button type="button" class="grid-action-btn plus" (click)="onCardDropFromPool(dc.card); $event.stopPropagation()">+</button>
