@@ -18,6 +18,9 @@
         <strong class="selected-name">{{ deck.name }}</strong>
         <span class="selected-count">
           {{ 'DECK_SELECTOR.CARD_COUNT' | translate: { count: deck.cardCount } }}
+          @if (isDeckValid(deck)) {
+            <span class="selected-valid-badge" aria-label="Mazo válido">✓</span>
+          }
         </span>
       </div>
 

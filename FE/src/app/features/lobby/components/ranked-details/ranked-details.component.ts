@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 
 interface RankTier {
@@ -47,6 +47,15 @@ export class RankedDetailsComponent {
     { type: 'Mega Pokémon',    xp: 5,  prizes: 2, tag: 'mega',    note: 'Highest XP per KO' },
   ];
 
+  // ── Zoom state ──────────────────────────────────────
+  readonly zoomedRank = signal<RankTier | null>(null);
+  private readonly tiltX = signal(0);
+  private readonly tiltY = signal(0);
+
+  readonly zoomTransform = computed(() =>
+    `perspective(900px) rotateX(${this.tiltX()}deg) rotateY(${this.tiltY()}deg)`
+  );
+
   onClose(): void {
     this.closed.emit();
   }
@@ -55,5 +64,31 @@ export class RankedDetailsComponent {
     if ((event.target as HTMLElement).classList.contains('rd-backdrop')) {
       this.closed.emit();
     }
+  }
+
+  onRankClick(rank: RankTier): void {
+    if (!rank.imagePath) return;
+    this.zoomedRank.set(rank);
+    this.tiltX.set(0);
+    this.tiltY.set(0);
+  }
+
+  onZoomClose(): void {
+    this.zoomedRank.set(null);
+  }
+
+  onZoomMouseMove(event: MouseEvent): void {
+    const el = event.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const dx = (event.clientX - (rect.left + rect.width  / 2)) / (rect.width  / 2);
+    const dy = (event.clientY - (rect.top  + rect.height / 2)) / (rect.height / 2);
+    // Round to 1 decimal to avoid micro-jitter
+    this.tiltY.set(Math.round(dx * 180) / 10);
+    this.tiltX.set(Math.round(-dy * 120) / 10);
+  }
+
+  onZoomMouseLeave(): void {
+    this.tiltX.set(0);
+    this.tiltY.set(0);
   }
 }

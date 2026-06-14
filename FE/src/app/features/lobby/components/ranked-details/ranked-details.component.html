@@ -41,6 +41,10 @@
                 class="rd-rank-card"
                 [style.--rank-color]="rank.color"
                 [style.--rank-glow]="rank.glow"
+                (click)="onRankClick(rank)"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="'Zoom ' + rank.name + ' emblem'"
               >
                 <div class="rd-rank-shine" aria-hidden="true"></div>
                 <div class="rd-rank-emblem-wrap">
@@ -63,63 +67,90 @@
             }
           </div>
 
-          <!-- Progression path -->
-          <div class="rd-rank-path" aria-hidden="true">
-            @for (rank of ranks; track rank.name; let last = $last) {
-              <div class="rd-path-dot" [style.--rank-color]="rank.color"></div>
-              @if (!last) {
-                <div class="rd-path-arrow">›</div>
-              }
-            }
-          </div>
         </section>
 
-        <!-- ── ELO + XP (side by side) ── -->
+        <!-- ── ELO + XP (side by side), Rules debajo de ELO ── -->
         <div class="rd-two-col">
 
-          <!-- ELO -->
-          <section class="rd-section">
-            <h3 class="rd-section-title">
-              <span class="rd-section-line"></span>
-              <span>📊 ELO System</span>
-              <span class="rd-section-line"></span>
-            </h3>
+          <!-- Columna izquierda: ELO + Rules apiladas -->
+          <div class="rd-col-stack">
 
-            <div class="rd-info-row">
-              <div class="rd-info-card rd-info-card--gold">
-                <span class="rd-info-label">K-Factor</span>
-                <span class="rd-info-value">32</span>
-                <span class="rd-info-note">Max swing / game</span>
-              </div>
-              <div class="rd-info-card">
-                <span class="rd-info-label">Starting ELO</span>
-                <span class="rd-info-value">1 000</span>
-                <span class="rd-info-note">All new players</span>
-              </div>
-              <div class="rd-info-card">
-                <span class="rd-info-label">Matchmaking</span>
-                <span class="rd-info-value rd-info-value--sm">Skill</span>
-                <span class="rd-info-note">By rating proximity</span>
-              </div>
-            </div>
+            <!-- ELO -->
+            <section class="rd-section">
+              <h3 class="rd-section-title">
+                <span class="rd-section-line"></span>
+                <span>ELO System</span>
+                <span class="rd-section-line"></span>
+              </h3>
 
-            <div class="rd-elo-rows">
-              <div class="rd-elo-row">
-                <span class="rd-badge rd-badge--win">WIN</span>
-                <p>More ELO vs. stronger opponents, less vs. weaker.</p>
+              <div class="rd-info-row">
+                <div class="rd-info-card rd-info-card--gold">
+                  <span class="rd-info-label">K-Factor</span>
+                  <span class="rd-info-value">32</span>
+                  <span class="rd-info-note">Max swing / game</span>
+                </div>
+                <div class="rd-info-card">
+                  <span class="rd-info-label">Starting ELO</span>
+                  <span class="rd-info-value">1 000</span>
+                  <span class="rd-info-note">All new players</span>
+                </div>
+                <div class="rd-info-card">
+                  <span class="rd-info-label">Matchmaking</span>
+                  <span class="rd-info-value rd-info-value--sm">Skill</span>
+                  <span class="rd-info-note">By rating proximity</span>
+                </div>
               </div>
-              <div class="rd-elo-row">
-                <span class="rd-badge rd-badge--loss">LOSS</span>
-                <p>Lose more ELO to a weaker opponent, less to a stronger one.</p>
-              </div>
-              <div class="rd-elo-row">
-                <span class="rd-badge rd-badge--abandon">QUIT</span>
-                <p>Abandon or disconnect → <strong>0 XP</strong> + full ELO penalty.</p>
-              </div>
-            </div>
-          </section>
 
-          <!-- XP -->
+              <div class="rd-elo-rows">
+                <div class="rd-elo-row">
+                  <span class="rd-badge rd-badge--win">WIN</span>
+                  <p>More ELO vs. stronger opponents, less vs. weaker.</p>
+                </div>
+                <div class="rd-elo-row">
+                  <span class="rd-badge rd-badge--loss">LOSS</span>
+                  <p>Lose more ELO to a weaker opponent, less to a stronger one.</p>
+                </div>
+                <div class="rd-elo-row">
+                  <span class="rd-badge rd-badge--abandon">QUIT</span>
+                  <p>Abandon or disconnect → <strong>0 XP</strong> + full ELO penalty.</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- Rules -->
+            <section class="rd-section">
+              <h3 class="rd-section-title">
+                <span class="rd-section-line"></span>
+                <span>📋 Ranked Rules</span>
+                <span class="rd-section-line"></span>
+              </h3>
+              <ul class="rd-rules-list">
+                <li class="rd-rule">
+                  <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
+                  <span>Deck of <strong>exactly 60 cards</strong> required to enter queue.</span>
+                </li>
+                <li class="rd-rule">
+                  <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
+                  <span>ELO updates <strong>after every match</strong>, win or loss.</span>
+                </li>
+                <li class="rd-rule">
+                  <span class="rd-rule-icon rd-rule-icon--warn">⚠</span>
+                  <span>Abandoning grants <strong>0 XP</strong> + full ELO loss penalty.</span>
+                </li>
+                <li class="rd-rule">
+                  <span class="rd-rule-icon rd-rule-icon--warn">⚠</span>
+                  <span>Disconnection or timeout counts as a forfeit.</span>
+                </li>
+                <li class="rd-rule">
+                  <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
+                  <span>Promotions apply <strong>in real time</strong> — no end-of-season resets.</span>
+                </li>
+              </ul>
+            </section>
+
+          </div><!-- /rd-col-stack -->
+
+          <!-- Columna derecha: XP -->
           <section class="rd-section">
             <h3 class="rd-section-title">
               <span class="rd-section-line"></span>
@@ -183,64 +214,62 @@
 
         </div><!-- /rd-two-col -->
 
-        <!-- ── LEVEL + RULES (side by side) ── -->
-        <div class="rd-two-col">
-
-          <!-- Level system -->
-          <section class="rd-section">
-            <h3 class="rd-section-title">
-              <span class="rd-section-line"></span>
-              <span>🌟 Level Progression</span>
-              <span class="rd-section-line"></span>
-            </h3>
-            <p class="rd-section-desc">Levels require ever-increasing XP. Shown on your profile and leaderboard.</p>
-            <div class="rd-level-track">
-              <div class="rd-level-node rd-level-node--lit">Lv 1</div>
-              <div class="rd-level-seg"><span>500 XP</span></div>
-              <div class="rd-level-node rd-level-node--lit">Lv 2</div>
-              <div class="rd-level-seg"><span>600 XP</span></div>
-              <div class="rd-level-node">Lv 3</div>
-              <div class="rd-level-seg"><span>700 XP</span></div>
-              <div class="rd-level-node rd-level-node--dim">Lv 4</div>
-              <div class="rd-level-seg rd-level-seg--fade"><span>+100 / lv</span></div>
-              <div class="rd-level-node rd-level-node--dim">…</div>
-            </div>
-          </section>
-
-          <!-- Rules -->
-          <section class="rd-section">
-            <h3 class="rd-section-title">
-              <span class="rd-section-line"></span>
-              <span>📋 Ranked Rules</span>
-              <span class="rd-section-line"></span>
-            </h3>
-            <ul class="rd-rules-list">
-              <li class="rd-rule">
-                <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
-                <span>Deck of <strong>exactly 60 cards</strong> required to enter queue.</span>
-              </li>
-              <li class="rd-rule">
-                <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
-                <span>ELO updates <strong>after every match</strong>, win or loss.</span>
-              </li>
-              <li class="rd-rule">
-                <span class="rd-rule-icon rd-rule-icon--warn">⚠</span>
-                <span>Abandoning grants <strong>0 XP</strong> + full ELO loss penalty.</span>
-              </li>
-              <li class="rd-rule">
-                <span class="rd-rule-icon rd-rule-icon--warn">⚠</span>
-                <span>Disconnection or timeout counts as a forfeit.</span>
-              </li>
-              <li class="rd-rule">
-                <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
-                <span>Promotions apply <strong>in real time</strong> — no end-of-season resets.</span>
-              </li>
-            </ul>
-          </section>
-
-        </div><!-- /rd-two-col -->
+        <!-- ── LEVEL PROGRESSION ancho completo ── -->
+        <section class="rd-section">
+          <h3 class="rd-section-title">
+            <span class="rd-section-line"></span>
+            <span>🌟 Level Progression</span>
+            <span class="rd-section-line"></span>
+          </h3>
+          <p class="rd-section-desc">Levels require ever-increasing XP. Shown on your profile and leaderboard.</p>
+          <div class="rd-level-track">
+            <div class="rd-level-node rd-level-node--lit">Lv 1</div>
+            <div class="rd-level-seg"><span>500 XP</span></div>
+            <div class="rd-level-node rd-level-node--lit">Lv 2</div>
+            <div class="rd-level-seg"><span>600 XP</span></div>
+            <div class="rd-level-node">Lv 3</div>
+            <div class="rd-level-seg"><span>700 XP</span></div>
+            <div class="rd-level-node rd-level-node--dim">Lv 4</div>
+            <div class="rd-level-seg rd-level-seg--fade"><span>+100 / lv</span></div>
+            <div class="rd-level-node rd-level-node--dim">…</div>
+          </div>
+        </section>
 
       </div><!-- /rd-body -->
     </div><!-- /rd-modal -->
   </div><!-- /rd-backdrop -->
+}
+
+<!-- ── ZOOM OVERLAY ── -->
+@if (zoomedRank()) {
+  <div
+    class="rd-zoom-backdrop"
+    (click)="onZoomClose()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="zoomedRank()!.name + ' emblem'"
+  >
+    <div
+      class="rd-zoom-card"
+      [style.--rank-color]="zoomedRank()!.color"
+      [style.--rank-glow]="zoomedRank()!.glow"
+      [style.transform]="zoomTransform()"
+      (mousemove)="onZoomMouseMove($event)"
+      (mouseleave)="onZoomMouseLeave()"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="rd-zoom-halo" aria-hidden="true"></div>
+      <div class="rd-zoom-img-wrap">
+        <img
+          [ngSrc]="zoomedRank()!.imagePath!"
+          width="640"
+          height="440"
+          [alt]="zoomedRank()!.name"
+          class="rd-zoom-img"
+        />
+      </div>
+      <div class="rd-zoom-name">{{ zoomedRank()!.name }}</div>
+    </div>
+    <p class="rd-zoom-hint">Click anywhere to close</p>
+  </div>
 }

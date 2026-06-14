@@ -900,6 +900,7 @@
 /* ─── Split panel ─────────────────────────────────────── */
 
 .mode-panel {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 400px;
   width: min(1298px, 100%);

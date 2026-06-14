@@ -14,7 +14,6 @@
 }
 
 .btn-back {
-  align-self: flex-start;
   padding: 6px 14px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -25,7 +24,6 @@
   color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.2s;
-  margin-bottom: 12px;
 }
 
 .btn-back:hover { border-color: var(--border-hover); color: var(--text-primary); }
@@ -61,7 +59,6 @@
   box-shadow: 0 0 12px rgba(201, 162, 39, 0.15);
 }
 
-.btn-guide-icon { font-size: 13px; }
 
 .mode-heading {
   font-family: var(--font-family-base);
@@ -161,8 +158,8 @@
 }
 
 .rank-emblem--stat {
-  height: 72px;
-  max-width: 110px;
+  height: 83px;
+  max-width: 127px;
 }
 
 .rank-emblem--match {
@@ -172,7 +169,7 @@
 }
 
 .rank-emblem-placeholder {
-  height: 72px;
+  height: 83px;
   display: flex;
   align-items: center;
   font-size: 22px;
@@ -191,7 +188,7 @@
 /* Vertical divider */
 .stats-divider {
   width: 1px;
-  height: 56px;
+  height: 65px;
   background: rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
 }
@@ -202,6 +199,7 @@
   flex-direction: column;
   gap: 0;
   flex: 1;
+  padding-left: 12px;
 }
 
 .stats-meta-item {

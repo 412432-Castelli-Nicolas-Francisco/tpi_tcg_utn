@@ -38,7 +38,7 @@
       }
 
       @case ('ranked') {
-        <div class="mode-panel">
+        <div class="mode-panel mode-panel--ranked-active">
           <div class="mode-art-panel mode-art-panel--ranked">
             <img class="art-img" src="/lobby-modes/ranked-mode-detail.jpg" alt="" aria-hidden="true" />
             <span class="art-shade" aria-hidden="true"></span>
@@ -50,8 +50,9 @@
             </div>
           </div>
           <div class="mode-panel-form">
-            <app-ranked-mode (back)="goBack()" />
+            <app-ranked-mode (back)="goBack()" (showGuide)="showRankedGuide.set(true)" />
           </div>
+          <app-ranked-details [isOpen]="showRankedGuide()" (closed)="showRankedGuide.set(false)" />
         </div>
       }
 

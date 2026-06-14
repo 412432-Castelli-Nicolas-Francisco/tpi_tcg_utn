@@ -20,16 +20,18 @@
     <span class="energy-transfer" aria-hidden="true"></span>
 
     <section class="narrative-panel" aria-live="polite">
-      <div class="narrative-copy">
+      <div class="narrative-copy"
+           [class.is-fading-out]="narrativeFade() === 'out'"
+           [class.is-fading-in]="narrativeFade() === 'in'">
         @if (showSuccess()) {
           <h1>{{ 'AUTH.NARRATIVE.SUCCESS_TITLE' | translate:{name: trainerDisplayName()} }}</h1>
           <p>{{ 'AUTH.NARRATIVE.SUCCESS_BODY' | translate }}</p>
         } @else if (activeTab() === 'login') {
-          <h1>{{ 'AUTH.NARRATIVE.LOGIN_TITLE' | translate }}</h1>
-          <p>{{ 'AUTH.NARRATIVE.LOGIN_BODY' | translate }}</p>
+          <h1>{{ narrativeLoginTitle() | translate }}</h1>
+          <p>{{ narrativeLoginBody() | translate }}</p>
         } @else {
-          <h1>{{ 'AUTH.NARRATIVE.REGISTER_TITLE' | translate }}</h1>
-          <p>{{ 'AUTH.NARRATIVE.REGISTER_BODY' | translate }}</p>
+          <h1>{{ narrativeRegisterTitle() | translate }}</h1>
+          <p>{{ narrativeRegisterBody() | translate }}</p>
         }
         <div class="narrative-promises" aria-label="Codemon features">
           <span>{{ 'AUTH.NARRATIVE.COLLECT' | translate }}</span>

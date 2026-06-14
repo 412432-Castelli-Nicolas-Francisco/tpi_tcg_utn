@@ -11,12 +11,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AudioService } from '../../../shared/services/audio.service';
 import { PvEModeComponent } from '../components/pve-mode/pve-mode.component';
 import { RankedModeComponent } from '../components/ranked-mode/ranked-mode.component';
+import { RankedDetailsComponent } from '../components/ranked-details/ranked-details.component';
 import { PrivateRoomComponent } from '../components/private-room/private-room.component';
 import { ModeCard, MatchmakingMode } from '../models/matchmaking.models';
 
 @Component({
   selector: 'app-lobby-play',
-  imports: [PvEModeComponent, RankedModeComponent, PrivateRoomComponent, TranslatePipe],
+  imports: [PvEModeComponent, RankedModeComponent, RankedDetailsComponent, PrivateRoomComponent, TranslatePipe],
   templateUrl: './lobby-play.component.html',
   styleUrl: './lobby-play.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +30,7 @@ export class LobbyPlayComponent implements OnInit, OnDestroy {
 
   readonly selectedMode = signal<MatchmakingMode>(null);
   readonly transitioningMode = signal<MatchmakingMode>(null);
+  readonly showRankedGuide = signal(false);
 
   readonly headerKeys = computed(() => {
     const mode = this.selectedMode();

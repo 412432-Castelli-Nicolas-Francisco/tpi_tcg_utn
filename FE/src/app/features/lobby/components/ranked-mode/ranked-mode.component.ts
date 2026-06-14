@@ -24,17 +24,17 @@ import { User } from '../../../auth/shared/auth.models';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { MatchFoundData, QueueUpdateData } from '../../models/matchmaking.models';
 import { DeckSelectorComponent } from '../deck-selector/deck-selector.component';
-import { RankedDetailsComponent } from '../ranked-details/ranked-details.component';
 
 @Component({
   selector: 'app-ranked-mode',
-  imports: [NgOptimizedImage, TranslatePipe, DeckSelectorComponent, RankedDetailsComponent],
+  imports: [NgOptimizedImage, TranslatePipe, DeckSelectorComponent],
   templateUrl: './ranked-mode.component.html',
   styleUrl: './ranked-mode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RankedModeComponent implements OnInit {
   readonly back = output<void>();
+  readonly showGuide = output<void>();
 
   private readonly deckService = inject(DeckService);
   private readonly leaderboardService = inject(LeaderboardService);
@@ -62,7 +62,6 @@ export class RankedModeComponent implements OnInit {
   readonly losses = signal<number | null>(null);
   readonly points = signal<number | null>(null);
   readonly deckSelector = viewChild(DeckSelectorComponent);
-  readonly showRankedDetails = signal(false);
 
   constructor() {
     this.matchmakingService.clearEvents();

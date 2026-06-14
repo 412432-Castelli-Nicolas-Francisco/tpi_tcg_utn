@@ -2,7 +2,7 @@
   <div class="mode-header">
     <div class="mode-header-row">
       <button type="button" class="btn-back" (click)="onBack()">{{ 'COMMON.BACK' | translate }}</button>
-      <button type="button" class="btn-guide" (click)="showRankedDetails.set(true)">
+      <button type="button" class="btn-guide" (click)="showGuide.emit()">
         <span class="btn-guide-icon">⚔</span> Ranked Guide
       </button>
     </div>
@@ -76,9 +76,6 @@
       @if (isSearching()) { {{ 'RANKED.SEARCHING' | translate }} } @else { {{ 'RANKED.FIND_MATCH' | translate }} }
     </button>
   </div>
-
-  <!-- Ranked details modal -->
-  <app-ranked-details [isOpen]="showRankedDetails()" (closed)="showRankedDetails.set(false)" />
 
   <!-- Queue overlay -->
   @if (isSearching() && !matchFound()) {

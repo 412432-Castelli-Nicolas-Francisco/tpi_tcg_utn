@@ -116,6 +116,14 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly showTermsModal = signal(false);
   readonly termsContent = signal('');
   readonly isModeSwitching = signal(false);
+  readonly narrativeIndex = signal(0);
+  readonly narrativeFade = signal<'idle' | 'out' | 'in'>('idle');
+
+  readonly narrativeLoginTitle = computed(() => `AUTH.NARRATIVE.LOGIN_TITLE_${this.narrativeIndex()}`);
+  readonly narrativeLoginBody  = computed(() => `AUTH.NARRATIVE.LOGIN_BODY_${this.narrativeIndex()}`);
+  readonly narrativeRegisterTitle = computed(() => `AUTH.NARRATIVE.REGISTER_TITLE_${this.narrativeIndex()}`);
+  readonly narrativeRegisterBody  = computed(() => `AUTH.NARRATIVE.REGISTER_BODY_${this.narrativeIndex()}`);
+
   readonly trainerDisplayName = computed(() => {
     const currentUser = this.authService.getCurrentUser();
     const formValue = this.loginForm.value.usernameOrEmail?.trim();
@@ -141,6 +149,8 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   private _animInited = false;
   private modeSwitchTimer: ReturnType<typeof setTimeout> | null = null;
   private navigationTimer: ReturnType<typeof setTimeout> | null = null;
+  private narrativeTimer: ReturnType<typeof setInterval> | null = null;
+  private narrativeAnimTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     // afterNextRender() and effect() must run in an injection context.
@@ -168,6 +178,23 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     void this.loadTermsContent();
+    this.startNarrativeTimer();
+  }
+
+  private startNarrativeTimer(): void {
+    this.narrativeTimer = setInterval(() => this.advanceNarrative(), 5000);
+  }
+
+  private advanceNarrative(): void {
+    this.narrativeFade.set('out');
+    this.narrativeAnimTimer = setTimeout(() => {
+      this.narrativeIndex.update(i => (i + 1) % 3);
+      this.narrativeFade.set('in');
+      this.narrativeAnimTimer = setTimeout(() => {
+        this.narrativeFade.set('idle');
+        this.narrativeAnimTimer = null;
+      }, 500);
+    }, 350);
   }
 
   ngAfterViewInit(): void {
@@ -185,6 +212,8 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     this.canvasService.destroy();
     if (this.modeSwitchTimer) clearTimeout(this.modeSwitchTimer);
     if (this.navigationTimer) clearTimeout(this.navigationTimer);
+    if (this.narrativeTimer) clearInterval(this.narrativeTimer);
+    if (this.narrativeAnimTimer) clearTimeout(this.narrativeAnimTimer);
   }
 
   private _initAnimations(): void {
@@ -269,6 +298,11 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     this.activeTab.set(tab);
     this.errorMessage.set('');
     this.shake.set(false);
+    this.narrativeIndex.set(0);
+    this.narrativeFade.set('idle');
+    if (this.narrativeTimer) clearInterval(this.narrativeTimer);
+    if (this.narrativeAnimTimer) { clearTimeout(this.narrativeAnimTimer); this.narrativeAnimTimer = null; }
+    this.startNarrativeTimer();
     this.modeSwitchTimer = setTimeout(() => {
       this.isModeSwitching.set(false);
       this.modeSwitchTimer = null;
