@@ -20,6 +20,7 @@ export const REMEMBERED_USERNAME_KEY = 'codemon_remembered_username';
 export const PENDING_VERIFICATION_EMAIL_KEY = 'codemon_pending_verification_email';
 export const PENDING_2FA_TOKEN_KEY = 'codemon_pending_2fa_token';
 export const PENDING_RESET_EMAIL_KEY = 'codemon_pending_reset_email';
+export const LAUNCHER_ENTRY_KEY = 'codemon_launcher_entry';
 
 export interface RegisterResponse {
   message: string;

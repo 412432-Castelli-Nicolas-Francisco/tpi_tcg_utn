@@ -1,32 +1,51 @@
 <div class="ranked-mode">
   <div class="mode-header">
-    <button type="button" class="btn-back" (click)="onBack()">{{ 'COMMON.BACK' | translate }}</button>
+    <div class="mode-header-row">
+      <button type="button" class="btn-back" (click)="onBack()">{{ 'COMMON.BACK' | translate }}</button>
+      <button type="button" class="btn-guide" (click)="showGuide.emit()">
+        <span class="btn-guide-icon">⚔</span> Ranked Guide
+      </button>
+    </div>
   </div>
 
   <div class="mode-body">
     <!-- Stats -->
-    <div class="stats-row">
-      <div class="stat-card">
-        <span class="stat-label">{{ 'RANKED.CURRENT_RANK' | translate }}</span>
-        <span class="stat-value" [class.stat-value--loading]="isStatsLoading()">
-          {{ currentRank() }}
-        </span>
+    <div class="stats-strip" [class.stats-strip--loading]="isStatsLoading()">
+      <!-- Rank emblem -->
+      <div class="stats-rank">
+        @if (currentRankImage()) {
+          <img
+            class="rank-emblem rank-emblem--stat"
+            [ngSrc]="currentRankImage()!"
+            width="640"
+            height="440"
+            [alt]="currentRank()"
+          />
+        } @else {
+          <div class="rank-emblem-placeholder">—</div>
+        }
+        <span class="stats-rank-name">{{ currentRank() }}</span>
       </div>
-      <div class="stat-card">
-        <span class="stat-label">{{ 'RANKED.WL_RECORD' | translate }}</span>
-        <span class="stat-value" [class.stat-value--loading]="isStatsLoading()">
-          @if (wins() !== null && losses() !== null) {
-            {{ wins() }}W — {{ losses() }}L
-          } @else {
-            —
-          }
-        </span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">{{ 'RANKED.POINTS' | translate }}</span>
-        <span class="stat-value" [class.stat-value--loading]="isStatsLoading()">
-          {{ points() ?? '—' }}
-        </span>
+
+      <div class="stats-divider" aria-hidden="true"></div>
+
+      <!-- W/L + Points stacked -->
+      <div class="stats-meta">
+        <div class="stats-meta-item">
+          <span class="stats-meta-label">{{ 'RANKED.WL_RECORD' | translate }}</span>
+          <span class="stats-meta-value">
+            @if (wins() !== null && losses() !== null) {
+              <span class="wl-win">{{ wins() }}W</span>
+              <span class="wl-sep">—</span>
+              <span class="wl-loss">{{ losses() }}L</span>
+            } @else { — }
+          </span>
+        </div>
+        <div class="stats-meta-sep" aria-hidden="true"></div>
+        <div class="stats-meta-item">
+          <span class="stats-meta-label">{{ 'RANKED.POINTS' | translate }}</span>
+          <span class="stats-meta-value stats-meta-value--points">{{ points() ?? '—' }}</span>
+        </div>
       </div>
     </div>
     @if (statsError()) {
@@ -92,7 +111,15 @@
         <div class="match-vs">
           <div class="match-player">
             <div class="match-avatar">{{ 'RANKED.YOU' | translate }}</div>
-            <div class="match-rank">{{ currentRank() }}</div>
+            @if (currentRankImage()) {
+              <img
+                class="rank-emblem rank-emblem--match"
+                [ngSrc]="currentRankImage()!"
+                width="640"
+                height="440"
+                [alt]="currentRank()"
+              />
+            }
           </div>
           <div class="vs-badge">{{ 'RANKED.VS' | translate }}</div>
           <div class="match-player">

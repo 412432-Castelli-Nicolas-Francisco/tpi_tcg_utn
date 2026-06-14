@@ -85,6 +85,7 @@ export class DeckBuilderComponent implements OnInit {
 
   // Filters
   searchTerm = signal('');
+  private readonly searchTermDebounce$ = new Subject<string>();
 
   // Unified filter for both panes (null = show all)
   activeFilterType = signal<'Pokémon' | 'Pokemon' | 'Trainer' | 'Energy' | null>(null);
@@ -257,6 +258,11 @@ export class DeckBuilderComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.searchTermDebounce$.pipe(
+      debounceTime(200),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(term => this.searchTerm.set(term));
+
     this.energyTypeDebounce$.pipe(
       debounceTime(300),
       takeUntilDestroyed(this.destroyRef)
@@ -299,40 +305,49 @@ export class DeckBuilderComponent implements OnInit {
     this.isLoadingCards.set(true);
     this.isLoadingDeck.set(true);
 
-    forkJoin({
-      cards: this.cardService.getAllCardsSummary(),
-      deck: this.deckService.getDeckById(id)
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ cards, deck }) => {
-        if (!readonly) {
-          // Para edición: intentar cargar la colección para los límites de cantidad
-          this.collectionService.getMyCollection().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-            next: items => {
-              const map = new Map<string, number>();
-              items.forEach(i => map.set(i.card.id, i.quantity));
-              this.ownedQtyMap.set(map);
-              // Pool = solo las cartas que tengo en la colección
-              const collectionCards = items.map(i => i.card);
-              this.availableCards.set(collectionCards.length > 0 ? collectionCards : cards);
-            },
-            error: () => this.availableCards.set(cards)
-          });
-        } else {
+    const onError = (err: unknown) => {
+      console.error('[DeckBuilder] loadCardsAndDeck failed:', err);
+      this.loadError.set(typeof err === 'string' ? err : (err as Error)?.message ?? 'Error al cargar el mazo');
+      this.isLoadingCards.set(false);
+      this.isLoadingDeck.set(false);
+    };
+
+    if (readonly) {
+      forkJoin({
+        cards: this.cardService.getAllCardsSummary(),
+        deck: this.deckService.getDeckById(id)
+      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: ({ cards, deck }) => {
           this.availableCards.set(cards);
-        }
-        this.deckName.set(deck.name);
-        this.deckDescription.set(deck.description ?? '');
-        this.deckCards.set(this.hydrateDeckCards(deck.cards, cards));
-        this.isLoadingCards.set(false);
-        this.isLoadingDeck.set(false);
-      },
-      error: (err) => {
-        console.error('[DeckBuilder] loadCardsAndDeck failed:', err);
-        this.loadError.set(typeof err === 'string' ? err : err?.message ?? 'Error al cargar el mazo');
-        this.isLoadingCards.set(false);
-        this.isLoadingDeck.set(false);
-      }
-    });
+          this.deckName.set(deck.name);
+          this.deckDescription.set(deck.description ?? '');
+          this.deckCards.set(this.hydrateDeckCards(deck.cards, cards));
+          this.isLoadingCards.set(false);
+          this.isLoadingDeck.set(false);
+        },
+        error: onError
+      });
+    } else {
+      forkJoin({
+        cards: this.cardService.getAllCardsSummary(),
+        deck: this.deckService.getDeckById(id),
+        collection: this.collectionService.getMyCollection()
+      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: ({ cards, deck, collection }) => {
+          const map = new Map<string, number>();
+          collection.forEach(i => map.set(i.card.id, i.quantity));
+          this.ownedQtyMap.set(map);
+          const collectionCards = collection.map(i => i.card);
+          this.availableCards.set(collectionCards.length > 0 ? collectionCards : cards);
+          this.deckName.set(deck.name);
+          this.deckDescription.set(deck.description ?? '');
+          this.deckCards.set(this.hydrateDeckCards(deck.cards, cards));
+          this.isLoadingCards.set(false);
+          this.isLoadingDeck.set(false);
+        },
+        error: onError
+      });
+    }
   }
 
   private hydrateDeckCards(entries: DeckCardApiEntry[], cards: Card[]): DeckCardEntry[] {
@@ -349,8 +364,7 @@ export class DeckBuilderComponent implements OnInit {
   }
 
   onSearchInput(event: Event) {
-    const value = (event.target as HTMLInputElement).value;
-    this.searchTerm.set(value);
+    this.searchTermDebounce$.next((event.target as HTMLInputElement).value);
   }
 
   onFilterChipClick(chipType: 'Pokémon' | 'Pokemon' | 'Trainer' | 'Energy') {

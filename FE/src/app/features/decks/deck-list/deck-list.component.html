@@ -17,7 +17,7 @@
         type="text"
         [value]="searchTerm()"
         (input)="onSearchInput($event)"
-        placeholder="{{ 'DECKS.BUILDER.SEARCH_PLACEHOLDER' | translate }}"
+        placeholder="{{ 'DECKS.SEARCH_PLACEHOLDER' | translate }}"
       />
       <div class="decks-filter-tabs" role="tablist">
         <button class="decks-filter-tab" role="tab" type="button"
@@ -99,14 +99,6 @@
               <span class="deck-art-atmosphere" aria-hidden="true"></span>
             </span>
 
-            <span class="deck-card-corner" aria-hidden="true">
-              <i
-                class="fa-solid"
-                [class.fa-circle-check]="deck.isValid"
-                [class.fa-circle-exclamation]="!deck.isValid"
-                [class.deck-card-corner--ready]="deck.isValid"
-              ></i>
-            </span>
           </button>
 
           @if (!deck.isStarter) {
@@ -150,6 +142,9 @@
               <span class="deck-card-foot-type">{{ deck.isStarter ? ('DECKS.LABEL_STARTER' | translate) : ('DECKS.LABEL_STANDARD' | translate) }}</span>
               <span class="deck-card-foot-sep" aria-hidden="true">·</span>
               <span class="deck-card-foot-count" [class.is-ready]="deck.cardCount === 60">{{ deck.cardCount }}/60</span>
+              @if (deck.isValid) {
+                <i class="fa-solid fa-circle-check deck-card-valid-icon" aria-label="Mazo válido"></i>
+              }
             </span>
           </div>
         </article>

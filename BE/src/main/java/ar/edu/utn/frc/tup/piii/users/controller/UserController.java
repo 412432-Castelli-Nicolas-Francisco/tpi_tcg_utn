@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.users.controller;
 
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.game.progression.ProgressionCalculator;
 import ar.edu.utn.frc.tup.piii.shop.service.ShopService;
 import ar.edu.utn.frc.tup.piii.users.dto.PublicProfileResponse;
 import ar.edu.utn.frc.tup.piii.users.dto.RecentGameResponse;
@@ -48,8 +49,9 @@ public class UserController {
         long balance = shopService.getBalance(userId);
         List<RecentGameResponse> recentGames = leaderboardService.getRecentGames(userId);
 
-        String league = computeLeague(u.getSkillRating());
-        int pointsToNextLeague = computePointsToNextLeague(u.getSkillRating(), league);
+        int rating = stats.rankingPoints();
+        String league = ProgressionCalculator.leagueFor(rating);
+        int pointsToNextLeague = ProgressionCalculator.pointsToNextLeague(rating);
         int totalGames = u.getWins() + u.getLosses() + u.getDraws();
 
         String createdAtStr = u.getCreatedAt() != null
@@ -69,9 +71,9 @@ public class UserController {
                 u.getLosses(),
                 u.getDraws(),
                 stats.winRate(),
-                u.getSkillRating(),
+                rating,
                 league,
-                stats.rankingPoints(),
+                rating,
                 pointsToNextLeague,
                 recentGames
         );
@@ -90,7 +92,8 @@ public class UserController {
             stats = new UserStatsResponse(u.getWins(), u.getLosses(), u.getDraws(),
                     wr, u.getSkillRating(), u.getSkillRating(), null);
         }
-        String league = computeLeague(u.getSkillRating());
+        int rating = stats.rankingPoints();
+        String league = ProgressionCalculator.leagueFor(rating);
         double winRate = computeWinRate(u.getWins(), u.getLosses());
 
         String pubCreatedAt = u.getCreatedAt() != null
@@ -104,7 +107,7 @@ public class UserController {
                 u.getWins(),
                 u.getLosses(),
                 winRate,
-                u.getSkillRating(),
+                rating,
                 league
         );
     }
@@ -114,20 +117,6 @@ public class UserController {
             return user.getId();
         }
         return Long.parseLong(principal.getUsername());
-    }
-
-    private String computeLeague(int skillRating) {
-        if (skillRating >= 1500) return "GOLD";
-        if (skillRating >= 1200) return "SILVER";
-        return "BRONZE";
-    }
-
-    private int computePointsToNextLeague(int skillRating, String league) {
-        return switch (league) {
-            case "BRONZE" -> Math.max(0, 1200 - skillRating);
-            case "SILVER" -> Math.max(0, 1500 - skillRating);
-            default -> 0;
-        };
     }
 
     private double computeWinRate(int wins, int losses) {

@@ -17,7 +17,7 @@ export interface User {
   draws: number;
   experienceTotal: number;
   accountLevel: number;
-  league: 'BRONZE' | 'SILVER' | 'GOLD';
+  league: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | 'CRIMSON' | 'IRIDESCENT';
 }
 
 export interface LoginRequest {

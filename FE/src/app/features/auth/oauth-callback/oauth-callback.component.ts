@@ -5,6 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import {
   ACCESS_TOKEN_KEY,
   AuthService,
+  LAUNCHER_ENTRY_KEY,
   REFRESH_TOKEN_KEY,
 } from '../shared/auth.service';
 
@@ -49,6 +50,9 @@ export class OAuthCallbackComponent implements OnInit {
         tap(user => this.authService.setCurrentUser(user)),
         catchError(() => of(null)),
       )
-      .subscribe(() => this.router.navigate(['/launcher/play']));
+      .subscribe(() => {
+        sessionStorage.setItem(LAUNCHER_ENTRY_KEY, 'true');
+        void this.router.navigate(['/launcher/play']);
+      });
   }
 }

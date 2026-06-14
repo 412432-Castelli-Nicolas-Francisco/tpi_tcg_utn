@@ -14,7 +14,11 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { AuthService, PENDING_VERIFICATION_EMAIL_KEY } from '../shared/auth.service';
+import {
+  AuthService,
+  LAUNCHER_ENTRY_KEY,
+  PENDING_VERIFICATION_EMAIL_KEY,
+} from '../shared/auth.service';
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from '../shared/auth.service';
 
 @Component({
@@ -169,7 +173,8 @@ export class VerifyEmailComponent implements OnInit, AfterViewInit, OnDestroy {
         sessionStorage.removeItem(PENDING_VERIFICATION_EMAIL_KEY);
         // Reset cached user so emailVerifiedGuard re-fetches and sees emailVerified=true
         this.authService.setCurrentUser(null);
-        this.router.navigate(['/launcher']);
+        sessionStorage.setItem(LAUNCHER_ENTRY_KEY, 'true');
+        void this.router.navigate(['/launcher']);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);

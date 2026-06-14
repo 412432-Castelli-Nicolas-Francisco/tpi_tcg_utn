@@ -7,6 +7,7 @@ import {
   ViewChild,
   computed,
   inject,
+  signal,
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
@@ -24,6 +25,7 @@ import { ShopService } from '../../../shared/services/shop.service';
 import { ChatService } from '../../../shared/services/chat.service';
 import { FriendService } from '../../../shared/services/friend.service';
 import { SocialNotificationService } from '../../../shared/services/social-notification.service';
+import { LAUNCHER_ENTRY_KEY } from '../../../features/auth/shared/auth.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -42,6 +44,9 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   readonly logoutModalService = inject(LogoutModalService);
   readonly settingsModalService = inject(SettingsModalService);
   private readonly socialNotificationService = inject(SocialNotificationService);
+  readonly showEntryTransition = signal(false);
+  readonly entryParticles = Array.from({ length: 22 }, (_, index) => index);
+  private entryTransitionTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly activeChatFriend = computed(() => {
     const friendshipId = this.chatService.activeFriendshipId();
@@ -54,6 +59,14 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   private readonly shopService = inject(ShopService);
 
   ngOnInit(): void {
+    if (sessionStorage.getItem(LAUNCHER_ENTRY_KEY) === 'true') {
+      sessionStorage.removeItem(LAUNCHER_ENTRY_KEY);
+      this.showEntryTransition.set(true);
+      this.entryTransitionTimer = setTimeout(() => {
+        this.showEntryTransition.set(false);
+        this.entryTransitionTimer = null;
+      }, 560);
+    }
     // Call initialize if available on the service; guard and cast to avoid TS error
     (this.launcherCanvasService as any).initialize?.(this.canvasRef.nativeElement);
     this.shopService.getBalance().subscribe({ error: () => {} });
@@ -65,6 +78,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.entryTransitionTimer) clearTimeout(this.entryTransitionTimer);
     this.socialNotificationService.disconnect();
     this.launcherCanvasService.destroy();
   }

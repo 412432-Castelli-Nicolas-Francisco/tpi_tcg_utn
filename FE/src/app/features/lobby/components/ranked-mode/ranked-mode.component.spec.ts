@@ -56,6 +56,7 @@ describe('RankedModeComponent', () => {
     eventsSignal = signal(null as any);
     return {
       events: eventsSignal,
+      clearEvents: jasmine.createSpy('clearEvents'),
       startPve: jasmine.createSpy('startPve'),
       findMatch: jasmine.createSpy('findMatch').and.returnValue(of({
         queued: true,
@@ -124,6 +125,7 @@ describe('RankedModeComponent', () => {
   it('should display the authenticated player real ranked stats', () => {
     expect(leaderboardServiceMock.getUserStats).toHaveBeenCalledWith(7);
     expect(component.currentRank()).toBe('Gold');
+    expect(component.currentRankImage()).toBe('/ranks/gold.png');
     expect(component.wins()).toBe(21);
     expect(component.losses()).toBe(10);
     expect(component.points()).toBe(1410);
@@ -140,6 +142,7 @@ describe('RankedModeComponent', () => {
     fixture.detectChanges();
 
     expect(component.currentRank()).toBe('Silver');
+    expect(component.currentRankImage()).toBe('/ranks/silver.png');
     expect(component.wins()).toBe(18);
     expect(component.losses()).toBe(9);
     expect(component.points()).toBe(1325);

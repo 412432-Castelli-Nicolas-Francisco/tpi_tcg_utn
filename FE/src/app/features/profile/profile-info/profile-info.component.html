@@ -35,9 +35,13 @@
           {{ 'PROFILE.INFO.MEMBER_SINCE' | translate }} {{ p.createdAt | date:'MMM d, yyyy' }}
         </p>
         <div class="pi-league-row">
-          <span class="pi-league-badge" [style.--league-color]="leagueConfig[p.league].color">
-            {{ leagueConfig[p.league].icon }} {{ ('PROFILE.INFO.LEAGUE.' + p.league) | translate }}
-          </span>
+          <img
+            class="pi-league-emblem"
+            [ngSrc]="leagueConfig[p.league].image"
+            width="640"
+            height="440"
+            [alt]="('PROFILE.INFO.LEAGUE.' + p.league) | translate"
+          />
           <span class="pi-elo">ELO {{ p.skillRating | number }}</span>
         </div>
       </div>
@@ -158,9 +162,13 @@
 
         <!-- League + ELO -->
         <div class="pi-league-row">
-          <span class="pi-league-badge" [style.--league-color]="leagueConfig[p.league].color">
-            {{ leagueConfig[p.league].icon }} {{ ('PROFILE.INFO.LEAGUE.' + p.league) | translate }}
-          </span>
+          <img
+            class="pi-league-emblem"
+            [ngSrc]="leagueConfig[p.league].image"
+            width="640"
+            height="440"
+            [alt]="('PROFILE.INFO.LEAGUE.' + p.league) | translate"
+          />
           <span class="pi-elo">ELO {{ p.skillRating | number }}</span>
           @if (p.pointsToNextLeague > 0) {
             <span class="pi-pts-next">

@@ -34,9 +34,7 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getMe(@AuthenticationPrincipal User principal) {
         User user = userRepository.findById(principal.getId()).orElseThrow();
-        int rating = skillRatingRepository.findByUserId(user.getId())
-            .map(SkillRating::getCurrentRating)
-            .orElse(ProgressionCalculator.INITIAL_RATING);
+        int rating = currentRatingFor(user.getId());
         return ResponseEntity.ok(new UserResponse(
                 user.getId(),
                 user.getUsername(),
@@ -66,14 +64,15 @@ public class UserController {
         User user = userRepository.findById(principal.getId()).orElseThrow();
         user.setUsername(request.username());
         userRepository.save(user);
+        int rating = currentRatingFor(user.getId());
         return ResponseEntity.ok(new UserResponse(
                 user.getId(), user.getUsername(), user.getEmail(),
                 user.isEmailVerified(), user.isTwoFactorEnabled(),
-                user.getVirtualCurrencyBalance(), user.getSkillRating(),
+                user.getVirtualCurrencyBalance(), rating,
                 user.getWins(), user.getLosses(), user.getDraws(),
                 user.getExperienceTotal(),
                 ProgressionCalculator.levelFor(user.getExperienceTotal()),
-                ProgressionCalculator.leagueFor(user.getSkillRating())
+                ProgressionCalculator.leagueFor(rating)
         ));
     }
 
@@ -98,5 +97,11 @@ public class UserController {
         user.setTwoFactorEnabled(request.enabled());
         userRepository.save(user);
         return ResponseEntity.ok().build();
+    }
+
+    private int currentRatingFor(Long userId) {
+        return skillRatingRepository.findByUserId(userId)
+            .map(SkillRating::getCurrentRating)
+            .orElse(ProgressionCalculator.INITIAL_RATING);
     }
 }

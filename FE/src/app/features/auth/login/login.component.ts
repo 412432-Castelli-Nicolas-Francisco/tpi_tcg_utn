@@ -32,7 +32,12 @@ import gsap from 'gsap';
 
 import { AnimationService } from '../../../core/services/animation.service';
 import { EASE_SMOOTH, DURATIONS } from '../../../core/constants/animation.constants';
-import { AuthService, PENDING_2FA_TOKEN_KEY, PENDING_VERIFICATION_EMAIL_KEY } from '../shared/auth.service';
+import {
+  AuthService,
+  LAUNCHER_ENTRY_KEY,
+  PENDING_2FA_TOKEN_KEY,
+  PENDING_VERIFICATION_EMAIL_KEY,
+} from '../shared/auth.service';
 import { BackgroundCanvasService } from './background-canvas.service';
 import { LoginRequest, LoginResponse, RegisterRequest } from '../shared/auth.models';
 
@@ -110,6 +115,37 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly errorMessage = signal('');
   readonly showTermsModal = signal(false);
   readonly termsContent = signal('');
+  readonly isModeSwitching = signal(false);
+  readonly narrativeIndex = signal(0);
+  readonly narrativeFade = signal<'idle' | 'out' | 'in'>('idle');
+
+  readonly narrativeLoginTitle = computed(() => `AUTH.NARRATIVE.LOGIN_TITLE_${this.narrativeIndex()}`);
+  readonly narrativeLoginBody  = computed(() => `AUTH.NARRATIVE.LOGIN_BODY_${this.narrativeIndex()}`);
+  readonly narrativeRegisterTitle = computed(() => `AUTH.NARRATIVE.REGISTER_TITLE_${this.narrativeIndex()}`);
+  readonly narrativeRegisterBody  = computed(() => `AUTH.NARRATIVE.REGISTER_BODY_${this.narrativeIndex()}`);
+
+  private static readonly NARRATIVE_PROMISES: Record<'login' | 'register', [string, string, string][]> = {
+    login: [
+      ['AUTH.NARRATIVE.LOGIN_PROMISE_0_A', 'AUTH.NARRATIVE.LOGIN_PROMISE_0_B', 'AUTH.NARRATIVE.LOGIN_PROMISE_0_C'],
+      ['AUTH.NARRATIVE.LOGIN_PROMISE_1_A', 'AUTH.NARRATIVE.LOGIN_PROMISE_1_B', 'AUTH.NARRATIVE.LOGIN_PROMISE_1_C'],
+      ['AUTH.NARRATIVE.LOGIN_PROMISE_2_A', 'AUTH.NARRATIVE.LOGIN_PROMISE_2_B', 'AUTH.NARRATIVE.LOGIN_PROMISE_2_C'],
+    ],
+    register: [
+      ['AUTH.NARRATIVE.REGISTER_PROMISE_0_A', 'AUTH.NARRATIVE.REGISTER_PROMISE_0_B', 'AUTH.NARRATIVE.REGISTER_PROMISE_0_C'],
+      ['AUTH.NARRATIVE.REGISTER_PROMISE_1_A', 'AUTH.NARRATIVE.REGISTER_PROMISE_1_B', 'AUTH.NARRATIVE.REGISTER_PROMISE_1_C'],
+      ['AUTH.NARRATIVE.REGISTER_PROMISE_2_A', 'AUTH.NARRATIVE.REGISTER_PROMISE_2_B', 'AUTH.NARRATIVE.REGISTER_PROMISE_2_C'],
+    ],
+  };
+
+  readonly narrativePromises = computed(() =>
+    LoginComponent.NARRATIVE_PROMISES[this.activeTab()][this.narrativeIndex()]
+  );
+
+  readonly trainerDisplayName = computed(() => {
+    const currentUser = this.authService.getCurrentUser();
+    const formValue = this.loginForm.value.usernameOrEmail?.trim();
+    return currentUser?.username || formValue || this.translate.instant('AUTH.NARRATIVE.TRAINER');
+  });
 
   readonly sessionDisplacedReason = toSignal(
     this.route.queryParamMap.pipe(map(p => p.get('reason')))
@@ -128,6 +164,10 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ── Lifecycle ────────────────────────────────────────────────────────────
   private _animInited = false;
+  private modeSwitchTimer: ReturnType<typeof setTimeout> | null = null;
+  private navigationTimer: ReturnType<typeof setTimeout> | null = null;
+  private narrativeTimer: ReturnType<typeof setInterval> | null = null;
+  private narrativeAnimTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     // afterNextRender() and effect() must run in an injection context.
@@ -155,6 +195,23 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     void this.loadTermsContent();
+    this.startNarrativeTimer();
+  }
+
+  private startNarrativeTimer(): void {
+    this.narrativeTimer = setInterval(() => this.advanceNarrative(), 15000);
+  }
+
+  private advanceNarrative(): void {
+    this.narrativeFade.set('out');
+    this.narrativeAnimTimer = setTimeout(() => {
+      this.narrativeIndex.update(i => (i + 1) % 3);
+      this.narrativeFade.set('in');
+      this.narrativeAnimTimer = setTimeout(() => {
+        this.narrativeFade.set('idle');
+        this.narrativeAnimTimer = null;
+      }, 500);
+    }, 350);
   }
 
   ngAfterViewInit(): void {
@@ -170,6 +227,10 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.canvasService.destroy();
+    if (this.modeSwitchTimer) clearTimeout(this.modeSwitchTimer);
+    if (this.navigationTimer) clearTimeout(this.navigationTimer);
+    if (this.narrativeTimer) clearInterval(this.narrativeTimer);
+    if (this.narrativeAnimTimer) clearTimeout(this.narrativeAnimTimer);
   }
 
   private _initAnimations(): void {
@@ -210,7 +271,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
               this.anim.fromTo(
                 overlay,
                 { opacity: 0, scale: 0.5 },
-                { opacity: 1, scale: 1, duration: 0.5, delay: 0.1, ease: 'back.out(1.7)' },
+                { opacity: 1, scale: 1, duration: 1.5, delay: 0.1, ease: 'back.out(1.7)' },
               );
             }
           },
@@ -243,11 +304,26 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     this.router.navigate(['/auth/forgot-password']);
   }
 
-  // ── Tab ──────────────────────────────────────────────────────────────────
+  // ── Auth mode ────────────────────────────────────────────────────────────
+  toggleAuthMode(): void {
+    this.switchTab(this.activeTab() === 'login' ? 'register' : 'login');
+  }
+
   switchTab(tab: 'login' | 'register'): void {
+    if (tab === this.activeTab() || this.isModeSwitching()) return;
+    this.isModeSwitching.set(true);
     this.activeTab.set(tab);
     this.errorMessage.set('');
     this.shake.set(false);
+    this.narrativeIndex.set(0);
+    this.narrativeFade.set('idle');
+    if (this.narrativeTimer) clearInterval(this.narrativeTimer);
+    if (this.narrativeAnimTimer) { clearTimeout(this.narrativeAnimTimer); this.narrativeAnimTimer = null; }
+    this.startNarrativeTimer();
+    this.modeSwitchTimer = setTimeout(() => {
+      this.isModeSwitching.set(false);
+      this.modeSwitchTimer = null;
+    }, 620);
   }
 
   // ── Submit ───────────────────────────────────────────────────────────────
@@ -288,7 +364,11 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         this.showSuccess.set(true);
-        setTimeout(() => this.router.navigateByUrl(this.returnUrl), 1500);
+        sessionStorage.setItem(LAUNCHER_ENTRY_KEY, 'true');
+        this.navigationTimer = setTimeout(() => {
+          void this.router.navigateByUrl(this.returnUrl);
+          this.navigationTimer = null;
+        }, 2200);
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
@@ -382,10 +462,6 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   // ── Social login ─────────────────────────────────────────────────────────
   loginWithGoogle(): void {
     window.location.href = '/oauth2/authorization/google';
-  }
-
-  loginWithGitHub(): void {
-    window.location.href = '/oauth2/authorization/github';
   }
 
   // Form control accessors for template

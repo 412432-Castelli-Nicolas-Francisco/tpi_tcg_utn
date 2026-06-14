@@ -20,6 +20,20 @@
 <app-friends-modal />
 <canvas #bgCanvas class="bg-canvas" aria-hidden="true"></canvas>
 
+@if (showEntryTransition()) {
+  <div class="launcher-entry" aria-hidden="true">
+    <div class="launcher-entry__veil"></div>
+    @for (particle of entryParticles; track particle) {
+      <span
+        class="launcher-entry__particle"
+        [style.--entry-i]="particle"
+        [style.--entry-x]="((particle * 43) % 100) + '%'"
+        [style.--entry-y]="((particle * 67) % 100) + '%'"
+      ></span>
+    }
+  </div>
+}
+
 @if (logoutModalService.isOpen()) {
   <app-confirm-modal
     [title]="logoutModalService.modalConfig.title"
