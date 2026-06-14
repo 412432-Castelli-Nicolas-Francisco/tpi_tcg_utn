@@ -1,8 +1,11 @@
 package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+import ar.edu.utn.frc.tup.piii.game.engine.state.PendingMulliganReveal;
+import ar.edu.utn.frc.tup.piii.game.engine.state.SetupSubPhase;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -39,6 +42,9 @@ public class GameStateDTO {
      */
     private boolean awaitingSwitchSelection;
     private Long awaitingSwitchPlayerId;
+    private boolean awaitingEnergyMoveSelection;
+    private Long awaitingEnergyMovePlayerId;
+    private PendingEnergyMove pendingEnergyMove;
     private boolean finished;
     private Long winnerId;
     private String matchType;
@@ -46,6 +52,13 @@ public class GameStateDTO {
     private boolean firstTurnAttackBlocked;
     private Long coinFlipWinnerId;
     private Set<Long> setupConfirmedPlayerIds;
+    private SetupSubPhase setupSubPhase;
+    /**
+     * The opponent's hand reveal that this viewer must acknowledge. Populated
+     * only by GameEngine sanitization so no player receives their own hidden
+     * pending reveal through a state snapshot.
+     */
+    private PendingMulliganReveal pendingMulliganReveal;
     /**
      * Per-player count of redraws during SETUP. Persisted so clients that
      * connect after the live MULLIGAN events were emitted can still replay
@@ -125,6 +138,9 @@ public class GameStateDTO {
             .awaitingPrizePlayerId(ctx.getAwaitingPrizePlayerId())
             .awaitingSwitchSelection(ctx.isAwaitingSwitchSelection())
             .awaitingSwitchPlayerId(ctx.getAwaitingSwitchPlayerId())
+            .awaitingEnergyMoveSelection(ctx.isAwaitingEnergyMoveSelection())
+            .awaitingEnergyMovePlayerId(ctx.getAwaitingEnergyMovePlayerId())
+            .pendingEnergyMove(ctx.getPendingEnergyMove())
             .finished(ctx.isFinished())
             .winnerId(ctx.getWinnerId())
             .matchType(ctx.getMatchType())
@@ -132,6 +148,7 @@ public class GameStateDTO {
             .firstTurnAttackBlocked(ctx.isFirstTurnAttackBlocked())
             .coinFlipWinnerId(ctx.getCoinFlipWinnerId())
             .setupConfirmedPlayerIds(ctx.getSetupConfirmedPlayerIds())
+            .setupSubPhase(ctx.getSetupSubPhase())
             .mulliganCounts(ctx.getMulliganCounts())
             .energyAttachedThisTurn(ctx.isEnergyAttachedThisTurn())
             .supporterPlayedThisTurn(ctx.isSupporterPlayedThisTurn())

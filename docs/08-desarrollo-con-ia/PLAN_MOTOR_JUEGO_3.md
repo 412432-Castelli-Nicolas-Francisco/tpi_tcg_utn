@@ -838,7 +838,7 @@ Clasificados por patrón de implementación.
 | `SkarmoryEXTailspinHandler` | xy1-80/145 | Tailspin Piledriver | +40 si el defensor ya tiene contadores |
 | `DodriioRageHandler` | xy1-99 | Rage | +10 por contador propio |
 | `TaurosSeethingAngerHandler` | xy1-100 | Seething Anger | Flip por contador propio |
-| `YveltalEVilBallHandler` | xy1-79/144 | Evil Ball | +10 por energía del atacante+defensor |
+| `YveltalEvilBallHandler` | xy1-79/144 | Evil Ball | +20 por unidad de energía del atacante+defensor |
 | `EmolgaEXElectronCrushHandler` | xy1-46/143 | Electron Crush | +30 si oponente tiene Bench |
 
 ### Grupo H — Handlers con bonusDamage PLUS/TIMES (3)

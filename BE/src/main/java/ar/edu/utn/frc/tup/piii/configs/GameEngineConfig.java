@@ -38,6 +38,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.WigglytuffHocusPinkusHandle
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.XerneasPromoXBlastHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.XerneasXBlastHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.YveltalDarknessBladeHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.YveltalEvilBallHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.YveltalYCycloneHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ZoroarkCornerHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -79,6 +81,10 @@ public class GameEngineConfig {
             new ZoroarkCornerHandler(),
             new ScolipedePoisonRingHandler(),
             new YveltalDarknessBladeHandler(),
+            new YveltalEvilBallHandler("xy1-79"),
+            new YveltalYCycloneHandler("xy1-79"),
+            new YveltalEvilBallHandler("xy1-144"),
+            new YveltalYCycloneHandler("xy1-144"),
             new XerneasXBlastHandler(),
             new XerneasPromoXBlastHandler(),
             new BisharpMetalWallopHandler(),

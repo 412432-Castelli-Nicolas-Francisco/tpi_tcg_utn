@@ -37,6 +37,7 @@ public class AttackPipeline {
      * still runs the full chain.
      */
     private final AttackHandler postBenchHead;
+    private final AttackHandler knockoutHead;
 
     public AttackPipeline() {
         this(new CardHandlerRegistry(List.of()), null, new ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer());
@@ -94,6 +95,7 @@ public class AttackPipeline {
 
         this.head = validate;
         this.postBenchHead = postDamage;
+        this.knockoutHead = checkKnockout;
     }
 
     public AttackResult process(AttackRequest request) {
@@ -107,6 +109,10 @@ public class AttackPipeline {
      */
     public AttackResult processPostBenchDamage(AttackRequest request) {
         return postBenchHead.handle(request);
+    }
+
+    public AttackResult processKnockout(AttackRequest request) {
+        return knockoutHead.handle(request);
     }
 
     private static final class NoOpAttackEffectRepository implements AttackEffectRepositoryPort {

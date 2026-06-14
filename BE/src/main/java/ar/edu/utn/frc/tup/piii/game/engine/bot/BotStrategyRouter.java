@@ -15,10 +15,12 @@ public class BotStrategyRouter implements BotStrategy {
 
     private final BotStrategy easyStrategy;
     private final BotStrategy mediumStrategy;
+    private final BotStrategy hardStrategy;
 
-    public BotStrategyRouter(BotStrategy easyStrategy, BotStrategy mediumStrategy) {
+    public BotStrategyRouter(BotStrategy easyStrategy, BotStrategy mediumStrategy, BotStrategy hardStrategy) {
         this.easyStrategy = Objects.requireNonNull(easyStrategy);
         this.mediumStrategy = Objects.requireNonNull(mediumStrategy);
+        this.hardStrategy = Objects.requireNonNull(hardStrategy);
     }
 
     @Override
@@ -35,12 +37,10 @@ public class BotStrategyRouter implements BotStrategy {
         if (context == null || context.getBotDifficulty() == null) {
             return easyStrategy;
         }
-        String difficulty = context.getBotDifficulty().toUpperCase();
-        // HARD currently shares MEDIUM's strategy as placeholder until BotHardStrategy lands;
-        // the curated deck does most of the heavy lifting in this iteration.
-        if ("MEDIUM".equals(difficulty) || "HARD".equals(difficulty)) {
-            return mediumStrategy;
-        }
-        return easyStrategy;
+        return switch (context.getBotDifficulty().toUpperCase()) {
+            case "HARD"   -> hardStrategy;
+            case "MEDIUM" -> mediumStrategy;
+            default       -> easyStrategy;
+        };
     }
 }

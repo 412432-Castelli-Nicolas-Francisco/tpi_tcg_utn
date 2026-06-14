@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.DamageType;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
@@ -177,6 +178,40 @@ class BotAgentTest {
         assertThat(actions).hasSize(1);
         assertThat(actions.get(0).type()).isEqualTo(ActionType.REPLACE_ACTIVE_AFTER_KO);
         assertThat(actions.get(0).targetPokemonId()).isEqualTo(bench.getInstanceId());
+    }
+
+    @Test
+    void every_bot_difficulty_resolves_pending_y_cyclone_energy_move() {
+        for (BotStrategy strategy : List.of(
+            new BotEasyStrategy(new Random(1)),
+            new BotMediumStrategy(new Random(1)),
+            new BotHardStrategy(new Random(1))
+        )) {
+            InPlayPokemon active = activePokemon("xy1-79");
+            active.getAttachedEnergies().addAll(List.of("dark", "dce"));
+            PlayerBoard botBoard = botBoard(active);
+            InPlayPokemon bench = benchPokemon("bench");
+            botBoard.getBench().add(bench);
+            GameContext context = contextWithBotBoard(botBoard);
+            context.setAwaitingEnergyMoveSelection(true);
+            context.setAwaitingEnergyMovePlayerId(BOT_ID);
+            context.setPendingEnergyMove(PendingEnergyMove.builder()
+                .attackerInstanceId(active.getInstanceId())
+                .attackerCardId(active.getCardId())
+                .defenderInstanceId(context.getOpponentBoard(BOT_ID).getActive().getInstanceId())
+                .attackName("Y Cyclone")
+                .availableEnergyIndices(List.of(0, 1))
+                .availableTargetInstanceIds(List.of(bench.getInstanceId()))
+                .build());
+
+            List<GameAction> actions = strategy.getAvailableActions(context);
+
+            assertThat(actions).singleElement().satisfies(action -> {
+                assertThat(action.type()).isEqualTo(ActionType.SELECT_ENERGY_MOVE);
+                assertThat(action.targetPokemonId()).isEqualTo(bench.getInstanceId());
+                assertThat(action.extra()).containsKeys("energyIndex", "energyCardId", "targetPokemonId");
+            });
+        }
     }
 
     @Test

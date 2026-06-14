@@ -49,12 +49,12 @@ export class ProfileInfoComponent {
   );
 
   readonly leagueConfig: Record<string, { image: string; label: string }> = {
-    BRONZE:     { image: '/ranks/bronze.png',     label: 'Bronze' },
-    SILVER:     { image: '/ranks/silver.png',     label: 'Silver' },
-    GOLD:       { image: '/ranks/gold.png',       label: 'Gold' },
-    DIAMOND:    { image: '/ranks/diamond.png',    label: 'Diamond' },
-    CRIMSON:    { image: '/ranks/crimson.png',    label: 'Crimson' },
-    IRIDESCENT: { image: '/ranks/iridescent.png', label: 'Iridescent' },
+    BRONZE:     { image: '/ranks/hex/bronze-ex-rank.png',     label: 'Bronze' },
+    SILVER:     { image: '/ranks/hex/silver-ex-rank.png',     label: 'Silver' },
+    GOLD:       { image: '/ranks/hex/gold-ex-rank.png',       label: 'Gold' },
+    DIAMOND:    { image: '/ranks/hex/diamond-ex-rank.png',    label: 'Diamond' },
+    CRIMSON:    { image: '/ranks/hex/crimson-ex-rank.png',    label: 'Crimson' },
+    IRIDESCENT: { image: '/ranks/hex/iridescent-ex-rank.png', label: 'Iridescent' },
   };
 
   constructor() {

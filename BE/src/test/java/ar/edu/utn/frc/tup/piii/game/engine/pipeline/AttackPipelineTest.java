@@ -7,6 +7,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.MuscleBandHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.YveltalEvilBallHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
@@ -158,6 +159,28 @@ class AttackPipelineTest {
         fixture.pipeline.process(fixture.request());
 
         assertThat(fixture.defender.getDamage()).isEqualTo(40);
+    }
+
+    @Test
+    void evil_ball_uses_both_active_energy_units_then_tool_and_weakness_once() {
+        Fixture fixture = fixture(List.of(
+            new YveltalEvilBallHandler("xy1-79"),
+            new MuscleBandHandler()
+        ), new DeterministicRandomizer());
+        fixture.attacker.setCardId("xy1-79");
+        fixture.attacker.setAttachedTool("xy1-121");
+        fixture.attack.setName("Evil Ball");
+        fixture.attack.setBaseDamage(20);
+        fixture.attack.setDamageType(DamageType.PLUS);
+        fixture.attacker.getAttachedEnergies().add(EnergyRequirementValidator.DOUBLE_COLORLESS_ENERGY_ID);
+        fixture.defender.getAttachedEnergies().add(EnergyRequirementValidator.RAINBOW_ENERGY_ID);
+        fixture.defender.setWeaknesses(List.of(new WeaknessRule("Fire", 2)));
+        fixture.context.getPlayerBoard(P1).getBench().add(pokemon("second-yveltal", "Darkness", 170));
+        fixture.context.getPlayerBoard(P1).getBench().get(0).setCardId("xy1-79");
+
+        fixture.pipeline.process(fixture.request());
+
+        assertThat(fixture.defender.getDamage()).isEqualTo(200);
     }
 
     @Test

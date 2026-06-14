@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotEasyStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotHardStrategy;
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotMediumStrategy;
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotStrategyRouter;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
@@ -26,7 +27,9 @@ import ar.edu.utn.frc.tup.piii.game.engine.state.DrawPhaseState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.EndPhaseState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.MainPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.PendingMulliganReveal;
 import ar.edu.utn.frc.tup.piii.game.engine.state.SetupState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.SetupSubPhase;
 import ar.edu.utn.frc.tup.piii.shared.exception.InvalidActionException;
 import ar.edu.utn.frc.tup.piii.shared.exception.NotYourTurnException;
 import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
@@ -127,12 +130,14 @@ public class GameEngine {
         this.botTurnService = new BotTurnService(
             new BotStrategyRouter(
                 new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
-                new BotMediumStrategy(new java.security.SecureRandom(), energyValidator, registry)
+                new BotMediumStrategy(new java.security.SecureRandom(), energyValidator, registry),
+                new BotHardStrategy(new java.security.SecureRandom(), energyValidator, registry)
             ),
             (ctx2, action) -> {
                 Long actingId;
                 if (ctx2.isAwaitingBenchSelection()) actingId = ctx2.getAwaitingBenchSelectionPlayerId();
                 else if (ctx2.isAwaitingAttachSelection()) actingId = ctx2.getAwaitingAttachSelectionPlayerId();
+                else if (ctx2.isAwaitingEnergyMoveSelection()) actingId = ctx2.getAwaitingEnergyMovePlayerId();
                 else if (ctx2.isAwaitingSwitchSelection()) actingId = ctx2.getAwaitingSwitchPlayerId();
                 else if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();
                 else if (ctx2.isAwaitingPrize()) actingId = ctx2.getAwaitingPrizePlayerId();
@@ -448,6 +453,10 @@ public class GameEngine {
             if (!playerId.equals(ctx.getPlayer1Id()) && !playerId.equals(ctx.getPlayer2Id())) {
                 throw new NotYourTurnException();
             }
+            if (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())
+                    && action.type() != ActionType.MULLIGAN_ACK) {
+                throw new InvalidActionException("Must acknowledge mulligan reveal before placing Pokémon");
+            }
             return;
         }
         if ("AWAIT_FIRST_PLAYER_CHOICE".equals(ctx.getCurrentStateName())) {
@@ -471,6 +480,14 @@ public class GameEngine {
             }
             if (action.type() != ActionType.SELECT_ATTACH_TARGETS) {
                 throw new InvalidActionException("Must pick where to attach the Energy first");
+            }
+        } else if (ctx.isAwaitingEnergyMoveSelection()) {
+            if (!playerId.equals(ctx.getAwaitingEnergyMovePlayerId())) {
+                throw new NotYourTurnException("Waiting for an Energy move from player "
+                    + ctx.getAwaitingEnergyMovePlayerId());
+            }
+            if (action.type() != ActionType.SELECT_ENERGY_MOVE) {
+                throw new InvalidActionException("Must choose the Energy and Benched Pokemon first");
             }
         } else if (ctx.isAwaitingSwitchSelection()) {
             if (!playerId.equals(ctx.getAwaitingSwitchPlayerId())) {
@@ -520,6 +537,20 @@ public class GameEngine {
         }
         Long botId = ctx.getPlayer2Id();
 
+        // 0) MULLIGAN_REVEAL_PENDING — bot auto-ACKs any reveal it owes (i.e. the
+        //    human player's hand is being shown to the bot). If after the bot ACKs
+        //    the game is still pending (waiting for the human's ACK of the bot's
+        //    own reveal), bail out; the human's ACK will re-trigger this method.
+        if ("SETUP".equals(ctx.getCurrentStateName())
+            && SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())) {
+            runBotMulliganAck(gameId, ctx, botId);
+            ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+            if (ctx == null || ctx.isFinished()) return;
+            if (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())) {
+                return; // still waiting for human's ACK — will be re-triggered
+            }
+        }
+
         // 1) SETUP — place active + bench + confirm if the bot hasn't yet.
         if ("SETUP".equals(ctx.getCurrentStateName())
             && !ctx.getSetupConfirmedPlayerIds().contains(botId)) {
@@ -547,6 +578,8 @@ public class GameEngine {
             botToMove = botId.equals(ctx.getAwaitingBenchSelectionPlayerId());
         } else if (ctx.isAwaitingAttachSelection()) {
             botToMove = botId.equals(ctx.getAwaitingAttachSelectionPlayerId());
+        } else if (ctx.isAwaitingEnergyMoveSelection()) {
+            botToMove = botId.equals(ctx.getAwaitingEnergyMovePlayerId());
         } else if (ctx.isAwaitingSwitchSelection()) {
             botToMove = botId.equals(ctx.getAwaitingSwitchPlayerId());
         } else if (ctx.isAwaitingReplacement()) {
@@ -653,6 +686,24 @@ public class GameEngine {
                 null
             ))
             .orElse(null);
+    }
+
+    /**
+     * Sends MULLIGAN_ACK for every pending reveal where the bot is the expected
+     * acknowledger (i.e. the human player's hand is being shown to the bot).
+     * Uses the string literal for the revealId field to avoid a cross-package
+     * dependency on SetupState's package-private MulliganAckFields constant.
+     */
+    private void runBotMulliganAck(Long gameId, GameContext ctx, Long botId) {
+        if (ctx.getPendingMulliganReveals() == null) return;
+        for (PendingMulliganReveal pending : ctx.getPendingMulliganReveals().values()) {
+            if (!pending.isAcknowledged() && botId.equals(ctx.getOpponentId(pending.getPlayerId()))) {
+                processActionInternal(gameId, botId, new GameAction(
+                    ActionType.MULLIGAN_ACK, botId, null, null, null,
+                    Map.of("revealId", pending.getRevealId())
+                ), false);
+            }
+        }
     }
 
     /** Picks one Basic as Active, benches the rest (up to 5), and confirms setup. */
@@ -809,6 +860,26 @@ public class GameEngine {
 
     private GameStateDTO sanitizeForPlayer(GameContext ctx, Long viewerId) {
         GameStateDTO dto = GameStateDTO.fromContext(ctx);
+
+        // During a mulligan, only the opponent is allowed to see and ACK the
+        // revealed hand. Persist this viewer-specific projection so reconnects
+        // cannot leave SETUP blocked behind an event that was emitted earlier.
+        dto.setPendingMulliganReveal(null);
+        if (ctx.getPendingMulliganReveals() != null) {
+            ctx.getPendingMulliganReveals().values().stream()
+                .filter(pending -> pending != null && !pending.isAcknowledged())
+                .filter(pending -> viewerId.equals(ctx.getOpponentId(pending.getPlayerId())))
+                .findFirst()
+                .ifPresent(pending -> dto.setPendingMulliganReveal(
+                    PendingMulliganReveal.builder()
+                        .revealId(pending.getRevealId())
+                        .playerId(pending.getPlayerId())
+                        .mulliganCount(pending.getMulliganCount())
+                        .handCards(new java.util.ArrayList<>(pending.getHandCards()))
+                        .deadlineEpochMs(pending.getDeadlineEpochMs())
+                        .acknowledged(false)
+                        .build()));
+        }
 
         // Hide opponent hand; show only hand count
         if (ctx.getPlayer1Id() != null && !ctx.getPlayer1Id().equals(viewerId)) {

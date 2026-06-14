@@ -362,9 +362,9 @@
 
 .pi-league-emblem {
   display: block;
-  width: auto;
-  height: 64px;
-  max-width: 104px;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
   object-fit: contain;
   filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.45));
 }

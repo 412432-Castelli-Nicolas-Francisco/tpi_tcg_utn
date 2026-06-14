@@ -9,6 +9,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.AttackValidationContext;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
@@ -19,9 +20,6 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.Map;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
@@ -52,6 +50,10 @@ public class BotMediumStrategy implements BotStrategy {
         this.cardHandlerRegistry = Objects.requireNonNull(cardHandlerRegistry);
     }
 
+    protected EnergyRequirementValidator getEnergyRequirementValidator() {
+        return energyRequirementValidator;
+    }
+
     @Override
     public List<GameAction> getAvailableActions(GameContext context) {
         if (context == null || context.getBoard() == null) {
@@ -62,6 +64,9 @@ public class BotMediumStrategy implements BotStrategy {
         }
         if (context.isAwaitingAttachSelection()) {
             return attachSelectionActions(context);
+        }
+        if (context.isAwaitingEnergyMoveSelection()) {
+            return energyMoveSelectionActions(context);
         }
         if (context.isAwaitingSwitchSelection()) {
             return switchSelectionActions(context);
@@ -166,6 +171,39 @@ public class BotMediumStrategy implements BotStrategy {
         ));
     }
 
+    private List<GameAction> energyMoveSelectionActions(GameContext context) {
+        Long playerId = context.getAwaitingEnergyMovePlayerId();
+        PendingEnergyMove pending = context.getPendingEnergyMove();
+        PlayerBoard board = safeBoard(context, playerId);
+        if (playerId == null || pending == null || board == null || board.getActive() == null
+            || pending.getAvailableEnergyIndices().isEmpty()
+            || pending.getAvailableTargetInstanceIds().isEmpty()) {
+            return List.of();
+        }
+        int energyIndex = pending.getAvailableEnergyIndices().get(0);
+        if (energyIndex < 0 || energyIndex >= board.getActive().getAttachedEnergies().size()) {
+            return List.of();
+        }
+        String targetId = pending.getAvailableTargetInstanceIds().stream()
+            .map(id -> board.getBench().stream()
+                .filter(pokemon -> Objects.equals(pokemon.getInstanceId(), id))
+                .findFirst()
+                .orElse(null))
+            .filter(Objects::nonNull)
+            .max(Comparator.comparingInt(InPlayPokemon::getCurrentHp))
+            .map(InPlayPokemon::getInstanceId)
+            .orElse(pending.getAvailableTargetInstanceIds().get(0));
+        String energyCardId = board.getActive().getAttachedEnergies().get(energyIndex);
+        return List.of(new GameAction(
+            ActionType.SELECT_ENERGY_MOVE, playerId, null, targetId, null,
+            Map.of(
+                "energyIndex", energyIndex,
+                "energyCardId", energyCardId,
+                "targetPokemonId", targetId
+            )
+        ));
+    }
+
     private List<GameAction> prizeActions(GameContext context) {
         Long playerId = context.getAwaitingPrizePlayerId();
         if (playerId == null) {
@@ -202,12 +240,19 @@ public class BotMediumStrategy implements BotStrategy {
 
     /**
      * MEDIUM: attach energy to the active Pokémon only if:
-     *   1. The energy type matches what the active's attacks require (Colorless included so
-     *      DCE is eligible for Colorless-cost slots; Rainbow is always eligible).
-     *   2. The active does not yet have max(attack.getCost().size()) energies attached.
-     * If no matching energy is in hand, nothing is attached.
+     *   1. The active does not yet have max(attack.getCost().size()) energies attached.
+     *   2. There is a hand energy that, once attached, strictly reduces the unmet-cost count
+     *      for at least one of the active's attacks (i.e. it actually progresses payment of
+     *      a real attack, not just "intersects the type union"). When several candidates apply
+     *      we pick the one with the largest progress; ties resolve by hand order.
+     * If no progressing energy is in hand, nothing is attached.
+     *
+     * <p>This deck-agnostic rule prevents wasting attachments — e.g. attaching Darkness onto a
+     * Pawniard whose costs are Metal/Colorless: a single Darkness fills the Colorless slot
+     * (progress = 1) but a second Darkness no longer reduces the Metal shortfall, so the bot
+     * stops attaching instead of stacking dead energies.
      */
-    private List<GameAction> attachEnergyActions(GameContext context, PlayerBoard board, Long playerId) {
+    protected List<GameAction> attachEnergyActions(GameContext context, PlayerBoard board, Long playerId) {
         if (context.isEnergyAttachedThisTurn()) {
             return List.of();
         }
@@ -215,51 +260,84 @@ public class BotMediumStrategy implements BotStrategy {
         if (active == null || active.getAttacks().isEmpty()) {
             return List.of();
         }
-
-        // Cap: max number of energy cards needed across all attacks
-        int cap = active.getAttacks().stream()
-            .mapToInt(attack -> attack.getCost().size())
-            .max()
-            .orElse(0);
-
-        if (cap == 0 || active.getAttachedEnergies().size() >= cap) {
+        if (isAtAttachCap(active)) {
             return List.of();
         }
 
-        // Needed types: union of ALL cost types across all attacks (Colorless included)
-        Set<String> neededTypes = active.getAttacks().stream()
-            .flatMap(attack -> attack.getCost().stream())
-            .map(type -> type.toLowerCase(Locale.ROOT))
-            .collect(Collectors.toSet());
-
-        // Find the first energy card in hand that matches
-        String matchingCardId = board.getHand().stream()
-            .filter(cardId -> isMatchingEnergy(context, cardId, neededTypes))
-            .findFirst()
-            .orElse(null);
-
-        if (matchingCardId == null) {
+        String cardId = pickProgressingEnergy(context, board, active);
+        if (cardId == null) {
             return List.of();
         }
         return List.of(new GameAction(
-            ActionType.ATTACH_ENERGY, playerId, matchingCardId, active.getInstanceId(), null, null
+            ActionType.ATTACH_ENERGY, playerId, cardId, active.getInstanceId(), null, null
         ));
     }
 
-    private boolean isMatchingEnergy(GameContext context, String cardId, Set<String> neededTypes) {
-        Card card = context.getCardLookup().get(cardId);
-        if (card == null || !"Energy".equalsIgnoreCase(card.getSupertype())) {
-            return false;
+    /**
+     * True when the Pokémon already has enough energies attached to cover its costliest attack;
+     * any further attachment to this Pokémon would be wasted.
+     */
+    protected boolean isAtAttachCap(InPlayPokemon pokemon) {
+        int cap = pokemon.getAttacks().stream()
+            .mapToInt(attack -> attack.getCost().size())
+            .max()
+            .orElse(0);
+        return cap == 0 || pokemon.getAttachedEnergies().size() >= cap;
+    }
+
+    /**
+     * Picks the hand energy that, when attached to {@code target}, produces the largest
+     * reduction in unmet-cost count across the target's attacks. Returns null if no hand
+     * energy progresses any attack — meaning every candidate would be a wasted attachment.
+     *
+     * <p>Single source of truth: shortfall is computed by
+     * {@link EnergyRequirementValidator#unmetCostCount}, so adding a new energy card type
+     * or a new attack cost works automatically without bot-side rules.
+     */
+    protected String pickProgressingEnergy(GameContext context, PlayerBoard board, InPlayPokemon target) {
+        Map<String, EnergyProfile> profiles = context.getEnergyProfileLookup();
+        if (profiles == null) {
+            return null;
         }
-        EnergyProfile profile = context.getEnergyProfileLookup().get(cardId);
-        if (profile == null) {
-            return false;
+        String best = null;
+        int bestGain = 0;
+        for (String cardId : board.getHand()) {
+            Card card = context.getCardLookup().get(cardId);
+            if (card == null || !"Energy".equalsIgnoreCase(card.getSupertype())) {
+                continue;
+            }
+            if (!profiles.containsKey(cardId)) {
+                continue;
+            }
+            int gain = progressGain(context, target, cardId);
+            if (gain > bestGain) {
+                bestGain = gain;
+                best = cardId;
+            }
         }
-        if (profile.providesAny()) {
-            return true; // Rainbow — always matches any cost
+        return best;
+    }
+
+    /**
+     * Sum of per-attack progress (unmet-cost reductions) for attaching {@code candidateCardId}
+     * onto {@code target}. Summing rather than maxing handles the common case where one energy
+     * type contributes to several attacks at once — e.g. a Metal energy on a Pokémon with two
+     * Metal-cost attacks scores 2, a Darkness that only fills one Colorless slot scores 1.
+     * Returns 0 when the candidate would not progress any attack (so the bot skips it).
+     */
+    protected int progressGain(GameContext context, InPlayPokemon target, String candidateCardId) {
+        Map<String, EnergyProfile> profiles = context.getEnergyProfileLookup();
+        List<String> simulated = new ArrayList<>(target.getAttachedEnergies());
+        simulated.add(candidateCardId);
+        int total = 0;
+        for (AttackDefinition attack : target.getAttacks()) {
+            int before = energyRequirementValidator.unmetCostCount(
+                attack.getCost(), target.getAttachedEnergies(), profiles);
+            int after = energyRequirementValidator.unmetCostCount(
+                attack.getCost(), simulated, profiles);
+            total += Math.max(0, before - after);
         }
-        return profile.provides().stream()
-            .anyMatch(type -> neededTypes.contains(type.toLowerCase(Locale.ROOT)));
+        return total;
     }
 
     /**

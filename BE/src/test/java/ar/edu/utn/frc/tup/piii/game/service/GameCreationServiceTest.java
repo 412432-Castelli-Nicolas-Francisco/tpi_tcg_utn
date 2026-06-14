@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,16 +55,23 @@ class GameCreationServiceTest {
     @Mock private CompetitiveDeckService competitiveDeckService;
     @Mock private BotChatService botChatService;
     @Mock private AfterCommitExecutor afterCommitExecutor;
+    @Mock private CodemonMetrics metrics;
 
     @InjectMocks
     private GameCreationServiceImpl service;
 
     @BeforeEach
     void setupBotUser() {
-        User bot = new User();
-        bot.setId(BOT_USER_ID);
-        when(userRepository.findByUsername("codemon_bot")).thenReturn(Optional.of(bot));
-        service.resolveBotUserId();
+        User botEasy = new User();
+        botEasy.setId(BOT_USER_ID);
+        User botMedium = new User();
+        botMedium.setId(BOT_USER_ID + 1);
+        User botHard = new User();
+        botHard.setId(BOT_USER_ID + 2);
+        when(userRepository.findByUsername("codemon_bot_easy")).thenReturn(Optional.of(botEasy));
+        when(userRepository.findByUsername("codemon_bot_medium")).thenReturn(Optional.of(botMedium));
+        when(userRepository.findByUsername("codemon_bot_hard")).thenReturn(Optional.of(botHard));
+        service.resolveBotUserIds();
         lenient().doAnswer(invocation -> {
             invocation.<Runnable>getArgument(0).run();
             return null;
@@ -103,7 +111,7 @@ class GameCreationServiceTest {
         stubDeckExpansion(10L, "xy1-1", 2);
 
         Deck starter = starterDeck(99L, "Grass Starter");
-        when(deckRepository.findByIsStarterTrueAndUserIdIsNull()).thenReturn(List.of(starter));
+        when(deckRepository.findByUserIdAndIsStarterTrue(BOT_USER_ID)).thenReturn(List.of(starter));
         when(deckCardRepository.findByDeckId(99L))
             .thenReturn(List.of(DeckCard.builder().deckId(99L).cardId("xy1-2").quantity(1).build()));
         when(cardRepository.findAllById(List.of("xy1-2"))).thenReturn(List.of(card("xy1-2")));
@@ -132,7 +140,7 @@ class GameCreationServiceTest {
 
         // Engine must be invoked AFTER the game row is persisted
         verify(gameEngine).initializeGame(eq(7L), eq(userId),
-            eq(BOT_USER_ID), eq("PVE"), anyString(), any(), any());
+            eq(BOT_USER_ID), eq("PVE"), anyString(), eq("EASY"), any(), any());
         verify(botChatService).onGameCreated(saved);
     }
 
@@ -166,7 +174,7 @@ class GameCreationServiceTest {
         Deck grass = starterDeck(91L, "Grass");
         Deck fire = starterDeck(92L, "Fire");
         Deck water = starterDeck(93L, "Water");
-        when(deckRepository.findByIsStarterTrueAndUserIdIsNull()).thenReturn(List.of(grass, fire, water));
+        when(deckRepository.findByUserIdAndIsStarterTrue(BOT_USER_ID)).thenReturn(List.of(grass, fire, water));
 
         // Same DeckCard list regardless of deck id — keeps stubs minimal
         when(deckCardRepository.findByDeckId(anyLong()))
@@ -187,7 +195,7 @@ class GameCreationServiceTest {
     void createGame_noStarters_throws503() {
         when(deckRepository.findById(10L)).thenReturn(Optional.of(humanDeck(10L, 42L)));
         stubDeckExpansion(10L, "xy1-1", 1);
-        when(deckRepository.findByIsStarterTrueAndUserIdIsNull()).thenReturn(List.of());
+        when(deckRepository.findByUserIdAndIsStarterTrue(BOT_USER_ID)).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.createGame(42L,
                 new CreateGameRequest(10L, "PVE", "EASY", null, null, null)))
@@ -203,5 +211,59 @@ class GameCreationServiceTest {
                 new CreateGameRequest(10L, "PVE", "EASY", null, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void createGame_pve_medium_routesToMediumBot() {
+        Long mediumBotId = BOT_USER_ID + 1;
+        when(deckRepository.findById(10L)).thenReturn(Optional.of(humanDeck(10L, 42L)));
+        stubDeckExpansion(10L, "xy1-1", 1);
+
+        Deck botDeck = starterDeck(50L, "Grass");
+        when(deckRepository.findByUserIdAndIsStarterTrue(mediumBotId)).thenReturn(List.of(botDeck));
+        when(deckCardRepository.findByDeckId(50L))
+            .thenReturn(List.of(DeckCard.builder().cardId("xy1-1").quantity(1).build()));
+        when(cardRepository.findAllById(List.of("xy1-1"))).thenReturn(List.of(card("xy1-1")));
+        when(gameRepository.save(any(Game.class)))
+            .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(2L); return g; });
+
+        service.createGame(42L, new CreateGameRequest(10L, "PVE", "MEDIUM", null, null, null));
+
+        ArgumentCaptor<Game> captor = ArgumentCaptor.forClass(Game.class);
+        verify(gameRepository).save(captor.capture());
+        assertThat(captor.getValue().getPlayer2Id()).isEqualTo(mediumBotId);
+        assertThat(captor.getValue().getBotDifficulty()).isEqualTo("MEDIUM");
+    }
+
+    @Test
+    void createGame_pve_hard_routesToHardBot() {
+        Long hardBotId = BOT_USER_ID + 2;
+        when(deckRepository.findById(10L)).thenReturn(Optional.of(humanDeck(10L, 42L)));
+        stubDeckExpansion(10L, "xy1-1", 1);
+
+        Deck hardDeck = starterDeck(60L, "HARD - Yveltal Darkness");
+        when(deckRepository.findByUserIdAndIsStarterTrue(hardBotId)).thenReturn(List.of(hardDeck));
+        when(deckCardRepository.findByDeckId(60L))
+            .thenReturn(List.of(DeckCard.builder().cardId("xy1-79").quantity(1).build()));
+        when(cardRepository.findAllById(List.of("xy1-79"))).thenReturn(List.of(card("xy1-79")));
+        when(gameRepository.save(any(Game.class)))
+            .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(3L); return g; });
+
+        service.createGame(42L, new CreateGameRequest(10L, "PVE", "HARD", null, null, null));
+
+        ArgumentCaptor<Game> captor = ArgumentCaptor.forClass(Game.class);
+        verify(gameRepository).save(captor.capture());
+        assertThat(captor.getValue().getPlayer2Id()).isEqualTo(hardBotId);
+        assertThat(captor.getValue().getBotDifficulty()).isEqualTo("HARD");
+    }
+
+    @Test
+    void createGame_pve_invalidDifficulty_throws422() {
+        assertThatThrownBy(() -> service.createGame(42L,
+                new CreateGameRequest(10L, "PVE", "ULTRA_HARD", null, null, null)))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+
+        verify(gameRepository, never()).save(any());
     }
 }

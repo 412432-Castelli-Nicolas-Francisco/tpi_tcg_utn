@@ -40,6 +40,7 @@ import { ActionButtonsComponent } from '../action-buttons/action-buttons.compone
 import { ArenaStageComponent } from '../components/arena-stage/arena-stage.component';
 import { BenchZoneComponent } from '../bench-zone/bench-zone.component';
 import { BetweenTurnsSummaryComponent } from '../components/between-turns-summary/between-turns-summary.component';
+import { BattleLogToggleComponent } from '../components/battle-log-toggle/battle-log-toggle.component';
 import { ChatToggleComponent } from '../components/chat-toggle/chat-toggle.component';
 import { CoinFlipOverlayComponent } from '../components/coin-flip-overlay/coin-flip-overlay.component';
 import { DeckDiscardComponent } from '../components/deck-discard/deck-discard.component';
@@ -69,6 +70,16 @@ import { StadiumZoneComponent } from '../components/stadium-zone/stadium-zone.co
 import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from '../utils/game.utils';
 import { canAttachEnergy } from '../utils/energy-attach.utils';
 import { gsap } from 'gsap';
+import {
+  buildEnergyMoveAction,
+  EnergyMovePrompt,
+  energyMovePromptFromState,
+} from './energy-move.utils';
+import {
+  buildMulliganAckAction,
+  pendingMulliganRevealFromState,
+} from './mulligan-reveal.utils';
+import { PendingMulliganRevealDTO } from './game.models';
 
 const ACTIVE_DROP_ID = 'active-drop';
 
@@ -201,6 +212,7 @@ function validMusicTrackId(id: string | null): MusicTrackId {
     CardDetailComponent,
     BenchZoneComponent,
     BetweenTurnsSummaryComponent,
+    BattleLogToggleComponent,
     ChatToggleComponent,
     CoinFlipOverlayComponent,
     DeckDiscardComponent,
@@ -291,6 +303,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   /** One-shot guard for replaying MULLIGAN ceremonies from the initial state
    * snapshot (covers clients that subscribed after the live events fired). */
   private _mulliganReplayed = false;
+  private readonly _handledMulliganRevealIds = new Set<string>();
+  private readonly _revealedOpponentPlayerIds = new Set<number>();
   /** Cursor for the accumulating wsService.events() array — guarantees no
    * event is missed even when several arrive synchronously (Angular effects
    * batch on signal writes; reading `lastEvent()` only captures the latest). */
@@ -408,6 +422,34 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     return uid !== null
       && !!state?.awaitingSwitchSelection
       && state.awaitingSwitchPlayerId === uid;
+  });
+
+  readonly amIAwaitingEnergyMoveSelection = computed<boolean>(() => {
+    const state = this.gameState();
+    const uid = this.myUserId();
+    return uid !== null
+      && !!state?.awaitingEnergyMoveSelection
+      && state.awaitingEnergyMovePlayerId === uid;
+  });
+
+  readonly energyMovePrompt = signal<EnergyMovePrompt | null>(null);
+
+  readonly energyMoveTargets = computed<InPlayPokemonDTO[]>(() => {
+    const prompt = this.energyMovePrompt();
+    if (!prompt) return [];
+    const myBench = this.myBoard()?.bench ?? [];
+    return prompt.availableTargetInstanceIds
+      .map(id => myBench.find(pokemon => pokemon.instanceId === id))
+      .filter((pokemon): pokemon is InPlayPokemonDTO => !!pokemon);
+  });
+
+  readonly energyMoveOptions = computed(() => {
+    const prompt = this.energyMovePrompt();
+    const summaries = this.myBoard()?.activeEnergySummaries ?? [];
+    if (!prompt) return [];
+    return prompt.availableEnergyIndices
+      .filter(index => index >= 0 && index < summaries.length)
+      .map(index => ({ index, energy: summaries[index] }));
   });
 
   /** Driven by SWITCH_REQUESTED event. Holds the prompt context until the player
@@ -532,6 +574,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly handHighlightMode = computed<'BASIC_POKEMON' | 'NONE'>(() => {
     if (!this.isSetup() || this.iConfirmedSetup()) return 'NONE';
+    if (this.gameState()?.setupSubPhase === 'MULLIGAN_REVEAL_PENDING') return 'NONE';
     if (this.hasActive() && this.benchSlotsRemaining() === 0) return 'NONE';
     return 'BASIC_POKEMON';
   });
@@ -543,8 +586,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.megaEvolutionEndedTurn()) return false;
     if (this.benchSelectionPrompt()) return false;
     if (this.attachSelectionPrompt()) return false;
+    if (this.energyMovePrompt()) return false;
     if (this.switchSelectionPrompt()) return false;
-    if (this.isSetup()) return !this.iConfirmedSetup();
+    if (this.isSetup()) {
+      return !this.iConfirmedSetup()
+        && this.gameState()?.setupSubPhase !== 'MULLIGAN_REVEAL_PENDING';
+    }
     return this.isMyTurn() && (this.currentState() === 'MAIN_PHASE' || this.currentState() === 'ATTACK_PHASE');
   });
 
@@ -608,6 +655,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       && !this.benchSelectionPrompt()
       && !this.amIAwaitingSwitchSelection()
       && !this.switchSelectionPrompt()
+      && !this.amIAwaitingEnergyMoveSelection()
+      && !this.energyMovePrompt()
       && !this.gameFinished()
       && !!this.myBoard()?.active;
   });
@@ -980,6 +1029,27 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.selectedActivePokemon.set(null);
       }
     });
+    effect(() => {
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      const restored = energyMovePromptFromState(state, uid);
+      if (restored) {
+        const current = untracked(() => this.energyMovePrompt());
+        if (!current || current.attackName !== restored.attackName) {
+          this.energyMovePrompt.set(restored);
+        }
+      } else if (untracked(() => this.energyMovePrompt()) !== null) {
+        this.energyMovePrompt.set(null);
+      }
+    });
+    // MULLIGAN_REVEAL can be emitted before the browser subscribes. Restore the
+    // viewer-specific pending reveal from STATE_SYNC and ACK it after the visual
+    // ceremony so setup cannot remain blocked invisibly on reconnect.
+    effect(() => {
+      const pending = pendingMulliganRevealFromState(this.gameState(), this.myUserId());
+      if (pending) void this.presentMulliganReveal(pending);
+    });
     // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game).
     // STATE_SYNC is applied immediately, but GAME_OVER goes through the event sequencer with animation
     // delays. If GAME_OVER is already in the WS queue we know the modal will fire once the sequencer
@@ -1255,6 +1325,42 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
+      case 'ENERGY_MOVE_REQUESTED': {
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId !== this.myUserId()) return;
+        const energyIndices = (p['availableEnergyIndices'] as unknown[] | undefined) ?? [];
+        const targetIds = (p['availableTargetInstanceIds'] as unknown[] | undefined) ?? [];
+        this.energyMovePrompt.set({
+          attackName: String(p['attackName'] ?? ''),
+          availableEnergyIndices: energyIndices.map(index => Number(index)),
+          availableTargetInstanceIds: targetIds.map(id => String(id)),
+          selectedEnergyIndex: null,
+          selectedTargetInstanceId: null,
+        });
+        return;
+      }
+
+      case 'ENERGY_MOVED': {
+        this.energyMovePrompt.set(null);
+        this.playEnergyAttachSound();
+        if (p['playerId'] === this.myUserId()) {
+          this.showActionFeedback(this.translate.instant('GAME.BOARD.ENERGY_MOVE_RESOLVED'));
+        }
+        return;
+      }
+
+      case 'ENERGY_MOVE_SKIPPED': {
+        this.energyMovePrompt.set(null);
+        if (p['playerId'] === this.myUserId()) {
+          const reason = String(p['reason'] ?? '');
+          const key = reason === 'NO_ENERGY'
+            ? 'GAME.BOARD.ENERGY_MOVE_NO_ENERGY'
+            : 'GAME.BOARD.ENERGY_MOVE_NO_BENCH';
+          this.showActionFeedback(this.translate.instant(key));
+        }
+        return;
+      }
+
       case 'SWITCH_REQUESTED': {
         const playerId = p['playerId'] as number | undefined;
         if (playerId !== this.myUserId()) return;
@@ -1279,8 +1385,28 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'COIN_FLIP':
         return this.dispatchCoinFlip(p);
 
+      case 'MULLIGAN_REVEAL': {
+        const pending: PendingMulliganRevealDTO = {
+          revealId: String(p['revealId'] ?? ''),
+          playerId: Number(p['playerId']),
+          mulliganCount: Number(p['mulliganCount'] ?? 1),
+          handCards: ((p['handCards'] as unknown[] | undefined) ?? []).map(String),
+          deadlineEpochMs: Number(p['deadlineEpochMs'] ?? 0),
+          acknowledged: false,
+        };
+        return this.presentMulliganReveal(pending);
+      }
+
       case 'MULLIGAN': {
-        const isOwn = (p['playerId'] as number) === this.myUserId();
+        const playerId = Number(p['playerId']);
+        const isOwn = playerId === this.myUserId();
+        // The opponent's reveal already played the visual ceremony before its
+        // ACK. Keep the redraw event for state/log purposes without replaying
+        // the same banner a second time.
+        if (this._revealedOpponentPlayerIds.delete(playerId)) {
+          this._mulliganReplayed = true;
+          return;
+        }
         // Guard so the snapshot-replay effect doesn't double-fire if the live
         // event happened to land before the first STATE_SYNC observation.
         this._mulliganReplayed = true;
@@ -1852,6 +1978,26 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  selectEnergyToMove(index: number): void {
+    const prompt = this.energyMovePrompt();
+    if (!prompt || !prompt.availableEnergyIndices.includes(index)) return;
+    this.energyMovePrompt.set({ ...prompt, selectedEnergyIndex: index });
+  }
+
+  selectEnergyMoveTarget(instanceId: string): void {
+    const prompt = this.energyMovePrompt();
+    if (!prompt || !prompt.availableTargetInstanceIds.includes(instanceId)) return;
+    this.energyMovePrompt.set({ ...prompt, selectedTargetInstanceId: instanceId });
+  }
+
+  confirmEnergyMove(): void {
+    const prompt = this.energyMovePrompt();
+    const active = this.myBoard()?.active;
+    if (!prompt || !active) return;
+    const action = buildEnergyMoveAction(prompt, active.attachedEnergies);
+    if (action) this.onAction(action);
+  }
+
   private attachNoopMessage(reason: string, energyType: string, heads: number, attackName: string): string {
     const type = energyType && energyType !== 'ANY' ? energyType : '';
     if (reason === 'NO_HEADS') {
@@ -1951,8 +2097,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case ActionType.CONCEDE:
       case ActionType.REPLACE_ACTIVE_AFTER_KO:
       case ActionType.SELECT_SWITCH_TARGET:
+      case ActionType.SELECT_ENERGY_MOVE:
       case ActionType.CONFIRM_SETUP:
       case ActionType.CHOOSE_FIRST_PLAYER:
+      case ActionType.MULLIGAN_ACK:
       case ActionType.TAKE_PRIZE:
         return 'global';
       case ActionType.DECLARE_ATTACK:
@@ -2206,6 +2354,21 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onMulliganBannerDone(): void {
     this.mulliganCeremony.acknowledgeBanner();
+  }
+
+  private async presentMulliganReveal(pending: PendingMulliganRevealDTO): Promise<void> {
+    if (!pending.revealId || this._handledMulliganRevealIds.has(pending.revealId)) {
+      return;
+    }
+    this._handledMulliganRevealIds.add(pending.revealId);
+    this._revealedOpponentPlayerIds.add(pending.playerId);
+    this._mulliganReplayed = true;
+    await this.mulliganCeremony.enqueueAndWait({
+      side: 'opponent',
+      count: 1,
+      extra: 0,
+    });
+    this.onAction(buildMulliganAckAction(pending.revealId));
   }
 
   onMatchStartBannerDone(): void {

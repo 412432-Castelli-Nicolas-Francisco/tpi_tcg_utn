@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.Marker;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
@@ -11,6 +12,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.port.EventPublisherPort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.MatchClosurePort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.SnapshotRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.service.GameSnapshotService;
+import ar.edu.utn.frc.tup.piii.game.engine.state.PendingMulliganReveal;
+import ar.edu.utn.frc.tup.piii.game.engine.state.SetupSubPhase;
 import ar.edu.utn.frc.tup.piii.shared.exception.NotYourTurnException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -104,6 +107,31 @@ class GameEngineTest {
         assertThat(dto.getPlayer1().getHand()).containsExactly("card-A", "card-B");
         assertThat(dto.getPlayer2().getHand()).isNull();
         assertThat(dto.getPlayer2().getHandCount()).isEqualTo(1);
+    }
+
+    @Test
+    void getState_exposesPendingMulliganRevealOnlyToExpectedOpponent() {
+        GameContext ctx = ctxWithHands(List.of("p1-basic"), List.of("p2-trainer-a", "p2-trainer-b"));
+        ctx.setCurrentStateName("SETUP");
+        ctx.setTurnNumber(0);
+        ctx.setSetupSubPhase(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
+        ctx.getPendingMulliganReveals().put(2L, PendingMulliganReveal.builder()
+            .revealId("reveal-p2")
+            .playerId(2L)
+            .mulliganCount(1)
+            .handCards(List.of("p2-trainer-a", "p2-trainer-b"))
+            .acknowledged(false)
+            .build());
+        when(snapshotRepo.loadLatest(1L)).thenReturn(Optional.of(ctx));
+
+        GameStateDTO player1View = engine.getState(1L, 1L);
+        GameStateDTO player2View = engine.getState(1L, 2L);
+
+        assertThat(player1View.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
+        assertThat(player1View.getPendingMulliganReveal().getRevealId()).isEqualTo("reveal-p2");
+        assertThat(player1View.getPendingMulliganReveal().getHandCards())
+            .containsExactly("p2-trainer-a", "p2-trainer-b");
+        assertThat(player2View.getPendingMulliganReveal()).isNull();
     }
 
     @Test
@@ -303,6 +331,42 @@ class GameEngineTest {
         // @JsonIgnore fields must be null after roundtrip — GameEngine re-injects them on load
         assertThat(restored.getRandomizer()).isNull();
         assertThat(restored.getCurrentState()).isNull();
+    }
+
+    @Test
+    void pendingEnergyMoveSurvivesSnapshotAndIsExposedInStateDto() {
+        PendingEnergyMove pending = PendingEnergyMove.builder()
+            .attackerInstanceId("attacker-instance")
+            .attackerCardId("xy1-79")
+            .defenderInstanceId("defender-instance")
+            .attackName("Y Cyclone")
+            .availableEnergyIndices(List.of(0, 2))
+            .availableTargetInstanceIds(List.of("bench-a", "bench-b"))
+            .build();
+        GameContext original = GameContext.builder()
+            .gameId(42L)
+            .player1Id(1L)
+            .player2Id(2L)
+            .currentStateName("ATTACK_PHASE")
+            .awaitingEnergyMoveSelection(true)
+            .awaitingEnergyMovePlayerId(1L)
+            .pendingEnergyMove(pending)
+            .board(GameBoard.builder()
+                .player1Board(PlayerBoard.builder().userId(1L).build())
+                .player2Board(PlayerBoard.builder().userId(2L).build())
+                .build())
+            .build();
+
+        GameContext restored = new GameSnapshotService().deserialize(
+            new GameSnapshotService().serialize(original));
+        GameStateDTO dto = GameStateDTO.fromContext(restored);
+
+        assertThat(restored.isAwaitingEnergyMoveSelection()).isTrue();
+        assertThat(restored.getPendingEnergyMove().getAvailableEnergyIndices()).containsExactly(0, 2);
+        assertThat(dto.isAwaitingEnergyMoveSelection()).isTrue();
+        assertThat(dto.getAwaitingEnergyMovePlayerId()).isEqualTo(1L);
+        assertThat(dto.getPendingEnergyMove().getAvailableTargetInstanceIds())
+            .containsExactly("bench-a", "bench-b");
     }
 
     private static InPlayPokemon pokemon(String cardId, int hp) {

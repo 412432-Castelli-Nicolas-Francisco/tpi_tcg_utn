@@ -43,6 +43,12 @@ import { LoginRequest, LoginResponse, RegisterRequest } from '../shared/auth.mod
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+const NARRATIVE_COUNT = 5;
+
+export function randomNarrativeIndex(random = Math.random): number {
+  return Math.floor(random() * NARRATIVE_COUNT);
+}
+
 export const passwordMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const pass = group.get('password')?.value ?? '';
   const confirm = group.get('confirmPassword')?.value ?? '';
@@ -116,7 +122,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly showTermsModal = signal(false);
   readonly termsContent = signal('');
   readonly isModeSwitching = signal(false);
-  readonly narrativeIndex = signal(0);
+  readonly narrativeIndex = signal(randomNarrativeIndex());
   readonly narrativeFade = signal<'idle' | 'out' | 'in'>('idle');
 
   readonly narrativeLoginTitle = computed(() => `AUTH.NARRATIVE.LOGIN_TITLE_${this.narrativeIndex()}`);
@@ -203,13 +209,13 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private startNarrativeTimer(): void {
-    this.narrativeTimer = setInterval(() => this.advanceNarrative(), 15000);
+    this.narrativeTimer = setInterval(() => this.advanceNarrative(), 12000);
   }
 
   private advanceNarrative(): void {
     this.narrativeFade.set('out');
     this.narrativeAnimTimer = setTimeout(() => {
-      this.narrativeIndex.update(i => (i + 1) % 5);
+      this.narrativeIndex.update(i => (i + 1) % NARRATIVE_COUNT);
       this.narrativeFade.set('in');
       this.narrativeAnimTimer = setTimeout(() => {
         this.narrativeFade.set('idle');
@@ -319,7 +325,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     this.activeTab.set(tab);
     this.errorMessage.set('');
     this.shake.set(false);
-    this.narrativeIndex.set(0);
+    this.narrativeIndex.set(randomNarrativeIndex());
     this.narrativeFade.set('idle');
     if (this.narrativeTimer) clearInterval(this.narrativeTimer);
     if (this.narrativeAnimTimer) { clearTimeout(this.narrativeAnimTimer); this.narrativeAnimTimer = null; }

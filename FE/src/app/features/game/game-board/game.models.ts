@@ -17,10 +17,12 @@ export enum ActionType {
   REPLACE_ACTIVE_AFTER_KO = 'REPLACE_ACTIVE_AFTER_KO',
   SELECT_BENCH_TARGETS = 'SELECT_BENCH_TARGETS',
   SELECT_ATTACH_TARGETS = 'SELECT_ATTACH_TARGETS',
+  SELECT_ENERGY_MOVE = 'SELECT_ENERGY_MOVE',
   SELECT_SWITCH_TARGET = 'SELECT_SWITCH_TARGET',
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
   CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
+  MULLIGAN_ACK = 'MULLIGAN_ACK',
 }
 
 export enum StatusCondition {
@@ -113,6 +115,26 @@ export interface PendingBenchDamageDTO {
   applyWeaknessResistance: boolean;
 }
 
+export interface PendingEnergyMoveDTO {
+  attackerInstanceId: string;
+  attackerCardId: string;
+  defenderInstanceId: string;
+  attackName: string;
+  availableEnergyIndices: number[];
+  availableTargetInstanceIds: string[];
+}
+
+export type SetupSubPhase = 'INITIAL_DRAW' | 'MULLIGAN_REVEAL_PENDING' | 'PLACEMENT';
+
+export interface PendingMulliganRevealDTO {
+  revealId: string;
+  playerId: number;
+  mulliganCount: number;
+  handCards: string[];
+  deadlineEpochMs: number;
+  acknowledged: boolean;
+}
+
 export interface GameStateDTO {
   gameId: number;
   currentStateName: string;
@@ -129,6 +151,9 @@ export interface GameStateDTO {
    *  that must be resolved before END_TURN can fire. */
   awaitingSwitchSelection?: boolean;
   awaitingSwitchPlayerId?: number | null;
+  awaitingEnergyMoveSelection?: boolean;
+  awaitingEnergyMovePlayerId?: number | null;
+  pendingEnergyMove?: PendingEnergyMoveDTO | null;
   finished: boolean;
   winnerId: number | null;
   matchType: string;
@@ -136,6 +161,8 @@ export interface GameStateDTO {
   firstTurnAttackBlocked: boolean;
   coinFlipWinnerId: number | null;
   setupConfirmedPlayerIds: number[];
+  setupSubPhase?: SetupSubPhase | null;
+  pendingMulliganReveal?: PendingMulliganRevealDTO | null;
   /** Per-player redraw count during SETUP. Used to replay the mulligan
    * ceremony for clients that subscribed after the live MULLIGAN events. */
   mulliganCounts?: Record<number, number> | null;

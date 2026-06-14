@@ -11,9 +11,11 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 public class SetupState extends AbstractEmptyState {
 
@@ -26,9 +28,29 @@ public class SetupState extends AbstractEmptyState {
 
     private static final String CARD_DRAWN = "CARD_DRAWN";
     private static final String MULLIGAN = "MULLIGAN";
+    private static final String MULLIGAN_REVEAL = "MULLIGAN_REVEAL";
     private static final String PRIZES_SET = "PRIZES_SET";
     private static final String COIN_FLIP = "COIN_FLIP";
     private static final String GAME_START = "GAME_START";
+
+    // Field names of the MULLIGAN_REVEAL event payload. Centralized here so the
+    // single producer (publishMulliganReveal) and any future consumer/test stay
+    // in sync; FE mirrors these in a typed interface.
+    static final class MulliganRevealFields {
+        static final String PLAYER_ID = "playerId";
+        static final String MULLIGAN_COUNT = "mulliganCount";
+        static final String HAND_CARDS = "handCards";
+        static final String REVEAL_ID = "revealId";
+        static final String DEADLINE_EPOCH_MS = "deadlineEpochMs";
+        static final String TIMEOUT_MS = "timeoutMs";
+        private MulliganRevealFields() {}
+    }
+
+    // Field name of the MULLIGAN_ACK inbound action's `extra` map.
+    static final class MulliganAckFields {
+        static final String REVEAL_ID = "revealId";
+        private MulliganAckFields() {}
+    }
 
     private final RandomizerPort randomizer;
     private final CardMapper cardMapper;
@@ -64,6 +86,7 @@ public class SetupState extends AbstractEmptyState {
                 case PLACE_ACTIVE -> placeActive(context, action);
                 case PLACE_BENCH -> placeBench(context, action);
                 case CONFIRM_SETUP -> confirmSetup(context, action.playerId());
+                case MULLIGAN_ACK -> handleMulliganAck(context, action);
                 default -> fail(context, "Action is not supported in SETUP");
             }
         } catch (IllegalArgumentException | IllegalStateException ex) {
@@ -103,6 +126,9 @@ public class SetupState extends AbstractEmptyState {
         board.setBench(new ArrayList<>());
         context.getSetupConfirmedPlayerIds().remove(playerId);
         context.getMulliganCounts().remove(playerId);
+        if (context.getPendingMulliganReveals() != null) {
+            context.getPendingMulliganReveals().remove(playerId);
+        }
         context.getPrizesPlacedByPlayerId().put(playerId, false);
     }
 
@@ -111,77 +137,159 @@ public class SetupState extends AbstractEmptyState {
     }
 
     private void resolveMulligans(GameContext context) {
-        int safety = 0;
-        while (true) {
-            boolean player1HasBasic = hasBasicPokemon(context, context.getPlayerBoard(context.getPlayer1Id()).getHand());
-            boolean player2HasBasic = hasBasicPokemon(context, context.getPlayerBoard(context.getPlayer2Id()).getHand());
+        context.setSetupSubPhase(SetupSubPhase.INITIAL_DRAW);
+        advanceMulligan(context);
+    }
 
-            if (player1HasBasic && player2HasBasic) {
-                return;
-            }
-
-            if (!player1HasBasic && !player2HasBasic) {
-                if (++safety > MULLIGAN_LIMIT) {
-                    throw new IllegalStateException("Unable to find Basic Pokemon during setup");
-                }
-                redrawWithoutMulliganCount(context, context.getPlayer1Id());
-                redrawWithoutMulliganCount(context, context.getPlayer2Id());
-                // Persist the silent-loop redraws too so clients that connect
-                // *after* setup completes (i.e. miss the live MULLIGAN events
-                // emitted before subscription) can still replay the ceremony
-                // from the snapshotted GameStateDTO.
-                context.getMulliganCounts().merge(context.getPlayer1Id(), 1, Integer::sum);
-                context.getMulliganCounts().merge(context.getPlayer2Id(), 1, Integer::sum);
-                // Observability: publish MULLIGAN events so the FE can show
-                // the shuffle animation and the modal even in the rare case
-                // where both players need to redraw simultaneously (no extra
-                // cards drawn because neither player "lost" the mulligan).
-                boolean p1NowHasBasic = hasBasicPokemon(context, context.getPlayerBoard(context.getPlayer1Id()).getHand());
-                boolean p2NowHasBasic = hasBasicPokemon(context, context.getPlayerBoard(context.getPlayer2Id()).getHand());
-                publishMulligan(context, context.getPlayer1Id(), safety, p1NowHasBasic, 0);
-                publishMulligan(context, context.getPlayer2Id(), safety, p2NowHasBasic, 0);
-                continue;
-            }
-
-            Long mulliganPlayerId = player1HasBasic ? context.getPlayer2Id() : context.getPlayer1Id();
-            Long opponentId = context.getOpponentId(mulliganPlayerId);
-            resolveSinglePlayerMulligan(context, mulliganPlayerId, opponentId);
+    /**
+     * Checks whether any player still needs a mulligan and either emits
+     * MULLIGAN_REVEAL events (suspending with sub-phase MULLIGAN_REVEAL_PENDING)
+     * or transitions to PLACEMENT when all hands have a Basic Pokémon.
+     *
+     * <p>Called from {@link #resolveMulligans} on the initial draw and resumed
+     * from {@link #handleMulliganAck} once all pending reveals are acknowledged.
+     */
+    private void advanceMulligan(GameContext context) {
+        int maxCount = context.getMulliganCounts().values().stream()
+            .mapToInt(Integer::intValue).max().orElse(0);
+        if (maxCount > MULLIGAN_LIMIT) {
+            throw new IllegalStateException("Unable to find Basic Pokemon during setup");
+        }
+        List<Long> needsMulligan = detectMulliganNeeded(context);
+        if (needsMulligan.isEmpty()) {
+            context.setSetupSubPhase(SetupSubPhase.PLACEMENT);
             return;
         }
+        emitReveals(context, needsMulligan);
+        // Suspends here with setupSubPhase == MULLIGAN_REVEAL_PENDING.
+        // Resumes via handleMulliganAck → (all ACKed) → executeRedraws → advanceMulligan.
     }
 
-    private void redrawWithoutMulliganCount(GameContext context, Long playerId) {
-        PlayerBoard board = context.getPlayerBoard(playerId);
-        returnHandToDeck(board);
-        randomizer.shuffle(board.getDeck());
-        drawInitialHand(context, playerId);
+    private List<Long> detectMulliganNeeded(GameContext context) {
+        List<Long> result = new ArrayList<>(2);
+        if (!hasBasicPokemon(context, context.getPlayerBoard(context.getPlayer1Id()).getHand())) {
+            result.add(context.getPlayer1Id());
+        }
+        if (!hasBasicPokemon(context, context.getPlayerBoard(context.getPlayer2Id()).getHand())) {
+            result.add(context.getPlayer2Id());
+        }
+        return result;
     }
 
-    private void resolveSinglePlayerMulligan(GameContext context, Long mulliganPlayerId, Long opponentId) {
-        PlayerBoard mulliganBoard = context.getPlayerBoard(mulliganPlayerId);
-        int mulliganCount = 0;
-        while (!hasBasicPokemon(context, mulliganBoard.getHand())) {
-            if (++mulliganCount > MULLIGAN_LIMIT) {
-                throw new IllegalStateException("Unable to find Basic Pokemon during setup");
-            }
-            returnHandToDeck(mulliganBoard);
-            randomizer.shuffle(mulliganBoard.getDeck());
-            drawInitialHand(context, mulliganPlayerId);
+    private void emitReveals(GameContext context, List<Long> playerIds) {
+        context.setSetupSubPhase(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
+        if (context.getPendingMulliganReveals() == null) {
+            context.setPendingMulliganReveals(new HashMap<>());
+        }
+        for (Long playerId : playerIds) {
+            int upcomingCount = context.getMulliganCounts().getOrDefault(playerId, 0) + 1;
+            PlayerBoard board = context.getPlayerBoard(playerId);
+            PendingMulliganReveal pending = PendingMulliganReveal.builder()
+                .revealId(UUID.randomUUID().toString())
+                .playerId(playerId)
+                .mulliganCount(upcomingCount)
+                .handCards(new ArrayList<>(board.getHand()))
+                // Phase 4 will set deadlineEpochMs when the TaskScheduler is wired in.
+                .deadlineEpochMs(0L)
+                .acknowledged(false)
+                .build();
+            context.getPendingMulliganReveals().put(playerId, pending);
+            publishMulliganReveal(context, pending);
+        }
+    }
 
-            boolean finalMulligan = hasBasicPokemon(context, mulliganBoard.getHand());
-            // PTCG rule: opponent draws 1 extra card per mulligan, not per
-            // mulligan beyond the first. Previously the formula was
-            // (mulliganCount - 1) which undercounted by 1 (e.g. 5 mulligans
-            // → 4 extras instead of 5).
-            int extraCards = finalMulligan ? mulliganCount : 0;
-            publishMulligan(context, mulliganPlayerId, mulliganCount, finalMulligan, extraCards);
-            if (finalMulligan) {
-                drawCards(context, context.getPlayerBoard(opponentId), extraCards, true);
+    /**
+     * Executes the redraw for every pending reveal, publishes MULLIGAN events,
+     * and (in Case B only) gives the opponent their extra cards. Clears the
+     * pending map at the end so the outer loop can detect the next round.
+     */
+    private void executeRedraws(GameContext context) {
+        if (context.getPendingMulliganReveals() == null || context.getPendingMulliganReveals().isEmpty()) {
+            return;
+        }
+        // Snapshot before iterating: we may clear it as we go and Case A vs B
+        // is determined by the *initial* size of this round.
+        List<PendingMulliganReveal> roundPendings = new ArrayList<>(context.getPendingMulliganReveals().values());
+        boolean isCaseA = roundPendings.size() == 2;
+
+        Long extrasOpponentId = null;
+        int extrasToDraw = 0;
+
+        for (PendingMulliganReveal pending : roundPendings) {
+            Long playerId = pending.getPlayerId();
+            PlayerBoard board = context.getPlayerBoard(playerId);
+            returnHandToDeck(board);
+            randomizer.shuffle(board.getDeck());
+            drawInitialHand(context, playerId);
+
+            int cumulativeCount = context.getMulliganCounts().getOrDefault(playerId, 0) + 1;
+            context.getMulliganCounts().merge(playerId, 1, Integer::sum);
+
+            boolean nowHasBasic = hasBasicPokemon(context, board.getHand());
+
+            if (isCaseA) {
+                // Case A (both lacked basic): no extra cards drawn this round,
+                // regardless of whether the new hand has a basic or not.
+                publishMulligan(context, playerId, cumulativeCount, nowHasBasic, 0);
+            } else {
+                // Case B (single player mulliganed): on the final redraw the
+                // opponent draws 1 extra card per cumulative mulligan.
+                int extras = nowHasBasic ? cumulativeCount : 0;
+                publishMulligan(context, playerId, cumulativeCount, nowHasBasic, extras);
+                if (nowHasBasic && extras > 0) {
+                    extrasOpponentId = context.getOpponentId(playerId);
+                    extrasToDraw = extras;
+                }
             }
         }
-        // Merge instead of put so single-player path stacks on top of any
-        // silent-loop redraws this player already accumulated.
-        context.getMulliganCounts().merge(mulliganPlayerId, mulliganCount, Integer::sum);
+
+        if (extrasOpponentId != null && extrasToDraw > 0) {
+            drawCards(context, context.getPlayerBoard(extrasOpponentId), extrasToDraw, true);
+        }
+
+        context.getPendingMulliganReveals().clear();
+    }
+
+    private void handleMulliganAck(GameContext context, GameAction action) {
+        String revealId = extractRevealId(action);
+        if (revealId == null) {
+            fail(context, "revealId is required for MULLIGAN_ACK");
+            return;
+        }
+
+        Map<Long, PendingMulliganReveal> pendings = context.getPendingMulliganReveals();
+        PendingMulliganReveal pending = pendings == null ? null : pendings.values().stream()
+            .filter(p -> revealId.equals(p.getRevealId()))
+            .findFirst()
+            .orElse(null);
+
+        if (pending == null) {
+            // Stale ACK (unknown or already-processed revealId) — ignore gracefully.
+            succeed(context);
+            return;
+        }
+
+        Long expectedAckerId = context.getOpponentId(pending.getPlayerId());
+        if (!expectedAckerId.equals(action.playerId())) {
+            fail(context, "MULLIGAN_ACK must come from the opponent of the revealed player");
+            return;
+        }
+
+        pending.setAcknowledged(true);
+
+        boolean allAcked = pendings.values().stream().allMatch(PendingMulliganReveal::isAcknowledged);
+        if (allAcked) {
+            executeRedraws(context);
+            advanceMulligan(context);
+        }
+
+        succeed(context);
+    }
+
+    private String extractRevealId(GameAction action) {
+        if (action.extra() == null) return null;
+        Object raw = action.extra().get(MulliganAckFields.REVEAL_ID);
+        return raw == null ? null : raw.toString();
     }
 
     private void returnHandToDeck(PlayerBoard board) {
@@ -335,6 +443,27 @@ public class SetupState extends AbstractEmptyState {
             .payload(Map.of("playerId", playerId, "cardId", cardId, "deckRemaining", deckRemaining))
             .privateEvent(true)
             .privateTargetUserId(playerId)
+            .build());
+    }
+
+    /**
+     * Sole producer of MULLIGAN_REVEAL events. Centralizing the construction
+     * here (paired with the {@link MulliganRevealFields} constants) keeps the
+     * payload shape consistent and grep-able without introducing a typed DTO.
+     */
+    private void publishMulliganReveal(GameContext context, PendingMulliganReveal pending) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put(MulliganRevealFields.REVEAL_ID, pending.getRevealId());
+        payload.put(MulliganRevealFields.PLAYER_ID, pending.getPlayerId());
+        payload.put(MulliganRevealFields.MULLIGAN_COUNT, pending.getMulliganCount());
+        payload.put(MulliganRevealFields.HAND_CARDS, new ArrayList<>(pending.getHandCards()));
+        payload.put(MulliganRevealFields.DEADLINE_EPOCH_MS, pending.getDeadlineEpochMs());
+        context.enqueueEvent(GameEvent.builder()
+            .eventType(MULLIGAN_REVEAL)
+            .gameId(context.getGameId())
+            .payload(payload)
+            .privateEvent(true)
+            .privateTargetUserId(context.getOpponentId(pending.getPlayerId()))
             .build());
     }
 
