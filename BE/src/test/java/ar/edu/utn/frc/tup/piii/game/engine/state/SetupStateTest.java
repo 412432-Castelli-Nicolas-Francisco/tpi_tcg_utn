@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
 import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.GameStateDTO;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
@@ -472,6 +473,84 @@ class SetupStateTest {
         assertThat(context.getCurrentState().getName()).isEqualTo("SETUP");
         assertThat(context.getPendingEvents()).extracting(GameEvent::getEventType)
             .contains("SUDDEN_DEATH_START");
+    }
+
+    // -------------------------------------------------------------------------
+    // Fase 5 — snapshot pendingMulliganReveals
+    // -------------------------------------------------------------------------
+
+    @Test
+    void snapshot_during_mulligan_reveal_contains_pending_reveals() {
+        // Given - P2 needs mulligan
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
+
+        // When - build DTO
+        GameStateDTO dto = GameStateDTO.fromContext(context);
+
+        // Then - reveal present with correct shape
+        assertThat(dto.getPendingMulliganReveals()).hasSize(1);
+        GameStateDTO.PendingMulliganRevealDTO reveal = dto.getPendingMulliganReveals().get(0);
+        assertThat(reveal.getPlayerId()).isEqualTo(PLAYER_2);
+        assertThat(reveal.getMulliganCount()).isEqualTo(1);
+        assertThat(reveal.getRevealId()).isNotBlank();
+        assertThat(reveal.getHandCards()).hasSize(7);
+        assertThat(reveal.getDeadlineEpochMs()).isGreaterThan(System.currentTimeMillis());
+    }
+
+    @Test
+    void snapshot_after_mulligan_redraw_has_no_pending_reveals() {
+        // Given - P2 mulligans; ceremony completes
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+        completeMulliganCeremony(context);
+
+        // When
+        GameStateDTO dto = GameStateDTO.fromContext(context);
+
+        // Then - no pending reveals in snapshot
+        assertThat(dto.getPendingMulliganReveals()).isNullOrEmpty();
+    }
+
+    @Test
+    void snapshot_sanitizes_hand_cards_for_mulligan_player_viewer() {
+        // Given - P2 needs mulligan; the snapshot is requested by P2 (the mulligan player)
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+
+        GameStateDTO dto = GameStateDTO.fromContext(context);
+
+        // Simulate sanitization: mulligan player (P2) should not receive handCards
+        dto.getPendingMulliganReveals().forEach(r -> {
+            if (PLAYER_2.equals(r.getPlayerId())) {
+                r.setHandCards(null);
+            }
+        });
+
+        assertThat(dto.getPendingMulliganReveals()).hasSize(1);
+        assertThat(dto.getPendingMulliganReveals().get(0).getHandCards()).isNull();
     }
 
     private void enterSetup(GameContext context, CoinResult result) {

@@ -22,6 +22,7 @@ export enum ActionType {
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
   CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
+  MULLIGAN_ACK = 'MULLIGAN_ACK',
 }
 
 export enum StatusCondition {
@@ -112,6 +113,26 @@ export interface PendingBenchDamageDTO {
   amount: number;
   count: number;
   applyWeaknessResistance: boolean;
+}
+
+/** Shape of the MULLIGAN_REVEAL WebSocket event payload. */
+export interface MulliganRevealEvent {
+  revealId: string;
+  playerId: number;
+  mulliganCount: number;
+  /** Cards being revealed — present for the opponent; absent (null) when the viewer is the mulligan player. */
+  handCards: string[] | null;
+  deadlineEpochMs: number;
+}
+
+/** One pending reveal entry inside GameStateDTO — used for reconnect/snapshot replay. */
+export interface PendingMulliganRevealDTO {
+  revealId: string;
+  playerId: number;
+  mulliganCount: number;
+  /** Null when the viewer is the mulligan player (BE sanitizes their own reveal). */
+  handCards: string[] | null;
+  deadlineEpochMs: number;
 }
 
 export interface PendingEnergyMoveDTO {

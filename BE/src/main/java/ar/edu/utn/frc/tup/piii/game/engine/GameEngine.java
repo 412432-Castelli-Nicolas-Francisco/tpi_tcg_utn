@@ -906,6 +906,16 @@ public class GameEngine {
             dto.getPlayer2().setPrizesCount(ctx.getBoard().getBoard(ctx.getPlayer2Id()).getPrizes().size());
         }
 
+        // Mulligan reveals: null out handCards for the mulligan player (they already see
+        // their own hand in player1/player2.hand); the opponent keeps the full list.
+        if (dto.getPendingMulliganReveals() != null) {
+            dto.getPendingMulliganReveals().forEach(r -> {
+                if (viewerId.equals(r.getPlayerId())) {
+                    r.setHandCards(null);
+                }
+            });
+        }
+
         // Annotate viewer's own board with unplayable item card IDs so the FE can
         // disable them before the user attempts to play them (TCG "no effect" rule).
         if (ctx.getBoard() != null && ctx.getCardLookup() != null) {
