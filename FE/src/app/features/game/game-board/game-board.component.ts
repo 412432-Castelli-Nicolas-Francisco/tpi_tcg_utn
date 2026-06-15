@@ -26,6 +26,7 @@ import {
   GameStateDTO,
   InPlayPokemonDTO,
   MatchResultPayload,
+  PendingMulliganRevealDTO,
   PlayerBoardDTO,
 } from './game.models';
 import { GameService } from './game.service';
@@ -54,6 +55,8 @@ import { GameModalComponent } from '../components/game-modal/game-modal.componen
 import { HandCountComponent } from '../components/hand-count/hand-count.component';
 import { HandZoneComponent } from '../hand-zone/hand-zone.component';
 import { MulliganBannerComponent } from '../components/mulligan-banner/mulligan-banner.component';
+import { MulliganRevealModalComponent } from '../components/mulligan-reveal-modal/mulligan-reveal-modal.component';
+import { MulliganWaitingOverlayComponent } from '../components/mulligan-waiting-overlay/mulligan-waiting-overlay.component';
 import { MulliganCeremonyService } from '../services/mulligan-ceremony.service';
 import { MatchStartBannerComponent } from '../components/match-start-banner/match-start-banner.component';
 import { MatchStartOverlayService } from '../services/match-start-overlay.service';
@@ -217,6 +220,8 @@ function validMusicTrackId(id: string | null): MusicTrackId {
     HandCountComponent,
     HandZoneComponent,
     MulliganBannerComponent,
+    MulliganRevealModalComponent,
+    MulliganWaitingOverlayComponent,
     MatchStartBannerComponent,
     TrainerPlayBannerComponent,
     NotificationCenterComponent,
@@ -298,6 +303,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   /** One-shot guard for replaying MULLIGAN ceremonies from the initial state
    * snapshot (covers clients that subscribed after the live events fired). */
   private _mulliganReplayed = false;
+  /** One-shot guard for replaying mulligan REVEAL pending state from snapshot. */
+  private _mulliganRevealReplayed = false;
+  /** Resolve fn for the current MULLIGAN_REVEAL event Promise (held by EventSequencer). */
+  private _mulliganRevealResolve?: () => void;
+  private _mulliganRevealTimer?: ReturnType<typeof setTimeout>;
   /** Cursor for the accumulating wsService.events() array — guarantees no
    * event is missed even when several arrive synchronously (Angular effects
    * batch on signal writes; reading `lastEvent()` only captures the latest). */
@@ -516,13 +526,26 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     return uid !== null && state?.coinFlipWinnerId === uid;
   });
 
+  /** Active reveal modal data (shown to the opponent of the mulligan player). */
+  readonly mulliganRevealData = signal<{
+    revealId: string;
+    handCards: string[];
+    mulliganCount: number;
+    deadlineEpochMs: number;
+  } | null>(null);
+
+  /** Active waiting overlay data (shown to the player whose hand is being revealed). */
+  readonly mulliganWaitingData = signal<{ deadlineEpochMs: number } | null>(null);
+
   /** True while any pre-game ceremony overlay is running (coin flip, mulligan, match start).
    *  Used to suppress action-buttons contextual panels that react to STATE_SYNC state
    *  independently of the EventSequencer, which would otherwise appear during animations. */
   readonly preCeremonyActive = computed<boolean>(() =>
     this.coinFlipOverlay.currentFlip() !== null ||
     this.mulliganCeremony.currentBanner() !== null ||
-    this.matchStartOverlay.currentBanner() !== null
+    this.matchStartOverlay.currentBanner() !== null ||
+    this.mulliganRevealData() !== null ||
+    this.mulliganWaitingData() !== null
   );
 
   readonly showGameOver = signal(false);
@@ -1139,6 +1162,38 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         });
       }
     });
+
+    // Snapshot replay: if we reconnect while a mulligan reveal is still pending,
+    // mount modal/overlay so the user can still interact (using the original
+    // server deadline — the BE does not restart the timer on reconnect).
+    effect(() => {
+      if (this._mulliganRevealReplayed) return;
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      if (state.turnNumber > 0) { this._mulliganRevealReplayed = true; return; }
+      const reveals = state.pendingMulliganReveals;
+      if (!reveals?.length) return;
+      this._mulliganRevealReplayed = true;
+
+      const myReveal = reveals.find((r: PendingMulliganRevealDTO) => r.playerId === uid);
+      const oppReveal = reveals.find((r: PendingMulliganRevealDTO) => r.playerId !== uid);
+
+      if (myReveal) {
+        this.mulliganWaitingData.set({ deadlineEpochMs: myReveal.deadlineEpochMs });
+        clearTimeout(this._mulliganRevealTimer);
+        const msLeft = Math.max(0, myReveal.deadlineEpochMs - Date.now());
+        this._mulliganRevealTimer = setTimeout(() => this.mulliganWaitingData.set(null), msLeft + 500);
+      }
+      if (oppReveal?.handCards) {
+        this.mulliganRevealData.set({
+          revealId: oppReveal.revealId,
+          handCards: oppReveal.handCards,
+          mulliganCount: oppReveal.mulliganCount,
+          deadlineEpochMs: oppReveal.deadlineEpochMs,
+        });
+      }
+    });
   }
 
   /**
@@ -1366,6 +1421,38 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
       case 'COIN_FLIP':
         return this.dispatchCoinFlip(p);
+
+      case 'MULLIGAN_REVEAL': {
+        const playerId = p['playerId'] as number;
+        const revealId = p['revealId'] as string;
+        const deadlineEpochMs = p['deadlineEpochMs'] as number;
+        const isMyReveal = playerId === this.myUserId();
+
+        return new Promise<void>((resolve) => {
+          this._mulliganRevealResolve = resolve;
+          clearTimeout(this._mulliganRevealTimer);
+          // Fallback: auto-resolve 500ms after the server deadline so the
+          // sequencer never gets stuck if the component fires late.
+          const msLeft = Math.max(0, deadlineEpochMs - Date.now());
+          this._mulliganRevealTimer = setTimeout(() => {
+            this.mulliganRevealData.set(null);
+            this.mulliganWaitingData.set(null);
+            resolve();
+            this._mulliganRevealResolve = undefined;
+          }, msLeft + 500);
+
+          if (isMyReveal) {
+            this.mulliganWaitingData.set({ deadlineEpochMs });
+          } else {
+            this.mulliganRevealData.set({
+              revealId,
+              handCards: (p['handCards'] as string[]) ?? [],
+              mulliganCount: (p['mulliganCount'] as number) ?? 1,
+              deadlineEpochMs,
+            });
+          }
+        });
+      }
 
       case 'MULLIGAN': {
         const isOwn = (p['playerId'] as number) === this.myUserId();
@@ -2315,6 +2402,18 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onMulliganBannerDone(): void {
     this.mulliganCeremony.acknowledgeBanner();
+  }
+
+  onMulliganRevealContinue(revealId: string): void {
+    clearTimeout(this._mulliganRevealTimer);
+    this.mulliganRevealData.set(null);
+    this.mulliganWaitingData.set(null);
+    this.gameService.processAction(this.gameId, {
+      type: ActionType.MULLIGAN_ACK,
+      extra: { revealId },
+    }).subscribe();
+    this._mulliganRevealResolve?.();
+    this._mulliganRevealResolve = undefined;
   }
 
   onMatchStartBannerDone(): void {

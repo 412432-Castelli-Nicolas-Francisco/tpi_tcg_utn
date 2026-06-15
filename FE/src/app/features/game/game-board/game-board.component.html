@@ -89,6 +89,21 @@
   />
 }
 
+@if (mulliganRevealData(); as rv) {
+  <app-mulligan-reveal-modal
+    [handCards]="rv.handCards"
+    [mulliganCount]="rv.mulliganCount"
+    [deadlineEpochMs]="rv.deadlineEpochMs"
+    (continueClicked)="onMulliganRevealContinue(rv.revealId)"
+  />
+}
+
+@if (mulliganWaitingData(); as wd) {
+  <app-mulligan-waiting-overlay
+    [deadlineEpochMs]="wd.deadlineEpochMs"
+  />
+}
+
 @if (matchStartOverlay.currentBanner(); as ms) {
   <app-match-start-banner
     [firstSide]="ms.firstSide"
