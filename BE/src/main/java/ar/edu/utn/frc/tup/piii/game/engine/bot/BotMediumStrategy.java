@@ -86,6 +86,7 @@ public class BotMediumStrategy implements BotStrategy {
 
         List<GameAction> actions = new ArrayList<>();
         actions.addAll(playBasicActions(context, board, playerId));
+        actions.addAll(trainerActions(context, board, playerId));
         actions.addAll(attachEnergyActions(context, board, playerId));
         actions.addAll(attackActions(context, board, playerId));
         actions.add(endTurn(playerId));
@@ -100,6 +101,14 @@ public class BotMediumStrategy implements BotStrategy {
             return endTurn(playerId);
         }
         return actions.get(random.nextInt(actions.size()));
+    }
+
+    /**
+     * MEDIUM does not play Trainer cards. HARD overrides this with the full
+     * trainer-playing heuristic.
+     */
+    protected List<GameAction> trainerActions(GameContext context, PlayerBoard board, Long playerId) {
+        return List.of();
     }
 
     // Same as EASY: target lowest HP bench Pokémon

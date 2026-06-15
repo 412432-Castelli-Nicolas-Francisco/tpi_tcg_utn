@@ -1142,6 +1142,17 @@
       "CONFIRM_ACTION": "Confirmar acción",
       "SELECTED": "Seleccionadas",
       "NO_MATCHING_CARDS": "No se encontraron cartas que cumplan las condiciones.",
+      "TAKE": "Tomar",
+      "REVIVE": "Revivir",
+      "EVOSODA_TITLE": "Evosoda — elegí una Evolución",
+      "EVOSODA_SUBTITLE": "Revelala y ponela en tu mano. Después barajá.",
+      "GREAT_BALL_TITLE": "Great Ball — top 7 de tu mazo",
+      "GREAT_BALL_SUBTITLE": "Elegí un Pokémon para poner en tu mano. El resto se mezcla de vuelta.",
+      "PROFESSORS_LETTER_TITLE": "Carta del Profesor — buscá Energía básica",
+      "PROFESSORS_LETTER_SUBTITLE": "Elegí hasta 2 cartas de Energía básica para poner en tu mano.",
+      "PROFESSORS_LETTER_SUBTITLE_EMPTY": "No hay Energía básica en tu mazo. Saltear para barajar.",
+      "MAX_REVIVE_TITLE": "Max Revive — elegí un Pokémon del descarte",
+      "MAX_REVIVE_SUBTITLE": "Vuelve a tu Banca (sin cartas adjuntas).",
       "CHOOSE_TARGETS": "Elegí {{count}} objetivo(s)",
       "BENCH_DAMAGE_DESCRIPTION": "{{attack}} hará {{amount}} de daño a cada Pokemon de Banca seleccionado.",
       "ATTACH_FROM_DISCARD_TITLE": "Adjuntá {{count}} Energía {{type}} a tu Banca",
@@ -1243,7 +1254,8 @@
       "CONDITION_ASLEEP": "Dormido",
       "CONDITION_CONFUSED": "Confuso",
       "OPPONENT_LABEL": "Oponente",
-      "YOU_LABEL": "Vos"
+      "YOU_LABEL": "Vos",
+      "CARD_SEARCHED": "¡Encontraste {{cardName}} en tu mazo!"
     }
   },
   "NAV": {

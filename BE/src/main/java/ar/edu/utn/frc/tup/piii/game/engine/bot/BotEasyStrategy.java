@@ -80,10 +80,20 @@ public class BotEasyStrategy implements BotStrategy {
 
         List<GameAction> actions = new ArrayList<>();
         actions.addAll(playBasicActions(context, board, playerId));
+        actions.addAll(trainerActions(context, board, playerId));
         actions.addAll(attachEnergyActions(context, board, playerId));
         actions.addAll(attackActions(context, board, playerId));
         actions.add(endTurn(playerId));
         return actions;
+    }
+
+    /**
+     * EASY and MEDIUM do not play Trainer cards. HARD overrides this with the full
+     * trainer-playing heuristic. Keeping this as a no-op here lets the shared
+     * getAvailableActions() pipeline route trainer logic through difficulty-specific code.
+     */
+    protected List<GameAction> trainerActions(GameContext context, PlayerBoard board, Long playerId) {
+        return List.of();
     }
 
     @Override

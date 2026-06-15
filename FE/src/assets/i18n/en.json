@@ -1142,6 +1142,17 @@
       "CONFIRM_ACTION": "Confirm action",
       "SELECTED": "Selected",
       "NO_MATCHING_CARDS": "No cards match the required conditions.",
+      "TAKE": "Take",
+      "REVIVE": "Revive",
+      "EVOSODA_TITLE": "Evosoda — choose an Evolution",
+      "EVOSODA_SUBTITLE": "Reveal it and put it into your hand. Then shuffle.",
+      "GREAT_BALL_TITLE": "Great Ball — top 7 of your deck",
+      "GREAT_BALL_SUBTITLE": "Choose a Pokémon to put in your hand. The rest is shuffled back.",
+      "PROFESSORS_LETTER_TITLE": "Professor's Letter — search basic Energy",
+      "PROFESSORS_LETTER_SUBTITLE": "Choose up to 2 basic Energy cards to put in your hand.",
+      "PROFESSORS_LETTER_SUBTITLE_EMPTY": "No basic Energy in your deck. Skip to shuffle.",
+      "MAX_REVIVE_TITLE": "Max Revive — choose a Pokémon from your discard",
+      "MAX_REVIVE_SUBTITLE": "It returns to your Bench (without attached cards).",
       "CHOOSE_TARGETS": "Choose {{count}} target(s)",
       "BENCH_DAMAGE_DESCRIPTION": "{{attack}} will deal {{amount}} damage to each selected Benched Pokemon.",
       "ATTACH_FROM_DISCARD_TITLE": "Attach {{count}} {{type}} Energy to your Bench",
@@ -1243,7 +1254,8 @@
       "CONDITION_ASLEEP": "Asleep",
       "CONDITION_CONFUSED": "Confused",
       "OPPONENT_LABEL": "Opponent",
-      "YOU_LABEL": "You"
+      "YOU_LABEL": "You",
+      "CARD_SEARCHED": "Found {{cardName}} in your deck."
     }
   },
   "NAV": {

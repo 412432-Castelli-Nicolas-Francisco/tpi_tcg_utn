@@ -741,28 +741,32 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       eligible: true,
     }));
 
+    const t = (key: string) => this.translate.instant(key);
+
     if (name === 'evosoda') {
       previews.forEach((p) => {
         p.eligible = p.supertype === 'Pokémon'
-          && (p.subtypes.includes('Stage 1') || p.subtypes.includes('Stage 2'));
+          && (p.subtypes.includes('Stage 1')
+            || p.subtypes.includes('Stage 2')
+            || p.subtypes.includes('MEGA'));
       });
       return {
-        title: 'Evosoda — choose an Evolution from your deck',
-        subtitle: 'Reveal it and put it into your hand. Then shuffle.',
+        title: t('GAME.MODAL.EVOSODA_TITLE'),
+        subtitle: t('GAME.MODAL.EVOSODA_SUBTITLE'),
         cards: previews,
         maxSelectable: 1,
-        confirmLabel: 'Take',
+        confirmLabel: t('GAME.MODAL.TAKE'),
         allowSkip: true,
       };
     }
     if (name === 'great ball') {
       previews.forEach((p) => { p.eligible = p.supertype === 'Pokémon'; });
       return {
-        title: 'Great Ball — top 7 of your deck',
-        subtitle: 'Choose a Pokémon to put in your hand. The rest is shuffled back.',
+        title: t('GAME.MODAL.GREAT_BALL_TITLE'),
+        subtitle: t('GAME.MODAL.GREAT_BALL_SUBTITLE'),
         cards: previews,
         maxSelectable: 1,
-        confirmLabel: 'Take',
+        confirmLabel: t('GAME.MODAL.TAKE'),
         allowSkip: true,
       };
     }
@@ -772,24 +776,24 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       });
       const hasEligible = previews.some((p) => p.eligible);
       return {
-        title: "Professor's Letter — search basic Energy",
+        title: t('GAME.MODAL.PROFESSORS_LETTER_TITLE'),
         subtitle: hasEligible
-          ? 'Choose up to 2 basic Energy cards to put in your hand.'
-          : 'There are no basic Energy cards in your deck. Skip to shuffle.',
+          ? t('GAME.MODAL.PROFESSORS_LETTER_SUBTITLE')
+          : t('GAME.MODAL.PROFESSORS_LETTER_SUBTITLE_EMPTY'),
         cards: hasEligible ? previews : [],
         maxSelectable: 2,
-        confirmLabel: 'Take',
+        confirmLabel: t('GAME.MODAL.TAKE'),
         allowSkip: true,
       };
     }
     if (name === 'max revive') {
       previews.forEach((p) => { p.eligible = p.supertype === 'Pokémon'; });
       return {
-        title: 'Max Revive — choose a Pokémon from your discard pile',
-        subtitle: 'It returns to your Bench (without attached cards).',
+        title: t('GAME.MODAL.MAX_REVIVE_TITLE'),
+        subtitle: t('GAME.MODAL.MAX_REVIVE_SUBTITLE'),
         cards: previews,
         maxSelectable: 1,
-        confirmLabel: 'Revive',
+        confirmLabel: t('GAME.MODAL.REVIVE'),
         allowSkip: false,
       };
     }
@@ -821,15 +825,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    let pending = cardIds.length;
     const resolved = new Map<string, Card>();
-    cardIds.forEach((id) => {
-      this.cardService.getCardById(id).subscribe({
-        next: (c) => { resolved.set(id, c); if (--pending === 0) finish(); },
-        error: () => {                    if (--pending === 0) finish(); },
-      });
-    });
-
     const finish = () => {
       // Preserve original cardId order (important for Great Ball).
       const ordered = cardIds.map((id) => resolved.get(id)).filter((c): c is Card => !!c);
@@ -837,6 +833,14 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       if (cfg) this.browserConfig.set(cfg);
       else this.pendingBrowserAction.set(null);
     };
+
+    let pending = cardIds.length;
+    cardIds.forEach((id) => {
+      this.cardService.getCardById(id).subscribe({
+        next: (c) => { resolved.set(id, c); if (--pending === 0) finish(); },
+        error: () => {                    if (--pending === 0) finish(); },
+      });
+    });
   }
 
   onBrowserConfirmed(selectedIds: string[]): void {
