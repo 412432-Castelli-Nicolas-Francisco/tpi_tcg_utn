@@ -642,7 +642,29 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   private _lastHandSyncKey = '';
   private _lastHandIds: string[] = [];
   private _initialHandAnimationDone = false;
-  private _pendingInitialHandIds: string[] | null = null;
+  /** True while the INITIAL_HAND_DEALT ceremony is animating cards into the hand
+   *  (one flight at a time). `syncHandFromState` is suppressed during this window
+   *  so the STATE_SYNC backlog can't refill the hand before the cards land. */
+  private _initialDealRunning = false;
+  /** Resolvers waiting for the user to click "Start match" on the intro screen.
+   *  Used by the INITIAL_HAND_DEALT dispatcher so the deal doesn't play behind
+   *  the intro overlay. */
+  private _matchStartResolvers: Array<() => void> = [];
+  /** Fallback timer set when syncHandFromState clears the hand expecting an
+   *  INITIAL_HAND_DEALT event. On reconnection the event isn't replayed in the
+   *  WS backlog — this timer restores the hand from STATE_SYNC if the ceremony
+   *  hasn't fired within the window. Cleared by the dispatcher when it runs. */
+  private _initialDealFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Number of INITIAL_HAND_DEALT events the dispatcher has already finished
+   *  animating. The flag below drops to false after the expected 2. */
+  private _initialDealsSeen = 0;
+  /** True while the setup ceremony (initial deal of both players' hands) is in
+   *  flight. Replay-mounters that react directly to gameState (the mulligan
+   *  banner replay effect, the pendingMulliganReveals modal effect) gate on
+   *  this so no banner/modal renders on top of the deal animation. Dropped to
+   *  false once both INITIAL_HAND_DEALT events have animated, the fallback
+   *  timer fires (reconnection), or the state has moved past SETUP. */
+  private readonly _setupCeremonyActive = signal(true);
   private _lastAutoConfirmedDrawKey: string | null = null;
   readonly actionError = signal<string | null>(null);
   readonly actionFeedback = signal<string | null>(null);
@@ -941,9 +963,19 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   startMatch(): void {
     this.matchStarted.set(true);
     this.musicBlocked.set(false);
-    this.playPendingInitialHandAnimation();
+    // Drain anything waiting on the intro screen (INITIAL_HAND_DEALT dispatcher).
+    const resolvers = this._matchStartResolvers.splice(0);
+    for (const r of resolvers) r();
     if (!this.musicEnabled()) return;
     this.playBattleMusic();
+  }
+
+  /** Resolves when the user has clicked "Start match" (i.e. `matchStarted=true`).
+   *  Used by the initial-deal ceremony so the flights don't play behind the intro
+   *  overlay; subsequent setup events stay queued in the sequencer until then. */
+  private waitForMatchStart(): Promise<void> {
+    if (this.matchStarted()) return Promise.resolve();
+    return new Promise<void>(resolve => this._matchStartResolvers.push(resolve));
   }
 
   onMusicEnabledChange(enabled: boolean): void {
@@ -1147,6 +1179,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         this._mulliganReplayed = true;
         return;
       }
+      // Don't mount the mulligan banner on top of the initial deal animation.
+      if (this._setupCeremonyActive()) return;
       const counts = state.mulliganCounts;
       if (!counts) return;
       const entries = Object.entries(counts).filter(([, n]) => (n as number) > 0);
@@ -1176,6 +1210,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       const uid = this.myUserId();
       if (!state || uid === null) return;
       if (state.turnNumber > 0) { this._mulliganRevealReplayed = true; return; }
+      // Don't mount the reveal modal on top of the initial deal animation.
+      if (this._setupCeremonyActive()) return;
       const reveals = state.pendingMulliganReveals;
       if (!reveals?.length) return;
       this._mulliganRevealReplayed = true;
@@ -1500,6 +1536,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
       case 'CARD_DRAWN': {
         const playerId = p['playerId'] as number | undefined;
+        // During the initial deal the dispatcher of INITIAL_HAND_DEALT owns the
+        // animation — let the per-card flights it schedules drive the deck pulse.
+        if (this._initialDealRunning) return;
         if (playerId === this.myUserId()) {
           this.myDrawTrigger.update(n => n + 1);
         } else if (playerId != null) {
@@ -1507,6 +1546,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         return;
       }
+
+      case 'INITIAL_HAND_DEALT':
+        return this.handleInitialHandDealt(p);
     }
     // Shuffle trigger is no longer fired from the raw MULLIGAN event;
     // MulliganCeremonyService schedules it inside the ceremony timeline so
@@ -1577,6 +1619,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this._drawFlightHandles.forEach((handle) => clearTimeout(handle));
     this._drawFlightHandles = [];
+    if (this._initialDealFallbackTimer !== null) {
+      clearTimeout(this._initialDealFallbackTimer);
+      this._initialDealFallbackTimer = null;
+    }
     this.mulliganCeremony.reset();
     this.matchStartOverlay.reset();
     this.trainerPlayOverlay.reset();
@@ -1602,6 +1648,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private syncHandFromState(state: GameStateDTO, uid: number): void {
+    // The INITIAL_HAND_DEALT dispatcher owns the hand during the deal ceremony.
+    // Suppressing STATE_SYNC here prevents the backlog from re-filling the hand
+    // before the per-card flights land. The dispatcher updates myHand itself as
+    // each card arrives, and clears _initialDealRunning when done.
+    if (this._initialDealRunning) return;
+
     const board = state.player1.userId === uid ? state.player1 : state.player2;
     const cardIds = board.hand ?? [];
     const handKey = `${uid}:${cardIds.join('|')}`;
@@ -1614,6 +1666,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const isFirstHandSync = this._lastHandSyncKey === '';
     const previousIds = this._lastHandIds;
     const addedCardIds = this.getAddedCardIds(previousIds, cardIds);
+    // Initial setup hand: the INITIAL_HAND_DEALT event dispatcher will run the
+    // per-card flights. Here we just clear the hand so the dispatcher starts
+    // from an empty state — even on a fresh first sync where the event hasn't
+    // been drained yet (it's queued behind the intro screen via waitForMatchStart).
     const isInitialSetupHand =
       !this._initialHandAnimationDone &&
       state.currentStateName === 'SETUP' &&
@@ -1629,22 +1685,26 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    // Repartida inicial (7 cartas en SETUP): vaciar mano y animar carta por carta.
     if (isInitialSetupHand) {
-      if (!this.matchStarted()) {
-        this._pendingInitialHandIds = cardIds.slice(0, Math.min(cardIds.length, 7));
-        untracked(() => this.myHand.set([]));
-        return;
+      // Don't paint the hand. The INITIAL_HAND_DEALT dispatcher (gated by
+      // matchStarted) will animate the cards in one by one.
+      untracked(() => this.myHand.set([]));
+      // Reconnection fallback: if no INITIAL_HAND_DEALT arrives in the WS backlog
+      // (the event is one-shot, emitted only when the BE first enters SETUP),
+      // restore the hand from STATE_SYNC after a short window. Cleared by the
+      // dispatcher (handleInitialHandDealt) when it actually runs.
+      if (this._initialDealFallbackTimer !== null) {
+        clearTimeout(this._initialDealFallbackTimer);
       }
-
-      this._initialHandAnimationDone = true;
-      const count = Math.min(cardIds.length, 7);
-      let baseHandCount = 0;
-      untracked(() => {
-        this.myHand.set([]);
-        baseHandCount = this.myHand().length;
-        this.animateCardsIntoHand(cardIds.slice(0, count), 220, false, baseHandCount);
-      });
+      this._initialDealFallbackTimer = setTimeout(() => {
+        this._initialDealFallbackTimer = null;
+        if (this._initialDealRunning || this._initialHandAnimationDone) return;
+        this._initialHandAnimationDone = true;
+        // Reconnection: the deal didn't run, but the modal/banner gate must
+        // open so the user can interact with whatever phase we're actually in.
+        this._setupCeremonyActive.set(false);
+        untracked(() => this.refreshHand(state));
+      }, 4000);
       return;
     }
 
@@ -1667,17 +1727,76 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     untracked(() => this.refreshHand(state));
   }
 
-  private playPendingInitialHandAnimation(): void {
-    const pending = this._pendingInitialHandIds;
-    if (!pending || pending.length === 0 || this._initialHandAnimationDone) return;
+  /**
+   * Awaitable initial-deal ceremony, driven by the BE `INITIAL_HAND_DEALT`
+   * event (one per player). The sequencer awaits this Promise so PRIZES_SET /
+   * COIN_FLIP / GAME_START don't run before the seven cards have landed.
+   *
+   * Waits for the user to click "Start match" before animating — otherwise the
+   * flights would play behind the intro overlay.
+   */
+  private async handleInitialHandDealt(p: Record<string, unknown>): Promise<void> {
+    await this.waitForMatchStart();
+    if (this._initialDealFallbackTimer !== null) {
+      clearTimeout(this._initialDealFallbackTimer);
+      this._initialDealFallbackTimer = null;
+    }
+    const playerId = p['playerId'] as number | undefined;
+    if (playerId == null) return;
+    const isMine = playerId === this.myUserId();
+    if (isMine) {
+      const state = this.gameState();
+      if (state) {
+        const board = state.player1.userId === playerId ? state.player1 : state.player2;
+        const cardIds = (board.hand ?? []).slice(0, 7);
+        if (cardIds.length > 0) {
+          await this.animateInitialDealForPlayer(cardIds);
+        }
+      }
+    } else {
+      const count = (p['count'] as number | undefined) ?? 7;
+      await this.animateInitialDealForOpponent(count);
+    }
+    // Drop the gate after the second deal — both hands are now visible and any
+    // queued mulligan banner / reveal modal can mount.
+    this._initialDealsSeen++;
+    if (this._initialDealsSeen >= 2) {
+      this._setupCeremonyActive.set(false);
+    }
+  }
 
-    this._pendingInitialHandIds = null;
-    this._initialHandAnimationDone = true;
-    let baseHandCount = 0;
-    untracked(() => {
-      this.myHand.set([]);
-      baseHandCount = this.myHand().length;
-      this.animateCardsIntoHand(pending, 220, false, baseHandCount);
+  private animateInitialDealForPlayer(cardIds: string[]): Promise<void> {
+    const stepMs = 220;
+    return new Promise<void>(resolve => {
+      this._initialHandAnimationDone = true;
+      this._initialDealRunning = true;
+      untracked(() => {
+        this.myHand.set([]);
+        this.animateCardsIntoHand(cardIds, stepMs, false, 0);
+      });
+      // The last card lands at (n-1)*step + CARD_FLIGHT_LAND_MS; add a small
+      // tail so the cards finish settling before the next event runs.
+      const totalMs = (cardIds.length - 1) * stepMs + CARD_FLIGHT_LAND_MS + 220;
+      setTimeout(() => {
+        this._initialDealRunning = false;
+        resolve();
+      }, totalMs);
+    });
+  }
+
+  private animateInitialDealForOpponent(count: number): Promise<void> {
+    const stepMs = 220;
+    return new Promise<void>(resolve => {
+      for (let i = 0; i < count; i++) {
+        const handle = setTimeout(() => {
+          this.triggerOpponentDrawFlight();
+          this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
+        }, i * stepMs);
+        this._drawFlightHandles.push(handle);
+      }
+      // 7th flight starts at 6*step; its arc duration is ~550ms (see triggerOpponentDrawFlight).
+      const totalMs = (count - 1) * stepMs + 600;
+      setTimeout(resolve, totalMs);
     });
   }
 

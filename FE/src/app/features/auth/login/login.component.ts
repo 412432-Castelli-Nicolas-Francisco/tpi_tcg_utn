@@ -209,7 +209,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private startNarrativeTimer(): void {
-    this.narrativeTimer = setInterval(() => this.advanceNarrative(), 12000);
+    this.narrativeTimer = setInterval(() => this.advanceNarrative(), 8500);
   }
 
   private advanceNarrative(): void {

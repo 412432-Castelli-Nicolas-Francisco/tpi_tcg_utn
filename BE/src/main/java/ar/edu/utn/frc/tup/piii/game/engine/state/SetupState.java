@@ -29,6 +29,7 @@ public class SetupState extends AbstractEmptyState {
     static final long MULLIGAN_REVEAL_TIMEOUT_MS = 10_000L;
 
     private static final String CARD_DRAWN = "CARD_DRAWN";
+    private static final String INITIAL_HAND_DEALT = "INITIAL_HAND_DEALT";
     private static final String MULLIGAN = "MULLIGAN";
     private static final String MULLIGAN_REVEAL = "MULLIGAN_REVEAL";
     private static final String PRIZES_SET = "PRIZES_SET";
@@ -69,6 +70,8 @@ public class SetupState extends AbstractEmptyState {
         prepareBoard(context, context.getPlayer2Id());
         drawInitialHand(context, context.getPlayer1Id());
         drawInitialHand(context, context.getPlayer2Id());
+        publishInitialHandDealt(context, context.getPlayer1Id());
+        publishInitialHandDealt(context, context.getPlayer2Id());
         resolveMulligans(context);
     }
 
@@ -136,6 +139,20 @@ public class SetupState extends AbstractEmptyState {
 
     private void drawInitialHand(GameContext context, Long playerId) {
         drawCards(context, context.getPlayerBoard(playerId), INITIAL_HAND_SIZE, true);
+    }
+
+    /**
+     * Public companion of the 7 private CARD_DRAWN events emitted during the
+     * very first hand deal: lets both clients (player and opponent) drive the
+     * initial-deal ceremony — the opponent can't observe the private draws.
+     * Not emitted on mulligan redraws (those have their own ceremony).
+     */
+    private void publishInitialHandDealt(GameContext context, Long playerId) {
+        context.enqueueEvent(GameEvent.builder()
+            .eventType(INITIAL_HAND_DEALT)
+            .gameId(context.getGameId())
+            .payload(Map.of("playerId", playerId, "count", INITIAL_HAND_SIZE))
+            .build());
     }
 
     private void resolveMulligans(GameContext context) {
