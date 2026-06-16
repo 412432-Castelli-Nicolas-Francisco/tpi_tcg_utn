@@ -20,6 +20,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.state.EndPhaseState;
 import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
@@ -529,10 +531,89 @@ class CardHandlersXY1Test {
         assertThat(registry.getHandler("xy1-41")).isInstanceOf(GreninjaMistSlashHandler.class);
         assertThat(registry.getHandler("xy1-95")).isInstanceOf(SlurpuffSweetVeilHandler.class);
         assertThat(registry.getHandler("xy1-146")).isInstanceOf(XerneasPromoXBlastHandler.class);
+        assertThat(registry.getActiveHandlers(context(pokemon("xy1-79"), pokemon("defender")).getBoard()))
+            .anySatisfy(h -> assertThat(h).isInstanceOf(YveltalEvilBallHandler.class))
+            .anySatisfy(h -> assertThat(h).isInstanceOf(YveltalYCycloneHandler.class));
         assertThat(registry.getActiveHandlers(context(pokemon("xy1-77"), pokemon("defender")).getBoard()))
             .anySatisfy(h -> assertThat(h).isInstanceOf(MalamarPunctureHandler.class))
             .anySatisfy(h -> assertThat(h).isInstanceOf(MalamarMentalPanicHandler.class));
         assertThat(registry.getHandler("missing")).isInstanceOf(NoOpCardHandler.class);
+    }
+
+    @Test
+    void evil_ball_counts_energy_units_on_both_active_pokemon_and_is_idempotent() {
+        YveltalEvilBallHandler handler = new YveltalEvilBallHandler("xy1-79");
+        InPlayPokemon attacker = pokemon("xy1-79");
+        InPlayPokemon defender = pokemon("defender");
+        attacker.getAttachedEnergies().addAll(List.of("dce", "rainbow"));
+        defender.getAttachedEnergies().add("basic");
+        GameContext ctx = context(attacker, defender);
+        ctx.getEnergyProfileLookup().put("dce",
+            new EnergyProfile(EnergyKind.SPECIAL, List.of("Colorless"), 2, true, false, 0));
+        ctx.getEnergyProfileLookup().put("rainbow",
+            new EnergyProfile(EnergyKind.SPECIAL, List.of(), 1, true, true, 0));
+        ctx.getEnergyProfileLookup().put("basic",
+            new EnergyProfile(EnergyKind.BASIC, List.of("Darkness"), 1, false, false, 0));
+        AttackRequest request = request(ctx, attacker, defender, attack("Evil Ball", 20, DamageType.PLUS));
+
+        handler.onBeforeWeaknessCalculation(request, ctx);
+        handler.onBeforeWeaknessCalculation(request, ctx);
+
+        assertThat(request.getBonusDamage()).isEqualTo(80);
+        assertThat(request.damageBeforeWeaknessAndResistance()).isEqualTo(100);
+    }
+
+    @Test
+    void evil_ball_handler_supports_secret_rare_printing() {
+        YveltalEvilBallHandler handler = new YveltalEvilBallHandler("xy1-144");
+        InPlayPokemon attacker = pokemon("xy1-144");
+        InPlayPokemon defender = pokemon("defender");
+        attacker.getAttachedEnergies().add("basic");
+        GameContext ctx = context(attacker, defender);
+        AttackRequest request = request(ctx, attacker, defender, attack("Evil Ball", 20, DamageType.PLUS));
+
+        handler.onBeforeWeaknessCalculation(request, ctx);
+
+        assertThat(request.damageBeforeWeaknessAndResistance()).isEqualTo(40);
+    }
+
+    @Test
+    void y_cyclone_auto_moves_only_energy_when_only_one_target_exists() {
+        YveltalYCycloneHandler handler = new YveltalYCycloneHandler("xy1-79");
+        InPlayPokemon attacker = pokemon("xy1-79");
+        InPlayPokemon defender = pokemon("defender");
+        InPlayPokemon bench = pokemon("bench");
+        attacker.getAttachedEnergies().add("dce");
+        GameContext ctx = context(attacker, defender);
+        ctx.getPlayerBoard(PLAYER_1).getBench().add(bench);
+        AttackRequest request = request(ctx, attacker, defender, attack("Y Cyclone", 90, DamageType.FIXED));
+
+        handler.onAfterDamageApplied(request, ctx);
+
+        assertThat(attacker.getAttachedEnergies()).isEmpty();
+        assertThat(bench.getAttachedEnergies()).containsExactly("dce");
+        assertThat(ctx.isAwaitingEnergyMoveSelection()).isFalse();
+        assertThat(ctx.getPendingEvents()).anyMatch(event -> "ENERGY_MOVED".equals(event.getEventType()));
+    }
+
+    @Test
+    void y_cyclone_pauses_when_player_has_multiple_energy_move_choices() {
+        YveltalYCycloneHandler handler = new YveltalYCycloneHandler("xy1-144");
+        InPlayPokemon attacker = pokemon("xy1-144");
+        InPlayPokemon defender = pokemon("defender");
+        attacker.getAttachedEnergies().addAll(List.of("dark", "dce"));
+        GameContext ctx = context(attacker, defender);
+        ctx.getPlayerBoard(PLAYER_1).getBench().add(pokemon("bench-1"));
+        ctx.getPlayerBoard(PLAYER_1).getBench().add(pokemon("bench-2"));
+        AttackRequest request = request(ctx, attacker, defender, attack("Y Cyclone", 90, DamageType.FIXED));
+
+        handler.onAfterDamageApplied(request, ctx);
+
+        assertThat(ctx.isAwaitingEnergyMoveSelection()).isTrue();
+        assertThat(ctx.getPendingEnergyMove().getAvailableEnergyIndices()).containsExactly(0, 1);
+        assertThat(ctx.getPendingEnergyMove().getAvailableTargetInstanceIds()).hasSize(2);
+        assertThat(ctx.getPendingEvents())
+            .anyMatch(event -> "ENERGY_MOVE_REQUESTED".equals(event.getEventType()));
     }
 
     private GameContext context(InPlayPokemon player1Active, InPlayPokemon player2Active, CoinResult... flips) {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
 import { ChatWindowComponent } from '../../chat-window/chat-window.component';
 
 @Component({
@@ -120,6 +120,7 @@ import { ChatWindowComponent } from '../../chat-window/chat-window.component';
 export class ChatToggleComponent {
   readonly gameId = input.required<number>();
   readonly gameFinished = input<boolean>(false);
+  readonly opened = output<void>();
   /** Increment this counter to programmatically toggle the panel open. */
   readonly forceToggle = input<number>(0);
 
@@ -130,21 +131,23 @@ export class ChatToggleComponent {
   constructor() {
     effect(() => {
       if (this.forceToggle() > 0) {
-        this._open.update((open) => {
-          const next = !open;
-          if (next) this.unreadCount.set(0);
-          return next;
-        });
+        const next = !this._open();
+        this._open.set(next);
+        if (next) {
+          this.unreadCount.set(0);
+          this.opened.emit();
+        }
       }
     });
   }
 
   toggle(): void {
-    this._open.update((open) => {
-      const next = !open;
-      if (next) this.unreadCount.set(0);
-      return next;
-    });
+    const next = !this._open();
+    this._open.set(next);
+    if (next) {
+      this.unreadCount.set(0);
+      this.opened.emit();
+    }
   }
 
   onBotMessageReceived(): void {

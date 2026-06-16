@@ -89,6 +89,21 @@
   />
 }
 
+@if (mulliganRevealData(); as rv) {
+  <app-mulligan-reveal-modal
+    [handCards]="rv.handCards"
+    [mulliganCount]="rv.mulliganCount"
+    [deadlineEpochMs]="rv.deadlineEpochMs"
+    (continueClicked)="onMulliganRevealContinue(rv.revealId)"
+  />
+}
+
+@if (mulliganWaitingData(); as wd) {
+  <app-mulligan-waiting-overlay
+    [deadlineEpochMs]="wd.deadlineEpochMs"
+  />
+}
+
 @if (matchStartOverlay.currentBanner(); as ms) {
   <app-match-start-banner
     [firstSide]="ms.firstSide"
@@ -290,7 +305,18 @@
       [side]="'bottom'"
       [isActive]="isMyTurn()"
     />
-    <app-chat-toggle [gameId]="gameId" [gameFinished]="gameFinished()" [forceToggle]="chatToggleTick()" />
+    <app-chat-toggle
+      #chatToggle
+      [gameId]="gameId"
+      [gameFinished]="gameFinished()"
+      [forceToggle]="chatToggleTick()"
+      (opened)="battleLog.close()"
+    />
+    <app-battle-log-toggle
+      #battleLog
+      [myUserId]="myUserId()"
+      (opened)="chatToggle.close()"
+    />
   </div>
 
   <!-- My deck + discard -->
@@ -544,6 +570,75 @@
         (click)="confirmAttachSelection()">
         {{ 'GAME.MODAL.CONFIRM_SELECTION' | translate }}
         ({{ attachPrompt.selected.length }}/{{ attachPrompt.count }})
+      </button>
+    </div>
+  </app-game-modal>
+}
+
+@if (energyMovePrompt(); as energyPrompt) {
+  <app-game-modal
+    titleId="energy-move-title"
+    descriptionId="energy-move-description"
+    size="wide"
+  >
+    <span game-modal-eyebrow class="game-modal-eyebrow">
+      {{ 'GAME.MODAL.ACTION_REQUIRED' | translate }}
+    </span>
+    <h2 game-modal-title id="energy-move-title" class="game-modal-title">
+      {{ 'GAME.MODAL.ENERGY_MOVE_TITLE' | translate }}
+    </h2>
+    <p game-modal-description id="energy-move-description" class="game-modal-description">
+      {{ 'GAME.MODAL.ENERGY_MOVE_DESCRIPTION' | translate: { attack: energyPrompt.attackName } }}
+    </p>
+
+    <h3>{{ 'GAME.MODAL.ENERGY_MOVE_CHOOSE_ENERGY' | translate }}</h3>
+    <ul class="game-selection-grid">
+      @for (option of energyMoveOptions(); track option.index) {
+        <li>
+          <button
+            type="button"
+            class="game-selection-card"
+            [class.game-selection-card--selected]="energyPrompt.selectedEnergyIndex === option.index"
+            [attr.aria-pressed]="energyPrompt.selectedEnergyIndex === option.index"
+            (click)="selectEnergyToMove(option.index)">
+            <span class="game-selection-card__placeholder">{{ option.energy.name }}</span>
+            <span class="game-selection-card__name">
+              {{ option.energy.units }} {{ 'GAME.MODAL.ENERGY_UNITS' | translate }}
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    <h3>{{ 'GAME.MODAL.ENERGY_MOVE_CHOOSE_TARGET' | translate }}</h3>
+    <ul class="game-selection-grid">
+      @for (p of energyMoveTargets(); track p.instanceId) {
+        <li>
+          <button
+            type="button"
+            class="game-selection-card"
+            [class.game-selection-card--selected]="energyPrompt.selectedTargetInstanceId === p.instanceId"
+            [attr.aria-pressed]="energyPrompt.selectedTargetInstanceId === p.instanceId"
+            (click)="selectEnergyMoveTarget(p.instanceId)">
+            @if (p.imageSmallUrl) {
+              <img [src]="p.imageSmallUrl" [alt]="p.name" />
+            } @else {
+              <span class="game-selection-card__placeholder">{{ p.name }}</span>
+            }
+            <span class="game-selection-card__name">{{ p.name }}</span>
+            <span class="game-selection-card__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    <div game-modal-actions class="game-modal-actions">
+      <button
+        type="button"
+        class="game-modal-button game-modal-button--primary"
+        [disabled]="energyPrompt.selectedEnergyIndex === null || energyPrompt.selectedTargetInstanceId === null"
+        (click)="confirmEnergyMove()">
+        {{ 'GAME.MODAL.CONFIRM_SELECTION' | translate }}
       </button>
     </div>
   </app-game-modal>

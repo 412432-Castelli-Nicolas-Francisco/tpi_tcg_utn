@@ -26,6 +26,7 @@ import {
   GameStateDTO,
   InPlayPokemonDTO,
   MatchResultPayload,
+  PendingMulliganRevealDTO,
   PlayerBoardDTO,
 } from './game.models';
 import { GameService } from './game.service';
@@ -40,6 +41,7 @@ import { ActionButtonsComponent } from '../action-buttons/action-buttons.compone
 import { ArenaStageComponent } from '../components/arena-stage/arena-stage.component';
 import { BenchZoneComponent } from '../bench-zone/bench-zone.component';
 import { BetweenTurnsSummaryComponent } from '../components/between-turns-summary/between-turns-summary.component';
+import { BattleLogToggleComponent } from '../components/battle-log-toggle/battle-log-toggle.component';
 import { ChatToggleComponent } from '../components/chat-toggle/chat-toggle.component';
 import { CoinFlipOverlayComponent } from '../components/coin-flip-overlay/coin-flip-overlay.component';
 import { DeckDiscardComponent } from '../components/deck-discard/deck-discard.component';
@@ -53,6 +55,8 @@ import { GameModalComponent } from '../components/game-modal/game-modal.componen
 import { HandCountComponent } from '../components/hand-count/hand-count.component';
 import { HandZoneComponent } from '../hand-zone/hand-zone.component';
 import { MulliganBannerComponent } from '../components/mulligan-banner/mulligan-banner.component';
+import { MulliganRevealModalComponent } from '../components/mulligan-reveal-modal/mulligan-reveal-modal.component';
+import { MulliganWaitingOverlayComponent } from '../components/mulligan-waiting-overlay/mulligan-waiting-overlay.component';
 import { MulliganCeremonyService } from '../services/mulligan-ceremony.service';
 import { MatchStartBannerComponent } from '../components/match-start-banner/match-start-banner.component';
 import { MatchStartOverlayService } from '../services/match-start-overlay.service';
@@ -69,6 +73,11 @@ import { StadiumZoneComponent } from '../components/stadium-zone/stadium-zone.co
 import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from '../utils/game.utils';
 import { canAttachEnergy } from '../utils/energy-attach.utils';
 import { gsap } from 'gsap';
+import {
+  buildEnergyMoveAction,
+  EnergyMovePrompt,
+  energyMovePromptFromState,
+} from './energy-move.utils';
 
 const ACTIVE_DROP_ID = 'active-drop';
 
@@ -201,6 +210,7 @@ function validMusicTrackId(id: string | null): MusicTrackId {
     CardDetailComponent,
     BenchZoneComponent,
     BetweenTurnsSummaryComponent,
+    BattleLogToggleComponent,
     ChatToggleComponent,
     CoinFlipOverlayComponent,
     DeckDiscardComponent,
@@ -210,6 +220,8 @@ function validMusicTrackId(id: string | null): MusicTrackId {
     HandCountComponent,
     HandZoneComponent,
     MulliganBannerComponent,
+    MulliganRevealModalComponent,
+    MulliganWaitingOverlayComponent,
     MatchStartBannerComponent,
     TrainerPlayBannerComponent,
     NotificationCenterComponent,
@@ -291,6 +303,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   /** One-shot guard for replaying MULLIGAN ceremonies from the initial state
    * snapshot (covers clients that subscribed after the live events fired). */
   private _mulliganReplayed = false;
+  /** One-shot guard for replaying mulligan REVEAL pending state from snapshot. */
+  private _mulliganRevealReplayed = false;
+  /** Resolve fn for the current MULLIGAN_REVEAL event Promise (held by EventSequencer). */
+  private _mulliganRevealResolve?: () => void;
+  private _mulliganRevealTimer?: ReturnType<typeof setTimeout>;
   /** Cursor for the accumulating wsService.events() array — guarantees no
    * event is missed even when several arrive synchronously (Angular effects
    * batch on signal writes; reading `lastEvent()` only captures the latest). */
@@ -410,6 +427,34 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       && state.awaitingSwitchPlayerId === uid;
   });
 
+  readonly amIAwaitingEnergyMoveSelection = computed<boolean>(() => {
+    const state = this.gameState();
+    const uid = this.myUserId();
+    return uid !== null
+      && !!state?.awaitingEnergyMoveSelection
+      && state.awaitingEnergyMovePlayerId === uid;
+  });
+
+  readonly energyMovePrompt = signal<EnergyMovePrompt | null>(null);
+
+  readonly energyMoveTargets = computed<InPlayPokemonDTO[]>(() => {
+    const prompt = this.energyMovePrompt();
+    if (!prompt) return [];
+    const myBench = this.myBoard()?.bench ?? [];
+    return prompt.availableTargetInstanceIds
+      .map(id => myBench.find(pokemon => pokemon.instanceId === id))
+      .filter((pokemon): pokemon is InPlayPokemonDTO => !!pokemon);
+  });
+
+  readonly energyMoveOptions = computed(() => {
+    const prompt = this.energyMovePrompt();
+    const summaries = this.myBoard()?.activeEnergySummaries ?? [];
+    if (!prompt) return [];
+    return prompt.availableEnergyIndices
+      .filter(index => index >= 0 && index < summaries.length)
+      .map(index => ({ index, energy: summaries[index] }));
+  });
+
   /** Driven by SWITCH_REQUESTED event. Holds the prompt context until the player
    *  picks a bench Pokémon (or auto-resolved). Distinct from benchSelectionPrompt
    *  because the targets come from the PLAYER'S OWN bench, not the opponent's. */
@@ -481,13 +526,26 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     return uid !== null && state?.coinFlipWinnerId === uid;
   });
 
+  /** Active reveal modal data (shown to the opponent of the mulligan player). */
+  readonly mulliganRevealData = signal<{
+    revealId: string;
+    handCards: string[];
+    mulliganCount: number;
+    deadlineEpochMs: number;
+  } | null>(null);
+
+  /** Active waiting overlay data (shown to the player whose hand is being revealed). */
+  readonly mulliganWaitingData = signal<{ deadlineEpochMs: number } | null>(null);
+
   /** True while any pre-game ceremony overlay is running (coin flip, mulligan, match start).
    *  Used to suppress action-buttons contextual panels that react to STATE_SYNC state
    *  independently of the EventSequencer, which would otherwise appear during animations. */
   readonly preCeremonyActive = computed<boolean>(() =>
     this.coinFlipOverlay.currentFlip() !== null ||
     this.mulliganCeremony.currentBanner() !== null ||
-    this.matchStartOverlay.currentBanner() !== null
+    this.matchStartOverlay.currentBanner() !== null ||
+    this.mulliganRevealData() !== null ||
+    this.mulliganWaitingData() !== null
   );
 
   readonly showGameOver = signal(false);
@@ -543,6 +601,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.megaEvolutionEndedTurn()) return false;
     if (this.benchSelectionPrompt()) return false;
     if (this.attachSelectionPrompt()) return false;
+    if (this.energyMovePrompt()) return false;
     if (this.switchSelectionPrompt()) return false;
     if (this.isSetup()) return !this.iConfirmedSetup();
     return this.isMyTurn() && (this.currentState() === 'MAIN_PHASE' || this.currentState() === 'ATTACK_PHASE');
@@ -583,7 +642,33 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   private _lastHandSyncKey = '';
   private _lastHandIds: string[] = [];
   private _initialHandAnimationDone = false;
-  private _pendingInitialHandIds: string[] | null = null;
+  /** True while the INITIAL_HAND_DEALT ceremony is animating cards into the hand
+   *  (one flight at a time). `syncHandFromState` is suppressed during this window
+   *  so the STATE_SYNC backlog can't refill the hand before the cards land. */
+  private _initialDealRunning = false;
+  /** True from the moment syncHandFromState first clears the hand expecting a
+   *  ceremony, until either the ceremony dispatcher runs or the fallback timer
+   *  fires. Covers the gap before `_initialDealRunning` is set — a second
+   *  STATE_SYNC with the same hand would otherwise re-fill it via refreshHand. */
+  private _awaitingInitialDeal = false;
+  /** Resolvers waiting for the user to click "Start match" on the intro screen.
+   *  Used by the INITIAL_HAND_DEALT dispatcher so the deal doesn't play behind
+   *  the intro overlay. */
+  private _matchStartResolvers: Array<() => void> = [];
+  /** Number of initial-deal ceremonies that have already finished (max 2:
+   *  player + opponent). The flag below drops to false after both. */
+  private _initialDealsSeen = 0;
+  /** Guard so the opponent-deal effect runs at most once per session. */
+  private _oppInitialDealDone = false;
+  /** Guard so the initial-hand prefetch only runs once per session. */
+  private _initialHandPrefetched = false;
+  /** True while the setup ceremony (initial deal of both players' hands) is in
+   *  flight. Replay-mounters that react directly to gameState (the mulligan
+   *  banner replay effect, the pendingMulliganReveals modal effect) gate on
+   *  this so no banner/modal renders on top of the deal animation. Dropped to
+   *  false once both INITIAL_HAND_DEALT events have animated, the fallback
+   *  timer fires (reconnection), or the state has moved past SETUP. */
+  private readonly _setupCeremonyActive = signal(true);
   private _lastAutoConfirmedDrawKey: string | null = null;
   readonly actionError = signal<string | null>(null);
   readonly actionFeedback = signal<string | null>(null);
@@ -608,6 +693,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       && !this.benchSelectionPrompt()
       && !this.amIAwaitingSwitchSelection()
       && !this.switchSelectionPrompt()
+      && !this.amIAwaitingEnergyMoveSelection()
+      && !this.energyMovePrompt()
       && !this.gameFinished()
       && !!this.myBoard()?.active;
   });
@@ -680,28 +767,32 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       eligible: true,
     }));
 
+    const t = (key: string) => this.translate.instant(key);
+
     if (name === 'evosoda') {
       previews.forEach((p) => {
         p.eligible = p.supertype === 'Pokémon'
-          && (p.subtypes.includes('Stage 1') || p.subtypes.includes('Stage 2'));
+          && (p.subtypes.includes('Stage 1')
+            || p.subtypes.includes('Stage 2')
+            || p.subtypes.includes('MEGA'));
       });
       return {
-        title: 'Evosoda — choose an Evolution from your deck',
-        subtitle: 'Reveal it and put it into your hand. Then shuffle.',
+        title: t('GAME.MODAL.EVOSODA_TITLE'),
+        subtitle: t('GAME.MODAL.EVOSODA_SUBTITLE'),
         cards: previews,
         maxSelectable: 1,
-        confirmLabel: 'Take',
+        confirmLabel: t('GAME.MODAL.TAKE'),
         allowSkip: true,
       };
     }
     if (name === 'great ball') {
       previews.forEach((p) => { p.eligible = p.supertype === 'Pokémon'; });
       return {
-        title: 'Great Ball — top 7 of your deck',
-        subtitle: 'Choose a Pokémon to put in your hand. The rest is shuffled back.',
+        title: t('GAME.MODAL.GREAT_BALL_TITLE'),
+        subtitle: t('GAME.MODAL.GREAT_BALL_SUBTITLE'),
         cards: previews,
         maxSelectable: 1,
-        confirmLabel: 'Take',
+        confirmLabel: t('GAME.MODAL.TAKE'),
         allowSkip: true,
       };
     }
@@ -711,24 +802,24 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       });
       const hasEligible = previews.some((p) => p.eligible);
       return {
-        title: "Professor's Letter — search basic Energy",
+        title: t('GAME.MODAL.PROFESSORS_LETTER_TITLE'),
         subtitle: hasEligible
-          ? 'Choose up to 2 basic Energy cards to put in your hand.'
-          : 'There are no basic Energy cards in your deck. Skip to shuffle.',
+          ? t('GAME.MODAL.PROFESSORS_LETTER_SUBTITLE')
+          : t('GAME.MODAL.PROFESSORS_LETTER_SUBTITLE_EMPTY'),
         cards: hasEligible ? previews : [],
         maxSelectable: 2,
-        confirmLabel: 'Take',
+        confirmLabel: t('GAME.MODAL.TAKE'),
         allowSkip: true,
       };
     }
     if (name === 'max revive') {
       previews.forEach((p) => { p.eligible = p.supertype === 'Pokémon'; });
       return {
-        title: 'Max Revive — choose a Pokémon from your discard pile',
-        subtitle: 'It returns to your Bench (without attached cards).',
+        title: t('GAME.MODAL.MAX_REVIVE_TITLE'),
+        subtitle: t('GAME.MODAL.MAX_REVIVE_SUBTITLE'),
         cards: previews,
         maxSelectable: 1,
-        confirmLabel: 'Revive',
+        confirmLabel: t('GAME.MODAL.REVIVE'),
         allowSkip: false,
       };
     }
@@ -760,15 +851,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    let pending = cardIds.length;
     const resolved = new Map<string, Card>();
-    cardIds.forEach((id) => {
-      this.cardService.getCardById(id).subscribe({
-        next: (c) => { resolved.set(id, c); if (--pending === 0) finish(); },
-        error: () => {                    if (--pending === 0) finish(); },
-      });
-    });
-
     const finish = () => {
       // Preserve original cardId order (important for Great Ball).
       const ordered = cardIds.map((id) => resolved.get(id)).filter((c): c is Card => !!c);
@@ -776,6 +859,14 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       if (cfg) this.browserConfig.set(cfg);
       else this.pendingBrowserAction.set(null);
     };
+
+    let pending = cardIds.length;
+    cardIds.forEach((id) => {
+      this.cardService.getCardById(id).subscribe({
+        next: (c) => { resolved.set(id, c); if (--pending === 0) finish(); },
+        error: () => {                    if (--pending === 0) finish(); },
+      });
+    });
   }
 
   onBrowserConfirmed(selectedIds: string[]): void {
@@ -876,9 +967,19 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   startMatch(): void {
     this.matchStarted.set(true);
     this.musicBlocked.set(false);
-    this.playPendingInitialHandAnimation();
+    // Drain anything waiting on the intro screen (INITIAL_HAND_DEALT dispatcher).
+    const resolvers = this._matchStartResolvers.splice(0);
+    for (const r of resolvers) r();
     if (!this.musicEnabled()) return;
     this.playBattleMusic();
+  }
+
+  /** Resolves when the user has clicked "Start match" (i.e. `matchStarted=true`).
+   *  Used by the initial-deal ceremony so the flights don't play behind the intro
+   *  overlay; subsequent setup events stay queued in the sequencer until then. */
+  private waitForMatchStart(): Promise<void> {
+    if (this.matchStarted()) return Promise.resolve();
+    return new Promise<void>(resolve => this._matchStartResolvers.push(resolve));
   }
 
   onMusicEnabledChange(enabled: boolean): void {
@@ -980,6 +1081,20 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.selectedActivePokemon.set(null);
       }
     });
+    effect(() => {
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      const restored = energyMovePromptFromState(state, uid);
+      if (restored) {
+        const current = untracked(() => this.energyMovePrompt());
+        if (!current || current.attackName !== restored.attackName) {
+          this.energyMovePrompt.set(restored);
+        }
+      } else if (untracked(() => this.energyMovePrompt()) !== null) {
+        this.energyMovePrompt.set(null);
+      }
+    });
     // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game).
     // STATE_SYNC is applied immediately, but GAME_OVER goes through the event sequencer with animation
     // delays. If GAME_OVER is already in the WS queue we know the modal will fire once the sequencer
@@ -1018,6 +1133,42 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       const trigger = this.oppDrawTrigger();
       if (trigger === 0) return;
       this.triggerOpponentDrawFlight();
+    });
+
+    // Warm the card cache for my initial hand while the intro overlay is up.
+    // `cardService.getCardById` is shareReplay-backed, so by the time the user
+    // clicks "Start match" the 7 cards' images are already in memory and the
+    // deal animation starts without fetch latency. Without this, a slow fetch
+    // delayed (or partially aborted) the per-card flights.
+    effect(() => {
+      if (this._initialHandPrefetched) return;
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      if (state.currentStateName !== 'SETUP') return;
+      const board = state.player1.userId === uid ? state.player1 : state.player2;
+      const hand = board.hand ?? [];
+      if (hand.length === 0) return;
+      this._initialHandPrefetched = true;
+      hand.forEach(id => this.cardService.getCardById(id).subscribe({ error: () => {} }));
+    });
+
+    // Opponent initial-deal ceremony. CARD_DRAWN events for the rival are
+    // private to them so the FE never sees them; INITIAL_HAND_DEALT is broadcast
+    // public but emitted before STOMP is subscribed. Drive the rival's deal
+    // animation from STATE_SYNC instead: when their handCount transitions from
+    // 0 to N (≤7) while we're still in SETUP with no setup confirmations yet,
+    // fly N card-backs from their deck to their hand.
+    effect(() => {
+      const state = this.gameState();
+      if (!state) return;
+      if (this._oppInitialDealDone) return;
+      if (state.currentStateName !== 'SETUP') { this._oppInitialDealDone = true; return; }
+      if ((state.setupConfirmedPlayerIds?.length ?? 0) > 0) { this._oppInitialDealDone = true; return; }
+      const count = this.opponentBoard()?.handCount ?? 0;
+      if (count === 0) return;
+      this._oppInitialDealDone = true;
+      void this.runInitialDealForOpponent(Math.min(count, 7));
     });
 
     // GSAP iter 6 — prize setup flights. When prizesCount transitions from 0
@@ -1068,6 +1219,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         this._mulliganReplayed = true;
         return;
       }
+      // Don't mount the mulligan banner on top of the initial deal animation.
+      if (this._setupCeremonyActive()) return;
       const counts = state.mulliganCounts;
       if (!counts) return;
       const entries = Object.entries(counts).filter(([, n]) => (n as number) > 0);
@@ -1084,6 +1237,40 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           side: pid === uid ? 'player' : 'opponent',
           count,
           extra: onlyOne ? count : 0,
+        });
+      }
+    });
+
+    // Snapshot replay: if we reconnect while a mulligan reveal is still pending,
+    // mount modal/overlay so the user can still interact (using the original
+    // server deadline — the BE does not restart the timer on reconnect).
+    effect(() => {
+      if (this._mulliganRevealReplayed) return;
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      if (state.turnNumber > 0) { this._mulliganRevealReplayed = true; return; }
+      // Don't mount the reveal modal on top of the initial deal animation.
+      if (this._setupCeremonyActive()) return;
+      const reveals = state.pendingMulliganReveals;
+      if (!reveals?.length) return;
+      this._mulliganRevealReplayed = true;
+
+      const myReveal = reveals.find((r: PendingMulliganRevealDTO) => r.playerId === uid);
+      const oppReveal = reveals.find((r: PendingMulliganRevealDTO) => r.playerId !== uid);
+
+      if (myReveal) {
+        this.mulliganWaitingData.set({ deadlineEpochMs: myReveal.deadlineEpochMs });
+        clearTimeout(this._mulliganRevealTimer);
+        const msLeft = Math.max(0, myReveal.deadlineEpochMs - Date.now());
+        this._mulliganRevealTimer = setTimeout(() => this.mulliganWaitingData.set(null), msLeft + 500);
+      }
+      if (oppReveal?.handCards) {
+        this.mulliganRevealData.set({
+          revealId: oppReveal.revealId,
+          handCards: oppReveal.handCards,
+          mulliganCount: oppReveal.mulliganCount,
+          deadlineEpochMs: oppReveal.deadlineEpochMs,
         });
       }
     });
@@ -1255,6 +1442,42 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
+      case 'ENERGY_MOVE_REQUESTED': {
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId !== this.myUserId()) return;
+        const energyIndices = (p['availableEnergyIndices'] as unknown[] | undefined) ?? [];
+        const targetIds = (p['availableTargetInstanceIds'] as unknown[] | undefined) ?? [];
+        this.energyMovePrompt.set({
+          attackName: String(p['attackName'] ?? ''),
+          availableEnergyIndices: energyIndices.map(index => Number(index)),
+          availableTargetInstanceIds: targetIds.map(id => String(id)),
+          selectedEnergyIndex: null,
+          selectedTargetInstanceId: null,
+        });
+        return;
+      }
+
+      case 'ENERGY_MOVED': {
+        this.energyMovePrompt.set(null);
+        this.playEnergyAttachSound();
+        if (p['playerId'] === this.myUserId()) {
+          this.showActionFeedback(this.translate.instant('GAME.BOARD.ENERGY_MOVE_RESOLVED'));
+        }
+        return;
+      }
+
+      case 'ENERGY_MOVE_SKIPPED': {
+        this.energyMovePrompt.set(null);
+        if (p['playerId'] === this.myUserId()) {
+          const reason = String(p['reason'] ?? '');
+          const key = reason === 'NO_ENERGY'
+            ? 'GAME.BOARD.ENERGY_MOVE_NO_ENERGY'
+            : 'GAME.BOARD.ENERGY_MOVE_NO_BENCH';
+          this.showActionFeedback(this.translate.instant(key));
+        }
+        return;
+      }
+
       case 'SWITCH_REQUESTED': {
         const playerId = p['playerId'] as number | undefined;
         if (playerId !== this.myUserId()) return;
@@ -1278,6 +1501,38 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
       case 'COIN_FLIP':
         return this.dispatchCoinFlip(p);
+
+      case 'MULLIGAN_REVEAL': {
+        const playerId = p['playerId'] as number;
+        const revealId = p['revealId'] as string;
+        const deadlineEpochMs = p['deadlineEpochMs'] as number;
+        const isMyReveal = playerId === this.myUserId();
+
+        return new Promise<void>((resolve) => {
+          this._mulliganRevealResolve = resolve;
+          clearTimeout(this._mulliganRevealTimer);
+          // Fallback: auto-resolve 500ms after the server deadline so the
+          // sequencer never gets stuck if the component fires late.
+          const msLeft = Math.max(0, deadlineEpochMs - Date.now());
+          this._mulliganRevealTimer = setTimeout(() => {
+            this.mulliganRevealData.set(null);
+            this.mulliganWaitingData.set(null);
+            resolve();
+            this._mulliganRevealResolve = undefined;
+          }, msLeft + 500);
+
+          if (isMyReveal) {
+            this.mulliganWaitingData.set({ deadlineEpochMs });
+          } else {
+            this.mulliganRevealData.set({
+              revealId,
+              handCards: (p['handCards'] as string[]) ?? [],
+              mulliganCount: (p['mulliganCount'] as number) ?? 1,
+              deadlineEpochMs,
+            });
+          }
+        });
+      }
 
       case 'MULLIGAN': {
         const isOwn = (p['playerId'] as number) === this.myUserId();
@@ -1321,6 +1576,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
       case 'CARD_DRAWN': {
         const playerId = p['playerId'] as number | undefined;
+        // During the initial deal the ceremony owns the deck pulse — its
+        // per-card flights drive the animation. Skip the trigger here.
+        if (this._initialDealRunning || this._awaitingInitialDeal) return;
         if (playerId === this.myUserId()) {
           this.myDrawTrigger.update(n => n + 1);
         } else if (playerId != null) {
@@ -1328,6 +1586,16 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         return;
       }
+
+      // INITIAL_HAND_DEALT is emitted by the BE in SetupState.onEnter — but the
+      // STOMP subscriptions on the FE aren't active yet (the FE only subscribes
+      // after receiving the initial HTTP state). The events are lost on the
+      // wire. The ceremony is driven from STATE_SYNC instead (see
+      // syncHandFromState for the local hand and the opponent-deal effect for
+      // the rival side). This case is kept as a no-op so an explicit re-emit
+      // from a future code path wouldn't double-fire.
+      case 'INITIAL_HAND_DEALT':
+        return;
     }
     // Shuffle trigger is no longer fired from the raw MULLIGAN event;
     // MulliganCeremonyService schedules it inside the ceremony timeline so
@@ -1423,6 +1691,14 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private syncHandFromState(state: GameStateDTO, uid: number): void {
+    // The INITIAL_HAND_DEALT dispatcher owns the hand during the deal ceremony.
+    // Suppressing STATE_SYNC here prevents the backlog from re-filling the hand
+    // before (`_awaitingInitialDeal`) or during (`_initialDealRunning`) the
+    // per-card flights. The dispatcher updates myHand itself as each card
+    // arrives, and clears both flags when done. The fallback timer also clears
+    // them on reconnection.
+    if (this._initialDealRunning || this._awaitingInitialDeal) return;
+
     const board = state.player1.userId === uid ? state.player1 : state.player2;
     const cardIds = board.hand ?? [];
     const handKey = `${uid}:${cardIds.join('|')}`;
@@ -1435,6 +1711,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const isFirstHandSync = this._lastHandSyncKey === '';
     const previousIds = this._lastHandIds;
     const addedCardIds = this.getAddedCardIds(previousIds, cardIds);
+    // Initial setup hand: the INITIAL_HAND_DEALT event dispatcher will run the
+    // per-card flights. Here we just clear the hand so the dispatcher starts
+    // from an empty state — even on a fresh first sync where the event hasn't
+    // been drained yet (it's queued behind the intro screen via waitForMatchStart).
     const isInitialSetupHand =
       !this._initialHandAnimationDone &&
       state.currentStateName === 'SETUP' &&
@@ -1450,22 +1730,15 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    // Repartida inicial (7 cartas en SETUP): vaciar mano y animar carta por carta.
     if (isInitialSetupHand) {
-      if (!this.matchStarted()) {
-        this._pendingInitialHandIds = cardIds.slice(0, Math.min(cardIds.length, 7));
-        untracked(() => this.myHand.set([]));
-        return;
-      }
-
-      this._initialHandAnimationDone = true;
-      const count = Math.min(cardIds.length, 7);
-      let baseHandCount = 0;
-      untracked(() => {
-        this.myHand.set([]);
-        baseHandCount = this.myHand().length;
-        this.animateCardsIntoHand(cardIds.slice(0, count), 220, false, baseHandCount);
-      });
+      // Snapshot the cards we expect to deal, vacíate the hand, and launch the
+      // ceremony asynchronously (it awaits the "Start match" click first).
+      // We can't rely on the BE INITIAL_HAND_DEALT event because it's emitted
+      // during game creation, before the FE has subscribed to STOMP.
+      this._awaitingInitialDeal = true;
+      const cardIdsForCeremony = cardIds.slice(0, 7);
+      untracked(() => this.myHand.set([]));
+      void this.runInitialDealForPlayer(cardIdsForCeremony);
       return;
     }
 
@@ -1488,17 +1761,74 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     untracked(() => this.refreshHand(state));
   }
 
-  private playPendingInitialHandAnimation(): void {
-    const pending = this._pendingInitialHandIds;
-    if (!pending || pending.length === 0 || this._initialHandAnimationDone) return;
+  /**
+   * Initial-deal ceremonies for player and opponent. Triggered from STATE_SYNC
+   * effects (the BE event INITIAL_HAND_DEALT is emitted before the FE has
+   * subscribed to STOMP, so it never reaches the dispatcher).
+   *
+   * Both wait for the user to click "Start match" before animating — otherwise
+   * the flights would play behind the intro overlay. When both ceremonies have
+   * finished, `_setupCeremonyActive` drops so any pending mulligan banner /
+   * reveal modal can finally mount.
+   */
+  private async runInitialDealForPlayer(cardIds: string[]): Promise<void> {
+    await this.waitForMatchStart();
+    if (cardIds.length > 0) {
+      await this.animateInitialDealForPlayer(cardIds);
+    }
+    this.onInitialDealFinished();
+  }
 
-    this._pendingInitialHandIds = null;
-    this._initialHandAnimationDone = true;
-    let baseHandCount = 0;
-    untracked(() => {
-      this.myHand.set([]);
-      baseHandCount = this.myHand().length;
-      this.animateCardsIntoHand(pending, 220, false, baseHandCount);
+  private async runInitialDealForOpponent(count: number): Promise<void> {
+    await this.waitForMatchStart();
+    if (count > 0) {
+      await this.animateInitialDealForOpponent(count);
+    }
+    this.onInitialDealFinished();
+  }
+
+  private onInitialDealFinished(): void {
+    // Drop the gate after both deals — any queued mulligan banner / reveal
+    // modal can now mount on top of cards that have actually landed.
+    this._initialDealsSeen++;
+    if (this._initialDealsSeen >= 2) {
+      this._setupCeremonyActive.set(false);
+    }
+  }
+
+  private animateInitialDealForPlayer(cardIds: string[]): Promise<void> {
+    const stepMs = 220;
+    return new Promise<void>(resolve => {
+      this._initialHandAnimationDone = true;
+      this._initialDealRunning = true;
+      this._awaitingInitialDeal = false;
+      untracked(() => {
+        this.myHand.set([]);
+        this.animateCardsIntoHand(cardIds, stepMs, false, 0);
+      });
+      // The last card lands at (n-1)*step + CARD_FLIGHT_LAND_MS; add a small
+      // tail so the cards finish settling before the next event runs.
+      const totalMs = (cardIds.length - 1) * stepMs + CARD_FLIGHT_LAND_MS + 220;
+      setTimeout(() => {
+        this._initialDealRunning = false;
+        resolve();
+      }, totalMs);
+    });
+  }
+
+  private animateInitialDealForOpponent(count: number): Promise<void> {
+    const stepMs = 220;
+    return new Promise<void>(resolve => {
+      for (let i = 0; i < count; i++) {
+        const handle = setTimeout(() => {
+          this.triggerOpponentDrawFlight();
+          this._drawFlightHandles = this._drawFlightHandles.filter(h => h !== handle);
+        }, i * stepMs);
+        this._drawFlightHandles.push(handle);
+      }
+      // 7th flight starts at 6*step; its arc duration is ~550ms (see triggerOpponentDrawFlight).
+      const totalMs = (count - 1) * stepMs + 600;
+      setTimeout(resolve, totalMs);
     });
   }
 
@@ -1852,6 +2182,26 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  selectEnergyToMove(index: number): void {
+    const prompt = this.energyMovePrompt();
+    if (!prompt || !prompt.availableEnergyIndices.includes(index)) return;
+    this.energyMovePrompt.set({ ...prompt, selectedEnergyIndex: index });
+  }
+
+  selectEnergyMoveTarget(instanceId: string): void {
+    const prompt = this.energyMovePrompt();
+    if (!prompt || !prompt.availableTargetInstanceIds.includes(instanceId)) return;
+    this.energyMovePrompt.set({ ...prompt, selectedTargetInstanceId: instanceId });
+  }
+
+  confirmEnergyMove(): void {
+    const prompt = this.energyMovePrompt();
+    const active = this.myBoard()?.active;
+    if (!prompt || !active) return;
+    const action = buildEnergyMoveAction(prompt, active.attachedEnergies);
+    if (action) this.onAction(action);
+  }
+
   private attachNoopMessage(reason: string, energyType: string, heads: number, attackName: string): string {
     const type = energyType && energyType !== 'ANY' ? energyType : '';
     if (reason === 'NO_HEADS') {
@@ -1951,6 +2301,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case ActionType.CONCEDE:
       case ActionType.REPLACE_ACTIVE_AFTER_KO:
       case ActionType.SELECT_SWITCH_TARGET:
+      case ActionType.SELECT_ENERGY_MOVE:
       case ActionType.CONFIRM_SETUP:
       case ActionType.CHOOSE_FIRST_PLAYER:
       case ActionType.TAKE_PRIZE:
@@ -2206,6 +2557,18 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onMulliganBannerDone(): void {
     this.mulliganCeremony.acknowledgeBanner();
+  }
+
+  onMulliganRevealContinue(revealId: string): void {
+    clearTimeout(this._mulliganRevealTimer);
+    this.mulliganRevealData.set(null);
+    this.mulliganWaitingData.set(null);
+    this.gameService.processAction(this.gameId, {
+      type: ActionType.MULLIGAN_ACK,
+      extra: { revealId },
+    }).subscribe();
+    this._mulliganRevealResolve?.();
+    this._mulliganRevealResolve = undefined;
   }
 
   onMatchStartBannerDone(): void {

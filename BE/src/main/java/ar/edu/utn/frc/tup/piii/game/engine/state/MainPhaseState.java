@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.game.engine.state;
 
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
 import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
@@ -176,6 +177,8 @@ public class MainPhaseState extends AbstractEmptyState {
             fail(ctx, "Target Pokemon not in play: " + targetId);
             return;
         }
+        boolean activeEvolution = pb.getActive() != null
+            && pb.getActive().getInstanceId().equals(target.getInstanceId());
         if (target.getTurnsInPlay() < 1) {
             fail(ctx, "Pokemon must be in play for at least 1 turn before evolving");
             return;
@@ -226,6 +229,10 @@ public class MainPhaseState extends AbstractEmptyState {
                 .payload(Map.of("playerId", action.playerId(), "pokemonName", evolved.getName(),
                     "reason", "EVOLUTION"))
                 .build());
+        }
+        if (activeEvolution) {
+            ctx.enqueueEvent(ActivePokemonEventFactory.entered(
+                ctx.getGameId(), action.playerId(), evolved, ActivePokemonEventFactory.SOURCE_EVOLUTION_ACTIVE));
         }
 
         ctx.setLastResult(GameActionResult.success(List.of()));
@@ -543,6 +550,8 @@ public class MainPhaseState extends AbstractEmptyState {
         pb.setActive(replacement);
         pb.getBench().add(active);
         active.getStatusConditions().clear();
+        ctx.enqueueEvent(ActivePokemonEventFactory.entered(
+            ctx.getGameId(), action.playerId(), replacement, ActivePokemonEventFactory.SOURCE_RETREAT));
 
         ctx.setRetreatedThisTurn(true);
 
@@ -906,6 +915,8 @@ public class MainPhaseState extends AbstractEmptyState {
         board.setActive(replacement);
         ctx.setAwaitingReplacement(false);
         ctx.setAwaitingReplacementPlayerId(null);
+        ctx.enqueueEvent(ActivePokemonEventFactory.entered(
+            ctx.getGameId(), action.playerId(), replacement, ActivePokemonEventFactory.SOURCE_REPLACEMENT));
 
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("ACTIVE_REPLACED")
@@ -999,6 +1010,8 @@ public class MainPhaseState extends AbstractEmptyState {
         pb.setActive(replacement);
         pb.getBench().add(old);
         old.getStatusConditions().clear();
+        ctx.enqueueEvent(ActivePokemonEventFactory.entered(
+            ctx.getGameId(), pb.getUserId(), replacement, ActivePokemonEventFactory.SOURCE_SWITCH));
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("STATUS_REMOVED")
             .gameId(ctx.getGameId())

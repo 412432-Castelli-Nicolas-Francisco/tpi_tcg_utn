@@ -9,6 +9,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.AttackValidationContext;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
@@ -58,6 +59,9 @@ public class BotEasyStrategy implements BotStrategy {
         if (context.isAwaitingAttachSelection()) {
             return attachSelectionActions(context);
         }
+        if (context.isAwaitingEnergyMoveSelection()) {
+            return energyMoveSelectionActions(context);
+        }
         if (context.isAwaitingSwitchSelection()) {
             return switchSelectionActions(context);
         }
@@ -76,10 +80,20 @@ public class BotEasyStrategy implements BotStrategy {
 
         List<GameAction> actions = new ArrayList<>();
         actions.addAll(playBasicActions(context, board, playerId));
+        actions.addAll(trainerActions(context, board, playerId));
         actions.addAll(attachEnergyActions(context, board, playerId));
         actions.addAll(attackActions(context, board, playerId));
         actions.add(endTurn(playerId));
         return actions;
+    }
+
+    /**
+     * EASY and MEDIUM do not play Trainer cards. HARD overrides this with the full
+     * trainer-playing heuristic. Keeping this as a no-op here lets the shared
+     * getAvailableActions() pipeline route trainer logic through difficulty-specific code.
+     */
+    protected List<GameAction> trainerActions(GameContext context, PlayerBoard board, Long playerId) {
+        return List.of();
     }
 
     @Override
@@ -158,6 +172,31 @@ public class BotEasyStrategy implements BotStrategy {
             pick.getInstanceId(),
             null,
             java.util.Map.of("targetInstanceId", pick.getInstanceId())
+        ));
+    }
+
+    private List<GameAction> energyMoveSelectionActions(GameContext context) {
+        Long playerId = context.getAwaitingEnergyMovePlayerId();
+        PendingEnergyMove pending = context.getPendingEnergyMove();
+        PlayerBoard board = safeBoard(context, playerId);
+        if (playerId == null || pending == null || board == null || board.getActive() == null
+            || pending.getAvailableEnergyIndices().isEmpty()
+            || pending.getAvailableTargetInstanceIds().isEmpty()) {
+            return List.of();
+        }
+        int energyIndex = pending.getAvailableEnergyIndices().get(0);
+        if (energyIndex < 0 || energyIndex >= board.getActive().getAttachedEnergies().size()) {
+            return List.of();
+        }
+        String energyCardId = board.getActive().getAttachedEnergies().get(energyIndex);
+        String targetId = pending.getAvailableTargetInstanceIds().get(0);
+        return List.of(new GameAction(
+            ActionType.SELECT_ENERGY_MOVE, playerId, null, targetId, null,
+            Map.of(
+                "energyIndex", energyIndex,
+                "energyCardId", energyCardId,
+                "targetPokemonId", targetId
+            )
         ));
     }
 

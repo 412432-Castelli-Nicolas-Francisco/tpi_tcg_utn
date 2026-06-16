@@ -1,0 +1,80 @@
+<section class="home-feature-cards" [attr.aria-label]="'HOME.FEATURED_SECTION_ARIA' | translate">
+  <article class="feature-panel feature-panel--codemon" aria-labelledby="codemon-panel-title">
+    <div class="feature-panel__visual" aria-hidden="true">
+      <span class="feature-panel__ring"></span>
+      <span class="feature-panel__spark feature-panel__spark--one"></span>
+      <span class="feature-panel__spark feature-panel__spark--two"></span>
+      <span class="feature-panel__spark feature-panel__spark--three"></span>
+
+      <div class="floating-card-stack">
+        @for (slide of introSlides(); track slide.code; let i = $index) {
+          <img
+            class="floating-card"
+            [class.floating-card--back]="i === 0"
+            [class.floating-card--mid]="i === 1"
+            [class.floating-card--front]="i === 2"
+            [src]="slide.imageUrl"
+            [alt]="slide.title"
+          />
+        }
+      </div>
+    </div>
+
+    <div class="feature-panel__copy">
+      <span class="feature-panel__eyebrow">{{ 'HOME.PANEL_BASE_EYEBROW' | translate }}</span>
+      <h2 id="codemon-panel-title">Codemon</h2>
+      <p>{{ 'HOME.PANEL_BASE_DESC' | translate }}</p>
+    </div>
+  </article>
+
+  <article class="feature-panel feature-panel--weekly" aria-labelledby="weekly-card-title">
+    <div class="feature-panel__visual" aria-hidden="true">
+      <span class="feature-panel__ring"></span>
+      <span class="feature-panel__spark feature-panel__spark--one"></span>
+      <span class="feature-panel__spark feature-panel__spark--two"></span>
+      <span class="feature-panel__spark feature-panel__spark--three"></span>
+
+      @if (weeklyCard(); as card) {
+        <div class="floating-card-stack">
+          <span class="placeholder-card placeholder-card--back"></span>
+          <span class="placeholder-card placeholder-card--mid"></span>
+          <img
+            class="floating-card floating-card--front"
+            [src]="card.imageSmallUrl"
+            [alt]="card.name"
+          />
+        </div>
+      } @else {
+        <div class="floating-card-stack floating-card-stack--placeholder">
+          <span class="placeholder-card placeholder-card--back"></span>
+          <span class="placeholder-card placeholder-card--mid"></span>
+          <span class="placeholder-card placeholder-card--front">
+            <span class="placeholder-card__glow"></span>
+          </span>
+        </div>
+      }
+    </div>
+
+    <div class="feature-panel__copy">
+      <span class="feature-panel__eyebrow">{{ 'HOME.PANEL_WEEKLY_EYEBROW' | translate }}</span>
+      @if (weeklyCard(); as card) {
+        <h2 id="weekly-card-title">{{ card.name }}</h2>
+        <p>{{ 'HOME.PANEL_WEEKLY_USES' | translate: { uses: card.uses } }}</p>
+      } @else {
+        <h2 id="weekly-card-title">{{ 'HOME.PANEL_WEEKLY_TITLE' | translate }}</h2>
+        <p>{{ 'HOME.PANEL_WEEKLY_EMPTY' | translate }}</p>
+      }
+    </div>
+  </article>
+
+  <article class="feature-panel feature-panel--updates" [attr.aria-label]="'HOME.UPDATES_ARIA' | translate">
+    <div class="updates-list">
+      @for (update of updates; track update.titleKey; let i = $index) {
+        <section class="update-item" [style.--update-index]="i">
+          <h3>{{ update.titleKey | translate }}</h3>
+          <p>{{ update.textKey | translate }}</p>
+        </section>
+      }
+    </div>
+  </article>
+</section>

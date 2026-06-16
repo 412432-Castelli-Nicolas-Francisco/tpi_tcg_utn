@@ -1,8 +1,10 @@
 package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+import ar.edu.utn.frc.tup.piii.game.engine.state.PendingMulliganReveal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -39,6 +41,9 @@ public class GameStateDTO {
      */
     private boolean awaitingSwitchSelection;
     private Long awaitingSwitchPlayerId;
+    private boolean awaitingEnergyMoveSelection;
+    private Long awaitingEnergyMovePlayerId;
+    private PendingEnergyMove pendingEnergyMove;
     private boolean finished;
     private Long winnerId;
     private String matchType;
@@ -56,6 +61,15 @@ public class GameStateDTO {
     private boolean supporterPlayedThisTurn;
     private boolean retreatedThisTurn;
 
+    /**
+     * Reveals pending while setupSubPhase == MULLIGAN_REVEAL_PENDING. Populated
+     * so clients that reconnect mid-reveal can rebuild modal/overlay using the
+     * original server deadline (no timer restart on reconnect). handCards is
+     * nulled for the viewer who is the mulligan player (they already see their
+     * hand in player1/player2.hand); opponent sees the full card list.
+     */
+    private List<PendingMulliganRevealDTO> pendingMulliganReveals;
+
     /** ISO-8601 instant when the current turn started (set in DRAW_PHASE). Null before first turn. */
     private Instant turnStartedAt;
 
@@ -64,6 +78,19 @@ public class GameStateDTO {
 
     private PlayerStateDTO player1;
     private PlayerStateDTO player2;
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PendingMulliganRevealDTO {
+        private String revealId;
+        private Long playerId;
+        private int mulliganCount;
+        /** Null when the viewer is the player who mulliganed (they already see their own hand). */
+        private List<String> handCards;
+        private long deadlineEpochMs;
+    }
 
     @Data
     @Builder
@@ -105,6 +132,19 @@ public class GameStateDTO {
         PlayerStateDTO p2 = null;
         Map<String, EnergyProfile> profiles = ctx.getEnergyProfileLookup();
 
+        List<PendingMulliganRevealDTO> pendingReveals = null;
+        if (ctx.getPendingMulliganReveals() != null && !ctx.getPendingMulliganReveals().isEmpty()) {
+            pendingReveals = ctx.getPendingMulliganReveals().values().stream()
+                .map(r -> PendingMulliganRevealDTO.builder()
+                    .revealId(r.getRevealId())
+                    .playerId(r.getPlayerId())
+                    .mulliganCount(r.getMulliganCount())
+                    .handCards(new ArrayList<>(r.getHandCards()))
+                    .deadlineEpochMs(r.getDeadlineEpochMs())
+                    .build())
+                .toList();
+        }
+
         if (ctx.getBoard() != null) {
             if (ctx.getPlayer1Id() != null) {
                 p1 = fromBoard(ctx.getBoard().getBoard(ctx.getPlayer1Id()), profiles, ctx.getCardLookup());
@@ -125,6 +165,9 @@ public class GameStateDTO {
             .awaitingPrizePlayerId(ctx.getAwaitingPrizePlayerId())
             .awaitingSwitchSelection(ctx.isAwaitingSwitchSelection())
             .awaitingSwitchPlayerId(ctx.getAwaitingSwitchPlayerId())
+            .awaitingEnergyMoveSelection(ctx.isAwaitingEnergyMoveSelection())
+            .awaitingEnergyMovePlayerId(ctx.getAwaitingEnergyMovePlayerId())
+            .pendingEnergyMove(ctx.getPendingEnergyMove())
             .finished(ctx.isFinished())
             .winnerId(ctx.getWinnerId())
             .matchType(ctx.getMatchType())
@@ -139,6 +182,7 @@ public class GameStateDTO {
             .turnStartedAt(ctx.getTurnStartedAt())
             .activeStadiumCardId(ctx.getBoard() != null ? ctx.getBoard().getActiveStadiumCardId() : null)
             .activeStadiumOwnerId(ctx.getBoard() != null ? ctx.getBoard().getActiveStadiumOwnerId() : null)
+            .pendingMulliganReveals(pendingReveals)
             .player1(p1)
             .player2(p2)
             .build();

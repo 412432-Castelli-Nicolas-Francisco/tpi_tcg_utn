@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
 import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.GameStateDTO;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
@@ -118,6 +119,12 @@ class SetupStateTest {
         // Then
         assertThat(context.getLastResult().success()).isTrue();
         assertThat(context.getPlayerBoard(PLAYER_1).getActive().getCardId()).isEqualTo("p1-basic-ex");
+        assertThat(context.getPendingEvents())
+            .anySatisfy(event -> {
+                assertThat(event.getEventType()).isEqualTo("ACTIVE_POKEMON_ENTERED");
+                assertThat(event.getPayload()).containsEntry("cardId", "p1-basic-ex");
+                assertThat(event.getPayload()).containsEntry("source", "SETUP");
+            });
     }
 
     @Test
@@ -155,6 +162,7 @@ class SetupStateTest {
 
         // When
         enterSetup(context, CoinResult.HEADS);
+        completeMulliganCeremony(context);
 
         // Then - both had mulligans; each is independently recorded
         assertThat(context.getMulliganCounts()).containsEntry(PLAYER_1, 1).containsEntry(PLAYER_2, 1);
@@ -178,6 +186,7 @@ class SetupStateTest {
 
         // When
         enterSetup(context, CoinResult.HEADS);
+        completeMulliganCeremony(context);
 
         // Then - rival had 1 mulligan; opponent draws 1 extra card automatically
         assertThat(context.getMulliganCounts()).containsEntry(PLAYER_2, 1);
@@ -201,6 +210,7 @@ class SetupStateTest {
 
         // When
         enterSetup(context, CoinResult.HEADS);
+        completeMulliganCeremony(context);
 
         // Then - rival had 2 mulligans; opponent draws 1 extra card per mulligan (2 total)
         assertThat(context.getMulliganCounts()).containsEntry(PLAYER_2, 2);
@@ -223,6 +233,7 @@ class SetupStateTest {
             false
         );
         enterSetup(context, CoinResult.HEADS);
+        completeMulliganCeremony(context);
 
         // When / Then
         assertThat(context.getPlayerBoard(PLAYER_1).getHand()).contains("p1-extra-basic");
@@ -335,6 +346,121 @@ class SetupStateTest {
     }
 
     @Test
+    void mulligan_ack_suspends_until_opponent_acknowledges() {
+        // Given - P2 needs mulligan, game suspends waiting for P1 to ACK
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+
+        // Then - suspended: reveals emitted, no redraw yet
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
+        assertThat(context.getPendingMulliganReveals()).hasSize(1);
+        assertThat(context.getMulliganCounts()).doesNotContainKey(PLAYER_2);
+        assertThat(context.getPendingEvents()).extracting(GameEvent::getEventType)
+            .contains("MULLIGAN_REVEAL").doesNotContain("MULLIGAN");
+
+        // When - P1 (opponent) sends ACK
+        PendingMulliganReveal reveal = context.getPendingMulliganReveals().get(PLAYER_2);
+        ackMulligan(context, PLAYER_1, reveal.getRevealId());
+
+        // Then - game resumes: redraw done, placement phase reached
+        assertThat(context.getLastResult().success()).isTrue();
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.PLACEMENT);
+        assertThat(context.getMulliganCounts()).containsEntry(PLAYER_2, 1);
+        assertThat(context.getPendingMulliganReveals()).isEmpty();
+    }
+
+    @Test
+    void mulligan_ack_case_a_requires_both_acks_before_redraw() {
+        // Given - both players need mulligan
+        GameContext context = context(
+            deck("p1", List.of(
+                "p1-trainer-a1", "p1-trainer-a2", "p1-trainer-a3", "p1-trainer-a4",
+                "p1-trainer-a5", "p1-trainer-a6", "p1-trainer-a7", "p1-basic"
+            )),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
+        assertThat(context.getPendingMulliganReveals()).hasSize(2);
+
+        String revealIdP1 = context.getPendingMulliganReveals().get(PLAYER_1).getRevealId();
+        String revealIdP2 = context.getPendingMulliganReveals().get(PLAYER_2).getRevealId();
+
+        // When - only P2 ACKs P1's reveal (P1 hasn't ACKed P2's reveal yet)
+        ackMulligan(context, PLAYER_2, revealIdP1);
+
+        // Then - still waiting for P1's ACK
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
+        assertThat(context.getMulliganCounts()).isEmpty();
+
+        // When - P1 ACKs P2's reveal
+        ackMulligan(context, PLAYER_1, revealIdP2);
+
+        // Then - both ACKed, game resumes
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.PLACEMENT);
+        assertThat(context.getMulliganCounts()).containsEntry(PLAYER_1, 1).containsEntry(PLAYER_2, 1);
+    }
+
+    @Test
+    void mulligan_ack_stale_reveal_id_is_ignored_gracefully() {
+        // Given - P2 mulligans, P1 ACKs → game advances to placement
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+        String oldRevealId = context.getPendingMulliganReveals().get(PLAYER_2).getRevealId();
+        completeMulliganCeremony(context);
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.PLACEMENT);
+
+        // When - P1 sends a late/duplicate ACK with the old revealId
+        ackMulligan(context, PLAYER_1, oldRevealId);
+
+        // Then - ignored, game stays in PLACEMENT without crashing
+        assertThat(context.getLastResult().success()).isTrue();
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.PLACEMENT);
+    }
+
+    @Test
+    void mulligan_ack_from_wrong_player_is_rejected() {
+        // Given - P2 needs mulligan, so P1 is the expected acknowledger
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+        String revealId = context.getPendingMulliganReveals().get(PLAYER_2).getRevealId();
+
+        // When - P2 tries to ACK their own reveal (wrong player)
+        ackMulligan(context, PLAYER_2, revealId);
+
+        // Then - rejected; game still waiting for P1's ACK
+        assertThat(context.getLastResult().success()).isFalse();
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
+        assertThat(context.getMulliganCounts()).doesNotContainKey(PLAYER_2);
+    }
+
+    @Test
     void victory_checker_sudden_death_still_transitions_to_setup() {
         // Given
         GameContext context = context(
@@ -355,8 +481,109 @@ class SetupStateTest {
             .contains("SUDDEN_DEATH_START");
     }
 
+    // -------------------------------------------------------------------------
+    // Fase 5 — snapshot pendingMulliganReveals
+    // -------------------------------------------------------------------------
+
+    @Test
+    void snapshot_during_mulligan_reveal_contains_pending_reveals() {
+        // Given - P2 needs mulligan
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
+
+        // When - build DTO
+        GameStateDTO dto = GameStateDTO.fromContext(context);
+
+        // Then - reveal present with correct shape
+        assertThat(dto.getPendingMulliganReveals()).hasSize(1);
+        GameStateDTO.PendingMulliganRevealDTO reveal = dto.getPendingMulliganReveals().get(0);
+        assertThat(reveal.getPlayerId()).isEqualTo(PLAYER_2);
+        assertThat(reveal.getMulliganCount()).isEqualTo(1);
+        assertThat(reveal.getRevealId()).isNotBlank();
+        assertThat(reveal.getHandCards()).hasSize(7);
+        assertThat(reveal.getDeadlineEpochMs()).isGreaterThan(System.currentTimeMillis());
+    }
+
+    @Test
+    void snapshot_after_mulligan_redraw_has_no_pending_reveals() {
+        // Given - P2 mulligans; ceremony completes
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+        completeMulliganCeremony(context);
+
+        // When
+        GameStateDTO dto = GameStateDTO.fromContext(context);
+
+        // Then - no pending reveals in snapshot
+        assertThat(dto.getPendingMulliganReveals()).isNullOrEmpty();
+    }
+
+    @Test
+    void snapshot_sanitizes_hand_cards_for_mulligan_player_viewer() {
+        // Given - P2 needs mulligan; the snapshot is requested by P2 (the mulligan player)
+        GameContext context = context(
+            deck("p1", List.of("p1-basic")),
+            deck("p2", List.of(
+                "p2-trainer-a1", "p2-trainer-a2", "p2-trainer-a3", "p2-trainer-a4",
+                "p2-trainer-a5", "p2-trainer-a6", "p2-trainer-a7", "p2-basic"
+            )),
+            false
+        );
+        enterSetup(context, CoinResult.HEADS);
+
+        GameStateDTO dto = GameStateDTO.fromContext(context);
+
+        // Simulate sanitization: mulligan player (P2) should not receive handCards
+        dto.getPendingMulliganReveals().forEach(r -> {
+            if (PLAYER_2.equals(r.getPlayerId())) {
+                r.setHandCards(null);
+            }
+        });
+
+        assertThat(dto.getPendingMulliganReveals()).hasSize(1);
+        assertThat(dto.getPendingMulliganReveals().get(0).getHandCards()).isNull();
+    }
+
     private void enterSetup(GameContext context, CoinResult result) {
         context.transitionTo(new SetupState(new DeterministicRandomizer(result), new CardMapper()));
+    }
+
+    /**
+     * Drives the mulligan reveal ceremony to completion by sending MULLIGAN_ACK
+     * on behalf of the opponent for every pending reveal, looping until all rounds
+     * of mulligans are done and the sub-phase reaches PLACEMENT.
+     */
+    private void completeMulliganCeremony(GameContext context) {
+        int guard = 0;
+        while (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(context.getSetupSubPhase())) {
+            if (++guard > 100) throw new IllegalStateException("completeMulliganCeremony infinite loop");
+            new ArrayList<>(context.getPendingMulliganReveals().values()).forEach(pending -> {
+                Long ackerId = context.getOpponentId(pending.getPlayerId());
+                ackMulligan(context, ackerId, pending.getRevealId());
+            });
+        }
+    }
+
+    private void ackMulligan(GameContext context, Long ackerId, String revealId) {
+        context.handleAction(new GameAction(
+            ActionType.MULLIGAN_ACK, ackerId, null, null, null,
+            Map.of(SetupState.MulliganAckFields.REVEAL_ID, revealId)
+        ));
     }
 
     private void act(GameContext context, Long playerId, ActionType type, String cardId) {

@@ -31,7 +31,9 @@
    host sigue activo (no se abre el popup nativo), pero la selección y el
    input de texto funcionan normalmente. */
 :host app-chat-toggle,
-:host app-chat-toggle * {
+:host app-chat-toggle *,
+:host app-battle-log-toggle,
+:host app-battle-log-toggle * {
   -webkit-user-select: text;
   user-select: text;
 }

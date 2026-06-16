@@ -17,10 +17,12 @@ export enum ActionType {
   REPLACE_ACTIVE_AFTER_KO = 'REPLACE_ACTIVE_AFTER_KO',
   SELECT_BENCH_TARGETS = 'SELECT_BENCH_TARGETS',
   SELECT_ATTACH_TARGETS = 'SELECT_ATTACH_TARGETS',
+  SELECT_ENERGY_MOVE = 'SELECT_ENERGY_MOVE',
   SELECT_SWITCH_TARGET = 'SELECT_SWITCH_TARGET',
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
   CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
+  MULLIGAN_ACK = 'MULLIGAN_ACK',
 }
 
 export enum StatusCondition {
@@ -113,6 +115,35 @@ export interface PendingBenchDamageDTO {
   applyWeaknessResistance: boolean;
 }
 
+/** Shape of the MULLIGAN_REVEAL WebSocket event payload. */
+export interface MulliganRevealEvent {
+  revealId: string;
+  playerId: number;
+  mulliganCount: number;
+  /** Cards being revealed — present for the opponent; absent (null) when the viewer is the mulligan player. */
+  handCards: string[] | null;
+  deadlineEpochMs: number;
+}
+
+/** One pending reveal entry inside GameStateDTO — used for reconnect/snapshot replay. */
+export interface PendingMulliganRevealDTO {
+  revealId: string;
+  playerId: number;
+  mulliganCount: number;
+  /** Null when the viewer is the mulligan player (BE sanitizes their own reveal). */
+  handCards: string[] | null;
+  deadlineEpochMs: number;
+}
+
+export interface PendingEnergyMoveDTO {
+  attackerInstanceId: string;
+  attackerCardId: string;
+  defenderInstanceId: string;
+  attackName: string;
+  availableEnergyIndices: number[];
+  availableTargetInstanceIds: string[];
+}
+
 export interface GameStateDTO {
   gameId: number;
   currentStateName: string;
@@ -129,6 +160,9 @@ export interface GameStateDTO {
    *  that must be resolved before END_TURN can fire. */
   awaitingSwitchSelection?: boolean;
   awaitingSwitchPlayerId?: number | null;
+  awaitingEnergyMoveSelection?: boolean;
+  awaitingEnergyMovePlayerId?: number | null;
+  pendingEnergyMove?: PendingEnergyMoveDTO | null;
   finished: boolean;
   winnerId: number | null;
   matchType: string;
@@ -139,6 +173,12 @@ export interface GameStateDTO {
   /** Per-player redraw count during SETUP. Used to replay the mulligan
    * ceremony for clients that subscribed after the live MULLIGAN events. */
   mulliganCounts?: Record<number, number> | null;
+  /**
+   * Non-null while setupSubPhase === MULLIGAN_REVEAL_PENDING. Used to rebuild
+   * modal/overlay on reconnect using the original server deadline (no timer restart).
+   * handCards is null for the viewer who is the mulligan player.
+   */
+  pendingMulliganReveals?: PendingMulliganRevealDTO[] | null;
   energyAttachedThisTurn: boolean;
   supporterPlayedThisTurn: boolean;
   retreatedThisTurn: boolean;
@@ -199,7 +239,7 @@ export interface GameActionResult {
 export interface CreateGameRequest {
   deckId: number;
   matchType: 'PVE' | 'PVP';
-  botDifficulty?: 'EASY';
+  botDifficulty?: 'EASY' | 'MEDIUM' | 'HARD';
 }
 
 export interface CreateGameResponse {

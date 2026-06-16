@@ -4,8 +4,11 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class CardHandlerRegistry {
@@ -29,10 +32,10 @@ public class CardHandlerRegistry {
      * NoOp handlers are filtered out.
      */
     public List<CardHandler> getActiveHandlers(GameBoard board) {
-        return board.getAllCardsInPlay().stream()
+        return distinctByIdentity(board.getAllCardsInPlay().stream()
             .flatMap(cardId -> getHandlers(cardId).stream())
             .filter(h -> !(h instanceof NoOpCardHandler))
-            .collect(Collectors.toList());
+            .collect(Collectors.toList()));
     }
 
     /**
@@ -52,10 +55,15 @@ public class CardHandlerRegistry {
         if (board.getActiveStadiumCardId() != null) {
             orderedIds.add(board.getActiveStadiumCardId());
         }
-        return orderedIds.stream()
+        return distinctByIdentity(orderedIds.stream()
             .flatMap(cardId -> getHandlers(cardId).stream())
             .filter(h -> !(h instanceof NoOpCardHandler))
-            .collect(Collectors.toList());
+            .collect(Collectors.toList()));
+    }
+
+    private List<CardHandler> distinctByIdentity(List<CardHandler> handlers) {
+        Set<CardHandler> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        return handlers.stream().filter(seen::add).toList();
     }
 
     private List<CardHandler> getHandlers(String cardId) {

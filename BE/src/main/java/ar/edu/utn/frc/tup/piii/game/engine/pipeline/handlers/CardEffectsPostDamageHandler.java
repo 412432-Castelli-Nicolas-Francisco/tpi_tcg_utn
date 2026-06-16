@@ -25,6 +25,9 @@ public class CardEffectsPostDamageHandler extends AttackHandler {
             for (CardHandler handler : handlers) {
                 handler.onAfterDamageApplied(request, request.getContext());
             }
+            if (request.getContext().isAwaitingEnergyMoveSelection()) {
+                return request.getResult();
+            }
         }
         return proceed(request);
     }

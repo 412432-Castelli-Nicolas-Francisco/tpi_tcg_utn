@@ -31,5 +31,20 @@
 .home-hero {
   position: absolute;
   inset: 0;
+  display: block;
   z-index: 2;
+}
+
+app-home-news-section {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(10px, 2.2vh, 24px);
+  z-index: 4;
+}
+
+@media (max-height: 700px) {
+  app-home-news-section {
+    bottom: 8px;
+  }
 }

@@ -3,17 +3,26 @@ package ar.edu.utn.frc.tup.piii.game.engine.state;
 import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
 import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.YveltalEvilBallHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.DamageType;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.shared.util.DeterministicRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,6 +30,60 @@ class AttackPhaseStateTest {
 
     private static final Long PLAYER_1 = 1L;
     private static final Long PLAYER_2 = 2L;
+
+    @Test
+    void evil_ball_from_bot_action_without_extra_deals_damage_and_finishes_attack() {
+        AttackDefinition evilBall = AttackDefinition.builder()
+            .name("Evil Ball")
+            .cost(List.of("Darkness", "Colorless"))
+            .baseDamage(20)
+            .damageType(DamageType.PLUS)
+            .build();
+        InPlayPokemon attacker = pokemonWithEnergies("yveltal", "dark-1", "dark-2");
+        attacker.setCardId("xy1-79");
+        attacker.setAttacks(List.of(evilBall));
+        InPlayPokemon defender = pokemon("defender");
+        PlayerBoard player1 = PlayerBoard.builder()
+            .userId(PLAYER_1)
+            .active(attacker)
+            .deck(new ArrayList<>(List.of("p1-card")))
+            .prizesCount(1)
+            .build();
+        PlayerBoard player2 = PlayerBoard.builder()
+            .userId(PLAYER_2)
+            .active(defender)
+            .deck(new ArrayList<>(List.of("p2-card")))
+            .prizesCount(1)
+            .build();
+        GameContext ctx = GameContext.builder()
+            .gameId(1L)
+            .player1Id(PLAYER_1)
+            .player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1)
+            .randomizer(new DeterministicRandomizer(CoinResult.HEADS))
+            .board(GameBoard.builder().player1Board(player1).player2Board(player2).build())
+            .build();
+        ctx.getEnergyProfileLookup().put("dark-1",
+            new EnergyProfile(EnergyKind.BASIC, List.of("Darkness"), 1, false, false, 0));
+        ctx.getEnergyProfileLookup().put("dark-2",
+            new EnergyProfile(EnergyKind.BASIC, List.of("Darkness"), 1, false, false, 0));
+        CardHandlerRegistry registry = new CardHandlerRegistry(
+            List.of(new YveltalEvilBallHandler("xy1-79")));
+        GameAction botAction = new GameAction(
+            ActionType.DECLARE_ATTACK, PLAYER_1, null, null, "Evil Ball", null);
+
+        new AttackPhaseState(
+            botAction,
+            new AttackPipeline(registry, null, new DeterministicRandomizer()),
+            registry,
+            null
+        ).onEnter(ctx);
+
+        assertThat(ctx.getLastResult().success()).isTrue();
+        assertThat(defender.getDamage()).isEqualTo(60);
+        assertThat(ctx.getPendingEvents())
+            .anyMatch(event -> "DAMAGE_DEALT".equals(event.getEventType()));
+    }
 
     @Test
     void replace_active_after_ko_correct_player_moves_pokemon_and_clears_flag() {
@@ -37,6 +100,12 @@ class AttackPhaseStateTest {
         assertThat(ctx.getLastResult().success()).isTrue();
         assertThat(ctx.getPendingEvents())
             .anyMatch(e -> "ACTIVE_REPLACED".equals(e.getEventType()));
+        assertThat(ctx.getPendingEvents())
+            .anySatisfy(e -> {
+                assertThat(e.getEventType()).isEqualTo("ACTIVE_POKEMON_ENTERED");
+                assertThat(e.getPayload()).containsEntry("cardId", "pikachu-card");
+                assertThat(e.getPayload()).containsEntry("source", "REPLACEMENT");
+            });
     }
 
     @Test
@@ -108,6 +177,12 @@ class AttackPhaseStateTest {
         assertThat(ctx.getPendingSwitches()).isEmpty();
         assertThat(ctx.getPendingEvents())
             .anyMatch(e -> "POKEMON_SWITCHED".equals(e.getEventType()));
+        assertThat(ctx.getPendingEvents())
+            .anySatisfy(e -> {
+                assertThat(e.getEventType()).isEqualTo("ACTIVE_POKEMON_ENTERED");
+                assertThat(e.getPayload()).containsEntry("cardId", "squirtle-card");
+                assertThat(e.getPayload()).containsEntry("source", "SWITCH");
+            });
     }
 
     @Test
@@ -184,6 +259,101 @@ class AttackPhaseStateTest {
         // Queue empty, flag cleared.
         assertThat(ctx.isAwaitingSwitchSelection()).isFalse();
         assertThat(ctx.getPendingSwitches()).isEmpty();
+    }
+
+    @Test
+    void select_energy_move_moves_exact_card_and_resumes_at_knockout() {
+        InPlayPokemon attacker = pokemonWithEnergies("xy1-79", "dark", "dce");
+        InPlayPokemon bench = pokemon("bench");
+        InPlayPokemon defender = pokemon("defender");
+        defender.setMaxHp(90);
+        defender.setCurrentHp(0);
+        defender.setDamage(90);
+        GameContext ctx = contextAwaitingEnergyMove(attacker, bench, defender);
+
+        new AttackPhaseState().handleAction(ctx, new GameAction(
+            ActionType.SELECT_ENERGY_MOVE,
+            PLAYER_1,
+            null,
+            bench.getInstanceId(),
+            null,
+            Map.of(
+                "energyIndex", 1,
+                "energyCardId", "dce",
+                "targetPokemonId", bench.getInstanceId()
+            )
+        ));
+
+        assertThat(attacker.getAttachedEnergies()).containsExactly("dark");
+        assertThat(bench.getAttachedEnergies()).containsExactly("dce");
+        assertThat(ctx.isAwaitingEnergyMoveSelection()).isFalse();
+        assertThat(ctx.getPendingEnergyMove()).isNull();
+        assertThat(ctx.isAwaitingPrize()).isTrue();
+        assertThat(ctx.getPendingEvents()).anyMatch(event -> "ENERGY_MOVED".equals(event.getEventType()));
+    }
+
+    @Test
+    void select_energy_move_rejects_stale_energy_identity_without_mutating_state() {
+        InPlayPokemon attacker = pokemonWithEnergies("xy1-79", "dark", "dce");
+        InPlayPokemon bench = pokemon("bench");
+        GameContext ctx = contextAwaitingEnergyMove(attacker, bench, pokemon("defender"));
+
+        new AttackPhaseState().handleAction(ctx, new GameAction(
+            ActionType.SELECT_ENERGY_MOVE,
+            PLAYER_1,
+            null,
+            bench.getInstanceId(),
+            null,
+            Map.of(
+                "energyIndex", 1,
+                "energyCardId", "wrong-card",
+                "targetPokemonId", bench.getInstanceId()
+            )
+        ));
+
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.isAwaitingEnergyMoveSelection()).isTrue();
+        assertThat(attacker.getAttachedEnergies()).containsExactly("dark", "dce");
+        assertThat(bench.getAttachedEnergies()).isEmpty();
+    }
+
+    private GameContext contextAwaitingEnergyMove(
+        InPlayPokemon attacker,
+        InPlayPokemon bench,
+        InPlayPokemon defender
+    ) {
+        PlayerBoard player1 = PlayerBoard.builder()
+            .userId(PLAYER_1)
+            .active(attacker)
+            .deck(new ArrayList<>(List.of("p1-card")))
+            .prizesCount(1)
+            .build();
+        player1.getBench().add(bench);
+        PlayerBoard player2 = PlayerBoard.builder()
+            .userId(PLAYER_2)
+            .active(defender)
+            .deck(new ArrayList<>(List.of("p2-card")))
+            .prizesCount(2)
+            .build();
+        player2.getBench().add(pokemon("defender-bench"));
+        GameContext ctx = GameContext.builder()
+            .gameId(1L)
+            .player1Id(PLAYER_1)
+            .player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1)
+            .board(GameBoard.builder().player1Board(player1).player2Board(player2).build())
+            .build();
+        ctx.setAwaitingEnergyMoveSelection(true);
+        ctx.setAwaitingEnergyMovePlayerId(PLAYER_1);
+        ctx.setPendingEnergyMove(PendingEnergyMove.builder()
+            .attackerInstanceId(attacker.getInstanceId())
+            .attackerCardId(attacker.getCardId())
+            .defenderInstanceId(defender.getInstanceId())
+            .attackName("Y Cyclone")
+            .availableEnergyIndices(List.of(0, 1))
+            .availableTargetInstanceIds(List.of(bench.getInstanceId()))
+            .build());
+        return ctx;
     }
 
     private GameContext contextAwaitingSwitch(Long awaitingPlayerId,

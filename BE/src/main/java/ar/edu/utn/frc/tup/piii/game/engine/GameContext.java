@@ -3,12 +3,15 @@ package ar.edu.utn.frc.tup.piii.game.engine;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.PendingMulliganReveal;
+import ar.edu.utn.frc.tup.piii.game.engine.state.SetupSubPhase;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -55,6 +58,7 @@ public class GameContext {
     private Long player2Id;
     private String matchType;
     private String botPersonality;
+    private String botDifficulty;
     private Long currentTurnPlayerId;
     private int turnNumber;
     private boolean firstTurn;
@@ -97,6 +101,15 @@ public class GameContext {
     private ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach pendingDiscardEnergyAttach;
 
     /**
+     * Set while Y Cyclone waits for the attacker to choose one attached Energy
+     * card and one Benched Pokemon. Damage has already been dealt, but knockout
+     * resolution is paused until the mandatory move finishes.
+     */
+    private boolean awaitingEnergyMoveSelection;
+    private Long awaitingEnergyMovePlayerId;
+    private PendingEnergyMove pendingEnergyMove;
+
+    /**
      * Set while an attack effect (Rapid Spin et al.) has queued one or more bench
      * switches that the players must resolve before the turn ends. Attack pipeline
      * pauses post-damage and AttackPhaseState refuses any non-CONCEDE action other
@@ -134,6 +147,21 @@ public class GameContext {
 
     @Builder.Default
     private Map<Long, Integer> mulliganCounts = new HashMap<>();
+
+    /**
+     * Sub-phase inside SETUP. Drives the mulligan-reveal handshake:
+     * INITIAL_DRAW → MULLIGAN_REVEAL_PENDING (zero or more times) → PLACEMENT.
+     * Null is treated as INITIAL_DRAW for backwards-compatible snapshots.
+     */
+    private SetupSubPhase setupSubPhase;
+
+    /**
+     * Per-player pending mulligan reveal (keyed by the player whose hand is
+     * being revealed). Populated while setupSubPhase == MULLIGAN_REVEAL_PENDING;
+     * cleared after the corresponding redraw runs.
+     */
+    @Builder.Default
+    private Map<Long, PendingMulliganReveal> pendingMulliganReveals = new HashMap<>();
 
     /** XP earned from knocking out opposing Pokemon, accumulated per player. */
     @Builder.Default

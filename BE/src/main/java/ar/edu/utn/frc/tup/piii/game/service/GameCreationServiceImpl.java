@@ -73,15 +73,25 @@ public class GameCreationServiceImpl implements GameCreationService {
     private final AfterCommitExecutor afterCommitExecutor;
 
     private final SecureRandom random = new SecureRandom();
-    private Long botUserId;
+
+    /** Resolved at startup: difficulty (EASY/MEDIUM/HARD) → bot user id. */
+    private Map<String, Long> botUserIdByDifficulty;
 
     @PostConstruct
-    void resolveBotUserId() {
-        botUserId = userRepository.findByUsername("codemon_bot")
+    void resolveBotUserIds() {
+        botUserIdByDifficulty = Map.of(
+            "EASY",   resolveBot("codemon_bot_easy"),
+            "MEDIUM", resolveBot("codemon_bot_medium"),
+            "HARD",   resolveBot("codemon_bot_hard")
+        );
+        log.info("Bot users resolved per difficulty: {}", botUserIdByDifficulty);
+    }
+
+    private Long resolveBot(String username) {
+        return userRepository.findByUsername(username)
             .map(u -> u.getId())
             .orElseThrow(() -> new IllegalStateException(
-                "Bot user 'codemon_bot' not found in DB — check Flyway migrations"));
-        log.info("Bot user resolved: id={}", botUserId);
+                "Bot user '" + username + "' not found in DB — check Flyway migrations"));
     }
 
     @Override
@@ -105,20 +115,25 @@ public class GameCreationServiceImpl implements GameCreationService {
     // PVE
     // -------------------------------------------------------------------------
 
+    private static final java.util.Set<String> ALLOWED_DIFFICULTIES =
+        java.util.Set.of("EASY", "MEDIUM", "HARD");
+
     private CreateGameResponse createPveGame(Long userId, CreateGameRequest request) {
-        if (request.botDifficulty() != null && !"EASY".equals(request.botDifficulty())) {
+        String difficulty = request.botDifficulty() != null ? request.botDifficulty() : "EASY";
+        if (!ALLOWED_DIFFICULTIES.contains(difficulty)) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                "Only EASY bot difficulty is currently available");
+                "Unsupported bot difficulty '" + difficulty + "'. Allowed: " + ALLOWED_DIFFICULTIES);
         }
+        Long botUserId = botUserIdByDifficulty.get(difficulty);
         Deck humanDeck = loadDeck(request.deckId(), userId);
         List<Card> humanCards = expandDeck(humanDeck.getId());
 
-        List<Deck> starters = deckRepository.findByIsStarterTrueAndUserIdIsNull();
-        if (starters.isEmpty()) {
+        List<Deck> botStarters = deckRepository.findByUserIdAndIsStarterTrue(botUserId);
+        if (botStarters.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "No starter decks available for the bot");
+                "No decks available for bot difficulty " + difficulty);
         }
-        Deck botDeck = starters.get(random.nextInt(starters.size()));
+        Deck botDeck = botStarters.get(random.nextInt(botStarters.size()));
         List<Card> botCards = expandDeck(botDeck.getId());
 
         String personality = BOT_PERSONALITIES[random.nextInt(BOT_PERSONALITIES.length)];
@@ -128,14 +143,14 @@ public class GameCreationServiceImpl implements GameCreationService {
             .player1DeckId(humanDeck.getId())
             .player2Id(botUserId)
             .player2DeckId(botDeck.getId())
-            .botDifficulty("EASY")
+            .botDifficulty(difficulty)
             .botPersonality(personality)
             .status("ACTIVE")
             .turnNumber(0)
             .startedAt(LocalDateTime.now())
             .build());
 
-        gameEngine.initializeGame(game.getId(), userId, botUserId, "PVE", personality,
+        gameEngine.initializeGame(game.getId(), userId, botUserId, "PVE", personality, difficulty,
             humanCards, botCards);
         afterCommitExecutor.execute(() -> botChatService.onGameCreated(game));
 

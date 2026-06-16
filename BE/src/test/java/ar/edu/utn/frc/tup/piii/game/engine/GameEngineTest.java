@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.Marker;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
@@ -15,6 +16,7 @@ import ar.edu.utn.frc.tup.piii.shared.exception.NotYourTurnException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.integration.support.locks.LockRegistry;
+import org.springframework.scheduling.TaskScheduler;
 
 import java.util.List;
 import java.util.Optional;
@@ -55,6 +57,7 @@ class GameEngineTest {
             mock(AttackEffectRepositoryPort.class),
             mock(MatchClosurePort.class),
             mock(ar.edu.utn.frc.tup.piii.game.repository.GameRepository.class),
+            mock(TaskScheduler.class),
             "test"
         );
     }
@@ -303,6 +306,42 @@ class GameEngineTest {
         // @JsonIgnore fields must be null after roundtrip — GameEngine re-injects them on load
         assertThat(restored.getRandomizer()).isNull();
         assertThat(restored.getCurrentState()).isNull();
+    }
+
+    @Test
+    void pendingEnergyMoveSurvivesSnapshotAndIsExposedInStateDto() {
+        PendingEnergyMove pending = PendingEnergyMove.builder()
+            .attackerInstanceId("attacker-instance")
+            .attackerCardId("xy1-79")
+            .defenderInstanceId("defender-instance")
+            .attackName("Y Cyclone")
+            .availableEnergyIndices(List.of(0, 2))
+            .availableTargetInstanceIds(List.of("bench-a", "bench-b"))
+            .build();
+        GameContext original = GameContext.builder()
+            .gameId(42L)
+            .player1Id(1L)
+            .player2Id(2L)
+            .currentStateName("ATTACK_PHASE")
+            .awaitingEnergyMoveSelection(true)
+            .awaitingEnergyMovePlayerId(1L)
+            .pendingEnergyMove(pending)
+            .board(GameBoard.builder()
+                .player1Board(PlayerBoard.builder().userId(1L).build())
+                .player2Board(PlayerBoard.builder().userId(2L).build())
+                .build())
+            .build();
+
+        GameContext restored = new GameSnapshotService().deserialize(
+            new GameSnapshotService().serialize(original));
+        GameStateDTO dto = GameStateDTO.fromContext(restored);
+
+        assertThat(restored.isAwaitingEnergyMoveSelection()).isTrue();
+        assertThat(restored.getPendingEnergyMove().getAvailableEnergyIndices()).containsExactly(0, 2);
+        assertThat(dto.isAwaitingEnergyMoveSelection()).isTrue();
+        assertThat(dto.getAwaitingEnergyMovePlayerId()).isEqualTo(1L);
+        assertThat(dto.getPendingEnergyMove().getAvailableTargetInstanceIds())
+            .containsExactly("bench-a", "bench-b");
     }
 
     private static InPlayPokemon pokemon(String cardId, int hp) {

@@ -64,6 +64,7 @@ const TOAST_EVENTS = new Set([
   'PLAYER_DISCONNECTED',
   'PLAYER_RECONNECTED',
   'TURN_TIMEOUT',
+  'CARD_SEARCHED',
 ]);
 
 let toastCounter = 0;
@@ -380,6 +381,10 @@ export class NotificationCenterComponent implements OnDestroy {
         const isMe = Number(p['playerId']) === this.myUserId();
         return isMe ? `Your turn timed out.` : `Opponent's turn timed out.`;
       }
+      case 'CARD_SEARCHED': {
+        const cardName = String(p['cardName'] ?? '');
+        return this.translate.instant('GAME.NOTIFICATION.CARD_SEARCHED', { cardName });
+      }
       default:
         return event.eventType;
     }
@@ -407,6 +412,7 @@ export class NotificationCenterComponent implements OnDestroy {
       case 'PLAYER_DISCONNECTED': return 'status';
       case 'PLAYER_RECONNECTED': return 'info';
       case 'TURN_TIMEOUT': return 'status';
+      case 'CARD_SEARCHED': return 'info';
       default: return 'info';
     }
   }

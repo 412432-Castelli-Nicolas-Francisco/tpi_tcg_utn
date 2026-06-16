@@ -1,6 +1,9 @@
 package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotEasyStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotHardStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotMediumStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotStrategyRouter;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotTurnService;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
@@ -24,7 +27,9 @@ import ar.edu.utn.frc.tup.piii.game.engine.state.DrawPhaseState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.EndPhaseState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
 import ar.edu.utn.frc.tup.piii.game.engine.state.MainPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.PendingMulliganReveal;
 import ar.edu.utn.frc.tup.piii.game.engine.state.SetupState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.SetupSubPhase;
 import ar.edu.utn.frc.tup.piii.shared.exception.InvalidActionException;
 import ar.edu.utn.frc.tup.piii.shared.exception.NotYourTurnException;
 import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
@@ -34,10 +39,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.integration.support.locks.LockRegistry;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.locks.Lock;
+import org.springframework.scheduling.TaskScheduler;
 
 /**
  * The ONLY @Service in the game engine core.
@@ -79,8 +88,12 @@ public class GameEngine {
     private final AttackEffectRepositoryPort attackEffectRepo;
     private final MatchClosurePort matchClosurePort;
     private final GameRepository gameRepository;
+    private final TaskScheduler taskScheduler;
     private final String lockPrefix;
     private final String timeoutLockKey;
+
+    /** In-memory map of revealId → scheduled auto-ACK future for mulligan timeouts. */
+    private final Map<String, ScheduledFuture<?>> pendingRevealTimers = new ConcurrentHashMap<>();
 
     // --- POJO services (created here, no @Component) ---
     @Getter
@@ -101,6 +114,7 @@ public class GameEngine {
             AttackEffectRepositoryPort attackEffectRepo,
             MatchClosurePort matchClosurePort,
             GameRepository gameRepository,
+            TaskScheduler taskScheduler,
             @Value("${spring.profiles.active:dev}") String profile) {
 
         this.registry = registry;
@@ -110,6 +124,7 @@ public class GameEngine {
         this.attackEffectRepo = attackEffectRepo;
         this.matchClosurePort = matchClosurePort;
         this.gameRepository = gameRepository;
+        this.taskScheduler = taskScheduler;
         this.lockPrefix = profile + ":lock:game:";
         this.timeoutLockKey = profile + ":lock:timeout:tick";
 
@@ -123,11 +138,16 @@ public class GameEngine {
         // construction. triggerBot=false prevents each bot action from spawning another async
         // bot turn (the BotTurnService loop already drives the whole turn).
         this.botTurnService = new BotTurnService(
-            new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
+            new BotStrategyRouter(
+                new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
+                new BotMediumStrategy(new java.security.SecureRandom(), energyValidator, registry),
+                new BotHardStrategy(new java.security.SecureRandom(), energyValidator, registry)
+            ),
             (ctx2, action) -> {
                 Long actingId;
                 if (ctx2.isAwaitingBenchSelection()) actingId = ctx2.getAwaitingBenchSelectionPlayerId();
                 else if (ctx2.isAwaitingAttachSelection()) actingId = ctx2.getAwaitingAttachSelectionPlayerId();
+                else if (ctx2.isAwaitingEnergyMoveSelection()) actingId = ctx2.getAwaitingEnergyMovePlayerId();
                 else if (ctx2.isAwaitingSwitchSelection()) actingId = ctx2.getAwaitingSwitchPlayerId();
                 else if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();
                 else if (ctx2.isAwaitingPrize()) actingId = ctx2.getAwaitingPrizePlayerId();
@@ -195,6 +215,7 @@ public class GameEngine {
             events.forEach(eventPublisher::publish);
 
             snapshotRepo.save(gameId, ctx);
+            syncMulliganRevealTimers(gameId, ctx);
 
             // PVE fast-path: if the game just entered AWAIT_FIRST_PLAYER_CHOICE and the bot won
             // the coin flip, resolve the choice synchronously while we still hold the lock.
@@ -346,12 +367,20 @@ public class GameEngine {
                                       String matchType, String botPersonality,
                                       List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player1Deck,
                                       List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player2Deck) {
+        return initializeGame(gameId, player1Id, player2Id, matchType, botPersonality, null, player1Deck, player2Deck);
+    }
+
+    public GameContext initializeGame(Long gameId, Long player1Id, Long player2Id,
+                                      String matchType, String botPersonality, String botDifficulty,
+                                      List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player1Deck,
+                                      List<ar.edu.utn.frc.tup.piii.cards.entity.Card> player2Deck) {
         GameContext ctx = GameContext.builder()
             .gameId(gameId)
             .player1Id(player1Id)
             .player2Id(player2Id)
             .matchType(matchType)
             .botPersonality(botPersonality)
+            .botDifficulty(botDifficulty)
             .build();
 
         // Build and link player boards
@@ -385,6 +414,7 @@ public class GameEngine {
         ctx.drainEvents().forEach(eventPublisher::publish);
 
         snapshotRepo.save(gameId, ctx);
+        syncMulliganRevealTimers(gameId, ctx);
 
         // Frente A — emit STATE_SYNC so the FE has the initial board without an
         // extra HTTP GET /state on game creation.
@@ -435,6 +465,10 @@ public class GameEngine {
             if (!playerId.equals(ctx.getPlayer1Id()) && !playerId.equals(ctx.getPlayer2Id())) {
                 throw new NotYourTurnException();
             }
+            if (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())
+                    && action.type() != ActionType.MULLIGAN_ACK) {
+                throw new InvalidActionException("Must acknowledge mulligan reveal before placing Pokémon");
+            }
             return;
         }
         if ("AWAIT_FIRST_PLAYER_CHOICE".equals(ctx.getCurrentStateName())) {
@@ -458,6 +492,14 @@ public class GameEngine {
             }
             if (action.type() != ActionType.SELECT_ATTACH_TARGETS) {
                 throw new InvalidActionException("Must pick where to attach the Energy first");
+            }
+        } else if (ctx.isAwaitingEnergyMoveSelection()) {
+            if (!playerId.equals(ctx.getAwaitingEnergyMovePlayerId())) {
+                throw new NotYourTurnException("Waiting for an Energy move from player "
+                    + ctx.getAwaitingEnergyMovePlayerId());
+            }
+            if (action.type() != ActionType.SELECT_ENERGY_MOVE) {
+                throw new InvalidActionException("Must choose the Energy and Benched Pokemon first");
             }
         } else if (ctx.isAwaitingSwitchSelection()) {
             if (!playerId.equals(ctx.getAwaitingSwitchPlayerId())) {
@@ -507,6 +549,20 @@ public class GameEngine {
         }
         Long botId = ctx.getPlayer2Id();
 
+        // 0) MULLIGAN_REVEAL_PENDING — bot auto-ACKs any reveal it owes (i.e. the
+        //    human player's hand is being shown to the bot). If after the bot ACKs
+        //    the game is still pending (waiting for the human's ACK of the bot's
+        //    own reveal), bail out; the human's ACK will re-trigger this method.
+        if ("SETUP".equals(ctx.getCurrentStateName())
+            && SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())) {
+            runBotMulliganAck(gameId, ctx, botId);
+            ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+            if (ctx == null || ctx.isFinished()) return;
+            if (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())) {
+                return; // still waiting for human's ACK — will be re-triggered
+            }
+        }
+
         // 1) SETUP — place active + bench + confirm if the bot hasn't yet.
         if ("SETUP".equals(ctx.getCurrentStateName())
             && !ctx.getSetupConfirmedPlayerIds().contains(botId)) {
@@ -534,6 +590,8 @@ public class GameEngine {
             botToMove = botId.equals(ctx.getAwaitingBenchSelectionPlayerId());
         } else if (ctx.isAwaitingAttachSelection()) {
             botToMove = botId.equals(ctx.getAwaitingAttachSelectionPlayerId());
+        } else if (ctx.isAwaitingEnergyMoveSelection()) {
+            botToMove = botId.equals(ctx.getAwaitingEnergyMovePlayerId());
         } else if (ctx.isAwaitingSwitchSelection()) {
             botToMove = botId.equals(ctx.getAwaitingSwitchPlayerId());
         } else if (ctx.isAwaitingReplacement()) {
@@ -640,6 +698,24 @@ public class GameEngine {
                 null
             ))
             .orElse(null);
+    }
+
+    /**
+     * Sends MULLIGAN_ACK for every pending reveal where the bot is the expected
+     * acknowledger (i.e. the human player's hand is being shown to the bot).
+     * Uses the string literal for the revealId field to avoid a cross-package
+     * dependency on SetupState's package-private MulliganAckFields constant.
+     */
+    private void runBotMulliganAck(Long gameId, GameContext ctx, Long botId) {
+        if (ctx.getPendingMulliganReveals() == null) return;
+        for (PendingMulliganReveal pending : ctx.getPendingMulliganReveals().values()) {
+            if (!pending.isAcknowledged() && botId.equals(ctx.getOpponentId(pending.getPlayerId()))) {
+                processActionInternal(gameId, botId, new GameAction(
+                    ActionType.MULLIGAN_ACK, botId, null, null, null,
+                    Map.of("revealId", pending.getRevealId())
+                ), false);
+            }
+        }
     }
 
     /** Picks one Basic as Active, benches the rest (up to 5), and confirms setup. */
@@ -830,6 +906,16 @@ public class GameEngine {
             dto.getPlayer2().setPrizesCount(ctx.getBoard().getBoard(ctx.getPlayer2Id()).getPrizes().size());
         }
 
+        // Mulligan reveals: null out handCards for the mulligan player (they already see
+        // their own hand in player1/player2.hand); the opponent keeps the full list.
+        if (dto.getPendingMulliganReveals() != null) {
+            dto.getPendingMulliganReveals().forEach(r -> {
+                if (viewerId.equals(r.getPlayerId())) {
+                    r.setHandCards(null);
+                }
+            });
+        }
+
         // Annotate viewer's own board with unplayable item card IDs so the FE can
         // disable them before the user attempts to play them (TCG "no effect" rule).
         if (ctx.getBoard() != null && ctx.getCardLookup() != null) {
@@ -845,6 +931,72 @@ public class GameEngine {
         }
 
         return dto;
+    }
+
+    // -------------------------------------------------------------------------
+    // Mulligan reveal timeout
+    // -------------------------------------------------------------------------
+
+    /**
+     * Schedules authoritative 10-second timers for any unacknowledged mulligan
+     * reveals in ctx. Also cancels timers for reveals that were already acknowledged.
+     * Called after every snapshot save during SETUP.
+     */
+    private void syncMulliganRevealTimers(Long gameId, GameContext ctx) {
+        if (!SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())) {
+            return;
+        }
+        Map<Long, PendingMulliganReveal> pendings = ctx.getPendingMulliganReveals();
+        if (pendings == null) return;
+        for (PendingMulliganReveal pending : pendings.values()) {
+            if (pending.isAcknowledged()) {
+                cancelMulliganRevealTimer(pending.getRevealId());
+            } else if (!pendingRevealTimers.containsKey(pending.getRevealId())
+                       && pending.getDeadlineEpochMs() > 0) {
+                scheduleRevealTimer(gameId, pending.getRevealId(), pending.getDeadlineEpochMs());
+            }
+        }
+    }
+
+    private void scheduleRevealTimer(Long gameId, String revealId, long deadlineEpochMs) {
+        ScheduledFuture<?> future = taskScheduler.schedule(
+            () -> processMulliganTimeout(gameId, revealId),
+            Instant.ofEpochMilli(deadlineEpochMs));
+        if (future != null) {
+            pendingRevealTimers.put(revealId, future);
+        }
+    }
+
+    private void cancelMulliganRevealTimer(String revealId) {
+        ScheduledFuture<?> future = pendingRevealTimers.remove(revealId);
+        if (future != null) {
+            future.cancel(false);
+        }
+    }
+
+    /**
+     * Called by the scheduled timer when a mulligan reveal acknowledgement times out.
+     * Loads the snapshot to find the expected acknowledger and auto-sends MULLIGAN_ACK
+     * on their behalf so the ceremony can advance.
+     */
+    public void processMulliganTimeout(Long gameId, String revealId) {
+        pendingRevealTimers.remove(revealId);
+        GameContext peek = snapshotRepo.loadLatest(gameId).orElse(null);
+        if (peek == null || peek.isFinished()) return;
+        if (!SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(peek.getSetupSubPhase())) return;
+        Map<Long, PendingMulliganReveal> pendings = peek.getPendingMulliganReveals();
+        if (pendings == null) return;
+        PendingMulliganReveal pending = pendings.values().stream()
+            .filter(p -> revealId.equals(p.getRevealId()) && !p.isAcknowledged())
+            .findFirst().orElse(null);
+        if (pending == null) return;
+        Long ackerId = peek.getOpponentId(pending.getPlayerId());
+        if (ackerId == null) return;
+        log.info("Mulligan reveal timeout: auto-ACKing revealId={} game={}", revealId, gameId);
+        processActionInternal(gameId, ackerId, new GameAction(
+            ActionType.MULLIGAN_ACK, ackerId, null, null, null,
+            Map.of("revealId", revealId)
+        ), true);
     }
 
     // -------------------------------------------------------------------------

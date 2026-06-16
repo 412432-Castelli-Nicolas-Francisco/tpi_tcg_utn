@@ -70,6 +70,7 @@ export class TopbarComponent implements OnInit {
   readonly navItems: NavItem[] = [
     { id: 'home',       label: 'TOPBAR.HOME',       route: '/launcher/home',       icon: 'heroHome' },
     { id: 'collection', label: 'TOPBAR.COLLECTION',  route: '/launcher/collection', icon: 'heroSquare3Stack3d' },
+    { id: 'catalog',    label: 'TOPBAR.CATALOG',     route: '/launcher/cards',      icon: 'heroRectangleStack' },
     { id: 'play',       label: 'TOPBAR.PLAY',        route: '/launcher/play',       icon: 'heroPlay', prominent: true },
     { id: 'decks',      label: 'TOPBAR.DECKS',       route: '/launcher/decks',      icon: 'heroArchiveBox' },
     { id: 'shop',       label: 'TOPBAR.SHOP',        route: '/launcher/shop',       icon: 'heroShoppingBag' },

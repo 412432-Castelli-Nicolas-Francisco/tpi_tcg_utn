@@ -50,6 +50,40 @@ public class EnergyRequirementValidator {
     }
 
     /**
+     * Returns the number of unpaid cost slots for {@code attackCost} given the energies currently
+     * attached. 0 means the attack is fully payable. Used by bot strategies to decide whether
+     * attaching a candidate energy strictly progresses an attack's payment (i.e. shortfall drops).
+     *
+     * <p>Same payment order as {@link #canAfford}: specific (non-Colorless) costs first, then
+     * Colorless from whatever remains in the pool.
+     */
+    public int unmetCostCount(
+            List<String> attackCost,
+            List<String> attachedEnergyCardIds,
+            Map<String, EnergyProfile> profileLookup) {
+
+        if (attackCost == null || attackCost.isEmpty()) {
+            return 0;
+        }
+        EnergyPool pool = expand(attachedEnergyCardIds, profileLookup);
+        int unmet = 0;
+        for (String required : attackCost) {
+            if (isColorless(required)) {
+                continue;
+            }
+            if (!pool.consumeSpecific(required)) {
+                unmet++;
+            }
+        }
+        long colorlessCost = attackCost.stream().filter(this::isColorless).count();
+        int remaining = pool.totalRemaining();
+        if (remaining < colorlessCost) {
+            unmet += (int) (colorlessCost - remaining);
+        }
+        return unmet;
+    }
+
+    /**
      * Returns the number of energy units a single energy card provides (DCE = 2, all others = 1).
      */
     public int providedUnits(String energyCardId, Map<String, EnergyProfile> profileLookup) {
