@@ -1,0 +1,52 @@
+<section class="home-feature-cards" aria-label="Destacados de Codemon">
+  <article class="feature-panel feature-panel--codemon" aria-labelledby="codemon-panel-title">
+    <div class="feature-panel__visual" aria-hidden="true">
+      <span class="feature-panel__ring"></span>
+      <span class="feature-panel__spark feature-panel__spark--one"></span>
+      <span class="feature-panel__spark feature-panel__spark--two"></span>
+      <span class="feature-panel__spark feature-panel__spark--three"></span>
+
+      <div class="floating-card-stack">
+        @for (slide of introSlides(); track slide.code; let i = $index) {
+          <img
+            class="floating-card"
+            [class.floating-card--back]="i === 0"
+            [class.floating-card--mid]="i === 1"
+            [class.floating-card--front]="i === 2"
+            [src]="slide.imageUrl"
+            [alt]="slide.title"
+          />
+        }
+      </div>
+    </div>
+
+    <div class="feature-panel__copy">
+      <span class="feature-panel__eyebrow">Base Set XY</span>
+      <h2 id="codemon-panel-title">Codemon</h2>
+      <p>Cartas, mazos y duelos rápidos desde el primer sobre.</p>
+    </div>
+  </article>
+
+  <article class="feature-panel feature-panel--weekly" aria-labelledby="weekly-card-title">
+    <div class="feature-panel__visual" aria-hidden="true">
+      <span class="feature-panel__ring"></span>
+      <span class="feature-panel__spark feature-panel__spark--one"></span>
+      <span class="feature-panel__spark feature-panel__spark--two"></span>
+      <span class="feature-panel__spark feature-panel__spark--three"></span>
+
+      <div class="floating-card-stack floating-card-stack--placeholder">
+        <span class="placeholder-card placeholder-card--back"></span>
+        <span class="placeholder-card placeholder-card--mid"></span>
+        <span class="placeholder-card placeholder-card--front">
+          <span class="placeholder-card__glow"></span>
+        </span>
+      </div>
+    </div>
+
+    <div class="feature-panel__copy">
+      <span class="feature-panel__eyebrow">Meta semanal</span>
+      <h2 id="weekly-card-title">Carta más usada de esta semana</h2>
+      <p>Próximamente conectada al ranking real de partidas.</p>
+    </div>
+  </article>
+</section>
