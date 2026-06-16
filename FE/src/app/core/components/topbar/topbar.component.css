@@ -94,6 +94,19 @@
   animation: l1bob 4s ease-in-out infinite;
 }
 
+/* ── Tagline ── */
+
+.topbar-tagline {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(201, 162, 39, 0.72);
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+}
+
 /* ── Desktop Navigation ── */
 
 .nav-desktop {

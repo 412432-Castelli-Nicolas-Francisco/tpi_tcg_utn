@@ -119,6 +119,12 @@ class SetupStateTest {
         // Then
         assertThat(context.getLastResult().success()).isTrue();
         assertThat(context.getPlayerBoard(PLAYER_1).getActive().getCardId()).isEqualTo("p1-basic-ex");
+        assertThat(context.getPendingEvents())
+            .anySatisfy(event -> {
+                assertThat(event.getEventType()).isEqualTo("ACTIVE_POKEMON_ENTERED");
+                assertThat(event.getPayload()).containsEntry("cardId", "p1-basic-ex");
+                assertThat(event.getPayload()).containsEntry("source", "SETUP");
+            });
     }
 
     @Test

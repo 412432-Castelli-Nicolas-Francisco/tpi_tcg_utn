@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine.state;
 
 import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
 import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
@@ -600,6 +601,8 @@ public class AttackPhaseState extends AbstractEmptyState {
         board.getBench().remove(chosen);
         board.setActive(chosen);
         board.getBench().add(oldActive);
+        ctx.enqueueEvent(ActivePokemonEventFactory.entered(
+            ctx.getGameId(), action.playerId(), chosen, ActivePokemonEventFactory.SOURCE_SWITCH));
 
         // TCG rule: Special Conditions are removed when a Pokémon leaves the Active slot.
         if (oldActive.getStatusConditions() != null) {
@@ -703,6 +706,8 @@ public class AttackPhaseState extends AbstractEmptyState {
         board.setActive(replacement);
         ctx.setAwaitingReplacement(false);
         ctx.setAwaitingReplacementPlayerId(null);
+        ctx.enqueueEvent(ActivePokemonEventFactory.entered(
+            ctx.getGameId(), action.playerId(), replacement, ActivePokemonEventFactory.SOURCE_REPLACEMENT));
         ctx.enqueueEvent(GameEvent.builder()
             .eventType(ACTIVE_REPLACED)
             .gameId(ctx.getGameId())

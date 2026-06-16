@@ -1,5 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine.state;
 
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
@@ -64,6 +66,28 @@ class EndPhaseStateTest {
         assertThat(context.getCurrentTurnPlayerId()).isEqualTo(PLAYER_2);
         assertThat(context.getPlayerBoard(PLAYER_2).getHand()).containsExactly("p2-draw");
         assertThat(context.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
+    }
+
+    @Test
+    void resolve_replacement_emits_active_pokemon_entered() {
+        InPlayPokemon replacement = pokemon("replacement");
+        GameContext context = context(pokemon("old-active"), List.of("p2-draw"));
+        PlayerBoard player1 = context.getPlayerBoard(PLAYER_1);
+        player1.setActive(null);
+        player1.getBench().add(replacement);
+        context.setAwaitingReplacement(true);
+        context.setAwaitingReplacementPlayerId(PLAYER_1);
+
+        new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()))
+            .handleAction(context, new GameAction(
+                ActionType.REPLACE_ACTIVE_AFTER_KO, PLAYER_1, null, replacement.getInstanceId(), null, null));
+
+        assertThat(player1.getActive()).isEqualTo(replacement);
+        assertThat(events(context, "ACTIVE_POKEMON_ENTERED"))
+            .anySatisfy(event -> {
+                assertThat(event.getPayload()).containsEntry("cardId", "replacement-card");
+                assertThat(event.getPayload()).containsEntry("source", "REPLACEMENT");
+            });
     }
 
     @Test

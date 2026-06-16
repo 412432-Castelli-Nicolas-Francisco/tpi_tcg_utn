@@ -259,6 +259,34 @@ class MainPhaseStateTest {
         assertThat(evolved.getDamage()).isEqualTo(30);
         assertThat(evolved.getStatusConditions()).doesNotContain(StatusCondition.POISONED);
         assertThat(pb1.getDiscardPile()).contains("xy1-3");
+        assertThat(ctx.getPendingEvents())
+            .filteredOn(event -> "ACTIVE_POKEMON_ENTERED".equals(event.getEventType()))
+            .isEmpty();
+    }
+
+    @Test
+    void evolve_active_emits_active_pokemon_entered() {
+        Card squirtle = basicPokemon("xy1-3", "Squirtle");
+        Card wartortle = stage1Pokemon("xy1-2", "Wartortle", "Squirtle");
+        registerCard(squirtle);
+        registerCard(wartortle);
+
+        InPlayPokemon activeSquirtle = inPlay("xy1-3", "Squirtle");
+        activeSquirtle.setTurnsInPlay(2);
+        pb1.setActive(activeSquirtle);
+        pb1.getHand().add("xy1-2");
+
+        state.handleAction(ctx, new GameAction(
+            ActionType.EVOLVE_POKEMON, P1, "xy1-2", activeSquirtle.getInstanceId(), null, null));
+
+        assertThat(ctx.getLastResult().success()).isTrue();
+        assertThat(pb1.getActive().getCardId()).isEqualTo("xy1-2");
+        assertThat(ctx.getPendingEvents())
+            .anySatisfy(event -> {
+                assertThat(event.getEventType()).isEqualTo("ACTIVE_POKEMON_ENTERED");
+                assertThat(event.getPayload()).containsEntry("cardId", "xy1-2");
+                assertThat(event.getPayload()).containsEntry("source", "EVOLUTION_ACTIVE");
+            });
     }
 
     @Test
@@ -396,6 +424,12 @@ class MainPhaseStateTest {
         assertThat(retreated.getDamage()).isEqualTo(30);
         assertThat(retreated.getAttachedTool()).isEqualTo("xy1-tool");
         assertThat(ctx.isRetreatedThisTurn()).isTrue();
+        assertThat(ctx.getPendingEvents())
+            .anySatisfy(event -> {
+                assertThat(event.getEventType()).isEqualTo("ACTIVE_POKEMON_ENTERED");
+                assertThat(event.getPayload()).containsEntry("cardId", "xy1-20");
+                assertThat(event.getPayload()).containsEntry("source", "RETREAT");
+            });
     }
 
     @Test

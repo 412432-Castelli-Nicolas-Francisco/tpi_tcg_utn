@@ -1,12 +1,14 @@
 package ar.edu.utn.frc.tup.piii.game.engine.state;
 
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
 import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 
@@ -322,7 +324,10 @@ public class SetupState extends AbstractEmptyState {
         }
         Card card = requireBasicCardInHand(context, board, action.cardId());
         board.getHand().remove(action.cardId());
-        board.setActive(cardMapper.toInPlay(card));
+        InPlayPokemon active = cardMapper.toInPlay(card);
+        board.setActive(active);
+        context.enqueueEvent(ActivePokemonEventFactory.entered(
+            context.getGameId(), action.playerId(), active, ActivePokemonEventFactory.SOURCE_SETUP));
         succeed(context);
     }
 

@@ -205,7 +205,21 @@
     "SEASON_PASS": "Pase de Temporada",
     "OPEN_BOOSTER": "Abrir Booster",
     "FACTION": "Bando",
-    "PROFILE": "Perfil"
+    "PROFILE": "Perfil",
+    "FEATURED_SECTION_ARIA": "Destacados de Codemon",
+    "PANEL_BASE_EYEBROW": "Base Set XY",
+    "PANEL_BASE_DESC": "Cartas, mazos y duelos rápidos desde el primer sobre.",
+    "PANEL_WEEKLY_EYEBROW": "Meta semanal",
+    "PANEL_WEEKLY_TITLE": "Carta más usada de esta semana",
+    "PANEL_WEEKLY_USES": "La carta más jugada · {{uses}} usos esta semana",
+    "PANEL_WEEKLY_EMPTY": "Aún no hay datos de esta semana.",
+    "UPDATES_ARIA": "Actualizaciones recientes",
+    "UPDATE_1_TITLE": "Rivales nuevos cada semana",
+    "UPDATE_1_TEXT": "Ajustá tu mazo y desafiá otros jugadores en salas privadas.",
+    "UPDATE_2_TITLE": "Clasificatorias",
+    "UPDATE_2_TEXT": "Demostrá que sos un maestro Codemon, alcanzá el máximo nivel.",
+    "UPDATE_3_TITLE": "PvE para entrenar",
+    "UPDATE_3_TEXT": "Probá tus mazos contra el bot en máxima dificultad."
   },
   "TOPBAR": {
     "HOME": "Inicio",

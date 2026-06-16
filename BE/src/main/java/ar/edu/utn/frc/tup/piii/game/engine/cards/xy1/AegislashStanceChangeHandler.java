@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
 
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.UseAbilityContext;
@@ -77,6 +78,8 @@ public class AegislashStanceChangeHandler extends Xy1CardHandler {
         ownerBoard.getHand().remove(otherFormId);
         ownerBoard.getHand().add(current.getCardId());
         ownerBoard.setActive(newForm);
+        ctx.enqueueEvent(ActivePokemonEventFactory.entered(
+            ctx.getGameId(), ownerBoard.getUserId(), newForm, ActivePokemonEventFactory.SOURCE_EVOLUTION_ACTIVE));
 
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("POKEMON_EVOLVED")

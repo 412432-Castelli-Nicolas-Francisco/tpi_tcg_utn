@@ -38,6 +38,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC_PATHS = {
             "/api/auth/**",
             "/api/cards/**",
+            "/api/home/**",
             "/api/decks/starters",
             "/api/payments/webhook",
             "/api/payments/coin-packages",

@@ -100,6 +100,12 @@ class AttackPhaseStateTest {
         assertThat(ctx.getLastResult().success()).isTrue();
         assertThat(ctx.getPendingEvents())
             .anyMatch(e -> "ACTIVE_REPLACED".equals(e.getEventType()));
+        assertThat(ctx.getPendingEvents())
+            .anySatisfy(e -> {
+                assertThat(e.getEventType()).isEqualTo("ACTIVE_POKEMON_ENTERED");
+                assertThat(e.getPayload()).containsEntry("cardId", "pikachu-card");
+                assertThat(e.getPayload()).containsEntry("source", "REPLACEMENT");
+            });
     }
 
     @Test
@@ -171,6 +177,12 @@ class AttackPhaseStateTest {
         assertThat(ctx.getPendingSwitches()).isEmpty();
         assertThat(ctx.getPendingEvents())
             .anyMatch(e -> "POKEMON_SWITCHED".equals(e.getEventType()));
+        assertThat(ctx.getPendingEvents())
+            .anySatisfy(e -> {
+                assertThat(e.getEventType()).isEqualTo("ACTIVE_POKEMON_ENTERED");
+                assertThat(e.getPayload()).containsEntry("cardId", "squirtle-card");
+                assertThat(e.getPayload()).containsEntry("source", "SWITCH");
+            });
     }
 
     @Test

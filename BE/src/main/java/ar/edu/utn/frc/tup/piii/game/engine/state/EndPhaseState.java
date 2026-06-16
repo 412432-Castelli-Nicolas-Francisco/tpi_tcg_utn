@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.EndTurnContext;
@@ -116,6 +117,8 @@ public class EndPhaseState extends AbstractEmptyState {
         board.setActive(replacement);
         ctx.setAwaitingReplacement(false);
         ctx.setAwaitingReplacementPlayerId(null);
+        ctx.enqueueEvent(ActivePokemonEventFactory.entered(
+            ctx.getGameId(), action.playerId(), replacement, ActivePokemonEventFactory.SOURCE_REPLACEMENT));
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("ACTIVE_REPLACED")
             .gameId(ctx.getGameId())

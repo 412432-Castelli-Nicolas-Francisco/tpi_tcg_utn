@@ -205,7 +205,21 @@
     "SEASON_PASS": "Season Pass",
     "OPEN_BOOSTER": "Open Booster",
     "FACTION": "Faction",
-    "PROFILE": "Profile"
+    "PROFILE": "Profile",
+    "FEATURED_SECTION_ARIA": "Codemon Highlights",
+    "PANEL_BASE_EYEBROW": "Base Set XY",
+    "PANEL_BASE_DESC": "Cards, decks, and fast duels from the first pack.",
+    "PANEL_WEEKLY_EYEBROW": "Weekly Meta",
+    "PANEL_WEEKLY_TITLE": "Most used card this week",
+    "PANEL_WEEKLY_USES": "Most played · {{uses}} uses this week",
+    "PANEL_WEEKLY_EMPTY": "No data yet for this week.",
+    "UPDATES_ARIA": "Recent updates",
+    "UPDATE_1_TITLE": "New rivals every week",
+    "UPDATE_1_TEXT": "Adjust your deck and challenge other players in private rooms.",
+    "UPDATE_2_TITLE": "Ranked Play",
+    "UPDATE_2_TEXT": "Prove you're a Codemon master, reach the highest level.",
+    "UPDATE_3_TITLE": "PvE for training",
+    "UPDATE_3_TEXT": "Test your decks against the bot at max difficulty."
   },
   "TOPBAR": {
     "HOME": "Home",
