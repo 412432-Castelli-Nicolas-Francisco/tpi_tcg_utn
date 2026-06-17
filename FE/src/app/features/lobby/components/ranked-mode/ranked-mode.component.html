@@ -70,10 +70,10 @@
     <button
       type="button"
       class="action-primary"
-      [disabled]="selectedDeckId() === null || isSearching()"
+      [disabled]="selectedDeckId() === null || isSearching() || isFindingMatch()"
       (click)="onFindMatch()"
     >
-      @if (isSearching()) { {{ 'RANKED.SEARCHING' | translate }} } @else { {{ 'RANKED.FIND_MATCH' | translate }} }
+      @if (isSearching() || isFindingMatch()) { {{ 'RANKED.SEARCHING' | translate }} } @else { {{ 'RANKED.FIND_MATCH' | translate }} }
     </button>
   </div>
 
@@ -102,34 +102,70 @@
     </div>
   }
 
-  <!-- Match found overlay -->
+  <!-- Match found overlay — Battle Intro (PNG background + positioned slots) -->
   @if (matchFound()) {
-    <div class="overlay overlay--match">
-      <div class="overlay-content">
-        <h2 class="match-title">{{ 'RANKED.MATCH_FOUND' | translate }}</h2>
+    <div class="bi-overlay">
+      <div class="bi-stage">
 
-        <div class="match-vs">
-          <div class="match-player">
-            <div class="match-avatar">{{ 'RANKED.YOU' | translate }}</div>
-            @if (currentRankImage()) {
-              <img
-                class="rank-emblem rank-emblem--match"
-                [ngSrc]="currentRankImage()!"
-                width="640"
-                height="440"
-                [alt]="currentRank()"
-              />
-            }
-          </div>
-          <div class="vs-badge">{{ 'RANKED.VS' | translate }}</div>
-          <div class="match-player">
-            <div class="match-avatar">{{ opponentName() }}</div>
-            <div class="match-rank">{{ opponentRank() }}</div>
-          </div>
+        <!-- LEFT CARD (RED — current player) -->
+        <!-- Avatar slot -->
+        <div class="bi-slot bi-slot--avatar-left">
+          <span class="bi-initials">{{ currentUsername().slice(0,2).toUpperCase() }}</span>
         </div>
 
-        <p class="countdown-label">{{ 'RANKED.STARTING_IN' | translate }}</p>
-        <div class="countdown">{{ countdown() }}</div>
+        <!-- Trainer name -->
+        <div class="bi-slot bi-slot--name-left">
+          <span class="bi-name">{{ currentUsername() }}</span>
+        </div>
+
+        <!-- Rank emblem -->
+        <div class="bi-slot bi-slot--rank-left">
+          @if (currentRankImage()) {
+            <img class="bi-rank" [ngSrc]="currentRankImage()!" width="64" height="44" [alt]="currentRank()"/>
+          }
+        </div>
+
+        <!-- ELO -->
+        <div class="bi-slot bi-slot--elo-left">
+          <span class="bi-elo-num bi-elo-num--red">{{ points() ?? '—' }}</span>
+        </div>
+
+        <!-- Deck name -->
+        <div class="bi-slot bi-slot--deck-left">
+          <span class="bi-deck-txt">{{ currentDeckName() }}</span>
+        </div>
+
+        <!-- RIGHT CARD (BLUE — opponent) -->
+        <div class="bi-slot bi-slot--avatar-right">
+          <span class="bi-initials">{{ (opponentName() ?? '??').slice(0,2).toUpperCase() }}</span>
+        </div>
+
+        <div class="bi-slot bi-slot--name-right">
+          <span class="bi-name">{{ opponentName() ?? '—' }}</span>
+        </div>
+
+        <div class="bi-slot bi-slot--rank-right">
+          @if (opponentRankImage()) {
+            <img class="bi-rank" [ngSrc]="opponentRankImage()!" width="64" height="44" [alt]="opponentRankName() ?? ''"/>
+          }
+        </div>
+
+        <div class="bi-slot bi-slot--elo-right">
+          <span class="bi-elo-num bi-elo-num--blue">{{ opponentRatingValue() ?? '—' }}</span>
+        </div>
+
+        <div class="bi-slot bi-slot--deck-right">
+          <span class="bi-deck-txt">—</span>
+        </div>
+
+        <!-- MATCH DETAILS (bottom strip) -->
+        <div class="bi-slot bi-slot--ruleset">
+          <span class="bi-detail-val">{{ 'BATTLE.STANDARD_BATTLE' | translate }}</span>
+        </div>
+
+        <div class="bi-slot bi-slot--countdown">
+          <span class="bi-countdown">{{ countdownDisplay() }}</span>
+        </div>
       </div>
     </div>
   }

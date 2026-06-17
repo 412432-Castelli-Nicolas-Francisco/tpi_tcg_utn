@@ -14,6 +14,7 @@ export class AudioService {
   private resumed = false;
   private pendingFadeMs = 0;
   private duckRafId = 0;
+  private pendingDuckSfx: HTMLAudioElement | null = null;
 
   constructor() {
     this.setupResumeOnInteraction();
@@ -213,6 +214,17 @@ export class AudioService {
   playSfxWithDuck(src: string): void {
     if (!this.settingsService.sfxEnabled()) return;
 
+    // Cancel any previous duck+SFX still pending or playing
+    if (this.pendingDuckSfx) {
+      this.pendingDuckSfx.pause();
+      this.pendingDuckSfx.onended = null;
+      this.pendingDuckSfx = null;
+      if (this.duckRafId) {
+        cancelAnimationFrame(this.duckRafId);
+        this.duckRafId = 0;
+      }
+    }
+
     let audio = this.sfxCache.get(src);
     if (!audio) {
       audio = new Audio(src);
@@ -221,6 +233,7 @@ export class AudioService {
     }
 
     const sfx = audio.cloneNode() as HTMLAudioElement;
+    this.pendingDuckSfx = sfx;
     sfx.volume = this.settingsService.sfxVolume() / 100;
 
     const musicAudio = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
@@ -228,11 +241,18 @@ export class AudioService {
 
     if (musicAudio && this.settingsService.musicEnabled()) {
       this.duckMusic(musicAudio, originalVolume * 0.15, 300, () => {
+        if (this.pendingDuckSfx !== sfx) return;
         sfx.play().catch(() => {});
-        sfx.onended = () => this.unduckMusic(musicAudio, originalVolume, 600);
+        sfx.onended = () => {
+          if (this.pendingDuckSfx === sfx) this.pendingDuckSfx = null;
+          this.unduckMusic(musicAudio, originalVolume, 600);
+        };
       });
     } else {
       sfx.play().catch(() => {});
+      sfx.onended = () => {
+        if (this.pendingDuckSfx === sfx) this.pendingDuckSfx = null;
+      };
     }
   }
 

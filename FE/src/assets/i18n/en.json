@@ -381,6 +381,18 @@
     "VS": "VS",
     "STARTING_IN": "Starting in..."
   },
+  "BATTLE": {
+    "RANKED_PLAY": "Ranked Play",
+    "PLAYER_AVATAR": "Player Avatar",
+    "RANK": "Rank",
+    "ELO_RATING": "ELO Rating",
+    "SELECTED_DECK": "Selected Deck",
+    "MATCH_DETAILS": "Match Details",
+    "RULESET": "Ruleset",
+    "STANDARD_BATTLE": "Standard Format",
+    "SINGLE_ELIM": "Single Elimination",
+    "TIME_UNTIL_START": "Time Until Start"
+  },
   "PRIVATE": {
     "TITLE": "Private Room",
     "SUBTITLE": "Play with friends using a room code",

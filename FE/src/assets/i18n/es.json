@@ -381,6 +381,18 @@
     "VS": "VS",
     "STARTING_IN": "Iniciando en..."
   },
+  "BATTLE": {
+    "RANKED_PLAY": "Ranked Play",
+    "PLAYER_AVATAR": "Avatar",
+    "RANK": "Rango",
+    "ELO_RATING": "Rating ELO",
+    "SELECTED_DECK": "Mazo Seleccionado",
+    "MATCH_DETAILS": "Detalles de Partida",
+    "RULESET": "Reglas",
+    "STANDARD_BATTLE": "Formato Estándar",
+    "SINGLE_ELIM": "Eliminación Directa",
+    "TIME_UNTIL_START": "Tiempo para Iniciar"
+  },
   "PRIVATE": {
     "TITLE": "Sala Privada",
     "SUBTITLE": "Jugá con amigos usando un código de sala",

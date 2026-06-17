@@ -114,8 +114,8 @@ class MatchmakingIntegrationTest {
     void fullFlow_twoUsersJoinAndMatch_queueEmptyAndStatusMatched() {
         // -- Phase 1: both users join the queue --
 
-        when(queueEntryRepo.findByUserIdAndStatus(USER1, "WAITING")).thenReturn(Optional.empty());
-        when(queueEntryRepo.findByUserIdAndStatus(USER2, "WAITING")).thenReturn(Optional.empty());
+        when(queueEntryRepo.findAllByUserIdAndStatus(USER1, "WAITING")).thenReturn(List.of());
+        when(queueEntryRepo.findAllByUserIdAndStatus(USER2, "WAITING")).thenReturn(List.of());
 
         SkillRating r1 = rating(USER1, ELO);
         SkillRating r2 = rating(USER2, ELO);
@@ -146,8 +146,8 @@ class MatchmakingIntegrationTest {
 
         QueueEntry matched1 = entry(USER1, DECK1, ELO, "MATCHED");
         QueueEntry matched2 = entry(USER2, DECK2, ELO, "MATCHED");
-        when(queueEntryRepo.findByUserIdAndStatus(USER1, "WAITING")).thenReturn(Optional.of(e1));
-        when(queueEntryRepo.findByUserIdAndStatus(USER2, "WAITING")).thenReturn(Optional.of(e2));
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(USER1, "WAITING")).thenReturn(Optional.of(e1));
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(USER2, "WAITING")).thenReturn(Optional.of(e2));
         when(queueEntryRepo.save(any(QueueEntry.class))).thenReturn(matched1, matched2);
         when(gameCreationService.createGame(any(Long.class), any(CreateGameRequest.class)))
             .thenReturn(new CreateGameResponse(GAME_ID, "ACTIVE"));
@@ -177,7 +177,7 @@ class MatchmakingIntegrationTest {
 
         // -- Phase 3: getStatus returns matched=true --
 
-        when(queueEntryRepo.findByUserIdAndStatus(USER1, "WAITING")).thenReturn(Optional.empty());
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(USER1, "WAITING")).thenReturn(Optional.empty());
         matched1.setGameId(GAME_ID);
         when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(USER1, "MATCHED"))
             .thenReturn(Optional.of(matched1));
@@ -192,7 +192,7 @@ class MatchmakingIntegrationTest {
 
     @Test
     void joinQueue_response_hasQueuedTrue() {
-        when(queueEntryRepo.findByUserIdAndStatus(USER1, "WAITING")).thenReturn(Optional.empty());
+        when(queueEntryRepo.findAllByUserIdAndStatus(USER1, "WAITING")).thenReturn(List.of());
         SkillRating r1 = rating(USER1, ELO);
         when(skillRatingRepo.findByUserId(USER1)).thenReturn(Optional.of(r1));
         QueueEntry saved = entry(USER1, DECK1, ELO, "WAITING");
@@ -201,7 +201,7 @@ class MatchmakingIntegrationTest {
         service.joinQueue(USER1, DECK1);
 
         // After joining, getStatus returns queued=true
-        when(queueEntryRepo.findByUserIdAndStatus(USER1, "WAITING")).thenReturn(Optional.of(saved));
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(USER1, "WAITING")).thenReturn(Optional.of(saved));
         when(valueOps.get("dev:matchmaking:timestamp:" + USER1))
             .thenReturn(String.valueOf(System.currentTimeMillis()));
         when(zSetOps.rank(QUEUE_KEY, USER1.toString())).thenReturn(0L);

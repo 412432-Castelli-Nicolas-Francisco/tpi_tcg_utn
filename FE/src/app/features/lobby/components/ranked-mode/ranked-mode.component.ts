@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   effect,
   inject,
   output,
@@ -46,6 +47,7 @@ export class RankedModeComponent implements OnInit {
   readonly selectedDeckId = signal<number | null>(null);
   readonly decks = signal<DeckListItem[]>([]);
   readonly isSearching = signal(false);
+  readonly isFindingMatch = signal(false);
   readonly matchFound = signal(false);
   readonly countdown = signal(3);
   readonly queuePosition = signal(0);
@@ -58,10 +60,25 @@ export class RankedModeComponent implements OnInit {
 
   readonly currentRank = signal('—');
   readonly currentRankImage = signal<string | null>(null);
+  readonly currentUsername = signal<string>('You');
   readonly wins = signal<number | null>(null);
   readonly losses = signal<number | null>(null);
   readonly points = signal<number | null>(null);
+  readonly opponentRatingValue = signal<number | null>(null);
+  readonly opponentRankImage = signal<string | null>(null);
+  readonly opponentRankName = signal<string | null>(null);
   readonly deckSelector = viewChild(DeckSelectorComponent);
+
+  readonly currentDeckName = computed(() =>
+    this.decks().find(d => d.id === this.selectedDeckId())?.name ?? '—'
+  );
+
+  readonly countdownDisplay = computed(() => {
+    const n = this.countdown();
+    const min = Math.floor(n / 60).toString().padStart(2, '0');
+    const sec = (n % 60).toString().padStart(2, '0');
+    return `${min}:${sec}`;
+  });
 
   constructor() {
     this.matchmakingService.clearEvents();
@@ -78,6 +95,10 @@ export class RankedModeComponent implements OnInit {
         this.matchFound.set(true);
         this.opponentName.set(data.opponent.username);
         this.opponentRank.set(data.opponent.rating > 0 ? `${data.opponent.rating} ELO` : null);
+        this.opponentRatingValue.set(data.opponent.rating > 0 ? data.opponent.rating : null);
+        const oppLeague = this.ratingToLeague(data.opponent.rating);
+        this.opponentRankImage.set(this.leagueImage(oppLeague));
+        this.opponentRankName.set(this.formatLeague(oppLeague));
         this.storeMatchIntro(data.gameId, data.opponent.username);
         this.startCountdown(data.gameId);
       } else if (event.eventType === 'QUEUE_TIMEOUT') {
@@ -132,6 +153,7 @@ export class RankedModeComponent implements OnInit {
   }
 
   private applyUserStats(user: User): void {
+    this.currentUsername.set(user.username);
     this.currentRank.set(this.formatLeague(user.league));
     this.currentRankImage.set(this.leagueImage(user.league));
     this.wins.set(user.wins);
@@ -149,12 +171,23 @@ export class RankedModeComponent implements OnInit {
     return league ? `/ranks/${league.toLowerCase()}-rank.png` : null;
   }
 
+  private ratingToLeague(rating: number): string {
+    if (rating >= 3000) return 'IRIDESCENT';
+    if (rating >= 2500) return 'CRIMSON';
+    if (rating >= 2000) return 'DIAMOND';
+    if (rating >= 1500) return 'GOLD';
+    if (rating >= 1000) return 'SILVER';
+    return 'BRONZE';
+  }
+
   onFindMatch(): void {
     const deckId = this.selectedDeckId();
-    if (deckId === null) return;
+    if (deckId === null || this.isFindingMatch() || this.isSearching()) return;
     this.error.set(null);
+    this.isFindingMatch.set(true);
     this.matchmakingService.findMatch(deckId).subscribe({
       next: (status) => {
+        this.isFindingMatch.set(false);
         if (status.matched && status.gameId !== null) {
           this.startCountdown(status.gameId);
           return;
@@ -163,7 +196,10 @@ export class RankedModeComponent implements OnInit {
         this.queuePosition.set(status.position);
         this.estimatedWait.set(status.secondsWaiting);
       },
-      error: (err) => this.error.set(err?.error?.message ?? 'Could not enter queue.'),
+      error: (err) => {
+        this.isFindingMatch.set(false);
+        this.error.set(err?.error?.message ?? 'Could not enter queue.');
+      },
     });
   }
 

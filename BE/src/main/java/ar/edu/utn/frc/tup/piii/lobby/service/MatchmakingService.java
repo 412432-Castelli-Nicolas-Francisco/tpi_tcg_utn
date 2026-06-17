@@ -72,9 +72,9 @@ public class MatchmakingService {
     @Transactional
     public QueueEntry joinQueue(Long userId, Long deckId) {
         competitiveDeckService.requireValidOwnedDeck(userId, deckId);
-        queueEntryRepo.findByUserIdAndStatus(userId, "WAITING").ifPresent(e -> {
+        if (!queueEntryRepo.findAllByUserIdAndStatus(userId, "WAITING").isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "User is already in queue");
-        });
+        }
 
         SkillRating rating = skillRatingRepo.findByUserId(userId)
             .orElseGet(() -> skillRatingRepo.save(SkillRating.builder()
@@ -112,7 +112,7 @@ public class MatchmakingService {
     @Transactional
     public void leaveQueue(Long userId) {
         dequeueFromRedis(userId);
-        queueEntryRepo.findByUserIdAndStatus(userId, "WAITING").ifPresent(e -> {
+        queueEntryRepo.findAllByUserIdAndStatus(userId, "WAITING").forEach(e -> {
             e.setStatus("CANCELLED");
             queueEntryRepo.save(e);
         });
@@ -122,7 +122,7 @@ public class MatchmakingService {
 
     @Transactional(readOnly = true)
     public QueueStatusResponse getStatus(Long userId) {
-        Optional<QueueEntry> waiting = queueEntryRepo.findByUserIdAndStatus(userId, "WAITING");
+        Optional<QueueEntry> waiting = queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(userId, "WAITING");
         if (waiting.isPresent()) {
             long secondsWaiting = calculateSecondsWaiting(userId);
             int position = estimatePosition(userId, waiting.get().getSkillRating());
@@ -244,7 +244,7 @@ public class MatchmakingService {
         redisTemplate.opsForZSet().remove(queueKey, userId.toString());
         redisTemplate.delete(keyBuilder.build("matchmaking", "timestamp", userId.toString()));
 
-        queueEntryRepo.findByUserIdAndStatus(userId, "WAITING").ifPresent(e -> {
+        queueEntryRepo.findAllByUserIdAndStatus(userId, "WAITING").forEach(e -> {
             e.setStatus("TIMEOUT");
             queueEntryRepo.save(e);
         });
@@ -265,9 +265,9 @@ public class MatchmakingService {
     }
 
     private void createMatch(Long user1Id, Long user2Id, String queueKey) {
-        QueueEntry entry1 = queueEntryRepo.findByUserIdAndStatus(user1Id, "WAITING")
+        QueueEntry entry1 = queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(user1Id, "WAITING")
             .orElseThrow(() -> new IllegalStateException("QueueEntry not found for user " + user1Id));
-        QueueEntry entry2 = queueEntryRepo.findByUserIdAndStatus(user2Id, "WAITING")
+        QueueEntry entry2 = queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(user2Id, "WAITING")
             .orElseThrow(() -> new IllegalStateException("QueueEntry not found for user " + user2Id));
 
         CreateGameResponse gameResponse = gameCreationService.createGame(user1Id,

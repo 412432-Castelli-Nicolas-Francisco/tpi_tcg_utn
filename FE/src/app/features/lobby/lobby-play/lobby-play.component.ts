@@ -69,7 +69,7 @@ export class LobbyPlayComponent implements OnInit, OnDestroy {
 
   selectMode(id: MatchmakingMode): void {
     if (!id || this.transitioningMode()) return;
-    this.audioService.playSfxWithDuck('/audio/mode-select.mp3');
+    this.audioService.playSfxWithDuck('/audio/mode-select.m4a');
     this.transitioningMode.set(id);
     this.transitionTimer = setTimeout(
       () => this.finishModeTransition(id),

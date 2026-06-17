@@ -281,48 +281,6 @@
 .queue-label { font-size: 10px; color: rgba(255, 255, 255, 0.6); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; }
 .queue-value { font-family: var(--font-family-base); font-size: 24px; font-weight: 700; color: #ffffff; }
 
-.overlay--match .overlay-content {
-  border-color: rgba(201,162,39,0.3);
-  box-shadow: 0 0 40px rgba(201,162,39,0.1);
-}
-
-.match-title {
-  font-family: var(--font-family-base);
-  font-size: 28px; font-weight: 700;
-  background: linear-gradient(135deg, #fff 0%, var(--gold-light) 50%, var(--gold) 100%);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-  margin: 0;
-}
-
-.match-vs { display: flex; align-items: center; gap: 24px; }
-
-.match-player { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-
-.match-avatar {
-  width: 64px; height: 64px; border-radius: 50%;
-  background: rgba(201,162,39,0.1);
-  border: 2px solid var(--gold-dim);
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-family-base); font-size: 11px; font-weight: 500;
-  color: var(--gold-light); text-align: center; padding: 4px;
-}
-
-.match-rank { font-size: 11px; color: var(--text-secondary); }
-
-.vs-badge {
-  font-family: var(--font-family-base); font-size: 22px; font-weight: 700;
-  color: var(--gold); text-shadow: 0 0 20px rgba(201,162,39,0.5);
-}
-
-.countdown-label { font-size: 12px; color: var(--text-secondary); margin: 0; }
-
-.countdown {
-  font-family: var(--font-family-base); font-size: 64px; font-weight: 700;
-  color: var(--gold-light); line-height: 1;
-  text-shadow: 0 0 30px rgba(201,162,39,0.5);
-  animation: countPulse 1s ease-in-out infinite;
-}
-
 @keyframes countPulse {
   0%, 100% { transform: scale(1); }
   50%       { transform: scale(1.08); }
@@ -333,3 +291,149 @@
   height: 44px;
   animation: spin 0.8s linear infinite;
 }
+
+/* ═══════════════════════════════════════
+   BATTLE INTRO OVERLAY — PNG bg + positioned slots
+   ═══════════════════════════════════════ */
+
+.bi-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 24px;
+  overflow: hidden;
+  animation: biReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bi-stage {
+  position: relative;
+  aspect-ratio: 2752 / 1536;
+  width: min(900px, 80vw, calc((100vh - 48px) * 2752 / 1536));
+  background: url('/images/ranked-pre-match.png') center / 100% 100% no-repeat;
+  border-radius: 8px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(255, 120, 0, 0.15);
+}
+
+/* Slot base — absolute, centered text */
+.bi-slot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+@keyframes biReveal {
+  from { opacity: 0; transform: scale(1.03); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ── Slot positions (% of .bi-stage, mapped to PNG template) ── */
+/* LEFT (red) card */
+.bi-slot--avatar-left  { left: 13.5%; top: 17%;   width: 16.5%; height: 24%; }
+.bi-slot--name-left    { left: 8%;    top: 49%;   width: 28%;   height: 7%;  }
+.bi-slot--rank-left    { left: 9%;    top: 58%;   width: 12%;   height: 8%;  }
+.bi-slot--elo-left     { left: 21%;   top: 58%;   width: 15%;   height: 8%;  }
+.bi-slot--deck-left    { left: 10%;   top: 70%;   width: 26%;   height: 7%;  }
+
+/* RIGHT (blue) card */
+.bi-slot--avatar-right { left: 70%;   top: 17%;   width: 16.5%; height: 24%; }
+.bi-slot--name-right   { left: 64%;   top: 49%;   width: 28%;   height: 7%;  }
+.bi-slot--rank-right   { left: 65%;   top: 58%;   width: 12%;   height: 8%;  }
+.bi-slot--elo-right    { left: 77%;   top: 58%;   width: 15%;   height: 8%;  }
+.bi-slot--deck-right   { left: 64%;   top: 70%;   width: 26%;   height: 7%;  }
+
+/* Bottom MATCH DETAILS strip */
+.bi-slot--ruleset      { left: 30%;   top: 85%;   width: 20%;   height: 9%;  }
+.bi-slot--countdown    { left: 50%;   top: 85%;   width: 20%;   height: 9%;  }
+
+/* ── Slot content styles ── */
+.bi-initials {
+  font-family: var(--font-family-base);
+  font-size: clamp(28px, 5vw, 64px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+
+.bi-name {
+  font-family: var(--font-family-base);
+  font-size: clamp(14px, 2vw, 28px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.bi-rank {
+  max-height: 80%;
+  max-width: 80%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+}
+
+.bi-elo-num {
+  font-family: var(--font-family-base);
+  font-size: clamp(20px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+.bi-elo-num--red  { color: #ff7755; }
+.bi-elo-num--blue { color: #55aaff; }
+
+.bi-deck-txt {
+  font-family: var(--font-family-base);
+  font-size: clamp(11px, 1.6vw, 18px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.bi-detail-val {
+  font-family: var(--font-family-base);
+  font-size: clamp(12px, 1.6vw, 18px);
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+
+.bi-countdown {
+  font-family: var(--font-family-base);
+  font-size: clamp(22px, 3.2vw, 38px);
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 18px rgba(255, 200, 60, 0.55), 0 2px 8px rgba(0, 0, 0, 0.85);
+  animation: countPulse 1s ease-in-out infinite;
+}
+
+@keyframes countPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.85; transform: scale(1.05); }
+}
+
