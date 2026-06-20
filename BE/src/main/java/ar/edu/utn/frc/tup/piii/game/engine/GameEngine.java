@@ -1197,6 +1197,24 @@ public class GameEngine {
         for (Game game : expired) {
             Long currentPlayerId = game.getCurrentTurnPlayerId();
             if (currentPlayerId == null) {
+                // No active turn (e.g. SETUP or AWAIT_FIRST_PLAYER_CHOICE).
+                // If a player's reconnection window just expired, auto-concede them
+                // so the waiting player gets their win instead of being stuck forever.
+                Long disconnectedPlayerId = game.getDisconnectedPlayerId();
+                if (disconnectedPlayerId != null) {
+                    log.info("Reconnection window expired during pre-turn phase: CONCEDE game={} player={}",
+                        game.getId(), disconnectedPlayerId);
+                    game.setNextTimeoutAt(null);
+                    game.setTurnDeadlineAt(null);
+                    gameRepository.save(game);
+                    try {
+                        processAction(game.getId(), disconnectedPlayerId,
+                            new GameAction(ActionType.CONCEDE, disconnectedPlayerId, null, null, null, null));
+                    } catch (RuntimeException ex) {
+                        log.warn("Pre-turn CONCEDE failed for game {} player {}: {}",
+                            game.getId(), disconnectedPlayerId, ex.getMessage());
+                    }
+                }
                 continue;
             }
             try {

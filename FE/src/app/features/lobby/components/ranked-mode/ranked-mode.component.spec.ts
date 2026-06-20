@@ -65,6 +65,13 @@ describe('RankedModeComponent', () => {
         gameId: null,
         matched: false,
       })),
+      getQueueStatus: jasmine.createSpy('getQueueStatus').and.returnValue(of({
+        queued: false,
+        position: 0,
+        secondsWaiting: 0,
+        gameId: null,
+        matched: false,
+      })),
       cancelSearch: jasmine.createSpy('cancelSearch').and.returnValue(of(void 0)),
       createRoom: jasmine.createSpy('createRoom'),
       joinRoom: jasmine.createSpy('joinRoom'),
@@ -125,7 +132,7 @@ describe('RankedModeComponent', () => {
   it('should display the authenticated player real ranked stats', () => {
     expect(leaderboardServiceMock.getUserStats).toHaveBeenCalledWith(7);
     expect(component.currentRank()).toBe('Gold');
-    expect(component.currentRankImage()).toBe('/ranks/gold.png');
+    expect(component.currentRankImage()).toBe('/ranks/gold-rank.png');
     expect(component.wins()).toBe(21);
     expect(component.losses()).toBe(10);
     expect(component.points()).toBe(1410);
@@ -142,7 +149,7 @@ describe('RankedModeComponent', () => {
     fixture.detectChanges();
 
     expect(component.currentRank()).toBe('Silver');
-    expect(component.currentRankImage()).toBe('/ranks/silver.png');
+    expect(component.currentRankImage()).toBe('/ranks/silver-rank.png');
     expect(component.wins()).toBe(18);
     expect(component.losses()).toBe(9);
     expect(component.points()).toBe(1325);
@@ -191,8 +198,27 @@ describe('RankedModeComponent', () => {
       payload: { position: 3, estimatedWaitTime: 45 },
     } as any);
     fixture.detectChanges();
+    expect(component.isSearching()).toBeTrue();
     expect(component.queuePosition()).toBe(3);
     expect(component.estimatedWait()).toBe(45);
+  });
+
+  it('should restore searching state when queue status says user is queued', () => {
+    matchmakingServiceMock.getQueueStatus.and.returnValue(of({
+      queued: true,
+      position: 2,
+      secondsWaiting: 18,
+      gameId: null,
+      matched: false,
+    }));
+
+    fixture = TestBed.createComponent(RankedModeComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.isSearching()).toBeTrue();
+    expect(component.queuePosition()).toBe(2);
+    expect(component.estimatedWait()).toBe(18);
   });
 
   it('should set matchFound to true when match_found event arrives', () => {

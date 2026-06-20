@@ -45,6 +45,7 @@ export class RankedModeComponent implements OnInit {
   private readonly matchmakingService = inject(MatchmakingService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private countdownGameId: number | null = null;
 
   readonly selectedDeckId = signal<number | null>(null);
   readonly decks = signal<DeckListItem[]>([]);
@@ -95,10 +96,16 @@ export class RankedModeComponent implements OnInit {
 
       if (event.eventType === 'QUEUE_POSITION_UPDATE') {
         const data = event.payload as QueueUpdateData;
+        this.matchFound.set(false);
+        this.isSearching.set(true);
+        this.isFindingMatch.set(false);
+        this.error.set(null);
         this.queuePosition.set(data.position);
         this.estimatedWait.set(data.estimatedWaitTime);
       } else if (event.eventType === 'MATCH_FOUND') {
         const data = event.payload as MatchFoundData;
+        this.isSearching.set(false);
+        this.isFindingMatch.set(false);
         this.matchFound.set(true);
         this.opponentName.set(data.opponent.username);
         this.opponentRank.set(data.opponent.rating > 0 ? `${data.opponent.rating} ELO` : null);
@@ -118,6 +125,7 @@ export class RankedModeComponent implements OnInit {
   ngOnInit(): void {
     this.loadPlayerStats();
     this.loadAvatar();
+    this.recoverQueueStatus();
     this.deckService.getMyDecks().subscribe({
       next: (list) => {
         this.decks.set(list);
@@ -125,6 +133,35 @@ export class RankedModeComponent implements OnInit {
       },
       error: () => this.error.set('Could not load decks.'),
     });
+  }
+
+  private recoverQueueStatus(): void {
+    this.matchmakingService.getQueueStatus()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(() => of(null)),
+      )
+      .subscribe((status) => {
+        if (!status) return;
+
+        if (status.matched && status.gameId !== null) {
+          this.isSearching.set(false);
+          this.isFindingMatch.set(false);
+          this.matchFound.set(true);
+          this.opponentName.set(this.opponentName() ?? 'Opponent');
+          this.startCountdown(status.gameId);
+          return;
+        }
+
+        if (status.queued) {
+          this.matchFound.set(false);
+          this.isSearching.set(true);
+          this.isFindingMatch.set(false);
+          this.error.set(null);
+          this.queuePosition.set(status.position);
+          this.estimatedWait.set(status.secondsWaiting);
+        }
+      });
   }
 
   private loadAvatar(): void {
@@ -208,6 +245,9 @@ export class RankedModeComponent implements OnInit {
       next: (status) => {
         this.isFindingMatch.set(false);
         if (status.matched && status.gameId !== null) {
+          this.isSearching.set(false);
+          this.matchFound.set(true);
+          this.opponentName.set(this.opponentName() ?? 'Opponent');
           this.startCountdown(status.gameId);
           return;
         }
@@ -258,6 +298,9 @@ export class RankedModeComponent implements OnInit {
   }
 
   private startCountdown(gameId: number): void {
+    if (this.countdownGameId === gameId) return;
+    this.countdownGameId = gameId;
+
     const total = 10;
     this.countdown.set(total);
     timer(0, 1000)

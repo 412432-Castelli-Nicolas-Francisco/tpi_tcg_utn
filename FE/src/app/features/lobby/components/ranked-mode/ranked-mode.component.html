@@ -77,121 +77,99 @@
     </button>
   </div>
 
-  <!-- Queue overlay -->
-  @if (isSearching() && !matchFound()) {
-    <div class="overlay">
-      <div class="overlay-content">
-        <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="" aria-hidden="true">
-        <h3 class="overlay-title">{{ 'RANKED.SEARCHING_OPPONENT' | translate }}</h3>
-
-        <div class="queue-stats">
-          <div class="queue-stat">
-            <span class="queue-label">{{ 'RANKED.QUEUE_POSITION' | translate }}</span>
-            <span class="queue-value">#{{ queuePosition() }}</span>
-          </div>
-          <div class="queue-stat">
-            <span class="queue-label">{{ 'RANKED.ESTIMATED_WAIT' | translate }}</span>
-            <span class="queue-value">{{ estimatedWait() }}s</span>
-          </div>
-        </div>
-
-        <button type="button" class="action-secondary" (click)="onCancelSearch()">
-          {{ 'COMMON.CANCEL' | translate }}
-        </button>
-      </div>
-    </div>
-  }
-
-  <!-- Match found overlay — Battle Intro (PNG background + positioned slots) -->
-  @if (matchFound()) {
+  <!-- Ranked pre-match modal (searching + match found) -->
+  @if (isSearching() || matchFound()) {
     <div class="bi-overlay">
       <div class="bi-stage">
+        <div class="bi-logo">CODE<span class="bi-logo-accent">MON</span></div>
 
-        <!-- ─── LEFT CARD (RED — current player) ─── -->
-        <!-- Avatar -->
-        <div class="bi-slot bi-slot--avatar-left">
-          @if (currentAvatarUrl()) {
-            <img class="bi-avatar-img" [src]="currentAvatarUrl()!" [alt]="currentUsername()"/>
-          } @else {
-            <span class="bi-initials">{{ currentUsername().slice(0,2).toUpperCase() }}</span>
-          }
-        </div>
+        <div class="bi-cards">
+          <!-- ─── LEFT CARD (player) ─── -->
+          <div class="bi-card bi-card--left">
+            <div class="bi-avatar">
+              @if (currentAvatarUrl()) {
+                <img class="bi-avatar-img" [src]="currentAvatarUrl()!" [alt]="currentUsername()"/>
+              } @else {
+                <span class="bi-initials">{{ currentUsername().slice(0,2).toUpperCase() }}</span>
+              }
+            </div>
 
-        <!-- Trainer name -->
-        <div class="bi-slot bi-slot--name-left">
-          <span class="bi-name">{{ currentUsername() }}</span>
-        </div>
+            <div class="bi-info">
+              <span class="bi-name">{{ currentUsername() }}</span>
+              @if (currentRankImage()) {
+                <img class="bi-rank-img" [ngSrc]="currentRankImage()!" width="120" height="80" [alt]="currentRank()"/>
+              }
+              <span class="bi-rank-name">{{ currentRank() }}</span>
+            </div>
 
-        <!-- Rank: label + emblem -->
-        <div class="bi-slot bi-slot--rank-left">
-          <span class="bi-stat-label">{{ 'BATTLE.RANK' | translate }}</span>
-          @if (currentRankImage()) {
-            <img class="bi-rank-img" [ngSrc]="currentRankImage()!" width="64" height="44" [alt]="currentRank()"/>
-          } @else {
-            <span class="bi-stat-value">—</span>
-          }
-        </div>
+            <div class="bi-deck-label">DECK</div>
+            <div class="bi-deck-content">
+              @if (currentDeckPreview()) {
+                <img class="bi-deck-img" [src]="currentDeckPreview()!" alt=""/>
+              }
+              <span class="bi-deck-txt">{{ currentDeckName() }}</span>
+            </div>
+          </div>
 
-        <!-- Rating: label + ELO -->
-        <div class="bi-slot bi-slot--elo-left">
-          <span class="bi-stat-label">{{ 'BATTLE.RATING' | translate }}</span>
-          <span class="bi-stat-value bi-stat-value--red">{{ points() ?? '—' }}</span>
-        </div>
+          <!-- ─── RIGHT CARD (opponent) ─── -->
+          <div class="bi-card bi-card--right" [class.bi-card--empty]="!matchFound()">
+            @if (matchFound()) {
+              <div class="bi-avatar">
+                <span class="bi-initials">{{ (opponentName() ?? '??').slice(0,2).toUpperCase() }}</span>
+              </div>
 
-        <!-- Selected Deck: label + image + name -->
-        <div class="bi-slot bi-slot--deck-left">
-          <span class="bi-stat-label">{{ 'BATTLE.SELECTED_DECK' | translate }}</span>
-          <div class="bi-deck-content">
-            @if (currentDeckPreview()) {
-              <img class="bi-deck-img" [src]="currentDeckPreview()!" alt=""/>
+              <div class="bi-info">
+                <span class="bi-name">{{ opponentName() ?? '—' }}</span>
+                @if (opponentRankImage()) {
+                  <img class="bi-rank-img" [ngSrc]="opponentRankImage()!" width="120" height="80" [alt]="opponentRankName() ?? ''"/>
+                }
+                <span class="bi-rank-name">{{ opponentRankName() ?? '—' }}</span>
+              </div>
+
+              <div class="bi-deck-label">DECK</div>
+              <div class="bi-deck-content">
+                <span class="bi-deck-txt">—</span>
+              </div>
+            } @else {
+              <div class="bi-avatar bi-avatar--empty"></div>
+              <div class="bi-info bi-info--empty"></div>
+              <div class="bi-deck-label bi-deck-label--empty">DECK</div>
+              <div class="bi-deck-content bi-deck-content--empty"></div>
             }
-            <span class="bi-deck-txt">{{ currentDeckName() }}</span>
           </div>
         </div>
 
-        <!-- ─── RIGHT CARD (BLUE — opponent) ─── -->
-        <div class="bi-slot bi-slot--avatar-right">
-          <span class="bi-initials">{{ (opponentName() ?? '??').slice(0,2).toUpperCase() }}</span>
-        </div>
-
-        <div class="bi-slot bi-slot--name-right">
-          <span class="bi-name">{{ opponentName() ?? '—' }}</span>
-        </div>
-
-        <div class="bi-slot bi-slot--rank-right">
-          <span class="bi-stat-label">{{ 'BATTLE.RANK' | translate }}</span>
-          @if (opponentRankImage()) {
-            <img class="bi-rank-img" [ngSrc]="opponentRankImage()!" width="64" height="44" [alt]="opponentRankName() ?? ''"/>
-          } @else {
-            <span class="bi-stat-value">—</span>
-          }
-        </div>
-
-        <div class="bi-slot bi-slot--elo-right">
-          <span class="bi-stat-label">{{ 'BATTLE.RATING' | translate }}</span>
-          <span class="bi-stat-value bi-stat-value--blue">{{ opponentRatingValue() ?? '—' }}</span>
-        </div>
-
-        <div class="bi-slot bi-slot--deck-right">
-          <span class="bi-stat-label">{{ 'BATTLE.SELECTED_DECK' | translate }}</span>
-          <div class="bi-deck-content">
-            <span class="bi-deck-txt">—</span>
+        <!-- ─── BOTTOM PANEL ─── -->
+        <div class="bi-bottom-panel">
+          <div class="bi-bottom-header">Ranked play</div>
+          <div class="bi-bottom-body">
+            <div class="bi-bottom-rules">
+              <span class="bi-stat-label">Rules:</span>
+              <span class="bi-stat-value bi-stat-value--white">Pokemon TCG XY rules</span>
+            </div>
+            <div class="bi-bottom-sep" aria-hidden="true"></div>
+            <div class="bi-bottom-status">
+              @if (matchFound()) {
+                <span class="bi-stat-label">Match starts:</span>
+                <span class="bi-countdown">{{ countdown() }}</span>
+              } @else {
+                <img class="bi-spinner" src="assets/codemon-loader.svg" alt="" aria-hidden="true">
+                <span class="bi-stat-value bi-stat-value--white">Searching opponent...</span>
+                <span class="bi-queue-pos">#{{ queuePosition() }}</span>
+              }
+            </div>
           </div>
         </div>
 
-        <!-- ─── MATCH DETAILS panel ─── -->
-        <div class="bi-slot bi-slot--details-header">
-          <span class="bi-details-title">{{ 'BATTLE.MATCH_DETAILS' | translate }}</span>
-        </div>
-
-        <div class="bi-slot bi-slot--ruleset">
-          <span class="bi-stat-label">{{ 'BATTLE.RULE_SET' | translate }}</span>
-          <span class="bi-stat-value bi-stat-value--white">{{ 'BATTLE.RULESET_VALUE' | translate }}</span>
-        </div>
-
-        <div class="bi-slot bi-slot--countdown">
-          <span class="bi-stat-label">{{ 'BATTLE.TIME_UNTIL_START' | translate }}</span>
-          <span class="bi-countdown">{{ countdownDisplay() }}</span>
+        <!-- Cancel button -->
+        <div class="bi-actions">
+          <button
+            type="button"
+            class="bi-cancel"
+            [disabled]="matchFound()"
+            (click)="onCancelSearch()">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
         </div>
       </div>
     </div>
