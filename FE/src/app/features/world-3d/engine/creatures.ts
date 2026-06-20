@@ -40,14 +40,14 @@ const SPECS: CreatureSpec[] = [
   { url: 'models/creature-parrot.glb', count: 4, flying: true, targetSize: 2, speed: 9, yawOffset: Math.PI / 2, wander: 26 },
   { url: 'models/creature-flamingo.glb', count: 2, flying: true, targetSize: 3, speed: 8, yawOffset: Math.PI / 2, wander: 26 },
   // Pokémon estáticos (sin esqueleto): deambulan a saltos hacia donde miran.
-  { url: 'models/creature-pikachu.glb', count: 2, flying: false, targetSize: 2.2, speed: 0, yawOffset: 0, wander: 10 },
-  { url: 'models/creature-bulbasaur.glb', count: 2, flying: false, targetSize: 2.4, speed: 0, yawOffset: 0, wander: 10 },
-  { url: 'models/creature-squirtle.glb', count: 2, flying: false, targetSize: 2.3, speed: 0, yawOffset: 0, wander: 10 },
-  { url: 'models/creature-charmander.glb', count: 2, flying: false, targetSize: 2.3, speed: 0, yawOffset: 0, wander: 10 },
-  { url: 'models/creature-eevee.glb', count: 2, flying: false, targetSize: 2.2, speed: 0, yawOffset: 0, wander: 10 },
-  { url: 'models/creature-bellsprout.glb', count: 1, flying: false, targetSize: 2.4, speed: 0, yawOffset: 0, wander: 10 },
-  { url: 'models/creature-magikarp.glb', count: 1, flying: false, targetSize: 2.6, speed: 0, yawOffset: 0, wander: 10 },
-  { url: 'models/creature-haunter.glb', count: 1, flying: false, targetSize: 2.6, speed: 0, yawOffset: 0, wander: 10 },
+  { url: 'models/creature-pikachu.glb', count: 2, flying: false, targetSize: 2.2, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
+  { url: 'models/creature-bulbasaur.glb', count: 2, flying: false, targetSize: 2.4, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
+  { url: 'models/creature-squirtle.glb', count: 2, flying: false, targetSize: 2.3, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
+  { url: 'models/creature-charmander.glb', count: 2, flying: false, targetSize: 2.3, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
+  { url: 'models/creature-eevee.glb', count: 2, flying: false, targetSize: 2.2, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
+  { url: 'models/creature-bellsprout.glb', count: 1, flying: false, targetSize: 2.4, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
+  { url: 'models/creature-magikarp.glb', count: 1, flying: false, targetSize: 2.6, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
+  { url: 'models/creature-haunter.glb', count: 1, flying: false, targetSize: 2.6, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
 ];
 
 /**
