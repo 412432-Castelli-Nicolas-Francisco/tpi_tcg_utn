@@ -1079,8 +1079,12 @@
 }
 
 .builder-card.exhausted {
-  opacity: 0.45;
   cursor: not-allowed;
+}
+
+.builder-card.exhausted .builder-card-face img,
+.builder-card.exhausted .builder-card-count {
+  opacity: 0.45;
 }
 
 .builder-card.exhausted .builder-card-owned {
