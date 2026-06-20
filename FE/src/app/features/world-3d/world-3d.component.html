@@ -1,0 +1,18 @@
+<div class="world-root">
+  <canvas #gl class="world-canvas"></canvas>
+
+  @if (loading()) {
+    <div class="world-placeholder">
+      <span class="world-orb" aria-hidden="true"></span>
+      <h1 class="world-title">{{ 'WORLD.TITLE' | translate }}</h1>
+      <p class="world-subtitle">{{ 'WORLD.LOADING' | translate }}</p>
+    </div>
+  }
+
+  <div class="world-hud">
+    <button type="button" class="world-back" (click)="exitWorld()">
+      {{ 'WORLD.BACK' | translate }}
+    </button>
+    <span class="world-hint">{{ 'WORLD.HINT' | translate }}</span>
+  </div>
+</div>

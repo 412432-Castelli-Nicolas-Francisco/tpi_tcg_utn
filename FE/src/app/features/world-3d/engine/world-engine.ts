@@ -1,0 +1,141 @@
+import { DataTexture, PerspectiveCamera, Vector2, WebGLRenderer } from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { OutlinePass } from 'three/examples/jsm/postprocessing/OutlinePass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+
+import { buildScene, BuiltScene } from './scene-builder';
+import { PlayerController } from './player-controller';
+import { createToonGradient } from './toon';
+
+/**
+ * Orquesta la escena 3D: renderer, cámara, post-proceso (contorno cel), loop,
+ * resize y liberación de recursos. Desacoplado de Angular: el componente solo
+ * lo crea/destruye.
+ *
+ * El loop se pausa cuando la pestaña queda oculta y respeta prefers-reduced-motion
+ * (renderiza un único frame estático).
+ */
+export class WorldEngine {
+  private readonly renderer: WebGLRenderer;
+  private readonly camera: PerspectiveCamera;
+  private readonly gradient: DataTexture;
+  private readonly built: BuiltScene;
+  private readonly player: PlayerController;
+
+  private readonly composer: EffectComposer;
+  private readonly outlinePass: OutlinePass;
+
+  private rafId = 0;
+  private running = false;
+  private lastTime = 0;
+  private readonly reducedMotion: boolean;
+
+  private readonly onResize = () => this.resize();
+  private readonly onVisibility = () => {
+    if (document.hidden) this.pause();
+    else this.start();
+  };
+
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    this.reducedMotion =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+    this.renderer = new WebGLRenderer({ canvas, antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+
+    this.camera = new PerspectiveCamera(60, 1, 0.1, 600);
+    this.camera.position.set(0, 7, 14);
+
+    this.gradient = createToonGradient(4);
+    this.built = buildScene(this.gradient);
+
+    // Post-proceso: contorno "tinta" sobre el personaje (estética cel).
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.built.scene, this.camera));
+    this.outlinePass = new OutlinePass(
+      new Vector2(1, 1),
+      this.built.scene,
+      this.camera,
+    );
+    this.outlinePass.edgeStrength = 3.5;
+    this.outlinePass.edgeGlow = 0;
+    this.outlinePass.edgeThickness = 1.0;
+    this.outlinePass.visibleEdgeColor.set('#15110c');
+    this.outlinePass.hiddenEdgeColor.set('#15110c');
+    this.composer.addPass(this.outlinePass);
+    this.composer.addPass(new OutputPass());
+
+    this.player = new PlayerController(
+      this.built.scene,
+      this.camera,
+      this.built.worldRadius,
+      this.gradient,
+      this.built.obstacles,
+      (character) => {
+        this.outlinePass.selectedObjects = [character];
+      },
+    );
+
+    this.resize();
+    window.addEventListener('resize', this.onResize);
+    document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.lastTime = performance.now();
+
+    if (this.reducedMotion) {
+      this.player.update(0);
+      this.built.update(0);
+      this.composer.render();
+      this.running = false;
+      return;
+    }
+    this.rafId = requestAnimationFrame(this.tick);
+  }
+
+  pause(): void {
+    this.running = false;
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
+  }
+
+  private readonly tick = (now: number) => {
+    if (!this.running) return;
+    const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+    this.lastTime = now;
+    const elapsed = now / 1000;
+
+    this.player.update(dt);
+    this.built.update(elapsed);
+    this.composer.render();
+
+    this.rafId = requestAnimationFrame(this.tick);
+  };
+
+  private resize(): void {
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.composer.setSize(w, h);
+    this.outlinePass.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** Libera TODO: loop, listeners, geometrías, materiales, post-proceso, WebGL. */
+  dispose(): void {
+    this.pause();
+    window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.player.dispose();
+    this.built.dispose();
+    this.gradient.dispose();
+    this.composer.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+}

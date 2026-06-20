@@ -1,0 +1,286 @@
+import {
+  AmbientLight,
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  DataTexture,
+  DirectionalLight,
+  FogExp2,
+  Group,
+  HemisphereLight,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshToonMaterial,
+  PlaneGeometry,
+  Points,
+  PointsMaterial,
+  Quaternion,
+  Scene,
+  Vector3,
+} from 'three';
+
+/** Obstáculo circular para colisión simple (casas). */
+export interface Obstacle {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/**
+ * Construye una escena procedural con estética cel-shaded (Ghibli/soft-cartoon)
+ * usando solo primitivas: suelo, colinas, árboles low-poly instanciados,
+ * partículas flotantes, niebla e iluminación. Cero modelos externos.
+ *
+ * Devuelve los recursos creados para poder liberarlos en dispose().
+ */
+export interface BuiltScene {
+  scene: Scene;
+  /** Radio jugable: el personaje se mantiene dentro de este círculo. */
+  worldRadius: number;
+  /** Casas/obstáculos para colisión del jugador. */
+  obstacles: Obstacle[];
+  /** Función a llamar cada frame con delta (s) para animar partículas, etc. */
+  update: (elapsed: number) => void;
+  dispose: () => void;
+}
+
+const SKY = 0xbfe3f0;
+const GROUND = 0x8fc46a;
+
+export function buildScene(gradient: DataTexture): BuiltScene {
+  const scene = new Scene();
+  scene.background = new Color(SKY);
+  scene.fog = new FogExp2(SKY, 0.011);
+
+  const worldRadius = 95;
+  const disposables: { dispose: () => void }[] = [];
+
+  // ── Iluminación (cartoon: cielo/suelo + sol direccional cálido) ───────
+  const hemi = new HemisphereLight(SKY, GROUND, 0.9);
+  scene.add(hemi);
+
+  const ambient = new AmbientLight(0xfff3e0, 0.4);
+  scene.add(ambient);
+
+  const sun = new DirectionalLight(0xffe8c0, 1.15);
+  sun.position.set(40, 70, 25);
+  scene.add(sun);
+
+  // ── Suelo ─────────────────────────────────────────────────────────────
+  const groundGeo = new PlaneGeometry(260, 260, 1, 1);
+  const groundMat = new MeshToonMaterial({ color: GROUND, gradientMap: gradient });
+  const ground = new Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+  disposables.push(groundGeo, groundMat);
+
+  // ── Colinas (conos anchos y bajos repartidos en el horizonte) ─────────
+  const hillGeo = new ConeGeometry(1, 1, 7);
+  const hillMat = new MeshToonMaterial({ color: 0x7ab85e, gradientMap: gradient });
+  const hills = new Group();
+  const hillCount = 14;
+  for (let i = 0; i < hillCount; i++) {
+    const angle = (i / hillCount) * Math.PI * 2 + (i % 2 ? 0.4 : 0);
+    const dist = 80 + (i % 4) * 14;
+    const h = new Mesh(hillGeo, hillMat);
+    const scale = 14 + (i % 5) * 6;
+    h.scale.set(scale * 1.6, scale, scale * 1.6);
+    h.position.set(Math.cos(angle) * dist, scale / 2 - 2, Math.sin(angle) * dist);
+    hills.add(h);
+  }
+  scene.add(hills);
+  disposables.push(hillGeo, hillMat);
+
+  // ── Árboles low-poly (tronco + copa) con InstancedMesh ────────────────
+  const trees = buildTrees(worldRadius, gradient);
+  scene.add(trees.group);
+  disposables.push(...trees.disposables);
+
+  // ── Mini-aldea (casas procedurales toon) ──────────────────────────────
+  const village = buildVillage(gradient);
+  scene.add(village.group);
+  disposables.push(...village.disposables);
+
+  // ── Partículas flotantes doradas ──────────────────────────────────────
+  const particles = buildParticles();
+  scene.add(particles.points);
+  disposables.push(particles.geometry, particles.material);
+
+  const update = (elapsed: number) => {
+    particles.points.rotation.y = elapsed * 0.02;
+    const y = particles.basePositions;
+    const arr = particles.geometry.attributes['position'].array as Float32Array;
+    for (let i = 0; i < arr.length; i += 3) {
+      arr[i + 1] = y[i + 1] + Math.sin(elapsed * 0.6 + i) * 1.2;
+    }
+    particles.geometry.attributes['position'].needsUpdate = true;
+  };
+
+  const dispose = () => {
+    for (const d of disposables) {
+      d.dispose();
+    }
+    scene.clear();
+  };
+
+  return { scene, worldRadius, obstacles: village.obstacles, update, dispose };
+}
+
+/**
+ * Pequeña aldea: casas (caja + techo piramidal + puerta) en un anillo alrededor
+ * del spawn. Cada casa genera un obstáculo circular para colisión del jugador.
+ */
+function buildVillage(gradient: DataTexture): {
+  group: Group;
+  disposables: { dispose: () => void }[];
+  obstacles: Obstacle[];
+} {
+  const group = new Group();
+  const obstacles: Obstacle[] = [];
+
+  const bodyGeo = new BoxGeometry(1, 1, 1);
+  const roofGeo = new ConeGeometry(0.92, 0.7, 4); // pirámide (4 lados)
+  const doorGeo = new BoxGeometry(0.28, 0.5, 0.06);
+
+  const wallColors = [0xf3e6c8, 0xe8d3a8, 0xd9b48a, 0xeadbc0];
+  const roofColors = [0xb5533f, 0x4f6d8f, 0x7a8a5a, 0xa05a7a];
+
+  const wallMats = wallColors.map(
+    (c) => new MeshToonMaterial({ color: c, gradientMap: gradient }),
+  );
+  const roofMats = roofColors.map(
+    (c) => new MeshToonMaterial({ color: c, gradientMap: gradient }),
+  );
+  const doorMat = new MeshToonMaterial({ color: 0x5a3a22, gradientMap: gradient });
+
+  const houseCount = 9;
+  for (let i = 0; i < houseCount; i++) {
+    const angle = (i / houseCount) * Math.PI * 2;
+    const dist = 30 + (i % 3) * 7;
+    const x = Math.cos(angle) * dist;
+    const z = Math.sin(angle) * dist;
+
+    const w = 4 + (i % 3);
+    const h = 3.5 + (i % 2);
+    const d = 4 + ((i + 1) % 3);
+
+    const house = new Group();
+    house.position.set(x, 0, z);
+    house.rotation.y = -angle + Math.PI / 2; // mirar hacia el centro
+
+    const body = new Mesh(bodyGeo, wallMats[i % wallMats.length]);
+    body.scale.set(w, h, d);
+    body.position.y = h / 2;
+    house.add(body);
+
+    const roof = new Mesh(roofGeo, roofMats[i % roofMats.length]);
+    roof.scale.set(w * 1.05, (Math.max(w, d) * 0.5) / 0.7, d * 1.05);
+    roof.position.y = h + (Math.max(w, d) * 0.5) / 2;
+    roof.rotation.y = Math.PI / 4;
+    house.add(roof);
+
+    const door = new Mesh(doorGeo, doorMat);
+    door.scale.set(1, h / 3.5, 1);
+    door.position.set(0, (0.5 * h) / 3.5, d / 2 + 0.04);
+    house.add(door);
+
+    group.add(house);
+    obstacles.push({ x, z, radius: Math.hypot(w, d) / 2 + 0.5 });
+  }
+
+  return {
+    group,
+    disposables: [
+      bodyGeo,
+      roofGeo,
+      doorGeo,
+      doorMat,
+      ...wallMats,
+      ...roofMats,
+    ],
+    obstacles,
+  };
+}
+
+function buildTrees(worldRadius: number, gradient: DataTexture): {
+  group: Group;
+  disposables: { dispose: () => void }[];
+} {
+  const count = 60;
+  const trunkGeo = new CylinderGeometry(0.5, 0.7, 3, 6);
+  const trunkMat = new MeshToonMaterial({ color: 0x9a6a44, gradientMap: gradient });
+  const foliageGeo = new ConeGeometry(2.4, 5, 7);
+  const foliageMat = new MeshToonMaterial({ color: 0x4fa055, gradientMap: gradient });
+
+  const trunks = new InstancedMesh(trunkGeo, trunkMat, count);
+  const foliage = new InstancedMesh(foliageGeo, foliageMat, count);
+
+  const m = new Matrix4();
+  const pos = new Vector3();
+  const quat = new Quaternion();
+  const scl = new Vector3();
+
+  for (let i = 0; i < count; i++) {
+    // Anillo entre ~20 y worldRadius para dejar libre el centro.
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 20 + Math.random() * (worldRadius - 22);
+    const x = Math.cos(angle) * dist;
+    const z = Math.sin(angle) * dist;
+    const s = 0.8 + Math.random() * 0.9;
+
+    scl.set(s, s, s);
+    quat.identity();
+
+    pos.set(x, (3 * s) / 2, z);
+    m.compose(pos, quat, scl);
+    trunks.setMatrixAt(i, m);
+
+    pos.set(x, 3 * s + (5 * s) / 2 - 0.6, z);
+    m.compose(pos, quat, scl);
+    foliage.setMatrixAt(i, m);
+  }
+  trunks.instanceMatrix.needsUpdate = true;
+  foliage.instanceMatrix.needsUpdate = true;
+
+  const group = new Group();
+  group.add(trunks, foliage);
+
+  return {
+    group,
+    disposables: [trunkGeo, trunkMat, foliageGeo, foliageMat],
+  };
+}
+
+function buildParticles(): {
+  points: Points;
+  geometry: BufferGeometry;
+  material: PointsMaterial;
+  basePositions: Float32Array;
+} {
+  const count = 260;
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * 160;
+    positions[i * 3 + 1] = 2 + Math.random() * 30;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 160;
+  }
+  const basePositions = positions.slice();
+
+  const material = new PointsMaterial({
+    color: 0xffe89a,
+    size: 0.5,
+    transparent: true,
+    opacity: 0.8,
+    depthWrite: false,
+  });
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+
+  const points = new Points(geometry, material);
+  return { points, geometry, material, basePositions };
+}
