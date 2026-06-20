@@ -38,8 +38,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 
         <div class="mr-grid">
           @for (cardId of handCards(); track cardId + $index) {
-            <div #card class="mr-card-scene">
-              <div class="mr-card">
+            <div class="mr-card-scene">
+              <div #card class="mr-card">
                 <div class="mr-card__face mr-card__back">
                   <img src="/card-back.png" alt="" draggable="false" />
                 </div>

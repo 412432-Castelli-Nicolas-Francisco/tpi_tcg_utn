@@ -35,6 +35,7 @@ export class PackOpeningOverlayComponent {
   readonly totalPacks = input<number>(1);
 
   readonly close = output<void>();
+  readonly goToCollection = output<void>();
 
   readonly phase = signal<OpeningPhase>('intro');
   readonly revealedCount = signal(0);
@@ -126,7 +127,7 @@ export class PackOpeningOverlayComponent {
   }
 
   onGoToCollection(): void {
-    this.close.emit();
+    this.goToCollection.emit();
   }
 
   toSummaryCards(): SummaryCard[] {

@@ -65,6 +65,9 @@ public class BotEasyStrategy implements BotStrategy {
         if (context.isAwaitingSwitchSelection()) {
             return switchSelectionActions(context);
         }
+        if (context.isAwaitingDeckSearchSelection()) {
+            return deckSearchSelectionActions(context);
+        }
         if (context.isAwaitingReplacement()) {
             return replacementActions(context);
         }
@@ -172,6 +175,22 @@ public class BotEasyStrategy implements BotStrategy {
             pick.getInstanceId(),
             null,
             java.util.Map.of("targetInstanceId", pick.getInstanceId())
+        ));
+    }
+
+    // Pheromotion-style deck search: the strategy already filtered the deck,
+    // so picking the first eligible card is always legal. Deterministic so we
+    // never stall on this pause.
+    private List<GameAction> deckSearchSelectionActions(GameContext context) {
+        Long playerId = context.getAwaitingDeckSearchPlayerId();
+        var pending = context.getPendingDeckSearch();
+        if (playerId == null || pending == null) {
+            return List.of();
+        }
+        String pick = pending.getEligibleCardIds().isEmpty()
+            ? "" : pending.getEligibleCardIds().get(0);
+        return List.of(new GameAction(
+            ActionType.SELECT_DECK_SEARCH_TARGET, playerId, pick, null, null, null
         ));
     }
 

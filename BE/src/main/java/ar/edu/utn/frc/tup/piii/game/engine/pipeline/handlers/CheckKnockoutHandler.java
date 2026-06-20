@@ -22,9 +22,12 @@ public class CheckKnockoutHandler extends AttackHandler {
     public AttackResult handle(AttackRequest request) {
         for (InPlayPokemon target : uniqueDamagedTargets(request)) {
             knockOutResolver.resolveIfKnockedOut(request.getContext(), target, request.getAttacker());
-            if (request.getContext().isFinished()
-                || request.getContext().isAwaitingReplacement()
-                || request.getContext().isAwaitingPrize()) {
+            // Only stop on game-over. awaitingPrize / awaitingReplacement must NOT
+            // abort the loop: if multiple targets were KO'd in the same attack (active +
+            // bench) the remaining targets must still be removed from the board and their
+            // prizes scheduled, otherwise 0-HP bench Pokémon stay in play and can be
+            // picked as replacement active — granting the attacker a free second KO.
+            if (request.getContext().isFinished()) {
                 return request.getResult();
             }
         }

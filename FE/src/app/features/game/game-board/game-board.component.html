@@ -356,7 +356,7 @@
   <div slot="turn-pill" class="turn-pill" aria-live="polite">
     <span class="turn-pill__t">{{ 'GAME.BOARD.TURN' | translate }} {{ gameState()?.turnNumber ?? 0 }}</span>
     <span class="turn-pill__s">{{ stateLabel() }}</span>
-    @if (gameState()?.turnStartedAt && !gameFinished()) {
+    @if (gameState()?.turnStartedAt && !gameFinished() && turnSecondsLeft() > 0) {
       <span class="turn-pill__timer"
             [class.turn-pill__timer--warn]="turnSecondsLeft() <= 20"
             [class.turn-pill__timer--crit]="turnSecondsLeft() <= 10">

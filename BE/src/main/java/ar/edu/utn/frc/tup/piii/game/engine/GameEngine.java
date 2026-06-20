@@ -40,6 +40,7 @@ import org.springframework.integration.support.locks.LockRegistry;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -59,6 +60,8 @@ public class GameEngine {
 
     /** Per-turn deadline used by TurnTimeoutJob and the FE timer overlay. */
     public static final int TURN_LIMIT_SECONDS = 120;
+    /** Visible hard cap for a player turn. This does not increment anti-stall timeouts. */
+    public static final int TURN_ACTION_LIMIT_SECONDS = 90;
 
     /**
      * After this many consecutive turn timeouts a player is auto-CONCEDED.
@@ -149,6 +152,7 @@ public class GameEngine {
                 else if (ctx2.isAwaitingAttachSelection()) actingId = ctx2.getAwaitingAttachSelectionPlayerId();
                 else if (ctx2.isAwaitingEnergyMoveSelection()) actingId = ctx2.getAwaitingEnergyMovePlayerId();
                 else if (ctx2.isAwaitingSwitchSelection()) actingId = ctx2.getAwaitingSwitchPlayerId();
+                else if (ctx2.isAwaitingDeckSearchSelection()) actingId = ctx2.getAwaitingDeckSearchPlayerId();
                 else if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();
                 else if (ctx2.isAwaitingPrize()) actingId = ctx2.getAwaitingPrizePlayerId();
                 else actingId = ctx2.getCurrentTurnPlayerId();
@@ -317,6 +321,8 @@ public class GameEngine {
                 matchResults.values().forEach(matchResult -> publishMatchResult(gameId, matchResult));
             }
 
+            persistTurnDeadline(ctx);
+
             // Frente A — emit private STATE_SYNC to each player so the FE can refresh
             // its state without an HTTP GET /state round-trip.
             // Frente C — echo the client-supplied txId (action.extra["txId"]) so the
@@ -327,8 +333,6 @@ public class GameEngine {
             result = ctx.getLastResult() != null
                 ? ctx.getLastResult()
                 : GameActionResult.success(events);
-
-            persistTurnDeadline(ctx);
 
         } finally {
             lock.unlock();
@@ -509,6 +513,14 @@ public class GameEngine {
             if (action.type() != ActionType.SELECT_SWITCH_TARGET) {
                 throw new InvalidActionException("Must pick the bench Pokemon to switch into Active first");
             }
+        } else if (ctx.isAwaitingDeckSearchSelection()) {
+            if (!playerId.equals(ctx.getAwaitingDeckSearchPlayerId())) {
+                throw new NotYourTurnException("Waiting for deck search from player "
+                    + ctx.getAwaitingDeckSearchPlayerId());
+            }
+            if (action.type() != ActionType.SELECT_DECK_SEARCH_TARGET) {
+                throw new InvalidActionException("Must pick a card from your deck first");
+            }
         } else if (ctx.isAwaitingReplacement()) {
             if (!playerId.equals(ctx.getAwaitingReplacementPlayerId())) {
                 throw new NotYourTurnException("Waiting for replacement from player "
@@ -594,6 +606,8 @@ public class GameEngine {
             botToMove = botId.equals(ctx.getAwaitingEnergyMovePlayerId());
         } else if (ctx.isAwaitingSwitchSelection()) {
             botToMove = botId.equals(ctx.getAwaitingSwitchPlayerId());
+        } else if (ctx.isAwaitingDeckSearchSelection()) {
+            botToMove = botId.equals(ctx.getAwaitingDeckSearchPlayerId());
         } else if (ctx.isAwaitingReplacement()) {
             botToMove = botId.equals(ctx.getAwaitingReplacementPlayerId());
         } else if (ctx.isAwaitingPrize()) {
@@ -872,6 +886,7 @@ public class GameEngine {
 
     private GameStateDTO sanitizeForPlayer(GameContext ctx, Long viewerId) {
         GameStateDTO dto = GameStateDTO.fromContext(ctx);
+        enrichTurnTimeoutState(dto, ctx);
 
         // Hide opponent hand; show only hand count
         if (ctx.getPlayer1Id() != null && !ctx.getPlayer1Id().equals(viewerId)) {
@@ -931,6 +946,48 @@ public class GameEngine {
         }
 
         return dto;
+    }
+
+    private void enrichTurnTimeoutState(GameStateDTO dto, GameContext ctx) {
+        dto.setTurnLimitSeconds(TURN_LIMIT_SECONDS);
+        dto.setTurnActionLimitSeconds(TURN_ACTION_LIMIT_SECONDS);
+        dto.setConsecutiveTimeoutLimit(CONSECUTIVE_TIMEOUTS_FOR_CONCEDE);
+        if (ctx == null || ctx.getGameId() == null) {
+            dto.setConsecutiveTimeouts(Map.of());
+            return;
+        }
+        try {
+            Game game = gameRepository.findById(ctx.getGameId()).orElse(null);
+            if (game == null) {
+                dto.setConsecutiveTimeouts(Map.of());
+                return;
+            }
+            if (game.getNextTimeoutAt() != null) {
+                dto.setTurnTimeoutAt(game.getNextTimeoutAt()
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant());
+            }
+            if (game.getTurnDeadlineAt() != null) {
+                dto.setTurnActionDeadlineAt(game.getTurnDeadlineAt()
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant());
+            } else if (ctx.getTurnStartedAt() != null && !ctx.isFinished()) {
+                dto.setTurnActionDeadlineAt(ctx.getTurnStartedAt().plusSeconds(TURN_ACTION_LIMIT_SECONDS));
+            }
+            java.util.Map<Long, Integer> timeouts = new java.util.HashMap<>();
+            if (game.getPlayer1Id() != null) {
+                timeouts.put(game.getPlayer1Id(),
+                    game.getConsecutiveTimeoutsP1() == null ? 0 : game.getConsecutiveTimeoutsP1());
+            }
+            if (game.getPlayer2Id() != null) {
+                timeouts.put(game.getPlayer2Id(),
+                    game.getConsecutiveTimeoutsP2() == null ? 0 : game.getConsecutiveTimeoutsP2());
+            }
+            dto.setConsecutiveTimeouts(timeouts);
+        } catch (RuntimeException ex) {
+            dto.setConsecutiveTimeouts(Map.of());
+            log.warn("Could not enrich timeout state for game {}: {}", ctx.getGameId(), ex.getMessage());
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -1004,13 +1061,14 @@ public class GameEngine {
     // -------------------------------------------------------------------------
 
     /**
-     * Persists the per-turn deadline to the games table so TurnTimeoutJob can pick
+     * Persists timeout deadlines to the games table so TurnTimeoutJob can pick
      * expired turns up. Called after every successful action and on game initialization.
      *
      * Rules:
-     *  - Game finished → clear deadline (no more timeouts).
-     *  - No active turn player (e.g. SetupState before coin flip) → clear deadline.
-     *  - Otherwise → now + TURN_LIMIT_SECONDS.
+     *  - Game finished → clear deadlines.
+     *  - No active turn player → clear deadlines.
+     *  - next_timeout_at is the anti-stall safety window and renews after each valid action.
+     *  - turn_deadline_at is the visible 90s hard turn cap and is based on turnStartedAt.
      */
     private void persistTurnDeadline(GameContext ctx) {
         if (ctx == null || ctx.getGameId() == null) {
@@ -1023,8 +1081,16 @@ public class GameEngine {
             }
             if (ctx.isFinished() || ctx.getCurrentTurnPlayerId() == null) {
                 game.setNextTimeoutAt(null);
+                game.setTurnDeadlineAt(null);
             } else {
                 game.setNextTimeoutAt(java.time.LocalDateTime.now().plusSeconds(TURN_LIMIT_SECONDS));
+                if (ctx.getTurnStartedAt() != null) {
+                    game.setTurnDeadlineAt(java.time.LocalDateTime.ofInstant(
+                        ctx.getTurnStartedAt().plusSeconds(TURN_ACTION_LIMIT_SECONDS),
+                        ZoneId.systemDefault()));
+                } else {
+                    game.setTurnDeadlineAt(null);
+                }
             }
             game.setCurrentTurnPlayerId(ctx.getCurrentTurnPlayerId());
             game.setTurnNumber(ctx.getTurnNumber());
@@ -1073,6 +1139,7 @@ public class GameEngine {
                 g.setStatus("ABANDONED");
                 g.setEndedAt(java.time.LocalDateTime.now());
                 g.setNextTimeoutAt(null);
+                g.setTurnDeadlineAt(null);
                 gameRepository.save(g);
                 closed++;
             } catch (RuntimeException ex) {
@@ -1087,7 +1154,8 @@ public class GameEngine {
 
     /**
      * Called by TurnTimeoutJob every few seconds. Acquires the singleton timeout
-     * lock and forces END_TURN for every ACTIVE game whose deadline has passed.
+     * lock, ends turns whose visible 90s clock expired, then applies the 120s
+     * anti-stall timeout for games still stuck after valid-action renewal.
      */
     public void processTurnTimeouts() {
         Lock lock = lockRegistry.obtain(timeoutLockKey);
@@ -1095,21 +1163,42 @@ public class GameEngine {
             return; // another instance is processing
         }
         try {
-            List<Game> expired = gameRepository.findByStatusAndNextTimeoutAtLessThanEqual(
-                "ACTIVE", java.time.LocalDateTime.now());
-            for (Game game : expired) {
-                Long currentPlayerId = game.getCurrentTurnPlayerId();
-                if (currentPlayerId == null) {
-                    continue;
-                }
-                try {
-                    forceEndTurnOnTimeout(game, currentPlayerId);
-                } catch (RuntimeException ex) {
-                    log.warn("Timeout force-end failed for game {}: {}", game.getId(), ex.getMessage());
-                }
-            }
+            processExpiredTurnDeadlines();
+            processExpiredAntiStallTimeouts();
         } finally {
             lock.unlock();
+        }
+    }
+
+    private void processExpiredTurnDeadlines() {
+        List<Game> expired = gameRepository.findByStatusAndTurnDeadlineAtLessThanEqual(
+            "ACTIVE", java.time.LocalDateTime.now());
+        for (Game game : expired) {
+            Long currentPlayerId = game.getCurrentTurnPlayerId();
+            if (currentPlayerId == null) {
+                continue;
+            }
+            try {
+                forceEndTurnOnTurnDeadline(game, currentPlayerId);
+            } catch (RuntimeException ex) {
+                log.warn("Turn deadline force-end failed for game {}: {}", game.getId(), ex.getMessage());
+            }
+        }
+    }
+
+    private void processExpiredAntiStallTimeouts() {
+        List<Game> expired = gameRepository.findByStatusAndNextTimeoutAtLessThanEqual(
+            "ACTIVE", java.time.LocalDateTime.now());
+        for (Game game : expired) {
+            Long currentPlayerId = game.getCurrentTurnPlayerId();
+            if (currentPlayerId == null) {
+                continue;
+            }
+            try {
+                forceEndTurnOnTimeout(game, currentPlayerId);
+            } catch (RuntimeException ex) {
+                log.warn("Timeout force-end failed for game {}: {}", game.getId(), ex.getMessage());
+            }
         }
     }
 
@@ -1150,6 +1239,14 @@ public class GameEngine {
     }
 
     private void forceEndTurnOnTimeout(Game game, Long currentPlayerId) {
+        forceEndTurnAfterExpiredDeadline(game, currentPlayerId, true);
+    }
+
+    private void forceEndTurnOnTurnDeadline(Game game, Long currentPlayerId) {
+        forceEndTurnAfterExpiredDeadline(game, currentPlayerId, false);
+    }
+
+    private void forceEndTurnAfterExpiredDeadline(Game game, Long currentPlayerId, boolean antiStallTimeout) {
         Long gameId = game.getId();
 
         // Reconnection-window expiry: if the timed-out player is the disconnected one
@@ -1157,9 +1254,10 @@ public class GameEngine {
         boolean disconnectedExpired = game.getDisconnectedPlayerId() != null
             && game.getDisconnectedPlayerId().equals(currentPlayerId);
 
-        if (disconnectedExpired) {
+        if (antiStallTimeout && disconnectedExpired) {
             log.info("Reconnection window expired: CONCEDE game={} player={}", gameId, currentPlayerId);
             game.setNextTimeoutAt(null);
+            game.setTurnDeadlineAt(null);
             gameRepository.save(game);
             processAction(gameId, currentPlayerId,
                 new GameAction(ActionType.CONCEDE, currentPlayerId, null, null, null, null));
@@ -1184,7 +1282,8 @@ public class GameEngine {
                 .limit(count)
                 .map(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getInstanceId)
                 .toList();
-            log.info("Turn timeout: auto-picking bench targets for game={} player={}", gameId, currentPlayerId);
+            log.info("{}: auto-picking bench targets for game={} player={}",
+                antiStallTimeout ? "Turn timeout" : "Turn deadline", gameId, currentPlayerId);
             processAction(gameId, currentPlayerId, new GameAction(
                 ActionType.SELECT_BENCH_TARGETS, currentPlayerId, null, null, null,
                 Map.of("selectedInstanceIds", picks)));
@@ -1207,7 +1306,8 @@ public class GameEngine {
                 for (int i = 0; i < count; i++) {
                     picks.add(shuffled.get(i % shuffled.size()).getInstanceId());
                 }
-                log.info("Turn timeout: auto-picking attach targets for game={} player={}", gameId, currentPlayerId);
+                log.info("{}: auto-picking attach targets for game={} player={}",
+                    antiStallTimeout ? "Turn timeout" : "Turn deadline", gameId, currentPlayerId);
                 processAction(gameId, currentPlayerId, new GameAction(
                     ActionType.SELECT_ATTACH_TARGETS, currentPlayerId, null, null, null,
                     Map.of("selectedInstanceIds", picks)));
@@ -1229,7 +1329,8 @@ public class GameEngine {
             if (!alive.isEmpty()) {
                 java.util.Collections.shuffle(alive);
                 String picked = alive.get(0).getInstanceId();
-                log.info("Turn timeout: auto-picking switch target for game={} player={}", gameId, currentPlayerId);
+                log.info("{}: auto-picking switch target for game={} player={}",
+                    antiStallTimeout ? "Turn timeout" : "Turn deadline", gameId, currentPlayerId);
                 processAction(gameId, currentPlayerId, new GameAction(
                     ActionType.SELECT_SWITCH_TARGET, currentPlayerId, null, picked, null,
                     Map.of("targetInstanceId", picked)));
@@ -1248,6 +1349,20 @@ public class GameEngine {
                 ctxSnapshot.setAwaitingSwitchPlayerId(ctxSnapshot.getPendingSwitches().peek().getPlayerId());
             }
             snapshotRepo.save(gameId, ctxSnapshot);
+            return;
+        }
+
+        if (!antiStallTimeout) {
+            game.setTurnDeadlineAt(null);
+            gameRepository.save(game);
+            log.info("Turn deadline: forcing END_TURN for game={} player={}", gameId, currentPlayerId);
+            eventPublisher.publish(GameEvent.builder()
+                .eventType("TURN_DEADLINE_EXPIRED")
+                .gameId(gameId)
+                .payload(Map.of("playerId", currentPlayerId))
+                .build());
+            processAction(gameId, currentPlayerId,
+                new GameAction(ActionType.END_TURN, currentPlayerId, null, null, null, null));
             return;
         }
 
@@ -1287,7 +1402,11 @@ public class GameEngine {
         eventPublisher.publish(GameEvent.builder()
             .eventType("TURN_TIMEOUT")
             .gameId(gameId)
-            .payload(Map.of("playerId", currentPlayerId))
+            .payload(Map.of(
+                "playerId", currentPlayerId,
+                "consecutiveTimeouts", updatedCount,
+                "consecutiveTimeoutLimit", CONSECUTIVE_TIMEOUTS_FOR_CONCEDE
+            ))
             .build());
 
         GameAction endTurn = new GameAction(

@@ -318,15 +318,18 @@
   background: url('/images/ranked-pre-match.png') center / 100% 100% no-repeat;
   border-radius: 8px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(255, 120, 0, 0.15);
+  container-type: inline-size;
 }
 
-/* Slot base — absolute, centered text */
+/* Slot base — absolute, centered, supports stacked label + value */
 .bi-slot {
   position: absolute;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
+  gap: 0.4cqw;
   pointer-events: none;
   overflow: hidden;
 }
@@ -336,100 +339,166 @@
   to   { opacity: 1; transform: scale(1); }
 }
 
-/* ── Slot positions (% of .bi-stage, mapped to PNG template) ── */
-/* LEFT (red) card */
-.bi-slot--avatar-left  { left: 13.5%; top: 17%;   width: 16.5%; height: 24%; }
-.bi-slot--name-left    { left: 8%;    top: 49%;   width: 28%;   height: 7%;  }
-.bi-slot--rank-left    { left: 9%;    top: 58%;   width: 12%;   height: 8%;  }
-.bi-slot--elo-left     { left: 21%;   top: 58%;   width: 15%;   height: 8%;  }
-.bi-slot--deck-left    { left: 10%;   top: 70%;   width: 26%;   height: 7%;  }
+/* ── Slot positions (% of .bi-stage) ── */
 
-/* RIGHT (blue) card */
-.bi-slot--avatar-right { left: 70%;   top: 17%;   width: 16.5%; height: 24%; }
-.bi-slot--name-right   { left: 64%;   top: 49%;   width: 28%;   height: 7%;  }
-.bi-slot--rank-right   { left: 65%;   top: 58%;   width: 12%;   height: 8%;  }
-.bi-slot--elo-right    { left: 77%;   top: 58%;   width: 15%;   height: 8%;  }
-.bi-slot--deck-right   { left: 64%;   top: 70%;   width: 26%;   height: 7%;  }
+/* LEFT (red) card — content centered at ~23.5% x */
+.bi-slot--avatar-left  { left: 14%;  top: 13%; width: 19.5%; height: 26%; }
+.bi-slot--name-left    { left: 6%;   top: 43%; width: 35%;   height: 6%;  }
+.bi-slot--rank-left    { left: 7%;   top: 53%; width: 14%;   height: 17%; }
+.bi-slot--elo-left     { left: 22%;  top: 53%; width: 15%;   height: 17%; }
+.bi-slot--deck-left    { left: 6%;   top: 71%; width: 35%;   height: 9%;  }
 
-/* Bottom MATCH DETAILS strip */
-.bi-slot--ruleset      { left: 30%;   top: 85%;   width: 20%;   height: 9%;  }
-.bi-slot--countdown    { left: 50%;   top: 85%;   width: 20%;   height: 9%;  }
+/* RIGHT (blue) card — content centered at ~76.5% x */
+.bi-slot--avatar-right { left: 66.5%; top: 13%; width: 19.5%; height: 26%; }
+.bi-slot--name-right   { left: 59%;   top: 43%; width: 35%;   height: 6%;  }
+.bi-slot--rank-right   { left: 63%;   top: 53%; width: 14%;   height: 17%; }
+.bi-slot--elo-right    { left: 78%;   top: 53%; width: 15%;   height: 17%; }
+.bi-slot--deck-right   { left: 59%;   top: 71%; width: 35%;   height: 9%;  }
 
-/* ── Slot content styles ── */
+/* Bottom MATCH DETAILS panel — centered at 50% x */
+.bi-slot--details-header { left: 30%; top: 80%; width: 40%; height: 4%; }
+.bi-slot--ruleset        { left: 28%; top: 85%; width: 22%; height: 9%; }
+.bi-slot--countdown      { left: 50%; top: 85%; width: 22%; height: 9%; }
+
+/* ── Slot content styles ──
+   All sizes use cqw (% of stage width) so they scale with the modal
+*/
+/* Avatar image (user profile picture) */
+.bi-avatar-img {
+  max-width: 92%;
+  max-height: 92%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 0.6cqw;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.7));
+}
+
+/* Initials fallback inside avatar box */
 .bi-initials {
   font-family: var(--font-family-base);
-  font-size: clamp(28px, 5vw, 64px);
+  font-size: 7cqw;
   font-weight: 800;
   letter-spacing: 0.06em;
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+  line-height: 1;
 }
 
+/* Trainer name (under avatar) */
 .bi-name {
   font-family: var(--font-family-base);
-  font-size: clamp(14px, 2vw, 28px);
+  font-size: 2.4cqw;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #ffffff;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  line-height: 1;
+}
+
+/* Stat label (RANK, RATING, SELECTED DECK, RULE SET, TIME UNTIL START) */
+.bi-stat-label {
+  font-family: var(--font-family-base);
+  font-size: 1.1cqw;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(232, 197, 71, 0.95);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  line-height: 1;
+}
+
+/* Stat value (ELO number, ruleset text) */
+.bi-stat-value {
+  font-family: var(--font-family-base);
+  font-size: 2.2cqw;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  line-height: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
 }
 
-.bi-rank {
-  max-height: 80%;
-  max-width: 80%;
+.bi-stat-value--red   { color: #ff7755; text-shadow: 0 0 12px rgba(255, 60, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.85); }
+.bi-stat-value--blue  { color: #55aaff; text-shadow: 0 0 12px rgba(0, 100, 255, 0.6), 0 2px 6px rgba(0, 0, 0, 0.85); }
+.bi-stat-value--white { color: #ffffff; font-size: 1.5cqw; }
+
+/* Rank emblem image (below RANK label) */
+.bi-rank-img {
+  max-height: 75%;
+  max-width: 85%;
   width: auto;
   height: auto;
   object-fit: contain;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
 }
 
-.bi-elo-num {
-  font-family: var(--font-family-base);
-  font-size: clamp(20px, 3vw, 38px);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+/* Deck slot content (image + name side by side) */
+.bi-deck-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6cqw;
+  max-width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.bi-elo-num--red  { color: #ff7755; }
-.bi-elo-num--blue { color: #55aaff; }
+.bi-deck-img {
+  height: 100%;
+  max-height: 5cqw;
+  width: auto;
+  object-fit: contain;
+  border-radius: 0.3cqw;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+}
 
 .bi-deck-txt {
   font-family: var(--font-family-base);
-  font-size: clamp(11px, 1.6vw, 18px);
+  font-size: 1.4cqw;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #ffffff;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100%;
+  line-height: 1;
 }
 
-.bi-detail-val {
+/* Match Details header */
+.bi-details-title {
   font-family: var(--font-family-base);
-  font-size: clamp(12px, 1.6vw, 18px);
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 0.06em;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  font-size: 1.4cqw;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: rgba(232, 197, 71, 0.95);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  line-height: 1;
 }
 
+/* Countdown timer */
 .bi-countdown {
   font-family: var(--font-family-base);
-  font-size: clamp(22px, 3.2vw, 38px);
+  font-size: 2.8cqw;
   font-weight: 800;
   color: #ffffff;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-shadow: 0 0 18px rgba(255, 200, 60, 0.55), 0 2px 8px rgba(0, 0, 0, 0.85);
   animation: countPulse 1s ease-in-out infinite;
+  line-height: 1;
 }
 
 @keyframes countPulse {

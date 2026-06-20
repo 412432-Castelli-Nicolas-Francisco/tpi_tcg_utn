@@ -22,6 +22,7 @@ import { DeckService } from '../../../../shared/services/deck.service';
 import { LeaderboardService } from '../../../../shared/services/leaderboard.service';
 import { AuthService } from '../../../auth/shared/auth.service';
 import { User } from '../../../auth/shared/auth.models';
+import { ProfileService } from '../../../profile/services/profile.service';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { MatchFoundData, QueueUpdateData } from '../../models/matchmaking.models';
 import { DeckSelectorComponent } from '../deck-selector/deck-selector.component';
@@ -40,6 +41,7 @@ export class RankedModeComponent implements OnInit {
   private readonly deckService = inject(DeckService);
   private readonly leaderboardService = inject(LeaderboardService);
   private readonly authService = inject(AuthService);
+  private readonly profileService = inject(ProfileService);
   private readonly matchmakingService = inject(MatchmakingService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -49,7 +51,7 @@ export class RankedModeComponent implements OnInit {
   readonly isSearching = signal(false);
   readonly isFindingMatch = signal(false);
   readonly matchFound = signal(false);
-  readonly countdown = signal(3);
+  readonly countdown = signal(10);
   readonly queuePosition = signal(0);
   readonly estimatedWait = signal(0);
   readonly opponentName = signal<string | null>(null);
@@ -61,6 +63,7 @@ export class RankedModeComponent implements OnInit {
   readonly currentRank = signal('—');
   readonly currentRankImage = signal<string | null>(null);
   readonly currentUsername = signal<string>('You');
+  readonly currentAvatarUrl = signal<string | null>(null);
   readonly wins = signal<number | null>(null);
   readonly losses = signal<number | null>(null);
   readonly points = signal<number | null>(null);
@@ -71,6 +74,10 @@ export class RankedModeComponent implements OnInit {
 
   readonly currentDeckName = computed(() =>
     this.decks().find(d => d.id === this.selectedDeckId())?.name ?? '—'
+  );
+
+  readonly currentDeckPreview = computed(() =>
+    this.decks().find(d => d.id === this.selectedDeckId())?.previewImageUrls?.[0] ?? null
   );
 
   readonly countdownDisplay = computed(() => {
@@ -110,6 +117,7 @@ export class RankedModeComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadPlayerStats();
+    this.loadAvatar();
     this.deckService.getMyDecks().subscribe({
       next: (list) => {
         this.decks.set(list);
@@ -117,6 +125,17 @@ export class RankedModeComponent implements OnInit {
       },
       error: () => this.error.set('Could not load decks.'),
     });
+  }
+
+  private loadAvatar(): void {
+    this.profileService.getMyProfile()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(() => of(null)),
+      )
+      .subscribe((profile) => {
+        if (profile?.avatarUrl) this.currentAvatarUrl.set(profile.avatarUrl);
+      });
   }
 
   private loadPlayerStats(): void {
@@ -239,11 +258,13 @@ export class RankedModeComponent implements OnInit {
   }
 
   private startCountdown(gameId: number): void {
+    const total = 10;
+    this.countdown.set(total);
     timer(0, 1000)
-      .pipe(take(4), takeUntilDestroyed(this.destroyRef))
+      .pipe(take(total + 1), takeUntilDestroyed(this.destroyRef))
       .subscribe((tick) => {
-        this.countdown.set(3 - tick);
-        if (tick === 3) {
+        this.countdown.set(total - tick);
+        if (tick === total) {
           this.router.navigate(['/game', gameId]);
         }
       });

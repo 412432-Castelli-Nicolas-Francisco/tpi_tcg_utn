@@ -57,10 +57,6 @@ public class AwaitPrizeState extends AbstractEmptyState {
         PlayerBoard prizeBoard = ctx.getPlayerBoard(action.playerId());
         int taken = takePrizes(prizeBoard, ctx.getPendingPrizesCount());
 
-        ctx.setAwaitingPrize(false);
-        ctx.setAwaitingPrizePlayerId(null);
-        ctx.setPendingPrizesCount(0);
-
         ctx.enqueueEvent(GameEvent.builder()
             .eventType(PRIZE_TAKEN)
             .gameId(ctx.getGameId())
@@ -75,7 +71,12 @@ public class AwaitPrizeState extends AbstractEmptyState {
 
         victoryConditionChecker.checkPrizesWon(ctx, action.playerId());
         if (ctx.isFinished()) {
-            ctx.setPendingReplacementPlayerId(null);
+            ctx.clearPendingPrizes();
+            ctx.clearPendingReplacements();
+            return;
+        }
+
+        if (ctx.activateNextPendingPrize()) {
             return;
         }
 
@@ -90,13 +91,10 @@ public class AwaitPrizeState extends AbstractEmptyState {
      * continue, request the replacement so "select active" never overlaps "You Win".
      */
     private void resolvePendingReplacement(GameContext ctx) {
-        Long playerId = ctx.getPendingReplacementPlayerId();
-        if (playerId == null) {
+        if (!ctx.activateNextPendingReplacement()) {
             return;
         }
-        ctx.setPendingReplacementPlayerId(null);
-        ctx.setAwaitingReplacement(true);
-        ctx.setAwaitingReplacementPlayerId(playerId);
+        Long playerId = ctx.getAwaitingReplacementPlayerId();
         ctx.enqueueEvent(GameEvent.builder()
             .eventType(ACTIVE_REPLACEMENT_REQUIRED)
             .gameId(ctx.getGameId())

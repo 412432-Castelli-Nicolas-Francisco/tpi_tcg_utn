@@ -19,6 +19,7 @@ export enum ActionType {
   SELECT_ATTACH_TARGETS = 'SELECT_ATTACH_TARGETS',
   SELECT_ENERGY_MOVE = 'SELECT_ENERGY_MOVE',
   SELECT_SWITCH_TARGET = 'SELECT_SWITCH_TARGET',
+  SELECT_DECK_SEARCH_TARGET = 'SELECT_DECK_SEARCH_TARGET',
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
   CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
@@ -184,6 +185,18 @@ export interface GameStateDTO {
   retreatedThisTurn: boolean;
   /** ISO-8601 instant when the current turn started. Null before first turn. */
   turnStartedAt: string | null;
+  /** ISO-8601 instant when the current turn/action window expires. */
+  turnTimeoutAt?: string | null;
+  /** Server-authoritative turn timeout duration. */
+  turnLimitSeconds?: number | null;
+  /** ISO-8601 instant when the visible per-turn clock expires. */
+  turnActionDeadlineAt?: string | null;
+  /** Server-authoritative visible turn clock duration. */
+  turnActionLimitSeconds?: number | null;
+  /** Consecutive timeout counters by player id. */
+  consecutiveTimeouts?: Record<string, number> | null;
+  /** Consecutive timeouts needed to lose by timeout. */
+  consecutiveTimeoutLimit?: number | null;
   activeStadiumCardId: string | null;
   activeStadiumOwnerId: number | null;
   player1: PlayerBoardDTO;

@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
@@ -92,6 +93,10 @@ public class AttackPhaseState extends AbstractEmptyState {
         }
         if (context.isAwaitingSwitchSelection()) {
             handleSelectSwitchTarget(context, action);
+            return;
+        }
+        if (context.isAwaitingDeckSearchSelection()) {
+            handleSelectDeckSearchTarget(context, action);
             return;
         }
         if (context.isAwaitingReplacement()) {
@@ -235,6 +240,7 @@ public class AttackPhaseState extends AbstractEmptyState {
         // The TCG rule says the attack must resolve completely (including forced
         // switches) before the turn passes to the opponent.
         if (ctx.isAwaitingSwitchSelection()) return;
+        if (ctx.isAwaitingDeckSearchSelection()) return;
         if (ctx.isAwaitingReplacement()) return;
         if (ctx.isAwaitingPrize()) {
             ctx.transitionTo(new AwaitPrizeState(statusEffectManager, registry));
@@ -374,6 +380,62 @@ public class AttackPhaseState extends AbstractEmptyState {
                 "attackName", safeValue(pending.getAttackName()),
                 "attaches", attachLog
             ))
+            .build());
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+        finishAttack(ctx);
+    }
+
+    private void handleSelectDeckSearchTarget(GameContext ctx, GameAction action) {
+        if (action.type() != ActionType.SELECT_DECK_SEARCH_TARGET) {
+            fail(ctx, "You must pick a card from your deck first");
+            return;
+        }
+        if (!action.playerId().equals(ctx.getAwaitingDeckSearchPlayerId())) {
+            fail(ctx, "You are not the player searching the deck");
+            return;
+        }
+        PendingDeckSearch pending = ctx.getPendingDeckSearch();
+        if (pending == null) {
+            fail(ctx, "No pending deck search to resolve");
+            return;
+        }
+        PlayerBoard board = ctx.getPlayerBoard(action.playerId());
+        String chosen = action.cardId();
+        // Allow "no pick" (skip): if the player intentionally takes nothing,
+        // still shuffle and resume. The strategy already filtered to eligible
+        // cards, so any non-empty pick must match that snapshot.
+        boolean took = false;
+        if (chosen != null && !chosen.isBlank()) {
+            if (!pending.getEligibleCardIds().contains(chosen)) {
+                fail(ctx, "Selected card is not eligible for this search: " + safeValue(chosen));
+                return;
+            }
+            if (!board.getDeck().remove(chosen)) {
+                fail(ctx, "Selected card is no longer in the deck: " + safeValue(chosen));
+                return;
+            }
+            board.getHand().add(chosen);
+            took = true;
+        }
+
+        if (pending.isShuffleAfter() && board.getDeck() != null) {
+            java.util.Collections.shuffle(board.getDeck());
+        }
+
+        ctx.setAwaitingDeckSearchSelection(false);
+        ctx.setAwaitingDeckSearchPlayerId(null);
+        ctx.setPendingDeckSearch(null);
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("playerId", action.playerId());
+        payload.put("attackName", safeValue(pending.getAttackName()));
+        payload.put("cardId", took ? chosen : "");
+        payload.put("took", took);
+        ctx.enqueueEvent(GameEvent.builder()
+            .eventType("DECK_SEARCH_RESOLVED")
+            .gameId(ctx.getGameId())
+            .payload(payload)
             .build());
 
         ctx.setLastResult(GameActionResult.success(List.of()));
@@ -704,8 +766,6 @@ public class AttackPhaseState extends AbstractEmptyState {
 
         board.getBench().remove(replacement);
         board.setActive(replacement);
-        ctx.setAwaitingReplacement(false);
-        ctx.setAwaitingReplacementPlayerId(null);
         ctx.enqueueEvent(ActivePokemonEventFactory.entered(
             ctx.getGameId(), action.playerId(), replacement, ActivePokemonEventFactory.SOURCE_REPLACEMENT));
         ctx.enqueueEvent(GameEvent.builder()
@@ -717,6 +777,14 @@ public class AttackPhaseState extends AbstractEmptyState {
             ))
             .build());
         ctx.setLastResult(GameActionResult.success(List.of()));
+        if (ctx.activateNextPendingReplacement()) {
+            ctx.enqueueEvent(GameEvent.builder()
+                .eventType("ACTIVE_REPLACEMENT_REQUIRED")
+                .gameId(ctx.getGameId())
+                .payload(Map.of("playerId", ctx.getAwaitingReplacementPlayerId()))
+                .build());
+            return;
+        }
         finishAttack(ctx);
     }
 

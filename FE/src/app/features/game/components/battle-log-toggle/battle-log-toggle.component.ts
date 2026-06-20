@@ -43,6 +43,7 @@ const SYSTEM_EVENTS = new Set([
   'GAME_START',
   'GAME_OVER',
   'TURN_START',
+  'TURN_DEADLINE_EXPIRED',
   'TURN_TIMEOUT',
   'PLAYER_DISCONNECTED',
   'PLAYER_RECONNECTED',
@@ -230,6 +231,8 @@ export class BattleLogToggleComponent implements AfterViewChecked {
         return this.translate.instant('GAME.LOG.PLAYER_RECONNECTED', { player });
       case 'TURN_TIMEOUT':
         return this.translate.instant('GAME.LOG.TURN_TIMEOUT', { player });
+      case 'TURN_DEADLINE_EXPIRED':
+        return this.translate.instant('GAME.LOG.TURN_DEADLINE_EXPIRED', { player });
       case 'SUDDEN_DEATH_START':
         return this.translate.instant('GAME.LOG.SUDDEN_DEATH_START');
       case 'GAME_OVER':

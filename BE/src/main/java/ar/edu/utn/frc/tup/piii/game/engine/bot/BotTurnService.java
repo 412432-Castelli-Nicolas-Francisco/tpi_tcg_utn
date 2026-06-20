@@ -72,6 +72,8 @@ public class BotTurnService {
             actingPlayerId = context.getAwaitingEnergyMovePlayerId();
         } else if (context.isAwaitingSwitchSelection()) {
             actingPlayerId = context.getAwaitingSwitchPlayerId();
+        } else if (context.isAwaitingDeckSearchSelection()) {
+            actingPlayerId = context.getAwaitingDeckSearchPlayerId();
         } else if (context.isAwaitingReplacement()) {
             actingPlayerId = context.getAwaitingReplacementPlayerId();
         } else if (context.isAwaitingPrize()) {
@@ -102,7 +104,7 @@ public class BotTurnService {
 
             if (contextReloader != null) {
                 GameContext refreshed = contextReloader.apply(current.getGameId());
-                if (refreshed == null) {
+                if (refreshed == null || refreshed.isFinished()) {
                     return lastResult;
                 }
                 current = refreshed;
@@ -127,6 +129,9 @@ public class BotTurnService {
         }
         if (context.isAwaitingSwitchSelection()) {
             return Objects.equals(context.getAwaitingSwitchPlayerId(), actingPlayerId);
+        }
+        if (context.isAwaitingDeckSearchSelection()) {
+            return Objects.equals(context.getAwaitingDeckSearchPlayerId(), actingPlayerId);
         }
         if (context.isAwaitingReplacement()) {
             return Objects.equals(context.getAwaitingReplacementPlayerId(), actingPlayerId);

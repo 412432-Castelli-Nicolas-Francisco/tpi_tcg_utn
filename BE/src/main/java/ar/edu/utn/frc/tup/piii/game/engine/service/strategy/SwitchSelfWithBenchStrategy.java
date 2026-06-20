@@ -52,7 +52,8 @@ public class SwitchSelfWithBenchStrategy implements AttackEffectStrategy {
             ? null
             : ctx.request().getAttack().getName();
 
-        boolean attackerCanSwitch = canSwitch(attackerBoard);
+        boolean skipSelf = ctx.params().path("skipSelf").asBoolean(false);
+        boolean attackerCanSwitch = !skipSelf && canSwitch(attackerBoard);
         boolean defenderCanSwitch = forceOpponentRequested && canSwitch(defenderBoard);
 
         if (!attackerCanSwitch && !defenderCanSwitch) {

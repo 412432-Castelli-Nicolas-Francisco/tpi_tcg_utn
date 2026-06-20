@@ -63,6 +63,7 @@ const TOAST_EVENTS = new Set([
   // handleReconnection and forceEndTurnOnTimeout.
   'PLAYER_DISCONNECTED',
   'PLAYER_RECONNECTED',
+  'TURN_DEADLINE_EXPIRED',
   'TURN_TIMEOUT',
   'CARD_SEARCHED',
 ]);
@@ -379,7 +380,14 @@ export class NotificationCenterComponent implements OnDestroy {
       }
       case 'TURN_TIMEOUT': {
         const isMe = Number(p['playerId']) === this.myUserId();
-        return isMe ? `Your turn timed out.` : `Opponent's turn timed out.`;
+        const count = Number(p['consecutiveTimeouts'] ?? 0);
+        const limit = Number(p['consecutiveTimeoutLimit'] ?? 3);
+        const suffix = count > 0 ? ` (${count}/${limit})` : '';
+        return isMe ? `Your turn timed out${suffix}.` : `Opponent's turn timed out${suffix}.`;
+      }
+      case 'TURN_DEADLINE_EXPIRED': {
+        const isMe = Number(p['playerId']) === this.myUserId();
+        return isMe ? `Your turn ended.` : `Opponent's turn ended.`;
       }
       case 'CARD_SEARCHED': {
         const cardName = String(p['cardName'] ?? '');

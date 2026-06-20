@@ -118,6 +118,7 @@ public class BotHardStrategy extends BotMediumStrategy {
             && !ctx.isAwaitingAttachSelection()
             && !ctx.isAwaitingEnergyMoveSelection()
             && !ctx.isAwaitingSwitchSelection()
+            && !ctx.isAwaitingDeckSearchSelection()
             && !ctx.isAwaitingReplacement()
             && !ctx.isAwaitingPrize();
     }

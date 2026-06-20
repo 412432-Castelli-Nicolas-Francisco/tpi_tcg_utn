@@ -112,6 +112,52 @@ class AwaitPrizeStateTest {
         assertThat(ctx.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
     }
 
+    @Test
+    void double_ko_resolves_both_prizes_then_both_active_replacements() {
+        GameContext ctx = context(50);
+        InPlayPokemon p1Replacement = pokemon("p1-replacement");
+        InPlayPokemon p2Replacement = pokemon("p2-replacement");
+        ctx.getPlayerBoard(P1).getBench().add(p1Replacement);
+        ctx.getPlayerBoard(P2).getBench().add(p2Replacement);
+        ctx.getPlayerBoard(P1).getPrizes().addAll(List.of("p1-prize-1", "p1-prize-2"));
+        ctx.getPlayerBoard(P1).setPrizesCount(2);
+        ctx.getPlayerBoard(P2).getPrizes().addAll(List.of("p2-prize-1", "p2-prize-2"));
+        ctx.getPlayerBoard(P2).setPrizesCount(2);
+        ctx.setAwaitingPrize(true);
+        ctx.setAwaitingPrizePlayerId(P2);
+        ctx.setPendingPrizesCount(1);
+        ctx.queuePrizeTaking(P1, 1);
+        ctx.queuePendingReplacement(P2);
+        ctx.queuePendingReplacement(P1);
+
+        AwaitPrizeState awaitPrize = state();
+        ctx.setCurrentState(awaitPrize);
+        ctx.setCurrentStateName(awaitPrize.getName());
+
+        awaitPrize.handleAction(ctx, takePrize(P2));
+
+        assertThat(ctx.isAwaitingPrize()).isTrue();
+        assertThat(ctx.getAwaitingPrizePlayerId()).isEqualTo(P1);
+        assertThat(ctx.isAwaitingReplacement()).isFalse();
+
+        awaitPrize.handleAction(ctx, takePrize(P1));
+
+        assertThat(ctx.isAwaitingPrize()).isFalse();
+        assertThat(ctx.isAwaitingReplacement()).isTrue();
+        assertThat(ctx.getAwaitingReplacementPlayerId()).isEqualTo(P2);
+
+        ctx.getCurrentState().handleAction(ctx, replace(P2, p2Replacement));
+
+        assertThat(ctx.isAwaitingReplacement()).isTrue();
+        assertThat(ctx.getAwaitingReplacementPlayerId()).isEqualTo(P1);
+        assertThat(ctx.getPlayerBoard(P2).getActive()).isEqualTo(p2Replacement);
+
+        ctx.getCurrentState().handleAction(ctx, replace(P1, p1Replacement));
+
+        assertThat(ctx.isAwaitingReplacement()).isFalse();
+        assertThat(ctx.getPlayerBoard(P1).getActive()).isEqualTo(p1Replacement);
+    }
+
     // ── rejection cases ───────────────────────────────────────────────────────
 
     @Test
@@ -152,6 +198,17 @@ class AwaitPrizeStateTest {
 
     private GameAction takePrize(Long playerId) {
         return new GameAction(ActionType.TAKE_PRIZE, playerId, null, null, null, null);
+    }
+
+    private GameAction replace(Long playerId, InPlayPokemon replacement) {
+        return new GameAction(
+            ActionType.REPLACE_ACTIVE_AFTER_KO,
+            playerId,
+            null,
+            replacement.getInstanceId(),
+            null,
+            null
+        );
     }
 
     private GameContext context(int seed) {

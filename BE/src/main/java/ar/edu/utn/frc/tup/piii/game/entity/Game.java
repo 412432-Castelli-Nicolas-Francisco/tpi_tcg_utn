@@ -82,6 +82,9 @@ public class Game {
     @Column(name = "next_timeout_at")
     private LocalDateTime nextTimeoutAt;
 
+    @Column(name = "turn_deadline_at")
+    private LocalDateTime turnDeadlineAt;
+
     @Column(name = "disconnected_player_id")
     private Long disconnectedPlayerId;
 

@@ -144,12 +144,11 @@ export class BackgroundCanvasService {
   private canvas!: HTMLCanvasElement;
   private ctx!: CanvasRenderingContext2D;
   private rafId = 0;
+  private frameTimer: ReturnType<typeof setTimeout> | null = null;
   private frame = 0;
   private resizeHandler!: () => void;
-  private visibilityHandler?: () => void;
-  /** Fondo decorativo: 30fps es imperceptible y ahorra ~50% de CPU/GPU. */
-  private readonly frameIntervalMs = 1000 / 30;
-  private lastFrameTime = 0;
+  /** Fondo decorativo autónomo: 18fps baja el costo sin perder identidad visual. */
+  private readonly frameIntervalMs = 1000 / 18;
   private reducedMotion = false;
   /** Factor 0.4–1 según núcleos de CPU: menos partículas en equipos modestos. */
   private quality = 1;
@@ -161,12 +160,14 @@ export class BackgroundCanvasService {
   private beams: Beam[] = [];
   private stars: Star[] = [];
   private starField: StarField[] = [];
+  private glowSpriteCache = new Map<string, HTMLCanvasElement>();
 
   init(canvas: HTMLCanvasElement): void {
     this.canvas = canvas;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     this.ctx = ctx;
+    this.glowSpriteCache.clear();
 
     this.reducedMotion =
       typeof matchMedia === 'function' &&
@@ -183,16 +184,6 @@ export class BackgroundCanvasService {
       return;
     }
 
-    this.visibilityHandler = () => {
-      if (document.hidden) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = 0;
-      } else if (!this.rafId) {
-        this.lastFrameTime = 0;
-        this.loop();
-      }
-    };
-    document.addEventListener('visibilitychange', this.visibilityHandler);
     this.loop();
   }
 
@@ -203,11 +194,12 @@ export class BackgroundCanvasService {
   destroy(): void {
     cancelAnimationFrame(this.rafId);
     this.rafId = 0;
-    window.removeEventListener('resize', this.resizeHandler);
-    if (this.visibilityHandler) {
-      document.removeEventListener('visibilitychange', this.visibilityHandler);
-      this.visibilityHandler = undefined;
+    if (this.frameTimer) {
+      clearTimeout(this.frameTimer);
+      this.frameTimer = null;
     }
+    this.glowSpriteCache.clear();
+    window.removeEventListener('resize', this.resizeHandler);
   }
 
   /** Factor para entidades CARAS (gradiente por frame). Ver launcher-canvas. */
@@ -240,7 +232,7 @@ export class BackgroundCanvasService {
   private initEntities(): void {
     this.particles = Array.from({ length: this.cheap(170) }, () => this.createParticle(true));
     this.silhouettes = Array.from({ length: this.fx(16) }, () => this.createSilhouette(true));
-    this.cards = Array.from({ length: this.fx(14) }, () => this.createCard(true));
+    this.cards = [];
     this.orbs = Array.from({ length: this.fx(14) }, () => this.createOrb(true));
     this.beams = Array.from({ length: this.fx(6) }, () => this.createBeam());
     this.stars = Array.from({ length: this.fx(5) }, () => this.createStar(true));
@@ -355,14 +347,11 @@ export class BackgroundCanvasService {
     };
   }
 
-  private loop(now = 0): void {
-    this.rafId = requestAnimationFrame((t) => this.loop(t));
-    // Throttle a ~30fps: saltea frames si todavía no pasó el intervalo.
-    if (now && now - this.lastFrameTime < this.frameIntervalMs) {
-      return;
-    }
-    this.lastFrameTime = now;
+  private loop(): void {
     this.draw();
+    this.frameTimer = setTimeout(() => {
+      this.rafId = requestAnimationFrame(() => this.loop());
+    }, this.frameIntervalMs);
   }
 
   private draw(): void {
@@ -408,39 +397,7 @@ export class BackgroundCanvasService {
       o.pulse += o.pulseSpeed; o.x += o.vx; o.y += o.vy;
       if (o.x < -80 || o.x > W + 80 || o.y < -80 || o.y > H + 80) { this.orbs[i] = this.createOrb(false); continue; }
       const pa = o.alpha * (0.7 + 0.3 * Math.sin(o.pulse));
-      const grad = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
-      grad.addColorStop(0, `rgba(${o.color[0]},${o.color[1]},${o.color[2]},${pa * 2})`);
-      grad.addColorStop(0.4, `rgba(${o.color[0]},${o.color[1]},${o.color[2]},${pa})`);
-      grad.addColorStop(1, `rgba(${o.color[0]},${o.color[1]},${o.color[2]},0)`);
-      ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // ── TCG Cards ──
-    for (let i = 0; i < this.cards.length; i++) {
-      const c = this.cards[i];
-      c.pulse += c.pulseSpeed; c.rot += c.rotSpeed; c.x += c.vx; c.y += c.vy;
-      if (c.x < -100 || c.x > W + 100 || c.y < -100 || c.y > H + 100) { this.cards[i] = this.createCard(false); continue; }
-      const pa = c.alpha * (0.8 + 0.2 * Math.sin(c.pulse));
-      ctx.save();
-      ctx.globalAlpha = pa;
-      ctx.translate(c.x, c.y); ctx.rotate(c.rot);
-      const hw = c.w / 2, hh = c.h / 2;
-      ctx.beginPath();
-      ctx.roundRect(-hw, -hh, c.w, c.h, 3);
-      ctx.fillStyle = `rgba(${c.color[0]},${c.color[1]},${c.color[2]},0.06)`; ctx.fill();
-      ctx.strokeStyle = `rgba(${c.color[0]},${c.color[1]},${c.color[2]},0.4)`;
-      ctx.lineWidth = 0.8; ctx.stroke();
-      ctx.strokeStyle = `rgba(${c.color[0]},${c.color[1]},${c.color[2]},0.15)`;
-      ctx.lineWidth = 0.5;
-      ctx.beginPath(); ctx.roundRect(-hw + 3, -hh + 3, c.w - 6, c.h - 6, 2); ctx.stroke();
-      const shimX = -hw + ((this.frame * 0.5 + c.holoOffset * 50) % (c.w + 20)) - 10;
-      const shimGrad = ctx.createLinearGradient(shimX, -hh, shimX + 8, hh);
-      shimGrad.addColorStop(0, 'rgba(255,255,255,0)');
-      shimGrad.addColorStop(0.5, `rgba(${c.color[0]},${c.color[1]},${c.color[2]},0.3)`);
-      shimGrad.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = shimGrad; ctx.fillRect(-hw, -hh, c.w, c.h);
-      ctx.restore();
+      this.drawGlowSprite(o.x, o.y, o.r, o.color, pa * 2, 'orb');
     }
 
     // ── Pokémon silhouettes ──
@@ -450,11 +407,7 @@ export class BackgroundCanvasService {
       if (s.x < -150 || s.x > W + 150 || s.y < -150 || s.y > H + 150) { this.silhouettes[i] = this.createSilhouette(false); continue; }
       const pa = s.alpha * (0.8 + 0.2 * Math.sin(s.pulse));
       const gr = 50 * s.scale;
-      const glowGrad = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, gr);
-      glowGrad.addColorStop(0, `rgba(${s.color[0]},${s.color[1]},${s.color[2]},${pa * 0.4})`);
-      glowGrad.addColorStop(1, `rgba(${s.color[0]},${s.color[1]},${s.color[2]},0)`);
-      ctx.fillStyle = glowGrad;
-      ctx.beginPath(); ctx.arc(s.x, s.y, gr, 0, Math.PI * 2); ctx.fill();
+      this.drawGlowSprite(s.x, s.y, gr, s.color, pa * 0.4, 'soft');
       ctx.save();
       ctx.globalAlpha = pa;
       ctx.translate(s.x, s.y); ctx.rotate(s.rotation);
@@ -504,5 +457,52 @@ export class BackgroundCanvasService {
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${p.color[0]},${p.color[1]},${p.color[2]},${ta})`; ctx.fill();
     }
+  }
+
+  private drawGlowSprite(
+    x: number,
+    y: number,
+    radius: number,
+    color: RGB,
+    alpha: number,
+    variant: 'orb' | 'soft'
+  ): void {
+    const sprite = this.getGlowSprite(color, radius, variant);
+    this.ctx.save();
+    this.ctx.globalAlpha = Math.max(0, alpha);
+    this.ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
+    this.ctx.restore();
+  }
+
+  private getGlowSprite(color: RGB, radius: number, variant: 'orb' | 'soft'): HTMLCanvasElement {
+    const roundedRadius = Math.max(1, Math.round(radius));
+    const key = `${variant}:${color.join(',')}:${roundedRadius}`;
+    const cached = this.glowSpriteCache.get(key);
+    if (cached) {
+      return cached;
+    }
+
+    const size = roundedRadius * 2;
+    const sprite = document.createElement('canvas');
+    sprite.width = size;
+    sprite.height = size;
+    const spriteCtx = sprite.getContext('2d')!;
+    const gradient = spriteCtx.createRadialGradient(
+      roundedRadius,
+      roundedRadius,
+      0,
+      roundedRadius,
+      roundedRadius,
+      roundedRadius
+    );
+    gradient.addColorStop(0, `rgba(${color[0]},${color[1]},${color[2]},1)`);
+    if (variant === 'orb') {
+      gradient.addColorStop(0.4, `rgba(${color[0]},${color[1]},${color[2]},0.5)`);
+    }
+    gradient.addColorStop(1, `rgba(${color[0]},${color[1]},${color[2]},0)`);
+    spriteCtx.fillStyle = gradient;
+    spriteCtx.fillRect(0, 0, size, size);
+    this.glowSpriteCache.set(key, sprite);
+    return sprite;
   }
 }

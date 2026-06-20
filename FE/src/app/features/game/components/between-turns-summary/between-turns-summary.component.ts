@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  OnDestroy,
   computed,
   effect,
   inject,
@@ -118,13 +119,32 @@ function formatCondition(translate: TranslateService, condition: string): string
   `],
   host: { class: 'block' },
 })
-export class BetweenTurnsSummaryComponent {
+export class BetweenTurnsSummaryComponent implements OnDestroy {
   private readonly sequencer = inject(EventSequencerService);
   private readonly translate = inject(TranslateService);
 
   private readonly _items = signal<BetweenTurnsItem[]>([]);
   readonly items = computed(() => this._items());
   readonly visible = computed(() => this._items().length > 0);
+
+  private _autoClearHandle: ReturnType<typeof setTimeout> | null = null;
+
+  ngOnDestroy(): void {
+    this._items.set([]);
+    if (this._autoClearHandle !== null) {
+      clearTimeout(this._autoClearHandle);
+      this._autoClearHandle = null;
+    }
+  }
+
+  private scheduleAutoClear(): void {
+    if (this._autoClearHandle !== null) clearTimeout(this._autoClearHandle);
+    // Safety valve: if TURN_START is missed for any reason, clear after 8s.
+    this._autoClearHandle = setTimeout(() => {
+      this._items.set([]);
+      this._autoClearHandle = null;
+    }, 8000);
+  }
 
   constructor() {
     // Consume from the EventSequencer (post-dispatch), not raw ws.lastEvent(),
@@ -145,6 +165,7 @@ export class BetweenTurnsSummaryComponent {
             label: name,
             detail: this.translate.instant('GAME.BOARD.DAMAGE_FORMAT', { amount, source: formatSource(this.translate, source) }),
           }]);
+          this.scheduleAutoClear();
           break;
         }
         case 'COIN_FLIP': {
@@ -160,6 +181,7 @@ export class BetweenTurnsSummaryComponent {
               label: this.translate.instant('GAME.BOARD.CHECK_RESULT', { source: sourceLabel, result }),
               detail: resultText,
             }]);
+            this.scheduleAutoClear();
           }
           break;
         }
@@ -173,10 +195,15 @@ export class BetweenTurnsSummaryComponent {
               label: name,
               detail: this.translate.instant('GAME.NOTIFICATION.EFFECT_RECOVERED', { name, condition: formatCondition(this.translate, condition) }),
             }]);
+            this.scheduleAutoClear();
           }
           break;
         }
         case 'TURN_START':
+          if (this._autoClearHandle !== null) {
+            clearTimeout(this._autoClearHandle);
+            this._autoClearHandle = null;
+          }
           this._items.set([]);
           break;
       }

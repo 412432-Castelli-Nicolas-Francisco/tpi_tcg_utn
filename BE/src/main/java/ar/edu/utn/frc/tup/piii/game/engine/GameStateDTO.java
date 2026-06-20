@@ -72,6 +72,18 @@ public class GameStateDTO {
 
     /** ISO-8601 instant when the current turn started (set in DRAW_PHASE). Null before first turn. */
     private Instant turnStartedAt;
+    /** ISO-8601 instant when the current player's turn/action window times out. */
+    private Instant turnTimeoutAt;
+    /** Turn timeout duration in seconds. Exposed so clients do not hardcode it. */
+    private int turnLimitSeconds;
+    /** ISO-8601 instant when the visible per-turn clock expires. */
+    private Instant turnActionDeadlineAt;
+    /** Visible per-turn clock duration in seconds. */
+    private int turnActionLimitSeconds;
+    /** Consecutive timeout counters by player id for this match. */
+    private Map<Long, Integer> consecutiveTimeouts;
+    /** Consecutive timeouts required before the player loses by timeout. */
+    private int consecutiveTimeoutLimit;
 
     private String activeStadiumCardId;
     private Long activeStadiumOwnerId;
