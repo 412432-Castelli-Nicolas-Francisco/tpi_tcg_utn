@@ -193,14 +193,14 @@
 .feature-panel h2 {
   max-width: 15rem;
   color: #fff7d6;
-  font-size: clamp(28px, 3vw, 42px);
+  font-size: clamp(25px, calc(3vw - 3px), 39px);
   line-height: 0.95;
   letter-spacing: 0;
 }
 
 .feature-panel--weekly h2 {
   max-width: 17rem;
-  font-size: clamp(28px, 3vw, 42px);
+  font-size: clamp(25px, calc(3vw - 3px), 39px);
   line-height: 0.95;
 }
 
@@ -333,7 +333,7 @@
   }
 
   .feature-panel h2 {
-    font-size: 30px;
+    font-size: 27px;
   }
 
   .update-item {
@@ -388,7 +388,7 @@
   }
 
   .feature-panel h2 {
-    font-size: 24px;
+    font-size: 21px;
   }
 
   .feature-panel p {

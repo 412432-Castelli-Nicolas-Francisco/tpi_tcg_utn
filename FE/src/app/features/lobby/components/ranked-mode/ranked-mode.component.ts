@@ -2,7 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  OnDestroy,
   OnInit,
+  TemplateRef,
+  ViewContainerRef,
   computed,
   effect,
   inject,
@@ -11,6 +14,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
+import { Overlay, OverlayRef } from '@angular/cdk/overlay';
+import { TemplatePortal } from '@angular/cdk/portal';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -34,7 +39,7 @@ import { DeckSelectorComponent } from '../deck-selector/deck-selector.component'
   styleUrl: './ranked-mode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RankedModeComponent implements OnInit {
+export class RankedModeComponent implements OnInit, OnDestroy {
   readonly back = output<void>();
   readonly showGuide = output<void>();
 
@@ -45,6 +50,10 @@ export class RankedModeComponent implements OnInit {
   private readonly matchmakingService = inject(MatchmakingService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly overlay = inject(Overlay);
+  private readonly vcr = inject(ViewContainerRef);
+  private overlayRef: OverlayRef | null = null;
+  readonly modalTpl = viewChild<TemplateRef<unknown>>('modalTpl');
   private countdownGameId: number | null = null;
 
   readonly selectedDeckId = signal<number | null>(null);
@@ -90,6 +99,25 @@ export class RankedModeComponent implements OnInit {
 
   constructor() {
     this.matchmakingService.clearEvents();
+
+    effect(() => {
+      const open = this.isSearching() || this.matchFound();
+      const tpl = this.modalTpl();
+      if (open && tpl && !this.overlayRef) {
+        this.overlayRef = this.overlay.create({
+          positionStrategy: this.overlay.position().global(),
+          hasBackdrop: false,
+          scrollStrategy: this.overlay.scrollStrategies.block(),
+          panelClass: 'bi-overlay-pane',
+        });
+        this.overlayRef.attach(new TemplatePortal(tpl, this.vcr));
+      } else if (!open && this.overlayRef) {
+        this.overlayRef.detach();
+        this.overlayRef.dispose();
+        this.overlayRef = null;
+      }
+    });
+
     effect(() => {
       const event = this.matchmakingService.events();
       if (event === null) return;
@@ -120,6 +148,13 @@ export class RankedModeComponent implements OnInit {
         this.error.set('No opponent was found before the queue timed out.');
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this.overlayRef) {
+      this.overlayRef.dispose();
+      this.overlayRef = null;
+    }
   }
 
   ngOnInit(): void {

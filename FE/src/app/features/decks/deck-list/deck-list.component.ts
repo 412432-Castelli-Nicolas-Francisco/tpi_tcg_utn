@@ -20,6 +20,13 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
 
 type StarterDeckType = 'fire' | 'grass' | 'water';
 
+const CUSTOM_DECK_IMAGES = [
+  '/decks/custom-1.png',
+  '/decks/custom-b2.png',
+  '/decks/custom-b3.png',
+  '/decks/custom-b4.png',
+] as const;
+
 @Component({
   selector: 'app-deck-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,7 +125,8 @@ export class DeckListComponent implements OnInit {
 
   getDeckImage(deck: DeckListItem): string {
     const starterType = this.getStarterDeckType(deck);
-    return starterType ? `/decks/starter-${starterType}.png` : '/decks/custom-1.png';
+    if (starterType) return `/decks/starter-${starterType}.png`;
+    return CUSTOM_DECK_IMAGES[deck.id % CUSTOM_DECK_IMAGES.length];
   }
 
   ngOnInit() {

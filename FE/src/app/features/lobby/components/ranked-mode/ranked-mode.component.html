@@ -77,8 +77,8 @@
     </button>
   </div>
 
-  <!-- Ranked pre-match modal (searching + match found) -->
-  @if (isSearching() || matchFound()) {
+  <!-- Ranked pre-match modal (searching + match found) — teleported to body via CDK Overlay -->
+  <ng-template #modalTpl>
     <div class="bi-overlay">
       <div class="bi-stage">
         <div class="bi-logo">CODE<span class="bi-logo-accent">MON</span></div>
@@ -173,5 +173,5 @@
         </div>
       </div>
     </div>
-  }
+  </ng-template>
 </div>
