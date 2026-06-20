@@ -54,6 +54,7 @@ export function toonify(root: Object3D, gradient: DataTexture): MeshToonMaterial
         gradientMap: gradient,
         transparent: s.transparent,
         opacity: s.opacity,
+        vertexColors: s.vertexColors,
       });
       cache.set(key, toon);
       created.push(toon);

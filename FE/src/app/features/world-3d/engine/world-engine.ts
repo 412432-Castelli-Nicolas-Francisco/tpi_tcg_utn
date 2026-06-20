@@ -5,6 +5,7 @@ import { OutlinePass } from 'three/examples/jsm/postprocessing/OutlinePass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 import { buildScene, BuiltScene } from './scene-builder';
+import { CreatureManager } from './creatures';
 import { PlayerController } from './player-controller';
 import { createToonGradient } from './toon';
 
@@ -22,6 +23,7 @@ export class WorldEngine {
   private readonly gradient: DataTexture;
   private readonly built: BuiltScene;
   private readonly player: PlayerController;
+  private readonly creatures: CreatureManager;
 
   private readonly composer: EffectComposer;
   private readonly outlinePass: OutlinePass;
@@ -77,6 +79,12 @@ export class WorldEngine {
       },
     );
 
+    this.creatures = new CreatureManager(
+      this.built.scene,
+      this.built.worldRadius,
+    );
+    void this.creatures.load();
+
     this.resize();
     window.addEventListener('resize', this.onResize);
     document.addEventListener('visibilitychange', this.onVisibility);
@@ -89,6 +97,7 @@ export class WorldEngine {
 
     if (this.reducedMotion) {
       this.player.update(0);
+      this.creatures.update(0);
       this.built.update(0);
       this.composer.render();
       this.running = false;
@@ -110,6 +119,7 @@ export class WorldEngine {
     const elapsed = now / 1000;
 
     this.player.update(dt);
+    this.creatures.update(dt);
     this.built.update(elapsed);
     this.composer.render();
 
@@ -132,6 +142,7 @@ export class WorldEngine {
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.player.dispose();
+    this.creatures.dispose();
     this.built.dispose();
     this.gradient.dispose();
     this.composer.dispose();
