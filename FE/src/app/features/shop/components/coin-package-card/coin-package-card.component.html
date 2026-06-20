@@ -50,7 +50,6 @@
     @if (loading()) {
       <span>{{ 'SHOP.COIN_CARD.PROCESSING' | translate }}</span>
     } @else {
-      <img src="assets/mp-logo.svg" [alt]="'SHOP.COIN_CARD.ALT_MP' | translate" class="mp-logo" onerror="this.style.display='none'" />
       <span>{{ 'SHOP.COIN_CARD.PURCHASE' | translate }}</span>
     }
   </button>
