@@ -781,6 +781,22 @@
   box-shadow: 0 2px 8px rgba(0,0,0,.5);
   white-space: nowrap;
 }
+.turn-pill--hud {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 14px;
+  text-align: center;
+  align-self: center;
+  margin-bottom: 0.35rem;
+}
+.turn-pill--hud .turn-pill__t,
+.turn-pill--hud .turn-pill__s,
+.turn-pill--hud .turn-pill__timer {
+  min-width: 0;
+  text-align: center;
+}
 .turn-pill__t {
   font-weight: 500;
   color: var(--cta-yellow, #fbbf24);
