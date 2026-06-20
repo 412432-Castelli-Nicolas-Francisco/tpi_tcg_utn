@@ -641,6 +641,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   static readonly TURN_LIMIT_SECONDS = 120;
   readonly turnSecondsLeft = signal<number>(GameBoardComponent.TURN_ACTION_LIMIT_SECONDS);
   private _timerHandle: ReturnType<typeof setInterval> | null = null;
+  private _turnTimerKey: string | null = null;
   private _drawFlightHandles: ReturnType<typeof setTimeout>[] = [];
   private _drawFlightId = 0;
   private _nextAddFromPrize = false;
@@ -1153,6 +1154,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     effect(() => {
       const state = this.gameState();
       this._resetTimer(
+        state ? `${state.currentTurnPlayerId}:${state.turnNumber}` : null,
         state?.turnActionDeadlineAt ?? null,
         state?.turnStartedAt ?? null,
         Number(state?.turnActionLimitSeconds ?? GameBoardComponent.TURN_ACTION_LIMIT_SECONDS),
@@ -1190,6 +1192,37 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       } else if (untracked(() => this.energyMovePrompt()) !== null) {
         this.energyMovePrompt.set(null);
       }
+    });
+    effect(() => {
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      const pending = state.pendingDeckSearch;
+      if (!state.awaitingDeckSearchSelection || state.awaitingDeckSearchPlayerId !== uid || !pending) {
+        if (untracked(() => this.deckSearchPrompt()) !== null) {
+          this.deckSearchPrompt.set(null);
+          this.browserConfig.set(null);
+        }
+        return;
+      }
+
+      const eligibleCardIds = pending.eligibleCardIds.map(id => String(id));
+      const restored = {
+        attackName: pending.attackName,
+        requiredType: pending.requiredType ?? '',
+        requiredSupertype: pending.requiredSupertype ?? 'Pokémon',
+        eligibleCardIds,
+      };
+      const current = untracked(() => this.deckSearchPrompt());
+      const samePrompt = current
+        && current.attackName === restored.attackName
+        && current.requiredType === restored.requiredType
+        && current.requiredSupertype === restored.requiredSupertype
+        && current.eligibleCardIds.join('|') === restored.eligibleCardIds.join('|');
+      if (samePrompt && untracked(() => this.browserConfig()) !== null) return;
+
+      this.deckSearchPrompt.set(restored);
+      this.openDeckSearchBrowser(eligibleCardIds);
     });
     // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game).
     // STATE_SYNC is applied immediately, but GAME_OVER goes through the event sequencer with animation
@@ -2234,18 +2267,36 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private _resetTimer(
+    turnKey: string | null,
     turnTimeoutAt: string | null,
     _turnStartedAt: string | null,
     turnLimitSeconds: number,
   ): void {
-    if (this._timerHandle !== null) {
-      clearInterval(this._timerHandle);
-      this._timerHandle = null;
-    }
     const fallbackLimit = Number.isFinite(turnLimitSeconds) && turnLimitSeconds > 0
       ? turnLimitSeconds
       : GameBoardComponent.TURN_ACTION_LIMIT_SECONDS;
-    const deadlineMs = turnTimeoutAt ? new Date(turnTimeoutAt).getTime() : Number.NaN;
+
+    if (turnKey === null) {
+      this.clearTurnTimer();
+      this._turnTimerKey = null;
+      this.turnSecondsLeft.set(fallbackLimit);
+      return;
+    }
+
+    if (turnKey === this._turnTimerKey) {
+      return;
+    }
+
+    const previousTurnKey = this._turnTimerKey;
+    this._turnTimerKey = turnKey;
+    this.clearTurnTimer();
+
+    const serverDeadlineMs = turnTimeoutAt ? new Date(turnTimeoutAt).getTime() : Number.NaN;
+    const useServerDeadline = previousTurnKey === null && Number.isFinite(serverDeadlineMs);
+    const deadlineMs = useServerDeadline
+      ? serverDeadlineMs
+      : Date.now() + fallbackLimit * 1000;
+
     if (!Number.isFinite(deadlineMs)) {
       this.turnSecondsLeft.set(fallbackLimit);
       return;
@@ -2256,6 +2307,13 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     };
     tick();
     this._timerHandle = setInterval(tick, 1000);
+  }
+
+  private clearTurnTimer(): void {
+    if (this._timerHandle !== null) {
+      clearInterval(this._timerHandle);
+      this._timerHandle = null;
+    }
   }
 
   private autoConfirmDrawIfNeeded(state: GameStateDTO): void {

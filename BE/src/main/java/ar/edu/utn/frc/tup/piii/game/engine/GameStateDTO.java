@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
@@ -44,6 +45,14 @@ public class GameStateDTO {
     private boolean awaitingEnergyMoveSelection;
     private Long awaitingEnergyMovePlayerId;
     private PendingEnergyMove pendingEnergyMove;
+    /**
+     * True while Illumise Pheromotion-style attacks are waiting for the owner to
+     * pick a card from their deck. Included in STATE_SYNC so reconnects or missed
+     * private events can rebuild the deck-search modal.
+     */
+    private boolean awaitingDeckSearchSelection;
+    private Long awaitingDeckSearchPlayerId;
+    private PendingDeckSearch pendingDeckSearch;
     private boolean finished;
     private Long winnerId;
     private String matchType;
@@ -180,6 +189,9 @@ public class GameStateDTO {
             .awaitingEnergyMoveSelection(ctx.isAwaitingEnergyMoveSelection())
             .awaitingEnergyMovePlayerId(ctx.getAwaitingEnergyMovePlayerId())
             .pendingEnergyMove(ctx.getPendingEnergyMove())
+            .awaitingDeckSearchSelection(ctx.isAwaitingDeckSearchSelection())
+            .awaitingDeckSearchPlayerId(ctx.getAwaitingDeckSearchPlayerId())
+            .pendingDeckSearch(ctx.getPendingDeckSearch())
             .finished(ctx.isFinished())
             .winnerId(ctx.getWinnerId())
             .matchType(ctx.getMatchType())

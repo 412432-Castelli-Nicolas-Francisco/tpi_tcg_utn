@@ -931,6 +931,11 @@ public class GameEngine {
             });
         }
 
+        if (dto.getAwaitingDeckSearchPlayerId() == null
+            || !dto.getAwaitingDeckSearchPlayerId().equals(viewerId)) {
+            dto.setPendingDeckSearch(null);
+        }
+
         // Annotate viewer's own board with unplayable item card IDs so the FE can
         // disable them before the user attempts to play them (TCG "no effect" rule).
         if (ctx.getBoard() != null && ctx.getCardLookup() != null) {

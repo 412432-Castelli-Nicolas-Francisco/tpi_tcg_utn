@@ -74,8 +74,10 @@ interface HandCardGroup {
       id="hand-zone"
       [cdkDropListConnectedTo]="connectedLists()"
       [cdkDropListData]="visibleHandCards()"
+      [cdkDropListSortingDisabled]="true"
       (cdkDropListDropped)="onDrop($event)"
       class="hand-zone"
+      [class.hand-zone--dragging]="draggingCardId() !== null"
     >
       @for (group of visibleHand(); track group.card.id; let i = $index) {
         <div
@@ -99,6 +101,7 @@ interface HandCardGroup {
           (mouseleave)="hideHoverPreview(group.card)"
           (contextmenu)="onContextMenu($event, group.card)"
           (cdkDragStarted)="onDragStarted(group.card)"
+          (cdkDragMoved)="onDragMoved()"
           (cdkDragEnded)="onDragEnded()"
         >
           @for (stackIndex of stackedBackCards(group.count); track stackIndex) {
@@ -221,7 +224,7 @@ interface HandCardGroup {
     .hand-card--selected::after {
       display: none;
     }
-    .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder).playable:hover {
+    .hand-zone:not(.hand-zone--dragging) .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder).playable:hover {
       z-index: 80;
       filter: drop-shadow(0 12px 18px rgba(0,0,0,.7)) brightness(1.08);
       transform:
@@ -229,7 +232,7 @@ interface HandCardGroup {
         rotate(var(--fan-angle, 0deg))
         scale(1.06);
     }
-    .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder):not(.playable):hover {
+    .hand-zone:not(.hand-zone--dragging) .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder):not(.playable):hover {
       z-index: 80;
       filter: drop-shadow(0 8px 12px rgba(0,0,0,.55));
       transform:
@@ -239,8 +242,11 @@ interface HandCardGroup {
     }
     /* Suppress hover lift while the user is dragging anything from the hand,
        otherwise the source card jumps as the cursor leaves its bounds. */
+    .hand-zone.hand-zone--dragging .hand-card:hover,
     .hand-zone.cdk-drop-list-dragging .hand-card:hover {
-      transform: translateY(var(--hand-rest-y)) rotate(var(--fan-angle, 0deg));
+      z-index: auto;
+      filter: drop-shadow(0 3px 5px rgba(0,0,0,.55));
+      transform: translateY(var(--hand-rest-y)) rotate(var(--fan-angle, 0deg)) !important;
     }
     .hand-card.cdk-drag-preview,
     .hand-card.cdk-drag-placeholder { transform: none !important; margin: 0; }
@@ -502,10 +508,21 @@ export class HandZoneComponent {
   }
 
   onDragStarted(card: Card): void {
+    if (this.dragEndTimer !== null) {
+      clearTimeout(this.dragEndTimer);
+      this.dragEndTimer = null;
+    }
     this.selectedCardId.set(null);
     this.hoverPreview.set(null);
     this.draggingCardId.set(card.id);
     this.draggingChange.emit(true);
+  }
+
+  onDragMoved(): void {
+    this.hoverPreview.set(null);
+    if (this.draggingCardId() !== null) {
+      this.draggingChange.emit(true);
+    }
   }
 
   onDragEnded(): void {
@@ -523,7 +540,7 @@ export class HandZoneComponent {
   }
 
   showHoverPreview(event: MouseEvent, card: Card): void {
-    if (this.selectedCardId() === card.id || this.draggingCardId() === card.id) return;
+    if (this.draggingCardId() !== null || this.selectedCardId() === card.id) return;
     const target = event.currentTarget as HTMLElement | null;
     if (!target) return;
 

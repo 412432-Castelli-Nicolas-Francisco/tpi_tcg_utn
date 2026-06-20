@@ -10,33 +10,50 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class AttackEffectSeedRunnerTest {
 
     @Test
-    void run_skips_when_attack_effects_already_exist() {
+    void run_backfills_missing_parser_effects_when_attack_effects_already_exist() throws Exception {
         // Given
+        ObjectMapper objectMapper = new ObjectMapper();
         CardRepository cardRepository = mock(CardRepository.class);
         AttackEffectRepository attackEffectRepository = mock(AttackEffectRepository.class);
         AttackEffectSeedRunner runner = new AttackEffectSeedRunner(
             cardRepository,
             attackEffectRepository,
-            new ObjectMapper()
+            objectMapper
         );
+        Card card = Card.builder()
+            .id("xy1-2")
+            .attacks(objectMapper.readTree("""
+                [{"name":"Crisis Vine","text":"Your opponent's Active Pokemon is now Paralyzed and Poisoned."}]
+                """))
+            .build();
+
         when(attackEffectRepository.count()).thenReturn(1L);
+        when(cardRepository.findAll()).thenReturn(List.of(card));
+        when(attackEffectRepository.findByCardIdAndAttackNameAndEffectType("xy1-2", "Crisis Vine", "APPLY_PARALYZED"))
+            .thenReturn(Optional.of(AttackEffect.builder().build()));
+        when(attackEffectRepository.findByCardIdAndAttackNameAndEffectType("xy1-2", "Crisis Vine", "APPLY_POISONED"))
+            .thenReturn(Optional.empty());
 
         // When
         runner.run();
 
         // Then
-        verify(cardRepository, never()).findAll();
-        verify(attackEffectRepository, never()).saveAll(org.mockito.ArgumentMatchers.anyList());
+        ArgumentCaptor<AttackEffect> captor = ArgumentCaptor.forClass(AttackEffect.class);
+        verify(attackEffectRepository).save(captor.capture());
+        AttackEffect saved = captor.getValue();
+        assertThat(saved.getCardId()).isEqualTo("xy1-2");
+        assertThat(saved.getAttackName()).isEqualTo("Crisis Vine");
+        assertThat(saved.getEffectType()).isEqualTo("APPLY_POISONED");
     }
 
     @Test

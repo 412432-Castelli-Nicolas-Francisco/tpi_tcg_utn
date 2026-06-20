@@ -388,12 +388,13 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     /* Highlight when player taps their own active. translateY var so the
        EvolutionOverlay lift composes if the active is selected at tap-time. */
     .active-card.selected.side-player {
-      --active-hover-y: -8px;
-      --active-hover-scale: 1.06;
+      --active-hover-y: 0px;
+      --active-hover-scale: 1;
       box-shadow:
         0 4px 0 rgba(0,0,0,.66),
-        0 16px 34px -2px rgba(0,0,0,.70),
-        0 30px 52px -8px rgba(0,0,0,.45);
+        0 12px 28px -2px rgba(0,0,0,.68),
+        0 0 0 3px rgba(251, 191, 36, .62),
+        0 0 24px rgba(251, 191, 36, .32);
     }
 
     /* Hover lift is driven by pointer events + GSAP. The stack includes
@@ -1487,8 +1488,8 @@ export class ActivePokemonComponent {
     this.hovered.set(true);
     gsap.killTweensOf(card);
     gsap.to(card, {
-      '--active-hover-y': this.side() === 'player' ? '-14px' : '14px',
-      '--active-hover-scale': 1.08,
+      '--active-hover-y': '0px',
+      '--active-hover-scale': 1,
       duration: 0.16,
       ease: 'power2.out',
       overwrite: true,
@@ -1520,12 +1521,10 @@ export class ActivePokemonComponent {
     this.hovered.set(false);
     if (!card) return;
 
-    const targetY = this.selected() && this.side() === 'player' ? '-8px' : '0px';
-    const targetScale = this.selected() && this.side() === 'player' ? 1.06 : 1;
     gsap.killTweensOf(card);
     gsap.to(card, {
-      '--active-hover-y': targetY,
-      '--active-hover-scale': targetScale,
+      '--active-hover-y': '0px',
+      '--active-hover-scale': 1,
       duration: 0.14,
       ease: 'power2.out',
       overwrite: true,

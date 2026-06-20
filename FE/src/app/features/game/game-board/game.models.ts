@@ -145,6 +145,16 @@ export interface PendingEnergyMoveDTO {
   availableTargetInstanceIds: string[];
 }
 
+export interface PendingDeckSearchDTO {
+  attackerInstanceId: string;
+  attackerCardId: string;
+  attackName: string;
+  requiredType: string | null;
+  requiredSupertype: string | null;
+  eligibleCardIds: string[];
+  shuffleAfter: boolean;
+}
+
 export interface GameStateDTO {
   gameId: number;
   currentStateName: string;
@@ -164,6 +174,9 @@ export interface GameStateDTO {
   awaitingEnergyMoveSelection?: boolean;
   awaitingEnergyMovePlayerId?: number | null;
   pendingEnergyMove?: PendingEnergyMoveDTO | null;
+  awaitingDeckSearchSelection?: boolean;
+  awaitingDeckSearchPlayerId?: number | null;
+  pendingDeckSearch?: PendingDeckSearchDTO | null;
   finished: boolean;
   winnerId: number | null;
   matchType: string;
