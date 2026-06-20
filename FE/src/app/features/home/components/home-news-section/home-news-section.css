@@ -19,8 +19,7 @@
   border: 1px solid rgba(255, 255, 255, 0.04);
   border-radius: 8px;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(2px);
+  background: rgba(0, 0, 0, 0.32);
 }
 
 .feature-panel--weekly {

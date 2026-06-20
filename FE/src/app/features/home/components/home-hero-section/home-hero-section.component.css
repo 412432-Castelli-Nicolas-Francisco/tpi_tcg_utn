@@ -101,9 +101,8 @@
   padding: clamp(8px, 0.8vw, 16px) clamp(14px, 1.4vw, 28px);
   min-width: clamp(110px, 8vw, 170px);
   border-radius: clamp(8px, 0.7vw, 12px);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(30, 32, 44, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
   text-decoration: none;
   color: inherit;
   transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);

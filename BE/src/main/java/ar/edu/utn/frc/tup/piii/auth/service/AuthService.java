@@ -199,7 +199,7 @@ public class AuthService {
     private void saveTrustedIp(User user, String clientIp) {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime expiry = now.plusDays(TRUSTED_IP_DAYS);
-        trustedIpRepository.findActiveByUserIdAndIpAddress(user.getId(), clientIp, now)
+        trustedIpRepository.findByUserIdAndIpAddress(user.getId(), clientIp)
                 .ifPresentOrElse(
                         tip -> {
                             tip.setLastUsedAt(now);
