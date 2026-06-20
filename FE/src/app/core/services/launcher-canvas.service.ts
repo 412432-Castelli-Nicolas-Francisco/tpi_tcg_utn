@@ -200,8 +200,8 @@ export class LauncherCanvasService {
   private frame = 0;
   private resizeHandler?: () => void;
   private visibilityHandler?: () => void;
-  /** Fondo decorativo: 30fps es imperceptible y ahorra ~50% de CPU/GPU. */
-  private readonly frameIntervalMs = 1000 / 30;
+  /** Fondo decorativo: 20fps es imperceptible para movimiento ambiental y ahorra ~33% mas de CPU/GPU vs 30fps. */
+  private readonly frameIntervalMs = 1000 / 20;
   private lastFrameTime = 0;
   /** true si el usuario pidió menos animación a nivel SO. */
   private reducedMotion = false;
