@@ -54,9 +54,9 @@ const GROUND = 0x8fc46a;
 export function buildScene(gradient: DataTexture): BuiltScene {
   const scene = new Scene();
   scene.background = new Color(SKY);
-  scene.fog = new FogExp2(SKY, 0.011);
+  scene.fog = new FogExp2(SKY, 0.0075);
 
-  const worldRadius = 95;
+  const worldRadius = 140;
   const disposables: { dispose: () => void }[] = [];
 
   // ── Iluminación (cartoon: cielo/suelo + sol direccional cálido) ───────
@@ -71,7 +71,7 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(sun);
 
   // ── Suelo ─────────────────────────────────────────────────────────────
-  const groundGeo = new PlaneGeometry(260, 260, 1, 1);
+  const groundGeo = new PlaneGeometry(400, 400, 1, 1);
   const groundMat = new MeshToonMaterial({ color: GROUND, gradientMap: gradient });
   const ground = new Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
@@ -82,10 +82,10 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   const hillGeo = new ConeGeometry(1, 1, 7);
   const hillMat = new MeshToonMaterial({ color: 0x7ab85e, gradientMap: gradient });
   const hills = new Group();
-  const hillCount = 14;
+  const hillCount = 16;
   for (let i = 0; i < hillCount; i++) {
     const angle = (i / hillCount) * Math.PI * 2 + (i % 2 ? 0.4 : 0);
-    const dist = 80 + (i % 4) * 14;
+    const dist = 120 + (i % 4) * 16;
     const h = new Mesh(hillGeo, hillMat);
     const scale = 14 + (i % 5) * 6;
     h.scale.set(scale * 1.6, scale, scale * 1.6);
@@ -210,7 +210,7 @@ function buildTrees(worldRadius: number, gradient: DataTexture): {
   group: Group;
   disposables: { dispose: () => void }[];
 } {
-  const count = 60;
+  const count = 95;
   const trunkGeo = new CylinderGeometry(0.5, 0.7, 3, 6);
   const trunkMat = new MeshToonMaterial({ color: 0x9a6a44, gradientMap: gradient });
   const foliageGeo = new ConeGeometry(2.4, 5, 7);
