@@ -856,8 +856,10 @@ function buildGroundDetail(gradient: DataTexture): {
   const group = new Group();
 
   // ── Sendero de tierra (del spawn al Centro Pokémon) ───────────────────
-  const pathMat  = new MeshToonMaterial({ color: 0xc8a86a, gradientMap: gradient });
-  const pathMat2 = new MeshToonMaterial({ color: 0xb89858, gradientMap: gradient });
+  // polygonOffset empuja estas capas planas "sobre" el suelo de forma
+  // determinista → evita el z-fighting (rayas feas) entre superficies coplanares.
+  const pathMat  = new MeshToonMaterial({ color: 0xc8a86a, gradientMap: gradient, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const pathMat2 = new MeshToonMaterial({ color: 0xb89858, gradientMap: gradient, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 
   // Segmentos del sendero principal (eje Z, del sur al Centro)
   const pathSegments: [number, number, number, number][] = [
@@ -888,7 +890,12 @@ function buildGroundDetail(gradient: DataTexture): {
 
   // ── Manchas de hierba (planos de colores variados sobre el suelo) ─────
   const grassColors = [0x7aba52, 0x6aaa42, 0x9acc60, 0x5a9a38, 0x88c250];
-  const grassMats = grassColors.map(c => new MeshToonMaterial({ color: c, gradientMap: gradient }));
+  // polygonOffset (sobre el suelo) + escalonado en altura (entre manchas) para
+  // matar el z-fighting que dejaba franjas feas en el pasto.
+  const grassMats = grassColors.map(c => new MeshToonMaterial({
+    color: c, gradientMap: gradient,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  }));
   const patchGeo  = new BoxGeometry(1, 0.01, 1);
 
   const rng = (s: number) => Math.abs((Math.sin(s * 127.1 + 311.7) * 43758.5453) % 1);
@@ -905,7 +912,9 @@ function buildGroundDetail(gradient: DataTexture): {
     const sw = 4 + rng(i * 3 + 2) * 8;
     const sl = 3 + rng(i * 7) * 7;
     patch.scale.set(sw, 1, sl);
-    patch.position.set(px, 0.005, pz);
+    // Escalonado: cada mancha en una "capa" de altura distinta (0.02..0.09) para
+    // que dos manchas superpuestas no peleen por el mismo plano.
+    patch.position.set(px, 0.02 + (i % 8) * 0.01, pz);
     patch.rotation.y = rng(i * 5) * Math.PI;
     group.add(patch);
   }
