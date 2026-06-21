@@ -78,6 +78,7 @@ export class WorldEngine {
       this.gradient,
       this.built.obstacles,
       this.playerName,
+      this.canvas,
       (character) => {
         this.outlinePass.selectedObjects = [character];
       },

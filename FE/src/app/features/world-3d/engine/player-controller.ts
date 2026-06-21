@@ -34,6 +34,9 @@ const CHARACTER_HEIGHT = 4;
  * Personaje local controlado con WASD/flechas, con cámara en tercera persona
  * que lo sigue suavemente. Carga un .glb riggeado (CC0) y reproduce idle/walk
  * con AnimationMixer; mientras carga, el grupo existe pero vacío.
+ *
+ * La cámara se orbita arrastrando el mouse (botón izquierdo) o con un dedo
+ * en pantallas táctiles. WASD siempre mueve relativo al ángulo de cámara.
  */
 export class PlayerController {
   private readonly body = new Group();
@@ -44,6 +47,16 @@ export class PlayerController {
 
   private readonly speed = 14; // unidades/segundo
   private heading = 0;
+
+  // ── Órbita de cámara ──────────────────────────────────────────────────
+  private cameraYaw = 0;           // ángulo horizontal (radianes)
+  private cameraPitch = 0.48;      // ángulo vertical fijo (rad, ~27°)
+  private readonly camDist = 14;   // distancia al jugador
+  private readonly camHeight = 7;  // altura base sobre el jugador
+
+  private isDragging = false;
+  private lastMouseX = 0;
+  private lastTouchX = 0;
 
   private mixer?: AnimationMixer;
   private idleAction?: AnimationAction;
@@ -58,6 +71,20 @@ export class PlayerController {
 
   private nameLabel?: Sprite;
 
+  // Listeners de mouse/touch guardados para poder removerlos en dispose()
+  private readonly onMouseDown  = (e: MouseEvent) => { this.isDragging = true; this.lastMouseX = e.clientX; };
+  private readonly onMouseMove  = (e: MouseEvent) => {
+    if (!this.isDragging) return;
+    this.cameraYaw -= (e.clientX - this.lastMouseX) * 0.005;
+    this.lastMouseX = e.clientX;
+  };
+  private readonly onMouseUp   = () => { this.isDragging = false; };
+  private readonly onTouchStart = (e: TouchEvent) => { this.lastTouchX = e.touches[0].clientX; };
+  private readonly onTouchMove  = (e: TouchEvent) => {
+    this.cameraYaw -= (e.touches[0].clientX - this.lastTouchX) * 0.005;
+    this.lastTouchX = e.touches[0].clientX;
+  };
+
   constructor(
     private readonly scene: Scene,
     private readonly camera: PerspectiveCamera,
@@ -66,6 +93,8 @@ export class PlayerController {
     private readonly obstacles: Obstacle[],
     /** Nombre/username a mostrar sobre el personaje. */
     private readonly playerName: string,
+    /** Canvas del renderer — usado para capturar drag de cámara. */
+    private readonly canvas: HTMLCanvasElement,
     /** Se llama cuando el modelo está listo, con sus meshes (para outline). */
     private readonly onReady?: (character: Object3D) => void,
   ) {
@@ -73,6 +102,12 @@ export class PlayerController {
     void this.loadCharacter();
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+
+    canvas.addEventListener('mousedown',  this.onMouseDown);
+    window.addEventListener('mousemove',  this.onMouseMove);
+    window.addEventListener('mouseup',    this.onMouseUp);
+    canvas.addEventListener('touchstart', this.onTouchStart, { passive: true });
+    canvas.addEventListener('touchmove',  this.onTouchMove,  { passive: true });
   }
 
   private async loadCharacter(): Promise<void> {
@@ -170,14 +205,24 @@ export class PlayerController {
 
   /** Avanza la simulación, anima y reposiciona la cámara. Llamar cada frame. */
   update(dt: number): void {
-    const forward =
+    const fwd =
       (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) +
       (this.keys.has('s') || this.keys.has('arrowdown') ? -1 : 0);
-    const strafe =
+    const str =
       (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) +
       (this.keys.has('a') || this.keys.has('arrowleft') ? -1 : 0);
 
-    this.velocity.set(strafe, 0, -forward);
+    // Movimiento relativo al yaw de cámara:
+    // forward = dirección opuesta a la cámara en XZ
+    // right   = perpendicular a forward (90° en sentido horario)
+    const sinY = Math.sin(this.cameraYaw);
+    const cosY = Math.cos(this.cameraYaw);
+    this.velocity.set(
+      -sinY * fwd + cosY * str,
+      0,
+      -cosY * fwd - sinY * str,
+    );
+
     const moving = this.velocity.lengthSq() > 0;
     if (moving) {
       this.velocity.normalize().multiplyScalar(this.speed * dt);
@@ -227,11 +272,18 @@ export class PlayerController {
   }
 
   private updateCamera(dt: number): void {
+    const sinY = Math.sin(this.cameraYaw);
+    const cosY = Math.cos(this.cameraYaw);
+    const sinP = Math.sin(this.cameraPitch);
+    const cosP = Math.cos(this.cameraPitch);
+
+    // Posición deseada: orbita alrededor del jugador según yaw y pitch
     this.camDesired.set(
-      this.body.position.x,
-      this.body.position.y + 7,
-      this.body.position.z + 14,
+      this.body.position.x + sinY * cosP * this.camDist,
+      this.body.position.y + sinP * this.camDist + this.camHeight * (1 - cosP),
+      this.body.position.z + cosY * cosP * this.camDist,
     );
+
     const lerp = 1 - Math.pow(0.0015, dt);
     this.camera.position.lerp(this.camDesired, lerp);
 
@@ -242,6 +294,11 @@ export class PlayerController {
   dispose(): void {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
+    this.canvas.removeEventListener('mousedown',  this.onMouseDown);
+    window.removeEventListener('mousemove',  this.onMouseMove);
+    window.removeEventListener('mouseup',    this.onMouseUp);
+    this.canvas.removeEventListener('touchstart', this.onTouchStart);
+    this.canvas.removeEventListener('touchmove',  this.onTouchMove);
     this.mixer?.stopAllAction();
     this.scene.remove(this.body);
     for (const d of this.disposables) d.dispose();
