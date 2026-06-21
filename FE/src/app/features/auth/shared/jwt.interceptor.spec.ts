@@ -13,7 +13,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { jwtInterceptor } from './jwt.interceptor';
-import { AuthService, ACCESS_TOKEN_KEY } from './auth.service';
+import { AuthService, ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from './auth.service';
 
 describe('JwtInterceptor', () => {
   let http: HttpClient;
@@ -81,6 +81,7 @@ describe('JwtInterceptor', () => {
   it('reintenta_con_nuevo_token_tras_401_TOKEN_EXPIRED', fakeAsync(() => {
     // Given
     localStorage.setItem(ACCESS_TOKEN_KEY, 'old-token');
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'old-refresh');
     authServiceSpy.refresh.and.returnValue(
       of({ accessToken: 'new-access-token', refreshToken: 'new-refresh', expiresIn: 900000 })
     );
@@ -115,6 +116,7 @@ describe('JwtInterceptor', () => {
   it('llama_logout_si_refresh_falla', fakeAsync(() => {
     // Given
     localStorage.setItem(ACCESS_TOKEN_KEY, 'old-token');
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'old-refresh');
     authServiceSpy.refresh.and.returnValue(
       throwError(
         () =>

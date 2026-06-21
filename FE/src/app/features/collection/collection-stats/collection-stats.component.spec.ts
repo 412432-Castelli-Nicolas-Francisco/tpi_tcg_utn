@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { Card } from '../../../shared/models/card.models';
 import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
+import { TranslateModule } from '@ngx-translate/core';
 import { CollectionStatsComponent } from './collection-stats.component';
 
 const mockCards: Card[] = [
@@ -33,6 +34,7 @@ const mockCards: Card[] = [
 
 const mockCollection = [
   { card: mockCards[0], quantity: 2, obtainedAt: '2025-01-01' },
+  { card: mockCards[1], quantity: 1, obtainedAt: '2025-01-02' },
 ];
 
 const mockStats = {
@@ -47,11 +49,15 @@ const mockStats = {
 
 class MockCardService {
   getAllCards() { return of(mockCards); }
+  getCardById(id: string) { return of(mockCards.find(c => c.id === id) ?? mockCards[0]); }
 }
 
 class MockCollectionService {
   getMyCollection() { return of(mockCollection); }
   getCollectionStats() { return of(mockStats); }
+  getCollectionView() {
+    return of({ cards: mockCards, owned: mockCollection, stats: mockStats });
+  }
 }
 
 describe('CollectionStatsComponent', () => {
@@ -61,7 +67,7 @@ describe('CollectionStatsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CollectionStatsComponent],
+      imports: [CollectionStatsComponent, TranslateModule.forRoot()],
       providers: [
         { provide: CardService, useClass: MockCardService },
         { provide: CollectionService, useClass: MockCollectionService },
@@ -83,7 +89,7 @@ describe('CollectionStatsComponent', () => {
   });
 
   it('should open CardDetailComponent on card click', () => {
-    fixture.debugElement.query(By.css('app-card-item')).triggerEventHandler('cardClick', mockCards[0]);
+    fixture.debugElement.query(By.css('app-card-item')).nativeElement.click();
     fixture.detectChanges();
 
     cardDetail = fixture.debugElement.query(By.css('app-card-detail'));
@@ -92,7 +98,7 @@ describe('CollectionStatsComponent', () => {
   });
 
   it('should close CardDetailComponent when close is emitted', () => {
-    fixture.debugElement.query(By.css('app-card-item')).triggerEventHandler('cardClick', mockCards[0]);
+    fixture.debugElement.query(By.css('app-card-item')).nativeElement.click();
     fixture.detectChanges();
 
     cardDetail = fixture.debugElement.query(By.css('app-card-detail'));
@@ -103,7 +109,7 @@ describe('CollectionStatsComponent', () => {
   });
 
   it('should forward collectionCount to CardDetailComponent on click', () => {
-    fixture.debugElement.query(By.css('app-card-item')).triggerEventHandler('cardClick', mockCards[0]);
+    fixture.debugElement.query(By.css('app-card-item')).nativeElement.click();
     fixture.detectChanges();
 
     cardDetail = fixture.debugElement.query(By.css('app-card-detail'));

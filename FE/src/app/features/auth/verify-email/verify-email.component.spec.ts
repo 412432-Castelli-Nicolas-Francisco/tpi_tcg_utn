@@ -8,9 +8,10 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
+import { TranslateModule } from '@ngx-translate/core';
 
 import { VerifyEmailComponent } from './verify-email.component';
-import { AuthService } from '../../services/auth.service';
+import { AuthService } from '../shared/auth.service';
 
 describe('VerifyEmailComponent', () => {
   let component: VerifyEmailComponent;
@@ -21,10 +22,12 @@ describe('VerifyEmailComponent', () => {
     authServiceSpy = jasmine.createSpyObj('AuthService', [
       'verifyEmail',
       'resendCode',
+      'getCurrentUser',
     ]);
+    authServiceSpy.getCurrentUser.and.returnValue(null);
 
     await TestBed.configureTestingModule({
-      imports: [VerifyEmailComponent],
+      imports: [VerifyEmailComponent, TranslateModule.forRoot()],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
