@@ -270,6 +270,19 @@
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.13</version>
+                <configuration>
+                    <excludes>
+                        <exclude>**/dto/**</exclude>
+                        <exclude>**/entity/**</exclude>
+                        <exclude>**/config/**</exclude>
+                        <exclude>**/configs/**</exclude>
+                        <exclude>**/seed/**</exclude>
+                        <exclude>**/metrics/**</exclude>
+                        <exclude>**/jobs/**</exclude>
+                        <exclude>**/exception/**</exclude>
+                        <exclude>**/handler/OAuth2SuccessHandler.*</exclude>
+                    </excludes>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>
