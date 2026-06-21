@@ -9,6 +9,7 @@ Modelos usados en la feature del mundo 3D. Uso académico (TP, no comercial).
 | `creature-parrot.glb` | Parrot | mirada / three.js | uso libre (demo three.js) | three.js examples |
 | `creature-flamingo.glb` | Flamingo | mirada / three.js | uso libre (demo three.js) | three.js examples |
 | `creature-pikachu.glb` | Pikachu (#0025) | Game Freak / The Pokémon Company | propietaria (modelo oficial) | extraído de Pokémon Scarlet/Violet (Switch); animación idle propia |
+| `character-trainer-dragon.glb` | Entrenador Hassel (tr0160) | Game Freak / The Pokémon Company | propietaria (modelo oficial) | extraído de Scarlet/Violet; idle propio + caminar retargeteado de Mixamo |
 
 > **Nota IP (importante):** `creature-pikachu.glb` es un modelo **oficial
 > extraído** de Pokémon Scarlet/Violet (formato TRMDL → Blender → glTF). Es
@@ -19,4 +20,6 @@ Modelos usados en la feature del mundo 3D. Uso académico (TP, no comercial).
 > materiales). El dump no incluye animaciones, así que la **animación idle**
 > (respiración + orejas + cola) es propia, creada sobre el esqueleto del modelo.
 > Los modelos CC-BY de poly.pizza (Tipatat Chennavasin) que se usaban antes
-> fueron retirados del mundo.
+> fueron retirados del mundo. Lo mismo aplica a `character-trainer-dragon.glb`
+> (modelo oficial de un entrenador): su animación de **caminar** es un clip de
+> **Mixamo** (Adobe, uso libre) retargeteado; el modelo en sí es IP de terceros.

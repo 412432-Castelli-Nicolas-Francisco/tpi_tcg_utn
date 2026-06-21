@@ -39,7 +39,10 @@ export class WorldEngine {
     else this.start();
   };
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly playerName: string,
+  ) {
     this.reducedMotion =
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -74,6 +77,7 @@ export class WorldEngine {
       this.built.worldRadius,
       this.gradient,
       this.built.obstacles,
+      this.playerName,
       (character) => {
         this.outlinePass.selectedObjects = [character];
       },

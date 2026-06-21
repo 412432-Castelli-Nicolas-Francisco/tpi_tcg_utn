@@ -2,12 +2,17 @@ import {
   AnimationAction,
   AnimationClip,
   AnimationMixer,
+  Box3,
+  CanvasTexture,
   DataTexture,
   Group,
+  LinearFilter,
   LoopRepeat,
   Object3D,
   PerspectiveCamera,
   Scene,
+  Sprite,
+  SpriteMaterial,
   Vector3,
 } from 'three';
 
@@ -15,7 +20,15 @@ import { loadGltf } from './asset-loader';
 import { Obstacle } from './scene-builder';
 import { toonify } from './toon';
 
-const CHARACTER_URL = 'models/character.glb';
+/**
+ * Avatares de entrenador disponibles (modelos oficiales extraídos, con clips
+ * "Idle"/"Walking" propios). Se elige uno al azar por sesión. Agregar más acá
+ * a medida que se bakeen (ver plan de generación de entrenadores).
+ */
+const CHARACTER_URLS = ['models/character-trainer-dragon.glb'];
+
+/** Altura objetivo del personaje en el mundo (auto-escala el modelo). */
+const CHARACTER_HEIGHT = 4;
 
 /**
  * Personaje local controlado con WASD/flechas, con cámara en tercera persona
@@ -43,12 +56,16 @@ export class PlayerController {
 
   private readonly playerRadius = 1.2;
 
+  private nameLabel?: Sprite;
+
   constructor(
     private readonly scene: Scene,
     private readonly camera: PerspectiveCamera,
     private readonly worldRadius: number,
     private readonly gradient: DataTexture,
     private readonly obstacles: Obstacle[],
+    /** Nombre/username a mostrar sobre el personaje. */
+    private readonly playerName: string,
     /** Se llama cuando el modelo está listo, con sus meshes (para outline). */
     private readonly onReady?: (character: Object3D) => void,
   ) {
@@ -60,15 +77,27 @@ export class PlayerController {
 
   private async loadCharacter(): Promise<void> {
     try {
-      const model = await loadGltf(CHARACTER_URL);
+      const url = CHARACTER_URLS[Math.floor(Math.random() * CHARACTER_URLS.length)];
+      const model = await loadGltf(url);
       const char = model.scene;
-      char.scale.setScalar(0.55);
+
+      // Auto-escala a una altura fija y apoya los pies en y=0.
+      const box = new Box3().setFromObject(char);
+      const size = box.getSize(new Vector3());
+      const scale = CHARACTER_HEIGHT / (size.y || 1);
+      char.scale.setScalar(scale);
+      char.position.y = -box.min.y * scale;
       char.traverse((o) => {
         o.castShadow = true;
       });
       const mats = toonify(char, this.gradient);
       this.disposables.push(...mats);
       this.body.add(char);
+
+      // Cartel de nombre flotando sobre la cabeza.
+      this.nameLabel = this.makeNameLabel(this.playerName);
+      this.nameLabel.position.y = CHARACTER_HEIGHT + 1;
+      this.body.add(this.nameLabel);
 
       this.mixer = new AnimationMixer(char);
       this.idleAction = this.makeAction(model.animations, 'Idle');
@@ -80,6 +109,45 @@ export class PlayerController {
     } catch {
       // Si el modelo falla, el mundo sigue navegable sin personaje visible.
     }
+  }
+
+  /** Crea un sprite-billboard con el nombre dentro de una "píldora" oscura. */
+  private makeNameLabel(text: string): Sprite {
+    const font = 56;
+    const padX = 32;
+    const padY = 20;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    ctx.font = `bold ${font}px system-ui, sans-serif`;
+    const textW = ctx.measureText(text).width;
+    canvas.width = Math.ceil(textW + padX * 2);
+    canvas.height = font + padY * 2;
+
+    const c = canvas.getContext('2d') as CanvasRenderingContext2D;
+    c.font = `bold ${font}px system-ui, sans-serif`;
+    c.textBaseline = 'middle';
+    const r = canvas.height / 2;
+    c.fillStyle = 'rgba(21,17,12,0.74)';
+    c.beginPath();
+    c.moveTo(r, 0);
+    c.arcTo(canvas.width, 0, canvas.width, canvas.height, r);
+    c.arcTo(canvas.width, canvas.height, 0, canvas.height, r);
+    c.arcTo(0, canvas.height, 0, 0, r);
+    c.arcTo(0, 0, canvas.width, 0, r);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#ffffff';
+    c.fillText(text, padX, canvas.height / 2 + 2);
+
+    const tex = new CanvasTexture(canvas);
+    tex.minFilter = LinearFilter;
+    const mat = new SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sprite = new Sprite(mat);
+    const h = 0.95;
+    sprite.scale.set(h * (canvas.width / canvas.height), h, 1);
+    sprite.renderOrder = 999;
+    this.disposables.push(tex, mat);
+    return sprite;
   }
 
   private makeAction(clips: AnimationClip[], name: string): AnimationAction | undefined {

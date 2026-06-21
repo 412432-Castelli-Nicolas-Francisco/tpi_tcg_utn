@@ -11,6 +11,7 @@ import {
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { AuthService } from '../auth/shared/auth.service';
 import { WorldEngine } from './engine/world-engine';
 
 /**
@@ -31,6 +32,7 @@ import { WorldEngine } from './engine/world-engine';
 })
 export class World3dComponent implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('gl');
 
   /** Oculta el overlay de carga una vez que el engine arrancó. */
@@ -39,7 +41,8 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
   private engine?: WorldEngine;
 
   ngAfterViewInit(): void {
-    this.engine = new WorldEngine(this.canvasRef().nativeElement);
+    const name = this.auth.getCurrentUser()?.username ?? 'Trainer';
+    this.engine = new WorldEngine(this.canvasRef().nativeElement, name);
     this.engine.start();
     this.loading.set(false);
   }
