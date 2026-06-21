@@ -81,8 +81,10 @@
   <ng-template #modalTpl>
     <div class="bi-overlay">
       <div class="bi-stage">
-        <app-flame-canvas class="bi-flame bi-flame--left"  [color1]="[130,170,255]" [color2]="[130,170,255]"></app-flame-canvas>
-        <app-flame-canvas class="bi-flame bi-flame--right" [color1]="[255,80,20]"  [color2]="[200,0,0]"></app-flame-canvas>
+        <app-flame-canvas class="bi-flame bi-flame--left"       [color1]="[130,170,255]" [color2]="[130,170,255]"></app-flame-canvas>
+        <app-flame-canvas class="bi-flame bi-flame--right"      [color1]="[255,80,20]"  [color2]="[200,0,0]"></app-flame-canvas>
+        <app-flame-canvas class="bi-flame bi-flame--top-left"   [color1]="[130,170,255]" [color2]="[130,170,255]"></app-flame-canvas>
+        <app-flame-canvas class="bi-flame bi-flame--top-right"  [color1]="[255,80,20]"  [color2]="[200,0,0]"></app-flame-canvas>
 
         <div class="bi-logo">
           <span class="bi-logo-main">Codemon</span>
@@ -93,7 +95,7 @@
           <!-- ─── LEFT CARD (player) ─── -->
           <div class="bi-card bi-card--left">
             <div class="bi-info">
-              <span class="bi-player-label">PLAYER NAME</span>
+              <span class="bi-player-label">{{ 'RANKED.PLAYER_NAME' | translate }}</span>
               <span class="bi-name">{{ currentUsername() }}</span>
               @if (currentRankImage()) {
                 <img class="bi-rank-img" [ngSrc]="currentRankImage()!" width="120" height="80" [alt]="currentRank()"/>
@@ -101,61 +103,41 @@
               <span class="bi-rank-name">{{ currentRank() }}</span>
             </div>
 
-            <div class="bi-deck-group">
-              <div class="bi-deck-label">DECK</div>
-              <div class="bi-deck-content">
-                @if (currentDeckPreview()) {
-                  <img class="bi-deck-img" [src]="currentDeckPreview()!" alt=""/>
-                }
-                <span class="bi-deck-txt">{{ currentDeckName() }}</span>
-              </div>
-            </div>
           </div>
 
           <!-- ─── RIGHT CARD (opponent) ─── -->
           <div class="bi-card bi-card--right" [class.bi-card--empty]="!matchFound()">
             @if (matchFound()) {
               <div class="bi-info">
-                <span class="bi-player-label">PLAYER NAME</span>
+                <span class="bi-player-label">{{ 'RANKED.PLAYER_NAME' | translate }}</span>
                 <span class="bi-name">{{ opponentName() ?? '—' }}</span>
                 @if (opponentRankImage()) {
                   <img class="bi-rank-img" [ngSrc]="opponentRankImage()!" width="120" height="80" [alt]="opponentRankName() ?? ''"/>
                 }
                 <span class="bi-rank-name">{{ opponentRankName() ?? '—' }}</span>
               </div>
-
-              <div class="bi-deck-group">
-                <div class="bi-deck-label">DECK</div>
-                <div class="bi-deck-content">
-                  <span class="bi-deck-txt">—</span>
-                </div>
-              </div>
             } @else {
               <div class="bi-info bi-info--empty"></div>
-              <div class="bi-deck-group bi-deck-group--empty">
-                <div class="bi-deck-label bi-deck-label--empty">DECK</div>
-                <div class="bi-deck-content bi-deck-content--empty"></div>
-              </div>
             }
           </div>
         </div>
 
         <!-- ─── BOTTOM PANEL ─── -->
         <div class="bi-bottom-panel">
-          <div class="bi-bottom-header">Ranked play</div>
+          <div class="bi-bottom-header">{{ 'RANKED.RANKED_PLAY' | translate }}</div>
           <div class="bi-bottom-body">
             <div class="bi-bottom-rules">
-              <span class="bi-stat-label">Rules:</span>
-              <span class="bi-stat-value bi-stat-value--white">Pokemon TCG XY rules</span>
+              <span class="bi-stat-label">{{ 'RANKED.RULES_LABEL' | translate }}</span>
+              <span class="bi-stat-value bi-stat-value--white">{{ 'RANKED.RULESET_NAME' | translate }}</span>
             </div>
             <div class="bi-bottom-sep" aria-hidden="true"></div>
             <div class="bi-bottom-status">
               @if (matchFound()) {
-                <span class="bi-stat-label">Match starts:</span>
+                <span class="bi-stat-label">{{ 'RANKED.MATCH_STARTS' | translate }}</span>
                 <span class="bi-countdown">{{ countdown() }}</span>
               } @else {
                 <img class="bi-spinner" src="assets/codemon-loader.svg" alt="" aria-hidden="true">
-                <span class="bi-stat-value bi-stat-value--white">Searching opponent...</span>
+                <span class="bi-stat-value bi-stat-value--white">{{ 'RANKED.SEARCHING_OPPONENT' | translate }}</span>
                 <span class="bi-queue-pos">#{{ queuePosition() }}</span>
               }
             </div>
@@ -168,7 +150,8 @@
           class="bi-cancel"
           [disabled]="matchFound()"
           (click)="onCancelSearch()"
-          aria-label="Cancel">
+          [attr.aria-label]="'COMMON.CANCEL' | translate"
+          [title]="'COMMON.CANCEL' | translate">
           &#x2715;
         </button>
       </div>

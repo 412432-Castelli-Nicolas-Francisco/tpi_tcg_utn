@@ -379,7 +379,12 @@
     "MATCH_FOUND": "¡Partida Encontrada!",
     "YOU": "Vos",
     "VS": "VS",
-    "STARTING_IN": "Iniciando en..."
+    "STARTING_IN": "Iniciando en...",
+    "PLAYER_NAME": "Nombre Jugador",
+    "RANKED_PLAY": "Partida Clasificada",
+    "RULES_LABEL": "Reglas:",
+    "RULESET_NAME": "Reglas Pokemon TCG XY",
+    "MATCH_STARTS": "Comienza en:"
   },
   "BATTLE": {
     "RANKED_PLAY": "Ranked Play",

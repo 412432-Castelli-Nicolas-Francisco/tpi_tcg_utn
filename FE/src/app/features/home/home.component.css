@@ -12,7 +12,7 @@
 .home-bg {
   position: absolute;
   inset: 0;
-  background-image: url('/images/estadio.jpg');
+  background-image: url('/images/estadio.webp');
   background-size: cover;
   background-position: center;
   z-index: 0;

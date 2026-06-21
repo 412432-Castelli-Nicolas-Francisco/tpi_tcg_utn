@@ -335,7 +335,7 @@
   gap: 0.8cqw;
 }
 
-.bi-stage > *:not(.bi-flame):not(.bi-bottom-panel) {
+.bi-stage > *:not(.bi-flame):not(.bi-bottom-panel):not(.bi-cancel):not(.bi-logo) {
   position: relative;
   z-index: 1;
 }
@@ -370,14 +370,33 @@
   -webkit-mask-image: linear-gradient(to right, black 45%, transparent 100%);
 }
 
+.bi-flame--top-left {
+  left: 0;
+  height: 40%;
+  transform: scaleY(-1);
+  mask-image: linear-gradient(to right, black 45%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 45%, transparent 100%);
+}
+
+.bi-flame--top-right {
+  right: 0;
+  height: 40%;
+  transform: scaleX(-1) scaleY(-1);
+  mask-image: linear-gradient(to right, black 45%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 45%, transparent 100%);
+}
+
 /* Top CODEMON COMPETITIVE logo */
 .bi-logo {
-  align-self: center;
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   line-height: 1;
-  position: relative;
   padding: 0.6cqw 3.5cqw 0.8cqw;
 }
 
@@ -447,11 +466,11 @@
 
 .bi-card--left {
   --card-glow: rgba(255, 80, 30, 0.22);
-  transform: translateX(-15%) translateY(-10%);
+  transform: translateX(-15%) translateY(-2%);
 }
 .bi-card--right {
   --card-glow: rgba(0, 120, 255, 0.22);
-  transform: translateX(15%) translateY(-10%);
+  transform: translateX(15%) translateY(-2%);
 }
 
 @keyframes cardBreathe {
@@ -641,7 +660,7 @@
 /* Bottom panel — inline at bottom of stage */
 .bi-bottom-panel {
   position: absolute;
-  bottom: 10px;
+  bottom: 5.6cqw;
   left: 50%;
   transform: translateX(-50%);
   z-index: 2;
@@ -650,9 +669,9 @@
   flex-direction: column;
   align-items: center;
   gap: 0.4cqw;
-  padding: 0.8cqw 1.2cqw;
+  padding: 0.3cqw 1.2cqw 1.3cqw;
   border-radius: 0.6cqw;
-  background: rgba(8, 9, 15, 0.72);
+  background: rgba(8, 9, 15, 0.5);
   border: 1px solid rgba(201, 162, 39, 0.18);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -697,8 +716,9 @@
 .bi-bottom-rules,
 .bi-bottom-status {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.6cqw;
+  gap: 1.4cqw;
   min-width: 0;
   flex: 1;
   justify-content: center;
@@ -731,7 +751,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.3cqw;
+  gap: 1.4cqw;
   min-width: 0;
   flex: 1;
 }

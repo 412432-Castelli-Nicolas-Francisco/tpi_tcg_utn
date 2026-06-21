@@ -149,7 +149,7 @@
 }
 
 .placeholder-card {
-  background: #06080f url('/card-back.png') center / cover no-repeat;
+  background: #06080f url('/card-back.webp') center / cover no-repeat;
 }
 
 .placeholder-card--front {

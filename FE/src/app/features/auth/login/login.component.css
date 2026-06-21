@@ -18,11 +18,18 @@
   background: var(--bg-deep);
 }
 
+@property --orbit-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
 @keyframes content-refresh {
   0% { opacity: .25; transform: translateY(10px) scale(.99); filter: blur(3px); }
   100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes neon-orbit { to { --orbit-angle: 360deg; } }
 @keyframes narrative-out {
   from { opacity: 1; transform: translateY(0); filter: blur(0); }
   to   { opacity: 0; transform: translateY(-10px); filter: blur(2px); }
@@ -125,6 +132,32 @@
 }
 
 .console-corner { display: none; }
+
+.neon-border-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: 16px;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--orbit-angle),
+    transparent 0%,
+    rgba(201, 162, 39, 0.0) 2%,
+    rgba(201, 162, 39, 0.42) 7%,
+    rgba(240, 215, 106, 0.18) 11%,
+    transparent 18%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: neon-orbit 6s linear infinite;
+}
 
 
 .narrative-panel,
@@ -685,6 +718,7 @@ input:focus-visible {
   .auth-console::after,
   .narrative-panel,
   .energy-transfer { display: none; }
+  .neon-border-sweep { border-radius: 14px; }
   .login-card {
     width: 100%;
     height: auto;
@@ -703,7 +737,8 @@ input:focus-visible {
     border-radius: 0;
   }
   .auth-console::before,
-  .console-corner { display: none; }
+  .console-corner,
+  .neon-border-sweep { display: none; }
   .login-card { min-height: 100dvh; padding: 28px 20px; }
   .form-heading h2 { font-size: 20px; }
   .options-row { align-items: flex-start; }

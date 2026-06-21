@@ -97,6 +97,7 @@ export class FlameCanvasComponent implements AfterViewInit, OnDestroy {
 
   private renderer!: THREE.WebGLRenderer;
   private material!: THREE.ShaderMaterial;
+  private geometry!: THREE.PlaneGeometry;
   private mesh!: THREE.Mesh;
   private camera!: THREE.PerspectiveCamera;
   private scene!: THREE.Scene;
@@ -112,6 +113,14 @@ export class FlameCanvasComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     cancelAnimationFrame(this.animId);
     this.ro?.disconnect();
+    // Three.js no libera geometría/material al destruir el renderer: hay que
+    // hacerlo explícitamente o quedan colgados en VRAM al re-montar el modal.
+    this.geometry?.dispose();
+    this.material?.dispose();
+    // Soltar el contexto WebGL de inmediato en vez de esperar al GC evita el
+    // warning "Too many active WebGL contexts" al abrir/cerrar ranked repetidas
+    // veces (los navegadores limitan a ~16 contextos simultáneos).
+    this.renderer?.forceContextLoss();
     this.renderer?.dispose();
   }
 
@@ -131,7 +140,7 @@ export class FlameCanvasComponent implements AfterViewInit, OnDestroy {
 
     this.scene = new THREE.Scene();
 
-    const geometry = new THREE.PlaneGeometry(1, 1, 1, 1);
+    this.geometry = new THREE.PlaneGeometry(1, 1, 1, 1);
 
     this.material = new THREE.ShaderMaterial({
       uniforms: {
@@ -144,7 +153,7 @@ export class FlameCanvasComponent implements AfterViewInit, OnDestroy {
       fragmentShader: fragment,
     });
 
-    this.mesh = new THREE.Mesh(geometry, this.material);
+    this.mesh = new THREE.Mesh(this.geometry, this.material);
     this.scene.add(this.mesh);
 
     this.resize(w, h);

@@ -379,7 +379,12 @@
     "MATCH_FOUND": "Match Found!",
     "YOU": "You",
     "VS": "VS",
-    "STARTING_IN": "Starting in..."
+    "STARTING_IN": "Starting in...",
+    "PLAYER_NAME": "Player Name",
+    "RANKED_PLAY": "Ranked Play",
+    "RULES_LABEL": "Rules:",
+    "RULESET_NAME": "Pokemon TCG XY rules",
+    "MATCH_STARTS": "Match starts:"
   },
   "BATTLE": {
     "RANKED_PLAY": "Ranked Play",
