@@ -115,6 +115,11 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(pokeMart.group);
   disposables.push(...pokeMart.disposables);
 
+  // ── Gym ───────────────────────────────────────────────────────────────
+  const gym = buildGym(gradient);
+  scene.add(gym.group);
+  disposables.push(...gym.disposables);
+
   // ── Partículas flotantes doradas ──────────────────────────────────────
   const particles = buildParticles();
   scene.add(particles.points);
@@ -137,7 +142,7 @@ export function buildScene(gradient: DataTexture): BuiltScene {
     scene.clear();
   };
 
-  const obstacles = [...village.obstacles, pokeCenter.obstacle, pokeMart.obstacle];
+  const obstacles = [...village.obstacles, pokeCenter.obstacle, pokeMart.obstacle, gym.obstacle];
   return { scene, worldRadius, obstacles, update, dispose };
 }
 
@@ -298,6 +303,93 @@ function buildParticles(): {
 
   const points = new Points(geometry, material);
   return { points, geometry, material, basePositions };
+}
+
+/**
+ * Gym: sala de batallas con cuerpo gris-piedra, techo a dos aguas, columnas
+ * y badge dorado en la fachada. Posición [-24, -12] (flanco oeste).
+ */
+function buildGym(gradient: DataTexture): {
+  group: Group;
+  disposables: { dispose: () => void }[];
+  obstacle: Obstacle;
+} {
+  const GX = -24, GZ = -12;
+  const group = new Group();
+  group.position.set(GX, 0, GZ);
+  group.rotation.y = Math.PI / 2; // fachada mirando al este (hacia la plaza)
+
+  const stoneMat   = new MeshToonMaterial({ color: 0x8888a0, gradientMap: gradient });
+  const roofMat    = new MeshToonMaterial({ color: 0x556677, gradientMap: gradient });
+  const colMat     = new MeshToonMaterial({ color: 0xaaaaab, gradientMap: gradient });
+  const badgeMat   = new MeshToonMaterial({ color: 0xffcc00, gradientMap: gradient });
+  const doorMat    = new MeshToonMaterial({ color: 0x5a3a22, gradientMap: gradient });
+
+  // Cuerpo principal
+  const bodyGeo = new BoxGeometry(11, 7, 11);
+  const body = new Mesh(bodyGeo, stoneMat);
+  body.position.y = 3.5;
+  group.add(body);
+
+  // Techo a dos aguas: dos planos inclinados formando ^
+  const roofPanelGeo = new BoxGeometry(12, 0.4, 6.5);
+  const roofL = new Mesh(roofPanelGeo, roofMat);
+  roofL.position.set(-3, 7.8, 0);
+  roofL.rotation.z = 0.45;
+  group.add(roofL);
+
+  const roofR = new Mesh(roofPanelGeo, roofMat);
+  roofR.position.set(3, 7.8, 0);
+  roofR.rotation.z = -0.45;
+  group.add(roofR);
+
+  // Cumbrera
+  const ridgeGeo = new BoxGeometry(0.6, 0.6, 12.5);
+  const ridge = new Mesh(ridgeGeo, roofMat);
+  ridge.position.y = 9.4;
+  group.add(ridge);
+
+  // Cuatro columnas en las esquinas frontales
+  const colGeo = new CylinderGeometry(0.4, 0.5, 7, 8);
+  const colPositions: [number, number][] = [[-4, 4.5], [-4, -4.5], [4, 4.5], [4, -4.5]];
+  for (const [cx, cz] of colPositions) {
+    const col = new Mesh(colGeo, colMat);
+    col.position.set(cx, 3.5, cz);
+    group.add(col);
+  }
+
+  // Badge en fachada: 8 cajas en octágono dorado
+  const badgePartGeo = new BoxGeometry(0.6, 1.5, 0.12);
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * Math.PI * 2;
+    const bp = new Mesh(badgePartGeo, badgeMat);
+    bp.position.set(Math.cos(angle) * 1.8, 4.5 + Math.sin(angle) * 1.8, 5.57);
+    bp.rotation.z = angle;
+    group.add(bp);
+  }
+  // Centro del badge
+  const badgeCenterGeo = new BoxGeometry(0.8, 0.8, 0.12);
+  const badgeCenter = new Mesh(badgeCenterGeo, badgeMat);
+  badgeCenter.position.set(0, 4.5, 5.57);
+  group.add(badgeCenter);
+
+  // Puerta doble
+  const doorGeo = new BoxGeometry(1.4, 4, 0.12);
+  const doorL = new Mesh(doorGeo, doorMat);
+  doorL.position.set(-0.75, 2, 5.57);
+  group.add(doorL);
+
+  const doorR = new Mesh(doorGeo, doorMat);
+  doorR.position.set(0.75, 2, 5.57);
+  group.add(doorR);
+
+  return {
+    group,
+    disposables: [bodyGeo, roofPanelGeo, ridgeGeo, colGeo,
+                  badgePartGeo, badgeCenterGeo, doorGeo,
+                  stoneMat, roofMat, colMat, badgeMat, doorMat],
+    obstacle: { x: GX, z: GZ, radius: 8 },
+  };
 }
 
 /**
