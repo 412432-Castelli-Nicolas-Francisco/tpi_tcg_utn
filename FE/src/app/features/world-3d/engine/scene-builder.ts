@@ -110,6 +110,11 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(pokeCenter.group);
   disposables.push(...pokeCenter.disposables);
 
+  // ── Poké Mart ─────────────────────────────────────────────────────────
+  const pokeMart = buildPokeMart(gradient);
+  scene.add(pokeMart.group);
+  disposables.push(...pokeMart.disposables);
+
   // ── Partículas flotantes doradas ──────────────────────────────────────
   const particles = buildParticles();
   scene.add(particles.points);
@@ -132,7 +137,7 @@ export function buildScene(gradient: DataTexture): BuiltScene {
     scene.clear();
   };
 
-  const obstacles = [...village.obstacles, pokeCenter.obstacle];
+  const obstacles = [...village.obstacles, pokeCenter.obstacle, pokeMart.obstacle];
   return { scene, worldRadius, obstacles, update, dispose };
 }
 
@@ -293,6 +298,78 @@ function buildParticles(): {
 
   const points = new Points(geometry, material);
   return { points, geometry, material, basePositions };
+}
+
+/**
+ * Poké Mart: tienda azul-blanca con toldo rojo, puerta y ventana frontal.
+ * Posición fija en [22, -10] (flanco este de la plaza).
+ */
+function buildPokeMart(gradient: DataTexture): {
+  group: Group;
+  disposables: { dispose: () => void }[];
+  obstacle: Obstacle;
+} {
+  const MX = 22, MZ = -10;
+  const group = new Group();
+  group.position.set(MX, 0, MZ);
+  group.rotation.y = -Math.PI / 2; // fachada mirando al oeste (hacia la plaza)
+
+  const wallMat  = new MeshToonMaterial({ color: 0xf0f0f8, gradientMap: gradient });
+  const roofMat  = new MeshToonMaterial({ color: 0x2244aa, gradientMap: gradient });
+  const awningMat = new MeshToonMaterial({ color: 0xdd2222, gradientMap: gradient });
+  const glassMat = new MeshToonMaterial({ color: 0x88ccff, gradientMap: gradient, transparent: true, opacity: 0.7 });
+  const signMat  = new MeshToonMaterial({ color: 0x1133aa, gradientMap: gradient });
+  const signTextMat = new MeshToonMaterial({ color: 0xffffff, gradientMap: gradient });
+
+  // Cuerpo
+  const bodyGeo = new BoxGeometry(7, 5, 7);
+  const body = new Mesh(bodyGeo, wallMat);
+  body.position.y = 2.5;
+  group.add(body);
+
+  // Techo plano azul
+  const roofGeo = new BoxGeometry(8, 0.5, 8);
+  const roof = new Mesh(roofGeo, roofMat);
+  roof.position.y = 5.25;
+  group.add(roof);
+
+  // Toldo rojo inclinado sobre la entrada
+  const awningGeo = new BoxGeometry(4, 0.15, 2);
+  const awning = new Mesh(awningGeo, awningMat);
+  awning.position.set(0, 4, 3.8);
+  awning.rotation.x = -0.3;
+  group.add(awning);
+
+  // Letrero "POKÉ MART" — barra azul + línea blanca simulando texto
+  const signBgGeo = new BoxGeometry(4, 1, 0.15);
+  const signBg = new Mesh(signBgGeo, signMat);
+  signBg.position.set(0, 4.8, 3.58);
+  group.add(signBg);
+
+  const signLineGeo = new BoxGeometry(3, 0.2, 0.16);
+  const signLine = new Mesh(signLineGeo, signTextMat);
+  signLine.position.set(0, 4.8, 3.59);
+  group.add(signLine);
+
+  // Puerta central
+  const doorGeo = new BoxGeometry(1.8, 3.2, 0.1);
+  const door = new Mesh(doorGeo, glassMat);
+  door.position.set(0, 1.6, 3.55);
+  group.add(door);
+
+  // Ventana lateral derecha
+  const winGeo = new BoxGeometry(1.8, 1.8, 0.1);
+  const win = new Mesh(winGeo, glassMat);
+  win.position.set(2.5, 2.5, 3.55);
+  group.add(win);
+
+  return {
+    group,
+    disposables: [bodyGeo, roofGeo, awningGeo, signBgGeo, signLineGeo,
+                  doorGeo, winGeo,
+                  wallMat, roofMat, awningMat, glassMat, signMat, signTextMat],
+    obstacle: { x: MX, z: MZ, radius: 5.5 },
+  };
 }
 
 /**
