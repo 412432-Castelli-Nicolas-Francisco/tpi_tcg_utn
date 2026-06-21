@@ -154,6 +154,11 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(decorations.group);
   disposables.push(...decorations.disposables);
 
+  // ── Chimeneas en casas + faroles en la plaza ──────────────────────────
+  const props = buildVillageProps(gradient);
+  scene.add(props.group);
+  disposables.push(...props.disposables);
+
   // ── Partículas flotantes doradas ──────────────────────────────────────
   const particles = buildParticles();
   scene.add(particles.points);
@@ -888,5 +893,88 @@ function buildGroundDetail(gradient: DataTexture): {
   return {
     group,
     disposables: [pathGeo, patchGeo, bladeGeo, pathMat, pathMat2, bladeMat, ...grassMats],
+  };
+}
+
+/**
+ * Props de pueblo: chimeneas sobre cada casa de HOUSE_SPECS y faroles de luz
+ * repartidos por la plaza. No generan obstáculos (objetos pequeños/altos).
+ */
+function buildVillageProps(gradient: DataTexture): {
+  group: Group;
+  disposables: { dispose: () => void }[];
+} {
+  const group = new Group();
+
+  const chimneyMat  = new MeshToonMaterial({ color: 0x886655, gradientMap: gradient });
+  const chimneyCapMat = new MeshToonMaterial({ color: 0x554433, gradientMap: gradient });
+  const poleMatP    = new MeshToonMaterial({ color: 0x888898, gradientMap: gradient });
+  const lampMat     = new MeshToonMaterial({ color: 0xffe8a0, gradientMap: gradient });
+
+  const chimneyGeo    = new CylinderGeometry(0.3, 0.35, 1.8, 6);
+  const chimneyCapGeo = new CylinderGeometry(0.55, 0.3, 0.4, 6);
+  const poleGeo       = new CylinderGeometry(0.15, 0.18, 5.5, 6);
+  const lampHeadGeo   = new BoxGeometry(0.8, 0.6, 0.8);
+  const lampArmGeo    = new BoxGeometry(0.12, 0.12, 1.2);
+
+  // Chimeneas: una por casa, desplazada hacia atrás del tejado
+  for (const spec of HOUSE_SPECS) {
+    const [hx, hz] = spec.pos;
+    const [w, h, d] = spec.size;
+    const roofTop = h + (Math.max(w, d) * 0.5) / 2;
+
+    const chimney = new Group();
+    chimney.position.set(hx, 0, hz);
+    chimney.rotation.y = spec.facing;
+
+    const body = new Mesh(chimneyGeo, chimneyMat);
+    // desplazada lateralmente para evitar el centro del techo
+    body.position.set(w * 0.25, roofTop + 0.9, -d * 0.2);
+    chimney.add(body);
+
+    const cap = new Mesh(chimneyCapGeo, chimneyCapMat);
+    cap.position.set(w * 0.25, roofTop + 1.9, -d * 0.2);
+    chimney.add(cap);
+
+    group.add(chimney);
+  }
+
+  // Faroles: 6 posiciones alrededor de la plaza central
+  const lampPositions: [number, number][] = [
+    [ -8,  -6], [  8,  -6],
+    [-10,   4], [ 10,   4],
+    [ -7,  12], [  7,  12],
+  ];
+
+  for (const [lx, lz] of lampPositions) {
+    const lamp = new Group();
+    lamp.position.set(lx, 0, lz);
+
+    const pole = new Mesh(poleGeo, poleMatP);
+    pole.position.y = 2.75;
+    lamp.add(pole);
+
+    // Brazo horizontal en la cima
+    const arm = new Mesh(lampArmGeo, poleMatP);
+    arm.position.set(0, 5.6, -0.5);
+    lamp.add(arm);
+
+    // Cabezal luminoso
+    const head = new Mesh(lampHeadGeo, lampMat);
+    head.position.set(0, 5.6, -1.1);
+    lamp.add(head);
+
+    // Base del poste (cilindro ancho y bajo)
+    const baseGeo = new CylinderGeometry(0.35, 0.45, 0.4, 6);
+    const base = new Mesh(baseGeo, chimneyCapMat);
+    base.position.y = 0.2;
+    lamp.add(base);
+    group.add(lamp);
+  }
+
+  return {
+    group,
+    disposables: [chimneyGeo, chimneyCapGeo, poleGeo, lampHeadGeo, lampArmGeo,
+                  chimneyMat, chimneyCapMat, poleMatP, lampMat],
   };
 }
