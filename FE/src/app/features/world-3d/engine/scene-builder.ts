@@ -30,6 +30,14 @@ export interface Obstacle {
   radius: number;
 }
 
+/** Posición fija donde una criatura deambula cerca del punto de interés. */
+export interface TrainerSpot {
+  x: number;
+  z: number;
+  creatureType: 'pikachu' | 'horse' | 'bird' | 'bulbasaur' | 'squirtle' | 'charmander';
+  wanderRadius: number;
+}
+
 /**
  * Construye una escena procedural con estética cel-shaded (Ghibli/soft-cartoon)
  * usando solo primitivas: suelo, colinas, árboles low-poly instanciados,
@@ -43,6 +51,8 @@ export interface BuiltScene {
   worldRadius: number;
   /** Casas/obstáculos para colisión del jugador. */
   obstacles: Obstacle[];
+  /** Posiciones fijas donde criaturas deambulan (para world-engine). */
+  trainerSpots: TrainerSpot[];
   /** Función a llamar cada frame con delta (s) para animar partículas, etc. */
   update: (elapsed: number) => void;
   dispose: () => void;
@@ -148,7 +158,8 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   };
 
   const obstacles = [...village.obstacles, pokeCenter.obstacle, pokeMart.obstacle, gym.obstacle];
-  return { scene, worldRadius, obstacles, update, dispose };
+  const trainerSpots = buildTrainerSpots();
+  return { scene, worldRadius, obstacles, trainerSpots, update, dispose };
 }
 
 interface HouseSpec {
@@ -403,6 +414,20 @@ function buildPokemonDecorations(gradient: DataTexture): {
                   postGeo, boardGeo, textBgGeo, lineGeo,
                   grayMat, redMat, whiteMat, blackMat, woodMat, signBgMat, signLineMat],
   };
+}
+
+/**
+ * Devuelve posiciones fijas donde criaturas deambulan como "NPC trainers".
+ * No genera geometría — world-engine las usa para anclar criaturas existentes.
+ */
+function buildTrainerSpots(): TrainerSpot[] {
+  return [
+    { x:  10, z:  -2, creatureType: 'pikachu',    wanderRadius: 4 },
+    { x:  -9, z:   6, creatureType: 'bulbasaur',  wanderRadius: 3 },
+    { x:   0, z:  10, creatureType: 'bird',        wanderRadius: 5 },
+    { x:  14, z:  22, creatureType: 'squirtle',   wanderRadius: 4 },
+    { x: -14, z:  22, creatureType: 'charmander', wanderRadius: 4 },
+  ];
 }
 
 /**
