@@ -120,6 +120,11 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(gym.group);
   disposables.push(...gym.disposables);
 
+  // ── Decoraciones Pokémon (Pokéballs + señal bienvenida) ───────────────
+  const decorations = buildPokemonDecorations(gradient);
+  scene.add(decorations.group);
+  disposables.push(...decorations.disposables);
+
   // ── Partículas flotantes doradas ──────────────────────────────────────
   const particles = buildParticles();
   scene.add(particles.points);
@@ -303,6 +308,101 @@ function buildParticles(): {
 
   const points = new Points(geometry, material);
   return { points, geometry, material, basePositions };
+}
+
+/**
+ * Decoraciones temáticas Pokémon: Pokéballs en pedestales y señal de bienvenida.
+ * No genera obstáculos (props decorativos atravesables).
+ */
+function buildPokemonDecorations(gradient: DataTexture): {
+  group: Group;
+  disposables: { dispose: () => void }[];
+} {
+  const group = new Group();
+
+  const grayMat    = new MeshToonMaterial({ color: 0x999999, gradientMap: gradient });
+  const redMat     = new MeshToonMaterial({ color: 0xdd2222, gradientMap: gradient });
+  const whiteMat   = new MeshToonMaterial({ color: 0xf8f8f8, gradientMap: gradient });
+  const blackMat   = new MeshToonMaterial({ color: 0x111111, gradientMap: gradient });
+  const woodMat    = new MeshToonMaterial({ color: 0xc8a06a, gradientMap: gradient });
+  const signBgMat  = new MeshToonMaterial({ color: 0x3a7a3a, gradientMap: gradient });
+  const signLineMat = new MeshToonMaterial({ color: 0xf8f8e0, gradientMap: gradient });
+
+  // Geometrías compartidas para las Pokéballs
+  const pedestalGeo   = new CylinderGeometry(0.6, 0.8, 1, 8);
+  const ballTopGeo    = new BoxGeometry(1.2, 0.6, 1.2);   // mitad superior roja
+  const ballBotGeo    = new BoxGeometry(1.2, 0.6, 1.2);   // mitad inferior blanca
+  const bandGeo       = new BoxGeometry(1.22, 0.18, 1.22);
+  const buttonGeo     = new BoxGeometry(0.28, 0.28, 0.28);
+
+  // Pokéball izquierda [-6, -4]  y  derecha [6, -4]
+  for (const [bx, bz] of [[-6, -4], [6, -4]] as [number, number][]) {
+    const ball = new Group();
+    ball.position.set(bx, 0, bz);
+
+    const pedestal = new Mesh(pedestalGeo, grayMat);
+    pedestal.position.y = 0.5;
+    ball.add(pedestal);
+
+    const top = new Mesh(ballTopGeo, redMat);
+    top.position.y = 1.3;
+    ball.add(top);
+
+    const bot = new Mesh(ballBotGeo, whiteMat);
+    bot.position.y = 0.7;  // justo debajo de la mitad
+    ball.add(bot);
+
+    const band = new Mesh(bandGeo, blackMat);
+    band.position.y = 1.0;
+    ball.add(band);
+
+    const button = new Mesh(buttonGeo, whiteMat);
+    button.position.set(0, 1.0, 0.63);
+    ball.add(button);
+
+    group.add(ball);
+  }
+
+  // Señal "Bienvenido a Pallet Town" en la entrada sur [0, 14]
+  const sign = new Group();
+  sign.position.set(0, 0, 14);
+
+  const postGeo = new CylinderGeometry(0.18, 0.22, 3.5, 6);
+  const postL = new Mesh(postGeo, woodMat);
+  postL.position.set(-3, 1.75, 0);
+  sign.add(postL);
+
+  const postR = new Mesh(postGeo, woodMat);
+  postR.position.set(3, 1.75, 0);
+  sign.add(postR);
+
+  const boardGeo = new BoxGeometry(7, 1.8, 0.2);
+  const board = new Mesh(boardGeo, woodMat);
+  board.position.y = 3.8;
+  sign.add(board);
+
+  // Franja verde con líneas blancas simulando texto
+  const textBgGeo = new BoxGeometry(5.8, 0.9, 0.22);
+  const textBg = new Mesh(textBgGeo, signBgMat);
+  textBg.position.set(0, 3.8, 0);
+  sign.add(textBg);
+
+  // Tres líneas horizontales blancas para simular letras
+  const lineGeo = new BoxGeometry(4.5, 0.12, 0.23);
+  for (const ly of [4.1, 3.8, 3.5]) {
+    const line = new Mesh(lineGeo, signLineMat);
+    line.position.set(0, ly, 0);
+    sign.add(line);
+  }
+
+  group.add(sign);
+
+  return {
+    group,
+    disposables: [pedestalGeo, ballTopGeo, ballBotGeo, bandGeo, buttonGeo,
+                  postGeo, boardGeo, textBgGeo, lineGeo,
+                  grayMat, redMat, whiteMat, blackMat, woodMat, signBgMat, signLineMat],
+  };
 }
 
 /**
