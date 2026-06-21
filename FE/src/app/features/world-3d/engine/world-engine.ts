@@ -8,6 +8,7 @@ import { buildScene, BuiltScene } from './scene-builder';
 import { buildGlbScene } from './glb-scene-builder';
 import { getLobby, LobbyId } from './lobbies';
 import { CreatureManager } from './creatures';
+import { ExhibitManager } from './exhibits';
 import { PlayerController } from './player-controller';
 import { createToonGradient } from './toon';
 
@@ -26,6 +27,7 @@ export class WorldEngine {
   private readonly built: BuiltScene;
   private readonly player: PlayerController;
   private readonly creatures: CreatureManager;
+  private readonly exhibits?: ExhibitManager;
 
   private readonly composer: EffectComposer;
   private readonly outlinePass: OutlinePass;
@@ -87,6 +89,7 @@ export class WorldEngine {
       this.playerName,
       this.canvas,
       this.built.ground,
+      lobby.entityScale ?? 1,
       (character) => {
         this.outlinePass.selectedObjects = [character];
       },
@@ -102,6 +105,12 @@ export class WorldEngine {
       void this.creatures.load();
     }
 
+    // Museo: criaturas en exhibición sobre los pedestales de la avenida.
+    if (this.built.exhibitSpots?.length) {
+      this.exhibits = new ExhibitManager(this.built.scene, this.built.exhibitSpots);
+      void this.exhibits.load();
+    }
+
     this.resize();
     window.addEventListener('resize', this.onResize);
     document.addEventListener('visibilitychange', this.onVisibility);
@@ -115,6 +124,7 @@ export class WorldEngine {
     if (this.reducedMotion) {
       this.player.update(0);
       this.creatures.update(0);
+      this.exhibits?.update(0);
       this.built.update(0);
       this.composer.render();
       this.running = false;
@@ -137,6 +147,7 @@ export class WorldEngine {
 
     this.player.update(dt);
     this.creatures.update(dt);
+    this.exhibits?.update(dt);
     this.built.update(elapsed);
     this.composer.render();
 
@@ -160,6 +171,7 @@ export class WorldEngine {
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.player.dispose();
     this.creatures.dispose();
+    this.exhibits?.dispose();
     this.built.dispose();
     this.gradient.dispose();
     this.composer.dispose();

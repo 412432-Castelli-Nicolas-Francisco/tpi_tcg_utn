@@ -35,6 +35,12 @@ export interface LobbyDef {
   yOffset?: number;
   /** Color de fondo/niebla del cielo para el mapa. */
   sky?: number;
+  /**
+   * Multiplica el tamaño del personaje (y la distancia de cámara) para que sea
+   * proporcional al mapa. Los mapas .glb son grandes con edificios chicos: un
+   * personaje "de mundo" se ve gigante, así que se achica. Default 1.
+   */
+  entityScale?: number;
 }
 
 export const LOBBIES: LobbyDef[] = [
@@ -56,6 +62,7 @@ export const LOBBIES: LobbyDef[] = [
     footprint: 240,
     worldRadius: 110,
     sky: 0xbfe3f0,
+    entityScale: 0.5,
   },
   {
     id: 'circus',
@@ -67,6 +74,7 @@ export const LOBBIES: LobbyDef[] = [
     footprint: 260,
     worldRadius: 120,
     sky: 0xe6d2ec,
+    entityScale: 0.5,
   },
 ];
 

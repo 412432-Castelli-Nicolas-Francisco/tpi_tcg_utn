@@ -49,11 +49,13 @@ export class PlayerController {
   private readonly speed = 14; // unidades/segundo
   private heading = 0;
 
-  // ── Órbita de cámara ──────────────────────────────────────────────────
+  // ── Órbita de cámara (se escalan con entityScale en el constructor) ───
   private cameraYaw = 0;           // ángulo horizontal (radianes)
   private cameraPitch = 0.48;      // ángulo vertical fijo (rad, ~27°)
-  private readonly camDist = 14;   // distancia al jugador
-  private readonly camHeight = 7;  // altura base sobre el jugador
+  private readonly camDist: number;   // distancia al jugador
+  private readonly camHeight: number; // altura base sobre el jugador
+  /** Altura efectiva del personaje (CHARACTER_HEIGHT * entityScale). */
+  private readonly charHeight: number;
 
   private isDragging = false;
   private lastMouseX = 0;
@@ -68,7 +70,7 @@ export class PlayerController {
   private readonly onKeyDown = (e: KeyboardEvent) => this.setKey(e, true);
   private readonly onKeyUp = (e: KeyboardEvent) => this.setKey(e, false);
 
-  private readonly playerRadius = 1.2;
+  private readonly playerRadius: number;
 
   // ── Seguimiento de terreno (mapas .glb con relieve) ───────────────────
   private readonly groundRay = new Raycaster();
@@ -107,9 +109,19 @@ export class PlayerController {
      * (escena procedural): el jugador se queda en y=0.
      */
     private readonly ground: Object3D | undefined,
+    /**
+     * Escala del personaje relativa al mapa (1 = mundo procedural; <1 en mapas
+     * .glb grandes para que no se vea gigante). Escala altura, cámara y radio.
+     */
+    entityScale = 1,
     /** Se llama cuando el modelo está listo, con sus meshes (para outline). */
     private readonly onReady?: (character: Object3D) => void,
   ) {
+    this.charHeight = CHARACTER_HEIGHT * entityScale;
+    this.camDist = 14 * entityScale;
+    this.camHeight = 7 * entityScale;
+    this.playerRadius = 1.2 * entityScale;
+
     scene.add(this.body);
     void this.loadCharacter();
     window.addEventListener('keydown', this.onKeyDown);
@@ -131,7 +143,7 @@ export class PlayerController {
       // Auto-escala a una altura fija y apoya los pies en y=0.
       const box = new Box3().setFromObject(char);
       const size = box.getSize(new Vector3());
-      const scale = CHARACTER_HEIGHT / (size.y || 1);
+      const scale = this.charHeight / (size.y || 1);
       char.scale.setScalar(scale);
       char.position.y = -box.min.y * scale;
       char.traverse((o) => {
@@ -143,7 +155,7 @@ export class PlayerController {
 
       // Cartel de nombre flotando sobre la cabeza.
       this.nameLabel = this.makeNameLabel(this.playerName);
-      this.nameLabel.position.y = CHARACTER_HEIGHT + 1;
+      this.nameLabel.position.y = this.charHeight + 1;
       this.body.add(this.nameLabel);
 
       this.mixer = new AnimationMixer(char);

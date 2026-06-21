@@ -42,6 +42,28 @@ export interface TrainerSpot {
   wanderRadius: number;
 }
 
+/** Pedestal del museo: dónde se planta una criatura como exhibición estática. */
+export interface ExhibitSpot {
+  x: number;
+  z: number;
+  /** Yaw inicial para que mire hacia el centro de la avenida. */
+  facing: number;
+  /** Altura de la tapa del pedestal donde se apoyan los pies del modelo. */
+  baseY: number;
+}
+
+// ── Avenida-museo (mundo base): corredor norte con pedestales a los lados ──
+const MUSEUM_X_HALF = 5;     // medio ancho del camino pavimentado
+const MUSEUM_Z_START = -40;  // entrada (junto al Centro Pokémon)
+const MUSEUM_Z_END = -132;   // fondo de la avenida
+const MUSEUM_PEDESTAL_X = 9; // separación lateral de los pedestales
+const MUSEUM_PEDESTAL_TOP = 1.4;
+
+/** True si (x,z) cae dentro del corredor del museo (para excluir árboles/pasto). */
+function inMuseumCorridor(x: number, z: number): boolean {
+  return Math.abs(x) <= MUSEUM_PEDESTAL_X + 3 && z <= MUSEUM_Z_START + 2 && z >= MUSEUM_Z_END - 4;
+}
+
 /**
  * Construye una escena procedural con estética cel-shaded (Ghibli/soft-cartoon)
  * usando solo primitivas: suelo, colinas, árboles low-poly instanciados,
@@ -57,6 +79,8 @@ export interface BuiltScene {
   obstacles: Obstacle[];
   /** Posiciones fijas donde criaturas deambulan (para world-engine). */
   trainerSpots: TrainerSpot[];
+  /** Pedestales del museo donde plantar criaturas como exhibición (mundo base). */
+  exhibitSpots?: ExhibitSpot[];
   /**
    * Objeto sobre el que el jugador "sigue el terreno" (raycast hacia abajo).
    * Solo lo usan los mapas .glb con relieve; la escena procedural es plana y lo
@@ -166,6 +190,11 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(props.group);
   disposables.push(...props.disposables);
 
+  // ── Avenida-museo (norte): camino largo con pedestales a los lados ────
+  const museum = buildMuseum(gradient);
+  scene.add(museum.group);
+  disposables.push(...museum.disposables);
+
   // ── Partículas flotantes doradas ──────────────────────────────────────
   const particles = buildParticles();
   scene.add(particles.points);
@@ -198,7 +227,15 @@ export function buildScene(gradient: DataTexture): BuiltScene {
 
   const obstacles = [...village.obstacles, pokeCenter.obstacle, pokeMart.obstacle, gym.obstacle];
   const trainerSpots = buildTrainerSpots();
-  return { scene, worldRadius, obstacles, trainerSpots, update, dispose };
+  return {
+    scene,
+    worldRadius,
+    obstacles,
+    trainerSpots,
+    exhibitSpots: museum.exhibitSpots,
+    update,
+    dispose,
+  };
 }
 
 interface HouseSpec {
@@ -301,10 +338,15 @@ function buildTrees(worldRadius: number, gradient: DataTexture): {
 
   for (let i = 0; i < count; i++) {
     // Anillo entre ~20 y worldRadius para dejar libre el centro.
-    const angle = Math.random() * Math.PI * 2;
-    const dist = 20 + Math.random() * (worldRadius - 22);
-    const x = Math.cos(angle) * dist;
-    const z = Math.sin(angle) * dist;
+    // Re-rolea si cae en el corredor del museo (lo queremos despejado).
+    let angle = 0, dist = 0, x = 0, z = 0;
+    for (let tries = 0; tries < 8; tries++) {
+      angle = Math.random() * Math.PI * 2;
+      dist = 20 + Math.random() * (worldRadius - 22);
+      x = Math.cos(angle) * dist;
+      z = Math.sin(angle) * dist;
+      if (!inMuseumCorridor(x, z)) break;
+    }
     const s = 0.8 + Math.random() * 0.9;
 
     scl.set(s, s, s);
@@ -855,8 +897,9 @@ function buildGroundDetail(gradient: DataTexture): {
     const dist  = 8 + rng(i * 3 + 1) * 90;
     const px = Math.cos(angle) * dist;
     const pz = Math.sin(angle) * dist;
-    // No poner manchas encima del sendero central
+    // No poner manchas encima del sendero central ni en el corredor del museo
     if (Math.abs(px) < 5 && pz > -20 && pz < 25) continue;
+    if (inMuseumCorridor(px, pz)) continue;
 
     const patch = new Mesh(patchGeo, grassMats[i % grassMats.length]);
     const sw = 4 + rng(i * 3 + 2) * 8;
@@ -884,6 +927,7 @@ function buildGroundDetail(gradient: DataTexture): {
     const bx    = Math.cos(angle) * dist;
     const bz    = Math.sin(angle) * dist;
     if (Math.abs(bx) < 4 && bz > -18 && bz < 22) { blades.setMatrixAt(i, new Matrix4()); continue; }
+    if (inMuseumCorridor(bx, bz)) { blades.setMatrixAt(i, new Matrix4()); continue; }
 
     const s = 0.6 + rng(i * 11 + 2) * 0.8;
     pos.set(bx, 0.35 * s, bz);
@@ -983,5 +1027,141 @@ function buildVillageProps(gradient: DataTexture): {
     group,
     disposables: [chimneyGeo, chimneyCapGeo, poleGeo, lampHeadGeo, lampArmGeo,
                   chimneyMat, chimneyCapMat, poleMatP, lampMat],
+  };
+}
+
+/**
+ * Avenida-museo al norte del pueblo: un camino largo de losas con pedestales
+ * a ambos lados (estilo museo) donde el world-engine planta criaturas como
+ * exhibición. Incluye arco de entrada con cartel "MUSEO", postes-cordón y
+ * placas en cada pedestal. Devuelve los `exhibitSpots` (uno por pedestal).
+ */
+function buildMuseum(gradient: DataTexture): {
+  group: Group;
+  disposables: { dispose: () => void }[];
+  exhibitSpots: ExhibitSpot[];
+} {
+  const group = new Group();
+  const exhibitSpots: ExhibitSpot[] = [];
+
+  const tileMat   = new MeshToonMaterial({ color: 0xd8cdb4, gradientMap: gradient });
+  const tileMat2  = new MeshToonMaterial({ color: 0xc2b698, gradientMap: gradient });
+  const pedMat    = new MeshToonMaterial({ color: 0xe8e2d2, gradientMap: gradient });
+  const pedCapMat = new MeshToonMaterial({ color: 0xbfb59a, gradientMap: gradient });
+  const ropeMat   = new MeshToonMaterial({ color: 0xc9a227, gradientMap: gradient });
+  const postMat   = new MeshToonMaterial({ color: 0x6b6b78, gradientMap: gradient });
+  const archMat   = new MeshToonMaterial({ color: 0xf3e6c8, gradientMap: gradient });
+  const signMat   = new MeshToonMaterial({ color: 0x3a7a3a, gradientMap: gradient });
+  const signLineMat = new MeshToonMaterial({ color: 0xf8f8e0, gradientMap: gradient });
+  const placardMat  = new MeshToonMaterial({ color: 0x2d4a6a, gradientMap: gradient });
+
+  const length = MUSEUM_Z_START - MUSEUM_Z_END;   // 92
+  const midZ   = (MUSEUM_Z_START + MUSEUM_Z_END) / 2;
+
+  // ── Camino pavimentado (losas claras + tablero a dos tonos) ───────────
+  const pathGeo = new BoxGeometry(MUSEUM_X_HALF * 2, 0.06, length);
+  const path = new Mesh(pathGeo, tileMat);
+  path.position.set(0, 0.03, midZ);
+  group.add(path);
+
+  // Losas alternadas (tablero) para dar textura de museo
+  const tileGeo = new BoxGeometry(MUSEUM_X_HALF, 0.07, 3);
+  const tileCount = Math.floor(length / 3);
+  for (let i = 0; i < tileCount; i++) {
+    if (i % 2 === 0) continue;
+    const tz = MUSEUM_Z_START - i * 3 - 1.5;
+    for (const side of [-1, 1]) {
+      const t = new Mesh(tileGeo, tileMat2);
+      t.scale.x = 0.5;
+      t.position.set(side * MUSEUM_X_HALF * 0.5, 0.04, tz);
+      group.add(t);
+    }
+  }
+
+  // ── Arco de entrada con cartel "MUSEO" ────────────────────────────────
+  const arch = new Group();
+  arch.position.set(0, 0, MUSEUM_Z_START);
+  const pillarGeo = new BoxGeometry(1.2, 7, 1.2);
+  for (const side of [-1, 1]) {
+    const pillar = new Mesh(pillarGeo, archMat);
+    pillar.position.set(side * (MUSEUM_X_HALF + 1.5), 3.5, 0);
+    arch.add(pillar);
+  }
+  const beamGeo = new BoxGeometry(MUSEUM_X_HALF * 2 + 5, 1.4, 1.4);
+  const beam = new Mesh(beamGeo, archMat);
+  beam.position.y = 7.2;
+  arch.add(beam);
+  // Cartel verde con líneas blancas (mismo lenguaje visual que las otras señales)
+  const signBgGeo = new BoxGeometry(7, 1.6, 0.3);
+  const signBg = new Mesh(signBgGeo, signMat);
+  signBg.position.set(0, 7.2, 0.8);
+  arch.add(signBg);
+  const sLineGeo = new BoxGeometry(5, 0.22, 0.32);
+  for (const ly of [7.55, 7.2, 6.85]) {
+    const line = new Mesh(sLineGeo, signLineMat);
+    line.position.set(0, ly, 0.82);
+    arch.add(line);
+  }
+  group.add(arch);
+
+  // ── Pedestales + placas + criaturas (exhibitSpots) ────────────────────
+  const PEDS_PER_SIDE = 6;
+  const pedGeo    = new CylinderGeometry(1.1, 1.3, MUSEUM_PEDESTAL_TOP, 8);
+  const pedCapGeo = new CylinderGeometry(1.3, 1.3, 0.18, 8);
+  const placardGeo = new BoxGeometry(1.4, 0.7, 0.12);
+
+  for (let i = 0; i < PEDS_PER_SIDE; i++) {
+    const zz = MUSEUM_Z_START - 8 - (i * (length - 12)) / (PEDS_PER_SIDE - 1);
+    for (const side of [-1, 1] as const) {
+      const px = side * MUSEUM_PEDESTAL_X;
+
+      const ped = new Mesh(pedGeo, pedMat);
+      ped.position.set(px, MUSEUM_PEDESTAL_TOP / 2, zz);
+      group.add(ped);
+
+      const cap = new Mesh(pedCapGeo, pedCapMat);
+      cap.position.set(px, MUSEUM_PEDESTAL_TOP + 0.09, zz);
+      group.add(cap);
+
+      // Placa inclinada mirando al camino
+      const placard = new Mesh(placardGeo, placardMat);
+      placard.position.set(px - side * 1.2, 0.9, zz);
+      placard.rotation.set(-0.5, side < 0 ? Math.PI / 2 : -Math.PI / 2, 0);
+      group.add(placard);
+
+      // facing: yaw para que la criatura mire al centro de la avenida
+      const facing = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      exhibitSpots.push({ x: px, z: zz, facing, baseY: MUSEUM_PEDESTAL_TOP + 0.18 });
+    }
+  }
+
+  // ── Postes-cordón dorados bordeando el camino ─────────────────────────
+  const postGeo = new CylinderGeometry(0.12, 0.14, 1.0, 6);
+  const ropeGeo = new BoxGeometry(0.08, 0.08, 4);
+  const ropeStep = 4;
+  const postCount = Math.floor(length / ropeStep);
+  for (let i = 0; i <= postCount; i++) {
+    const pz = MUSEUM_Z_START - i * ropeStep;
+    for (const side of [-1, 1]) {
+      const post = new Mesh(postGeo, postMat);
+      post.position.set(side * (MUSEUM_X_HALF + 0.6), 0.5, pz);
+      group.add(post);
+      if (i < postCount) {
+        const rope = new Mesh(ropeGeo, ropeMat);
+        rope.position.set(side * (MUSEUM_X_HALF + 0.6), 0.85, pz - ropeStep / 2);
+        group.add(rope);
+      }
+    }
+  }
+
+  return {
+    group,
+    disposables: [
+      pathGeo, tileGeo, pillarGeo, beamGeo, signBgGeo, sLineGeo,
+      pedGeo, pedCapGeo, placardGeo, postGeo, ropeGeo,
+      tileMat, tileMat2, pedMat, pedCapMat, ropeMat, postMat, archMat,
+      signMat, signLineMat, placardMat,
+    ],
+    exhibitSpots,
   };
 }
