@@ -618,6 +618,7 @@ const RARITY_LABELS: Record<string, string> = {
         } @else if (cardValue) {
 
           <div class="split-left">
+            <div class="sr-rarity-eyebrow">★ {{ rarityLabel(rk) }}</div>
             <div class="split-card-scene" #splitCardEl>
               <div class="spot-card-tilt-wrap"
                    (mousemove)="onTiltMove($event)"
@@ -632,27 +633,67 @@ const RARITY_LABELS: Record<string, string> = {
                      #splitCardImg />
               </div>
             </div>
+            <div class="sr-card-footer">
+              @if (cardValue.artist) { <span>{{ cardValue.artist }}</span> }
+              @if (cardValue.number) { <span>#{{ cardValue.number }}</span> }
+            </div>
           </div>
 
           <div class="split-right">
 
-            @if (isPokemon(cardValue)) {
-
+            <div class="sr-header">
+              <h2 class="sr-name">{{ cardValue.name }}</h2>
               @if (formatTypeLine(cardValue)) {
                 <div class="sr-type-line">{{ formatTypeLine(cardValue) }}</div>
               }
+              @if (cardValue.evolvesFrom) {
+                <div class="sr-evolves-from">↗ Evoluciona de {{ cardValue.evolvesFrom }}</div>
+              }
+            </div>
 
-              <div class="sr-hp-row">
+            @if (isPokemon(cardValue)) {
+
+              <div class="sr-combat-row">
                 @if (cardValue.hp) {
                   <div class="sr-hp-badge">HP {{ cardValue.hp }}</div>
                 }
                 @if (cardValue.weaknesses?.length) {
-                  @for (w of cardValue.weaknesses; track matchupKey(w)) {
-                    <span class="sr-mini-badge">{{ w.type }} {{ w.value }}</span>
-                  }
+                  <div class="sr-combat-pill">
+                    <span class="sr-combat-label">WEAK</span>
+                    @for (w of cardValue.weaknesses; track matchupKey(w)) {
+                      @if (energyIcon(w.type); as icon) {
+                        <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="w.type" class="sr-energy-pip" />
+                      } @else {
+                        <span class="sr-energy-dot" [style.background]="energyColor(w.type)"></span>
+                      }
+                      <span class="sr-combat-value">{{ w.value }}</span>
+                    }
+                  </div>
+                }
+                @if (cardValue.resistances?.length) {
+                  <div class="sr-combat-pill">
+                    <span class="sr-combat-label">RES</span>
+                    @for (r of cardValue.resistances; track matchupKey(r)) {
+                      @if (energyIcon(r.type); as icon) {
+                        <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="r.type" class="sr-energy-pip" />
+                      } @else {
+                        <span class="sr-energy-dot" [style.background]="energyColor(r.type)"></span>
+                      }
+                      <span class="sr-combat-value">{{ r.value }}</span>
+                    }
+                  </div>
                 }
                 @if (cardValue.retreatCost?.length) {
-                  <span class="sr-mini-badge">Retreat {{ formatList(cardValue.retreatCost) }}</span>
+                  <div class="sr-combat-pill">
+                    <span class="sr-combat-label">RETREAT</span>
+                    @for (c of cardValue.retreatCost; track $index) {
+                      @if (energyIcon(c); as icon) {
+                        <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="c" class="sr-energy-pip" />
+                      } @else {
+                        <span class="sr-energy-dot sr-energy-dot--colorless"></span>
+                      }
+                    }
+                  </div>
                 }
               </div>
 
@@ -663,12 +704,20 @@ const RARITY_LABELS: Record<string, string> = {
                     @for (attack of cardValue.attacks; track attack.name) {
                       <article class="sr-attack-card">
                         @if (attack.cost.length) {
-                          <div class="sr-attack-cost">{{ formatList(attack.cost) }}</div>
+                          <div class="sr-attack-cost-pips">
+                            @for (c of attack.cost; track $index) {
+                              @if (energyIcon(c); as icon) {
+                                <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="c" class="sr-energy-pip" />
+                              } @else {
+                                <span class="sr-energy-dot sr-energy-dot--colorless"></span>
+                              }
+                            }
+                          </div>
                         }
                         <div class="sr-attack-row">
                           <strong class="sr-attack-name">{{ attack.name }}</strong>
                           @if (attack.damage) {
-                            <span class="sr-attack-dmg">{{ attack.damage }}</span>
+                            <span class="sr-attack-dmg" [style.color]="rarityColor(rk)">{{ attack.damage }}</span>
                           }
                         </div>
                         @if (attack.text) {
@@ -705,11 +754,6 @@ const RARITY_LABELS: Record<string, string> = {
                 </section>
               }
 
-              <footer class="sr-footer">
-                @if (cardValue.artist) { <span>{{ cardValue.artist }}</span> }
-                @if (cardValue.number) { <span>#{{ cardValue.number }}</span> }
-              </footer>
-
             } @else if (cardValue.supertype === 'Trainer') {
 
               @if (cardValue.subtypes?.length) {
@@ -723,11 +767,6 @@ const RARITY_LABELS: Record<string, string> = {
                   }
                 </section>
               }
-
-              <footer class="sr-footer">
-                @if (cardValue.artist) { <span>{{ cardValue.artist }}</span> }
-                @if (cardValue.number) { <span>#{{ cardValue.number }}</span> }
-              </footer>
 
             } @else if (cardValue.supertype === 'Energy') {
 
@@ -757,10 +796,6 @@ const RARITY_LABELS: Record<string, string> = {
                 }
               </div>
 
-              <footer class="sr-footer">
-                @if (cardValue.artist) { <span>Illus. {{ cardValue.artist }}</span> }
-                @if (cardValue.number) { <span>#{{ cardValue.number }}</span> }
-              </footer>
             }
 
           </div>
@@ -1223,7 +1258,7 @@ const RARITY_LABELS: Record<string, string> = {
     /* ── SPLIT MODE ── */
     .card-split {
       display: flex;
-      align-items: center;
+      align-items: stretch;
       flex: 1;
       min-height: 0;
       overflow: hidden;
@@ -1231,15 +1266,32 @@ const RARITY_LABELS: Record<string, string> = {
     }
 
     .split-left {
-      width: 45%;
-      max-width: 420px;
+      width: 42%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1.75rem 1rem;
+      gap: 0.75rem;
+      background: radial-gradient(circle at 50% 40%, rgba(var(--rarity-rgb, 201,162,39), 0.08), transparent 65%);
+      border-right: 1px solid rgba(255,255,255,0.06);
+    }
+    .sr-rarity-eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--rarity-color, rgba(201,162,39,0.8));
+      text-align: center;
+    }
+    .split-card-scene {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 3rem;
-      overflow: visible;
+      flex: 1;
+      width: 100%;
     }
-    .split-card-scene {
+
+    .split-left .spot-card-tilt-wrap {
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1248,78 +1300,115 @@ const RARITY_LABELS: Record<string, string> = {
     }
 
     .split-card-img {
-      max-height: 62vh;
+      max-height: 56vh;
       width: auto;
-      max-width: 90%;
+      max-width: 85%;
       object-fit: contain;
       border-radius: 10px;
-      filter: drop-shadow(0 15px 40px rgba(0,0,0,0.6));
+      filter: drop-shadow(0 12px 32px rgba(0,0,0,0.7)) drop-shadow(0 0 18px var(--rarity-glow, rgba(201,162,39,0.3)));
+    }
+    .sr-card-footer {
+      display: flex; gap: 0.75rem;
+      font-size: 10px;
+      color: rgba(255,255,255,0.3);
+      letter-spacing: 0.04em;
     }
 
     .split-right {
-      width: 55%;
+      flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      padding: 2rem 3rem 2rem 2rem;
-      gap: 1.5rem;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255,255,255,0.1) transparent;
+      overflow: hidden;
+      padding: 1.25rem 1.5rem 1.25rem 1.25rem;
+      gap: 0.75rem;
     }
 
+    .sr-header { display: flex; flex-direction: column; gap: 2px; }
+    .sr-name {
+      margin: 0;
+      font-size: 19px; font-weight: 500; line-height: 1.15;
+      color: #f0e8d0;
+    }
     .sr-type-line {
-      margin-top: 0.25rem;
-      font-size: 1rem;
-      color: rgba(255,255,255,0.6);
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+    }
+    .sr-evolves-from {
+      font-size: 11px;
+      color: rgba(255,255,255,0.35);
     }
     .sr-subtype-badge {
       display: inline-block;
-      margin-top: 0.4rem;
       padding: 0.15rem 0.65rem;
-      font-size: 0.65rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
       background: rgba(255,255,255,0.06);
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 4px;
       color: rgba(255,255,255,0.55);
     }
 
-    .sr-hp-row {
+    .sr-combat-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.6rem;
+      gap: 6px;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid rgba(201,162,39,0.18);
     }
     .sr-hp-badge {
-      padding: 0.35rem 1rem;
-      font-size: 1.5rem; font-weight: 800;
+      display: flex; align-items: baseline; gap: 4px;
+      padding: 4px 12px;
+      font-size: 18px; font-weight: 500;
       color: #4ade80;
-      background: rgba(74,222,128,0.12);
+      background: rgba(74,222,128,0.1);
       border: 1px solid rgba(74,222,128,0.25);
       border-radius: 8px;
     }
-    .sr-mini-badge {
-      padding: 0.3rem 0.9rem;
-      font-size: 0.8rem; font-weight: 600;
-      color: rgba(255,255,255,0.75);
+    .sr-combat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
       background: rgba(255,255,255,0.04);
       border: 1px solid rgba(255,255,255,0.1);
       border-radius: 6px;
     }
+    .sr-combat-label {
+      font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: rgba(240,232,208,0.35);
+      margin-right: 2px;
+    }
+    .sr-combat-value {
+      font-size: 11px; font-weight: 500;
+      color: rgba(240,232,208,0.65);
+    }
+    .sr-energy-pip {
+      width: 16px; height: 16px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .sr-energy-dot {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: rgba(200,200,200,0.5);
+      flex-shrink: 0;
+    }
+    .sr-energy-dot--colorless {
+      background: rgba(200,200,200,0.45);
+    }
 
-    .sr-section {}
+    .sr-section { display: flex; flex-direction: column; gap: 0.4rem; }
     .sr-section-title {
-      margin: 0 0 0.75rem;
-      font-size: 0.8rem; font-weight: 700;
-      letter-spacing: 0.12em; text-transform: uppercase;
-      color: rgba(255,255,255,0.5);
+      margin: 0;
+      font-size: 10px; font-weight: 500;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: rgba(201,162,39,0.75);
     }
 
     .sr-attack-list {
       display: flex; flex-direction: column;
-      gap: 0.6rem;
+      gap: 0.4rem;
     }
     .sr-attack-card,
     .sr-ability-card {
@@ -1327,51 +1416,56 @@ const RARITY_LABELS: Record<string, string> = {
       box-sizing: border-box;
     }
     .sr-attack-card {
-      padding: 1rem;
-      background: rgba(255,255,255,0.07);
-      border: 1px solid rgba(255,255,255,0.12);
+      padding: 0.6rem 0.75rem;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.08);
       border-radius: 8px;
     }
-    .sr-attack-cost {
-      display: inline-block;
-      margin-bottom: 0.4rem;
-      font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-      color: rgba(255,255,255,0.55);
+    .sr-attack-cost-pips {
+      display: flex; align-items: center; gap: 3px;
+      margin-bottom: 5px;
     }
     .sr-attack-row {
       display: flex; justify-content: space-between; align-items: baseline;
+      gap: 8px;
     }
     .sr-attack-name {
-      font-size: 1.1rem; font-weight: 700;
+      font-size: 14px; font-weight: 500;
       color: #f0e8d0;
     }
     .sr-attack-dmg {
-      font-size: 1.25rem; font-weight: 800;
-      color: #f5c842;
+      font-size: 18px; font-weight: 500;
+      flex-shrink: 0;
     }
     .sr-attack-desc {
-      margin: 0.5rem 0 0;
-      font-size: 0.95rem; line-height: 1.55;
-      color: rgba(255,255,255,0.75);
+      margin: 4px 0 0;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      font-size: 12px; line-height: 1.5;
+      color: rgba(240,232,208,0.6);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .sr-ability-card {
-      padding: 1rem;
-      background: rgba(167,139,250,0.08);
-      border: 1px solid rgba(167,139,250,0.2);
+      padding: 0.6rem 0.75rem;
+      background: rgba(167,139,250,0.07);
+      border: 1px solid rgba(167,139,250,0.18);
       border-radius: 8px;
     }
     .sr-ability-header {
       display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 0.4rem;
+      margin-bottom: 4px;
     }
     .sr-ability-header strong {
-      font-size: 0.95rem; font-weight: 700;
+      font-size: 13px; font-weight: 500;
       color: #f0e8d0;
     }
     .sr-ability-type-badge {
-      font-size: 0.55rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-      padding: 0.15rem 0.5rem;
+      font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 2px 6px;
       background: rgba(167,139,250,0.15);
       border: 1px solid rgba(167,139,250,0.25);
       border-radius: 4px;
@@ -1379,14 +1473,22 @@ const RARITY_LABELS: Record<string, string> = {
     }
     .sr-ability-card p {
       margin: 0;
-      font-size: 0.95rem; line-height: 1.55;
-      color: rgba(255,255,255,0.75);
+      font-size: 12px; line-height: 1.5;
+      color: rgba(255,255,255,0.65);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .sr-effect-text {
       margin: 0;
-      font-size: 1rem; line-height: 1.7;
-      color: rgba(255,255,255,0.75);
+      font-size: 13px; line-height: 1.6;
+      color: rgba(255,255,255,0.7);
+      display: -webkit-box;
+      -webkit-line-clamp: 6;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .sr-rules {
@@ -1395,37 +1497,28 @@ const RARITY_LABELS: Record<string, string> = {
     }
     .sr-rules p {
       margin: 0.15rem 0;
-      font-size: 0.75rem; line-height: 1.45;
+      font-size: 11px; line-height: 1.45;
       color: rgba(255,255,255,0.35);
-    }
-
-    .sr-footer {
-      display: flex; gap: 0.75rem;
-      padding-top: 0.75rem;
-      border-top: 1px solid rgba(255,255,255,0.06);
-      font-size: 0.85rem;
-      color: rgba(255,255,255,0.4);
     }
 
     .sr-energy-type-badge {
       display: inline-flex;
       align-items: center;
-      padding: 0.6rem 1.8rem;
-      font-size: 1.4rem;
-      font-weight: 800;
+      padding: 0.5rem 1.5rem;
+      font-size: 1.2rem;
+      font-weight: 500;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: #fff;
       background: rgba(255,255,255,0.07);
       border: 2px solid var(--energy-color, rgba(255,255,255,0.2));
-      border-radius: 12px;
-      box-shadow: 0 0 24px color-mix(in srgb, var(--energy-color, transparent) 30%, transparent);
+      border-radius: 10px;
       align-self: flex-start;
     }
 
     .sr-energy-flavor {
-      font-size: 1rem;
-      line-height: 1.7;
+      font-size: 13px;
+      line-height: 1.6;
       color: rgba(255,255,255,0.45);
       font-style: italic;
       margin: 0;
@@ -1436,22 +1529,29 @@ const RARITY_LABELS: Record<string, string> = {
       flex-wrap: wrap;
       gap: 0.5rem;
     }
+    .sr-mini-badge {
+      padding: 3px 9px;
+      font-size: 11px; font-weight: 500;
+      color: rgba(255,255,255,0.65);
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+    }
 
-    @media (max-width: 768px) {
+    @media (max-width: 600px) {
       .card-split { flex-direction: column; }
       .split-left {
         width: 100%;
-        height: 40vh;
+        max-height: 38vh;
+        border-right: none;
+        border-bottom: 1px solid rgba(255,255,255,0.06);
         padding: 1rem;
-      }
-      .split-left .split-card-scene {
-        max-width: 200px;
       }
       .split-right {
         width: 100%;
-        padding: 1.25rem 1.5rem 4rem;
+        padding: 1rem 1.25rem;
+        overflow-y: auto;
       }
-      .sr-name { font-size: 1.5rem; }
     }
   `,
 })
@@ -1676,6 +1776,40 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   rarityLabel(rk: string): string { return RARITY_LABELS[rk] ?? 'Common'; }
   hasShimmer(rk: string): boolean { return ['rare','epic','holo','legendary'].includes(rk); }
   hasCosmos(rk: string): boolean  { return ['epic','holo','legendary'].includes(rk); }
+
+  private static readonly ENERGY_ICON_MAP: Record<string, string> = {
+    'Fire':      'fire_energy_card_vector_symbol_by_biochao_dezrx2m',
+    'Water':     'water_energy_card_vector_symbol_by_biochao_dezrx5f',
+    'Grass':     'grass_energy_card_vector_symbol_by_biochao_dezrx3b',
+    'Lightning': 'electric_energy_card_vector_symbol_by_biochao_dezrx16',
+    'Psychic':   'psychic_energy_card_vector_symbol_by_biochao_dezrx4c',
+    'Fighting':  'fighting_energy_card_vector_symbol_by_biochao_dezrx1z',
+    'Darkness':  'dark_energy_card_vector_symbol_by_biochao_dezrx06',
+    'Metal':     'steel_energy_card_vector_symbol_by_biochao_dezrx4z',
+    'Fairy':     'fairy_energy_card_vector_symbol_by_biochao_dezrx1n',
+    'Colorless': 'colorless_energy_card_vector_symbol_by_biochao_dezrwzj',
+  };
+
+  private static readonly ENERGY_COLOR_MAP: Record<string, string> = {
+    'Fire':      '#ef4444',
+    'Water':     '#3b82f6',
+    'Grass':     '#22c55e',
+    'Lightning': '#eab308',
+    'Psychic':   '#a855f7',
+    'Fighting':  '#b45309',
+    'Darkness':  '#6b7280',
+    'Metal':     '#94a3b8',
+    'Fairy':     '#ec4899',
+    'Colorless': '#d1d5db',
+  };
+
+  energyIcon(type: string): string | null {
+    return CardDetailComponent.ENERGY_ICON_MAP[type] ?? null;
+  }
+
+  energyColor(type: string): string {
+    return CardDetailComponent.ENERGY_COLOR_MAP[type] ?? 'rgba(200,200,200,0.5)';
+  }
 
   formatTypeLine(card: Card): string {
     const parts: string[] = [];
