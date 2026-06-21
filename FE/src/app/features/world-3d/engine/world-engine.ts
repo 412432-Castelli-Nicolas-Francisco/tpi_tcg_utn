@@ -124,7 +124,7 @@ export class WorldEngine {
     if (this.reducedMotion) {
       this.player.update(0);
       this.creatures.update(0);
-      this.exhibits?.update(0);
+      this.exhibits?.update(0, this.camera.position);
       this.built.update(0);
       this.composer.render();
       this.running = false;
@@ -147,7 +147,7 @@ export class WorldEngine {
 
     this.player.update(dt);
     this.creatures.update(dt);
-    this.exhibits?.update(dt);
+    this.exhibits?.update(dt, this.camera.position);
     this.built.update(elapsed);
     this.composer.render();
 

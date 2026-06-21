@@ -9,6 +9,7 @@ import {
   CylinderGeometry,
   DataTexture,
   DirectionalLight,
+  Euler,
   FogExp2,
   Group,
   HemisphereLight,
@@ -53,11 +54,18 @@ export interface ExhibitSpot {
 }
 
 // ── Avenida-museo (mundo base): corredor norte con pedestales a los lados ──
-const MUSEUM_X_HALF = 5;     // medio ancho del camino pavimentado
-const MUSEUM_Z_START = -40;  // entrada (junto al Centro Pokémon)
-const MUSEUM_Z_END = -132;   // fondo de la avenida
-const MUSEUM_PEDESTAL_X = 9; // separación lateral de los pedestales
+// El largo se deriva de MUSEUM_PAIRS: subí ese número al sumar Pokémon y el
+// camino, las losas, el cordón y el radio del mundo crecen solos.
+const MUSEUM_X_HALF = 5;        // medio ancho del camino pavimentado
+const MUSEUM_Z_START = -40;     // entrada (junto al Centro Pokémon)
+const MUSEUM_PAIRS = 18;        // pedestales POR LADO (total = x2)
+const MUSEUM_ROW_GAP = 13;      // separación entre filas de pedestales
+const MUSEUM_PEDESTAL_X = 9;    // separación lateral de los pedestales
 const MUSEUM_PEDESTAL_TOP = 1.4;
+const MUSEUM_FIRST_Z = MUSEUM_Z_START - 10;                         // primer pedestal
+const MUSEUM_Z_END = MUSEUM_FIRST_Z - (MUSEUM_PAIRS - 1) * MUSEUM_ROW_GAP - 10;
+/** Radio jugable mínimo para que el museo entero quede dentro del mundo. */
+const MUSEUM_REACH = Math.abs(MUSEUM_Z_END) + 30;
 
 /** True si (x,z) cae dentro del corredor del museo (para excluir árboles/pasto). */
 function inMuseumCorridor(x: number, z: number): boolean {
@@ -101,7 +109,8 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.background = new Color(SKY);
   scene.fog = new FogExp2(SKY, 0.006);
 
-  const worldRadius = 140;
+  // El radio crece para que toda la avenida-museo (al norte) quede jugable.
+  const worldRadius = Math.max(140, MUSEUM_REACH);
   const disposables: { dispose: () => void }[] = [];
 
   // ── Iluminación (cartoon: cielo/suelo + sol direccional cálido) ───────
@@ -125,8 +134,9 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(clouds.group);
   disposables.push(...clouds.disposables);
 
-  // ── Suelo base ────────────────────────────────────────────────────────
-  const groundGeo = new PlaneGeometry(400, 400, 1, 1);
+  // ── Suelo base (cubre hasta el fondo de la avenida-museo) ─────────────
+  const groundSize = Math.max(400, MUSEUM_REACH * 2 + 200);
+  const groundGeo = new PlaneGeometry(groundSize, groundSize, 1, 1);
   const groundMat = new MeshToonMaterial({ color: GROUND, gradientMap: gradient });
   const ground = new Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
@@ -145,7 +155,8 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   const hillCount = 16;
   for (let i = 0; i < hillCount; i++) {
     const angle = (i / hillCount) * Math.PI * 2 + (i % 2 ? 0.4 : 0);
-    const dist = 120 + (i % 4) * 16;
+    // Colinas al borde del mundo (se alejan si el museo agranda el radio).
+    const dist = Math.max(120, worldRadius * 0.85) + (i % 4) * 16;
     const h = new Mesh(hillGeo, hillMat);
     const scale = 14 + (i % 5) * 6;
     h.scale.set(scale * 1.6, scale, scale * 1.6);
@@ -339,10 +350,13 @@ function buildTrees(worldRadius: number, gradient: DataTexture): {
   for (let i = 0; i < count; i++) {
     // Anillo entre ~20 y worldRadius para dejar libre el centro.
     // Re-rolea si cae en el corredor del museo (lo queremos despejado).
+    // Campo de árboles acotado (no se dispersa aunque el mundo sea enorme por
+    // el museo): mantiene la densidad alrededor del pueblo.
+    const fieldR = Math.min(worldRadius, 150);
     let angle = 0, dist = 0, x = 0, z = 0;
     for (let tries = 0; tries < 8; tries++) {
       angle = Math.random() * Math.PI * 2;
-      dist = 20 + Math.random() * (worldRadius - 22);
+      dist = 20 + Math.random() * (fieldR - 22);
       x = Math.cos(angle) * dist;
       z = Math.sin(angle) * dist;
       if (!inMuseumCorridor(x, z)) break;
@@ -899,6 +913,11 @@ function buildGroundDetail(gradient: DataTexture): {
   const patchGeo  = new BoxGeometry(1, 0.01, 1);
 
   const rng = (s: number) => Math.abs((Math.sin(s * 127.1 + 311.7) * 43758.5453) % 1);
+  // Acumula las manchas por color y las pinta como InstancedMesh (1 draw call
+  // por color en vez de 80) — mismo aspecto, mucho menos costo.
+  const patchBuckets: Matrix4[][] = grassMats.map(() => []);
+  const pm = new Matrix4(), pq = new Quaternion(), pp = new Vector3(), psc = new Vector3();
+  const yAxis = new Vector3(0, 1, 0);
   for (let i = 0; i < 80; i++) {
     const angle = rng(i * 3) * Math.PI * 2;
     const dist  = 8 + rng(i * 3 + 1) * 90;
@@ -908,16 +927,23 @@ function buildGroundDetail(gradient: DataTexture): {
     if (Math.abs(px) < 5 && pz > -20 && pz < 25) continue;
     if (inMuseumCorridor(px, pz)) continue;
 
-    const patch = new Mesh(patchGeo, grassMats[i % grassMats.length]);
     const sw = 4 + rng(i * 3 + 2) * 8;
     const sl = 3 + rng(i * 7) * 7;
-    patch.scale.set(sw, 1, sl);
     // Escalonado: cada mancha en una "capa" de altura distinta (0.02..0.09) para
-    // que dos manchas superpuestas no peleen por el mismo plano.
-    patch.position.set(px, 0.02 + (i % 8) * 0.01, pz);
-    patch.rotation.y = rng(i * 5) * Math.PI;
-    group.add(patch);
+    // que dos manchas superpuestas no peleen por el mismo plano (z-fighting).
+    pp.set(px, 0.02 + (i % 8) * 0.01, pz);
+    pq.setFromAxisAngle(yAxis, rng(i * 5) * Math.PI);
+    psc.set(sw, 1, sl);
+    pm.compose(pp, pq, psc);
+    patchBuckets[i % grassMats.length].push(pm.clone());
   }
+  patchBuckets.forEach((mats, ci) => {
+    if (!mats.length) return;
+    const im = new InstancedMesh(patchGeo, grassMats[ci], mats.length);
+    mats.forEach((mat, j) => im.setMatrixAt(j, mat));
+    im.instanceMatrix.needsUpdate = true;
+    group.add(im);
+  });
 
   // ── Tufos de pasto (InstancedMesh de boxes verticales finos) ──────────
   const bladeCount = 350;
@@ -1064,28 +1090,40 @@ function buildMuseum(gradient: DataTexture): {
   const signLineMat = new MeshToonMaterial({ color: 0xf8f8e0, gradientMap: gradient });
   const placardMat  = new MeshToonMaterial({ color: 0x2d4a6a, gradientMap: gradient });
 
-  const length = MUSEUM_Z_START - MUSEUM_Z_END;   // 92
+  const length = MUSEUM_Z_START - MUSEUM_Z_END;
   const midZ   = (MUSEUM_Z_START + MUSEUM_Z_END) / 2;
 
-  // ── Camino pavimentado (losas claras + tablero a dos tonos) ───────────
+  // Temporales para componer matrices de instancias.
+  const m = new Matrix4();
+  const q = new Quaternion();
+  const p = new Vector3();
+  const one = new Vector3(1, 1, 1);
+  const setInst = (mesh: InstancedMesh, i: number, x: number, y: number, z: number, rot?: Euler) => {
+    p.set(x, y, z);
+    if (rot) q.setFromEuler(rot); else q.identity();
+    m.compose(p, q, one);
+    mesh.setMatrixAt(i, m);
+  };
+
+  // ── Camino pavimentado (una sola pieza) ───────────────────────────────
   const pathGeo = new BoxGeometry(MUSEUM_X_HALF * 2, 0.06, length);
   const path = new Mesh(pathGeo, tileMat);
   path.position.set(0, 0.03, midZ);
   group.add(path);
 
-  // Losas alternadas (tablero) para dar textura de museo
-  const tileGeo = new BoxGeometry(MUSEUM_X_HALF, 0.07, 3);
-  const tileCount = Math.floor(length / 3);
-  for (let i = 0; i < tileCount; i++) {
+  // Losas alternadas (tablero) — InstancedMesh (un solo draw call)
+  const tileGeo = new BoxGeometry(MUSEUM_X_HALF * 0.5, 0.07, 3);
+  const tileSpots: [number, number][] = [];
+  const tileRows = Math.floor(length / 3);
+  for (let i = 0; i < tileRows; i++) {
     if (i % 2 === 0) continue;
     const tz = MUSEUM_Z_START - i * 3 - 1.5;
-    for (const side of [-1, 1]) {
-      const t = new Mesh(tileGeo, tileMat2);
-      t.scale.x = 0.5;
-      t.position.set(side * MUSEUM_X_HALF * 0.5, 0.04, tz);
-      group.add(t);
-    }
+    for (const side of [-1, 1]) tileSpots.push([side * MUSEUM_X_HALF * 0.5, tz]);
   }
+  const tiles = new InstancedMesh(tileGeo, tileMat2, tileSpots.length);
+  tileSpots.forEach(([tx, tz], i) => setInst(tiles, i, tx, 0.04, tz));
+  tiles.instanceMatrix.needsUpdate = true;
+  group.add(tiles);
 
   // ── Arco de entrada con cartel "MUSEO" ────────────────────────────────
   const arch = new Group();
@@ -1113,55 +1151,57 @@ function buildMuseum(gradient: DataTexture): {
   }
   group.add(arch);
 
-  // ── Pedestales + placas + criaturas (exhibitSpots) ────────────────────
-  const PEDS_PER_SIDE = 6;
+  // ── Pedestales + caps + placas (InstancedMesh) + exhibitSpots ─────────
+  const total = MUSEUM_PAIRS * 2;
   const pedGeo    = new CylinderGeometry(1.1, 1.3, MUSEUM_PEDESTAL_TOP, 8);
   const pedCapGeo = new CylinderGeometry(1.3, 1.3, 0.18, 8);
   const placardGeo = new BoxGeometry(1.4, 0.7, 0.12);
+  const peds     = new InstancedMesh(pedGeo, pedMat, total);
+  const caps     = new InstancedMesh(pedCapGeo, pedCapMat, total);
+  const placards = new InstancedMesh(placardGeo, placardMat, total);
 
-  for (let i = 0; i < PEDS_PER_SIDE; i++) {
-    const zz = MUSEUM_Z_START - 8 - (i * (length - 12)) / (PEDS_PER_SIDE - 1);
+  let k = 0;
+  for (let i = 0; i < MUSEUM_PAIRS; i++) {
+    const zz = MUSEUM_FIRST_Z - i * MUSEUM_ROW_GAP;
     for (const side of [-1, 1] as const) {
       const px = side * MUSEUM_PEDESTAL_X;
-
-      const ped = new Mesh(pedGeo, pedMat);
-      ped.position.set(px, MUSEUM_PEDESTAL_TOP / 2, zz);
-      group.add(ped);
-
-      const cap = new Mesh(pedCapGeo, pedCapMat);
-      cap.position.set(px, MUSEUM_PEDESTAL_TOP + 0.09, zz);
-      group.add(cap);
-
+      setInst(peds, k, px, MUSEUM_PEDESTAL_TOP / 2, zz);
+      setInst(caps, k, px, MUSEUM_PEDESTAL_TOP + 0.09, zz);
       // Placa inclinada mirando al camino
-      const placard = new Mesh(placardGeo, placardMat);
-      placard.position.set(px - side * 1.2, 0.9, zz);
-      placard.rotation.set(-0.5, side < 0 ? Math.PI / 2 : -Math.PI / 2, 0);
-      group.add(placard);
-
+      setInst(placards, k, px - side * 1.2, 0.9, zz,
+        new Euler(-0.5, side < 0 ? Math.PI / 2 : -Math.PI / 2, 0));
       // facing: yaw para que la criatura mire al centro de la avenida
       const facing = side < 0 ? Math.PI / 2 : -Math.PI / 2;
       exhibitSpots.push({ x: px, z: zz, facing, baseY: MUSEUM_PEDESTAL_TOP + 0.18 });
+      k++;
     }
   }
+  peds.instanceMatrix.needsUpdate = true;
+  caps.instanceMatrix.needsUpdate = true;
+  placards.instanceMatrix.needsUpdate = true;
+  group.add(peds, caps, placards);
 
-  // ── Postes-cordón dorados bordeando el camino ─────────────────────────
+  // ── Postes-cordón dorados (InstancedMesh) ─────────────────────────────
   const postGeo = new CylinderGeometry(0.12, 0.14, 1.0, 6);
   const ropeGeo = new BoxGeometry(0.08, 0.08, 4);
   const ropeStep = 4;
   const postCount = Math.floor(length / ropeStep);
+  const postSpots: [number, number][] = [];
+  const ropeSpots: [number, number][] = [];
   for (let i = 0; i <= postCount; i++) {
     const pz = MUSEUM_Z_START - i * ropeStep;
     for (const side of [-1, 1]) {
-      const post = new Mesh(postGeo, postMat);
-      post.position.set(side * (MUSEUM_X_HALF + 0.6), 0.5, pz);
-      group.add(post);
-      if (i < postCount) {
-        const rope = new Mesh(ropeGeo, ropeMat);
-        rope.position.set(side * (MUSEUM_X_HALF + 0.6), 0.85, pz - ropeStep / 2);
-        group.add(rope);
-      }
+      postSpots.push([side * (MUSEUM_X_HALF + 0.6), pz]);
+      if (i < postCount) ropeSpots.push([side * (MUSEUM_X_HALF + 0.6), pz - ropeStep / 2]);
     }
   }
+  const posts = new InstancedMesh(postGeo, postMat, postSpots.length);
+  postSpots.forEach(([rx, rz], i) => setInst(posts, i, rx, 0.5, rz));
+  posts.instanceMatrix.needsUpdate = true;
+  const ropes = new InstancedMesh(ropeGeo, ropeMat, ropeSpots.length);
+  ropeSpots.forEach(([rx, rz], i) => setInst(ropes, i, rx, 0.85, rz));
+  ropes.instanceMatrix.needsUpdate = true;
+  group.add(posts, ropes);
 
   return {
     group,
