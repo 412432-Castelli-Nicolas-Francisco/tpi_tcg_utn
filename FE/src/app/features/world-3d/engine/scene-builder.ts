@@ -1,5 +1,6 @@
 import {
   AmbientLight,
+  BackSide,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
@@ -14,12 +15,14 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshToonMaterial,
   PlaneGeometry,
   Points,
   PointsMaterial,
   Quaternion,
   Scene,
+  SphereGeometry,
   Vector3,
 } from 'three';
 
@@ -58,13 +61,14 @@ export interface BuiltScene {
   dispose: () => void;
 }
 
-const SKY = 0xbfe3f0;
-const GROUND = 0x8fc46a;
+const SKY    = 0xbfe3f0;
+const SKY_TOP = 0x7bbde8;  // azul más saturado en el cénit
+const GROUND  = 0x8fc46a;
 
 export function buildScene(gradient: DataTexture): BuiltScene {
   const scene = new Scene();
   scene.background = new Color(SKY);
-  scene.fog = new FogExp2(SKY, 0.0075);
+  scene.fog = new FogExp2(SKY, 0.006);
 
   const worldRadius = 140;
   const disposables: { dispose: () => void }[] = [];
@@ -79,6 +83,16 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   const sun = new DirectionalLight(0xffe8c0, 1.15);
   sun.position.set(40, 70, 25);
   scene.add(sun);
+
+  // ── Cielo dome con gradiente de color ────────────────────────────────
+  const sky = buildSkydome();
+  scene.add(sky.mesh);
+  disposables.push(sky.geo, sky.mat);
+
+  // ── Nubes animadas ────────────────────────────────────────────────────
+  const clouds = buildClouds(gradient);
+  scene.add(clouds.group);
+  disposables.push(...clouds.disposables);
 
   // ── Suelo ─────────────────────────────────────────────────────────────
   const groundGeo = new PlaneGeometry(400, 400, 1, 1);
@@ -141,6 +155,7 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   disposables.push(particles.geometry, particles.material);
 
   const update = (elapsed: number) => {
+    // Partículas doradas
     particles.points.rotation.y = elapsed * 0.02;
     const y = particles.basePositions;
     const arr = particles.geometry.attributes['position'].array as Float32Array;
@@ -148,6 +163,13 @@ export function buildScene(gradient: DataTexture): BuiltScene {
       arr[i + 1] = y[i + 1] + Math.sin(elapsed * 0.6 + i) * 1.2;
     }
     particles.geometry.attributes['position'].needsUpdate = true;
+
+    // Nubes: deriva lenta en X y leve oscilación en Y
+    for (let c = 0; c < clouds.group.children.length; c++) {
+      const cloud = clouds.group.children[c];
+      cloud.position.x = (cloud.userData['ox'] + elapsed * clouds.speeds[c]) % 280 - 140;
+      cloud.position.y = cloud.userData['oy'] + Math.sin(elapsed * 0.15 + c) * 1.5;
+    }
   };
 
   const dispose = () => {
@@ -428,6 +450,91 @@ function buildTrainerSpots(): TrainerSpot[] {
     { x:  14, z:  22, creatureType: 'squirtle',   wanderRadius: 4 },
     { x: -14, z:  22, creatureType: 'charmander', wanderRadius: 4 },
   ];
+}
+
+/**
+ * Bóveda celeste invertida con gradiente de color: cénit azul profundo →
+ * horizonte azul claro. MeshBasicMaterial (no toon — es el entorno, no un objeto).
+ */
+function buildSkydome(): { mesh: Mesh; geo: SphereGeometry; mat: MeshBasicMaterial } {
+  const geo = new SphereGeometry(500, 16, 12);
+
+  // Colorear vértices: arriba = SKY_TOP, abajo = SKY (horizonte)
+  const topColor    = new Color(SKY_TOP);
+  const horizColor  = new Color(SKY);
+  const colors = new Float32Array(geo.attributes['position'].count * 3);
+  const pos = geo.attributes['position'].array as Float32Array;
+  for (let i = 0; i < geo.attributes['position'].count; i++) {
+    const y = pos[i * 3 + 1];           // altura del vértice
+    const t = Math.max(0, y / 500);     // 0 en horizonte, 1 en cénit
+    const c = horizColor.clone().lerp(topColor, t * t);
+    colors[i * 3]     = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new BufferAttribute(colors, 3));
+
+  const mat = new MeshBasicMaterial({ vertexColors: true, side: BackSide });
+  const mesh = new Mesh(geo, mat);
+  return { mesh, geo, mat };
+}
+
+/**
+ * Nubes low-poly: grupos de boxes blancos a distintas alturas, que derivan
+ * lentamente en X. Cada nube expone userData.ox (posición X de origen) para
+ * calcular su posición en el update del loop principal.
+ */
+function buildClouds(gradient: DataTexture): {
+  group: Group;
+  disposables: { dispose: () => void }[];
+  speeds: number[];
+} {
+  const group = new Group();
+  const speeds: number[] = [];
+
+  const cloudMat = new MeshToonMaterial({ color: 0xf0f8ff, gradientMap: gradient });
+  const puffGeos: SphereGeometry[] = [
+    new SphereGeometry(5, 5, 4),
+    new SphereGeometry(7, 5, 4),
+    new SphereGeometry(4, 5, 4),
+  ];
+
+  // 10 nubes distribuidas aleatoriamente en altura y posición
+  const rng = (s: number) => (Math.sin(s * 127.1 + 311.7) * 43758.5) % 1;
+  for (let i = 0; i < 10; i++) {
+    const cloud = new Group();
+    const ox = (rng(i * 3)     - 0.5) * 260;
+    const oy = 32 + rng(i * 3 + 1) * 22;
+    const oz = (rng(i * 3 + 2) - 0.5) * 260;
+
+    cloud.position.set(ox, oy, oz);
+    cloud.userData['ox'] = ox;
+    cloud.userData['oy'] = oy;
+
+    // 3–5 puffs por nube con pequeñas variaciones de posición y escala
+    const puffCount = 3 + (i % 3);
+    for (let p = 0; p < puffCount; p++) {
+      const geo = puffGeos[p % puffGeos.length];
+      const puff = new Mesh(geo, cloudMat);
+      puff.position.set(
+        (rng(i * 10 + p) - 0.5) * 14,
+        (rng(i * 10 + p + 1) - 0.5) * 3,
+        (rng(i * 10 + p + 2) - 0.5) * 6,
+      );
+      const s = 0.7 + rng(i * 10 + p + 3) * 0.6;
+      puff.scale.setScalar(s);
+      cloud.add(puff);
+    }
+
+    group.add(cloud);
+    speeds.push(2 + rng(i * 7) * 3); // unidades/segundo de deriva en X
+  }
+
+  return {
+    group,
+    disposables: [...puffGeos, cloudMat],
+    speeds,
+  };
 }
 
 /**
