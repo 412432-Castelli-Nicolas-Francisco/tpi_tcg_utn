@@ -1213,6 +1213,8 @@ public class GameEngine {
                     } catch (RuntimeException ex) {
                         log.warn("Pre-turn CONCEDE failed for game {} player {}: {}",
                             game.getId(), disconnectedPlayerId, ex.getMessage());
+                        game.setNextTimeoutAt(java.time.LocalDateTime.now().plusSeconds(30));
+                        gameRepository.save(game);
                     }
                 }
                 continue;

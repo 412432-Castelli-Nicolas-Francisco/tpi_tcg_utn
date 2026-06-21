@@ -115,7 +115,12 @@ public class BotEasyStrategy implements BotStrategy {
             return List.of();
         }
         int count = context.getPendingBenchDamage().getCount();
-        List<String> picks = context.getOpponentBoard(playerId).getBench().stream()
+        PlayerBoard opponentBoard = context.getOpponentBoard(playerId);
+        if (opponentBoard == null || opponentBoard.getBench() == null) {
+            return List.of();
+        }
+        List<String> picks = opponentBoard.getBench().stream()
+            .filter(p -> p != null && p.getCurrentHp() > 0)
             .sorted(java.util.Comparator.comparingInt(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getCurrentHp))
             .limit(count)
             .map(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getInstanceId)
@@ -136,9 +141,6 @@ public class BotEasyStrategy implements BotStrategy {
         if (board == null || board.getBench() == null || board.getBench().isEmpty()) {
             return List.of();
         }
-        // Distribute all energies onto the bench Pokémon with the lowest HP first;
-        // if there are more energies than benched Pokémon, the same target receives
-        // the leftovers (allowed by "in any way you like").
         List<InPlayPokemon> sorted = board.getBench().stream()
             .sorted(java.util.Comparator.comparingInt(InPlayPokemon::getCurrentHp))
             .toList();
@@ -234,6 +236,7 @@ public class BotEasyStrategy implements BotStrategy {
             return List.of();
         }
         return board.getBench().stream()
+            .filter(p -> p != null && p.getCurrentHp() > 0)
             .map(pokemon -> new GameAction(
                 ActionType.REPLACE_ACTIVE_AFTER_KO,
                 playerId,
@@ -274,8 +277,10 @@ public class BotEasyStrategy implements BotStrategy {
 
     private List<GameAction> attackActions(GameContext context, PlayerBoard board, Long playerId) {
         InPlayPokemon attacker = board.getActive();
+        PlayerBoard opponentBoard = context.getOpponentBoard(playerId);
+        if (opponentBoard == null) return List.of();
         if (attacker == null
-            || context.getOpponentBoard(playerId).getActive() == null
+            || opponentBoard.getActive() == null
             || context.isFirstTurnAttackBlocked()
             || attacker.getStatusConditions().contains(StatusCondition.ASLEEP)
             || attacker.getStatusConditions().contains(StatusCondition.PARALYZED)) {

@@ -22,6 +22,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { of, timer } from 'rxjs';
 import { catchError, switchMap, take, tap } from 'rxjs/operators';
 import { DeckListItem } from '../../../../shared/models/card.models';
+import { getDeckImage } from '../../../../shared/utils/deck-image.util';
 import { UserStats } from '../../../../shared/models/leaderboard.models';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { LeaderboardService } from '../../../../shared/services/leaderboard.service';
@@ -86,9 +87,10 @@ export class RankedModeComponent implements OnInit, OnDestroy {
     this.decks().find(d => d.id === this.selectedDeckId())?.name ?? '—'
   );
 
-  readonly currentDeckPreview = computed(() =>
-    this.decks().find(d => d.id === this.selectedDeckId())?.previewImageUrls?.[0] ?? null
-  );
+  readonly currentDeckPreview = computed(() => {
+    const deck = this.decks().find(d => d.id === this.selectedDeckId());
+    return deck ? getDeckImage(deck) : null;
+  });
 
   readonly countdownDisplay = computed(() => {
     const n = this.countdown();
@@ -123,6 +125,7 @@ export class RankedModeComponent implements OnInit, OnDestroy {
       if (event === null) return;
 
       if (event.eventType === 'QUEUE_POSITION_UPDATE') {
+        if (this.matchFound()) return;
         const data = event.payload as QueueUpdateData;
         this.matchFound.set(false);
         this.isSearching.set(true);

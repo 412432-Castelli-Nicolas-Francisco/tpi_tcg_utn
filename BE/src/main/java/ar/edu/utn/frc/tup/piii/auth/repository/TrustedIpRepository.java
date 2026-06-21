@@ -11,6 +11,8 @@ import java.util.Optional;
 
 public interface TrustedIpRepository extends JpaRepository<TrustedIp, Long> {
 
+    Optional<TrustedIp> findByUserIdAndIpAddress(Long userId, String ipAddress);
+
     @Query("SELECT t FROM TrustedIp t WHERE t.user.id = :userId AND t.ipAddress = :ip AND t.expiresAt > :now")
     Optional<TrustedIp> findActiveByUserIdAndIpAddress(
             @Param("userId") Long userId,

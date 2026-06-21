@@ -121,7 +121,12 @@ public class BotMediumStrategy implements BotStrategy {
             return List.of();
         }
         int count = context.getPendingBenchDamage().getCount();
-        List<String> picks = context.getOpponentBoard(playerId).getBench().stream()
+        PlayerBoard opponentBoard = context.getOpponentBoard(playerId);
+        if (opponentBoard == null || opponentBoard.getBench() == null) {
+            return List.of();
+        }
+        List<String> picks = opponentBoard.getBench().stream()
+            .filter(p -> p != null && p.getCurrentHp() > 0)
             .sorted(Comparator.comparingInt(InPlayPokemon::getCurrentHp))
             .limit(count)
             .map(InPlayPokemon::getInstanceId)
@@ -376,7 +381,9 @@ public class BotMediumStrategy implements BotStrategy {
      */
     private List<GameAction> attackActions(GameContext context, PlayerBoard board, Long playerId) {
         InPlayPokemon attacker = board.getActive();
-        InPlayPokemon defender = context.getOpponentBoard(playerId).getActive();
+        PlayerBoard opponentBoard = context.getOpponentBoard(playerId);
+        if (opponentBoard == null) return List.of();
+        InPlayPokemon defender = opponentBoard.getActive();
         if (attacker == null
             || defender == null
             || context.isFirstTurnAttackBlocked()

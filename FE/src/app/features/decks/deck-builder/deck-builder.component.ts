@@ -613,7 +613,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
       return { src: '/audio/card-reveal-rare.mp3', tier: 'epic' };
     if (this.rarityService.isHighRarity(r))
       return { src: '/audio/card-reveal-rare-tier.mp3', tier: 'rare' };
-    return { src: '/audio/card-flip.mp3', tier: 'common' };
+    return { src: '/audio/card-flip.m4a', tier: 'common' };
   }
 
   private addCard(card: Card) {

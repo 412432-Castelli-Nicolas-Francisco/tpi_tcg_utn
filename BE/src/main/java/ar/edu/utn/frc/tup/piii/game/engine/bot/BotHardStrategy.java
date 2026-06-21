@@ -84,9 +84,9 @@ public class BotHardStrategy extends BotMediumStrategy {
         addIfNotNull(out, muscleBandAction(ctx, pb, playerId));
         addIfNotNull(out, hardCharmAction(ctx, pb, playerId));
         addIfNotNull(out, shadowCircleAction(ctx, pb, playerId));
-        addIfNotNull(out, teamFlareGruntAction(ctx, pb, playerId));
         addIfNotNull(out, redCardAction(ctx, pb, playerId));
         if (!ctx.isSupporterPlayedThisTurn()) {
+            addIfNotNull(out, teamFlareGruntAction(ctx, pb, playerId));
             addIfNotNull(out, professorSycamoreAction(ctx, pb, playerId));
             addIfNotNull(out, shaunaAction(ctx, pb, playerId));
         }

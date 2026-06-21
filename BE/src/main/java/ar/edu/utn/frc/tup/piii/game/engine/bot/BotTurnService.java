@@ -184,6 +184,18 @@ public class BotTurnService {
             return energy.get();
         }
 
+        Optional<GameAction> supporter = firstOfType(actions, ActionType.PLAY_SUPPORTER);
+        if (supporter.isPresent()) return supporter.get();
+
+        Optional<GameAction> item = firstOfType(actions, ActionType.PLAY_ITEM);
+        if (item.isPresent()) return item.get();
+
+        Optional<GameAction> tool = firstOfType(actions, ActionType.PLAY_TOOL);
+        if (tool.isPresent()) return tool.get();
+
+        Optional<GameAction> stadium = firstOfType(actions, ActionType.PLAY_STADIUM);
+        if (stadium.isPresent()) return stadium.get();
+
         List<GameAction> attacks = actions.stream()
             .filter(action -> action.type() == ActionType.DECLARE_ATTACK)
             .toList();
