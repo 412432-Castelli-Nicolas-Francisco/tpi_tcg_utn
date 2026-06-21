@@ -1,4 +1,12 @@
 <div class="shop-page">
+  <header class="shop-hero">
+    <div class="shop-title-frame">
+      <span class="shop-title-rail shop-title-rail--left" aria-hidden="true"></span>
+      <h1 class="shop-page-title">{{ 'SHOP.TITLE' | translate }}</h1>
+      <span class="shop-title-rail shop-title-rail--right" aria-hidden="true"></span>
+    </div>
+  </header>
+
   <app-shop-tabs [activeTab]="activeTab()" (tabChange)="onTabChange($event)" />
 
   @if (paymentStatus() === 'success') {
@@ -29,7 +37,6 @@
             [disabled]="isOpening()"
             (buyPack)="onBuyPack($event)"
           />
-          <app-shop-hero-banner (browsePacks)="onBrowsePacks()" />
         </div>
       </div>
     }
@@ -37,7 +44,6 @@
     <!-- CARD PACKS TAB -->
     @if (activeTab() === 'packs') {
       <div class="tab-content packs-content">
-        <h2 class="packs-title">{{ 'SHOP.SECTION_TITLES.PACKS' | translate }}</h2>
         <div class="packs-wrapper">
           <app-pack-category-selector
             [selected]="selectedPackCategory()"
@@ -73,7 +79,6 @@
     <!-- COINS TAB -->
     @if (activeTab() === 'coins') {
       <div class="tab-content coins-content">
-        <h2 class="coins-title">{{ 'SHOP.SECTION_TITLES.COINS' | translate }}</h2>
         <app-coin-package-grid
           [packages]="coinPackages()"
           [loading]="coinPackagesLoading()"
@@ -87,7 +92,6 @@
     <!-- HISTORY TAB -->
     @if (activeTab() === 'history') {
       <div class="tab-content history-content">
-        <h2 class="history-title">{{ 'SHOP.SECTION_TITLES.HISTORY' | translate }}</h2>
         <app-purchase-history
           [history]="paymentHistory()"
           [loading]="historyLoading()"
@@ -127,4 +131,45 @@
     (confirm)="onModalConfirm($event)"
     (cancel)="onModalCancel()"
   />
+}
+
+<!-- Multi-pack mode selection modal -->
+@if (showModeModal()) {
+  <div class="multipack-backdrop" role="dialog" aria-modal="true">
+    <div class="multipack-modal">
+      <div class="multipack-icon">📦</div>
+      <h2 class="multipack-title">{{ totalPacksToOpen() }} sobres listos</h2>
+      <p class="multipack-subtitle">¿Cómo querés abrirlos?</p>
+      <div class="multipack-actions">
+        <button class="multipack-btn multipack-btn--primary" (click)="onSelectOpenMode('all')">
+          Abrir todos
+        </button>
+        <button class="multipack-btn multipack-btn--secondary" (click)="onSelectOpenMode('one-by-one')">
+          Abrir uno por uno
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Next pack prompt (one-by-one mode) -->
+@if (showNextPackPrompt()) {
+  <div class="multipack-backdrop" role="dialog" aria-modal="true">
+    <div class="multipack-modal">
+      <div class="multipack-icon">✨</div>
+      <h2 class="multipack-title">Sobre {{ openingPackIndex() + 1 }} abierto</h2>
+      <p class="multipack-subtitle">
+        Quedan {{ totalPacksToOpen() - openingPackIndex() - 1 }} sobre{{ totalPacksToOpen() - openingPackIndex() - 1 === 1 ? '' : 's' }}.
+        ¿Abrís el siguiente?
+      </p>
+      <div class="multipack-actions">
+        <button class="multipack-btn multipack-btn--primary" (click)="onContinueNextPack()">
+          Abrir siguiente
+        </button>
+        <button class="multipack-btn multipack-btn--secondary" (click)="onSkipRemaining()">
+          Saltar
+        </button>
+      </div>
+    </div>
+  </div>
 }

@@ -324,17 +324,21 @@
   100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
 }
 
-/* Reveal Stage */
-.cards-reveal-stage {
+/* ─── Flipbook Stage ─────────────────────────────────────────────── */
+.flipbook-stage {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
   animation: fadeIn 0.5s ease both;
   width: 100%;
-  max-width: min(650px, 92vw);
-  padding: 0 24px;
+  z-index: 5;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 .reveal-counter {
@@ -345,16 +349,102 @@
   text-transform: uppercase;
 }
 
-.reveal-counter span {
-  color: #e8c547;
-  font-weight: 500;
+/* ─── Flipbook carousel ──────────────────────────────────────────── */
+.flipbook-carousel {
+  width: min(320px, 82vw);
+  height: min(448px, 58vh);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  scroll-snap-type: x mandatory;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
+.flipbook-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+/* ─── Individual slide ───────────────────────────────────────────── */
+.flipbook-slide {
+  scroll-snap-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+  view-timeline: --flipbook-slide inline;
+}
+
+/* ─── Card in flipbook ───────────────────────────────────────────── */
+.flipbook-card {
+  --rarity-color: #c9a227;
+
+  width: min(230px, 68vw);
+  aspect-ratio: 2.5 / 3.5;
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+  transform-style: preserve-3d;
+  box-shadow:
+    0 30px 60px rgba(0, 0, 0, 0.6),
+    0 0 40px color-mix(in srgb, var(--rarity-color) 30%, transparent);
+  animation: linear flipbook-rotate both;
+  animation-timeline: --flipbook-slide;
+  animation-range: contain;
+}
+
+.flipbook-card.is-epic {
+  box-shadow:
+    0 30px 60px rgba(0, 0, 0, 0.7),
+    0 0 60px color-mix(in srgb, var(--rarity-color) 60%, transparent);
+}
+
+@keyframes flipbook-rotate {
+  0%   { transform: translateX(-100%) translateZ(-200px) rotateY(-35deg); }
+  50%  { transform: translateX(0%) translateZ(0px) rotateY(0deg); }
+  100% { transform: translateX(100%) translateZ(-200px) rotateY(35deg); }
+}
+
+.flipbook-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 14px;
+}
+
+.flipbook-card-emoji {
+  font-size: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: rgba(10, 8, 20, 0.8);
+}
+
+.flipbook-new-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: linear-gradient(135deg, #e8c547, #c9a227);
+  color: #0a0a0f;
+  font-family: var(--font-family-base);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+/* ─── Progress pips ──────────────────────────────────────────────── */
 .pending-stack {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
 }
 
 .pending-pip {
@@ -380,6 +470,29 @@
 @keyframes pulseGlow {
   0%, 100% { box-shadow: 0 0 4px #e8c547; }
   50% { box-shadow: 0 0 12px #e8c547; }
+}
+
+/* ─── Summary button / scroll hint ──────────────────────────────── */
+.summary-btn {
+  padding: 10px 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 39, 0.5);
+  background: rgba(201, 162, 39, 0.12);
+  color: #e8c547;
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  animation: fadeUp 0.4s ease both;
+}
+
+.summary-btn:hover {
+  background: rgba(201, 162, 39, 0.22);
+  border-color: rgba(201, 162, 39, 0.8);
+  box-shadow: 0 0 20px rgba(201, 162, 39, 0.3);
 }
 
 .tap-hint {

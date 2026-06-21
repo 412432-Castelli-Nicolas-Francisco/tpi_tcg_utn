@@ -11,6 +11,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Subject, startWith, switchMap } from 'rxjs';
 
+import { RouterLink } from '@angular/router';
+import { NgIconComponent } from '@ng-icons/core';
 import { AuthService } from '../../../../features/auth/shared/auth.service';
 import { LeaderboardService } from '../../../../shared/services/leaderboard.service';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
@@ -28,9 +30,23 @@ const MATCH_TYPE_LABEL: Record<string, string> = {
   selector: 'app-leaderboard',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LoadingSpinnerComponent],
+  imports: [LoadingSpinnerComponent, RouterLink, NgIconComponent],
   template: `
-    <div class="min-h-screen bg-[var(--bg-primary)] p-4 sm:p-6">
+    <div class="flex flex-col min-h-screen bg-[var(--bg-primary)]">
+
+      <!-- Tab navigation (mirrors profile tabs, inverted) -->
+      <nav style="display:flex;padding:0 24px;border-bottom:1px solid rgba(255,255,255,0.06);flex-shrink:0;">
+        <a routerLink="/launcher/profile"
+           style="position:relative;display:flex;align-items:center;gap:6px;height:44px;padding:0 24px;font-family:var(--font-family-base);font-size:11px;font-weight:400;letter-spacing:1.5px;text-transform:uppercase;color:#64748b;text-decoration:none;transition:color 0.2s;border-bottom:2px solid transparent;margin-bottom:-1px;">
+          <ng-icon name="heroUserCircle" size="13" />
+          PERFIL
+        </a>
+        <span style="position:relative;display:flex;align-items:center;height:44px;padding:0 24px;font-family:var(--font-family-base);font-size:11px;font-weight:400;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);border-bottom:2px solid var(--gold);margin-bottom:-1px;margin-left:auto;">
+          LEADERBOARD
+        </span>
+      </nav>
+
+      <div class="p-4 sm:p-6">
 
       <!-- Header -->
       <div class="max-w-4xl mx-auto mb-6">
@@ -82,11 +98,8 @@ const MATCH_TYPE_LABEL: Record<string, string> = {
               <thead>
                 <tr class="bg-[var(--bg-secondary)] text-[var(--text-secondary)] text-xs uppercase tracking-wide">
                   <th class="px-4 py-3 text-left w-12">#</th>
+                  <th class="px-4 py-3 text-center w-16">League</th>
                   <th class="px-4 py-3 text-left">Trainer</th>
-                  <th class="px-4 py-3 text-center">W</th>
-                  <th class="px-4 py-3 text-center">L</th>
-                  <th class="px-4 py-3 text-center hidden sm:table-cell">D</th>
-                  <th class="px-4 py-3 text-center hidden sm:table-cell">Win%</th>
                   <th class="px-4 py-3 text-right">Rating</th>
                 </tr>
               </thead>
@@ -106,6 +119,28 @@ const MATCH_TYPE_LABEL: Record<string, string> = {
                         {{ entry.rank }}
                       }
                     </td>
+                    <td class="px-4 py-3 text-center">
+                      <div class="flex items-center justify-center mx-auto" style="width:40px;height:40px;">
+                        @if (entry.league) {
+                          <span class="text-xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border"
+                                [class.text-amber-400]="entry.league.toUpperCase() === 'GOLD'"
+                                [class.border-amber-400]="entry.league.toUpperCase() === 'GOLD'"
+                                [class.bg-amber-400\/10]="entry.league.toUpperCase() === 'GOLD'"
+                                [class.text-slate-300]="entry.league.toUpperCase() === 'SILVER'"
+                                [class.border-slate-400]="entry.league.toUpperCase() === 'SILVER'"
+                                [class.bg-slate-400\/10]="entry.league.toUpperCase() === 'SILVER'"
+                                [class.text-orange-400]="entry.league.toUpperCase() === 'BRONZE'"
+                                [class.border-orange-400]="entry.league.toUpperCase() === 'BRONZE'"
+                                [class.bg-orange-400\/10]="entry.league.toUpperCase() === 'BRONZE'"
+                                [class.text-[var(--text-secondary)]]="!['GOLD','SILVER','BRONZE'].includes(entry.league.toUpperCase())"
+                                [class.border-[var(--border-color)]]="!['GOLD','SILVER','BRONZE'].includes(entry.league.toUpperCase())">
+                            {{ entry.league }}
+                          </span>
+                        } @else {
+                          <span class="text-[var(--text-secondary)]">—</span>
+                        }
+                      </div>
+                    </td>
                     <td class="px-4 py-3">
                       <span
                         class="font-semibold"
@@ -117,19 +152,13 @@ const MATCH_TYPE_LABEL: Record<string, string> = {
                         <span class="ml-2 text-xs text-amber-400 font-normal">(you)</span>
                       }
                     </td>
-                    <td class="px-4 py-3 text-center text-emerald-400 font-medium">{{ entry.wins }}</td>
-                    <td class="px-4 py-3 text-center text-red-400 font-medium">{{ entry.losses }}</td>
-                    <td class="px-4 py-3 text-center text-[var(--text-secondary)] hidden sm:table-cell">{{ entry.draws }}</td>
-                    <td class="px-4 py-3 text-center text-[var(--text-secondary)] hidden sm:table-cell">
-                      {{ (entry.winRate * 100).toFixed(1) }}%
-                    </td>
-                    <td class="px-4 py-3 text-right font-bold text-[var(--text-primary)]">
+                    <td class="px-4 py-3 text-right font-bold text-base text-[var(--text-primary)]">
                       {{ entry.skillRating }}
                     </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="7" class="px-4 py-12 text-center text-[var(--text-secondary)]">
+                    <td colspan="4" class="px-4 py-12 text-center text-[var(--text-secondary)]">
                       No players found.
                     </td>
                   </tr>
@@ -162,6 +191,8 @@ const MATCH_TYPE_LABEL: Record<string, string> = {
             </div>
           }
         }
+
+      </div>
 
       </div>
     </div>

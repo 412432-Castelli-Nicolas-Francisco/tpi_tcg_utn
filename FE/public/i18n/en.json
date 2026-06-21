@@ -455,6 +455,18 @@
   "PROFILE": {
     "TAB_INFO": "Profile",
     "TAB_LEADERBOARD": "Leaderboard",
+    "STATS": {
+      "PLAYED": "Played",
+      "WINS": "Wins",
+      "LOSSES": "Losses",
+      "DRAWS": "Draws",
+      "WIN_RATE": "Win Rate"
+    },
+    "HISTORY": {
+      "TITLE": "Match History",
+      "EMPTY": "You haven't played any matches yet.",
+      "PRIVATE": "This player's match history is private."
+    },
     "INFO": {
       "TITLE": "Trainer Profile",
       "DESC": "You will be able to see your information and statistics here soon.",
@@ -464,6 +476,7 @@
       "SAVE": "Save",
       "MEMBER_SINCE": "Member since",
       "PTS_TO_NEXT_LEAGUE": "pts to next league",
+      "MAX_RANK": "Max rank",
       "COINS": "coins",
       "STATISTICS": "Statistics",
       "PLAYED": "Played",
@@ -490,8 +503,10 @@
         "DRAW": "Draw"
       },
       "MATCH_TYPE": {
-        "PVP": "PvP",
-        "RANKED": "Ranked"
+        "PVP": "Player vs Player",
+        "PVE": "Player vs CPU",
+        "RANKED": "Ranked",
+        "TOURNAMENT": "Tournament"
       }
     }
   },
@@ -547,7 +562,6 @@
   "DECKS": {
     "EYEBROW": "Battle archive",
     "TITLE": "My Decks",
-    "SUBTITLE": "Prepare your strategy, review your decks, and choose what to bring into your next battle.",
     "LOADING": "Preparing your decks",
     "OPEN": "Open deck {{name}}",
     "IMAGE_ALT": "Deck box for {{name}}",
@@ -661,6 +675,7 @@
     "SELECT_HINT": "Click the box again to use this deck."
   },
   "COLLECTION": {
+    "TITLE": "My Collection",
     "UNIQUE_CARDS": "Unique Cards",
     "TOTAL_COPIES": "Total Copies",
     "PROGRESS_LABEL": "Pokedex Progress",
@@ -726,17 +741,13 @@
     "TITLE": "Leaderboard"
   },
   "SHOP": {
+    "TITLE": "Level Up Your Collection!",
     "TABS": {
       "FEATURED": "Featured",
       "PACKS": "Card Packs",
       "COINS": "Coins",
       "HISTORY": "Purchase History",
       "ARIA": "Shop sections"
-    },
-    "HERO": {
-      "TITLE": "Level Up Your Collection!",
-      "SUBTITLE": "Get powerful cards and dominate the battlefield.",
-      "BROWSE": "Browse Packs"
     },
     "PACK_CATEGORY": {
       "ARIA": "Pack category selector",
@@ -780,7 +791,8 @@
       "REVEAL_COUNTER": "Card {{current}} of {{total}}",
       "HINT_REVEAL": "Click to reveal",
       "HINT_NEXT": "Click for next",
-      "HINT_SUMMARY": "Click to see summary"
+      "HINT_SUMMARY": "See summary",
+      "FLIPBOOK_HINT": "Swipe to see all cards"
     },
     "ELEMENTAL_GRID": {
       "ARIA": "Elemental forces packs",
@@ -873,12 +885,6 @@
       "PENDING": "⏳ Payment pending. We'll credit your coins once confirmed.",
       "FAILURE": "❌ Payment failed. Please try again.",
       "CANCELLED": "You closed the payment window. If you paid, your balance will update shortly."
-    },
-    "SECTION_TITLES": {
-      "FEATURED": "🃏 Featured Packs",
-      "PACKS": "🃏 Card Packs",
-      "COINS": "🪙 Coins",
-      "HISTORY": "📋 Purchase History"
     }
   },
   "LOGOUT": {

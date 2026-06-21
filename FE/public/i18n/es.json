@@ -455,6 +455,18 @@
   "PROFILE": {
     "TAB_INFO": "Perfil",
     "TAB_LEADERBOARD": "Leaderboard",
+    "STATS": {
+      "PLAYED": "Jugadas",
+      "WINS": "Victorias",
+      "LOSSES": "Derrotas",
+      "DRAWS": "Empates",
+      "WIN_RATE": "Tasa de Victoria"
+    },
+    "HISTORY": {
+      "TITLE": "Historial de Partidas",
+      "EMPTY": "Todavía no jugaste ninguna partida.",
+      "PRIVATE": "El historial de este jugador es privado."
+    },
     "INFO": {
       "TITLE": "Perfil del Entrenador",
       "DESC": "Acá vas a poder ver tu información y estadísticas pronto.",
@@ -464,6 +476,7 @@
       "SAVE": "Guardar",
       "MEMBER_SINCE": "Miembro desde",
       "PTS_TO_NEXT_LEAGUE": "pts para la próxima liga",
+      "MAX_RANK": "Rango máximo",
       "COINS": "monedas",
       "STATISTICS": "Estadísticas",
       "PLAYED": "Jugadas",
@@ -490,8 +503,10 @@
         "DRAW": "Empate"
       },
       "MATCH_TYPE": {
-        "PVP": "PvP",
-        "RANKED": "Clasificatoria"
+        "PVP": "Jugador vs Jugador",
+        "PVE": "Jugador vs CPU",
+        "RANKED": "Clasificatoria",
+        "TOURNAMENT": "Torneo"
       }
     }
   },
@@ -547,7 +562,6 @@
   "DECKS": {
     "EYEBROW": "Archivo de combate",
     "TITLE": "Mis Mazos",
-    "SUBTITLE": "Prepará tu estrategia, revisá tus mazos y elegí cuál llevar a tu próxima batalla.",
     "LOADING": "Preparando tus mazos",
     "OPEN": "Abrir mazo {{name}}",
     "IMAGE_ALT": "Caja del mazo {{name}}",
@@ -661,6 +675,7 @@
     "SELECT_HINT": "Hacé clic nuevamente sobre la caja para usar este mazo."
   },
   "COLLECTION": {
+    "TITLE": "Mi Colección",
     "UNIQUE_CARDS": "Cartas Únicas",
     "TOTAL_COPIES": "Copias Totales",
     "PROGRESS_LABEL": "Progreso de la Pokedex",
@@ -726,17 +741,13 @@
     "TITLE": "Tabla de Posiciones"
   },
   "SHOP": {
+    "TITLE": "¡Mejorá tu Colección!",
     "TABS": {
       "FEATURED": "Destacados",
       "PACKS": "Sobres de Cartas",
       "COINS": "Monedas",
       "HISTORY": "Historial de Compras",
       "ARIA": "Secciones de la tienda"
-    },
-    "HERO": {
-      "TITLE": "¡Mejorá tu Colección!",
-      "SUBTITLE": "Conseguí cartas poderosas y dominá el campo de batalla.",
-      "BROWSE": "Explorar Sobres"
     },
     "PACK_CATEGORY": {
       "ARIA": "Selector de categoría de sobres",
@@ -780,7 +791,8 @@
       "REVEAL_COUNTER": "Carta {{current}} de {{total}}",
       "HINT_REVEAL": "Hacé clic para revelar",
       "HINT_NEXT": "Hacé clic para la siguiente",
-      "HINT_SUMMARY": "Hacé clic para ver el resumen"
+      "HINT_SUMMARY": "Ver resumen",
+      "FLIPBOOK_HINT": "Deslizá para ver todas las cartas"
     },
     "ELEMENTAL_GRID": {
       "ARIA": "Sobres de fuerzas elementales",
@@ -873,12 +885,6 @@
       "PENDING": "Pago pendiente. Vamos a acreditar tus monedas cuando se confirme.",
       "FAILURE": "Pago fallido. Intentá de nuevo.",
       "CANCELLED": "Cerraste la ventana de pago. Si pagaste, tu saldo se va a actualizar en breve."
-    },
-    "SECTION_TITLES": {
-      "FEATURED": "🃏 Sobres Destacados",
-      "PACKS": "🃏 Sobres de Cartas",
-      "COINS": "🪙 Monedas",
-      "HISTORY": "📋 Historial de Compras"
     }
   },
   "LOGOUT": {
