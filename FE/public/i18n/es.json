@@ -384,7 +384,8 @@
     "RANKED_PLAY": "Partida Clasificada",
     "RULES_LABEL": "Reglas:",
     "RULESET_NAME": "Reglas Pokemon TCG XY",
-    "MATCH_STARTS": "Comienza en:"
+    "MATCH_STARTS": "Comienza en:",
+    "BATTLE_BEGINS": "¡COMIENZA LA BATALLA!"
   },
   "BATTLE": {
     "RANKED_PLAY": "Ranked Play",

@@ -469,6 +469,10 @@ public class GameEngine {
             if (!playerId.equals(ctx.getPlayer1Id()) && !playerId.equals(ctx.getPlayer2Id())) {
                 throw new NotYourTurnException();
             }
+            if (SetupSubPhase.AWAITING_CLIENT_READY.equals(ctx.getSetupSubPhase())
+                    && action.type() != ActionType.CLIENT_READY) {
+                throw new InvalidActionException("Must send CLIENT_READY before placing Pokémon");
+            }
             if (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())
                     && action.type() != ActionType.MULLIGAN_ACK) {
                 throw new InvalidActionException("Must acknowledge mulligan reveal before placing Pokémon");
@@ -561,7 +565,17 @@ public class GameEngine {
         }
         Long botId = ctx.getPlayer2Id();
 
-        // 0) MULLIGAN_REVEAL_PENDING — bot auto-ACKs any reveal it owes (i.e. the
+        // 0a) AWAITING_CLIENT_READY — bot has no deal ceremony, so it signals ready immediately.
+        if ("SETUP".equals(ctx.getCurrentStateName())
+            && SetupSubPhase.AWAITING_CLIENT_READY.equals(ctx.getSetupSubPhase())
+            && !ctx.getClientReadyPlayerIds().contains(botId)) {
+            processActionInternal(gameId, botId, new GameAction(
+                ActionType.CLIENT_READY, botId, null, null, null, null), false);
+            ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+            if (ctx == null || ctx.isFinished()) return;
+        }
+
+        // 0b) MULLIGAN_REVEAL_PENDING — bot auto-ACKs any reveal it owes (i.e. the
         //    human player's hand is being shown to the bot). If after the bot ACKs
         //    the game is still pending (waiting for the human's ACK of the bot's
         //    own reveal), bail out; the human's ACK will re-trigger this method.

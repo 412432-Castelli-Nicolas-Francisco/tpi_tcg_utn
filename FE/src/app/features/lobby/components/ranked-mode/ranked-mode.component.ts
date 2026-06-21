@@ -33,6 +33,7 @@ import { MatchmakingService } from '../../services/matchmaking.service';
 import { MatchFoundData, QueueUpdateData } from '../../models/matchmaking.models';
 import { DeckSelectorComponent } from '../deck-selector/deck-selector.component';
 import { FlameCanvasComponent } from './flame-canvas/flame-canvas.component';
+import { AudioService } from '../../../../shared/services/audio.service';
 
 @Component({
   selector: 'app-ranked-mode',
@@ -51,6 +52,7 @@ export class RankedModeComponent implements OnInit, OnDestroy {
   private readonly profileService = inject(ProfileService);
   private readonly matchmakingService = inject(MatchmakingService);
   private readonly router = inject(Router);
+  private readonly audioService = inject(AudioService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly overlay = inject(Overlay);
   private readonly vcr = inject(ViewContainerRef);
@@ -64,7 +66,8 @@ export class RankedModeComponent implements OnInit, OnDestroy {
   readonly isSearching = signal(false);
   readonly isFindingMatch = signal(false);
   readonly matchFound = signal(false);
-  readonly countdown = signal(10);
+  readonly battleStarting = signal(false);
+  readonly countdown = signal(5);
   readonly queuePosition = signal(0);
   readonly estimatedWait = signal(0);
   readonly opponentName = signal<string | null>(null);
@@ -336,14 +339,21 @@ export class RankedModeComponent implements OnInit, OnDestroy {
     if (this.countdownGameId === gameId) return;
     this.countdownGameId = gameId;
 
-    const total = 10;
+    const total = 5;
     this.countdown.set(total);
     timer(0, 1000)
       .pipe(take(total + 1), takeUntilDestroyed(this.destroyRef))
       .subscribe((tick) => {
         this.countdown.set(total - tick);
         if (tick === total) {
-          this.router.navigate(['/game', gameId]);
+          this.battleStarting.set(true);
+          this.audioService.fadeOutAndStop(350);
+          timer(600)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.audioService.playSfx('/audio/mode-select.m4a'));
+          timer(3200)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.router.navigate(['/game', gameId]));
         }
       });
   }

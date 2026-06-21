@@ -165,10 +165,18 @@ public class GameContext {
 
     /**
      * Sub-phase inside SETUP. Drives the mulligan-reveal handshake:
-     * INITIAL_DRAW → MULLIGAN_REVEAL_PENDING (zero or more times) → PLACEMENT.
+     * INITIAL_DRAW → AWAITING_CLIENT_READY → MULLIGAN_REVEAL_PENDING (zero or more times) → PLACEMENT.
      * Null is treated as INITIAL_DRAW for backwards-compatible snapshots.
      */
     private SetupSubPhase setupSubPhase;
+
+    /**
+     * Players who have sent CLIENT_READY for the current AWAITING_CLIENT_READY round.
+     * Cleared at the start of each new round. When both players are present,
+     * SetupState emits MULLIGAN_REVEAL and transitions to MULLIGAN_REVEAL_PENDING.
+     */
+    @Builder.Default
+    private Set<Long> clientReadyPlayerIds = new HashSet<>();
 
     /**
      * Per-player pending mulligan reveal (keyed by the player whose hand is

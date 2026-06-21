@@ -61,6 +61,12 @@ public class GameStateDTO {
     private Long coinFlipWinnerId;
     private Set<Long> setupConfirmedPlayerIds;
     /**
+     * Current sub-phase within SETUP (INITIAL_DRAW / AWAITING_CLIENT_READY /
+     * MULLIGAN_REVEAL_PENDING / PLACEMENT). Exposed so the FE knows when to
+     * send CLIENT_READY after the deal ceremony.
+     */
+    private String setupSubPhase;
+    /**
      * Per-player count of redraws during SETUP. Persisted so clients that
      * connect after the live MULLIGAN events were emitted can still replay
      * the ceremony from the snapshot (turnNumber=0 gate on the FE).
@@ -199,6 +205,7 @@ public class GameStateDTO {
             .firstTurnAttackBlocked(ctx.isFirstTurnAttackBlocked())
             .coinFlipWinnerId(ctx.getCoinFlipWinnerId())
             .setupConfirmedPlayerIds(ctx.getSetupConfirmedPlayerIds())
+            .setupSubPhase(ctx.getSetupSubPhase() != null ? ctx.getSetupSubPhase().name() : null)
             .mulliganCounts(ctx.getMulliganCounts())
             .energyAttachedThisTurn(ctx.isEnergyAttachedThisTurn())
             .supporterPlayedThisTurn(ctx.isSupporterPlayedThisTurn())

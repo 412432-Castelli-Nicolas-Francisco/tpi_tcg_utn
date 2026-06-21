@@ -25,5 +25,6 @@ public enum ActionType {
     END_TURN,
     CONCEDE,
     CHOOSE_FIRST_PLAYER,
-    MULLIGAN_ACK
+    MULLIGAN_ACK,
+    CLIENT_READY
 }

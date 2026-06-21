@@ -675,6 +675,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    *  false once both INITIAL_HAND_DEALT events have animated, the fallback
    *  timer fires (reconnection), or the state has moved past SETUP. */
   private readonly _setupCeremonyActive = signal(true);
+  private _lastClientReadySubPhase: string | null = null;
   private _lastAutoConfirmedDrawKey: string | null = null;
   readonly actionError = signal<string | null>(null);
   readonly actionFeedback = signal<string | null>(null);
@@ -1404,6 +1405,41 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         });
       }
     });
+
+    // CLIENT_READY handshake: after the deal ceremony finishes and the BE is
+    // waiting for both clients (AWAITING_CLIENT_READY), notify the server so it
+    // knows the FE is subscribed and ready to receive MULLIGAN_REVEAL events.
+    effect(() => {
+      if (this._setupCeremonyActive()) return;
+      const state = this.gameState();
+      if (!state || state.turnNumber > 0) return;
+      if (state.setupSubPhase === 'AWAITING_CLIENT_READY'
+          && this._lastClientReadySubPhase !== 'AWAITING_CLIENT_READY') {
+        this._lastClientReadySubPhase = 'AWAITING_CLIENT_READY';
+        this.gameService.processAction(this.gameId, { type: ActionType.CLIENT_READY }).subscribe();
+      } else if (state.setupSubPhase !== 'AWAITING_CLIENT_READY') {
+        this._lastClientReadySubPhase = state.setupSubPhase ?? null;
+      }
+    });
+
+    // Auto-resolve the MULLIGAN_REVEAL Promise as soon as the BE confirms the
+    // ack (e.g. the PVE bot auto-ACKs the human's reveal in milliseconds).
+    // Without this, the EventSequencer waits the full 30s fallback timer even
+    // though the BE already advanced past MULLIGAN_REVEAL_PENDING.
+    effect(() => {
+      if (!this._mulliganRevealResolve) return;
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      const stillPending = state.setupSubPhase === 'MULLIGAN_REVEAL_PENDING'
+        && (state.pendingMulliganReveals ?? []).some(r => r.playerId === uid);
+      if (stillPending) return;
+      clearTimeout(this._mulliganRevealTimer);
+      this.mulliganRevealData.set(null);
+      this.mulliganWaitingData.set(null);
+      this._mulliganRevealResolve();
+      this._mulliganRevealResolve = undefined;
+    });
   }
 
   /**
@@ -1868,6 +1904,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this._drawFlightHandles.forEach((handle) => clearTimeout(handle));
     this._drawFlightHandles = [];
+    this._lastClientReadySubPhase = null;
     this.mulliganCeremony.reset();
     this.matchStartOverlay.reset();
     this.trainerPlayOverlay.reset();

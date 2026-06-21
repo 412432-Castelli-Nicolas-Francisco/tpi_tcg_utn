@@ -24,6 +24,7 @@ export enum ActionType {
   CONCEDE = 'CONCEDE',
   CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
   MULLIGAN_ACK = 'MULLIGAN_ACK',
+  CLIENT_READY = 'CLIENT_READY',
 }
 
 export enum StatusCondition {
@@ -184,6 +185,8 @@ export interface GameStateDTO {
   firstTurnAttackBlocked: boolean;
   coinFlipWinnerId: number | null;
   setupConfirmedPlayerIds: number[];
+  /** Current sub-phase within SETUP. Used to detect when to send CLIENT_READY. */
+  setupSubPhase?: string | null;
   /** Per-player redraw count during SETUP. Used to replay the mulligan
    * ceremony for clients that subscribed after the live MULLIGAN events. */
   mulliganCounts?: Record<number, number> | null;

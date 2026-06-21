@@ -79,11 +79,11 @@
 
   <!-- Ranked pre-match modal (searching + match found) — teleported to body via CDK Overlay -->
   <ng-template #modalTpl>
-    <div class="bi-overlay">
-      <div class="bi-stage">
-        <app-flame-canvas class="bi-flame bi-flame--left"       [color1]="[80,30,130]" [color2]="[40,10,80]"></app-flame-canvas>
+    <div class="bi-overlay" [class.bi-overlay--ignite]="battleStarting()">
+      <div class="bi-stage" [class.bi-stage--ignite]="battleStarting()">
+        <app-flame-canvas class="bi-flame bi-flame--left"       [color1]="[120,28,185]" [color2]="[12,3,38]"></app-flame-canvas>
         <app-flame-canvas class="bi-flame bi-flame--right"      [color1]="[30,50,130]" [color2]="[10,25,80]"></app-flame-canvas>
-        <app-flame-canvas class="bi-flame bi-flame--top-left"   [color1]="[80,30,130]" [color2]="[40,10,80]"></app-flame-canvas>
+        <app-flame-canvas class="bi-flame bi-flame--top-left"   [color1]="[120,28,185]" [color2]="[12,3,38]"></app-flame-canvas>
         <app-flame-canvas class="bi-flame bi-flame--top-right"  [color1]="[30,50,130]" [color2]="[10,25,80]"></app-flame-canvas>
 
         <div class="bi-logo">
@@ -144,6 +144,18 @@
           </div>
         </div>
 
+        <!-- Act 1: flash + shockwave inside stage -->
+        @if (battleStarting()) {
+          <div class="bi-ignite" aria-hidden="true">
+            <div class="bi-ignite-flash"></div>
+            <div class="bi-ignite-rays"></div>
+            <div class="bi-ignite-shock"></div>
+            <div class="bi-ignite-shock bi-ignite-shock--delay"></div>
+            <div class="bi-ignite-slash bi-ignite-slash--left"></div>
+            <div class="bi-ignite-slash bi-ignite-slash--right"></div>
+          </div>
+        }
+
         <!-- Cancel button -->
         <button
           type="button"
@@ -155,6 +167,38 @@
           &#x2715;
         </button>
       </div>
+
+      <!-- Act 2: BATTLE BEGINS title on clean screen (outside stage) -->
+      @if (battleStarting()) {
+        <div class="bi-ignite-curtain" aria-hidden="true">
+          <div class="bi-ignite-vignette"></div>
+          <div class="bi-ignite-stack">
+            <div class="bi-ignite-title">
+              <span class="bi-ignite-title-main">{{ 'RANKED.BATTLE_BEGINS' | translate }}</span>
+            </div>
+            <div class="bi-ignite-clash">
+              <div class="bi-ignite-player bi-ignite-player--left">
+                @if (currentRankImage()) {
+                  <img class="bi-ignite-player-rank" [src]="currentRankImage()!" alt=""/>
+                }
+                <span class="bi-ignite-player-name">{{ currentUsername() }}</span>
+                <span class="bi-ignite-player-tier">{{ currentRank() }}</span>
+              </div>
+              <div class="bi-ignite-vs">
+                <div class="bi-ignite-vs-spark"></div>
+                <span class="bi-ignite-vs-text">VS</span>
+              </div>
+              <div class="bi-ignite-player bi-ignite-player--right">
+                @if (opponentRankImage()) {
+                  <img class="bi-ignite-player-rank" [src]="opponentRankImage()!" alt=""/>
+                }
+                <span class="bi-ignite-player-name">{{ opponentName() ?? '—' }}</span>
+                <span class="bi-ignite-player-tier">{{ opponentRankName() ?? '—' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
     </div>
   </ng-template>
 </div>

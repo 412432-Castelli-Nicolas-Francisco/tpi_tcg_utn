@@ -384,7 +384,8 @@
     "RANKED_PLAY": "Ranked Play",
     "RULES_LABEL": "Rules:",
     "RULESET_NAME": "Pokemon TCG XY rules",
-    "MATCH_STARTS": "Match starts:"
+    "MATCH_STARTS": "Match starts:",
+    "BATTLE_BEGINS": "BATTLE BEGINS"
   },
   "BATTLE": {
     "RANKED_PLAY": "Ranked Play",
