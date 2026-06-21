@@ -1,9 +1,11 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
-import { Card, Deck, DeckDetailResponse } from '../../../../shared/models/card.models';
-import { CardService } from '../../../../shared/services/card.service';
-import { DeckService } from '../../../../shared/services/deck.service';
+import { TranslateModule } from '@ngx-translate/core';
+import { Card, Deck, DeckDetailResponse } from '../../../shared/models/card.models';
+import { CardService } from '../../../shared/services/card.service';
+import { CollectionService } from '../../../shared/services/collection.service';
+import { DeckService } from '../../../shared/services/deck.service';
 import { DeckBuilderComponent } from './deck-builder.component';
 
 describe('DeckBuilderComponent', () => {
@@ -11,6 +13,7 @@ describe('DeckBuilderComponent', () => {
   let component: DeckBuilderComponent;
   let cardService: jasmine.SpyObj<CardService>;
   let deckService: jasmine.SpyObj<DeckService>;
+  let collectionService: jasmine.SpyObj<CollectionService>;
   let router: jasmine.SpyObj<Router>;
 
   const charizard: Card = {
@@ -49,25 +52,29 @@ describe('DeckBuilderComponent', () => {
   };
 
   beforeEach(async () => {
-    cardService = jasmine.createSpyObj<CardService>('CardService', ['getAllCards']);
+    cardService = jasmine.createSpyObj<CardService>('CardService', ['getAllCards', 'getAllCardsSummary']);
     deckService = jasmine.createSpyObj<DeckService>('DeckService', [
       'getDeckById',
       'createDeck',
       'updateDeck'
     ]);
+    collectionService = jasmine.createSpyObj<CollectionService>('CollectionService', ['getMyCollection', 'getCollectionView', 'invalidateAll']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
 
     cardService.getAllCards.and.returnValue(of([charizard, fireEnergy]));
+    cardService.getAllCardsSummary.and.returnValue(of([charizard, fireEnergy]));
+    collectionService.getMyCollection.and.returnValue(of([]));
     deckService.getDeckById.and.returnValue(of(deckResponse));
     deckService.updateDeck.and.returnValue(of(deckResponse as unknown as Deck));
 
     await TestBed.configureTestingModule({
-      imports: [DeckBuilderComponent],
+      imports: [DeckBuilderComponent, TranslateModule.forRoot()],
       providers: [
         { provide: CardService, useValue: cardService },
         { provide: DeckService, useValue: deckService },
+        { provide: CollectionService, useValue: collectionService },
         { provide: Router, useValue: router },
-        { provide: ActivatedRoute, useValue: { snapshot: { params: { id: '7' } } } }
+        { provide: ActivatedRoute, useValue: { snapshot: { params: { id: '7' }, queryParams: {} } } }
       ]
     }).compileComponents();
 

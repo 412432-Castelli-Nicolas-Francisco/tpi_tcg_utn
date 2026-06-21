@@ -9,7 +9,7 @@ import { GameModalComponent } from './game-modal.component';
     <app-game-modal
       titleId="test-modal-title"
       [dismissible]="dismissible"
-      (closed)="closeCount++"
+      (closed)="onClosed()"
     >
       <h2 game-modal-title id="test-modal-title">Choose a card</h2>
       <button type="button">Action</button>
@@ -19,6 +19,7 @@ import { GameModalComponent } from './game-modal.component';
 class TestHostComponent {
   dismissible = false;
   closeCount = 0;
+  onClosed(): void { this.closeCount += 1; }
 }
 
 describe('GameModalComponent', () => {

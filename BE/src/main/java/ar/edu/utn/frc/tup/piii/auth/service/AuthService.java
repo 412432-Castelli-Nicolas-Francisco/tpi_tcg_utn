@@ -17,6 +17,7 @@ import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shared.exception.SessionDisplacedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -45,6 +46,11 @@ public class AuthService {
     private final JwtBlacklistService jwtBlacklistService;
     private final LoginEventService loginEventService;
     private final CodemonMetrics metrics;
+
+    // Solo true en el perfil `e2e`: relaja el step-up 2FA por IP nueva para tests automatizados.
+    // Default false (seguro). Los usuarios con 2FA explicito siguen protegidos igual.
+    @Value("${codemon.auth.skip-untrusted-ip-2fa:false}")
+    private boolean skipUntrustedIp2fa;
 
     @Transactional
     public AuthResponse register(RegisterRequest request, String registrationIp, String userAgent, String acceptLanguage) {
@@ -94,7 +100,7 @@ public class AuthService {
                 .findActiveByUserIdAndIpAddress(user.getId(), clientIp, LocalDateTime.now())
                 .isPresent();
 
-        if (user.isTwoFactorEnabled() || !ipTrusted) {
+        if (user.isTwoFactorEnabled() || (!ipTrusted && !skipUntrustedIp2fa)) {
             String verificationToken = twoFactorService.initiateChallenge(user);
             log.info("2FA challenge issued for user: {} (ip trusted: {})", user.getUsername(), ipTrusted);
             return LoginResponse.challenge(verificationToken);

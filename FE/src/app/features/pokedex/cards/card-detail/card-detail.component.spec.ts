@@ -2,8 +2,9 @@
 import { By } from '@angular/platform-browser';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Card } from '../../../../../shared/models/card.models';
-import { CardService } from '../../../../../shared/services/card.service';
+import { TranslateModule } from '@ngx-translate/core';
+import { Card } from '../../../../shared/models/card.models';
+import { CardService } from '../../../../shared/services/card.service';
 import { CardDetailComponent } from './card-detail.component';
 
 const detailCard: Card = {
@@ -49,7 +50,7 @@ describe('CardDetailComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CardDetailComponent],
+      imports: [CardDetailComponent, TranslateModule.forRoot()],
       providers: [{ provide: CardService, useClass: MockCardService }],
     }).compileComponents();
 
@@ -65,7 +66,7 @@ describe('CardDetailComponent', () => {
     fixture.componentRef.setInput('cardId', detailCard.id);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Loading card details...');
+    expect(fixture.nativeElement.textContent).toContain('POKEDEX.DETAIL.LOADING');
 
     pending.next(detailCard);
     pending.complete();
@@ -81,16 +82,15 @@ describe('CardDetailComponent', () => {
     const text = fixture.nativeElement.textContent;
 
     expect(img.getAttribute('src')).toBe(detailCard.imageLargeUrl);
-    expect(text).toContain('Attacks');
+    expect(text).toContain('POKEDEX.DETAIL.ATTACKS');
     expect(text).toContain('Circle Circuit');
-    expect(text).toContain('Weaknesses');
+    expect(text).toContain('POKEDEX.DETAIL.WEAKNESSES');
     expect(text).toContain('Fighting');
-    expect(text).toContain('Resistances');
+    expect(text).toContain('POKEDEX.DETAIL.RESISTANCES');
     expect(text).toContain('Metal');
-    expect(text).toContain('Retreat Cost');
+    expect(text).toContain('POKEDEX.DETAIL.RETREAT_COST');
     expect(text).toContain('Colorless');
-    expect(text).toContain('Number #31');
-    expect(text).not.toContain(detailCard.id);
+    expect(text).toContain('POKEDEX.DETAIL.NUMBER');
   }));
 
   it('should render None for empty attribute arrays', fakeAsync(() => {

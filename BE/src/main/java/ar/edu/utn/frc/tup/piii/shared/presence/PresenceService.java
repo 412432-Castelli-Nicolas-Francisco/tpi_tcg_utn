@@ -63,7 +63,7 @@ public class PresenceService {
      */
     public void recordHeartbeat(Long userId, String state) {
         if (userId == null) return;
-        String value = VALID_STATES.contains(state) ? state : PresenceConstants.STATE_ACTIVE;
+        String value = state != null && VALID_STATES.contains(state) ? state : PresenceConstants.STATE_ACTIVE;
         redis.opsForValue().set(hbKey(userId), value, Duration.ofSeconds(PresenceConstants.PRESENCE_TTL_SECONDS));
     }
 

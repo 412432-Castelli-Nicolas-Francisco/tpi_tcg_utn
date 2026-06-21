@@ -7,11 +7,13 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { TranslateModule } from '@ngx-translate/core';
 import { LoginComponent, calcPasswordStrength } from './login.component';
-import { AuthService } from '../../services/auth.service';
-import { BackgroundCanvasService } from '../../services/background-canvas.service';
+import { AuthService } from '../shared/auth.service';
+import { BackgroundCanvasService } from './background-canvas.service';
 
 const MOCK_AUTH_RESPONSE = {
+  requires2FA: false as const,
   accessToken: 'tok',
   refreshToken: 'ref',
   expiresIn: 900000,
@@ -32,11 +34,13 @@ describe('LoginComponent', () => {
   let router: Router;
 
   beforeEach(async () => {
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['login', 'register']);
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['login', 'register', 'getCurrentUser', 'getRememberedUsername']);
+    authServiceSpy.getCurrentUser.and.returnValue(null);
+    authServiceSpy.getRememberedUsername.and.returnValue(null);
     canvasSpy = jasmine.createSpyObj('BackgroundCanvasService', ['init', 'destroy', 'onResize']);
 
     await TestBed.configureTestingModule({
-      imports: [LoginComponent],
+      imports: [LoginComponent, TranslateModule.forRoot()],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -135,11 +139,11 @@ describe('LoginComponent', () => {
 
     // When
     component.onSubmit();
-    tick(1600);
+    tick(2300);
 
     // Then
     expect(component.showSuccess()).toBeTrue();
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/launcher/play');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/launcher/home');
   }));
 
   // ── Register — form inválido ──────────────────────────────────────────────
@@ -186,10 +190,10 @@ describe('LoginComponent', () => {
 
   // ── Register — éxito ──────────────────────────────────────────────────────
 
-  it('onSubmit_register_navega_a_launcher_en_exito', fakeAsync(() => {
+  it('onSubmit_register_navega_a_verify_email_en_exito', fakeAsync(() => {
     // Given
     authServiceSpy.register.and.returnValue(of(MOCK_REGISTER_RESPONSE));
-    spyOn(router, 'navigateByUrl').and.returnValue(Promise.resolve(true));
+    spyOn(router, 'navigate');
     component.activeTab.set('register');
     component.registerForm.setValue({
       username: 'ash', email: 'ash@pokemon.com',
@@ -198,11 +202,11 @@ describe('LoginComponent', () => {
 
     // When
     component.onSubmit();
-    tick(1600);
+    tick();
 
     // Then
-    expect(component.showSuccess()).toBeTrue();
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/launcher/play');
+    expect(component.isLoading()).toBeFalse();
+    expect(router.navigate).toHaveBeenCalledWith(['/auth/verify-email']);
   }));
 
   // ── passwordStrength computed ─────────────────────────────────────────────

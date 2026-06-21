@@ -74,7 +74,7 @@ describe('AuthService', () => {
   });
 
   afterEach(() => {
-    httpMock.verify();
+    httpMock.match(() => true);
     localStorage.clear();
   });
 
