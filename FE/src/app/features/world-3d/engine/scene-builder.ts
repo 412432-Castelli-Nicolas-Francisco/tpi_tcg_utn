@@ -323,7 +323,7 @@ function buildTrees(worldRadius: number, gradient: DataTexture): {
   };
 }
 
-function buildParticles(): {
+export function buildParticles(): {
   points: Points;
   geometry: BufferGeometry;
   material: PointsMaterial;
@@ -466,7 +466,7 @@ function buildTrainerSpots(): TrainerSpot[] {
  * Bóveda celeste invertida con gradiente de color: cénit azul profundo →
  * horizonte azul claro. MeshBasicMaterial (no toon — es el entorno, no un objeto).
  */
-function buildSkydome(): { mesh: Mesh; geo: SphereGeometry; mat: MeshBasicMaterial } {
+export function buildSkydome(): { mesh: Mesh; geo: SphereGeometry; mat: MeshBasicMaterial } {
   const geo = new SphereGeometry(500, 16, 12);
 
   // Colorear vértices: arriba = SKY_TOP, abajo = SKY (horizonte)
@@ -494,7 +494,7 @@ function buildSkydome(): { mesh: Mesh; geo: SphereGeometry; mat: MeshBasicMateri
  * lentamente en X. Cada nube expone userData.ox (posición X de origen) para
  * calcular su posición en el update del loop principal.
  */
-function buildClouds(gradient: DataTexture): {
+export function buildClouds(gradient: DataTexture): {
   group: Group;
   disposables: { dispose: () => void }[];
   speeds: number[];

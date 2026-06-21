@@ -5,6 +5,8 @@ import { OutlinePass } from 'three/examples/jsm/postprocessing/OutlinePass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 import { buildScene, BuiltScene } from './scene-builder';
+import { buildGlbScene } from './glb-scene-builder';
+import { getLobby, LobbyId } from './lobbies';
 import { CreatureManager } from './creatures';
 import { PlayerController } from './player-controller';
 import { createToonGradient } from './toon';
@@ -42,6 +44,7 @@ export class WorldEngine {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly playerName: string,
+    lobbyId: LobbyId = 'base',
   ) {
     this.reducedMotion =
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -53,7 +56,11 @@ export class WorldEngine {
     this.camera.position.set(0, 7, 14);
 
     this.gradient = createToonGradient(4);
-    this.built = buildScene(this.gradient);
+    const lobby = getLobby(lobbyId);
+    this.built =
+      lobby.kind === 'procedural'
+        ? buildScene(this.gradient)
+        : buildGlbScene(this.gradient, lobby);
 
     // Post-proceso: contorno "tinta" sobre el personaje (estética cel).
     this.composer = new EffectComposer(this.renderer);

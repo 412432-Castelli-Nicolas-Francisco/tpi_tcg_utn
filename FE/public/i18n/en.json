@@ -1328,6 +1328,8 @@
     "TITLE": "3D World",
     "LOADING": "Loading the world…",
     "BACK": "← Back to the web",
-    "HINT": "WASD or arrows to move"
+    "HINT": "WASD or arrows to move",
+    "SELECT_TITLE": "Choose your lobby",
+    "SELECT_SUBTITLE": "Each lobby is a different map to explore"
   }
 }

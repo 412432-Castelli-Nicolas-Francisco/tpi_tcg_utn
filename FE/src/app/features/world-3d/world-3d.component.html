@@ -1,18 +1,44 @@
 <div class="world-root">
   <canvas #gl class="world-canvas"></canvas>
 
-  @if (loading()) {
-    <div class="world-placeholder">
-      <span class="world-orb" aria-hidden="true"></span>
-      <h1 class="world-title">{{ 'WORLD.TITLE' | translate }}</h1>
-      <p class="world-subtitle">{{ 'WORLD.LOADING' | translate }}</p>
+  @if (phase() === 'select') {
+    <div class="lobby-select">
+      <button type="button" class="world-back lobby-back" (click)="exitWorld()">
+        {{ 'WORLD.BACK' | translate }}
+      </button>
+
+      <header class="lobby-header">
+        <h1 class="lobby-title">{{ 'WORLD.SELECT_TITLE' | translate }}</h1>
+        <p class="lobby-subtitle">{{ 'WORLD.SELECT_SUBTITLE' | translate }}</p>
+      </header>
+
+      <div class="lobby-grid">
+        @for (lobby of lobbies; track lobby.id; let i = $index) {
+          <button type="button" class="lobby-card" (click)="selectLobby(lobby)">
+            <span class="lobby-num">{{ i + 1 }}</span>
+            <span class="lobby-emoji" aria-hidden="true">{{ lobby.emoji }}</span>
+            <span class="lobby-name">{{ lobby.name }}</span>
+            <span class="lobby-desc">{{ lobby.description }}</span>
+          </button>
+        }
+      </div>
     </div>
   }
 
-  <div class="world-hud">
-    <button type="button" class="world-back" (click)="exitWorld()">
-      {{ 'WORLD.BACK' | translate }}
-    </button>
-    <span class="world-hint">{{ 'WORLD.HINT' | translate }}</span>
-  </div>
+  @if (phase() === 'playing') {
+    @if (loading()) {
+      <div class="world-placeholder">
+        <span class="world-orb" aria-hidden="true"></span>
+        <h1 class="world-title">{{ 'WORLD.TITLE' | translate }}</h1>
+        <p class="world-subtitle">{{ 'WORLD.LOADING' | translate }}</p>
+      </div>
+    }
+
+    <div class="world-hud">
+      <button type="button" class="world-back" (click)="exitWorld()">
+        {{ 'WORLD.BACK' | translate }}
+      </button>
+      <span class="world-hint">{{ 'WORLD.HINT' | translate }}</span>
+    </div>
+  }
 </div>

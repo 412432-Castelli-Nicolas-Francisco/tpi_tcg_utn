@@ -13,6 +13,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from '../auth/shared/auth.service';
 import { WorldEngine } from './engine/world-engine';
+import { LOBBIES, LobbyDef, LobbyId } from './engine/lobbies';
 
 /**
  * Mundo 3D full-screen. Vive en una ruta top-level (`/world`), FUERA del
@@ -38,11 +39,34 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
   /** Oculta el overlay de carga una vez que el engine arrancó. */
   readonly loading = signal(true);
 
+  /** Lobbies disponibles para el selector. */
+  readonly lobbies = LOBBIES;
+
+  /**
+   * Fase de la pantalla: 'select' muestra el selector de mapas; 'playing'
+   * monta el engine sobre el canvas. El engine solo se crea al elegir un lobby
+   * → no se gasta GPU mientras se está eligiendo.
+   */
+  readonly phase = signal<'select' | 'playing'>('select');
+
   private engine?: WorldEngine;
 
   ngAfterViewInit(): void {
+    // No se arranca nada hasta que el jugador elija un lobby.
+  }
+
+  /** Crea el engine con el mapa elegido y entra al mundo. */
+  selectLobby(lobby: LobbyDef): void {
+    if (this.engine) return;
     const name = this.auth.getCurrentUser()?.username ?? 'Trainer';
-    this.engine = new WorldEngine(this.canvasRef().nativeElement, name);
+    this.phase.set('playing');
+    this.loading.set(true);
+    // El canvas vive siempre en el DOM (oculto tras el selector) → ya existe.
+    this.engine = new WorldEngine(
+      this.canvasRef().nativeElement,
+      name,
+      lobby.id as LobbyId,
+    );
     this.engine.start();
     this.loading.set(false);
   }
