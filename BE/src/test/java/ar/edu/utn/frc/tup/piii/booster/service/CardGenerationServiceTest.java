@@ -13,10 +13,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,9 +54,9 @@ class CardGenerationServiceTest {
         Card card3 = Card.builder().id("xy1-3").build();
 
         when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "common"))
-                .thenReturn(List.of(bpc1, bpc2));
+                .thenReturn(new ArrayList<>(List.of(bpc1, bpc2)));
         when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "rare"))
-                .thenReturn(List.of(bpc3));
+                .thenReturn(new ArrayList<>(List.of(bpc3)));
         when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(card1));
         when(cardRepository.findById("xy1-2")).thenReturn(Optional.of(card2));
         when(cardRepository.findById("xy1-3")).thenReturn(Optional.of(card3));
@@ -120,9 +122,9 @@ class CardGenerationServiceTest {
         Card card1 = Card.builder().id("xy1-1").build();
 
         when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "common"))
-                .thenReturn(List.of(bpc1, bpc1));
+                .thenReturn(new ArrayList<>(List.of(bpc1, bpc1)));
         when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "rare"))
-                .thenReturn(List.of());
+                .thenReturn(new ArrayList<>());
         when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(card1));
 
         List<Card> result = service.generate(pack);
@@ -171,7 +173,8 @@ class CardGenerationServiceTest {
         Card card1 = Card.builder().id("xy1-1").build();
         Card card2 = Card.builder().id("xy1-2").build();
         when(boosterPackCardRepository.findAll()).thenReturn(List.of(bpc1, bpc2));
-        when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(card1));
+        // The pool is shuffled, so either card may be picked — resolve any id.
+        when(cardRepository.findById(anyString())).thenReturn(Optional.of(card1));
 
         List<Card> result = service.generate(pack);
 

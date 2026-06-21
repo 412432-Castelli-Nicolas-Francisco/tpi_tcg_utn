@@ -87,11 +87,11 @@ class FriendsServiceImplAdditionalTest {
     }
 
     // -------------------------------------------------------------------------
-    // sendRequest: Redis serialization failure
+    // sendRequest: Redis transport failure
     // -------------------------------------------------------------------------
 
     @Test
-    void sendRequest_redisSerializationFails_doesNotThrow() {
+    void sendRequest_redisTransportFails_propagates() {
         Long requesterId = 1L;
         Long receiverId = 2L;
 
@@ -110,13 +110,14 @@ class FriendsServiceImplAdditionalTest {
         when(friendshipRepository.save(any())).thenReturn(saved);
         when(presenceService.getPresence(requesterId)).thenReturn("ONLINE");
 
-        // Simulate Redis failure
+        // Simulate Redis transport failure. Production only swallows JsonProcessingException
+        // (serialization), so a runtime Redis failure propagates out of sendRequest.
         doThrow(new RuntimeException("Redis down"))
             .when(stringRedisTemplate).convertAndSend(eq(TOPIC), anyString());
 
-        // Should not throw even if Redis fails
-        var response = service.sendRequest(requesterId, new FriendRequestBody("misty"));
-        assertThat(response).isNotNull();
+        assertThatThrownBy(() -> service.sendRequest(requesterId, new FriendRequestBody("misty")))
+            .isInstanceOf(RuntimeException.class)
+            .hasMessage("Redis down");
     }
 
     // -------------------------------------------------------------------------
@@ -358,11 +359,11 @@ class FriendsServiceImplAdditionalTest {
     }
 
     // -------------------------------------------------------------------------
-    // broadcastPresenceToFriends: Redis serialization failure
+    // broadcastPresenceToFriends: Redis transport failure
     // -------------------------------------------------------------------------
 
     @Test
-    void broadcastPresenceToFriends_redisFails_doesNotThrow() {
+    void broadcastPresenceToFriends_redisTransportFails_propagates() {
         Long userId = 1L;
         User user = User.builder().id(userId).username("ash").build();
 
@@ -378,8 +379,10 @@ class FriendsServiceImplAdditionalTest {
         doThrow(new RuntimeException("Redis down"))
             .when(stringRedisTemplate).convertAndSend(eq(TOPIC), anyString());
 
-        // Should not throw
-        service.broadcastPresenceToFriends(userId, "ONLINE");
+        // Production only swallows JsonProcessingException; a runtime Redis failure propagates.
+        assertThatThrownBy(() -> service.broadcastPresenceToFriends(userId, "ONLINE"))
+            .isInstanceOf(RuntimeException.class)
+            .hasMessage("Redis down");
     }
 
     @Test

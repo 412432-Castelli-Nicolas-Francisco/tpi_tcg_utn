@@ -58,7 +58,6 @@ class BotTurnServiceTest {
         BotTurnService service = createService();
         GameContext context = GameContext.builder()
                 .currentTurnPlayerId(BOT_ID).finished(true).build();
-        when(strategy.getAvailableActions(context)).thenReturn(List.of());
 
         GameActionResult result = service.executeBotTurn(context);
 
@@ -170,8 +169,9 @@ class BotTurnServiceTest {
 
     @Test
     void executeBotTurn_prioritizesBenchSelectionOverOtherActions() {
-        BotTurnService service = createService();
+        BotTurnService service = createServiceWithReloader(gameId -> null);
         GameContext context = GameContext.builder()
+                .gameId(1L)
                 .currentTurnPlayerId(BOT_ID)
                 .awaitingBenchSelection(true)
                 .awaitingBenchSelectionPlayerId(BOT_ID)
@@ -195,8 +195,9 @@ class BotTurnServiceTest {
 
     @Test
     void executeBotTurn_prioritizesTakePrize() {
-        BotTurnService service = createService();
+        BotTurnService service = createServiceWithReloader(gameId -> null);
         GameContext context = GameContext.builder()
+                .gameId(1L)
                 .currentTurnPlayerId(BOT_ID)
                 .awaitingPrize(true)
                 .awaitingPrizePlayerId(BOT_ID)
@@ -216,8 +217,9 @@ class BotTurnServiceTest {
 
     @Test
     void executeBotTurn_prioritizesReplacementAfterKo() {
-        BotTurnService service = createService();
+        BotTurnService service = createServiceWithReloader(gameId -> null);
         GameContext context = GameContext.builder()
+                .gameId(1L)
                 .currentTurnPlayerId(BOT_ID)
                 .awaitingReplacement(true)
                 .awaitingReplacementPlayerId(BOT_ID)
@@ -330,8 +332,9 @@ class BotTurnServiceTest {
 
     @Test
     void executeBotTurn_usesAwaitingSwitchPlayerId_whenAwaitingSwitch() {
-        BotTurnService service = createService();
+        BotTurnService service = createServiceWithReloader(gameId -> null);
         GameContext context = GameContext.builder()
+                .gameId(1L)
                 .currentTurnPlayerId(1L)  // opponent's turn
                 .awaitingSwitchSelection(true)
                 .awaitingSwitchPlayerId(BOT_ID)
@@ -354,8 +357,9 @@ class BotTurnServiceTest {
 
     @Test
     void executeBotTurn_usesAwaitingAttachPlayerId_whenAwaitingAttach() {
-        BotTurnService service = createService();
+        BotTurnService service = createServiceWithReloader(gameId -> null);
         GameContext context = GameContext.builder()
+                .gameId(1L)
                 .currentTurnPlayerId(BOT_ID)
                 .awaitingAttachSelection(true)
                 .awaitingAttachSelectionPlayerId(BOT_ID)
@@ -374,8 +378,9 @@ class BotTurnServiceTest {
 
     @Test
     void executeBotTurn_usesAwaitingEnergyMovePlayerId_whenAwaitingEnergyMove() {
-        BotTurnService service = createService();
+        BotTurnService service = createServiceWithReloader(gameId -> null);
         GameContext context = GameContext.builder()
+                .gameId(1L)
                 .currentTurnPlayerId(BOT_ID)
                 .awaitingEnergyMoveSelection(true)
                 .awaitingEnergyMovePlayerId(BOT_ID)

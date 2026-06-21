@@ -25,6 +25,7 @@ import org.springframework.scheduling.TaskScheduler;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -95,7 +96,23 @@ class GameEngineAdditionalTest {
             .build();
     }
 
+    private static ar.edu.utn.frc.tup.piii.cards.entity.Card dummyCard(String id) {
+        ar.edu.utn.frc.tup.piii.cards.entity.Card card = new ar.edu.utn.frc.tup.piii.cards.entity.Card();
+        card.setId(id);
+        card.setName(id);
+        card.setNumber("1");
+        card.setSupertype("Energy");
+        return card;
+    }
+
     private GameContext minimalCtx(String stateName) {
+        // Non-empty card lookup so the VictoryConditionChecker/SetupState sudden-death path
+        // doesn't crash with "Card lookup is required for setup" during END_TURN flows.
+        Map<String, ar.edu.utn.frc.tup.piii.cards.entity.Card> cardLookup = new HashMap<>();
+        for (String id : List.of("card-A", "card-C", "d1", "d2", "prize1", "prize2",
+                "active1", "active2")) {
+            cardLookup.put(id, dummyCard(id));
+        }
         return GameContext.builder()
             .gameId(1L)
             .player1Id(P1)
@@ -104,18 +121,21 @@ class GameEngineAdditionalTest {
             .currentTurnPlayerId(P1)
             .turnNumber(2)
             .currentStateName(stateName)
+            .cardLookup(cardLookup)
             .board(GameBoard.builder()
                 .player1Board(PlayerBoard.builder()
                     .userId(P1)
                     .hand(new ArrayList<>(List.of("card-A")))
                     .deck(new ArrayList<>(List.of("d1")))
                     .prizes(new ArrayList<>(List.of("prize1")))
+                    .prizesCount(1)
                     .build())
                 .player2Board(PlayerBoard.builder()
                     .userId(P2)
                     .hand(new ArrayList<>(List.of("card-C")))
                     .deck(new ArrayList<>(List.of("d2")))
                     .prizes(new ArrayList<>(List.of("prize2")))
+                    .prizesCount(1)
                     .build())
                 .build())
             .build();
