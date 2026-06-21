@@ -226,33 +226,39 @@
           <span>{{ 'DECKS.BUILDER.LOADING_CARDS' | translate }}</span>
         </div>
       } @else {
-        <div class="builder-body">
+        <div class="builder-body" [class.drag-over]="isDragOverPool()">
           <div class="builder-cards-grid"
                cdkDropList
                id="card-pool"
                [cdkDropListSortingDisabled]="true"
                [cdkDropListConnectedTo]="['deck-all']"
                [cdkDropListData]="filteredCards()"
+               (cdkDropListEntered)="onPoolEntered()"
+               (cdkDropListExited)="onPoolExited()"
                (cdkDropListDropped)="onDropInPool($event)">
             @for (card of filteredCards(); track card.id) {
               <div
                 class="builder-card"
-                cdkDrag
-                [cdkDragData]="card"
-                [cdkDragDisabled]="getAvailableToAdd(card.id) === 0"
                 [class.exhausted]="getAvailableToAdd(card.id) === 0"
                 [attr.data-rarity]="card.rarity"
+                [attr.data-pool-id]="card.id"
                 (click)="onCardDropFromPool(card)"
-                (pointerdown)="onCardPointerDown($event)"
                 (mouseenter)="positionTooltip($event)"
               >
-                <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" draggable="false" />
-                <div *cdkDragPlaceholder class="drag-placeholder"></div>
+                <!-- Transparent drag overlay: CDK lifts this, not the visible card -->
+                <div
+                  class="builder-card-drag-handle"
+                  cdkDrag
+                  [cdkDragData]="card"
+                  [cdkDragDisabled]="getAvailableToAdd(card.id) === 0"
+                >
+                  <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" draggable="false" />
+                  <div *cdkDragPlaceholder class="drag-placeholder-hidden"></div>
+                </div>
+                <!-- Static card face: always visible regardless of drag state -->
+                <span class="builder-card-count">{{ getAvailableToAdd(card.id) }}</span>
                 <div class="builder-card-face">
                   <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" draggable="false" />
-                  @if (getCardQtyInDeck(card.id) > 0) {
-                    <span class="builder-card-count in-deck">×{{ getCardQtyInDeck(card.id) }}</span>
-                  }
                   <div class="card-quick-tooltip" role="tooltip">
                     <div class="cqt-head">
                       <span class="cqt-name">{{ card.name }}</span>
@@ -282,11 +288,6 @@
   }
 
   @if (!isReadOnly()) {
-    <!-- Toggle button -->
-    <button class="deck-toggle" (click)="toggleDeckPane()" type="button" [attr.aria-label]="deckPaneCollapsed() ? 'Expand deck pane' : 'Collapse deck pane'">
-      {{ deckPaneCollapsed() ? '▶' : '◀' }}
-    </button>
-
     <!-- ═══════════════════════════════════════════════════════════════════
          DECK PANE (edit mode only)
          ═══════════════════════════════════════════════════════════════════ -->
@@ -329,11 +330,14 @@
     </div>
 
     <!-- Card grid scroll container -->
-    <div class="deck-body">
+    <div class="deck-body" [class.drag-over]="isDragOverDeck()">
       <div class="deck-grid"
            cdkDropList
            id="deck-all"
+           [cdkDropListSortingDisabled]="true"
            [cdkDropListConnectedTo]="['card-pool']"
+           (cdkDropListEntered)="onDeckEntered()"
+           (cdkDropListExited)="onDeckExited()"
            (cdkDropListDropped)="onDropInDeck($event)">
         @if (isLoadingDeck()) {
           <div class="builder-loading"><img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading"></div>
@@ -343,10 +347,17 @@
           </div>
         } @else {
           @for (dc of filteredDeckCards(); track dc.card.id) {
-            <div class="deck-grid-card" [attr.data-rarity]="dc.card.rarity" (click)="onGridCardClick(dc)" (mouseenter)="positionTooltip($event)">
+            <div class="deck-grid-card" #deckGridCard
+                 [attr.data-card-id]="dc.card.id" [attr.data-rarity]="dc.card.rarity"
+                 (click)="onGridCardClick(dc)" (mouseenter)="positionTooltip($event)">
+              <!-- Transparent drag overlay: CDK lifts this, static face stays visible -->
+              <div class="deck-card-drag-handle" cdkDrag [cdkDragData]="dc">
+                <img *cdkDragPreview [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" class="drag-preview-img" draggable="false" />
+                <div *cdkDragPlaceholder class="drag-placeholder-hidden"></div>
+              </div>
+              <div class="deck-grid-qty">{{ dc.quantity }}</div>
               <div class="deck-grid-face">
                 <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" draggable="false" />
-                <div class="deck-grid-qty">×{{ dc.quantity }}</div>
                 <div class="deck-grid-actions">
                   <button type="button" class="grid-action-btn minus" (click)="onCardRemove(dc); $event.stopPropagation()">−</button>
                   <button type="button" class="grid-action-btn plus" (click)="onCardDropFromPool(dc.card); $event.stopPropagation()">+</button>
@@ -376,20 +387,28 @@
     </div>
 
     <div class="builder-footer">
-      <button
-        class="builder-save-btn"
-        type="button"
-        [disabled]="!isValid()"
-        (click)="onSaveDeck()"
-      >{{ 'DECKS.BUILDER.SAVE' | translate }}</button>
       <div class="footer-secondary-row">
-        <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CANCEL' | translate }}</button>
         <button
           class="builder-autofill-btn"
           type="button"
           [disabled]="totalCards() >= 60"
           (click)="onAutoFill()"
         >{{ 'DECKS.BUILDER.AUTOFILL' | translate }}</button>
+        <button
+          class="builder-clear-btn"
+          type="button"
+          [disabled]="deckCards().length === 0"
+          (click)="onClearAll()"
+        >{{ 'DECKS.BUILDER.CLEAR_ALL' | translate }}</button>
+      </div>
+      <div class="footer-primary-row">
+        <button
+          class="builder-save-btn"
+          type="button"
+          [disabled]="!isValid()"
+          (click)="onSaveDeck()"
+        >{{ 'DECKS.BUILDER.SAVE' | translate }}</button>
+        <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CANCEL' | translate }}</button>
       </div>
     </div>
 

@@ -601,6 +601,7 @@
       "EMPTY_DECK": "Drag or click cards from the left panel",
       "SAVE": "Save Deck",
       "AUTOFILL": "Auto-fill",
+      "CLEAR_ALL": "Clear All",
       "CHECK_NAME": "Deck name",
       "CHECK_COUNT": "Exactly 60 cards",
       "CHECK_BASIC": "At least 1 Basic Pokemon",

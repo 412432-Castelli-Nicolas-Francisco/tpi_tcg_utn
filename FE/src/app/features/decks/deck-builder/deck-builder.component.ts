@@ -1,12 +1,17 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   OnInit,
-  signal
+  QueryList,
+  signal,
+  ViewChildren,
 } from '@angular/core';
+import { Point } from '@angular/cdk/drag-drop';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,6 +19,7 @@ import { forkJoin, Subject } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { NgIconComponent } from '@ng-icons/core';
+import { AnimationService } from '../../../core/services/animation.service';
 import { CardService } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { DeckService } from '../../../shared/services/deck.service';
@@ -39,7 +45,7 @@ import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
-export class DeckBuilderComponent implements OnInit {
+export class DeckBuilderComponent implements OnInit, AfterViewInit {
   private readonly cardService = inject(CardService);
   private readonly collectionService = inject(CollectionService);
   private readonly deckService = inject(DeckService);
@@ -50,6 +56,15 @@ export class DeckBuilderComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly audioService = inject(AudioService);
   private readonly rarityService = inject(RarityService);
+  private readonly animationService = inject(AnimationService);
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  @ViewChildren('deckGridCard') deckGridCards!: QueryList<ElementRef<HTMLElement>>;
+  private previousDeckCardIds = new Set<string>();
+  private deckLoaded = false;
+
+  isDragOverDeck = signal(false);
+  isDragOverPool = signal(false);
 
   // State
   deckId = signal<number | undefined>(undefined);
@@ -257,6 +272,67 @@ export class DeckBuilderComponent implements OnInit {
     this.selectedViewerCard.set(null);
   }
 
+  ngAfterViewInit() {
+    this.deckGridCards.changes.pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.animateNewDeckCards());
+  }
+
+  private animateNewDeckCards(): void {
+    const allCurrentIds = new Set(this.deckCards().map(dc => dc.card.id));
+
+    if (!this.deckLoaded) {
+      if (!this.isLoadingDeck() && !this.isLoadingCards()) {
+        this.previousDeckCardIds = allCurrentIds;
+        this.deckLoaded = true;
+      }
+      return;
+    }
+
+    const newIds = [...allCurrentIds].filter(id => !this.previousDeckCardIds.has(id));
+    if (newIds.length > 0) {
+      this.deckGridCards.forEach(ref => {
+        const cardId = ref.nativeElement.dataset['cardId'];
+        if (cardId && newIds.includes(cardId)) {
+          this.animationService.fromTo(
+            ref.nativeElement,
+            { scale: 0.6, opacity: 0, y: -10 },
+            { scale: 1, opacity: 1, y: 0, duration: 0.3, ease: 'back.out(1.4)', clearProps: 'transform,opacity' }
+          );
+        }
+      });
+    }
+
+    this.previousDeckCardIds = allCurrentIds;
+  }
+
+  private getDeckCardElement(cardId: string): HTMLElement | null {
+    return this.deckGridCards.find(ref => ref.nativeElement.dataset['cardId'] === cardId)?.nativeElement ?? null;
+  }
+
+  private animateQuantityBadge(cardId: string): void {
+    setTimeout(() => {
+      const badge = this.getDeckCardElement(cardId)?.querySelector<HTMLElement>('.deck-grid-qty');
+      if (!badge) return;
+      this.animationService.fromTo(badge,
+        { scale: 1.5 },
+        { scale: 1, duration: 0.25, ease: 'back.out(2)' }
+      );
+    }, 0);
+  }
+
+  private animatePoolBadge(cardId: string): void {
+    setTimeout(() => {
+      const badge = this.elementRef.nativeElement
+        .querySelector<HTMLElement>(`[data-pool-id="${cardId}"] .builder-card-count`);
+      if (!badge) return;
+      this.animationService.fromTo(badge,
+        { scale: 1.5 },
+        { scale: 1, duration: 0.25, ease: 'back.out(2)' }
+      );
+    }, 0);
+  }
+
   ngOnInit() {
     this.searchTermDebounce$.pipe(
       debounceTime(200),
@@ -388,16 +464,44 @@ export class DeckBuilderComponent implements OnInit {
     const rect = el.getBoundingClientRect();
     const tooltip = el.querySelector<HTMLElement>('.card-quick-tooltip');
     const boundary = el.closest<HTMLElement>('.builder-pane')?.getBoundingClientRect();
-    const tooltipWidth = tooltip?.offsetWidth || 220;
-    const gap = 10;
-    const leftLimit = boundary?.left ?? 12;
-    const rightLimit = boundary?.right ?? window.innerWidth - 12;
-    const spaceLeft = rect.left - leftLimit;
-    const spaceRight = rightLimit - rect.right;
-    const fitsRight = spaceRight >= tooltipWidth + gap;
-    const fitsLeft = spaceLeft >= tooltipWidth + gap;
 
-    el.classList.toggle('tooltip-left', !fitsRight && (fitsLeft || spaceLeft > spaceRight));
+    const tooltipW = tooltip?.offsetWidth  || 200;
+    const tooltipH = tooltip?.offsetHeight || 120;
+    const gap = 10;
+
+    const leftLimit   = boundary?.left   ?? 12;
+    const rightLimit  = boundary?.right  ?? window.innerWidth - 12;
+    const topLimit    = boundary?.top    ?? 0;
+    const bottomLimit = boundary?.bottom ?? window.innerHeight;
+
+    const spaceRight = rightLimit  - rect.right;
+    const spaceLeft  = rect.left   - leftLimit;
+    const spaceBelow = bottomLimit - rect.bottom;
+    const spaceAbove = rect.top    - topLimit;
+
+    const fitsRight = spaceRight >= tooltipW + gap;
+    const fitsLeft  = spaceLeft  >= tooltipW + gap;
+
+    const cardCenterY    = rect.top + rect.height / 2;
+    const fitsVertically = (cardCenterY - tooltipH / 2) >= topLimit &&
+                           (cardCenterY + tooltipH / 2) <= bottomLimit;
+
+    const fitsBelow = spaceBelow >= tooltipH + gap;
+    const fitsAbove = spaceAbove >= tooltipH + gap;
+
+    el.classList.remove('tooltip-left', 'tooltip-bottom', 'tooltip-top');
+
+    if (fitsRight && fitsVertically) {
+      // default: right side
+    } else if (fitsLeft && fitsVertically) {
+      el.classList.add('tooltip-left');
+    } else if (fitsBelow) {
+      el.classList.add('tooltip-bottom');
+    } else if (fitsAbove) {
+      el.classList.add('tooltip-top');
+    } else {
+      el.classList.toggle('tooltip-left', spaceLeft > spaceRight);
+    }
   }
 
   onDescriptionInput(event: Event) {
@@ -405,16 +509,83 @@ export class DeckBuilderComponent implements OnInit {
     this.deckDescription.set(value);
   }
 
+  onDeckEntered() {
+    this.isDragOverDeck.set(true);
+  }
+
+  onDeckExited() {
+    this.isDragOverDeck.set(false);
+  }
+
+  onPoolEntered() {
+    this.isDragOverPool.set(true);
+  }
+
+  onPoolExited() {
+    this.isDragOverPool.set(false);
+  }
+
   onCardDropFromPool(card: Card) {
     if (this.isReadOnly()) return;
+    const isUpdate = this.deckCards().some(dc => dc.card.id === card.id);
     this.addCard(card);
+    if (isUpdate) this.animateQuantityBadge(card.id);
+    this.animatePoolBadge(card.id);
   }
 
   onDropInDeck(event: CdkDragDrop<DeckCardEntry[]>) {
     if (this.isReadOnly()) return;
+    this.isDragOverDeck.set(false);
     if (event.previousContainer.id === 'card-pool') {
-      this.addCard(event.item.data as Card);
+      const card = event.item.data as Card;
+      const isUpdate = this.deckCards().some(dc => dc.card.id === card.id);
+      this.addCard(card);
+      if (isUpdate) this.animateQuantityBadge(card.id);
+      this.animatePoolBadge(card.id);
+      this.flyCardToDeckCenter(event.dropPoint, card.imageSmallUrl);
     }
+  }
+
+  private flyCardToDeckCenter(dropPoint: Point, imageUrl: string): void {
+    const deckBody = this.elementRef.nativeElement.querySelector<HTMLElement>('.deck-body');
+    if (!deckBody) return;
+
+    const deckRect = deckBody.getBoundingClientRect();
+    const centerX = deckRect.left + deckRect.width / 2;
+    const centerY = deckRect.top + deckRect.height / 2;
+
+    const ghost = document.createElement('img');
+    ghost.src = imageUrl;
+    ghost.setAttribute('aria-hidden', 'true');
+    Object.assign(ghost.style, {
+      position: 'fixed',
+      zIndex: '9999',
+      pointerEvents: 'none',
+      width: '60px',
+      borderRadius: '8px',
+      opacity: '0.9',
+      left: `${dropPoint.x - 30}px`,
+      top: `${dropPoint.y - 30}px`,
+      transformOrigin: 'center',
+    });
+    document.body.appendChild(ghost);
+
+    const cleanup = () => { ghost.parentNode?.removeChild(ghost); };
+
+    if (this.animationService.isMotionReduced()) {
+      cleanup();
+      return;
+    }
+
+    this.animationService.to(ghost, {
+      x: centerX - dropPoint.x,
+      y: centerY - dropPoint.y,
+      scale: 0.35,
+      opacity: 0,
+      duration: 0.38,
+      ease: 'power2.in',
+      onComplete: cleanup,
+    });
   }
 
   onGridCardClick(dc: DeckCardEntry) {
@@ -424,18 +595,9 @@ export class DeckBuilderComponent implements OnInit {
 
   onDropInPool(event: CdkDragDrop<Card[], DeckCardEntry[]>) {
     if (this.isReadOnly()) return;
+    this.isDragOverPool.set(false);
     if (event.previousContainer.id === 'deck-all') {
       this.onCardRemove(event.item.data as DeckCardEntry);
-    }
-  }
-
-  onCardPointerDown(event: PointerEvent): void {
-    const el = event.currentTarget as HTMLElement;
-    const rect = el.getBoundingClientRect();
-    const grid = el.closest<HTMLElement>('.builder-cards-grid');
-    if (grid) {
-      grid.style.setProperty('--drag-card-width', `${rect.width}px`);
-      grid.style.setProperty('--drag-card-height', `${rect.height}px`);
     }
   }
 
@@ -483,17 +645,35 @@ export class DeckBuilderComponent implements OnInit {
     }
   }
 
-  onCardRemove(deckCard: DeckCardEntry) {
+  onCardRemove(deckCard: DeckCardEntry, animate = true) {
     if (this.isReadOnly()) return;
     this.audioService.playSfx('/audio/button-click.m4a');
     const current = this.deckCards();
     if (deckCard.quantity > 1) {
-      const updated = current.map(dc =>
+      this.deckCards.set(current.map(dc =>
         dc.card.id === deckCard.card.id ? { ...dc, quantity: dc.quantity - 1 } : dc
-      );
-      this.deckCards.set(updated);
+      ));
+      if (animate) this.animateQuantityBadge(deckCard.card.id);
+      this.animatePoolBadge(deckCard.card.id);
     } else {
+      if (animate) {
+        const el = this.getDeckCardElement(deckCard.card.id);
+        if (el) {
+          this.animationService.to(el, {
+            scale: 0.75,
+            opacity: 0,
+            duration: 0.18,
+            ease: 'power2.in',
+            onComplete: () => {
+              this.deckCards.set(this.deckCards().filter(dc => dc.card.id !== deckCard.card.id));
+              this.animatePoolBadge(deckCard.card.id);
+            }
+          });
+          return;
+        }
+      }
       this.deckCards.set(current.filter(dc => dc.card.id !== deckCard.card.id));
+      this.animatePoolBadge(deckCard.card.id);
     }
   }
 
@@ -606,6 +786,11 @@ export class DeckBuilderComponent implements OnInit {
 
   private isAceSpec(card: Card): boolean {
     return (card.subtypes ?? []).includes('ACE SPEC');
+  }
+
+  onClearAll() {
+    if (this.isReadOnly()) return;
+    this.deckCards.set([]);
   }
 
   onAutoFill() {
