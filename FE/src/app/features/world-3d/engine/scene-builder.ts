@@ -105,6 +105,11 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(village.group);
   disposables.push(...village.disposables);
 
+  // ── Centro Pokémon ────────────────────────────────────────────────────
+  const pokeCenter = buildPokemonCenter(gradient);
+  scene.add(pokeCenter.group);
+  disposables.push(...pokeCenter.disposables);
+
   // ── Partículas flotantes doradas ──────────────────────────────────────
   const particles = buildParticles();
   scene.add(particles.points);
@@ -127,7 +132,8 @@ export function buildScene(gradient: DataTexture): BuiltScene {
     scene.clear();
   };
 
-  return { scene, worldRadius, obstacles: village.obstacles, update, dispose };
+  const obstacles = [...village.obstacles, pokeCenter.obstacle];
+  return { scene, worldRadius, obstacles, update, dispose };
 }
 
 interface HouseSpec {
@@ -287,4 +293,94 @@ function buildParticles(): {
 
   const points = new Points(geometry, material);
   return { points, geometry, material, basePositions };
+}
+
+/**
+ * Centro Pokémon: cuerpo blanco + techo en cruz rojo + cúpula + ventanas + puerta.
+ * Posición fija en [0, -22] (norte de la plaza).
+ */
+function buildPokemonCenter(gradient: DataTexture): {
+  group: Group;
+  disposables: { dispose: () => void }[];
+  obstacle: Obstacle;
+} {
+  const CX = 0, CZ = -22;
+  const group = new Group();
+  group.position.set(CX, 0, CZ);
+
+  const wallMat  = new MeshToonMaterial({ color: 0xf8f8f8, gradientMap: gradient });
+  const roofMat  = new MeshToonMaterial({ color: 0xe03030, gradientMap: gradient });
+  const domeMat  = new MeshToonMaterial({ color: 0xd02020, gradientMap: gradient });
+  const glassMat = new MeshToonMaterial({ color: 0x88ccff, gradientMap: gradient, transparent: true, opacity: 0.7 });
+  const signMat  = new MeshToonMaterial({ color: 0xe03030, gradientMap: gradient });
+
+  // Cuerpo principal
+  const bodyGeo = new BoxGeometry(14, 5, 10);
+  const body = new Mesh(bodyGeo, wallMat);
+  body.position.y = 2.5;
+  group.add(body);
+
+  // Techo en cruz: barra horizontal + barra vertical
+  const roofHGeo = new BoxGeometry(16, 1, 5);
+  const roofH = new Mesh(roofHGeo, roofMat);
+  roofH.position.y = 5.5;
+  group.add(roofH);
+
+  const roofVGeo = new BoxGeometry(5, 1, 12);
+  const roofV = new Mesh(roofVGeo, roofMat);
+  roofV.position.y = 5.5;
+  group.add(roofV);
+
+  // Aleros de la cruz (cuatro extremos triangulares simulados con boxes inclinados)
+  const eaveGeo = new BoxGeometry(3, 0.4, 5);
+  const eaveL = new Mesh(eaveGeo, roofMat);
+  eaveL.position.set(-8.5, 5, 0);
+  eaveL.rotation.z = 0.25;
+  group.add(eaveL);
+
+  const eaveR = new Mesh(eaveGeo, roofMat);
+  eaveR.position.set(8.5, 5, 0);
+  eaveR.rotation.z = -0.25;
+  group.add(eaveR);
+
+  // Cúpula central encima del cruce de la cruz
+  const domeGeo = new BoxGeometry(3, 2, 3); // caja que simula cúpula low-poly
+  const dome = new Mesh(domeGeo, domeMat);
+  dome.position.y = 7;
+  group.add(dome);
+
+  // Cruz símbolo en la fachada (2 boxes rojos formando +)
+  const crossHGeo = new BoxGeometry(2.5, 0.6, 0.15);
+  const crossH = new Mesh(crossHGeo, signMat);
+  crossH.position.set(0, 3.5, 5.08);
+  group.add(crossH);
+
+  const crossVGeo = new BoxGeometry(0.6, 2.5, 0.15);
+  const crossV = new Mesh(crossVGeo, signMat);
+  crossV.position.set(0, 3.5, 5.08);
+  group.add(crossV);
+
+  // Ventanas frontales (izquierda y derecha de la puerta)
+  const winGeo = new BoxGeometry(2, 1.8, 0.1);
+  const winL = new Mesh(winGeo, glassMat);
+  winL.position.set(-4, 2.5, 5.05);
+  group.add(winL);
+
+  const winR = new Mesh(winGeo, glassMat);
+  winR.position.set(4, 2.5, 5.05);
+  group.add(winR);
+
+  // Puerta central
+  const doorGeo = new BoxGeometry(2.5, 3.5, 0.1);
+  const door = new Mesh(doorGeo, glassMat);
+  door.position.set(0, 1.75, 5.05);
+  group.add(door);
+
+  return {
+    group,
+    disposables: [bodyGeo, roofHGeo, roofVGeo, eaveGeo, domeGeo,
+                  crossHGeo, crossVGeo, winGeo, doorGeo,
+                  wallMat, roofMat, domeMat, glassMat, signMat],
+    obstacle: { x: CX, z: CZ, radius: 9 },
+  };
 }
