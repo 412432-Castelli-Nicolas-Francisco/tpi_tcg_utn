@@ -272,79 +272,75 @@
   object-fit: contain;
 }
 
-.collection-layout {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  overflow: hidden;
-  min-height: 0;
-}
-
-.collection-grid-wrapper {
-  opacity: 1;
-  pointer-events: auto;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  overflow: hidden;
-}
-
-.collection-grid-wrapper.grid-hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.split-view {
-  position: absolute;
+.card-detail-backdrop {
+  position: fixed;
   inset: 0;
-  z-index: 100;
-  display: flex;
-  flex-direction: column;
-  background: #12121a;
-  visibility: hidden;
-  opacity: 0;
-  overflow: hidden;
-}
-
-.split-view.visible {
-  visibility: visible;
-  opacity: 1;
-}
-
-.split-header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.5rem;
-  flex-shrink: 0;
-}
-
-.split-back-btn {
+  z-index: 950;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(10px);
+  animation: backdropIn 0.25s ease both;
+}
+
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.card-detail-modal {
+  position: relative;
+  width: min(900px, 92vw);
+  height: min(86vh, 600px);
+  background: #12121a;
+  border: 1px solid rgba(201, 162, 39, 0.18);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: modalIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  display: flex;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.94); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.card-detail-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  border: 1px solid rgba(255,255,255,0.12);
-  background: rgba(255,255,255,0.06);
-  color: rgba(255,255,255,0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.2s, color 0.2s;
 }
 
-.split-back-btn:hover {
-  background: rgba(255,255,255,0.12);
-  color: #fff;
+.card-detail-close:hover {
+  background: rgba(244, 63, 94, 0.15);
+  color: #f43f5e;
 }
 
-.split-title {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: rgba(255,255,255,0.55);
+.card-detail-count {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  font-size: 11px;
+  font-weight: 500;
+  color: #e8c547;
+  background: rgba(232, 197, 71, 0.12);
+  border: 1px solid rgba(232, 197, 71, 0.3);
+  padding: 3px 9px;
+  border-radius: 7px;
 }
 
 .collection-grid {
@@ -427,79 +423,5 @@
   max-width: 300px;
 }
 
-.cards-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 16px 24px 8px;
-  flex-shrink: 0;
-}
-
-.page-numbers {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.page-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 6px;
-  background: rgba(255,255,255,0.04);
-  color: rgba(240,232,208,0.7);
-  font-size: 0.8rem;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.page-btn:hover:not(:disabled) {
-  border-color: rgba(201,162,39,0.4);
-  background: rgba(201,162,39,0.08);
-  color: rgba(240,232,208,0.9);
-}
-
-.page-btn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
-.page-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
-.page-btn-nav {
-  padding: 6px 14px;
-}
-
-.page-btn.page-number {
-  min-width: 36px;
-  justify-content: center;
-}
-
-.page-btn.page-number.active {
-  border-color: rgba(201,162,39,0.6);
-  background: rgba(201,162,39,0.15);
-  color: #c9a227;
-  font-weight: 400;
-}
-
-.page-ellipsis {
-  color: rgba(240,232,208,0.3);
-  padding: 0 4px;
-  font-size: 0.875rem;
-}
-
-.cards-pagination-info {
-  text-align: center;
-  padding: 4px 24px 20px;
-  font-size: 0.8rem;
-  color: rgba(240,232,208,0.4);
-  flex-shrink: 0;
-}
 
 

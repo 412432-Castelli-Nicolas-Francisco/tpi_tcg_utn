@@ -81,6 +81,16 @@
   }
 
   @if (spotlightCardId(); as id) {
-    <app-card-detail [cardId]="id" [collectionCount]="spotlightCount()" (close)="closeSpotlight()" />
+    <div class="card-detail-backdrop" (click)="closeSpotlight()" role="dialog" aria-modal="true">
+      <div class="card-detail-modal" (click)="$event.stopPropagation()">
+        <button class="card-detail-close" (click)="closeSpotlight()" aria-label="Cerrar">
+          <ng-icon name="heroXMark" size="18" />
+        </button>
+        @if (spotlightCount() > 0) {
+          <span class="card-detail-count">×{{ spotlightCount() }}</span>
+        }
+        <app-card-detail displayMode="split" [cardId]="id" (close)="closeSpotlight()" />
+      </div>
+    </div>
   }
 </div>
