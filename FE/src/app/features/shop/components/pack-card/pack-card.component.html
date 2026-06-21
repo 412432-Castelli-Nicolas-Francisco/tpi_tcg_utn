@@ -2,6 +2,7 @@
   class="pack-card"
   [class.compact]="compact()"
   [class.classic]="isClassic()"
+  [class.has-image]="!!theme().imageUrl"
   [class.rarity-common]="rarity() === 'common'"
   [class.rarity-uncommon]="rarity() === 'uncommon'"
   [class.rarity-rare]="rarity() === 'rare'"
@@ -19,9 +20,13 @@
     <span class="rarity-badge">{{ rarityLabel() }}</span>
   }
 
-  <div class="pack-art" [style.background]="theme().bg">
-    <span class="pack-emoji">{{ theme().emoji }}</span>
-  </div>
+  @if (theme().imageUrl) {
+    <img class="pack-image" [src]="theme().imageUrl" [alt]="pack().name" />
+  } @else {
+    <div class="pack-art" [style.background]="theme().bg">
+      <span class="pack-emoji">{{ theme().emoji }}</span>
+    </div>
+  }
 
   <div class="pack-body">
     <h3 class="pack-name">{{ pack().name }}</h3>
