@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('should login with master account and navigate to lobby', async ({ page }) => {
+test('should login with e2e account and navigate to lobby', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#usernameOrEmail')).toBeVisible({ timeout: 15_000 });
 
