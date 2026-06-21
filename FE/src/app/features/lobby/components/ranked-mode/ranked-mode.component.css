@@ -315,7 +315,7 @@
   to   { opacity: 1; transform: scale(1); }
 }
 
-/* Stage — dark modal container with side flame effects */
+/* Stage — dark modal container */
 .bi-stage {
   position: relative;
   width: min(960px, 90vw);
@@ -326,85 +326,48 @@
   border: 1px solid rgba(232, 197, 71, 0.45);
   box-shadow:
     0 25px 70px rgba(0, 0, 0, 0.85),
-    0 0 60px rgba(255, 120, 0, 0.18),
     inset 0 0 80px rgba(0, 0, 0, 0.55);
   overflow: hidden;
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  padding: 1.4cqw 2cqw 1.4cqw;
+  padding: 1.4cqw 2cqw 9cqw;
   gap: 0.8cqw;
 }
 
-.bi-stage > * {
+.bi-stage > *:not(.bi-flame):not(.bi-bottom-panel) {
   position: relative;
   z-index: 1;
 }
 
-.bi-stage::before,
-.bi-stage::after {
-  content: '';
+.bi-overlay .bi-stage * {
+  font-family: 'Cinzel', serif;
+}
+
+/* ─── Centro difuminado entre las llamas ─── */
+
+/* ─── Three.js WebGL flame canvases ─── */
+.bi-flame {
   position: absolute;
-  bottom: -8%;
-  width: 24%;
-  height: 64%;
+  top: 0;
+  height: 100%;
+  width: 56%;
   z-index: 0;
   pointer-events: none;
   mix-blend-mode: screen;
-  opacity: 0.72;
-  filter: blur(0.8px) saturate(1.15);
-  animation: sideFlame 1.7s ease-in-out infinite alternate;
 }
 
-.bi-stage::before {
-  left: 1.5%;
-  background:
-    radial-gradient(ellipse 32% 66% at 20% 100%, rgba(255, 238, 148, 0.56) 0%, rgba(255, 122, 34, 0.34) 28%, transparent 64%),
-    radial-gradient(ellipse 20% 58% at 42% 100%, rgba(255, 226, 120, 0.48) 0%, rgba(242, 67, 34, 0.3) 30%, transparent 68%),
-    radial-gradient(ellipse 16% 52% at 64% 100%, rgba(255, 196, 78, 0.38) 0%, rgba(211, 38, 24, 0.24) 34%, transparent 72%),
-    linear-gradient(0deg, rgba(220, 52, 18, 0.22) 0%, rgba(220, 52, 18, 0.08) 46%, transparent 82%);
-  transform-origin: 50% 100%;
+.bi-flame--left {
+  left: 0;
+  mask-image: linear-gradient(to right, black 45%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 45%, transparent 100%);
 }
 
-.bi-stage::after {
-  right: 1.5%;
-  background:
-    radial-gradient(ellipse 32% 66% at 80% 100%, rgba(206, 244, 255, 0.52) 0%, rgba(66, 176, 255, 0.3) 28%, transparent 64%),
-    radial-gradient(ellipse 20% 58% at 58% 100%, rgba(168, 232, 255, 0.44) 0%, rgba(47, 132, 235, 0.28) 30%, transparent 68%),
-    radial-gradient(ellipse 16% 52% at 36% 100%, rgba(118, 213, 255, 0.36) 0%, rgba(35, 91, 216, 0.22) 34%, transparent 72%),
-    linear-gradient(0deg, rgba(38, 128, 230, 0.2) 0%, rgba(38, 128, 230, 0.08) 46%, transparent 82%);
-  transform-origin: 50% 100%;
-  animation-delay: -0.85s;
-}
-
-@keyframes sideFlame {
-  from {
-    transform: translateY(3%) scaleX(0.96) scaleY(0.95);
-    opacity: 0.46;
-  }
-  to {
-    transform: translateY(-6%) scaleX(1.04) scaleY(1.12);
-    opacity: 0.78;
-  }
-}
-
-@keyframes stageBreathe {
-  0%, 100% {
-    box-shadow:
-      inset 0 0 0 2px rgba(201, 162, 39, 0.8),
-      inset 0 0 0 3px rgba(0, 0, 0, 0.65),
-      inset 0 0 0 5px rgba(201, 162, 39, 0.3),
-      0 25px 70px rgba(0, 0, 0, 0.85),
-      0 0 60px rgba(255, 120, 0, 0.18);
-  }
-  50% {
-    box-shadow:
-      inset 0 0 0 2px rgba(232, 197, 71, 1),
-      inset 0 0 0 3px rgba(0, 0, 0, 0.65),
-      inset 0 0 0 5px rgba(232, 197, 71, 0.5),
-      0 25px 80px rgba(0, 0, 0, 0.85),
-      0 0 90px rgba(232, 197, 71, 0.3);
-  }
+.bi-flame--right {
+  right: 0;
+  transform: scaleX(-1);
+  mask-image: linear-gradient(to right, black 45%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 45%, transparent 100%);
 }
 
 /* Top CODEMON COMPETITIVE logo */
@@ -416,18 +379,11 @@
   line-height: 1;
   position: relative;
   padding: 0.6cqw 3.5cqw 0.8cqw;
-  border-radius: 0.6cqw;
-  background: rgba(0, 0, 0, 0.55);
-  box-shadow:
-    inset 0 0 0 1px rgba(201, 162, 39, 0.25),
-    0 4px 18px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 
 .bi-logo-main {
   font-family: 'Cinzel Decorative', 'Cinzel', serif;
-  font-size: 3cqw;
+  font-size: 3.9cqw;
   font-weight: 700;
   letter-spacing: 0.08em;
   background: linear-gradient(180deg, #fff 0%, #f4eedc 50%, #c9a227 130%);
@@ -442,7 +398,7 @@
 
 .bi-logo-sub {
   font-family: 'Cinzel', serif;
-  font-size: 1.1cqw;
+  font-size: 1.43cqw;
   font-weight: 600;
   letter-spacing: 0.55em;
   text-indent: 0.55em;
@@ -485,20 +441,17 @@
   justify-content: flex-start;
   gap: 0.8cqw;
   padding: 1.2cqw 1.2cqw 1cqw;
-  border-radius: 4px;
-  background:
-    linear-gradient(180deg, rgba(8,9,15,0.55) 0%, rgba(8,9,15,0.78) 100%);
-  box-shadow: none;
   position: relative;
   min-height: 0;
-  overflow: hidden;
 }
 
 .bi-card--left {
   --card-glow: rgba(255, 80, 30, 0.22);
+  transform: translateX(-15%) translateY(-10%);
 }
 .bi-card--right {
   --card-glow: rgba(0, 120, 255, 0.22);
+  transform: translateX(15%) translateY(-10%);
 }
 
 @keyframes cardBreathe {
@@ -597,10 +550,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5cqw;
-  border-radius: 3px;
   padding: 0.8cqw 0.6cqw;
-  background: rgba(0, 0, 0, 0.35);
-  box-shadow: none;
 }
 
 .bi-info--empty { opacity: 0; }
@@ -639,7 +589,7 @@
   line-height: 1;
 }
 
-/* DECK label — small thin pill */
+/* DECK label */
 .bi-deck-label {
   width: 30%;
   text-align: center;
@@ -648,16 +598,13 @@
   font-weight: 700;
   letter-spacing: 0.32em;
   color: #e8c547;
-  border-radius: 999px;
   padding: 0.4cqw 0.6cqw;
-  background: rgba(0, 0, 0, 0.6);
-  box-shadow: none;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 }
 
 .bi-deck-label--empty { opacity: 0.35; }
 
-/* DECK content — wider bar with image + name */
+/* DECK content */
 .bi-deck-content {
   width: 92%;
   display: flex;
@@ -665,10 +612,7 @@
   justify-content: center;
   gap: 0.6cqw;
   padding: 0.5cqw 0.8cqw;
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.55);
   min-height: 3.2cqw;
-  box-shadow: none;
 }
 
 .bi-deck-content--empty { opacity: 0.35; }
@@ -696,33 +640,50 @@
 
 /* Bottom panel — inline at bottom of stage */
 .bi-bottom-panel {
-  flex-shrink: 0;
-  align-self: center;
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
   width: 70%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.4cqw;
-  margin-top: 0.3cqw;
+  padding: 0.8cqw 1.2cqw;
+  border-radius: 0.6cqw;
+  background: rgba(8, 9, 15, 0.72);
+  border: 1px solid rgba(201, 162, 39, 0.18);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .bi-bottom-header {
-  font-family: var(--font-family-base);
-  font-size: 1cqw;
-  font-weight: 700;
-  letter-spacing: 0.3em;
+  font-family: 'Cinzel', serif;
+  font-size: 1.6cqw;
+  font-weight: 600;
+  letter-spacing: 0.55em;
+  text-indent: 0.55em;
   text-transform: uppercase;
-  color: #e8c547;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
-  padding: 0.4cqw 1.8cqw;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.8);
-  box-shadow:
-    inset 0 0 0 1px rgba(201, 162, 39, 0.6),
-    inset 0 0 0 2px rgba(0, 0, 0, 0.45),
-    inset 0 0 0 3px rgba(201, 162, 39, 0.18),
-    0 2px 6px rgba(0, 0, 0, 0.85);
+  color: rgba(240, 220, 160, 0.78);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  position: relative;
+  padding: 0.2cqw 1.8cqw;
 }
+
+.bi-bottom-header::before,
+.bi-bottom-header::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 2.5cqw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.7));
+  transform: translateY(-50%);
+}
+
+.bi-bottom-header::before { right: 100%; }
+.bi-bottom-header::after  { left: 100%; background: linear-gradient(90deg, rgba(201, 162, 39, 0.7), transparent); }
 
 .bi-bottom-body {
   width: 100%;
@@ -731,13 +692,6 @@
   justify-content: space-around;
   gap: 1.2cqw;
   padding: 0.9cqw 1.5cqw;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.8);
-  box-shadow:
-    inset 0 0 0 1px rgba(201, 162, 39, 0.55),
-    inset 0 0 0 2px rgba(0, 0, 0, 0.5),
-    inset 0 0 0 3px rgba(201, 162, 39, 0.16),
-    0 4px 14px rgba(0, 0, 0, 0.6);
 }
 
 .bi-bottom-rules,
@@ -800,62 +754,102 @@
 }
 
 .bi-rank-name {
-  font-family: var(--font-family-base);
-  font-size: 1.2cqw;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-family: 'Cinzel', serif;
+  font-size: 1.56cqw;
+  font-weight: 600;
+  letter-spacing: 0.55em;
+  text-indent: 0.55em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  color: rgba(240, 220, 160, 0.78);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  position: relative;
+  padding: 0.2cqw 1.2cqw;
   line-height: 1;
   white-space: nowrap;
 }
 
+.bi-rank-name::before,
+.bi-rank-name::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 2.5cqw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.7));
+  transform: translateY(-50%);
+}
+
+.bi-rank-name::before { right: 100%; }
+.bi-rank-name::after  { left: 100%; background: linear-gradient(90deg, rgba(201, 162, 39, 0.7), transparent); }
+
+.bi-deck-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3cqw;
+}
+
 .bi-deck-label {
-  font-family: var(--font-family-base);
-  font-size: 1.1cqw;
-  font-weight: 800;
-  letter-spacing: 0.22em;
-  color: rgba(232, 197, 71, 0.95);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  font-family: 'Cinzel', serif;
+  font-size: 1.43cqw;
+  font-weight: 600;
+  letter-spacing: 0.55em;
+  text-indent: 0.55em;
+  text-transform: uppercase;
+  color: rgba(240, 220, 160, 0.78);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  position: relative;
+  padding: 0.2cqw 1.2cqw;
+}
+
+.bi-deck-label::before,
+.bi-deck-label::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 2.5cqw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.7));
+  transform: translateY(-50%);
+}
+
+.bi-deck-label::before { right: 100%; }
+.bi-deck-label::after  { left: 100%; background: linear-gradient(90deg, rgba(201, 162, 39, 0.7), transparent); }
+
+/* Cancel button (bottom-right of stage) */
+.bi-cancel {
+  position: absolute;
+  top: 1cqw;
+  right: 1cqw;
+  z-index: 10;
+  width: 2.8cqw;
+  height: 2.8cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(201, 162, 39, 0.45);
+  border-radius: 50%;
+  background: rgba(8, 9, 15, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-size: 1.3cqw;
+  color: rgba(201, 162, 39, 0.9);
+  cursor: pointer;
+  transition: all 0.2s;
+  pointer-events: auto;
   line-height: 1;
 }
 
-/* Cancel button (bottom-right of stage) */
-.bi-actions {
-  position: absolute;
-  bottom: 2.5%;
-  right: 3%;
-  display: flex;
-  gap: 0.6cqw;
-  pointer-events: auto;
-  z-index: 2;
-}
-
-.bi-cancel {
-  padding: 0.7cqw 1.6cqw;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 0.6cqw;
-  background: rgba(0, 0, 0, 0.55);
-  font-family: var(--font-family-base);
-  font-size: 1.1cqw;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.85);
-  cursor: pointer;
-  transition: all 0.2s;
-  backdrop-filter: blur(4px);
-}
-
 .bi-cancel:hover:not(:disabled) {
-  border-color: #ff7755;
-  color: #ff7755;
-  box-shadow: 0 0 10px rgba(255, 90, 50, 0.35);
+  border-color: rgba(201, 162, 39, 0.8);
+  background: rgba(201, 162, 39, 0.85);
+  color: #0a0a0f;
+  box-shadow: 0 0 16px rgba(201, 162, 39, 0.35);
 }
 
 .bi-cancel:disabled {
-  opacity: 0.35;
+  opacity: 0.3;
   cursor: not-allowed;
 }
 
@@ -887,9 +881,37 @@
 }
 
 /* Trainer name (inside info slot) */
+.bi-player-label {
+  font-family: 'Cinzel', serif;
+  font-size: 1.27cqw;
+  font-weight: 600;
+  letter-spacing: 0.55em;
+  text-indent: 0.55em;
+  text-transform: uppercase;
+  color: rgba(240, 220, 160, 0.78);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  position: relative;
+  padding: 0.2cqw 1.2cqw;
+  line-height: 1;
+}
+
+.bi-player-label::before,
+.bi-player-label::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 2.5cqw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.7));
+  transform: translateY(-50%);
+}
+
+.bi-player-label::before { right: 100%; }
+.bi-player-label::after  { left: 100%; background: linear-gradient(90deg, rgba(201, 162, 39, 0.7), transparent); }
+
 .bi-name {
   font-family: var(--font-family-base);
-  font-size: 1.7cqw;
+  font-size: 2.93cqw;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -904,15 +926,32 @@
 
 /* Stat label (RANK, RATING, SELECTED DECK, RULE SET, TIME UNTIL START) */
 .bi-stat-label {
-  font-family: var(--font-family-base);
+  font-family: 'Cinzel', serif;
   font-size: 1.1cqw;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  font-weight: 600;
+  letter-spacing: 0.55em;
+  text-indent: 0.55em;
   text-transform: uppercase;
-  color: rgba(232, 197, 71, 0.95);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  color: rgba(240, 220, 160, 0.78);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  position: relative;
+  padding: 0.2cqw 1.2cqw;
   line-height: 1;
 }
+
+.bi-stat-label::before,
+.bi-stat-label::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 2.5cqw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.7));
+  transform: translateY(-50%);
+}
+
+.bi-stat-label::before { right: 100%; }
+.bi-stat-label::after  { left: 100%; background: linear-gradient(90deg, rgba(201, 162, 39, 0.7), transparent); }
 
 /* Stat value (ELO number, ruleset text) */
 .bi-stat-value {
@@ -935,7 +974,7 @@
 
 /* Rank emblem image (inside info slot) */
 .bi-rank-img {
-  max-height: 8cqw;
+  max-height: 10.4cqw;
   max-width: 60%;
   width: auto;
   height: auto;
@@ -957,7 +996,7 @@
 
 .bi-deck-img {
   height: 100%;
-  max-height: 5cqw;
+  max-height: 7.15cqw;
   width: auto;
   object-fit: contain;
   border-radius: 0.3cqw;
@@ -966,7 +1005,7 @@
 
 .bi-deck-txt {
   font-family: var(--font-family-base);
-  font-size: 1.4cqw;
+  font-size: 2cqw;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;

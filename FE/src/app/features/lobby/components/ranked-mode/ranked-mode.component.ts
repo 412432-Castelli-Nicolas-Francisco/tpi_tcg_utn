@@ -32,10 +32,11 @@ import { ProfileService } from '../../../profile/services/profile.service';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { MatchFoundData, QueueUpdateData } from '../../models/matchmaking.models';
 import { DeckSelectorComponent } from '../deck-selector/deck-selector.component';
+import { FlameCanvasComponent } from './flame-canvas/flame-canvas.component';
 
 @Component({
   selector: 'app-ranked-mode',
-  imports: [NgOptimizedImage, TranslatePipe, DeckSelectorComponent],
+  imports: [NgOptimizedImage, TranslatePipe, DeckSelectorComponent, FlameCanvasComponent],
   templateUrl: './ranked-mode.component.html',
   styleUrl: './ranked-mode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

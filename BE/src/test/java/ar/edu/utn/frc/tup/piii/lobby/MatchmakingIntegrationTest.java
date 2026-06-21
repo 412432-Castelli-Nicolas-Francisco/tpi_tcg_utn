@@ -14,6 +14,7 @@ import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
 import ar.edu.utn.frc.tup.piii.lobby.repository.QueueEntryRepository;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
 import ar.edu.utn.frc.tup.piii.lobby.service.MatchmakingService;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
 import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
 import org.junit.jupiter.api.BeforeEach;
@@ -75,6 +76,7 @@ class MatchmakingIntegrationTest {
     @Mock private UserRepository userRepository;
     @Mock private AfterCommitExecutor afterCommitExecutor;
     @Mock private GameRepository gameRepository;
+    @Mock private CodemonMetrics metrics;
 
     @InjectMocks
     private MatchmakingService service;

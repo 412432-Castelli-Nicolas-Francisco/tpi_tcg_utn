@@ -84,35 +84,35 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.wins").value(10))
                 .andExpect(jsonPath("$.losses").value(4))
                 .andExpect(jsonPath("$.totalGames").value(15))
-                .andExpect(jsonPath("$.league").value("SILVER"))
-                .andExpect(jsonPath("$.pointsToNextLeague").value(250))
+                .andExpect(jsonPath("$.league").value("GOLD"))
+                .andExpect(jsonPath("$.pointsToNextLeague").value(200))
                 .andExpect(jsonPath("$.recentGames[0].opponentUsername").value("misty"))
                 .andExpect(jsonPath("$.recentGames[0].deckName").value("Fire Deck"))
                 .andExpect(jsonPath("$.recentPurchases").doesNotExist());
     }
 
     @Test
-    void getMyProfile_goldLeague_hasZeroPointsToNext() throws Exception {
+    void getMyProfile_iridescLeague_hasZeroPointsToNext() throws Exception {
         // Given
-        User goldUser = User.builder()
+        User iridescUser = User.builder()
                 .id(1L).username("ash").email("ash@pokemon.com").emailVerified(true)
-                .skillRating(1600).wins(50).losses(10).draws(2)
+                .skillRating(2000).wins(50).losses(10).draws(2)
                 .virtualCurrencyBalance(1000L).createdAt(LocalDateTime.of(2025, 1, 1, 0, 0))
                 .build();
 
         SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(goldUser, null, goldUser.getAuthorities()));
+                new UsernamePasswordAuthenticationToken(iridescUser, null, iridescUser.getAuthorities()));
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(goldUser));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(iridescUser));
         when(leaderboardService.getUserStats(1L))
-                .thenReturn(new UserStatsResponse(50, 10, 2, 0.83, 1600, 1600, null));
+                .thenReturn(new UserStatsResponse(50, 10, 2, 0.83, 2000, 2000, null));
         when(leaderboardService.getRecentGames(1L)).thenReturn(List.of());
         when(shopService.getBalance(1L)).thenReturn(1000L);
 
         // When / Then
         mockMvc.perform(get("/api/users/me/profile"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.league").value("GOLD"))
+                .andExpect(jsonPath("$.league").value("IRIDESCENT"))
                 .andExpect(jsonPath("$.pointsToNextLeague").value(0));
     }
 
@@ -131,19 +131,19 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.coinBalance").doesNotExist())
                 .andExpect(jsonPath("$.recentPurchases").doesNotExist())
                 .andExpect(jsonPath("$.skillRating").value(1250))
-                .andExpect(jsonPath("$.league").value("SILVER"));
+                .andExpect(jsonPath("$.league").value("GOLD"));
     }
 
     @Test
     void getPublicProfile_usesCanonicalRankingPointsForRatingAndLeague() throws Exception {
         when(userRepository.findByUsername("ash")).thenReturn(Optional.of(mockUser));
         when(leaderboardService.getUserStats(1L))
-                .thenReturn(new UserStatsResponse(10, 4, 1, 0.71, 1250, 1510, "GOLD"));
+                .thenReturn(new UserStatsResponse(10, 4, 1, 0.71, 1250, 1510, "DIAMOND"));
 
         mockMvc.perform(get("/api/users/ash"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.skillRating").value(1510))
-                .andExpect(jsonPath("$.league").value("GOLD"));
+                .andExpect(jsonPath("$.league").value("DIAMOND"));
     }
 
     @Test

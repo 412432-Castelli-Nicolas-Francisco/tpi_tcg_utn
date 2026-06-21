@@ -11,6 +11,7 @@ import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPack;
 import ar.edu.utn.frc.tup.piii.shop.entity.UserBoosterPack;
 import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.UserBoosterPackRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,7 @@ class BoosterPackServiceTest {
     @Mock private RedisTemplate<String, String> redisTemplate;
     @Mock private ValueOperations<String, String> valueOps;
     @Mock private RedisKeyBuilder redisKeyBuilder;
+    @Mock private CodemonMetrics metrics;
 
     @InjectMocks private BoosterPackService boosterPackService;
 

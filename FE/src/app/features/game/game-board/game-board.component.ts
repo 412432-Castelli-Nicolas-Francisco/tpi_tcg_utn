@@ -1230,6 +1230,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     // drains — don't navigate to lobby in that window or the user misses the winner screen.
     effect(() => {
       if (this.gameFinished() && !this.gameOverPayload()) {
+        this.gameService.clearActiveGame();
         const hasPendingGameOver = this.wsService
           .events()
           .some((e) => e.eventType === 'GAME_OVER');
@@ -1762,6 +1763,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           winnerId,
           reason: p['reason'] as string,
         });
+        this.gameService.clearActiveGame();
         this.showGameOver.set(true);
         if (!this.victorySoundPlayed && winnerId === this.myUserId()) {
           this.victorySoundPlayed = true;
@@ -2511,6 +2513,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           // Action rejected → roll back any optimistic overlay + release lock.
           this.optimisticStore.rollback(txId);
           this.pendingAction.reject(txId);
+        } else if (action.type === ActionType.CONCEDE) {
+          this.gameService.clearActiveGame();
         }
         // success === true: the matching STATE_SYNC will commit + resolve the pending.
       },
