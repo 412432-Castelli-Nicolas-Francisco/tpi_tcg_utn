@@ -2,7 +2,6 @@ package ar.edu.utn.frc.tup.piii.auth;
 
 import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
-import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.entity.RefreshToken;
 import ar.edu.utn.frc.tup.piii.auth.entity.TrustedIp;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;

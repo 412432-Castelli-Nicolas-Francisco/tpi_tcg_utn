@@ -204,7 +204,9 @@ public class GameContext {
         }
         this.currentState = newState;
         this.currentStateName = newState != null ? newState.getName() : null;
-        newState.onEnter(this);
+        if (newState != null) {
+            newState.onEnter(this);
+        }
     }
 
     public void handleAction(GameAction action) {

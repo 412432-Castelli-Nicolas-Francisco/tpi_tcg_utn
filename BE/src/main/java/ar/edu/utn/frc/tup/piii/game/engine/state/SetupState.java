@@ -540,23 +540,6 @@ public class SetupState extends AbstractEmptyState {
             .build());
     }
 
-    private void publishGameStart(GameContext context, Long firstPlayerId) {
-        PlayerBoard player1Board = context.getPlayerBoard(context.getPlayer1Id());
-        PlayerBoard player2Board = context.getPlayerBoard(context.getPlayer2Id());
-        context.enqueueEvent(GameEvent.builder()
-            .eventType(GAME_START)
-            .gameId(context.getGameId())
-            .payload(Map.of(
-                "players", List.of(context.getPlayer1Id(), context.getPlayer2Id()),
-                "deckSizes", Map.of(
-                    context.getPlayer1Id(), player1Board.getDeck().size(),
-                    context.getPlayer2Id(), player2Board.getDeck().size()
-                ),
-                "firstPlayerId", firstPlayerId
-            ))
-            .build());
-    }
-
     private void succeed(GameContext context) {
         context.setLastResult(GameActionResult.success(List.of()));
     }

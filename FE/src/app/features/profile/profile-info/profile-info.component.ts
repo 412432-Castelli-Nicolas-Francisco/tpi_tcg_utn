@@ -48,13 +48,39 @@ export class ProfileInfoComponent {
     this.avatarPreview() ?? this.profile()?.avatarUrl ?? null
   );
 
-  readonly leagueConfig: Record<string, { image: string; label: string }> = {
-    BRONZE:     { image: '/ranks/hex/bronze-ex-rank.png',     label: 'Bronze' },
-    SILVER:     { image: '/ranks/hex/silver-ex-rank.png',     label: 'Silver' },
-    GOLD:       { image: '/ranks/hex/gold-ex-rank.png',       label: 'Gold' },
-    DIAMOND:    { image: '/ranks/hex/diamond-ex-rank.png',    label: 'Diamond' },
-    CRIMSON:    { image: '/ranks/hex/crimson-ex-rank.png',    label: 'Crimson' },
-    IRIDESCENT: { image: '/ranks/hex/iridescent-ex-rank.png', label: 'Iridescent' },
+  readonly rankProgress = computed(() => {
+    const p = this.profile();
+    if (!p) return 0;
+    const total = p.rankingPoints + p.pointsToNextLeague;
+    return total > 0 ? Math.round((p.rankingPoints / total) * 100) : 100;
+  });
+
+  readonly filterActual = signal<'todas' | 'victoria' | 'derrota' | 'empate'>('todas');
+
+  readonly partidasFiltradas = computed(() => {
+    const p = this.profile();
+    if (!p) return [];
+    const f = this.filterActual();
+    const resultMap: Record<string, 'WIN' | 'LOSS' | 'DRAW'> = {
+      victoria: 'WIN',
+      derrota: 'LOSS',
+      empate: 'DRAW',
+    };
+    return (f === 'todas' ? p.recentGames : p.recentGames.filter(g => g.result === resultMap[f]))
+      .slice(0, 10);
+  });
+
+  cambiarFiltro(filtro: 'todas' | 'victoria' | 'derrota' | 'empate'): void {
+    this.filterActual.set(filtro);
+  }
+
+  readonly leagueConfig: Record<string, { image: string }> = {
+    BRONZE:     { image: '/ranks/bronze-rank.png' },
+    SILVER:     { image: '/ranks/silver-rank.png' },
+    GOLD:       { image: '/ranks/gold-rank.png' },
+    DIAMOND:    { image: '/ranks/diamond-rank.png' },
+    CRIMSON:    { image: '/ranks/crimson-rank.png' },
+    IRIDESCENT: { image: '/ranks/iridescent-rank.png' },
   };
 
   constructor() {
@@ -171,5 +197,10 @@ export class ProfileInfoComponent {
     const total = p.wins + p.losses + draws;
     if (total === 0) return '0%';
     return ((p.wins / total) * 100).toFixed(0) + '%';
+  }
+
+  formatUsername(name: string): string {
+  return name.replace(/_/g, ' ').toLowerCase()
+    .replace(/\b\w/g, c => c.toUpperCase());
   }
 }

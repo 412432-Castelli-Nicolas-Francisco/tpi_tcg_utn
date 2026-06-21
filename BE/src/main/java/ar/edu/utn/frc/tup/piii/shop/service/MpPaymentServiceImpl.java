@@ -46,7 +46,6 @@ public class MpPaymentServiceImpl implements MpPaymentService {
     private static final String STATUS_APPROVED = "APPROVED";
     private static final String STATUS_REJECTED = "REJECTED";
     private static final String MP_STATUS_APPROVED = "approved";
-    private static final String REASON_MP_PURCHASE = "MP_PURCHASE";
 
     private final CoinPackageRepository coinPackageRepository;
     private final MpPaymentRepository mpPaymentRepository;

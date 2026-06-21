@@ -180,7 +180,7 @@ public class StarterDeckFactory {
             int canAdd = Math.min(MAX_COPIES - alreadyUsed, remaining);
             if (canAdd <= 0) continue;
             target.add(DeckCard.builder().deckId(deckId).cardId(card.getId()).quantity(canAdd).build());
-            usedByName.merge(card.getName(), canAdd, Integer::sum);
+            usedByName.put(card.getName(), alreadyUsed + canAdd);
             remaining -= canAdd;
         }
         if (remaining > 0) {

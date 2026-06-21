@@ -15,63 +15,65 @@
 @if (!loading() && !error() && isPublicMode() && publicProfile(); as p) {
   <div class="pi-wrap">
 
-    <!-- ══ COL IZQUIERDA — fila 1: Hero Card ══ -->
-    <div class="pi-hero">
-      <div class="pi-avatar-wrap">
-        <div class="pi-avatar pi-avatar--readonly">
-          @if (p.avatarUrl) {
-            <img [src]="p.avatarUrl" alt="avatar" class="pi-avatar-img" />
-          } @else {
-            <span class="pi-avatar-initials">{{ p.username[0].toUpperCase() }}</span>
-          }
+    <!-- ══ BANNER — 3 columnas ══ -->
+    <div class="pi-hero"
+         [class]="'pi-hero pi-hero--' + p.league.toLowerCase()">
+
+      <!-- Watermark fantasma -->
+      <img class="pi-rank-watermark"
+           [ngSrc]="leagueConfig[p.league].image"
+           width="640" height="440" alt="" />
+
+      <!-- COL IZQUIERDA — avatar + identidad -->
+      <div class="pi-hero-col pi-col-left">
+        <div class="pi-avatar-wrap">
+          <div class="pi-avatar pi-avatar--readonly">
+            @if (p.avatarUrl) {
+              <img [src]="p.avatarUrl" alt="avatar" class="pi-avatar-img" />
+            } @else {
+              <span class="pi-avatar-initials">{{ p.username[0].toUpperCase() }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="pi-identity">
+          <h2 class="pi-username">{{ p.username }}</h2>
+          <p class="pi-since">
+            {{ 'PROFILE.INFO.MEMBER_SINCE' | translate }} {{ p.createdAt | date:'MMM d, yyyy' }}
+          </p>
         </div>
       </div>
 
-      <div class="pi-identity">
-        <div class="pi-username-row">
-          <h2 class="pi-username">&#64;{{ p.username }}</h2>
+      
+
+      <!-- COL DERECHA — ELO -->
+      <div class="pi-hero-col pi-col-right">
+        <span class="pi-elo-score">{{ p.skillRating | number }}</span>
+      </div>
+
+    </div>
+
+    <!-- ══ STATS BAR — full width ══ -->
+    <div class="pi-stats-bar">
+      <div class="pi-stats-row">
+        <div class="pi-stat-item pi-stat--win">
+          <span class="pi-stat-key">{{ 'PROFILE.INFO.WINS' | translate }}</span>
+          <span class="pi-stat-val">{{ p.wins }}</span>
         </div>
-        <p class="pi-since">
-          {{ 'PROFILE.INFO.MEMBER_SINCE' | translate }} {{ p.createdAt | date:'MMM d, yyyy' }}
-        </p>
-        <div class="pi-league-row">
-          <img
-            class="pi-league-emblem"
-            [ngSrc]="leagueConfig[p.league].image"
-            width="1024"
-            height="1024"
-            [alt]="('PROFILE.INFO.LEAGUE.' + p.league) | translate"
-          />
-          <span class="pi-elo">ELO {{ p.skillRating | number }}</span>
+        <div class="pi-stat-divider"></div>
+        <div class="pi-stat-item pi-stat--loss">
+          <span class="pi-stat-key">{{ 'PROFILE.INFO.LOSSES' | translate }}</span>
+          <span class="pi-stat-val">{{ p.losses }}</span>
+        </div>
+        <div class="pi-stat-divider"></div>
+        <div class="pi-stat-item pi-stat-winrate">
+          <span class="pi-stat-key">{{ 'PROFILE.INFO.WIN_RATE' | translate }}</span>
+          <span class="pi-stat-val pi-stat-val--pct">{{ winRatePct(p) }}</span>
         </div>
       </div>
     </div>
 
-    <!-- ══ COL IZQUIERDA — fila 2: Statistics ══ -->
-    <section class="pi-panel pi-left-col">
-      <h3 class="pi-panel-title">{{ 'PROFILE.INFO.STATISTICS' | translate }}</h3>
-      <div class="pi-stat-grid">
-        <div class="pi-stat pi-stat--win">
-          <span class="pi-stat-val">{{ p.wins }}</span>
-          <span class="pi-stat-key">{{ 'PROFILE.INFO.WINS' | translate }}</span>
-        </div>
-        <div class="pi-stat pi-stat--loss">
-          <span class="pi-stat-val">{{ p.losses }}</span>
-          <span class="pi-stat-key">{{ 'PROFILE.INFO.LOSSES' | translate }}</span>
-        </div>
-      </div>
-      <div class="pi-winrate-wrap">
-        <div class="pi-winrate-label">
-          <span>{{ 'PROFILE.INFO.WIN_RATE' | translate }}</span>
-          <strong>{{ winRatePct(p) }}</strong>
-        </div>
-        <div class="pi-bar-track">
-          <div class="pi-bar-fill" [style.width]="winRatePct(p)"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ══ COL DERECHA — placeholder historial no disponible ══ -->
+    <!-- ══ MATCH HISTORY ══ -->
     <section class="pi-panel pi-history-panel">
       <h3 class="pi-panel-title">{{ 'PROFILE.INFO.MATCH_HISTORY' | translate }}</h3>
       <p class="pi-empty">{{ 'PROFILE.INFO.MATCH_HISTORY_UNAVAILABLE' | translate }}</p>
@@ -84,183 +86,199 @@
 @if (!loading() && !error() && !isPublicMode() && profile(); as p) {
   <div class="pi-wrap">
 
-    <!-- ══ COL IZQUIERDA — fila 1: Hero Card ══ -->
-    <div class="pi-hero">
+    <!-- ══ BANNER — 3 columnas ══ -->
+    <div class="pi-hero"
+         [class]="'pi-hero pi-hero--' + p.league.toLowerCase()">
 
-      <!-- Avatar -->
-      <div class="pi-avatar-wrap">
-        <div class="pi-avatar" (click)="triggerAvatarPicker()"
-             [title]="'PROFILE.INFO.CHANGE_PHOTO' | translate">
-          @if (displayAvatar()) {
-            <img [src]="displayAvatar()!" alt="avatar" class="pi-avatar-img" />
-          } @else {
-            <span class="pi-avatar-initials">{{ p.username[0].toUpperCase() }}</span>
-          }
-          <div class="pi-avatar-overlay">
-            @if (avatarSaving()) {
-              <img class="codemon-spinner codemon-spinner-sm" src="assets/codemon-loader.svg" alt="">
+      <!-- Watermark fantasma -->
+      <img class="pi-rank-watermark"
+           [ngSrc]="leagueConfig[p.league].image"
+           width="640" height="440" alt="" />
+
+      <!-- COL IZQUIERDA — avatar + identidad -->
+      <div class="pi-hero-col pi-col-left">
+        <div class="pi-avatar-wrap">
+          <div class="pi-avatar" (click)="triggerAvatarPicker()"
+               [title]="'PROFILE.INFO.CHANGE_PHOTO' | translate">
+            @if (displayAvatar()) {
+              <img [src]="displayAvatar()!" alt="avatar" class="pi-avatar-img" />
             } @else {
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="17 8 12 3 7 8"/>
-                <line x1="12" y1="3" x2="12" y2="15"/>
-              </svg>
-              <span>{{ 'PROFILE.INFO.CHANGE_PHOTO' | translate }}</span>
+              <span class="pi-avatar-initials">{{ p.username[0].toUpperCase() }}</span>
             }
+            <div class="pi-avatar-overlay">
+              @if (avatarSaving()) {
+                <img class="codemon-spinner codemon-spinner-sm" src="assets/codemon-loader.svg" alt="">
+              } @else {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <span>{{ 'PROFILE.INFO.CHANGE_PHOTO' | translate }}</span>
+              }
+            </div>
           </div>
-        </div>
-        <input
-          #avatarInput
-          type="file"
-          accept="image/*"
-          class="pi-file-input"
-          (change)="onAvatarSelected($event)"
-        />
-      </div>
-
-      <!-- Identity -->
-      <div class="pi-identity">
-
-        <!-- Username row -->
-        @if (!editingUsername()) {
-          <div class="pi-username-row">
-            <h2 class="pi-username">&#64;{{ p.username }}</h2>
-            <button class="pi-edit-btn" (click)="startEditUsername()"
-                    [title]="'PROFILE.INFO.EDIT_USERNAME' | translate">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-              </svg>
-            </button>
-          </div>
-        } @else {
-          <div class="pi-username-edit">
-            <span class="pi-at">&#64;</span>
-            <input
-              class="pi-username-input"
-              type="text"
-              [value]="usernameInput()"
-              (input)="usernameInput.set($any($event.target).value)"
-              (keyup.enter)="saveUsername()"
-              (keyup.escape)="cancelEditUsername()"
-              maxlength="50"
-              autofocus
-            />
-            <button class="pi-save-btn" (click)="saveUsername()" [disabled]="usernameSaving()">
-              @if (usernameSaving()) { … } @else { {{ 'PROFILE.INFO.SAVE' | translate }} }
-            </button>
-            <button class="pi-cancel-btn" (click)="cancelEditUsername()">✕</button>
-          </div>
-          @if (usernameError()) {
-            <p class="pi-username-error">{{ usernameError() }}</p>
-          }
-        }
-
-        <p class="pi-since">
-          {{ 'PROFILE.INFO.MEMBER_SINCE' | translate }} {{ p.createdAt | date:'MMM d, yyyy' }}
-        </p>
-
-        <!-- League + ELO -->
-        <div class="pi-league-row">
-          <img
-            class="pi-league-emblem"
-            [ngSrc]="leagueConfig[p.league].image"
-            width="1024"
-            height="1024"
-            [alt]="('PROFILE.INFO.LEAGUE.' + p.league) | translate"
+          <input
+            #avatarInput
+            type="file"
+            accept="image/*"
+            class="pi-file-input"
+            (change)="onAvatarSelected($event)"
           />
-          <span class="pi-elo">ELO {{ p.skillRating | number }}</span>
-          @if (p.pointsToNextLeague > 0) {
-            <span class="pi-pts-next">
-              {{ p.pointsToNextLeague }} {{ 'PROFILE.INFO.PTS_TO_NEXT_LEAGUE' | translate }}
-            </span>
-          }
         </div>
 
-        <!-- Coins -->
-        <div class="pi-coins">
-          <span class="pi-coin-icon">🪙</span>
-          <span class="pi-coin-val">{{ p.coinBalance | number }}</span>
-          <span class="pi-coin-label">{{ 'PROFILE.INFO.COINS' | translate }}</span>
+        <div class="pi-identity">
+          @if (!editingUsername()) {
+            <div class="pi-username-row">
+              <h2 class="pi-username">{{ p.username }}</h2>
+              <button class="pi-edit-btn" (click)="startEditUsername()"
+                      [title]="'PROFILE.INFO.EDIT_USERNAME' | translate">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+              </button>
+            </div>
+          } @else {
+            <div class="pi-username-edit">
+              <span class="pi-at">&#64;</span>
+              <input
+                class="pi-username-input"
+                type="text"
+                [value]="usernameInput()"
+                (input)="usernameInput.set($any($event.target).value)"
+                (keyup.enter)="saveUsername()"
+                (keyup.escape)="cancelEditUsername()"
+                maxlength="50"
+                autofocus
+              />
+              <button class="pi-save-btn" (click)="saveUsername()" [disabled]="usernameSaving()">
+                @if (usernameSaving()) { … } @else { {{ 'PROFILE.INFO.SAVE' | translate }} }
+              </button>
+              <button class="pi-cancel-btn" (click)="cancelEditUsername()">✕</button>
+            </div>
+            @if (usernameError()) {
+              <p class="pi-username-error">{{ usernameError() }}</p>
+            }
+          }
+
+          <p class="pi-since">
+            {{ 'PROFILE.INFO.MEMBER_SINCE' | translate }} {{ p.createdAt | date:'MMM d, yyyy' }}
+          </p>
         </div>
       </div>
+
     </div>
 
-    <!-- ══ COL IZQUIERDA — fila 2: Statistics ══ -->
-    <section class="pi-panel pi-left-col">
-      <h3 class="pi-panel-title">{{ 'PROFILE.INFO.STATISTICS' | translate }}</h3>
-      <div class="pi-stat-grid">
-        <div class="pi-stat">
-          <span class="pi-stat-val">{{ p.totalGames }}</span>
-          <span class="pi-stat-key">{{ 'PROFILE.INFO.PLAYED' | translate }}</span>
-        </div>
-        <div class="pi-stat pi-stat--win">
-          <span class="pi-stat-val">{{ p.wins }}</span>
-          <span class="pi-stat-key">{{ 'PROFILE.INFO.WINS' | translate }}</span>
-        </div>
-        <div class="pi-stat pi-stat--loss">
-          <span class="pi-stat-val">{{ p.losses }}</span>
-          <span class="pi-stat-key">{{ 'PROFILE.INFO.LOSSES' | translate }}</span>
-        </div>
-        <div class="pi-stat pi-stat--draw">
-          <span class="pi-stat-val">{{ p.draws }}</span>
-          <span class="pi-stat-key">{{ 'PROFILE.INFO.DRAWS' | translate }}</span>
-        </div>
-      </div>
-      <div class="pi-winrate-wrap">
-        <div class="pi-winrate-label">
-          <span>{{ 'PROFILE.INFO.WIN_RATE' | translate }}</span>
-          <strong>{{ winRatePct(p) }}</strong>
-        </div>
-        <div class="pi-bar-track">
-          <div class="pi-bar-fill" [style.width]="winRatePct(p)"></div>
-        </div>
-      </div>
-    </section>
+    <!-- ══ STATS BAR — full width ══ -->
+    <div class="pi-stats-bar">
+       <div class="pi-stats-row">
+              <!-- 1. Victorias -->
+          <div class="pi-stat-item pi-stat--win">
+            <span class="pi-stat-key">{{ 'PROFILE.INFO.WINS' | translate }}</span>
+            <span class="pi-stat-val">{{ p.wins }}</span>
+          </div>
+          <div class="pi-stat-divider"></div>
 
-    <!-- ══ COL DERECHA — Match History con scroll ══ -->
+          <!-- 2. Derrotas -->
+          <div class="pi-stat-item pi-stat--loss">
+            <span class="pi-stat-key">{{ 'PROFILE.INFO.LOSSES' | translate }}</span>
+            <span class="pi-stat-val">{{ p.losses }}</span>
+          </div>
+          <div class="pi-stat-divider"></div>
+
+          <!-- 3. Empates -->
+          <div class="pi-stat-item pi-stat--draw">
+            <span class="pi-stat-key">{{ 'PROFILE.INFO.DRAWS' | translate }}</span>
+            <span class="pi-stat-val">{{ p.draws }}</span>
+          </div>
+          <div class="pi-stat-divider"></div>
+
+          <!-- 4. Jugadas -->
+          <div class="pi-stat-item">
+            <span class="pi-stat-key">{{ 'PROFILE.INFO.PLAYED' | translate }}</span>
+            <span class="pi-stat-val">{{ p.totalGames }}</span>
+          </div>
+          <div class="pi-stat-divider"></div>
+
+          <!-- 5. Liga (reemplaza monedas) -->
+          <div class="pi-stat-item">
+            <span class="pi-stat-key">LIGA</span>
+            <span class="pi-stat-val" style="color: var(--gold);">{{ p.league }}</span>
+          </div>
+          <div class="pi-stat-divider"></div>
+
+          <!-- 6. Tasa de Victoria -->
+          <div class="pi-stat-item pi-stat-winrate">
+            <span class="pi-stat-key">{{ 'PROFILE.INFO.WIN_RATE' | translate }}</span>
+            <span class="pi-stat-val pi-stat-val--pct">{{ winRatePct(p) }}</span>
+          </div>
+       </div>
+    </div>
+
+    <!-- ══ MATCH HISTORY ══ -->
     <section class="pi-panel pi-history-panel">
-      <h3 class="pi-panel-title">{{ 'PROFILE.INFO.MATCH_HISTORY' | translate }}</h3>
+      <div class="pi-history-header">
+        <h3 class="pi-panel-title">{{ 'PROFILE.INFO.MATCH_HISTORY' | translate }}</h3>
+        <div class="pi-history-filters">
+          <button class="pi-filtro-btn"
+                  [class.pi-filtro-btn--activo]="filterActual() === 'todas'"
+                  (click)="cambiarFiltro('todas')">Todas</button>
+          <button class="pi-filtro-btn"
+                  [class.pi-filtro-btn--activo]="filterActual() === 'victoria'"
+                  (click)="cambiarFiltro('victoria')">Victorias</button>
+          <button class="pi-filtro-btn"
+                  [class.pi-filtro-btn--activo]="filterActual() === 'derrota'"
+                  (click)="cambiarFiltro('derrota')">Derrotas</button>
+          <button class="pi-filtro-btn"
+                  [class.pi-filtro-btn--activo]="filterActual() === 'empate'"
+                  (click)="cambiarFiltro('empate')">Empates</button>
+        </div>
+      </div>
+
       @if (p.recentGames.length === 0) {
         <p class="pi-empty">{{ 'PROFILE.INFO.NO_MATCH_HISTORY' | translate }}</p>
       } @else {
-        <div class="pi-history-list-wrap">
-          <ul class="pi-history-list">
-            @for (game of p.recentGames; track game.date) {
-              <li class="pi-history-row" [class]="'pi-history-row--' + game.result.toLowerCase()">
+        @if (partidasFiltradas().length === 0) {
+          <p class="pi-empty">No hay partidas para este filtro.</p>
+        } @else {
+          <div class="pi-history-list-wrap">
+            <ul class="pi-history-list">
+              @for (game of partidasFiltradas(); track game.date) {
+                <li class="pi-history-row" [class]="'pi-history-row--' + game.result.toLowerCase()">
 
-                <!-- Result pill -->
-                <span class="pi-history-result" [class]="'pi-history-result--' + game.result.toLowerCase()">
-                  {{ ('PROFILE.INFO.RESULT.' + game.result) | translate }}
-                </span>
-
-                <!-- Opponent -->
-                <div class="pi-history-opponent">
-                  <span class="pi-history-vs">{{ 'PROFILE.INFO.VS' | translate }}</span>
-                  <strong class="pi-history-name">{{ game.opponentUsername }}</strong>
-                </div>
-
-                <!-- Deck used -->
-                <div class="pi-history-deck">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pi-deck-icon">
-                    <rect x="2" y="3" width="20" height="14" rx="2"/>
-                    <path d="M8 21h8M12 17v4"/>
-                  </svg>
-                  <span>{{ game.deckName }}</span>
-                </div>
-
-                <!-- Mode + date -->
-                <div class="pi-history-meta">
-                  <span class="pi-history-mode">
-                    {{ ('PROFILE.INFO.MATCH_TYPE.' + game.matchType) | translate }}
+                  <span class="pi-history-result" [class]="'pi-history-result--' + game.result.toLowerCase()">
+                    <span style="display:inline-flex; align-items:center; gap:4px;">
+                      <span>●</span>
+                      <span>{{ game.result === 'WIN' ? 'Victoria' : game.result === 'LOSS' ? 'Derrota' : 'Empate' }}</span>
+                    </span>
                   </span>
-                  <span class="pi-history-date">{{ game.date | date:'MMM d, HH:mm' }}</span>
-                </div>
 
-              </li>
-            }
-          </ul>
-        </div>
+                  <div class="pi-history-opponent">
+                    <span class="pi-history-vs">{{ 'PROFILE.INFO.VS' | translate }}</span>
+                    <strong class="pi-history-name">{{ formatUsername(game.opponentUsername) }}</strong>
+                  </div>
+
+                  <div class="pi-history-deck">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pi-deck-icon">
+                      <rect x="2" y="3" width="20" height="14" rx="2"/>
+                      <path d="M8 21h8M12 17v4"/>
+                    </svg>
+                    <span>{{ game.deckName }}</span>
+                  </div>
+
+                  <div class="pi-history-meta">
+                    <span class="pi-history-mode">
+                      {{ ('PROFILE.INFO.MATCH_TYPE.' + game.matchType) | translate }}
+                    </span>
+                    <span class="pi-history-date">{{ game.date | date:'MMM d, HH:mm' }}</span>
+                  </div>
+
+                </li>
+              }
+            </ul>
+          </div>
+        }
       }
     </section>
 

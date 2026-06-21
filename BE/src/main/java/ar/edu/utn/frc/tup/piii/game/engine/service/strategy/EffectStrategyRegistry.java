@@ -5,8 +5,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.persistence.entity.AttackEffect;
 import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -23,21 +21,12 @@ public class EffectStrategyRegistry {
     private final Map<EffectType, AttackEffectStrategy> strategies;
     private final StatusEffectManager statusManager;
     private final RandomizerPort randomizer;
-    private final ObjectMapper objectMapper;
 
     public EffectStrategyRegistry(List<AttackEffectStrategy> all,
                                   StatusEffectManager statusManager,
                                   RandomizerPort randomizer) {
-        this(all, statusManager, randomizer, new ObjectMapper());
-    }
-
-    public EffectStrategyRegistry(List<AttackEffectStrategy> all,
-                                  StatusEffectManager statusManager,
-                                  RandomizerPort randomizer,
-                                  ObjectMapper objectMapper) {
         this.statusManager = statusManager;
         this.randomizer = randomizer == null ? new SecureRandomizer() : randomizer;
-        this.objectMapper = objectMapper == null ? new ObjectMapper() : objectMapper;
         EnumMap<EffectType, AttackEffectStrategy> map = new EnumMap<>(EffectType.class);
         for (AttackEffectStrategy s : all) {
             EffectType t = s.type();

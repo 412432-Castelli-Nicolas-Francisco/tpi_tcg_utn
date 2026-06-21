@@ -27,7 +27,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserCollectionController {
 
-    private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int MAX_PAGE_SIZE = 500;
 
     private final UserCollectionService userCollectionService;

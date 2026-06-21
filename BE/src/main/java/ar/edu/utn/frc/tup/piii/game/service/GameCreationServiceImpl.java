@@ -78,20 +78,12 @@ public class GameCreationServiceImpl implements GameCreationService {
     private Map<String, Long> botUserIdByDifficulty;
 
     @PostConstruct
-    void resolveBotUserIds() {
-        botUserIdByDifficulty = Map.of(
-            "EASY",   resolveBot("codemon_bot_easy"),
-            "MEDIUM", resolveBot("codemon_bot_medium"),
-            "HARD",   resolveBot("codemon_bot_hard")
-        );
-        log.info("Bot users resolved per difficulty: {}", botUserIdByDifficulty);
-    }
-
-    private Long resolveBot(String username) {
-        return userRepository.findByUsername(username)
+    void resolveBotUserId() {
+        botUserId = userRepository.findByUsername("codemon_bot_easy")
             .map(u -> u.getId())
             .orElseThrow(() -> new IllegalStateException(
-                "Bot user '" + username + "' not found in DB — check Flyway migrations"));
+                "Bot user 'codemon_bot_easy' not found in DB — check Flyway migrations"));
+        log.info("Bot user resolved: id={}", botUserId);
     }
 
     @Override

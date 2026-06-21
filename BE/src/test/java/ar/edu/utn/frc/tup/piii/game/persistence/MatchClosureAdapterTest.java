@@ -40,6 +40,7 @@ class MatchClosureAdapterTest {
     private ExperienceTransactionRepository experienceRepository;
     private JdbcTemplate jdbcTemplate;
     private GameStateSnapshotRepository snapshotRepository;
+    private CodemonMetrics metrics;
     private MatchClosureAdapter adapter;
 
     @BeforeEach
@@ -50,13 +51,15 @@ class MatchClosureAdapterTest {
         experienceRepository = mock(ExperienceTransactionRepository.class);
         jdbcTemplate = mock(JdbcTemplate.class);
         snapshotRepository = mock(GameStateSnapshotRepository.class);
+        metrics = mock(CodemonMetrics.class);
         adapter = new MatchClosureAdapter(
             gameRepository,
             userRepository,
             skillRatingRepository,
             experienceRepository,
             jdbcTemplate,
-            snapshotRepository
+            snapshotRepository,
+            metrics
         );
         ReflectionTestUtils.setField(adapter, "metrics", mock(CodemonMetrics.class));
         when(experienceRepository.findByUserIdAndGameId(any(), any())).thenReturn(Optional.empty());

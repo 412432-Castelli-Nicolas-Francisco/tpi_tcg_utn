@@ -26,8 +26,7 @@
             ],
             "styles": [
               "src/styles.css",
-              "node_modules/@fortawesome/fontawesome-free/css/all.min.css",
-              "node_modules/@blossom-carousel/web/dist/blossom-carousel-web.css"
+              "node_modules/@fortawesome/fontawesome-free/css/all.min.css"
             ],
             "define": {
               "global": "globalThis"
