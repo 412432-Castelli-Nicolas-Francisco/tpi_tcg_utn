@@ -86,6 +86,7 @@ export class WorldEngine {
       this.built.obstacles,
       this.playerName,
       this.canvas,
+      this.built.ground,
       (character) => {
         this.outlinePass.selectedObjects = [character];
       },
@@ -95,7 +96,11 @@ export class WorldEngine {
       this.built.scene,
       this.built.worldRadius,
     );
-    void this.creatures.load();
+    // Las criaturas deambulan sobre y=0 (no siguen relieve); en los mapas .glb
+    // con terreno quedarían enterradas, así que solo se cargan en el mundo plano.
+    if (lobby.kind === 'procedural') {
+      void this.creatures.load();
+    }
 
     this.resize();
     window.addEventListener('resize', this.onResize);

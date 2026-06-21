@@ -10,7 +10,7 @@
  * meshopt), dejarlo en assets/models/ y agregar una entrada acá. Cero cambios
  * en el engine.
  */
-export type LobbyId = 'base' | 'city' | 'battle' | 'circus';
+export type LobbyId = 'base' | 'battle' | 'circus';
 
 export interface LobbyDef {
   id: LobbyId;
@@ -45,17 +45,6 @@ export const LOBBIES: LobbyDef[] = [
     emoji: '🏡',
     kind: 'procedural',
     worldRadius: 140,
-  },
-  {
-    id: 'city',
-    name: 'Ciudad',
-    description: 'Metrópolis urbana con edificios y calles para explorar a pie.',
-    emoji: '🏙️',
-    kind: 'glb',
-    url: 'models/lobby-city.glb',
-    footprint: 260,
-    worldRadius: 120,
-    sky: 0xc3d4e6,
   },
   {
     id: 'battle',

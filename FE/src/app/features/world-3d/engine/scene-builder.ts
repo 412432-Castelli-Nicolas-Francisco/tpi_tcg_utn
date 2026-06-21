@@ -17,6 +17,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshToonMaterial,
+  Object3D,
   PlaneGeometry,
   Points,
   PointsMaterial,
@@ -56,6 +57,12 @@ export interface BuiltScene {
   obstacles: Obstacle[];
   /** Posiciones fijas donde criaturas deambulan (para world-engine). */
   trainerSpots: TrainerSpot[];
+  /**
+   * Objeto sobre el que el jugador "sigue el terreno" (raycast hacia abajo).
+   * Solo lo usan los mapas .glb con relieve; la escena procedural es plana y lo
+   * deja undefined → el jugador camina sobre y=0.
+   */
+  ground?: Object3D;
   /** Función a llamar cada frame con delta (s) para animar partículas, etc. */
   update: (elapsed: number) => void;
   dispose: () => void;

@@ -105,7 +105,8 @@ export function buildGlbScene(gradient: DataTexture, def: LobbyDef): BuiltScene 
     { x: 0, z: 14, creatureType: 'squirtle', wanderRadius: 6 },
   ];
 
-  return { scene, worldRadius, obstacles, trainerSpots, update, dispose };
+  // El jugador sigue el relieve del mapa con raycast hacia abajo (player-controller).
+  return { scene, worldRadius, obstacles, trainerSpots, ground: mapGroup, update, dispose };
 }
 
 /** Descarga el .glb, lo auto-escala/centra sobre y=0 y lo agrega a mapGroup. */

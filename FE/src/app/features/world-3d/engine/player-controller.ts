@@ -10,6 +10,7 @@ import {
   LoopRepeat,
   Object3D,
   PerspectiveCamera,
+  Raycaster,
   Scene,
   Sprite,
   SpriteMaterial,
@@ -69,6 +70,12 @@ export class PlayerController {
 
   private readonly playerRadius = 1.2;
 
+  // ── Seguimiento de terreno (mapas .glb con relieve) ───────────────────
+  private readonly groundRay = new Raycaster();
+  private readonly rayOrigin = new Vector3();
+  private static readonly RAY_DOWN = new Vector3(0, -1, 0);
+  private groundY = 0; // última altura de suelo conocida (suaviza saltos)
+
   private nameLabel?: Sprite;
 
   // Listeners de mouse/touch guardados para poder removerlos en dispose()
@@ -95,6 +102,11 @@ export class PlayerController {
     private readonly playerName: string,
     /** Canvas del renderer — usado para capturar drag de cámara. */
     private readonly canvas: HTMLCanvasElement,
+    /**
+     * Objeto sobre el que seguir el relieve (raycast). Undefined → mundo plano
+     * (escena procedural): el jugador se queda en y=0.
+     */
+    private readonly ground: Object3D | undefined,
     /** Se llama cuando el modelo está listo, con sus meshes (para outline). */
     private readonly onReady?: (character: Object3D) => void,
   ) {
@@ -239,9 +251,30 @@ export class PlayerController {
       this.body.rotation.y = this.heading;
     }
 
+    this.followGround(dt);
+
     this.setAnimation(moving ? this.walkAction : this.idleAction);
     this.mixer?.update(dt);
     this.updateCamera(dt);
+  }
+
+  /**
+   * Mantiene al jugador sobre el relieve del mapa: raycast hacia abajo desde
+   * muy arriba de su posición XZ y apoya los pies en el primer impacto. Suaviza
+   * la altura para que rampas/escalones no se sientan bruscos. Sin `ground`
+   * (mundo procedural plano) no hace nada → el jugador queda en y=0.
+   */
+  private followGround(dt: number): void {
+    if (!this.ground) return;
+    this.rayOrigin.set(this.body.position.x, 1000, this.body.position.z);
+    this.groundRay.set(this.rayOrigin, PlayerController.RAY_DOWN);
+    const hit = this.groundRay.intersectObject(this.ground, true)[0];
+    if (hit) {
+      this.groundY = hit.point.y;
+    }
+    // Lerp suave hacia la altura del suelo (evita teletransportes en bordes).
+    const lerp = 1 - Math.pow(0.0001, dt);
+    this.body.position.y += (this.groundY - this.body.position.y) * lerp;
   }
 
   /** Empuja al jugador fuera de cualquier casa con la que se solape. */
