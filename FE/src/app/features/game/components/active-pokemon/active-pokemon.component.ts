@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  OnDestroy,
   output,
   signal,
 } from '@angular/core';
@@ -1058,7 +1059,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
   `],
   host: { class: 'block' },
 })
-export class ActivePokemonComponent {
+export class ActivePokemonComponent implements OnDestroy {
   readonly energyIconUrl = energyIconUrl;
 
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -1370,6 +1371,27 @@ export class ActivePokemonComponent {
       this._hpAnimTimer = null;
     }
     this._hpAnimating.set(false);
+  }
+
+  ngOnDestroy(): void {
+    // Hay hasta ~12 instancias por tablero. Sin esto, los timers/rAF de
+    // animación pendientes siguen disparando (seteando signals) sobre un
+    // componente ya destruido si se navega fuera de la partida a mitad de una
+    // animación. Solo limpia recursos visuales; no toca estado de juego.
+    [
+      this._hitTimer,
+      this._koTimer,
+      this._clearHoldTimer,
+      this._statusTickTimer,
+      this._attackTimer,
+      this._statusAppliedTimer,
+      this._healTimer,
+    ].forEach((t) => {
+      if (t) clearTimeout(t);
+    });
+    this.cancelHpAnim(); // cancela _hpTickFrame (rAF) + _hpAnimTimer
+    const card = this.activeCardElement();
+    if (card) gsap.killTweensOf(card);
   }
 
   private startHpDamageAnim(from: number, to: number): void {

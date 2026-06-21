@@ -319,8 +319,8 @@
 .bi-stage {
   position: relative;
   width: min(960px, 90vw);
-  aspect-ratio: 16 / 9;
-  max-height: 82vh;
+  aspect-ratio: 16 / 7.68;
+  max-height: 86vh;
   background: #0a0a0f;
   border-radius: 14px;
   border: 1px solid rgba(232, 197, 71, 0.45);
@@ -349,47 +349,48 @@
 /* ─── Three.js WebGL flame canvases ─── */
 .bi-flame {
   position: absolute;
-  top: 0;
-  height: 100%;
-  width: 56%;
+  height: 95%;
+  width: 60%;
   z-index: 0;
   pointer-events: none;
   mix-blend-mode: screen;
 }
 
 .bi-flame--left {
+  bottom: 0;
   left: 0;
-  mask-image: linear-gradient(to right, black 45%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, black 45%, transparent 100%);
+  mask-image: linear-gradient(to right, black 25%, transparent 90%);
+  -webkit-mask-image: linear-gradient(to right, black 25%, transparent 90%);
 }
 
 .bi-flame--right {
+  bottom: 0;
   right: 0;
   transform: scaleX(-1);
-  mask-image: linear-gradient(to right, black 45%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, black 45%, transparent 100%);
+  mask-image: linear-gradient(to right, black 25%, transparent 90%);
+  -webkit-mask-image: linear-gradient(to right, black 25%, transparent 90%);
 }
 
 .bi-flame--top-left {
+  top: -5%;
   left: 0;
-  height: 40%;
   transform: scaleY(-1);
-  mask-image: linear-gradient(to right, black 45%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, black 45%, transparent 100%);
+  mask-image: linear-gradient(to right, black 25%, transparent 90%);
+  -webkit-mask-image: linear-gradient(to right, black 25%, transparent 90%);
 }
 
 .bi-flame--top-right {
+  top: -5%;
   right: 0;
-  height: 40%;
   transform: scaleX(-1) scaleY(-1);
-  mask-image: linear-gradient(to right, black 45%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, black 45%, transparent 100%);
+  mask-image: linear-gradient(to right, black 25%, transparent 90%);
+  -webkit-mask-image: linear-gradient(to right, black 25%, transparent 90%);
 }
 
 /* Top CODEMON COMPETITIVE logo */
 .bi-logo {
   position: absolute;
-  top: 38%;
+  top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 2;
@@ -466,11 +467,11 @@
 
 .bi-card--left {
   --card-glow: rgba(255, 80, 30, 0.22);
-  transform: translateX(-15%) translateY(-2%);
+  transform: translateX(-15%);
 }
 .bi-card--right {
   --card-glow: rgba(0, 120, 255, 0.22);
-  transform: translateX(15%) translateY(-2%);
+  transform: translateX(15%);
 }
 
 @keyframes cardBreathe {
@@ -570,7 +571,11 @@
   justify-content: center;
   gap: 0.5cqw;
   padding: 0.8cqw 0.6cqw;
+  text-align: center;
 }
+
+.bi-card--left .bi-info { transform: translate(-3%, 15%); }
+.bi-card--right .bi-info { transform: translate(3%, 15%); }
 
 .bi-info--empty { opacity: 0; }
 

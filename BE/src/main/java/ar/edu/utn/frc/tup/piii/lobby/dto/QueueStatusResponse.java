@@ -5,5 +5,7 @@ public record QueueStatusResponse(
     int position,
     int secondsWaiting,
     Long gameId,
-    boolean matched
+    boolean matched,
+    String opponentUsername,
+    Integer opponentRating
 ) {}

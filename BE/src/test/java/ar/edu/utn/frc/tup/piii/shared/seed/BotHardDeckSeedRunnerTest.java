@@ -51,6 +51,7 @@ import static org.mockito.Mockito.when;
 class BotHardDeckSeedRunnerTest {
 
     private static final Long BOT_ID = 3L;
+    private static final String CURRENT_DECK_NAME = "HARD - Yveltal Zoroark v2";
 
     @Mock private UserRepository userRepository;
     @Mock private DeckRepository deckRepository;
@@ -89,7 +90,7 @@ class BotHardDeckSeedRunnerTest {
 
         ArgumentCaptor<Deck> deckCaptor = ArgumentCaptor.forClass(Deck.class);
         verify(deckRepository).save(deckCaptor.capture());
-        assertThat(deckCaptor.getValue().getName()).isEqualTo("HARD - Yveltal Zoroark");
+        assertThat(deckCaptor.getValue().getName()).isEqualTo(CURRENT_DECK_NAME);
         assertThat(deckCaptor.getValue().isStarter()).isTrue();
         assertThat(deckCaptor.getValue().getUserId()).isEqualTo(BOT_ID);
 
@@ -126,7 +127,7 @@ class BotHardDeckSeedRunnerTest {
         assertThat(legacyAfter.getDeletedAt()).isNotNull();
 
         Deck created = savedDecks.getAllValues().stream()
-            .filter(d -> "HARD - Yveltal Zoroark".equals(d.getName()))
+            .filter(d -> CURRENT_DECK_NAME.equals(d.getName()))
             .findFirst().orElseThrow();
         assertThat(created.isStarter()).isTrue();
         verify(deckCardRepository, times(19)).save(any(DeckCard.class));
@@ -139,7 +140,7 @@ class BotHardDeckSeedRunnerTest {
     @Test
     void alreadyOnCurrent_skipsAllMutations() {
         Deck current = Deck.builder()
-            .id(7L).userId(BOT_ID).name("HARD - Yveltal Zoroark").isStarter(true).build();
+            .id(7L).userId(BOT_ID).name(CURRENT_DECK_NAME).isStarter(true).build();
         when(deckRepository.findByUserIdAndIsStarterTrue(BOT_ID)).thenReturn(List.of(current));
 
         runner.run();

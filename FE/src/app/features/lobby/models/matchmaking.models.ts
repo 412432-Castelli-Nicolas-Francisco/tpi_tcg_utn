@@ -36,6 +36,8 @@ export interface QueueStatusResponse {
   secondsWaiting: number;
   gameId: number | null;
   matched: boolean;
+  opponentUsername?: string | null;
+  opponentRating?: number | null;
 }
 
 export interface RoomMember {

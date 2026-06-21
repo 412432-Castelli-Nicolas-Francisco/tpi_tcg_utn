@@ -41,7 +41,6 @@ import java.util.concurrent.locks.Lock;
 @RequiredArgsConstructor
 public class MatchmakingService {
 
-    private static final int TIMEOUT_SECONDS      = 30;
     private static final int WINDOW_BASE          = 100;
     private static final int WINDOW_STEP          = 50;
     private static final int WINDOW_STEP_INTERVAL = 5;
@@ -64,6 +63,9 @@ public class MatchmakingService {
 
     @Value("${spring.profiles.active:dev}")
     private String profile;
+
+    @Value("${codemon.matchmaking.timeout-seconds:300}")
+    private int timeoutSeconds;
 
     // -------------------------------------------------------------------------
     // Public API
@@ -126,19 +128,26 @@ public class MatchmakingService {
         if (waiting.isPresent()) {
             long secondsWaiting = calculateSecondsWaiting(userId);
             int position = estimatePosition(userId, waiting.get().getSkillRating());
-            return new QueueStatusResponse(true, position, (int) secondsWaiting, null, false);
+            return new QueueStatusResponse(true, position, (int) secondsWaiting, null, false, null, null);
         }
         Optional<QueueEntry> matched =
             queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(userId, "MATCHED");
-        if (matched.isPresent()
-                && matched.get().getGameId() != null
-                && gameRepository.findById(matched.get().getGameId())
-                    .filter(game -> "ACTIVE".equals(game.getStatus())
-                        || "SETUP".equals(game.getStatus()))
-                    .isPresent()) {
-            return new QueueStatusResponse(false, 0, 0, matched.get().getGameId(), true);
+        if (matched.isPresent() && matched.get().getGameId() != null) {
+            var gameOpt = gameRepository.findById(matched.get().getGameId())
+                .filter(game -> "ACTIVE".equals(game.getStatus()) || "SETUP".equals(game.getStatus()));
+            if (gameOpt.isPresent()) {
+                var game = gameOpt.get();
+                Long opponentId = userId.equals(game.getPlayer1Id()) ? game.getPlayer2Id() : game.getPlayer1Id();
+                String opponentUsername = opponentId != null
+                    ? userRepository.findById(opponentId).map(u -> u.getUsername()).orElse(null)
+                    : null;
+                Integer opponentRating = opponentId != null
+                    ? skillRatingRepo.findByUserId(opponentId).map(SkillRating::getCurrentRating).orElse(null)
+                    : null;
+                return new QueueStatusResponse(false, 0, 0, matched.get().getGameId(), true, opponentUsername, opponentRating);
+            }
         }
-        return new QueueStatusResponse(false, 0, 0, null, false);
+        return new QueueStatusResponse(false, 0, 0, null, false, null, null);
     }
 
     @Scheduled(fixedRate = 3000)
@@ -212,7 +221,7 @@ public class MatchmakingService {
 
             long secondsWaiting = calculateSecondsWaiting(userId);
 
-            if (secondsWaiting >= TIMEOUT_SECONDS) {
+            if (secondsWaiting >= timeoutSeconds) {
                 handleTimeout(userId, queueKey);
                 processed.add(userId);
                 continue;

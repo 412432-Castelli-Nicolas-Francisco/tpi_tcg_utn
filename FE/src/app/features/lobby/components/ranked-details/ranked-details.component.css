@@ -2,15 +2,16 @@
 
 /* ── Backdrop ─────────────────────────────────────────── */
 .rd-backdrop {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 10;
-  background: rgba(0, 0, 0, 0.88);
-  backdrop-filter: blur(10px);
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(18px) saturate(0.7);
+  -webkit-backdrop-filter: blur(18px) saturate(0.7);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
+  padding: 24px;
   animation: rdFadeIn 0.2s ease;
 }
 
@@ -22,11 +23,16 @@
 /* ── Modal ────────────────────────────────────────────── */
 .rd-modal {
   position: relative;
-  width: 100%;
-  height: 100%;
+  width: min(1800px, calc(100vw - 48px));
+  height: min(980px, calc(100vh - 48px));
   display: flex;
   flex-direction: column;
   background: #08090f;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  box-shadow:
+    0 34px 90px rgba(0, 0, 0, 0.64),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.025);
   overflow: hidden;
   animation: rdFadeIn 0.22s ease;
 }
@@ -736,11 +742,12 @@
 
 /* ── Zoom overlay ─────────────────────────────────────── */
 .rd-zoom-backdrop {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 10000;
   background: rgba(0, 0, 0, 0.82);
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -64,21 +64,22 @@ float fbm (in vec2 st) {
 void main() {
   float velocity = 60.001;
   float scale = 0.01;
-  float brightness = 0.8;
+  float brightness = 0.5;
   float shift = 1.0;
 
   vec2 customFragCoord = vec2(gl_FragCoord.x, gl_FragCoord.y - uTime * velocity) * scale;
   float noise1 = fbm(customFragCoord);
   float noise2 = brightness * (fbm(customFragCoord + noise1 - (uTime / 6.0)) * shift);
 
-  vec3 verticalGradient = vec3(1.8 * gl_FragCoord.y / uResolution.y) - 0.5;
+  float verticalGradient = 0.7 * gl_FragCoord.y / uResolution.y;
 
   vec3 cDark = vec3(15, 17, 26) / 255.0;
 
   vec3 color = mix(uColor1 / 255.0, cDark, noise2) + mix(uColor2 / 255.0, cDark, noise1);
 
-  vec3 fire = color - verticalGradient - noise2 + noise1;
-  gl_FragColor = vec4(fire, 1.0);
+  vec3 tint = uColor1 / 255.0;
+  vec3 fire = color - vec3(verticalGradient) - noise2 + noise1 * tint * 0.9 + tint * 0.18;
+  gl_FragColor = vec4(clamp(fire, 0.0, 1.0), 1.0);
 }
 `;
 

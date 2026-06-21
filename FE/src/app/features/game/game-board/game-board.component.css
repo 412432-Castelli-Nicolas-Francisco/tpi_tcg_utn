@@ -791,12 +791,14 @@
   bottom: calc(50% + 7.5rem + 0.75rem);
   z-index: var(--z-overlays);
   display: inline-flex;
-  flex-direction: column;
-  gap: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.65rem;
   padding: 0.45rem 0.75rem;
   border-radius: 4px;
   text-align: center;
-  width: 128px;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
   box-sizing: border-box;
   pointer-events: none;
 }
@@ -813,12 +815,6 @@
     bottom: calc(11rem + 96px * 0.9 + 0.75rem);
   }
 }
-.turn-pill--hud .turn-pill__t,
-.turn-pill--hud .turn-pill__s,
-.turn-pill--hud .turn-pill__timer {
-  min-width: 0;
-  text-align: center;
-}
 .turn-pill__t {
   font-weight: 500;
   color: var(--cta-yellow, #fbbf24);
@@ -830,6 +826,12 @@
   padding-top: 0.18rem;
   margin-top: 0.18rem;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.turn-pill--hud .turn-pill__s,
+.turn-pill--hud .turn-pill__timer {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0;
 }
 .turn-pill__timer {
   font-weight: 500;

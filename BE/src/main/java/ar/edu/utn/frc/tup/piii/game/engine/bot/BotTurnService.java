@@ -149,6 +149,13 @@ public class BotTurnService {
             return null;
         }
 
+        if (strategy instanceof BotTacticalStrategy tacticalStrategy) {
+            GameAction tactical = tacticalStrategy.chooseAction(context, actions);
+            if (tactical != null && actions.contains(tactical)) {
+                return tactical;
+            }
+        }
+
         Optional<GameAction> bench = firstOfType(actions, ActionType.SELECT_BENCH_TARGETS);
         if (bench.isPresent()) {
             return bench.get();

@@ -92,6 +92,7 @@ class MatchmakingIntegrationTest {
         ReflectionTestUtils.setField(keyBuilder, "env", "dev");
         ReflectionTestUtils.setField(service, "keyBuilder", keyBuilder);
         ReflectionTestUtils.setField(service, "profile", "dev");
+        ReflectionTestUtils.setField(service, "timeoutSeconds", 30);
 
         Lock lock = mock(Lock.class);
         when(lock.tryLock()).thenReturn(true);

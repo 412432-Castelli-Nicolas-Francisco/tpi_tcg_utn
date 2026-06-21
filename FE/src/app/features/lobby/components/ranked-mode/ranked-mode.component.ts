@@ -19,7 +19,7 @@ import { TemplatePortal } from '@angular/cdk/portal';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { of, timer } from 'rxjs';
+import { Subscription, of, timer } from 'rxjs';
 import { catchError, switchMap, take, tap } from 'rxjs/operators';
 import { DeckListItem } from '../../../../shared/models/card.models';
 import { getDeckImage } from '../../../../shared/utils/deck-image.util';
@@ -57,6 +57,7 @@ export class RankedModeComponent implements OnInit, OnDestroy {
   private overlayRef: OverlayRef | null = null;
   readonly modalTpl = viewChild<TemplateRef<unknown>>('modalTpl');
   private countdownGameId: number | null = null;
+  private queueStatusPollSub: Subscription | null = null;
 
   readonly selectedDeckId = signal<number | null>(null);
   readonly decks = signal<DeckListItem[]>([]);
@@ -134,20 +135,12 @@ export class RankedModeComponent implements OnInit, OnDestroy {
         this.error.set(null);
         this.queuePosition.set(data.position);
         this.estimatedWait.set(data.estimatedWaitTime);
+        this.startQueueStatusPolling();
       } else if (event.eventType === 'MATCH_FOUND') {
         const data = event.payload as MatchFoundData;
-        this.isSearching.set(false);
-        this.isFindingMatch.set(false);
-        this.matchFound.set(true);
-        this.opponentName.set(data.opponent.username);
-        this.opponentRank.set(data.opponent.rating > 0 ? `${data.opponent.rating} ELO` : null);
-        this.opponentRatingValue.set(data.opponent.rating > 0 ? data.opponent.rating : null);
-        const oppLeague = this.ratingToLeague(data.opponent.rating);
-        this.opponentRankImage.set(this.leagueImage(oppLeague));
-        this.opponentRankName.set(this.formatLeague(oppLeague));
-        this.storeMatchIntro(data.gameId, data.opponent.username);
-        this.startCountdown(data.gameId);
+        this.applyMatchFound(data.gameId, data.opponent.username, data.opponent.rating);
       } else if (event.eventType === 'QUEUE_TIMEOUT') {
+        this.stopQueueStatusPolling();
         this.isSearching.set(false);
         this.error.set('No opponent was found before the queue timed out.');
       }
@@ -159,6 +152,7 @@ export class RankedModeComponent implements OnInit, OnDestroy {
       this.overlayRef.dispose();
       this.overlayRef = null;
     }
+    this.stopQueueStatusPolling();
   }
 
   ngOnInit(): void {
@@ -184,21 +178,16 @@ export class RankedModeComponent implements OnInit, OnDestroy {
         if (!status) return;
 
         if (status.matched && status.gameId !== null) {
-          this.isSearching.set(false);
-          this.isFindingMatch.set(false);
-          this.matchFound.set(true);
-          this.opponentName.set(this.opponentName() ?? 'Opponent');
-          this.startCountdown(status.gameId);
+          this.applyMatchFound(
+            status.gameId,
+            status.opponentUsername ?? this.opponentName() ?? 'Opponent',
+            status.opponentRating ?? this.opponentRatingValue() ?? 0,
+          );
           return;
         }
 
         if (status.queued) {
-          this.matchFound.set(false);
-          this.isSearching.set(true);
-          this.isFindingMatch.set(false);
-          this.error.set(null);
-          this.queuePosition.set(status.position);
-          this.estimatedWait.set(status.secondsWaiting);
+          this.applyQueuedStatus(status.position, status.secondsWaiting);
         }
       });
   }
@@ -284,18 +273,22 @@ export class RankedModeComponent implements OnInit, OnDestroy {
       next: (status) => {
         this.isFindingMatch.set(false);
         if (status.matched && status.gameId !== null) {
-          this.isSearching.set(false);
-          this.matchFound.set(true);
-          this.opponentName.set(this.opponentName() ?? 'Opponent');
-          this.startCountdown(status.gameId);
+          this.applyMatchFound(
+            status.gameId,
+            status.opponentUsername ?? this.opponentName() ?? 'Opponent',
+            status.opponentRating ?? this.opponentRatingValue() ?? 0,
+          );
           return;
         }
-        this.isSearching.set(status.queued);
-        this.queuePosition.set(status.position);
-        this.estimatedWait.set(status.secondsWaiting);
+        if (status.queued) {
+          this.applyQueuedStatus(status.position, status.secondsWaiting);
+        } else {
+          this.isSearching.set(false);
+        }
       },
       error: (err) => {
         this.isFindingMatch.set(false);
+        this.stopQueueStatusPolling();
         this.error.set(err?.error?.message ?? 'Could not enter queue.');
       },
     });
@@ -303,7 +296,10 @@ export class RankedModeComponent implements OnInit, OnDestroy {
 
   onCancelSearch(): void {
     this.matchmakingService.cancelSearch().subscribe({
-      next: () => this.isSearching.set(false),
+      next: () => {
+        this.stopQueueStatusPolling();
+        this.isSearching.set(false);
+      },
     });
   }
 
@@ -366,5 +362,62 @@ export class RankedModeComponent implements OnInit, OnDestroy {
   private getInitialDeckId(decks: DeckListItem[]): number | null {
     const validDecks = decks.filter((deck) => deck.isValid ?? deck.cardCount === 60);
     return validDecks.find((deck) => deck.isFavorite)?.id ?? validDecks[0]?.id ?? null;
+  }
+
+  private applyQueuedStatus(position: number, secondsWaiting: number): void {
+    this.matchFound.set(false);
+    this.isSearching.set(true);
+    this.isFindingMatch.set(false);
+    this.error.set(null);
+    this.queuePosition.set(position);
+    this.estimatedWait.set(secondsWaiting);
+    this.startQueueStatusPolling();
+  }
+
+  private applyMatchFound(gameId: number, opponentName: string, opponentRating: number): void {
+    this.stopQueueStatusPolling();
+    this.isSearching.set(false);
+    this.isFindingMatch.set(false);
+    this.matchFound.set(true);
+    this.opponentName.set(opponentName);
+    this.opponentRank.set(opponentRating > 0 ? `${opponentRating} ELO` : null);
+    this.opponentRatingValue.set(opponentRating > 0 ? opponentRating : null);
+    const oppLeague = this.ratingToLeague(opponentRating);
+    this.opponentRankImage.set(this.leagueImage(oppLeague));
+    this.opponentRankName.set(this.formatLeague(oppLeague));
+    this.storeMatchIntro(gameId, opponentName);
+    this.startCountdown(gameId);
+  }
+
+  private startQueueStatusPolling(): void {
+    if (this.queueStatusPollSub !== null) return;
+
+    this.queueStatusPollSub = timer(3000, 3000)
+      .pipe(
+        switchMap(() => this.matchmakingService.getQueueStatus().pipe(catchError(() => of(null)))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((status) => {
+        if (!this.isSearching() || this.matchFound()) {
+          this.stopQueueStatusPolling();
+          return;
+        }
+        if (!status) return;
+        if (status.matched && status.gameId !== null) {
+          this.applyMatchFound(
+            status.gameId,
+            status.opponentUsername ?? this.opponentName() ?? 'Opponent',
+            status.opponentRating ?? this.opponentRatingValue() ?? 0,
+          );
+        } else if (status.queued) {
+          this.queuePosition.set(status.position);
+          this.estimatedWait.set(status.secondsWaiting);
+        }
+      });
+  }
+
+  private stopQueueStatusPolling(): void {
+    this.queueStatusPollSub?.unsubscribe();
+    this.queueStatusPollSub = null;
   }
 }

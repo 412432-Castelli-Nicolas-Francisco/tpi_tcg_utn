@@ -1,5 +1,5 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { RankedModeComponent } from './ranked-mode.component';
@@ -15,6 +15,7 @@ describe('RankedModeComponent', () => {
   let component: RankedModeComponent;
   let fixture: ComponentFixture<RankedModeComponent>;
   let eventsSignal: ReturnType<typeof signal<null>>;
+  let router: Router;
 
   const deckServiceMock = {
     getMyDecks: jasmine.createSpy('getMyDecks').and.returnValue(of([])),
@@ -114,6 +115,7 @@ describe('RankedModeComponent', () => {
 
     fixture = TestBed.createComponent(RankedModeComponent);
     component = fixture.componentInstance;
+    router = TestBed.inject(Router);
     fixture.detectChanges();
   });
 
@@ -168,6 +170,27 @@ describe('RankedModeComponent', () => {
     expect(matchmakingServiceMock.findMatch).toHaveBeenCalledWith(10);
     expect(component.isSearching()).toBeTrue();
   });
+
+  it('should recover a found match by polling queue status while searching', fakeAsync(() => {
+    spyOn(router, 'navigate').and.resolveTo(true);
+    matchmakingServiceMock.getQueueStatus.and.returnValue(of({
+      queued: false,
+      position: 0,
+      secondsWaiting: 0,
+      gameId: 77,
+      matched: true,
+    }));
+
+    component.selectedDeckId.set(10);
+    component.onFindMatch();
+    tick(3000);
+
+    expect(component.matchFound()).toBeTrue();
+    expect(component.isSearching()).toBeFalse();
+    expect(component.opponentName()).toBe('Opponent');
+
+    tick(10_000);
+  }));
 
   it('onCancelSearch should set isSearching to false', () => {
     component.isSearching.set(true);

@@ -84,6 +84,7 @@ class MatchmakingServiceTest {
         ReflectionTestUtils.setField(realKeyBuilder, "env", "dev");
         ReflectionTestUtils.setField(service, "keyBuilder", realKeyBuilder);
         ReflectionTestUtils.setField(service, "profile", "dev");
+        ReflectionTestUtils.setField(service, "timeoutSeconds", 30);
         mockLock = mock(Lock.class);
         when(redisTemplate.opsForZSet()).thenReturn(zSetOps);
         when(redisTemplate.opsForValue()).thenReturn(valueOps);

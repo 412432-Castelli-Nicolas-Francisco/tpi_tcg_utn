@@ -113,6 +113,8 @@ app:
 codemon:
   collection:
     total-cards-in-set: 146
+  matchmaking:
+    timeout-seconds: ${MATCHMAKING_TIMEOUT_SECONDS:300}
   jwt:
     secret: ${JWT_SECRET:dev_secret_cambiar_en_prod_min32chars}
     expiry-ms: ${JWT_EXPIRY_MS:900000}
