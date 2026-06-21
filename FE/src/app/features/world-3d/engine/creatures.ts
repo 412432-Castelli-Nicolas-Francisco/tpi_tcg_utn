@@ -1,4 +1,5 @@
 import { AnimationMixer, Box3, Object3D, Scene, Vector3 } from 'three';
+import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 import { loadGltf } from './asset-loader';
 
@@ -39,15 +40,9 @@ const SPECS: CreatureSpec[] = [
   { url: 'models/creature-horse.glb', count: 2, flying: false, targetSize: 4, speed: 5, yawOffset: Math.PI / 2, wander: 18 },
   { url: 'models/creature-parrot.glb', count: 4, flying: true, targetSize: 2, speed: 9, yawOffset: Math.PI / 2, wander: 26 },
   { url: 'models/creature-flamingo.glb', count: 2, flying: true, targetSize: 3, speed: 8, yawOffset: Math.PI / 2, wander: 26 },
-  // Pokémon estáticos (sin esqueleto): deambulan a saltos hacia donde miran.
+  // Pokémon: se agregan acá los modelos oficiales (.glb) a medida que se extraen.
+  // Estáticos -> speed: 0 (saltitos). Rigged con animación -> speed: 4-6 (modo glide).
   { url: 'models/creature-pikachu.glb', count: 2, flying: false, targetSize: 2.2, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
-  { url: 'models/creature-bulbasaur.glb', count: 2, flying: false, targetSize: 2.4, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
-  { url: 'models/creature-squirtle.glb', count: 2, flying: false, targetSize: 2.3, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
-  { url: 'models/creature-charmander.glb', count: 2, flying: false, targetSize: 2.3, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
-  { url: 'models/creature-eevee.glb', count: 2, flying: false, targetSize: 2.2, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
-  { url: 'models/creature-bellsprout.glb', count: 1, flying: false, targetSize: 2.4, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
-  { url: 'models/creature-magikarp.glb', count: 1, flying: false, targetSize: 2.6, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
-  { url: 'models/creature-haunter.glb', count: 1, flying: false, targetSize: 2.6, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
 ];
 
 /**
@@ -77,7 +72,9 @@ export class CreatureManager {
         const footOffset = -box.min.y * scale; // apoya el punto más bajo en y=0
 
         for (let i = 0; i < spec.count; i++) {
-          const root = model.scene.clone(true);
+          // SkeletonUtils.clone para que cada instancia tenga su propio esqueleto
+          // (Object3D.clone comparte huesos entre clones y rompe la animación).
+          const root = cloneSkeleton(model.scene);
           root.scale.setScalar(scale);
 
           let mixer: AnimationMixer | undefined;
@@ -99,7 +96,9 @@ export class CreatureManager {
             footOffset,
             home,
             target: home.clone(),
-            mode: !mixer && !spec.flying ? 'hop' : 'glide',
+            // estáticos (speed 0, no voladores) deambulan a saltos aunque tengan
+            // clip de idle; el resto se desliza reproduciendo su animación.
+            mode: spec.speed === 0 && !spec.flying ? 'hop' : 'glide',
             hopping: false,
             hopT: 0,
             hopFrom: new Vector3(),
@@ -143,6 +142,7 @@ export class CreatureManager {
   }
 
   private updateHop(c: Creature, dt: number): void {
+    c.mixer?.update(dt); // idle (orejas/cola/respiración) mientras deambula a saltos
     if (c.hopping) {
       c.hopT += dt / HOP_DUR;
       const t = Math.min(c.hopT, 1);
