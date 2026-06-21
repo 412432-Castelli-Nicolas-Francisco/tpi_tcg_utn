@@ -262,21 +262,40 @@ const RARITY_LABELS: Record<string, string> = {
           <div class="spotlight-card-column">
             <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
 
-            <div
-              class="spot-card-tilt-wrap"
-              (mousemove)="onTiltMove($event)"
-              (mouseleave)="onTiltLeave($event)"
-            >
-              <img
-                [src]="cardValue.imageLargeUrl"
-                [alt]="cardValue.name"
-                class="spot-card-img-bare"
-                [class]="'spot-card-img-bare rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
-                [style.--rarity-color]="rarityColor(rk)"
-                [style.--rarity-glow]="rarityGlow(rk)"
-                draggable="false"
-              />
-            </div>
+            @if (isHoloEX(cardValue)) {
+              <div class="spot-card-tilt-wrap">
+                <div class="card holo-card"
+                     data-rarity="rare holo v"
+                     data-subtypes="ex"
+                     data-supertype="pokémon"
+                     #holoCardEl>
+                  <div class="card__translater">
+                    <div class="card__rotator"
+                         (pointermove)="onHoloPointerMove($event, holoCardEl)"
+                         (pointerleave)="onHoloPointerLeave(holoCardEl)">
+                      <img class="card__front" [src]="cardValue.imageLargeUrl" [alt]="cardValue.name" draggable="false" />
+                      <div class="card__shine"></div>
+                      <div class="card__glare"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <div
+                class="spot-card-tilt-wrap"
+                (mousemove)="onTiltMove($event)"
+                (mouseleave)="onTiltLeave($event)"
+              >
+                <img
+                  [src]="cardValue.imageLargeUrl"
+                  [alt]="cardValue.name"
+                  [class]="'spot-card-img-bare rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
+                  [style.--rarity-color]="rarityColor(rk)"
+                  [style.--rarity-glow]="rarityGlow(rk)"
+                  draggable="false"
+                />
+              </div>
+            }
 
             <div class="spotlight-caption">
               @if (collectionCount) {
@@ -1206,7 +1225,10 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   }
 
   private runEntranceAnim() {
-    const img = this.elRef.nativeElement.querySelector('.spot-card-img-bare') as HTMLElement;
+    const img = (
+      this.elRef.nativeElement.querySelector('.spot-card-img-bare') ??
+      this.elRef.nativeElement.querySelector('.holo-card')
+    ) as HTMLElement | null;
     const panel = this.elRef.nativeElement.querySelector('.spotlight-details-panel') as HTMLElement;
     const eyebrow = this.elRef.nativeElement.querySelector('.spot-eyebrow') as HTMLElement;
     const badge = this.elRef.nativeElement.querySelector('.collection-count-badge') as HTMLElement;
@@ -1353,5 +1375,32 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
       return 'Card not found';
     }
     return 'Unable to load card details';
+  }
+
+  isHoloEX(card: Card): boolean {
+    return card.subtypes?.includes('EX') === true;
+  }
+
+  onHoloPointerMove(event: PointerEvent, cardEl: HTMLElement): void {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const px = Math.min(Math.max(((event.clientX - rect.left) / rect.width) * 100, 0), 100);
+    const py = Math.min(Math.max(((event.clientY - rect.top) / rect.height) * 100, 0), 100);
+    const cx = px - 50;
+    const cy = py - 50;
+    cardEl.style.setProperty('--pointer-x', `${px.toFixed(1)}%`);
+    cardEl.style.setProperty('--pointer-y', `${py.toFixed(1)}%`);
+    cardEl.style.setProperty('--background-x', `${(37 + (px / 100) * 26).toFixed(1)}%`);
+    cardEl.style.setProperty('--background-y', `${(33 + (py / 100) * 34).toFixed(1)}%`);
+    cardEl.style.setProperty('--rotate-x', `${(-cx / 3.5).toFixed(1)}deg`);
+    cardEl.style.setProperty('--rotate-y', `${(cy / 3.5).toFixed(1)}deg`);
+    cardEl.style.setProperty('--card-opacity', '1');
+  }
+
+  onHoloPointerLeave(cardEl: HTMLElement): void {
+    cardEl.style.setProperty('--rotate-x', '0deg');
+    cardEl.style.setProperty('--rotate-y', '0deg');
+    cardEl.style.setProperty('--card-opacity', '0');
+    cardEl.style.setProperty('--background-x', '50%');
+    cardEl.style.setProperty('--background-y', '50%');
   }
 }

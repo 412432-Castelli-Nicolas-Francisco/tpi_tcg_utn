@@ -52,7 +52,7 @@ public class BotHardDeckSeedRunner implements CommandLineRunner {
      * Bump this name whenever the deck composition below changes. The seeder soft-deletes
      * any older starter deck owned by the bot whose name doesn't match this constant.
      */
-    private static final String DECK_NAME = "HARD - Yveltal Zoroark";
+    private static final String DECK_NAME = "HARD - Yveltal Zoroark v2";
 
     private static final String DECK_DESCRIPTION =
         "Mono-Darkness competitive deck for HARD bot — Yveltal-EX finisher with Zoroark "
@@ -62,10 +62,10 @@ public class BotHardDeckSeedRunner implements CommandLineRunner {
     private static final List<DeckCardSpec> HARD_DECK = List.of(
         // Pokémon (16)
         new DeckCardSpec("xy1-79", 4),   // Yveltal-EX
-        new DeckCardSpec("xy1-78", 3),   // Yveltal
-        new DeckCardSpec("xy1-68", 4),   // Sableye
+        new DeckCardSpec("xy1-78", 4),   // Yveltal
+        new DeckCardSpec("xy1-68", 2),   // Sableye
         new DeckCardSpec("xy1-72", 3),   // Zorua
-        new DeckCardSpec("xy1-73", 2),   // Zoroark
+        new DeckCardSpec("xy1-73", 3),   // Zoroark
         // Trainers — Supporters (8)
         new DeckCardSpec("xy1-122", 4),  // Professor Sycamore
         new DeckCardSpec("xy1-127", 3),  // Shauna
@@ -76,10 +76,10 @@ public class BotHardDeckSeedRunner implements CommandLineRunner {
         new DeckCardSpec("xy1-124", 2),  // Red Card
         new DeckCardSpec("xy1-128", 2),  // Super Potion
         new DeckCardSpec("xy1-120", 1),  // Max Revive
-        new DeckCardSpec("xy1-116", 1),  // Evosoda
-        // Trainers — Tools (6)
+        new DeckCardSpec("xy1-116", 2),  // Evosoda
+        // Trainers — Tools (5)
         new DeckCardSpec("xy1-121", 4),  // Muscle Band
-        new DeckCardSpec("xy1-119", 2),  // Hard Charm
+        new DeckCardSpec("xy1-119", 1),  // Hard Charm
         // Trainers — Stadium (2)
         new DeckCardSpec("xy1-126", 2),  // Shadow Circle
         // Energies (16)

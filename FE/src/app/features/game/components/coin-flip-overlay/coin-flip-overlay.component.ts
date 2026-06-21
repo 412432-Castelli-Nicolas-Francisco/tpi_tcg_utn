@@ -48,10 +48,10 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
           [style.--flip-duration]="flipDurationMs() + 'ms'"
         >
           <div class="coin__face coin__face--heads">
-            <img src="assets/coins/gold-portrait-coin.png" alt="" class="coin__image" />
+            <img src="assets/coins/gold-portrait-coin.webp" alt="" class="coin__image" />
           </div>
           <div class="coin__face coin__face--tails">
-            <img src="assets/coins/gold-token-tail-coin.png" alt="" class="coin__image" />
+            <img src="assets/coins/gold-token-tail-coin.webp" alt="" class="coin__image" />
           </div>
         </div>
       </div>

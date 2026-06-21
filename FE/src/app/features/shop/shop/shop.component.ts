@@ -291,6 +291,13 @@ export class ShopComponent implements OnInit, OnDestroy {
     }
   }
 
+  onGoToCollection(): void {
+    this.openingPack.set(null);
+    this.openingPackIndex.set(0);
+    this.totalPacksToOpen.set(0);
+    this.router.navigate(['/launcher/collection']);
+  }
+
   onBuyCoins(pkg: CoinPackage): void {
     if (this.buyingPackageId()) return;
     this.buyingPackageId.set(pkg.id);

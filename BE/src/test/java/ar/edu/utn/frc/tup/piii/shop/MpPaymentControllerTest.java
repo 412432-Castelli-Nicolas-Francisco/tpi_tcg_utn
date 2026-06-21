@@ -19,10 +19,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.test.web.servlet.MockMvc;
 
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -67,25 +71,27 @@ class MpPaymentControllerTest {
                 10L, "Starter Pack", 100L, BigDecimal.valueOf(500),
                 LocalDateTime.of(2025, 1, 15, 10, 0));
 
-        when(mpPaymentService.getPaymentHistory(anyLong())).thenReturn(List.of(item));
+        when(mpPaymentService.getPaymentHistory(anyLong(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(item)));
 
         // When / Then
         mockMvc.perform(get("/api/payments/history"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(10))
-                .andExpect(jsonPath("$[0].packageName").value("Starter Pack"))
-                .andExpect(jsonPath("$[0].coinsAmount").value(100));
+                .andExpect(jsonPath("$.content[0].id").value(10))
+                .andExpect(jsonPath("$.content[0].packageName").value("Starter Pack"))
+                .andExpect(jsonPath("$.content[0].coinsAmount").value(100));
     }
 
     @Test
     void getHistory_returnsEmptyList_whenNoHistory() throws Exception {
         // Given
-        when(mpPaymentService.getPaymentHistory(anyLong())).thenReturn(List.of());
+        when(mpPaymentService.getPaymentHistory(anyLong(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
 
         // When / Then
         mockMvc.perform(get("/api/payments/history"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$").isEmpty());
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content").isEmpty());
     }
 }

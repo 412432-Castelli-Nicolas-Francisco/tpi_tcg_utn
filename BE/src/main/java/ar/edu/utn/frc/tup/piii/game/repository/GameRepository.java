@@ -33,6 +33,9 @@ public interface GameRepository extends JpaRepository<Game, Long> {
     /** Used by TurnTimeoutJob to pick up expired turns. */
     List<Game> findByStatusAndNextTimeoutAtLessThanEqual(String status, LocalDateTime cutoff);
 
+    /** Used by TurnTimeoutJob to pick up expired visible turn clocks. */
+    List<Game> findByStatusAndTurnDeadlineAtLessThanEqual(String status, LocalDateTime cutoff);
+
     /**
      * Picks up games stuck in SETUP (turn_number = 0, current_turn_player_id is null)
      * whose deadline expired long ago. These never reach the regular timeout job

@@ -19,10 +19,12 @@ export enum ActionType {
   SELECT_ATTACH_TARGETS = 'SELECT_ATTACH_TARGETS',
   SELECT_ENERGY_MOVE = 'SELECT_ENERGY_MOVE',
   SELECT_SWITCH_TARGET = 'SELECT_SWITCH_TARGET',
+  SELECT_DECK_SEARCH_TARGET = 'SELECT_DECK_SEARCH_TARGET',
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
   CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
   MULLIGAN_ACK = 'MULLIGAN_ACK',
+  CLIENT_READY = 'CLIENT_READY',
 }
 
 export enum StatusCondition {
@@ -144,6 +146,16 @@ export interface PendingEnergyMoveDTO {
   availableTargetInstanceIds: string[];
 }
 
+export interface PendingDeckSearchDTO {
+  attackerInstanceId: string;
+  attackerCardId: string;
+  attackName: string;
+  requiredType: string | null;
+  requiredSupertype: string | null;
+  eligibleCardIds: string[];
+  shuffleAfter: boolean;
+}
+
 export interface GameStateDTO {
   gameId: number;
   currentStateName: string;
@@ -163,6 +175,9 @@ export interface GameStateDTO {
   awaitingEnergyMoveSelection?: boolean;
   awaitingEnergyMovePlayerId?: number | null;
   pendingEnergyMove?: PendingEnergyMoveDTO | null;
+  awaitingDeckSearchSelection?: boolean;
+  awaitingDeckSearchPlayerId?: number | null;
+  pendingDeckSearch?: PendingDeckSearchDTO | null;
   finished: boolean;
   winnerId: number | null;
   matchType: string;
@@ -170,6 +185,8 @@ export interface GameStateDTO {
   firstTurnAttackBlocked: boolean;
   coinFlipWinnerId: number | null;
   setupConfirmedPlayerIds: number[];
+  /** Current sub-phase within SETUP. Used to detect when to send CLIENT_READY. */
+  setupSubPhase?: string | null;
   /** Per-player redraw count during SETUP. Used to replay the mulligan
    * ceremony for clients that subscribed after the live MULLIGAN events. */
   mulliganCounts?: Record<number, number> | null;
@@ -184,6 +201,18 @@ export interface GameStateDTO {
   retreatedThisTurn: boolean;
   /** ISO-8601 instant when the current turn started. Null before first turn. */
   turnStartedAt: string | null;
+  /** ISO-8601 instant when the current turn/action window expires. */
+  turnTimeoutAt?: string | null;
+  /** Server-authoritative turn timeout duration. */
+  turnLimitSeconds?: number | null;
+  /** ISO-8601 instant when the visible per-turn clock expires. */
+  turnActionDeadlineAt?: string | null;
+  /** Server-authoritative visible turn clock duration. */
+  turnActionLimitSeconds?: number | null;
+  /** Consecutive timeout counters by player id. */
+  consecutiveTimeouts?: Record<string, number> | null;
+  /** Consecutive timeouts needed to lose by timeout. */
+  consecutiveTimeoutLimit?: number | null;
   activeStadiumCardId: string | null;
   activeStadiumOwnerId: number | null;
   player1: PlayerBoardDTO;

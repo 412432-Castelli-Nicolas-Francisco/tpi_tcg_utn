@@ -72,6 +72,8 @@ public class BotTurnService {
             actingPlayerId = context.getAwaitingEnergyMovePlayerId();
         } else if (context.isAwaitingSwitchSelection()) {
             actingPlayerId = context.getAwaitingSwitchPlayerId();
+        } else if (context.isAwaitingDeckSearchSelection()) {
+            actingPlayerId = context.getAwaitingDeckSearchPlayerId();
         } else if (context.isAwaitingReplacement()) {
             actingPlayerId = context.getAwaitingReplacementPlayerId();
         } else if (context.isAwaitingPrize()) {
@@ -102,7 +104,7 @@ public class BotTurnService {
 
             if (contextReloader != null) {
                 GameContext refreshed = contextReloader.apply(current.getGameId());
-                if (refreshed == null) {
+                if (refreshed == null || refreshed.isFinished()) {
                     return lastResult;
                 }
                 current = refreshed;
@@ -128,6 +130,9 @@ public class BotTurnService {
         if (context.isAwaitingSwitchSelection()) {
             return Objects.equals(context.getAwaitingSwitchPlayerId(), actingPlayerId);
         }
+        if (context.isAwaitingDeckSearchSelection()) {
+            return Objects.equals(context.getAwaitingDeckSearchPlayerId(), actingPlayerId);
+        }
         if (context.isAwaitingReplacement()) {
             return Objects.equals(context.getAwaitingReplacementPlayerId(), actingPlayerId);
         }
@@ -142,6 +147,13 @@ public class BotTurnService {
         List<GameAction> actions = strategy.getAvailableActions(context);
         if (actions.isEmpty()) {
             return null;
+        }
+
+        if (strategy instanceof BotTacticalStrategy tacticalStrategy) {
+            GameAction tactical = tacticalStrategy.chooseAction(context, actions);
+            if (tactical != null && actions.contains(tactical)) {
+                return tactical;
+            }
         }
 
         Optional<GameAction> bench = firstOfType(actions, ActionType.SELECT_BENCH_TARGETS);
@@ -178,6 +190,18 @@ public class BotTurnService {
         if (energy.isPresent()) {
             return energy.get();
         }
+
+        Optional<GameAction> supporter = firstOfType(actions, ActionType.PLAY_SUPPORTER);
+        if (supporter.isPresent()) return supporter.get();
+
+        Optional<GameAction> item = firstOfType(actions, ActionType.PLAY_ITEM);
+        if (item.isPresent()) return item.get();
+
+        Optional<GameAction> tool = firstOfType(actions, ActionType.PLAY_TOOL);
+        if (tool.isPresent()) return tool.get();
+
+        Optional<GameAction> stadium = firstOfType(actions, ActionType.PLAY_STADIUM);
+        if (stadium.isPresent()) return stadium.get();
 
         List<GameAction> attacks = actions.stream()
             .filter(action -> action.type() == ActionType.DECLARE_ATTACK)

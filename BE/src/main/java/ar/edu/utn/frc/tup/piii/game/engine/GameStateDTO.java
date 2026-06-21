@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine;
 
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
@@ -44,6 +45,14 @@ public class GameStateDTO {
     private boolean awaitingEnergyMoveSelection;
     private Long awaitingEnergyMovePlayerId;
     private PendingEnergyMove pendingEnergyMove;
+    /**
+     * True while Illumise Pheromotion-style attacks are waiting for the owner to
+     * pick a card from their deck. Included in STATE_SYNC so reconnects or missed
+     * private events can rebuild the deck-search modal.
+     */
+    private boolean awaitingDeckSearchSelection;
+    private Long awaitingDeckSearchPlayerId;
+    private PendingDeckSearch pendingDeckSearch;
     private boolean finished;
     private Long winnerId;
     private String matchType;
@@ -51,6 +60,12 @@ public class GameStateDTO {
     private boolean firstTurnAttackBlocked;
     private Long coinFlipWinnerId;
     private Set<Long> setupConfirmedPlayerIds;
+    /**
+     * Current sub-phase within SETUP (INITIAL_DRAW / AWAITING_CLIENT_READY /
+     * MULLIGAN_REVEAL_PENDING / PLACEMENT). Exposed so the FE knows when to
+     * send CLIENT_READY after the deal ceremony.
+     */
+    private String setupSubPhase;
     /**
      * Per-player count of redraws during SETUP. Persisted so clients that
      * connect after the live MULLIGAN events were emitted can still replay
@@ -72,6 +87,18 @@ public class GameStateDTO {
 
     /** ISO-8601 instant when the current turn started (set in DRAW_PHASE). Null before first turn. */
     private Instant turnStartedAt;
+    /** ISO-8601 instant when the current player's turn/action window times out. */
+    private Instant turnTimeoutAt;
+    /** Turn timeout duration in seconds. Exposed so clients do not hardcode it. */
+    private int turnLimitSeconds;
+    /** ISO-8601 instant when the visible per-turn clock expires. */
+    private Instant turnActionDeadlineAt;
+    /** Visible per-turn clock duration in seconds. */
+    private int turnActionLimitSeconds;
+    /** Consecutive timeout counters by player id for this match. */
+    private Map<Long, Integer> consecutiveTimeouts;
+    /** Consecutive timeouts required before the player loses by timeout. */
+    private int consecutiveTimeoutLimit;
 
     private String activeStadiumCardId;
     private Long activeStadiumOwnerId;
@@ -168,6 +195,9 @@ public class GameStateDTO {
             .awaitingEnergyMoveSelection(ctx.isAwaitingEnergyMoveSelection())
             .awaitingEnergyMovePlayerId(ctx.getAwaitingEnergyMovePlayerId())
             .pendingEnergyMove(ctx.getPendingEnergyMove())
+            .awaitingDeckSearchSelection(ctx.isAwaitingDeckSearchSelection())
+            .awaitingDeckSearchPlayerId(ctx.getAwaitingDeckSearchPlayerId())
+            .pendingDeckSearch(ctx.getPendingDeckSearch())
             .finished(ctx.isFinished())
             .winnerId(ctx.getWinnerId())
             .matchType(ctx.getMatchType())
@@ -175,6 +205,7 @@ public class GameStateDTO {
             .firstTurnAttackBlocked(ctx.isFirstTurnAttackBlocked())
             .coinFlipWinnerId(ctx.getCoinFlipWinnerId())
             .setupConfirmedPlayerIds(ctx.getSetupConfirmedPlayerIds())
+            .setupSubPhase(ctx.getSetupSubPhase() != null ? ctx.getSetupSubPhase().name() : null)
             .mulliganCounts(ctx.getMulliganCounts())
             .energyAttachedThisTurn(ctx.isEnergyAttachedThisTurn())
             .supporterPlayedThisTurn(ctx.isSupporterPlayedThisTurn())

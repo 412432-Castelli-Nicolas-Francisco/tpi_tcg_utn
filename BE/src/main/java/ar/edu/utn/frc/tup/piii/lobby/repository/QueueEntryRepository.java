@@ -8,9 +8,11 @@ import java.util.Optional;
 
 public interface QueueEntryRepository extends JpaRepository<QueueEntry, Long> {
 
-    Optional<QueueEntry> findByUserIdAndStatus(Long userId, String status);
+    List<QueueEntry> findAllByUserIdAndStatus(Long userId, String status);
 
     List<QueueEntry> findAllByStatus(String status);
 
     Optional<QueueEntry> findFirstByUserIdAndStatusOrderByJoinTimeDesc(Long userId, String status);
+
+    Optional<QueueEntry> findFirstByUserIdAndStatusOrderByJoinTimeAsc(Long userId, String status);
 }

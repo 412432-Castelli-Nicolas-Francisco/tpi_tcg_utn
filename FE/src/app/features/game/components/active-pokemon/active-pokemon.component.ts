@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  OnDestroy,
   output,
   signal,
 } from '@angular/core';
@@ -388,12 +389,13 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     /* Highlight when player taps their own active. translateY var so the
        EvolutionOverlay lift composes if the active is selected at tap-time. */
     .active-card.selected.side-player {
-      --active-hover-y: -8px;
-      --active-hover-scale: 1.06;
+      --active-hover-y: 0px;
+      --active-hover-scale: 1;
       box-shadow:
         0 4px 0 rgba(0,0,0,.66),
-        0 16px 34px -2px rgba(0,0,0,.70),
-        0 30px 52px -8px rgba(0,0,0,.45);
+        0 12px 28px -2px rgba(0,0,0,.68),
+        0 0 0 3px rgba(251, 191, 36, .62),
+        0 0 24px rgba(251, 191, 36, .32);
     }
 
     /* Hover lift is driven by pointer events + GSAP. The stack includes
@@ -1057,7 +1059,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
   `],
   host: { class: 'block' },
 })
-export class ActivePokemonComponent {
+export class ActivePokemonComponent implements OnDestroy {
   readonly energyIconUrl = energyIconUrl;
 
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -1371,6 +1373,27 @@ export class ActivePokemonComponent {
     this._hpAnimating.set(false);
   }
 
+  ngOnDestroy(): void {
+    // Hay hasta ~12 instancias por tablero. Sin esto, los timers/rAF de
+    // animación pendientes siguen disparando (seteando signals) sobre un
+    // componente ya destruido si se navega fuera de la partida a mitad de una
+    // animación. Solo limpia recursos visuales; no toca estado de juego.
+    [
+      this._hitTimer,
+      this._koTimer,
+      this._clearHoldTimer,
+      this._statusTickTimer,
+      this._attackTimer,
+      this._statusAppliedTimer,
+      this._healTimer,
+    ].forEach((t) => {
+      if (t) clearTimeout(t);
+    });
+    this.cancelHpAnim(); // cancela _hpTickFrame (rAF) + _hpAnimTimer
+    const card = this.activeCardElement();
+    if (card) gsap.killTweensOf(card);
+  }
+
   private startHpDamageAnim(from: number, to: number): void {
     this.cancelHpAnim();
     this._displayedHp.set(from);
@@ -1487,8 +1510,8 @@ export class ActivePokemonComponent {
     this.hovered.set(true);
     gsap.killTweensOf(card);
     gsap.to(card, {
-      '--active-hover-y': this.side() === 'player' ? '-14px' : '14px',
-      '--active-hover-scale': 1.08,
+      '--active-hover-y': '0px',
+      '--active-hover-scale': 1,
       duration: 0.16,
       ease: 'power2.out',
       overwrite: true,
@@ -1520,12 +1543,10 @@ export class ActivePokemonComponent {
     this.hovered.set(false);
     if (!card) return;
 
-    const targetY = this.selected() && this.side() === 'player' ? '-8px' : '0px';
-    const targetScale = this.selected() && this.side() === 'player' ? 1.06 : 1;
     gsap.killTweensOf(card);
     gsap.to(card, {
-      '--active-hover-y': targetY,
-      '--active-hover-scale': targetScale,
+      '--active-hover-y': '0px',
+      '--active-hover-scale': 1,
       duration: 0.14,
       ease: 'power2.out',
       overwrite: true,

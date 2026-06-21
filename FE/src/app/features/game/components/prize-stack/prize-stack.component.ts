@@ -211,6 +211,8 @@ export class PrizeStackComponent {
   readonly takePrize = output<void>();
   readonly leavingIndex = signal<number>(-1);
 
+  private _takePrizeDebounceHandle: ReturnType<typeof setTimeout> | null = null;
+
   readonly pileIndexes = computed(() => {
     const visibleCount = Math.min(this.count(), 6);
     const indexes = Array.from({ length: visibleCount }, (_, i) => i);
@@ -239,7 +241,12 @@ export class PrizeStackComponent {
   }
 
   onTakePrize(): void {
-    if (this.canTake()) this.takePrize.emit();
+    if (!this.canTake() || this._takePrizeDebounceHandle !== null) return;
+    this.takePrize.emit();
+    // Prevent double-clicks / race with KO animation unlocking canTake.
+    this._takePrizeDebounceHandle = setTimeout(() => {
+      this._takePrizeDebounceHandle = null;
+    }, 500);
   }
 
   prizeTooltip(): string {

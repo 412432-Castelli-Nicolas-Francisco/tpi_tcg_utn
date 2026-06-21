@@ -82,7 +82,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
         return gameRepository.findByPlayer1IdOrPlayer2Id(userId, userId).stream()
                 .filter(g -> "FINISHED".equals(g.getStatus()))
                 .sorted(Comparator.comparing(Game::getEndedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(20)
+                .limit(10)
                 .map(g -> toRecentGameResponse(g, userId))
                 .toList();
     }

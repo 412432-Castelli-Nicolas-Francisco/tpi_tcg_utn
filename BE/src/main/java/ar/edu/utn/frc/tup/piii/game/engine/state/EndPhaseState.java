@@ -115,8 +115,6 @@ public class EndPhaseState extends AbstractEmptyState {
         }
         board.getBench().remove(replacement);
         board.setActive(replacement);
-        ctx.setAwaitingReplacement(false);
-        ctx.setAwaitingReplacementPlayerId(null);
         ctx.enqueueEvent(ActivePokemonEventFactory.entered(
             ctx.getGameId(), action.playerId(), replacement, ActivePokemonEventFactory.SOURCE_REPLACEMENT));
         ctx.enqueueEvent(GameEvent.builder()
@@ -128,6 +126,14 @@ public class EndPhaseState extends AbstractEmptyState {
             ))
             .build());
         ctx.setLastResult(GameActionResult.success(List.of()));
+        if (ctx.activateNextPendingReplacement()) {
+            ctx.enqueueEvent(GameEvent.builder()
+                .eventType("ACTIVE_REPLACEMENT_REQUIRED")
+                .gameId(ctx.getGameId())
+                .payload(Map.of("playerId", ctx.getAwaitingReplacementPlayerId()))
+                .build());
+            return;
+        }
         // Resume end-of-turn flow: hand control over to the opponent's DrawPhase.
         // Skip propagateEndTurn / processBetweenTurns — both already ran when the
         // state was first entered, and re-running would double-tick poison/burn.

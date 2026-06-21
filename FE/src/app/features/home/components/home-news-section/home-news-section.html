@@ -7,14 +7,15 @@
       <span class="feature-panel__spark feature-panel__spark--three"></span>
 
       <div class="floating-card-stack">
-        @for (slide of introSlides(); track slide.code; let i = $index) {
+        @for (card of cards(); track card.code) {
           <img
             class="floating-card"
-            [class.floating-card--back]="i === 0"
-            [class.floating-card--mid]="i === 1"
-            [class.floating-card--front]="i === 2"
-            [src]="slide.imageUrl"
-            [alt]="slide.title"
+            [class.floating-card--back]="card.slot === 'back-left'"
+            [class.floating-card--mid]="card.slot === 'back-right'"
+            [class.floating-card--front]="card.slot === 'front'"
+            [class.floating-card--exit]="card.slot === 'exit'"
+            [src]="card.imageUrl"
+            [alt]="card.title"
           />
         }
       </div>

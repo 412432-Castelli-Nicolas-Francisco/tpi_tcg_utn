@@ -80,12 +80,8 @@ public class KnockOutResolver {
             }
         } else {
             schedulePrizeTaking(context, prizeTakerBoard, prizesToTake);
-            // Bench is guaranteed non-empty here (otherwise noBenchAfterKO forced the immediate
-            // branch above), so the only thing left to decide is whether the game ends once the
-            // pending prize is taken. Defer the prompt until that's known so "select active" can't
-            // race "You Win" (AwaitPrizeState resolves this after checkPrizesWon).
             if (wasActive) {
-                context.setPendingReplacementPlayerId(ownerBoard.getUserId());
+                requestReplacement(context, ownerBoard.getUserId());
             }
         }
         return true;
@@ -157,9 +153,7 @@ public class KnockOutResolver {
         if (available <= 0) {
             return;
         }
-        context.setAwaitingPrize(true);
-        context.setAwaitingPrizePlayerId(prizeTakerBoard.getUserId());
-        context.setPendingPrizesCount(available);
+        context.queuePrizeTaking(prizeTakerBoard.getUserId(), available);
         context.enqueueEvent(GameEvent.builder()
             .eventType(PRIZE_AVAILABLE)
             .gameId(context.getGameId())
@@ -189,6 +183,10 @@ public class KnockOutResolver {
     }
 
     private void requestReplacement(GameContext context, Long playerId) {
+        if (context.isAwaitingReplacement()) {
+            context.queuePendingReplacement(playerId);
+            return;
+        }
         context.setAwaitingReplacement(true);
         context.setAwaitingReplacementPlayerId(playerId);
         publishReplacementRequired(context, playerId);

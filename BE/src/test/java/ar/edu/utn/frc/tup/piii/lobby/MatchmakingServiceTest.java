@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
 import ar.edu.utn.frc.tup.piii.lobby.repository.QueueEntryRepository;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
 import ar.edu.utn.frc.tup.piii.lobby.service.MatchmakingService;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
 import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +35,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -67,6 +69,7 @@ class MatchmakingServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private AfterCommitExecutor afterCommitExecutor;
     @Mock private GameRepository gameRepository;
+    @Mock private CodemonMetrics metrics;
 
     @InjectMocks
     private MatchmakingService service;
@@ -81,6 +84,7 @@ class MatchmakingServiceTest {
         ReflectionTestUtils.setField(realKeyBuilder, "env", "dev");
         ReflectionTestUtils.setField(service, "keyBuilder", realKeyBuilder);
         ReflectionTestUtils.setField(service, "profile", "dev");
+        ReflectionTestUtils.setField(service, "timeoutSeconds", 30);
         mockLock = mock(Lock.class);
         when(redisTemplate.opsForZSet()).thenReturn(zSetOps);
         when(redisTemplate.opsForValue()).thenReturn(valueOps);
@@ -104,7 +108,7 @@ class MatchmakingServiceTest {
 
     @Test
     void joinQueue_ok_createsEntryAndAddsToRedis() {
-        when(queueEntryRepo.findByUserIdAndStatus(1L, "WAITING")).thenReturn(Optional.empty());
+        when(queueEntryRepo.findAllByUserIdAndStatus(1L, "WAITING")).thenReturn(List.of());
         SkillRating rating = rating(1L, 1200);
         when(skillRatingRepo.findByUserId(1L)).thenReturn(Optional.of(rating));
         QueueEntry saved = entry(1L, 1L, 1200, "WAITING");
@@ -119,7 +123,7 @@ class MatchmakingServiceTest {
 
     @Test
     void joinQueue_createsDefaultRatingWhenAbsent() {
-        when(queueEntryRepo.findByUserIdAndStatus(2L, "WAITING")).thenReturn(Optional.empty());
+        when(queueEntryRepo.findAllByUserIdAndStatus(2L, "WAITING")).thenReturn(List.of());
         when(skillRatingRepo.findByUserId(2L)).thenReturn(Optional.empty());
         SkillRating created = rating(2L, 1000);
         when(skillRatingRepo.save(any(SkillRating.class))).thenReturn(created);
@@ -133,8 +137,8 @@ class MatchmakingServiceTest {
 
     @Test
     void joinQueue_alreadyInQueue_throws409() {
-        when(queueEntryRepo.findByUserIdAndStatus(3L, "WAITING"))
-            .thenReturn(Optional.of(entry(3L, 1L, 1000, "WAITING")));
+        when(queueEntryRepo.findAllByUserIdAndStatus(3L, "WAITING"))
+            .thenReturn(List.of(entry(3L, 1L, 1000, "WAITING")));
 
         assertThatThrownBy(() -> service.joinQueue(3L, 1L))
             .isInstanceOf(ResponseStatusException.class)
@@ -148,8 +152,8 @@ class MatchmakingServiceTest {
 
     @Test
     void leaveQueue_ok_removesFromRedisAndCancels() {
-        when(queueEntryRepo.findByUserIdAndStatus(1L, "WAITING"))
-            .thenReturn(Optional.of(entry(1L, 1L, 1200, "WAITING")));
+        when(queueEntryRepo.findAllByUserIdAndStatus(1L, "WAITING"))
+            .thenReturn(List.of(entry(1L, 1L, 1200, "WAITING")));
 
         service.leaveQueue(1L);
 
@@ -219,8 +223,8 @@ class MatchmakingServiceTest {
 
         QueueEntry e1 = entry(1L, 1L, 1200, "WAITING");
         QueueEntry e2 = entry(2L, 2L, 1250, "WAITING");
-        when(queueEntryRepo.findByUserIdAndStatus(1L, "WAITING")).thenReturn(Optional.of(e1));
-        when(queueEntryRepo.findByUserIdAndStatus(2L, "WAITING")).thenReturn(Optional.of(e2));
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(1L, "WAITING")).thenReturn(Optional.of(e1));
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(2L, "WAITING")).thenReturn(Optional.of(e2));
         when(gameCreationService.createGame(any(Long.class), any(CreateGameRequest.class)))
             .thenReturn(new CreateGameResponse(99L, "ACTIVE"));
 
@@ -250,7 +254,7 @@ class MatchmakingServiceTest {
             String.valueOf(System.currentTimeMillis() - 35_000));
 
         QueueEntry timedOut = entry(5L, 1L, 1000, "WAITING");
-        when(queueEntryRepo.findByUserIdAndStatus(5L, "WAITING")).thenReturn(Optional.of(timedOut));
+        when(queueEntryRepo.findAllByUserIdAndStatus(5L, "WAITING")).thenReturn(List.of(timedOut));
 
         service.findMatches();
 

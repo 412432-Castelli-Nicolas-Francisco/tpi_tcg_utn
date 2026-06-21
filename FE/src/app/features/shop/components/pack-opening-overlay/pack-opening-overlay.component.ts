@@ -35,6 +35,7 @@ export class PackOpeningOverlayComponent {
   readonly totalPacks = input<number>(1);
 
   readonly close = output<void>();
+  readonly goToCollection = output<void>();
 
   readonly phase = signal<OpeningPhase>('intro');
   readonly revealedCount = signal(0);
@@ -88,7 +89,7 @@ export class PackOpeningOverlayComponent {
     if (tier === 'legendary') return '/audio/card-reveal-legendary.mp3';
     if (tier === 'epic')      return '/audio/card-reveal-rare.mp3';
     if (tier === 'rare')      return '/audio/card-reveal-rare-tier.mp3';
-    return '/audio/card-flip.mp3';
+    return '/audio/card-flip.m4a';
   }
 
   flipCard(): void {
@@ -126,7 +127,7 @@ export class PackOpeningOverlayComponent {
   }
 
   onGoToCollection(): void {
-    this.close.emit();
+    this.goToCollection.emit();
   }
 
   toSummaryCards(): SummaryCard[] {

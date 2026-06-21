@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -72,12 +73,16 @@ public class GameContext {
     private boolean awaitingPrize;
     private Long awaitingPrizePlayerId;
     private int pendingPrizesCount;
+    @Builder.Default
+    private Map<Long, Integer> pendingPrizesByPlayerId = new LinkedHashMap<>();
     /**
      * Set when a KO'd player owes an active-replacement but the prize-take that may end the
      * game hasn't resolved yet. Resolved (replacement requested or discarded) once the
      * prize-taking player's win condition is checked, so "You Win" can't race "select active".
      */
     private Long pendingReplacementPlayerId;
+    @Builder.Default
+    private List<Long> pendingReplacementPlayerIds = new ArrayList<>();
 
     /**
      * Set while a bench-spread attack is paused waiting for the attacker to pick
@@ -119,6 +124,16 @@ public class GameContext {
     private boolean awaitingSwitchSelection;
     private Long awaitingSwitchPlayerId;
 
+    /**
+     * Set while a "search your deck for a {type} Pokémon" attack (Illumise
+     * Pheromotion) is paused waiting for the attacker to pick one card from the
+     * deck snapshot. SELECT_DECK_SEARCH_TARGET reads pendingDeckSearch to move
+     * the chosen card to the hand, reshuffle the deck, and resume.
+     */
+    private boolean awaitingDeckSearchSelection;
+    private Long awaitingDeckSearchPlayerId;
+    private ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch pendingDeckSearch;
+
     @Builder.Default
     private Deque<PendingSwitchRequest> pendingSwitches = new ArrayDeque<>();
 
@@ -150,10 +165,18 @@ public class GameContext {
 
     /**
      * Sub-phase inside SETUP. Drives the mulligan-reveal handshake:
-     * INITIAL_DRAW → MULLIGAN_REVEAL_PENDING (zero or more times) → PLACEMENT.
+     * INITIAL_DRAW → AWAITING_CLIENT_READY → MULLIGAN_REVEAL_PENDING (zero or more times) → PLACEMENT.
      * Null is treated as INITIAL_DRAW for backwards-compatible snapshots.
      */
     private SetupSubPhase setupSubPhase;
+
+    /**
+     * Players who have sent CLIENT_READY for the current AWAITING_CLIENT_READY round.
+     * Cleared at the start of each new round. When both players are present,
+     * SetupState emits MULLIGAN_REVEAL and transitions to MULLIGAN_REVEAL_PENDING.
+     */
+    @Builder.Default
+    private Set<Long> clientReadyPlayerIds = new HashSet<>();
 
     /**
      * Per-player pending mulligan reveal (keyed by the player whose hand is
@@ -222,6 +245,95 @@ public class GameContext {
 
     public PlayerBoard getOpponentBoard(Long playerId) {
         return board.getOpponentBoard(playerId);
+    }
+
+    public void queuePrizeTaking(Long playerId, int prizeCount) {
+        if (playerId == null || prizeCount <= 0) {
+            return;
+        }
+        if (!awaitingPrize) {
+            awaitingPrize = true;
+            awaitingPrizePlayerId = playerId;
+            pendingPrizesCount = prizeCount;
+            return;
+        }
+        if (playerId.equals(awaitingPrizePlayerId)) {
+            pendingPrizesCount += prizeCount;
+            return;
+        }
+        if (pendingPrizesByPlayerId == null) {
+            pendingPrizesByPlayerId = new LinkedHashMap<>();
+        }
+        pendingPrizesByPlayerId.merge(playerId, prizeCount, Integer::sum);
+    }
+
+    public boolean activateNextPendingPrize() {
+        if (pendingPrizesByPlayerId == null || pendingPrizesByPlayerId.isEmpty()) {
+            awaitingPrize = false;
+            awaitingPrizePlayerId = null;
+            pendingPrizesCount = 0;
+            return false;
+        }
+        Map.Entry<Long, Integer> next = pendingPrizesByPlayerId.entrySet().iterator().next();
+        awaitingPrize = true;
+        awaitingPrizePlayerId = next.getKey();
+        pendingPrizesCount = next.getValue();
+        pendingPrizesByPlayerId.remove(next.getKey());
+        return true;
+    }
+
+    public void clearPendingPrizes() {
+        awaitingPrize = false;
+        awaitingPrizePlayerId = null;
+        pendingPrizesCount = 0;
+        if (pendingPrizesByPlayerId != null) {
+            pendingPrizesByPlayerId.clear();
+        }
+    }
+
+    public void queuePendingReplacement(Long playerId) {
+        if (playerId == null) {
+            return;
+        }
+        if (pendingReplacementPlayerIds == null) {
+            pendingReplacementPlayerIds = new ArrayList<>();
+        }
+        if (playerId.equals(awaitingReplacementPlayerId)
+            || playerId.equals(pendingReplacementPlayerId)
+            || pendingReplacementPlayerIds.contains(playerId)) {
+            return;
+        }
+        pendingReplacementPlayerIds.add(playerId);
+    }
+
+    public boolean activateNextPendingReplacement() {
+        Long next = pollPendingReplacement();
+        if (next == null) {
+            awaitingReplacement = false;
+            awaitingReplacementPlayerId = null;
+            return false;
+        }
+        awaitingReplacement = true;
+        awaitingReplacementPlayerId = next;
+        return true;
+    }
+
+    public void clearPendingReplacements() {
+        awaitingReplacement = false;
+        awaitingReplacementPlayerId = null;
+        pendingReplacementPlayerId = null;
+        if (pendingReplacementPlayerIds != null) {
+            pendingReplacementPlayerIds.clear();
+        }
+    }
+
+    private Long pollPendingReplacement() {
+        if (pendingReplacementPlayerIds != null && !pendingReplacementPlayerIds.isEmpty()) {
+            return pendingReplacementPlayerIds.remove(0);
+        }
+        Long legacy = pendingReplacementPlayerId;
+        pendingReplacementPlayerId = null;
+        return legacy;
     }
 
     public void resetTurnFlags() {

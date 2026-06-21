@@ -1,5 +1,5 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { RankedModeComponent } from './ranked-mode.component';
@@ -15,6 +15,7 @@ describe('RankedModeComponent', () => {
   let component: RankedModeComponent;
   let fixture: ComponentFixture<RankedModeComponent>;
   let eventsSignal: ReturnType<typeof signal<null>>;
+  let router: Router;
 
   const deckServiceMock = {
     getMyDecks: jasmine.createSpy('getMyDecks').and.returnValue(of([])),
@@ -65,6 +66,13 @@ describe('RankedModeComponent', () => {
         gameId: null,
         matched: false,
       })),
+      getQueueStatus: jasmine.createSpy('getQueueStatus').and.returnValue(of({
+        queued: false,
+        position: 0,
+        secondsWaiting: 0,
+        gameId: null,
+        matched: false,
+      })),
       cancelSearch: jasmine.createSpy('cancelSearch').and.returnValue(of(void 0)),
       createRoom: jasmine.createSpy('createRoom'),
       joinRoom: jasmine.createSpy('joinRoom'),
@@ -107,6 +115,7 @@ describe('RankedModeComponent', () => {
 
     fixture = TestBed.createComponent(RankedModeComponent);
     component = fixture.componentInstance;
+    router = TestBed.inject(Router);
     fixture.detectChanges();
   });
 
@@ -125,7 +134,7 @@ describe('RankedModeComponent', () => {
   it('should display the authenticated player real ranked stats', () => {
     expect(leaderboardServiceMock.getUserStats).toHaveBeenCalledWith(7);
     expect(component.currentRank()).toBe('Gold');
-    expect(component.currentRankImage()).toBe('/ranks/gold.png');
+    expect(component.currentRankImage()).toBe('/ranks/gold-rank.png');
     expect(component.wins()).toBe(21);
     expect(component.losses()).toBe(10);
     expect(component.points()).toBe(1410);
@@ -142,7 +151,7 @@ describe('RankedModeComponent', () => {
     fixture.detectChanges();
 
     expect(component.currentRank()).toBe('Silver');
-    expect(component.currentRankImage()).toBe('/ranks/silver.png');
+    expect(component.currentRankImage()).toBe('/ranks/silver-rank.png');
     expect(component.wins()).toBe(18);
     expect(component.losses()).toBe(9);
     expect(component.points()).toBe(1325);
@@ -161,6 +170,27 @@ describe('RankedModeComponent', () => {
     expect(matchmakingServiceMock.findMatch).toHaveBeenCalledWith(10);
     expect(component.isSearching()).toBeTrue();
   });
+
+  it('should recover a found match by polling queue status while searching', fakeAsync(() => {
+    spyOn(router, 'navigate').and.resolveTo(true);
+    matchmakingServiceMock.getQueueStatus.and.returnValue(of({
+      queued: false,
+      position: 0,
+      secondsWaiting: 0,
+      gameId: 77,
+      matched: true,
+    }));
+
+    component.selectedDeckId.set(10);
+    component.onFindMatch();
+    tick(3000);
+
+    expect(component.matchFound()).toBeTrue();
+    expect(component.isSearching()).toBeFalse();
+    expect(component.opponentName()).toBe('Opponent');
+
+    tick(10_000);
+  }));
 
   it('onCancelSearch should set isSearching to false', () => {
     component.isSearching.set(true);
@@ -191,8 +221,27 @@ describe('RankedModeComponent', () => {
       payload: { position: 3, estimatedWaitTime: 45 },
     } as any);
     fixture.detectChanges();
+    expect(component.isSearching()).toBeTrue();
     expect(component.queuePosition()).toBe(3);
     expect(component.estimatedWait()).toBe(45);
+  });
+
+  it('should restore searching state when queue status says user is queued', () => {
+    matchmakingServiceMock.getQueueStatus.and.returnValue(of({
+      queued: true,
+      position: 2,
+      secondsWaiting: 18,
+      gameId: null,
+      matched: false,
+    }));
+
+    fixture = TestBed.createComponent(RankedModeComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.isSearching()).toBeTrue();
+    expect(component.queuePosition()).toBe(2);
+    expect(component.estimatedWait()).toBe(18);
   });
 
   it('should set matchFound to true when match_found event arrives', () => {

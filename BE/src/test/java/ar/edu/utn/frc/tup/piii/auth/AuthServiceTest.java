@@ -18,6 +18,7 @@ import ar.edu.utn.frc.tup.piii.auth.service.JwtTokenProvider;
 import ar.edu.utn.frc.tup.piii.auth.service.LoginEventService;
 import ar.edu.utn.frc.tup.piii.auth.service.TwoFactorService;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -84,6 +85,9 @@ class AuthServiceTest {
     @Mock
     private LoginEventService loginEventService;
 
+    @Mock
+    private CodemonMetrics metrics;
+
     @InjectMocks
     private AuthService authService;
 
@@ -116,7 +120,7 @@ class AuthServiceTest {
         assertFalse(userCaptor.getValue().isEmailVerified(), "emailVerified starts false until user verifies via email");
         assertThat(userCaptor.getValue().getRegistrationIp()).isEqualTo("10.0.0.1");
         verify(deckService).assignStarterDecksToUser(1L);
-        verify(loginEventService).record(any(User.class), eq("10.0.0.1"), eq(LoginEventService.METHOD_PASSWORD), eq("Mozilla/5.0"), isNull());
+        verify(loginEventService).record(any(User.class), eq("10.0.0.1"), eq(LoginEventService.METHOD_PASSWORD), eq("Mozilla/5.0"), eq("es-AR,es;q=0.9"));
     }
 
     @Test
@@ -297,6 +301,28 @@ class AuthServiceTest {
         ArgumentCaptor<TrustedIp> captor = ArgumentCaptor.forClass(TrustedIp.class);
         verify(trustedIpRepository).save(captor.capture());
         assertThat(captor.getValue().getIpAddress()).isEqualTo("2.2.2.2");
+    }
+
+    @Test
+    void issueTokensAndTrustIp_renewsExpiredTrustedIpInsteadOfInsertingDuplicate() {
+        // Given
+        User user = buildUser();
+        TrustedIp expired = buildTrustedIp(user);
+        expired.setIpAddress("2.2.2.2");
+        expired.setExpiresAt(LocalDateTime.now().minusDays(1));
+        when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("2.2.2.2"), any()))
+                .thenReturn(Optional.empty());
+        when(trustedIpRepository.findByUserIdAndIpAddress(1L, "2.2.2.2"))
+                .thenReturn(Optional.of(expired));
+        when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(authTokenService.issueTokens(any(), anyBoolean())).thenReturn(FAKE_AUTH);
+
+        // When
+        authService.issueTokensAndTrustIp(user, "2.2.2.2", "Mozilla/5.0", null);
+
+        // Then
+        verify(trustedIpRepository).save(expired);
+        assertThat(expired.getExpiresAt()).isAfter(LocalDateTime.now().plusDays(6));
     }
 
     @Test

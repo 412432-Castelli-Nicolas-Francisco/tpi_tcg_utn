@@ -358,6 +358,10 @@ class SetupStateTest {
         );
         enterSetup(context, CoinResult.HEADS);
 
+        // Intermediate step: both clients signal they're ready, then reveals are emitted
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.AWAITING_CLIENT_READY);
+        sendBothClientReady(context);
+
         // Then - suspended: reveals emitted, no redraw yet
         assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
         assertThat(context.getPendingMulliganReveals()).hasSize(1);
@@ -391,6 +395,8 @@ class SetupStateTest {
             false
         );
         enterSetup(context, CoinResult.HEADS);
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.AWAITING_CLIENT_READY);
+        sendBothClientReady(context);
 
         assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
         assertThat(context.getPendingMulliganReveals()).hasSize(2);
@@ -425,6 +431,7 @@ class SetupStateTest {
             false
         );
         enterSetup(context, CoinResult.HEADS);
+        sendBothClientReady(context);
         String oldRevealId = context.getPendingMulliganReveals().get(PLAYER_2).getRevealId();
         completeMulliganCeremony(context);
         assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.PLACEMENT);
@@ -449,6 +456,7 @@ class SetupStateTest {
             false
         );
         enterSetup(context, CoinResult.HEADS);
+        sendBothClientReady(context);
         String revealId = context.getPendingMulliganReveals().get(PLAYER_2).getRevealId();
 
         // When - P2 tries to ACK their own reveal (wrong player)
@@ -497,6 +505,8 @@ class SetupStateTest {
             false
         );
         enterSetup(context, CoinResult.HEADS);
+        assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.AWAITING_CLIENT_READY);
+        sendBothClientReady(context);
         assertThat(context.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
 
         // When - build DTO
@@ -545,6 +555,7 @@ class SetupStateTest {
             false
         );
         enterSetup(context, CoinResult.HEADS);
+        sendBothClientReady(context);
 
         GameStateDTO dto = GameStateDTO.fromContext(context);
 
@@ -563,19 +574,33 @@ class SetupStateTest {
         context.transitionTo(new SetupState(new DeterministicRandomizer(result), new CardMapper()));
     }
 
+    /** Sends CLIENT_READY from both players, advancing from AWAITING_CLIENT_READY to MULLIGAN_REVEAL_PENDING. */
+    private void sendBothClientReady(GameContext context) {
+        context.handleAction(new GameAction(ActionType.CLIENT_READY, PLAYER_1, null, null, null, null));
+        context.handleAction(new GameAction(ActionType.CLIENT_READY, PLAYER_2, null, null, null, null));
+    }
+
     /**
-     * Drives the mulligan reveal ceremony to completion by sending MULLIGAN_ACK
-     * on behalf of the opponent for every pending reveal, looping until all rounds
-     * of mulligans are done and the sub-phase reaches PLACEMENT.
+     * Drives the mulligan reveal ceremony to completion. For each round:
+     * 1. Both players send CLIENT_READY (triggering MULLIGAN_REVEAL emission).
+     * 2. The opponent ACKs every pending reveal (MULLIGAN_ACK).
+     * Loops until the sub-phase reaches PLACEMENT.
      */
     private void completeMulliganCeremony(GameContext context) {
         int guard = 0;
-        while (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(context.getSetupSubPhase())) {
+        while (SetupSubPhase.AWAITING_CLIENT_READY.equals(context.getSetupSubPhase())
+               || SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(context.getSetupSubPhase())) {
             if (++guard > 100) throw new IllegalStateException("completeMulliganCeremony infinite loop");
-            new ArrayList<>(context.getPendingMulliganReveals().values()).forEach(pending -> {
-                Long ackerId = context.getOpponentId(pending.getPlayerId());
-                ackMulligan(context, ackerId, pending.getRevealId());
-            });
+            if (SetupSubPhase.AWAITING_CLIENT_READY.equals(context.getSetupSubPhase())) {
+                context.handleAction(new GameAction(ActionType.CLIENT_READY, PLAYER_1, null, null, null, null));
+                context.handleAction(new GameAction(ActionType.CLIENT_READY, PLAYER_2, null, null, null, null));
+            }
+            if (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(context.getSetupSubPhase())) {
+                new ArrayList<>(context.getPendingMulliganReveals().values()).forEach(pending -> {
+                    Long ackerId = context.getOpponentId(pending.getPlayerId());
+                    ackMulligan(context, ackerId, pending.getRevealId());
+                });
+            }
         }
     }
 

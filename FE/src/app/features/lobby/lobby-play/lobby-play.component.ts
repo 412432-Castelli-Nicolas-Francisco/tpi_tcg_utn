@@ -8,12 +8,15 @@ import {
   signal,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { take } from 'rxjs/operators';
 import { AudioService } from '../../../shared/services/audio.service';
+import { DeckService } from '../../../shared/services/deck.service';
 import { PvEModeComponent } from '../components/pve-mode/pve-mode.component';
 import { RankedModeComponent } from '../components/ranked-mode/ranked-mode.component';
 import { RankedDetailsComponent } from '../components/ranked-details/ranked-details.component';
 import { PrivateRoomComponent } from '../components/private-room/private-room.component';
 import { ModeCard, MatchmakingMode } from '../models/matchmaking.models';
+import { GameService } from '../../game/game-board/game.service';
 
 @Component({
   selector: 'app-lobby-play',
@@ -26,6 +29,8 @@ export class LobbyPlayComponent implements OnInit, OnDestroy {
   private static readonly MODE_TRANSITION_FALLBACK_MS = 1025;
 
   private readonly audioService = inject(AudioService);
+  private readonly gameService = inject(GameService);
+  private readonly deckService = inject(DeckService);
   private transitionTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly selectedMode = signal<MatchmakingMode>(null);
@@ -61,7 +66,9 @@ export class LobbyPlayComponent implements OnInit, OnDestroy {
     },
   ];
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.gameService.loadActiveGame();
+  }
 
   ngOnDestroy(): void {
     this.clearTransitionTimer();
@@ -69,7 +76,10 @@ export class LobbyPlayComponent implements OnInit, OnDestroy {
 
   selectMode(id: MatchmakingMode): void {
     if (!id || this.transitioningMode()) return;
-    this.audioService.playSfxWithDuck('/audio/mode-select.mp3');
+    this.audioService.playSfxWithDuck('/audio/mode-select.m4a');
+    if (id === 'ranked') {
+      this.deckService.getMyDecks().pipe(take(1)).subscribe();
+    }
     this.transitioningMode.set(id);
     this.transitionTimer = setTimeout(
       () => this.finishModeTransition(id),

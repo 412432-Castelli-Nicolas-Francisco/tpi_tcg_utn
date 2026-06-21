@@ -1,7 +1,7 @@
 import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, filter, map, of, switchMap, take, timer } from 'rxjs';
-import { delay } from 'rxjs/operators';
+import { BehaviorSubject, Observable, filter, map, of, switchMap, take, throwError, timer } from 'rxjs';
+import { delay, timeout } from 'rxjs/operators';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from '../../../../environments/environment';
@@ -144,6 +144,10 @@ export class MatchmakingService {
     return this.connected.pipe(
       filter(Boolean),
       take(1),
+      timeout({
+        each: 10_000,
+        with: () => throwError(() => new Error('WebSocket connection timeout')),
+      }),
       map(() => undefined)
     );
   }

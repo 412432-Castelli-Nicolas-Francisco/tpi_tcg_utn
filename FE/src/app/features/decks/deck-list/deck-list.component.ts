@@ -17,8 +17,7 @@ import { AudioService } from '../../../shared/services/audio.service';
 import { DeckListItem } from '../../../shared/models/card.models';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
-
-type StarterDeckType = 'fire' | 'grass' | 'water';
+import { getDeckImage, getStarterDeckType, StarterDeckType } from '../../../shared/utils/deck-image.util';
 
 @Component({
   selector: 'app-deck-list',
@@ -107,18 +106,11 @@ export class DeckListComponent implements OnInit {
   }
 
   getStarterDeckType(deck: DeckListItem): StarterDeckType | null {
-    if (!deck.isStarter) return null;
-
-    const normalizedName = deck.name.toLocaleLowerCase();
-    if (normalizedName.includes('fire') || normalizedName.includes('fuego')) return 'fire';
-    if (normalizedName.includes('grass') || normalizedName.includes('planta')) return 'grass';
-    if (normalizedName.includes('water') || normalizedName.includes('agua')) return 'water';
-    return null;
+    return getStarterDeckType(deck);
   }
 
   getDeckImage(deck: DeckListItem): string {
-    const starterType = this.getStarterDeckType(deck);
-    return starterType ? `/decks/starter-${starterType}.png` : '/decks/custom-1.png';
+    return getDeckImage(deck);
   }
 
   ngOnInit() {

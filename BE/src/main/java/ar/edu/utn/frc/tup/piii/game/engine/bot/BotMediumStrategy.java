@@ -71,6 +71,9 @@ public class BotMediumStrategy implements BotStrategy {
         if (context.isAwaitingSwitchSelection()) {
             return switchSelectionActions(context);
         }
+        if (context.isAwaitingDeckSearchSelection()) {
+            return deckSearchSelectionActions(context);
+        }
         if (context.isAwaitingReplacement()) {
             return replacementActions(context);
         }
@@ -118,7 +121,12 @@ public class BotMediumStrategy implements BotStrategy {
             return List.of();
         }
         int count = context.getPendingBenchDamage().getCount();
-        List<String> picks = context.getOpponentBoard(playerId).getBench().stream()
+        PlayerBoard opponentBoard = context.getOpponentBoard(playerId);
+        if (opponentBoard == null || opponentBoard.getBench() == null) {
+            return List.of();
+        }
+        List<String> picks = opponentBoard.getBench().stream()
+            .filter(p -> p != null && p.getCurrentHp() > 0)
             .sorted(Comparator.comparingInt(InPlayPokemon::getCurrentHp))
             .limit(count)
             .map(InPlayPokemon::getInstanceId)
@@ -177,6 +185,22 @@ public class BotMediumStrategy implements BotStrategy {
             pick.getInstanceId(),
             null,
             Map.of("targetInstanceId", pick.getInstanceId())
+        ));
+    }
+
+    // Pheromotion-style deck search: pick the first eligible Pokémon. The
+    // strategy already filtered the deck to matching type/supertype, so any
+    // choice is legal — taking [0] is deterministic and avoids stalling.
+    private List<GameAction> deckSearchSelectionActions(GameContext context) {
+        Long playerId = context.getAwaitingDeckSearchPlayerId();
+        var pending = context.getPendingDeckSearch();
+        if (playerId == null || pending == null) {
+            return List.of();
+        }
+        String pick = pending.getEligibleCardIds().isEmpty()
+            ? "" : pending.getEligibleCardIds().get(0);
+        return List.of(new GameAction(
+            ActionType.SELECT_DECK_SEARCH_TARGET, playerId, pick, null, null, null
         ));
     }
 
@@ -357,7 +381,9 @@ public class BotMediumStrategy implements BotStrategy {
      */
     private List<GameAction> attackActions(GameContext context, PlayerBoard board, Long playerId) {
         InPlayPokemon attacker = board.getActive();
-        InPlayPokemon defender = context.getOpponentBoard(playerId).getActive();
+        PlayerBoard opponentBoard = context.getOpponentBoard(playerId);
+        if (opponentBoard == null) return List.of();
+        InPlayPokemon defender = opponentBoard.getActive();
         if (attacker == null
             || defender == null
             || context.isFirstTurnAttackBlocked()

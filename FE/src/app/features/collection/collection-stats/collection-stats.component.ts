@@ -162,7 +162,7 @@ export class CollectionStatsComponent implements OnInit {
   }
 
   openSpotlight(card: Card, count: number, event: MouseEvent) {
-    this.audioService.playSfx('/audio/card-flip.mp3');
+    this.audioService.playSfx('/audio/card-flip.m4a');
     const cardEl = event.currentTarget as HTMLElement;
     const rect = cardEl?.getBoundingClientRect();
 

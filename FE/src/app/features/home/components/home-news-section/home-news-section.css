@@ -13,6 +13,7 @@
 }
 
 .feature-panel {
+  --copy-shift-y: 0;
   position: relative;
   min-height: 368px;
   padding: 16px;
@@ -24,6 +25,11 @@
 
 .feature-panel--weekly {
   background: rgba(0, 0, 0, 0.12);
+}
+
+.feature-panel--codemon,
+.feature-panel--weekly {
+  --copy-shift-y: 18px;
 }
 
 .feature-panel--updates {
@@ -108,26 +114,42 @@
     inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
+.floating-card {
+  transition: transform 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              opacity  0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  animation: card-fade-in 0.6s ease;
+}
+
 .floating-card--back,
 .placeholder-card--back {
   transform: translate(-20px, 18px) rotate(-13deg);
   opacity: 0.75;
+  z-index: 1;
 }
 
 .floating-card--mid,
 .placeholder-card--mid {
   transform: translate(18px, 12px) rotate(11deg);
   opacity: 0.82;
+  z-index: 2;
 }
 
 .floating-card--front,
 .placeholder-card--front {
   transform: translate(0, 0) rotate(-1deg);
   opacity: 1;
+  z-index: 3;
+}
+
+.floating-card--exit {
+  transform: translate(-32px, 26px) rotate(-18deg);
+  opacity: 0;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .placeholder-card {
-  background: #06080f url('/card-back.png') center / cover no-repeat;
+  background: #06080f url('/card-back.webp') center / cover no-repeat;
 }
 
 .placeholder-card--front {
@@ -152,6 +174,7 @@
   z-index: 1;
   display: grid;
   gap: 8px;
+  transform: translateY(var(--copy-shift-y));
 }
 
 .feature-panel__eyebrow {
@@ -170,15 +193,15 @@
 .feature-panel h2 {
   max-width: 15rem;
   color: #fff7d6;
-  font-size: clamp(28px, 3vw, 42px);
+  font-size: clamp(25px, calc(3vw - 3px), 39px);
   line-height: 0.95;
   letter-spacing: 0;
 }
 
 .feature-panel--weekly h2 {
   max-width: 17rem;
-  font-size: clamp(24px, 2.2vw, 34px);
-  line-height: 1.02;
+  font-size: clamp(25px, calc(3vw - 3px), 39px);
+  line-height: 0.95;
 }
 
 .feature-panel--updates h2 {
@@ -263,6 +286,11 @@
   }
 }
 
+@keyframes card-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
 @keyframes weekly-card-pulse {
   0%, 100% {
     opacity: 0.52;
@@ -281,8 +309,14 @@
   }
 
   .feature-panel {
+    --copy-shift-y: 0;
     min-height: 300px;
     padding: 12px;
+  }
+
+  .feature-panel--codemon,
+  .feature-panel--weekly {
+    --copy-shift-y: 15px;
   }
 
   .feature-panel__visual {
@@ -299,11 +333,7 @@
   }
 
   .feature-panel h2 {
-    font-size: 30px;
-  }
-
-  .feature-panel--weekly h2 {
-    font-size: 24px;
+    font-size: 27px;
   }
 
   .update-item {
@@ -328,8 +358,14 @@
   }
 
   .feature-panel {
+    --copy-shift-y: 0;
     min-height: 214px;
     padding: 8px;
+  }
+
+  .feature-panel--codemon,
+  .feature-panel--weekly {
+    --copy-shift-y: 11px;
   }
 
   .feature-panel__visual {
@@ -352,12 +388,7 @@
   }
 
   .feature-panel h2 {
-    font-size: 24px;
-  }
-
-  .feature-panel--weekly h2 {
-    font-size: 17px;
-    line-height: 1.08;
+    font-size: 21px;
   }
 
   .feature-panel p {

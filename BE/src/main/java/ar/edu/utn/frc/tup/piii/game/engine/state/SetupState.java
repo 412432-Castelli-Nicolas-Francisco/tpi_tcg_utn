@@ -27,8 +27,12 @@ public class SetupState extends AbstractEmptyState {
     private static final int SUDDEN_DEATH_PRIZES = 1;
     private static final int BENCH_LIMIT = 5;
     private static final int MULLIGAN_LIMIT = 30;
-    /** How long the opponent has to acknowledge a mulligan reveal before the BE auto-ACKs. */
-    static final long MULLIGAN_REVEAL_TIMEOUT_MS = 10_000L;
+    /**
+     * How long the opponent has to acknowledge a mulligan reveal before the BE auto-ACKs.
+     * 30s is intentional: CLIENT_READY guarantees players are already watching when
+     * the timer starts, so 30s is more than enough for any reasonable interaction.
+     */
+    static final long MULLIGAN_REVEAL_TIMEOUT_MS = 30_000L;
 
     private static final String CARD_DRAWN = "CARD_DRAWN";
     private static final String INITIAL_HAND_DEALT = "INITIAL_HAND_DEALT";
@@ -94,6 +98,7 @@ public class SetupState extends AbstractEmptyState {
                 case PLACE_BENCH -> placeBench(context, action);
                 case CONFIRM_SETUP -> confirmSetup(context, action.playerId());
                 case MULLIGAN_ACK -> handleMulliganAck(context, action);
+                case CLIENT_READY -> handleClientReady(context, action);
                 default -> fail(context, "Action is not supported in SETUP");
             }
         } catch (IllegalArgumentException | IllegalStateException ex) {
@@ -163,9 +168,9 @@ public class SetupState extends AbstractEmptyState {
     }
 
     /**
-     * Checks whether any player still needs a mulligan and either emits
-     * MULLIGAN_REVEAL events (suspending with sub-phase MULLIGAN_REVEAL_PENDING)
-     * or transitions to PLACEMENT when all hands have a Basic Pokémon.
+     * Checks whether any player still needs a mulligan. If yes, transitions to
+     * AWAITING_CLIENT_READY and waits for both players to send CLIENT_READY before
+     * emitting MULLIGAN_REVEAL. If no mulligan is needed, transitions to PLACEMENT.
      *
      * <p>Called from {@link #resolveMulligans} on the initial draw and resumed
      * from {@link #handleMulliganAck} once all pending reveals are acknowledged.
@@ -181,9 +186,10 @@ public class SetupState extends AbstractEmptyState {
             context.setSetupSubPhase(SetupSubPhase.PLACEMENT);
             return;
         }
-        emitReveals(context, needsMulligan);
-        // Suspends here with setupSubPhase == MULLIGAN_REVEAL_PENDING.
-        // Resumes via handleMulliganAck → (all ACKed) → executeRedraws → advanceMulligan.
+        // Suspend here: wait for both clients to signal they are ready before
+        // emitting MULLIGAN_REVEAL. Resumes via handleClientReady → emitReveals.
+        context.setSetupSubPhase(SetupSubPhase.AWAITING_CLIENT_READY);
+        context.getClientReadyPlayerIds().clear();
     }
 
     private List<Long> detectMulliganNeeded(GameContext context) {
@@ -268,6 +274,29 @@ public class SetupState extends AbstractEmptyState {
         }
 
         context.getPendingMulliganReveals().clear();
+    }
+
+    /**
+     * Received when a client finishes its deal ceremony and is ready to watch the
+     * mulligan reveal. Once both players have sent CLIENT_READY, emits MULLIGAN_REVEAL
+     * events and transitions to MULLIGAN_REVEAL_PENDING.
+     *
+     * <p>Idempotent: if the subphase is no longer AWAITING_CLIENT_READY (e.g. a
+     * duplicate CLIENT_READY arrived after the transition), the action is silently ignored.
+     */
+    private void handleClientReady(GameContext context, GameAction action) {
+        if (!SetupSubPhase.AWAITING_CLIENT_READY.equals(context.getSetupSubPhase())) {
+            succeed(context);
+            return;
+        }
+        context.getClientReadyPlayerIds().add(action.playerId());
+        boolean bothReady = context.getClientReadyPlayerIds().contains(context.getPlayer1Id())
+            && context.getClientReadyPlayerIds().contains(context.getPlayer2Id());
+        if (bothReady) {
+            List<Long> needsMulligan = detectMulliganNeeded(context);
+            emitReveals(context, needsMulligan);
+        }
+        succeed(context);
     }
 
     private void handleMulliganAck(GameContext context, GameAction action) {

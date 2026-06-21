@@ -283,6 +283,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly landingBenchSlotIndex = signal<number | null>(null);
   /** Counter of in-flight PLACE_ACTIVE clones; slot stays hidden while > 0. */
   readonly landingActive = signal<number>(0);
+  /** Instance ids whose bench→active flight has already been started from
+   *  onAction (so the optimistic predictor doesn't strand the source rect).
+   *  ACTIVE_REPLACED handler consumes these to avoid double-firing. */
+  private readonly _benchActiveFlightFired = new Set<string>();
   readonly handDragging = signal(false);
 
   /**
@@ -633,9 +637,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   private static readonly STATUS_APPLIED_ANIM_MS = 1400; // flash ~1200ms + pausa: aplicar status es importante
   private static readonly COMBAT_BANNER_MS = 2200;       // cubre lunge + damage en cadena
 
-  static readonly TURN_LIMIT_SECONDS = 90;
-  readonly turnSecondsLeft = signal<number>(GameBoardComponent.TURN_LIMIT_SECONDS);
+  static readonly TURN_ACTION_LIMIT_SECONDS = 90;
+  static readonly TURN_LIMIT_SECONDS = 120;
+  readonly turnSecondsLeft = signal<number>(GameBoardComponent.TURN_ACTION_LIMIT_SECONDS);
   private _timerHandle: ReturnType<typeof setInterval> | null = null;
+  private _turnTimerKey: string | null = null;
   private _drawFlightHandles: ReturnType<typeof setTimeout>[] = [];
   private _drawFlightId = 0;
   private _nextAddFromPrize = false;
@@ -669,6 +675,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    *  false once both INITIAL_HAND_DEALT events have animated, the fallback
    *  timer fires (reconnection), or the state has moved past SETUP. */
   private readonly _setupCeremonyActive = signal(true);
+  private _lastClientReadySubPhase: string | null = null;
   private _lastAutoConfirmedDrawKey: string | null = null;
   readonly actionError = signal<string | null>(null);
   readonly actionFeedback = signal<string | null>(null);
@@ -754,6 +761,17 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Modal config rendered when pendingBrowserAction is set; null while cards are
    * being fetched from CardService. */
   readonly browserConfig = signal<DeckDiscardBrowserConfig | null>(null);
+
+  /** Set while an attack like Illumise's Pheromotion waits for the player to
+   * pick a card from the deck snapshot the BE sent. When set, the browser
+   * modal is rendered in deck-search mode and onBrowserConfirmed routes the
+   * selection through SELECT_DECK_SEARCH_TARGET instead of PLAY_ITEM. */
+  readonly deckSearchPrompt = signal<{
+    attackName: string;
+    requiredType: string;
+    requiredSupertype: string;
+    eligibleCardIds: string[];
+  } | null>(null);
 
   private buildBrowserConfig(card: Card, sourceCards: Card[]): DeckDiscardBrowserConfig | null {
     const name = (card.name ?? '').toLowerCase();
@@ -870,6 +888,20 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onBrowserConfirmed(selectedIds: string[]): void {
+    // Deck-search prompt (attack effect) takes precedence over item-play
+    // browsing: the BE is paused on awaitingDeckSearchSelection and the only
+    // valid action is SELECT_DECK_SEARCH_TARGET.
+    const search = this.deckSearchPrompt();
+    if (search) {
+      const chosen = selectedIds[0] ?? '';
+      this.onAction({
+        type: ActionType.SELECT_DECK_SEARCH_TARGET,
+        cardId: chosen,
+      });
+      this.deckSearchPrompt.set(null);
+      this.browserConfig.set(null);
+      return;
+    }
     const pending = this.pendingBrowserAction();
     if (!pending) return;
     this.onAction({
@@ -882,8 +914,69 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   cancelBrowser(): void {
+    // Cancelling a deck-search browser still resolves the pause: we send an
+    // empty selection so the BE shuffles and continues (the official Pheromotion
+    // text says "Shuffle your deck afterward" unconditionally). Without this,
+    // closing the modal would strand the turn.
+    if (this.deckSearchPrompt() !== null) {
+      this.onAction({ type: ActionType.SELECT_DECK_SEARCH_TARGET, cardId: '' });
+      this.deckSearchPrompt.set(null);
+      this.browserConfig.set(null);
+      return;
+    }
     this.pendingBrowserAction.set(null);
     this.browserConfig.set(null);
+  }
+
+  /** Builds the deck-search browser config: shows full deck, only eligible
+   * cards (the BE-filtered subset) are selectable. */
+  private openDeckSearchBrowser(eligibleCardIds: string[]): void {
+    const prompt = this.deckSearchPrompt();
+    if (!prompt) return;
+    const deck = this.myBoard()?.deck ?? [];
+    // Show the whole deck so the player has context, but only the eligible
+    // subset is marked selectable. Falls back to just the eligible list if
+    // the deck snapshot is empty (defensive — shouldn't happen in normal flow).
+    const visibleIds = deck.length > 0 ? [...deck] : eligibleCardIds;
+    if (visibleIds.length === 0) return;
+
+    const eligibleSet = new Set(eligibleCardIds);
+    const resolved = new Map<string, Card>();
+    const finish = () => {
+      const ordered = visibleIds
+        .map((id) => resolved.get(id))
+        .filter((c): c is Card => !!c);
+      const previews: BrowserCardPreview[] = ordered.map((c, i) => ({
+        cardId: c.id,
+        instanceKey: `${c.id}:${i}`,
+        name: c.name,
+        imageUrl: c.imageSmallUrl,
+        supertype: c.supertype,
+        subtypes: c.subtypes ?? [],
+        eligible: eligibleSet.has(c.id),
+      }));
+      const t = (key: string, params?: Record<string, unknown>) =>
+        this.translate.instant(key, params);
+      const subtitleKey = prompt.requiredType
+        ? 'GAME.MODAL.DECK_SEARCH_SUBTITLE_TYPED'
+        : 'GAME.MODAL.DECK_SEARCH_SUBTITLE';
+      this.browserConfig.set({
+        title: t('GAME.MODAL.DECK_SEARCH_TITLE', { attack: prompt.attackName }),
+        subtitle: t(subtitleKey, { type: prompt.requiredType }),
+        cards: previews,
+        maxSelectable: 1,
+        confirmLabel: t('GAME.MODAL.TAKE'),
+        allowSkip: true,
+      });
+    };
+
+    let pendingCount = visibleIds.length;
+    visibleIds.forEach((id) => {
+      this.cardService.getCardById(id).subscribe({
+        next: (c) => { resolved.set(id, c); if (--pendingCount === 0) finish(); },
+        error: () => {                       if (--pendingCount === 0) finish(); },
+      });
+    });
   }
 
   readonly activeDropId = ACTIVE_DROP_ID;
@@ -1057,10 +1150,16 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   constructor() {
-    // Turn countdown timer: restart whenever turnStartedAt changes.
+    // Visible turn countdown: use the 90s hard turn deadline. The separate
+    // 120s anti-stall timeout remains server-side and drives 3/3 concession.
     effect(() => {
-      const startedAt = this.gameState()?.turnStartedAt ?? null;
-      this._resetTimer(startedAt);
+      const state = this.gameState();
+      this._resetTimer(
+        state ? `${state.currentTurnPlayerId}:${state.turnNumber}` : null,
+        state?.turnActionDeadlineAt ?? null,
+        state?.turnStartedAt ?? null,
+        Number(state?.turnActionLimitSeconds ?? GameBoardComponent.TURN_ACTION_LIMIT_SECONDS),
+      );
     });
 
     effect(() => {
@@ -1095,12 +1194,44 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.energyMovePrompt.set(null);
       }
     });
+    effect(() => {
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      const pending = state.pendingDeckSearch;
+      if (!state.awaitingDeckSearchSelection || state.awaitingDeckSearchPlayerId !== uid || !pending) {
+        if (untracked(() => this.deckSearchPrompt()) !== null) {
+          this.deckSearchPrompt.set(null);
+          this.browserConfig.set(null);
+        }
+        return;
+      }
+
+      const eligibleCardIds = pending.eligibleCardIds.map(id => String(id));
+      const restored = {
+        attackName: pending.attackName,
+        requiredType: pending.requiredType ?? '',
+        requiredSupertype: pending.requiredSupertype ?? 'Pokémon',
+        eligibleCardIds,
+      };
+      const current = untracked(() => this.deckSearchPrompt());
+      const samePrompt = current
+        && current.attackName === restored.attackName
+        && current.requiredType === restored.requiredType
+        && current.requiredSupertype === restored.requiredSupertype
+        && current.eligibleCardIds.join('|') === restored.eligibleCardIds.join('|');
+      if (samePrompt && untracked(() => this.browserConfig()) !== null) return;
+
+      this.deckSearchPrompt.set(restored);
+      this.openDeckSearchBrowser(eligibleCardIds);
+    });
     // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game).
     // STATE_SYNC is applied immediately, but GAME_OVER goes through the event sequencer with animation
     // delays. If GAME_OVER is already in the WS queue we know the modal will fire once the sequencer
     // drains — don't navigate to lobby in that window or the user misses the winner screen.
     effect(() => {
       if (this.gameFinished() && !this.gameOverPayload()) {
+        this.gameService.clearActiveGame();
         const hasPendingGameOver = this.wsService
           .events()
           .some((e) => e.eventType === 'GAME_OVER');
@@ -1274,6 +1405,41 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         });
       }
     });
+
+    // CLIENT_READY handshake: after the deal ceremony finishes and the BE is
+    // waiting for both clients (AWAITING_CLIENT_READY), notify the server so it
+    // knows the FE is subscribed and ready to receive MULLIGAN_REVEAL events.
+    effect(() => {
+      if (this._setupCeremonyActive()) return;
+      const state = this.gameState();
+      if (!state || state.turnNumber > 0) return;
+      if (state.setupSubPhase === 'AWAITING_CLIENT_READY'
+          && this._lastClientReadySubPhase !== 'AWAITING_CLIENT_READY') {
+        this._lastClientReadySubPhase = 'AWAITING_CLIENT_READY';
+        this.gameService.processAction(this.gameId, { type: ActionType.CLIENT_READY }).subscribe();
+      } else if (state.setupSubPhase !== 'AWAITING_CLIENT_READY') {
+        this._lastClientReadySubPhase = state.setupSubPhase ?? null;
+      }
+    });
+
+    // Auto-resolve the MULLIGAN_REVEAL Promise as soon as the BE confirms the
+    // ack (e.g. the PVE bot auto-ACKs the human's reveal in milliseconds).
+    // Without this, the EventSequencer waits the full 30s fallback timer even
+    // though the BE already advanced past MULLIGAN_REVEAL_PENDING.
+    effect(() => {
+      if (!this._mulliganRevealResolve) return;
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      const stillPending = state.setupSubPhase === 'MULLIGAN_REVEAL_PENDING'
+        && (state.pendingMulliganReveals ?? []).some(r => r.playerId === uid);
+      if (stillPending) return;
+      clearTimeout(this._mulliganRevealTimer);
+      this.mulliganRevealData.set(null);
+      this.mulliganWaitingData.set(null);
+      this._mulliganRevealResolve();
+      this._mulliganRevealResolve = undefined;
+    });
   }
 
   /**
@@ -1301,6 +1467,40 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'POKEMON_KO':
         this.wsService.applyKO(event);
         return this.delay(GameBoardComponent.KO_ANIM_MS);
+
+      case 'ACTIVE_REPLACED': {
+        // Animate the incoming bench pokemon flying to the active slot.
+        // STATE_SYNC hasn't applied yet at this point, so the bench still
+        // contains the replacement — we can find its element and position.
+        const replacedForPlayer = Number(p['playerId'] ?? 0);
+        const newActiveInstanceId = String(p['newActiveInstanceId'] ?? '');
+        const isMe = replacedForPlayer === this.myUserId();
+        // For self-initiated swaps (retreat / KO replace / select switch) the
+        // optimistic predictor already moved the pokemon out of the bench, so
+        // the flight was started up-front in onAction. Skip the duplicate.
+        if (isMe && this._benchActiveFlightFired.delete(newActiveInstanceId)) {
+          return this.delay(450);
+        }
+        const board = isMe ? this.myBoard() : this.opponentBoard();
+        const pokemon = board?.bench.find(b => b?.instanceId === newActiveInstanceId) ?? null;
+        const fromEl = document.getElementById(
+          isMe ? `my-bench-${newActiveInstanceId}` : `opp-bench-${newActiveInstanceId}`
+        );
+        const toEl: HTMLElement | null = isMe
+          ? (this.myActiveAnchor?.nativeElement ?? null)
+          : document.getElementById('opp-active-drop');
+        if (fromEl && toEl && pokemon) {
+          void this.cardFlight.flyCardArc({
+            fromRect: fromEl.getBoundingClientRect(),
+            toRect: toEl.getBoundingClientRect(),
+            cardImageUrl: `/api/cards/${pokemon.cardId}/image/small`,
+            arcPeakPx: 60,
+            durationS: 0.4,
+            landingBounce: true,
+          });
+        }
+        return this.delay(450);
+      }
 
       case 'ATTACK_DECLARED': {
         this.wsService.applyAttackDeclared(event);
@@ -1478,6 +1678,43 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
+      case 'DECK_SEARCH_REQUESTED': {
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId !== this.myUserId()) return;
+        const rawIds = (p['eligibleCardIds'] as unknown[] | undefined) ?? [];
+        const eligibleCardIds = rawIds.map(id => String(id));
+        this.deckSearchPrompt.set({
+          attackName: String(p['attackName'] ?? ''),
+          requiredType: String(p['requiredType'] ?? ''),
+          requiredSupertype: String(p['requiredSupertype'] ?? 'Pokémon'),
+          eligibleCardIds,
+        });
+        this.openDeckSearchBrowser(eligibleCardIds);
+        return;
+      }
+
+      case 'DECK_SEARCH_RESOLVED': {
+        // Server confirmed the pick — close any open modal and clear the
+        // prompt regardless of which side searched. STATE_SYNC will refresh
+        // the hand/deck counts so no extra UI work needed here.
+        this.deckSearchPrompt.set(null);
+        this.browserConfig.set(null);
+        return;
+      }
+
+      case 'DECK_SEARCH_NOOP': {
+        // No eligible card in the deck — show a toast and the BE already
+        // reshuffled/continued, so nothing to do here.
+        const playerId = p['playerId'] as number | undefined;
+        if (playerId === this.myUserId()) {
+          this.showActionFeedback(
+            this.translate.instant('GAME.BOARD.DECK_SEARCH_NO_RESULT'));
+        }
+        this.deckSearchPrompt.set(null);
+        this.browserConfig.set(null);
+        return;
+      }
+
       case 'SWITCH_REQUESTED': {
         const playerId = p['playerId'] as number | undefined;
         if (playerId !== this.myUserId()) return;
@@ -1562,6 +1799,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           winnerId,
           reason: p['reason'] as string,
         });
+        this.gameService.clearActiveGame();
         this.showGameOver.set(true);
         if (!this.victorySoundPlayed && winnerId === this.myUserId()) {
           this.victorySoundPlayed = true;
@@ -1666,6 +1904,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this._drawFlightHandles.forEach((handle) => clearTimeout(handle));
     this._drawFlightHandles = [];
+    this._lastClientReadySubPhase = null;
     this.mulliganCeremony.reset();
     this.matchStartOverlay.reset();
     this.trainerPlayOverlay.reset();
@@ -2066,23 +2305,54 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       : Math.max(110, Math.min(window.innerWidth * 0.0713, 140)) || HAND_CARD_FALLBACK_WIDTH;
   }
 
-  private _resetTimer(turnStartedAt: string | null): void {
-    if (this._timerHandle !== null) {
-      clearInterval(this._timerHandle);
-      this._timerHandle = null;
-    }
-    if (!turnStartedAt) {
-      this.turnSecondsLeft.set(GameBoardComponent.TURN_LIMIT_SECONDS);
+  private _resetTimer(
+    turnKey: string | null,
+    turnTimeoutAt: string | null,
+    _turnStartedAt: string | null,
+    turnLimitSeconds: number,
+  ): void {
+    const fallbackLimit = Number.isFinite(turnLimitSeconds) && turnLimitSeconds > 0
+      ? turnLimitSeconds
+      : GameBoardComponent.TURN_ACTION_LIMIT_SECONDS;
+
+    if (turnKey === null) {
+      this.clearTurnTimer();
+      this._turnTimerKey = null;
+      this.turnSecondsLeft.set(fallbackLimit);
       return;
     }
-    const startMs = new Date(turnStartedAt).getTime();
+
+    if (turnKey === this._turnTimerKey) {
+      return;
+    }
+
+    const previousTurnKey = this._turnTimerKey;
+    this._turnTimerKey = turnKey;
+    this.clearTurnTimer();
+
+    const serverDeadlineMs = turnTimeoutAt ? new Date(turnTimeoutAt).getTime() : Number.NaN;
+    const useServerDeadline = previousTurnKey === null && Number.isFinite(serverDeadlineMs);
+    const deadlineMs = useServerDeadline
+      ? serverDeadlineMs
+      : Date.now() + fallbackLimit * 1000;
+
+    if (!Number.isFinite(deadlineMs)) {
+      this.turnSecondsLeft.set(fallbackLimit);
+      return;
+    }
     const tick = (): void => {
-      const elapsed = Math.floor((Date.now() - startMs) / 1000);
-      const left = Math.max(0, GameBoardComponent.TURN_LIMIT_SECONDS - elapsed);
+      const left = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
       this.turnSecondsLeft.set(left);
     };
     tick();
     this._timerHandle = setInterval(tick, 1000);
+  }
+
+  private clearTurnTimer(): void {
+    if (this._timerHandle !== null) {
+      clearInterval(this._timerHandle);
+      this._timerHandle = null;
+    }
   }
 
   private autoConfirmDrawIfNeeded(state: GameStateDTO): void {
@@ -2243,6 +2513,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       extra: { ...(action.extra ?? {}), txId },
     };
 
+    // Bench→active flight must be triggered BEFORE the optimistic predictor
+    // runs — otherwise the bench DOM node for the target instance is gone and
+    // the ACTIVE_REPLACED event handler has no source rect to fly from.
+    this.maybeStartBenchToActiveFlight(action);
+
     // Frente B — if a predictor exists for this action type, apply it now so the
     // UI updates instantly. The STATE_SYNC (or ACTION_REJECTED) will commit/rollback
     // the overlay when the BE confirms.
@@ -2275,6 +2550,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           // Action rejected → roll back any optimistic overlay + release lock.
           this.optimisticStore.rollback(txId);
           this.pendingAction.reject(txId);
+        } else if (action.type === ActionType.CONCEDE) {
+          this.gameService.clearActiveGame();
         }
         // success === true: the matching STATE_SYNC will commit + resolve the pending.
       },
@@ -2443,7 +2720,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         result,
         results,
         headerKey: this.attackFlipHeaderKey(reason),
-        headerParams: { attack: attackName, owner: this.translate.instant(ownerKey) },
+        headerParams: this.attackFlipHeaderParams(reason, attackName, this.translate.instant(ownerKey), p),
         subtitleKey: this.attackFlipSubtitleKey(reason, result, results, p),
         subtitleParams: this.attackFlipSubtitleParams(reason, result, results, p),
       });
@@ -2481,6 +2758,19 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'XY1_HANDLER':               return 'GAME.COIN_FLIP.HEADER.GENERIC_ATTACK';
       default:                          return 'GAME.COIN_FLIP.HEADER.GENERIC_ATTACK';
     }
+  }
+
+  private attackFlipHeaderParams(
+    reason: string,
+    attackName: string,
+    owner: string,
+    payload: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const params: Record<string, unknown> = { attack: attackName, owner };
+    if (reason === 'FLIP_HEADS_BONUS_DAMAGE') {
+      params['bonus'] = (payload['bonus'] as number | undefined) ?? 0;
+    }
+    return params;
   }
 
   private attackFlipSubtitleKey(
@@ -2944,7 +3234,13 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       const attachToBench = /attach .*from your discard pile.*to your benched pok[eé]mon/.test(text);
       // "Heal … from 1 of your (Benched) Pokémon" — own-pokemon heal.
       const ownHeal = /heal \d+ damage from 1 of your(?: benched)? pok[eé]mon/.test(text);
-      return selfHeal || attachToBench || ownHeal;
+      // "Search your deck for a [Type] Pokémon" — deck search utility (Illumise Pheromotion).
+      const searchDeck = /search your deck for a? ?\w+ pok[eé]mon/.test(text);
+      // "Switch 1 of your opponent's Benched Pokémon" — force-swap utility (Volbeat Luring Glow).
+      const forceOpponentSwap = /switch 1 of your opponent's benched pok[eé]mon/.test(text);
+      // "Draw a card" / "Draw N cards" — pure draw utility (Sableye Filch).
+      const drawCards = /^draw \w+ cards?\.?$/.test(text.trim());
+      return selfHeal || attachToBench || ownHeal || searchDeck || forceOpponentSwap || drawCards;
     }
     return false;
   }
@@ -3203,6 +3499,46 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    * to the player's active slot with a bounce settle on landing.
    * Hides the slot via landingActive counter while the clone is in the air.
    */
+  /**
+   * Self-initiated bench→active swaps (RETREAT, REPLACE_ACTIVE_AFTER_KO,
+   * SELECT_SWITCH_TARGET) apply an optimistic predictor that removes the
+   * target from the bench before the ACTIVE_REPLACED event arrives. Capture
+   * the source rect here, fire the flight now, and tag the instance id so
+   * the event handler doesn't fire a second clone.
+   */
+  private maybeStartBenchToActiveFlight(action: GameAction): void {
+    if (
+      action.type !== ActionType.RETREAT &&
+      action.type !== ActionType.REPLACE_ACTIVE_AFTER_KO &&
+      action.type !== ActionType.SELECT_SWITCH_TARGET
+    ) {
+      return;
+    }
+    const instanceId = action.targetPokemonId;
+    if (!instanceId) return;
+    const pokemon = this.myBoard()?.bench.find(b => b?.instanceId === instanceId) ?? null;
+    if (!pokemon) return;
+    const fromEl = document.getElementById(`my-bench-${instanceId}`);
+    const toEl = this.myActiveAnchor?.nativeElement ?? null;
+    if (!fromEl || !toEl) return;
+    const fromRect = fromEl.getBoundingClientRect();
+    const toRect = toEl.getBoundingClientRect();
+    if (toRect.width === 0 || toRect.height === 0) return;
+
+    this._benchActiveFlightFired.add(instanceId);
+    this.landingActive.update(n => n + 1);
+    void this.cardFlight.flyCardArc({
+      fromRect,
+      toRect,
+      cardImageUrl: `/api/cards/${pokemon.cardId}/image/small`,
+      arcPeakPx: 60,
+      durationS: 0.4,
+      landingBounce: true,
+    }).finally(() => {
+      this.landingActive.update(n => Math.max(0, n - 1));
+    });
+  }
+
   private flyCardToActiveSlot(fromRect: DOMRect, card: Card, arcPeakPx: number): void {
     const activeEl = this.myActiveAnchor?.nativeElement;
     if (!activeEl) return;
