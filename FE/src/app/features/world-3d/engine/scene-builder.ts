@@ -130,9 +130,29 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   return { scene, worldRadius, obstacles: village.obstacles, update, dispose };
 }
 
+interface HouseSpec {
+  pos: [number, number];
+  size: [number, number, number];
+  wallColor: number;
+  roofColor: number;
+  facing: number;
+}
+
+// Casas normales de Pallet Town, desplazadas al sur y flancos para dejar
+// el norte libre para el Lab, Centro y demás landmarks.
+const HOUSE_SPECS: HouseSpec[] = [
+  { pos: [ 28,  18], size: [5, 4, 5], wallColor: 0xf3e6c8, roofColor: 0xb5533f, facing: -Math.PI / 2 },
+  { pos: [-28,  18], size: [5, 4, 5], wallColor: 0xe8d3a8, roofColor: 0x4f6d8f, facing:  Math.PI / 2 },
+  { pos: [ 36,   2], size: [4, 3.5, 4], wallColor: 0xeadbc0, roofColor: 0x7a8a5a, facing: -Math.PI / 2 },
+  { pos: [-36,   2], size: [4, 3.5, 4], wallColor: 0xd9b48a, roofColor: 0xa05a7a, facing:  Math.PI / 2 },
+  { pos: [ 16,  36], size: [5, 4, 5], wallColor: 0xf3e6c8, roofColor: 0x4f6d8f, facing: Math.PI },
+  { pos: [-16,  36], size: [5, 4, 5], wallColor: 0xe8d3a8, roofColor: 0xb5533f, facing: Math.PI },
+  { pos: [  0,  44], size: [6, 4.5, 6], wallColor: 0xeadbc0, roofColor: 0x7a8a5a, facing: Math.PI },
+];
+
 /**
- * Pequeña aldea: casas (caja + techo piramidal + puerta) en un anillo alrededor
- * del spawn. Cada casa genera un obstáculo circular para colisión del jugador.
+ * Casas de Pallet Town basadas en HOUSE_SPECS[]. Cada spec define posición,
+ * tamaño, colores y orientación — sin hardcodes por índice.
  */
 function buildVillage(gradient: DataTexture): {
   group: Group;
@@ -143,41 +163,32 @@ function buildVillage(gradient: DataTexture): {
   const obstacles: Obstacle[] = [];
 
   const bodyGeo = new BoxGeometry(1, 1, 1);
-  const roofGeo = new ConeGeometry(0.92, 0.7, 4); // pirámide (4 lados)
+  const roofGeo = new ConeGeometry(0.92, 0.7, 4);
   const doorGeo = new BoxGeometry(0.28, 0.5, 0.06);
-
-  const wallColors = [0xf3e6c8, 0xe8d3a8, 0xd9b48a, 0xeadbc0];
-  const roofColors = [0xb5533f, 0x4f6d8f, 0x7a8a5a, 0xa05a7a];
-
-  const wallMats = wallColors.map(
-    (c) => new MeshToonMaterial({ color: c, gradientMap: gradient }),
-  );
-  const roofMats = roofColors.map(
-    (c) => new MeshToonMaterial({ color: c, gradientMap: gradient }),
-  );
   const doorMat = new MeshToonMaterial({ color: 0x5a3a22, gradientMap: gradient });
 
-  const houseCount = 9;
-  for (let i = 0; i < houseCount; i++) {
-    const angle = (i / houseCount) * Math.PI * 2;
-    const dist = 30 + (i % 3) * 7;
-    const x = Math.cos(angle) * dist;
-    const z = Math.sin(angle) * dist;
+  const wallMats = HOUSE_SPECS.map(
+    (s) => new MeshToonMaterial({ color: s.wallColor, gradientMap: gradient }),
+  );
+  const roofMats = HOUSE_SPECS.map(
+    (s) => new MeshToonMaterial({ color: s.roofColor, gradientMap: gradient }),
+  );
 
-    const w = 4 + (i % 3);
-    const h = 3.5 + (i % 2);
-    const d = 4 + ((i + 1) % 3);
+  for (let i = 0; i < HOUSE_SPECS.length; i++) {
+    const { pos, size, facing } = HOUSE_SPECS[i];
+    const [x, z] = pos;
+    const [w, h, d] = size;
 
     const house = new Group();
     house.position.set(x, 0, z);
-    house.rotation.y = -angle + Math.PI / 2; // mirar hacia el centro
+    house.rotation.y = facing;
 
-    const body = new Mesh(bodyGeo, wallMats[i % wallMats.length]);
+    const body = new Mesh(bodyGeo, wallMats[i]);
     body.scale.set(w, h, d);
     body.position.y = h / 2;
     house.add(body);
 
-    const roof = new Mesh(roofGeo, roofMats[i % roofMats.length]);
+    const roof = new Mesh(roofGeo, roofMats[i]);
     roof.scale.set(w * 1.05, (Math.max(w, d) * 0.5) / 0.7, d * 1.05);
     roof.position.y = h + (Math.max(w, d) * 0.5) / 2;
     roof.rotation.y = Math.PI / 4;
@@ -194,14 +205,7 @@ function buildVillage(gradient: DataTexture): {
 
   return {
     group,
-    disposables: [
-      bodyGeo,
-      roofGeo,
-      doorGeo,
-      doorMat,
-      ...wallMats,
-      ...roofMats,
-    ],
+    disposables: [bodyGeo, roofGeo, doorGeo, doorMat, ...wallMats, ...roofMats],
     obstacles,
   };
 }
