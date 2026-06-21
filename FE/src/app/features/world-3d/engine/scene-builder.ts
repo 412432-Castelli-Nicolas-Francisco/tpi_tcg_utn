@@ -94,13 +94,18 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(clouds.group);
   disposables.push(...clouds.disposables);
 
-  // ── Suelo ─────────────────────────────────────────────────────────────
+  // ── Suelo base ────────────────────────────────────────────────────────
   const groundGeo = new PlaneGeometry(400, 400, 1, 1);
   const groundMat = new MeshToonMaterial({ color: GROUND, gradientMap: gradient });
   const ground = new Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
   disposables.push(groundGeo, groundMat);
+
+  // ── Detalle de suelo: manchas de hierba, sendero y pasto ──────────────
+  const groundDetail = buildGroundDetail(gradient);
+  scene.add(groundDetail.group);
+  disposables.push(...groundDetail.disposables);
 
   // ── Colinas (conos anchos y bajos repartidos en el horizonte) ─────────
   const hillGeo = new ConeGeometry(1, 1, 7);
@@ -783,5 +788,105 @@ function buildPokemonCenter(gradient: DataTexture): {
                   crossHGeo, crossVGeo, winGeo, doorGeo,
                   wallMat, roofMat, domeMat, glassMat, signMat],
     obstacle: { x: CX, z: CZ, radius: 9 },
+  };
+}
+
+/**
+ * Detalle de suelo: sendero de tierra entre edificios, manchas de hierba
+ * oscura/clara y tufos de pasto (InstancedMesh de boxes delgados).
+ */
+function buildGroundDetail(gradient: DataTexture): {
+  group: Group;
+  disposables: { dispose: () => void }[];
+} {
+  const group = new Group();
+
+  // ── Sendero de tierra (del spawn al Centro Pokémon) ───────────────────
+  const pathMat  = new MeshToonMaterial({ color: 0xc8a86a, gradientMap: gradient });
+  const pathMat2 = new MeshToonMaterial({ color: 0xb89858, gradientMap: gradient });
+
+  // Segmentos del sendero principal (eje Z, del sur al Centro)
+  const pathSegments: [number, number, number, number][] = [
+    // [x, z, ancho, largo]
+    [ 0,  18, 6, 14],  // delante del spawn → plaza
+    [ 0,   0, 6, 12],  // plaza central
+    [ 0, -12, 5, 10],  // hacia el Centro
+    // ramales laterales
+    [ 11, -10, 10, 4],  // hacia el Mart (este)
+    [-12, -10, 10, 4],  // hacia el Gym (oeste)
+  ];
+
+  const pathGeo = new BoxGeometry(1, 0.02, 1);
+  for (const [px, pz, pw, pl] of pathSegments) {
+    const seg = new Mesh(pathGeo, pathMat);
+    seg.scale.set(pw, 1, pl);
+    seg.position.set(px, 0.01, pz);
+    group.add(seg);
+
+    // Bordes más oscuros (2 tiras finas a los lados)
+    for (const side of [-1, 1]) {
+      const edge = new Mesh(pathGeo, pathMat2);
+      edge.scale.set(0.8, 1, pl);
+      edge.position.set(px + side * (pw / 2 + 0.3), 0.015, pz);
+      group.add(edge);
+    }
+  }
+
+  // ── Manchas de hierba (planos de colores variados sobre el suelo) ─────
+  const grassColors = [0x7aba52, 0x6aaa42, 0x9acc60, 0x5a9a38, 0x88c250];
+  const grassMats = grassColors.map(c => new MeshToonMaterial({ color: c, gradientMap: gradient }));
+  const patchGeo  = new BoxGeometry(1, 0.01, 1);
+
+  const rng = (s: number) => Math.abs((Math.sin(s * 127.1 + 311.7) * 43758.5453) % 1);
+  for (let i = 0; i < 80; i++) {
+    const angle = rng(i * 3) * Math.PI * 2;
+    const dist  = 8 + rng(i * 3 + 1) * 90;
+    const px = Math.cos(angle) * dist;
+    const pz = Math.sin(angle) * dist;
+    // No poner manchas encima del sendero central
+    if (Math.abs(px) < 5 && pz > -20 && pz < 25) continue;
+
+    const patch = new Mesh(patchGeo, grassMats[i % grassMats.length]);
+    const sw = 4 + rng(i * 3 + 2) * 8;
+    const sl = 3 + rng(i * 7) * 7;
+    patch.scale.set(sw, 1, sl);
+    patch.position.set(px, 0.005, pz);
+    patch.rotation.y = rng(i * 5) * Math.PI;
+    group.add(patch);
+  }
+
+  // ── Tufos de pasto (InstancedMesh de boxes verticales finos) ──────────
+  const bladeCount = 350;
+  const bladeGeo   = new BoxGeometry(0.18, 0.7, 0.08);
+  const bladeMat   = new MeshToonMaterial({ color: 0x5aaa38, gradientMap: gradient });
+  const blades     = new InstancedMesh(bladeGeo, bladeMat, bladeCount);
+
+  const m    = new Matrix4();
+  const pos  = new Vector3();
+  const quat = new Quaternion();
+  const scl  = new Vector3();
+
+  for (let i = 0; i < bladeCount; i++) {
+    const angle = rng(i * 11) * Math.PI * 2;
+    const dist  = 6 + rng(i * 11 + 1) * 85;
+    const bx    = Math.cos(angle) * dist;
+    const bz    = Math.sin(angle) * dist;
+    if (Math.abs(bx) < 4 && bz > -18 && bz < 22) { blades.setMatrixAt(i, new Matrix4()); continue; }
+
+    const s = 0.6 + rng(i * 11 + 2) * 0.8;
+    pos.set(bx, 0.35 * s, bz);
+    quat.identity();
+    // leve inclinación aleatoria
+    quat.setFromAxisAngle(new Vector3(0, 1, 0), rng(i * 11 + 3) * Math.PI);
+    scl.set(s, s, s);
+    m.compose(pos, quat, scl);
+    blades.setMatrixAt(i, m);
+  }
+  blades.instanceMatrix.needsUpdate = true;
+  group.add(blades);
+
+  return {
+    group,
+    disposables: [pathGeo, patchGeo, bladeGeo, pathMat, pathMat2, bladeMat, ...grassMats],
   };
 }
