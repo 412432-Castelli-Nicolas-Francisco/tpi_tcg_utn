@@ -36,6 +36,7 @@ const EXHIBITS: ExhibitDef[] = [
   { url: 'creature-gengar.glb',  name: 'Gengar'  },
   { url: 'creature-eevee.glb',   name: 'Eevee'   },
   { url: 'creature-lucario.glb', name: 'Lucario' },
+  { url: 'creature-snorlax.glb', name: 'Snorlax' },
   { url: 'creature-horse.glb', name: 'Caballo' },
   { url: 'creature-parrot.glb', name: 'Loro' },
   { url: 'creature-flamingo.glb', name: 'Flamenco' },
