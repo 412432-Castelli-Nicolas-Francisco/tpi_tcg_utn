@@ -92,7 +92,7 @@ export class ExhibitManager {
       try {
         let base = cache.get(def.url);
         if (!base) {
-          const model = await loadGltf(modelUrl(def.url));
+          const model = await loadGltf(modelUrl(def.url), { forceOpaque: true });
           const box = new Box3().setFromObject(model.scene);
           const rawH = box.max.y - box.min.y || 1;
           const target = def.targetHeight ?? 3;

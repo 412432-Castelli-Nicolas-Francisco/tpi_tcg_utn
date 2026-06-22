@@ -1,4 +1,4 @@
-import { AnimationClip, Group } from 'three';
+import { AnimationClip, Group, Material, Mesh, MeshStandardMaterial } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
@@ -29,15 +29,45 @@ export function modelUrl(file: string): string {
  * Registra el MeshoptDecoder: los mapas de lobby están comprimidos con
  * EXT_meshopt_compression (gltf-transform) para bajar de decenas de MB a pocos.
  */
-export function loadGltf(url: string): Promise<LoadedModel> {
+export function loadGltf(url: string, opts: { forceOpaque?: boolean } = {}): Promise<LoadedModel> {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   return new Promise<LoadedModel>((resolve, reject) => {
     loader.load(
       url,
-      (gltf) => resolve({ scene: gltf.scene as Group, animations: gltf.animations }),
+      (gltf) => {
+        if (opts.forceOpaque) normalizeSolidMaterials(gltf.scene as Group);
+        resolve({ scene: gltf.scene as Group, animations: gltf.animations });
+      },
       undefined,
       (err) => reject(err),
     );
+  });
+}
+
+/**
+ * Muchos de los modelos de Pokémon vienen con `alphaMode: BLEND` aunque sean
+ * sólidos (la conversión a glTF lo marcó por defecto). Three.js los renderiza
+ * como transparentes: con `depthWrite` apagado y blending, se ve "a través" del
+ * modelo y las partes se dibujan en orden incorrecto — texturas sucias. Pikachu
+ * (OPAQUE) es el único que se ve bien por eso.
+ *
+ * Acá forzamos a opaco todo material sólido, dejando transparencia real solo a
+ * los que de verdad la necesitan (p. ej. el fuego de Charizard).
+ */
+function normalizeSolidMaterials(root: Group): void {
+  root.traverse((obj) => {
+    const mesh = obj as Mesh;
+    if (!mesh.isMesh) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const mat of mats as Material[]) {
+      if (!mat || !mat.transparent) continue;
+      if (/fire|flame|glow|aura/i.test(mat.name)) continue; // transparencia legítima
+      mat.transparent = false;
+      mat.depthWrite = true;
+      const std = mat as MeshStandardMaterial;
+      if (typeof std.alphaTest === 'number') std.alphaTest = 0;
+      mat.needsUpdate = true;
+    }
   });
 }
