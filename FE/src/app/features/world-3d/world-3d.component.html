@@ -12,6 +12,12 @@
         <p class="lobby-subtitle">{{ 'WORLD.SELECT_SUBTITLE' | translate }}</p>
       </header>
 
+      @if (lobbyFullError()) {
+        <div class="lobby-full-error">
+          {{ lobbyFullError() }} está lleno. Intentá más tarde.
+        </div>
+      }
+
       <div class="lobby-grid">
         @for (lobby of lobbies; track lobby.id; let i = $index) {
           <button type="button" class="lobby-card" (click)="selectLobby(lobby)">
@@ -19,6 +25,9 @@
             <span class="lobby-emoji" aria-hidden="true">{{ lobby.emoji }}</span>
             <span class="lobby-name">{{ lobby.name }}</span>
             <span class="lobby-desc">{{ lobby.description }}</span>
+            @if (lobby.maxPlayers) {
+              <span class="lobby-capacity">Máx {{ lobby.maxPlayers }}</span>
+            }
           </button>
         }
       </div>
@@ -38,7 +47,40 @@
       <button type="button" class="world-back" (click)="exitWorld()">
         {{ 'WORLD.BACK' | translate }}
       </button>
-      <span class="world-hint">{{ 'WORLD.HINT' | translate }}</span>
+      <span class="world-hint">WASD para moverte · Enter para chatear</span>
     </div>
+
+    <!-- Chat input overlay -->
+    @if (chatOpen()) {
+      <div class="chat-overlay" (click)="closeChat()">
+        <div class="chat-input-wrapper" (click)="$event.stopPropagation()">
+          <span class="chat-name-badge" [style.color]="localColor()">
+            {{ localUsername() }}
+          </span>
+          <input
+            #chatInput
+            type="text"
+            class="chat-input"
+            placeholder="Escribe un mensaje… (Enter para enviar, Esc para cancelar)"
+            maxlength="120"
+            [style.--player-color]="localColor()"
+            (keydown.enter)="submitChat(chatInput.value); chatInput.value = ''"
+            (keydown.escape)="closeChat()"
+          />
+        </div>
+      </div>
+    }
+
+    <!-- Chat log -->
+    @if (chatLog().length > 0) {
+      <div class="chat-log">
+        @for (entry of chatLog(); track entry.id) {
+          <div class="chat-log-entry">
+            <span class="chat-log-name" [style.color]="entry.color">{{ entry.username }}</span>
+            <span class="chat-log-text">{{ entry.text }}</span>
+          </div>
+        }
+      </div>
+    }
   }
 </div>

@@ -51,6 +51,11 @@ export function toonify(root: Object3D, gradient: DataTexture): MeshToonMaterial
       const toon = new MeshToonMaterial({
         color: s.color ? s.color.clone() : new Color(0xffffff),
         map: (s.map as Texture) ?? null,
+        // Conservar el normalMap del material original: MeshToonMaterial lo
+        // soporta y le devuelve relieve/detalle de superficie (antes se tiraba,
+        // por eso los modelos se veían planos/lavados).
+        normalMap: (s.normalMap as Texture) ?? null,
+        normalScale: s.normalScale ? s.normalScale.clone() : undefined,
         gradientMap: gradient,
         transparent: s.transparent,
         opacity: s.opacity,

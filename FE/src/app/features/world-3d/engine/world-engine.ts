@@ -9,7 +9,9 @@ import { buildGlbScene } from './glb-scene-builder';
 import { getLobby, LobbyId } from './lobbies';
 import { CreatureManager } from './creatures';
 import { ExhibitManager } from './exhibits';
+import { ExhibitManagerTmr } from './exhibits-tmr';
 import { PlayerController } from './player-controller';
+import { RemotePlayerManager } from './remote-player-manager';
 import { createToonGradient } from './toon';
 
 /**
@@ -28,6 +30,8 @@ export class WorldEngine {
   private readonly player: PlayerController;
   private readonly creatures: CreatureManager;
   private readonly exhibits?: ExhibitManager;
+  private readonly exhibitsTmr?: ExhibitManagerTmr;
+  private readonly remotePlayers: RemotePlayerManager;
 
   private readonly composer: EffectComposer;
   private readonly outlinePass: OutlinePass;
@@ -84,7 +88,6 @@ export class WorldEngine {
       this.built.scene,
       this.camera,
       this.built.worldRadius,
-      this.gradient,
       this.built.obstacles,
       this.playerName,
       this.canvas,
@@ -93,6 +96,13 @@ export class WorldEngine {
       (character) => {
         this.outlinePass.selectedObjects = [character];
       },
+    );
+
+    this.remotePlayers = new RemotePlayerManager(
+      this.built.scene,
+      this.gradient,
+      lobby.entityScale ?? 1,
+      playerName,
     );
 
     this.creatures = new CreatureManager(
@@ -105,15 +115,51 @@ export class WorldEngine {
       void this.creatures.load();
     }
 
-    // Museo: criaturas en exhibición sobre los pedestales de la avenida.
+    // Museo A: criaturas en exhibición sobre los pedestales de la avenida.
     if (this.built.exhibitSpots?.length) {
       this.exhibits = new ExhibitManager(this.built.scene, this.built.exhibitSpots);
       void this.exhibits.load();
     }
 
+    // Museo B: modelos TMR en el corredor paralelo (+35 X).
+    if (this.built.exhibitSpots2?.length) {
+      this.exhibitsTmr = new ExhibitManagerTmr(this.built.scene, this.built.exhibitSpots2);
+      void this.exhibitsTmr.load();
+    }
+
     this.resize();
     window.addEventListener('resize', this.onResize);
     document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  /** Bloquea/desbloquea el movimiento para el input de chat. */
+  setChatActive(active: boolean): void {
+    this.player.setChatActive(active);
+  }
+
+  /** Muestra el mensaje como globo sobre el jugador. */
+  sendChat(text: string): void {
+    this.player.showChatBubble(text);
+  }
+
+  /** Color del jugador local (para el log de chat en el componente). */
+  get playerColor(): string {
+    return this.player.color;
+  }
+
+  /** Posición, orientación y modelo del jugador local (para enviar por WS). */
+  getLocalPlayerState(): { x: number; y: number; z: number; heading: number; trainerModel: string } {
+    return this.player.getState();
+  }
+
+  /** Actualiza o crea el avatar de un jugador remoto. */
+  updateRemotePlayer(username: string, x: number, y: number, z: number, heading: number, trainerModel: string): void {
+    this.remotePlayers.updatePlayer(username, x, y, z, heading, trainerModel);
+  }
+
+  /** Muestra un globo de chat sobre la cabeza del jugador remoto. */
+  showRemoteChatBubble(username: string, text: string): void {
+    this.remotePlayers.showChatBubble(username, text);
   }
 
   start(): void {
@@ -146,8 +192,10 @@ export class WorldEngine {
     const elapsed = now / 1000;
 
     this.player.update(dt);
+    this.remotePlayers.update(dt);
     this.creatures.update(dt);
     this.exhibits?.update(dt, this.camera.position);
+    this.exhibitsTmr?.update(dt, this.camera.position);
     this.built.update(elapsed);
     this.composer.render();
 
@@ -170,8 +218,10 @@ export class WorldEngine {
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.player.dispose();
+    this.remotePlayers.dispose();
     this.creatures.dispose();
     this.exhibits?.dispose();
+    this.exhibitsTmr?.dispose();
     this.built.dispose();
     this.gradient.dispose();
     this.composer.dispose();

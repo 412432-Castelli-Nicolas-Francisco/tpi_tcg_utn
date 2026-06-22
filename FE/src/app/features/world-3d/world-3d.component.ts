@@ -7,6 +7,8 @@ import {
   inject,
   signal,
   viewChild,
+  computed,
+  effect,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -14,16 +16,19 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../auth/shared/auth.service';
 import { WorldEngine } from './engine/world-engine';
 import { LOBBIES, LobbyDef, LobbyId } from './engine/lobbies';
+import { playerColor } from './engine/player-color';
+import { WorldChatService } from './world-chat.service';
+import { WorldLobbyStatusService } from './world-lobby-status.service';
 
-/**
- * Mundo 3D full-screen. Vive en una ruta top-level (`/world`), FUERA del
- * MainLayoutComponent, para que al entrar Angular destruya el launcher
- * (canvas animado, presencia, animaciones de la Home) y libere CPU/GPU.
- *
- * El WorldEngine (Three.js) se monta sobre el <canvas> y se libera por
- * completo en ngOnDestroy (loop, geometrías, contexto WebGL) → volver a la
- * web no deja memoria/GPU colgada.
- */
+export interface ChatEntry {
+  username: string;
+  text: string;
+  color: string;
+  id: number;
+}
+
+let _chatIdSeq = 0;
+
 @Component({
   selector: 'app-world-3d',
   imports: [TranslatePipe],
@@ -34,34 +39,79 @@ import { LOBBIES, LobbyDef, LobbyId } from './engine/lobbies';
 export class World3dComponent implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly worldChat = inject(WorldChatService);
+  private readonly lobbyStatus = inject(WorldLobbyStatusService);
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('gl');
+  private readonly chatInputRef = viewChild<ElementRef<HTMLInputElement>>('chatInput');
 
-  /** Oculta el overlay de carga una vez que el engine arrancó. */
   readonly loading = signal(true);
-
-  /** Lobbies disponibles para el selector. */
   readonly lobbies = LOBBIES;
-
-  /**
-   * Fase de la pantalla: 'select' muestra el selector de mapas; 'playing'
-   * monta el engine sobre el canvas. El engine solo se crea al elegir un lobby
-   * → no se gasta GPU mientras se está eligiendo.
-   */
   readonly phase = signal<'select' | 'playing'>('select');
+  readonly lobbyFullError = signal<string | null>(null);
+
+  // ── Chat ──────────────────────────────────────────────────────────────
+  readonly chatOpen = signal(false);
+  readonly chatLog = signal<ChatEntry[]>([]);
+
+  readonly localUsername = computed(() => this.auth.getCurrentUser()?.username ?? 'Trainer');
+  readonly localColor = computed(() => playerColor(this.localUsername()));
 
   private engine?: WorldEngine;
+  private positionInterval?: ReturnType<typeof setInterval>;
 
-  ngAfterViewInit(): void {
-    // No se arranca nada hasta que el jugador elija un lobby.
+  constructor() {
+    // Mensaje de chat de otro jugador → log + burbuja sobre su avatar
+    effect(() => {
+      const entry = this.worldChat.incoming();
+      if (entry) {
+        this.chatLog.update(log => [...log.slice(-49), entry]);
+        this.engine?.showRemoteChatBubble(entry.username, entry.text);
+      }
+    });
+
+    // Posición de otro jugador → actualizar su avatar en Three.js
+    effect(() => {
+      const pos = this.worldChat.incomingPosition();
+      if (pos) {
+        this.engine?.updateRemotePlayer(pos.username, pos.x, pos.y, pos.z, pos.heading, pos.trainerModel);
+      }
+    });
   }
 
-  /** Crea el engine con el mapa elegido y entra al mundo. */
-  selectLobby(lobby: LobbyDef): void {
+  private readonly onDocKeyDown = (e: KeyboardEvent) => {
+    if (this.phase() !== 'playing') return;
+    if (e.key === 'Enter' && !this.chatOpen()) {
+      e.preventDefault();
+      this.openChat();
+    }
+    if (e.key === 'Escape' && this.chatOpen()) {
+      this.closeChat();
+    }
+  };
+
+  ngAfterViewInit(): void {
+    document.addEventListener('keydown', this.onDocKeyDown);
+  }
+
+  async selectLobby(lobby: LobbyDef): Promise<void> {
     if (this.engine) return;
-    const name = this.auth.getCurrentUser()?.username ?? 'Trainer';
+    this.lobbyFullError.set(null);
+
+    if (lobby.maxPlayers !== undefined) {
+      try {
+        const status = await this.lobbyStatus.getStatus(lobby.id);
+        if (status.full) {
+          this.lobbyFullError.set(lobby.name);
+          return;
+        }
+      } catch {
+        // Si falla la consulta, dejamos entrar (degraded gracefully)
+      }
+    }
+
+    const name = this.localUsername();
     this.phase.set('playing');
     this.loading.set(true);
-    // El canvas vive siempre en el DOM (oculto tras el selector) → ya existe.
     this.engine = new WorldEngine(
       this.canvasRef().nativeElement,
       name,
@@ -69,15 +119,55 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
     );
     this.engine.start();
     this.loading.set(false);
+    this.worldChat.connect(lobby.id, name);
+
+    // Enviar posición al servidor cada 100 ms (~10 fps)
+    this.positionInterval = setInterval(() => {
+      if (!this.engine) return;
+      const { x, y, z, heading, trainerModel } = this.engine.getLocalPlayerState();
+      this.worldChat.sendPosition(x, y, z, heading, trainerModel);
+    }, 100);
+  }
+
+  openChat(): void {
+    this.engine?.setChatActive(true);
+    this.chatOpen.set(true);
+    setTimeout(() => this.chatInputRef()?.nativeElement.focus(), 0);
+  }
+
+  submitChat(text: string): void {
+    const trimmed = text.trim();
+    if (trimmed) {
+      // Mostrar burbuja y log local de forma optimista (sin esperar al servidor)
+      this.engine?.sendChat(trimmed);
+      this.chatLog.update(log => [...log.slice(-49), {
+        username: this.localUsername(),
+        text: trimmed,
+        color: this.localColor(),
+        id: ++_chatIdSeq,
+      }]);
+      // Enviar al servidor para que los demás lo reciban
+      this.worldChat.send(trimmed);
+    }
+    this.closeChat();
+  }
+
+  closeChat(): void {
+    this.engine?.setChatActive(false);
+    this.chatOpen.set(false);
   }
 
   ngOnDestroy(): void {
+    document.removeEventListener('keydown', this.onDocKeyDown);
+    clearInterval(this.positionInterval);
+    this.worldChat.disconnect();
     this.engine?.dispose();
     this.engine = undefined;
   }
 
-  /** Vuelve a la web normal. El launcher se re-crea (código cacheado → rápido). */
   exitWorld(): void {
+    clearInterval(this.positionInterval);
+    this.worldChat.disconnect();
     this.router.navigate(['/launcher/home']);
   }
 }
