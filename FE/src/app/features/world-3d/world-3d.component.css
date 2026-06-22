@@ -18,6 +18,17 @@
   width: 100%;
   height: 100%;
   display: block;
+  /* Rotar la cámara arrastrando NO debe seleccionar texto, scrollear (touch)
+     ni iniciar un drag nativo del canvas (que abría una pestaña). */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  cursor: grab;
+}
+
+.world-canvas:active {
+  cursor: grabbing;
 }
 
 .world-placeholder {

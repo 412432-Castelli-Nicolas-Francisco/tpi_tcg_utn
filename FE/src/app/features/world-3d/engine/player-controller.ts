@@ -88,7 +88,13 @@ export class PlayerController {
   private nameLabel?: Sprite;
 
   // Listeners de mouse/touch guardados para poder removerlos en dispose()
-  private readonly onMouseDown  = (e: MouseEvent) => { this.isDragging = true; this.lastMouseX = e.clientX; };
+  private readonly onMouseDown  = (e: MouseEvent) => {
+    // preventDefault evita que el arrastre seleccione texto del HUD/página y que
+    // el navegador inicie un drag nativo del canvas (que abría una pestaña nueva).
+    e.preventDefault();
+    this.isDragging = true;
+    this.lastMouseX = e.clientX;
+  };
   private readonly onMouseMove  = (e: MouseEvent) => {
     if (!this.isDragging) return;
     this.cameraYaw -= (e.clientX - this.lastMouseX) * 0.005;
