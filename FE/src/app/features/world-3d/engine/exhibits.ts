@@ -30,19 +30,24 @@ interface ExhibitDef {
   /** Nombre del archivo .glb (sin ruta); se resuelve con modelUrl() al cargar. */
   url: string;
   name: string;
+  /** Altura objetivo en unidades de mundo (jugador = 4). Default: 3. */
+  targetHeight?: number;
 }
+
+// Alturas en unidades de mundo. El jugador mide 4 unidades → Pikachu es pequeño,
+// Snorlax/Charizard son más altos que el jugador.
 const EXHIBITS: ExhibitDef[] = [
-  { url: 'creature-pikachu.glb', name: 'Pikachu' },
-  { url: 'creature-gengar.glb',  name: 'Gengar'  },
-  { url: 'creature-eevee.glb',   name: 'Eevee'   },
-  { url: 'creature-lucario.glb', name: 'Lucario' },
-  { url: 'creature-snorlax.glb', name: 'Snorlax' },
-  { url: 'creature-mewtwo.glb',    name: 'Mewtwo'    },
-  { url: 'creature-gardevoir.glb',  name: 'Gardevoir'  },
-  { url: 'creature-charizard.glb', name: 'Charizard'  },
-  { url: 'creature-horse.glb', name: 'Caballo' },
-  { url: 'creature-parrot.glb', name: 'Loro' },
-  { url: 'creature-flamingo.glb', name: 'Flamenco' },
+  { url: 'creature-pikachu.glb',   name: 'Pikachu',   targetHeight: 2.0 },
+  { url: 'creature-gengar.glb',    name: 'Gengar',    targetHeight: 3.5 },
+  { url: 'creature-eevee.glb',     name: 'Eevee',     targetHeight: 2.0 },
+  { url: 'creature-lucario.glb',   name: 'Lucario',   targetHeight: 4.0 },
+  { url: 'creature-snorlax.glb',   name: 'Snorlax',   targetHeight: 4.5 },
+  { url: 'creature-mewtwo.glb',    name: 'Mewtwo',    targetHeight: 4.5 },
+  { url: 'creature-gardevoir.glb', name: 'Gardevoir', targetHeight: 4.0 },
+  { url: 'creature-charizard.glb', name: 'Charizard', targetHeight: 5.5 },
+  { url: 'creature-horse.glb',     name: 'Caballo',   targetHeight: 4.5 },
+  { url: 'creature-parrot.glb',    name: 'Loro',      targetHeight: 2.5 },
+  { url: 'creature-flamingo.glb',  name: 'Flamenco',  targetHeight: 4.0 },
 ];
 
 /** Distancia a la cámara dentro de la cual se animan (más lejos: congeladas). */
@@ -59,6 +64,7 @@ interface CachedModel {
   clip?: import('three').AnimationClip;
   scale: number;
   foot: number;
+  height: number;
 }
 
 /**
@@ -88,10 +94,10 @@ export class ExhibitManager {
         if (!base) {
           const model = await loadGltf(modelUrl(def.url));
           const box = new Box3().setFromObject(model.scene);
-          // Escala original del modelo (sin auto-resize): cada Pokémon tiene su
-          // tamaño real de juego. Solo calculamos foot para apoyar en el pedestal.
-          const scale = 1;
-          base = { scene: model.scene, clip: model.animations[0], scale, foot: -box.min.y * scale };
+          const rawH = box.max.y - box.min.y || 1;
+          const target = def.targetHeight ?? 3;
+          const scale = target / rawH;
+          base = { scene: model.scene, clip: model.animations[0], scale, foot: -box.min.y * scale, height: target };
           cache.set(def.url, base);
         }
 
@@ -110,9 +116,9 @@ export class ExhibitManager {
           action.play();
         }
 
-        // Cartel con el nombre sobre la base del pedestal.
+        // Cartel con el nombre encima del Pokémon.
         const label = this.makeNameLabel(def.name);
-        label.position.set(spot.x, 1.05, spot.z);
+        label.position.set(spot.x, spot.baseY + base.foot + base.height + 0.6, spot.z);
         this.scene.add(label);
 
         this.exhibits.push({ root, mixer, label });
