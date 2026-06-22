@@ -1,3 +1,17 @@
+:host {
+  display: block;
+}
+
+.pack-wrapper {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.pack-wrapper:not(.has-image) {
+  height: 100%;
+}
+
 .pack-card {
   --pack-border: rgba(201, 162, 39, 0.25);
   --pack-glow: rgba(201, 162, 39, 0.2);
@@ -8,7 +22,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 170px;
+  width: 100%;
   height: 100%;
   border-radius: 14px;
   overflow: hidden;
@@ -18,6 +32,10 @@
   transition: all 0.25s ease;
   cursor: pointer;
   flex-shrink: 0;
+}
+
+.pack-wrapper.has-image .pack-card {
+  height: auto;
 }
 
 /* Border shimmer effect */
@@ -93,40 +111,34 @@
 }
 
 .pack-image {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
+  height: auto;
   z-index: 0;
-}
-
-.pack-card.has-image .pack-body {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  background: rgba(5, 5, 15, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 10px 12px 12px;
-  gap: 6px;
-}
-
-.pack-card.has-image .pack-body .pack-name {
-  font-size: 11px;
-}
-
-.pack-card.has-image .pack-body .pack-desc {
-  display: none;
 }
 
 .pack-card.has-image .hot-badge,
 .pack-card.has-image .rarity-badge {
   z-index: 2;
+}
+
+/* ─── Body below the card (has-image only) ────────────── */
+
+.pack-body-below {
+  flex-shrink: 0;
+  padding: 8px 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pack-body-below .pack-name {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 500;
+  color: #f0e8d0;
+  margin: 0;
+  line-height: 1.2;
 }
 
 .pack-art::before {

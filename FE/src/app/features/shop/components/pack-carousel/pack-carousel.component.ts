@@ -93,10 +93,6 @@ export class PackCarouselComponent implements AfterViewChecked, OnDestroy {
     this.el = el;
   }
 
-  get visiblePacks(): BoosterPack[] {
-    return this.packs().filter((pack, i) => !!this.themeService.getTheme(pack, i).imageUrl);
-  }
-
   getTheme(pack: BoosterPack, index: number): PackTheme {
     return this.themeService.getTheme(pack, index);
   }
