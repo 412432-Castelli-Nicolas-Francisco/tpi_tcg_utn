@@ -4,7 +4,6 @@ import {
   AnimationMixer,
   Box3,
   CanvasTexture,
-  DataTexture,
   Group,
   LinearFilter,
   LoopRepeat,
@@ -19,7 +18,6 @@ import {
 
 import { loadGltf, modelUrl } from './asset-loader';
 import { Obstacle } from './scene-builder';
-import { toonify } from './toon';
 
 /**
  * Avatares de entrenador disponibles (modelos oficiales extraídos, con clips
@@ -115,7 +113,6 @@ export class PlayerController {
     private readonly scene: Scene,
     private readonly camera: PerspectiveCamera,
     private readonly worldRadius: number,
-    private readonly gradient: DataTexture,
     private readonly obstacles: Obstacle[],
     /** Nombre/username a mostrar sobre el personaje. */
     private readonly playerName: string,
@@ -167,8 +164,10 @@ export class PlayerController {
       char.traverse((o) => {
         o.castShadow = true;
       });
-      const mats = toonify(char, this.gradient);
-      this.disposables.push(...mats);
+      // El personaje conserva sus materiales originales (PBR del modelo), igual
+      // que las criaturas y las exhibiciones, en vez de cel-shading. El entorno
+      // (casas, suelo) sí es cel-shaded, pero los modelos reales se ven más
+      // nítidos con su material nativo.
       this.body.add(char);
       this.character = char;
       this.charFootY = char.position.y;

@@ -84,7 +84,6 @@ export class WorldEngine {
       this.built.scene,
       this.camera,
       this.built.worldRadius,
-      this.gradient,
       this.built.obstacles,
       this.playerName,
       this.canvas,
