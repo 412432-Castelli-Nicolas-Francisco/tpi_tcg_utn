@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  HostListener,
   computed,
   inject,
   signal,
@@ -104,6 +105,7 @@ export class CollectionStatsComponent implements OnInit {
   activeFilterType = signal<'all' | 'pokemon' | 'trainer' | 'energy'>('all');
   showAllCards = signal(false);
   activeEnergyType = signal<string | null>(null);
+  showEnergyDropdown = signal(false);
 
   readonly energyTypes = ENERGY_TYPES;
   searchQuery = signal('');
@@ -139,6 +141,16 @@ export class CollectionStatsComponent implements OnInit {
           console.error('Error loading collection view', err);
         },
       });
+  }
+
+  toggleEnergyDropdown(e: Event) {
+    e.stopPropagation();
+    this.showEnergyDropdown.update(v => !v);
+  }
+
+  @HostListener('document:click')
+  onDocumentClick() {
+    this.showEnergyDropdown.set(false);
   }
 
   setFilter(type: 'all' | 'pokemon' | 'trainer' | 'energy') {
