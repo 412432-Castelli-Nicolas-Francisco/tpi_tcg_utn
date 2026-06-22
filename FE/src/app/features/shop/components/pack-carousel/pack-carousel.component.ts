@@ -40,20 +40,42 @@ export class PackCarouselComponent implements AfterViewChecked, OnDestroy {
   private readonly el: ElementRef<HTMLElement>;
 
   readonly activeIndex = signal(0);
+  readonly maxCarouselItems = 5;
+
+  // All packs with images — drives the dots.
+  get visiblePacks(): BoosterPack[] {
+    return this.packs().filter((pack, i) => !!this.themeService.getTheme(pack, i).imageUrl);
+  }
+
+  private static readonly FEATURED_ELEMENT_TYPES = ['Water', 'Grass', 'Fire'];
+  private static readonly FEATURED_CLASSIC_COUNT = 2;
+
+  // Subset that actually cycles in the GSAP loop:
+  // first N classic packs (XY1) + the featured elemental types, in that order.
+  private get carouselPacks(): BoosterPack[] {
+    const all = this.visiblePacks;
+    const classic = all
+      .filter(p => !p.elementType)
+      .slice(0, PackCarouselComponent.FEATURED_CLASSIC_COUNT);
+    const elemental = PackCarouselComponent.FEATURED_ELEMENT_TYPES
+      .map(type => all.find(p => p.elementType === type))
+      .filter((p): p is BoosterPack => !!p);
+    return [...classic, ...elemental].slice(0, this.maxCarouselItems);
+  }
 
   // buildSeamlessLoop needs items.length > 15 (with spacing=0.1) for positive segment durations.
   // We repeat packs until we reach that threshold, mirroring the CodePen pattern (14 li for 7 images).
   private get loopCopies(): number {
-    return Math.max(1, Math.ceil(16 / this.packs().length));
+    return Math.max(1, Math.ceil(16 / this.carouselPacks.length));
   }
 
   get repeatedPacks(): BoosterPack[] {
-    const packs = this.packs();
+    const packs = this.carouselPacks;
     return Array.from({ length: packs.length * this.loopCopies }, (_, i) => packs[i % packs.length]);
   }
 
   packIndex(i: number): number {
-    return i % this.packs().length;
+    return i % this.carouselPacks.length;
   }
 
   private gsapInitialized = false;
@@ -72,7 +94,7 @@ export class PackCarouselComponent implements AfterViewChecked, OnDestroy {
   }
 
   get visiblePacks(): BoosterPack[] {
-    return this.packs();
+    return this.packs().filter((pack, i) => !!this.themeService.getTheme(pack, i).imageUrl);
   }
 
   getTheme(pack: BoosterPack, index: number): PackTheme {
@@ -110,9 +132,10 @@ export class PackCarouselComponent implements AfterViewChecked, OnDestroy {
   }
 
   selectPack(index: number): void {
-    const count = this.visiblePacks.length;
+    const count = this.carouselPacks.length;
+    const target = Math.min(index, count - 1);
     const current = ((this.stepCount % count) + count) % count;
-    let diff = index - current;
+    let diff = target - current;
     if (diff > count / 2) diff -= count;
     if (diff < -count / 2) diff += count;
     this.stepCount += diff;
@@ -197,7 +220,7 @@ export class PackCarouselComponent implements AfterViewChecked, OnDestroy {
   }
 
   private updateActiveIndex(): void {
-    const count = this.visiblePacks.length;
+    const count = this.carouselPacks.length;
     this.activeIndex.set(((this.stepCount % count) + count) % count);
   }
 

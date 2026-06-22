@@ -40,10 +40,13 @@ const ELEMENT_EMOJI_MAP: Record<string, string> = {
 };
 
 const ELEMENT_IMAGE_MAP: Record<string, string> = {
+  Fire:      'assets/packshots/elemental/fire.jpeg',
+  Water:     'assets/packshots/elemental/water.jpeg',
+  Grass:     'assets/packshots/elemental/grass.jpg',
+  Lightning: 'assets/packshots/elemental/electrico.jpeg',
   Darkness:  'assets/packshots/elemental/darkness.jpg',
   Fairy:     'assets/packshots/elemental/fairy.jpg',
   Fighting:  'assets/packshots/elemental/figther.jpg',
-  Grass:     'assets/packshots/elemental/grass.jpg',
   Metal:     'assets/packshots/elemental/metal.jpg',
   Psychic:   'assets/packshots/elemental/phantom.jpg',
 };

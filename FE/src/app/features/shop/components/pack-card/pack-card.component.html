@@ -36,8 +36,14 @@
       <p class="pack-desc">{{ pack().cardsPerPack }} {{ 'SHOP.PACK_CARD.CARDS_PER_PACK' | translate: {count: pack().cardsPerPack} }}</p>
     }
 
-    <div class="pack-footer">
-      <div class="pack-price">
+    <button
+      class="buy-btn"
+      type="button"
+      [disabled]="disabled()"
+      (click)="onBuy()"
+      [attr.aria-label]="'SHOP.PACK_CARD.ARIA_BUY' | translate: {name: pack().name, price: pack().priceCoins}"
+    >
+      <span class="btn-price">
         <svg class="coin-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
           <defs>
             <radialGradient id="b-grad" cx="35%" cy="30%" r="70%">
@@ -49,17 +55,8 @@
           <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
         </svg>
         <span>{{ pack().priceCoins }}</span>
-      </div>
-
-      <button
-        class="buy-btn"
-        type="button"
-        [disabled]="disabled()"
-        (click)="onBuy()"
-        [attr.aria-label]="'SHOP.PACK_CARD.ARIA_BUY' | translate: {name: pack().name, price: pack().priceCoins}"
-      >
-        {{ disabled() ? ('SHOP.PACK_CARD.LOADING' | translate) : ('SHOP.PACK_CARD.BUY' | translate) }}
-      </button>
-    </div>
+      </span>
+      <ng-icon class="btn-cart" name="heroShoppingCart" size="16" />
+    </button>
   </div>
 </article>
