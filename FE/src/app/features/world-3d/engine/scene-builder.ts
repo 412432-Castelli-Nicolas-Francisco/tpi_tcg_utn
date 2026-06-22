@@ -207,8 +207,8 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(museum.group);
   disposables.push(...museum.disposables);
 
-  // ── Avenida-museo B (paralela, +35 en X): modelos TMR para comparación ─
-  const museum2 = buildMuseum(gradient, 35);
+  // ── Avenida-museo B (paralela, +35 en X): todos los Pokémon TMR ─────────
+  const museum2 = buildMuseum(gradient, 35, 182);
   scene.add(museum2.group);
   disposables.push(...museum2.disposables);
 
@@ -1078,13 +1078,16 @@ function buildVillageProps(gradient: DataTexture): {
  * exhibición. Incluye arco de entrada con cartel "MUSEO", postes-cordón y
  * placas en cada pedestal. Devuelve los `exhibitSpots` (uno por pedestal).
  */
-function buildMuseum(gradient: DataTexture, xOffset = 0): {
+function buildMuseum(gradient: DataTexture, xOffset = 0, pairs = MUSEUM_PAIRS): {
   group: Group;
   disposables: { dispose: () => void }[];
   exhibitSpots: ExhibitSpot[];
 } {
   const group = new Group();
   group.position.x = xOffset;
+  const museumZEnd = MUSEUM_FIRST_Z - (pairs - 1) * MUSEUM_ROW_GAP - 10;
+  const length = MUSEUM_Z_START - museumZEnd;
+  const midZ   = (MUSEUM_Z_START + museumZEnd) / 2;
   const exhibitSpots: ExhibitSpot[] = [];
 
   const tileMat   = new MeshToonMaterial({ color: 0xd8cdb4, gradientMap: gradient });
@@ -1097,9 +1100,6 @@ function buildMuseum(gradient: DataTexture, xOffset = 0): {
   const signMat   = new MeshToonMaterial({ color: 0x3a7a3a, gradientMap: gradient });
   const signLineMat = new MeshToonMaterial({ color: 0xf8f8e0, gradientMap: gradient });
   const placardMat  = new MeshToonMaterial({ color: 0x2d4a6a, gradientMap: gradient });
-
-  const length = MUSEUM_Z_START - MUSEUM_Z_END;
-  const midZ   = (MUSEUM_Z_START + MUSEUM_Z_END) / 2;
 
   // Temporales para componer matrices de instancias.
   const m = new Matrix4();
@@ -1160,7 +1160,7 @@ function buildMuseum(gradient: DataTexture, xOffset = 0): {
   group.add(arch);
 
   // ── Pedestales + caps + placas (InstancedMesh) + exhibitSpots ─────────
-  const total = MUSEUM_PAIRS * 2;
+  const total = pairs * 2;
   const pedGeo    = new CylinderGeometry(1.1, 1.3, MUSEUM_PEDESTAL_TOP, 8);
   const pedCapGeo = new CylinderGeometry(1.3, 1.3, 0.18, 8);
   const placardGeo = new BoxGeometry(1.4, 0.7, 0.12);
@@ -1169,7 +1169,7 @@ function buildMuseum(gradient: DataTexture, xOffset = 0): {
   const placards = new InstancedMesh(placardGeo, placardMat, total);
 
   let k = 0;
-  for (let i = 0; i < MUSEUM_PAIRS; i++) {
+  for (let i = 0; i < pairs; i++) {
     const zz = MUSEUM_FIRST_Z - i * MUSEUM_ROW_GAP;
     for (const side of [-1, 1] as const) {
       const px = side * MUSEUM_PEDESTAL_X;
