@@ -32,7 +32,13 @@ const CHARACTER_URLS = [
   'character-trainer-water.glb',
   'character-trainer-grass.glb',
   'character-trainer-electricity.glb',
-  // 'character-trainer-fire.glb',
+  'character-trainer-fire.glb',
+  'character-trainer-esper.glb',
+  'character-trainer-normal.glb',
+  'character-trainer-principal.glb',
+  'character-trainer-junior.glb',
+  'character-trainer-senior.glb',
+  'character-trainer-friend.glb',
   // agregar más acá a medida que se generan con add_trainer.sh
 ];
 
