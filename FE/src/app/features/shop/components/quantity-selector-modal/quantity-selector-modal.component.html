@@ -1,7 +1,5 @@
 <div class="modal-overlay" role="dialog" aria-modal="true" [attr.aria-label]="'SHOP.QUANTITY_MODAL.ARIA' | translate">
   <div class="modal-content">
-    <button class="modal-close" (click)="onCancel()" type="button" [attr.aria-label]="'COMMON.CLOSE' | translate">✕</button>
-
     <!-- Left panel: form -->
     <div class="modal-left">
       <div class="modal-header">
@@ -11,17 +9,22 @@
 
       <div class="modal-body">
         <div class="quantity-label">{{ 'SHOP.QUANTITY_MODAL.LABEL' | translate }}</div>
-        <div class="quantity-options">
-          @for (opt of options; track opt.value) {
-            <button
-              type="button"
-              class="qty-btn"
-              [class.selected]="selectedQuantity() === opt.value"
-              (click)="selectQuantity(opt.value)"
-            >
-              {{ opt.label }}
-            </button>
-          }
+        <div class="quantity-stepper">
+          <button
+            type="button"
+            class="qty-step"
+            [disabled]="selectedQuantity() <= minQuantity || purchasing()"
+            (click)="decrement()"
+            [attr.aria-label]="'SHOP.QUANTITY_MODAL.DECREASE' | translate"
+          >−</button>
+          <span class="qty-value" aria-live="polite">{{ selectedQuantity() }}</span>
+          <button
+            type="button"
+            class="qty-step"
+            [disabled]="selectedQuantity() >= maxQuantity || purchasing()"
+            (click)="increment()"
+            [attr.aria-label]="'SHOP.QUANTITY_MODAL.INCREASE' | translate"
+          >+</button>
         </div>
 
         <div class="cost-row cost-row--unit">
@@ -81,10 +84,17 @@
         <button
           class="confirm-btn"
           type="button"
-          [disabled]="!canAfford()"
+          [disabled]="!canAfford() || purchasing()"
           (click)="onConfirm()"
         >
-          {{ 'SHOP.QUANTITY_MODAL.CONFIRM' | translate }}
+          <span class="btn-inner">
+            @if (purchasing()) {
+              <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
+              {{ 'SHOP.QUANTITY_MODAL.PROCESSING' | translate }}
+            } @else {
+              {{ 'SHOP.QUANTITY_MODAL.CONFIRM' | translate }}
+            }
+          </span>
         </button>
         <button class="cancel-btn" type="button" (click)="onCancel()">
           {{ 'COMMON.CANCEL' | translate }}

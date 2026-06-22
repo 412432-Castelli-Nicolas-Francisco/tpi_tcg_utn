@@ -3,11 +3,6 @@ import { BoosterPack } from '../../../../shared/models/shop.models';
 import { ShopThemeService, PackTheme } from '../../services/shop-theme.service';
 import { TranslatePipe } from '@ngx-translate/core';
 
-export interface QuantityOption {
-  value: number;
-  label: string;
-}
-
 @Component({
   selector: 'app-quantity-selector-modal',
   standalone: true,
@@ -22,36 +17,39 @@ export class QuantitySelectorModalComponent {
 
   readonly pack = input.required<BoosterPack>();
   readonly balance = input<number>(0);
+  readonly purchasing = input<boolean>(false);
 
   readonly theme = computed<PackTheme>(() => this.themeService.getTheme(this.pack(), 0));
 
   readonly confirm = output<number>();
   readonly cancel = output<void>();
 
+  readonly minQuantity = 1;
+  readonly maxQuantity = 10;
   readonly selectedQuantity = signal<number>(1);
-
-  readonly options: QuantityOption[] = [
-    { value: 1, label: '1' },
-    { value: 3, label: '3' },
-    { value: 5, label: '5' },
-    { value: 10, label: '10' },
-  ];
 
   readonly totalCost = computed(() => this.pack().priceCoins * this.selectedQuantity());
   readonly newBalance = computed(() => this.balance() - this.totalCost());
   readonly canAfford = computed(() => this.balance() >= this.totalCost());
 
-  selectQuantity(qty: number): void {
-    this.selectedQuantity.set(qty);
+  decrement(): void {
+    if (this.purchasing()) return;
+    this.selectedQuantity.update(q => Math.max(this.minQuantity, q - 1));
+  }
+
+  increment(): void {
+    if (this.purchasing()) return;
+    this.selectedQuantity.update(q => Math.min(this.maxQuantity, q + 1));
   }
 
   onConfirm(): void {
-    if (this.canAfford()) {
+    if (this.canAfford() && !this.purchasing()) {
       this.confirm.emit(this.selectedQuantity());
     }
   }
 
   onCancel(): void {
+    if (this.purchasing()) return;
     this.cancel.emit();
   }
 }

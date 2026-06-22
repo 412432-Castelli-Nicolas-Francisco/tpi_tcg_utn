@@ -794,12 +794,15 @@
       "ARIA": "Select quantity",
       "SUBTITLE": "{{count}} cards per pack",
       "LABEL": "How many packs?",
+      "DECREASE": "Remove one pack",
+      "INCREASE": "Add one pack",
       "TOTAL": "Total:",
       "UNIT_PRICE": "Unit price:",
       "BALANCE": "Your balance:",
       "NEW_BALANCE": "Balance after purchase:",
       "INSUFFICIENT": "Insufficient balance",
-      "CONFIRM": "Confirm Purchase"
+      "CONFIRM": "Confirm Purchase",
+      "PROCESSING": "Processing..."
     },
     "HISTORY": {
       "ARIA": "Purchase history",

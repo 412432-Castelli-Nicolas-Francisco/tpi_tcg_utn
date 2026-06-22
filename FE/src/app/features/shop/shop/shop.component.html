@@ -123,6 +123,7 @@
   <app-quantity-selector-modal
     [pack]="selectedPackForModal()!"
     [balance]="balance() ?? 0"
+    [purchasing]="purchasingPack()"
     (confirm)="onModalConfirm($event)"
     (cancel)="onModalCancel()"
   />

@@ -105,6 +105,7 @@ export class ShopComponent implements OnInit, OnDestroy {
 
   // Quantity modal
   readonly selectedPackForModal = signal<BoosterPack | null>(null);
+  readonly purchasingPack = signal(false);
   readonly isOpening = computed(() => this.openingPack() !== null);
   readonly isModalOpen = computed(() => this.selectedPackForModal() !== null);
 
@@ -234,9 +235,11 @@ export class ShopComponent implements OnInit, OnDestroy {
   /** Modal confirmed with quantity */
   onModalConfirm(quantity: number): void {
     const pack = this.selectedPackForModal();
-    this.selectedPackForModal.set(null);
     if (!pack) return;
 
+    // Keep the modal open with its confirm button spinning until the first
+    // pack resolves; openNextPack clears both on success/error.
+    this.purchasingPack.set(true);
     this.totalPacksToOpen.set(quantity);
     this.openingPackIndex.set(0);
     this.openNextPack(pack);
@@ -244,6 +247,7 @@ export class ShopComponent implements OnInit, OnDestroy {
 
   /** Modal cancelled */
   onModalCancel(): void {
+    if (this.purchasingPack()) return;
     this.selectedPackForModal.set(null);
   }
 
@@ -266,11 +270,16 @@ export class ShopComponent implements OnInit, OnDestroy {
         this.openingPack.set(pack);
         this.openingCards.set(result.cards.map(cardToRevealed));
         this.openingPackIndex.set(index);
+        // First pack opened: dismiss the (spinning) quantity modal.
+        this.selectedPackForModal.set(null);
+        this.purchasingPack.set(false);
       },
       error: (err) => {
         const msg = err?.error?.message ?? err?.message ?? this.translate.instant('SHOP.ERROR.OPEN_PACK');
         this.errorMsg.set(msg);
         this.openingPack.set(null);
+        this.selectedPackForModal.set(null);
+        this.purchasingPack.set(false);
       },
     });
   }
