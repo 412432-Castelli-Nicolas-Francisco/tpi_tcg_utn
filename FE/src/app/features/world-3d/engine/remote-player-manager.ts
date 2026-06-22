@@ -1,4 +1,7 @@
 import {
+  AnimationAction,
+  AnimationClip,
+  AnimationMixer,
   CanvasTexture,
   Color,
   CylinderGeometry,
@@ -7,101 +10,73 @@ import {
   LinearFilter,
   Mesh,
   MeshToonMaterial,
+  Object3D,
   Scene,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
   Vector3,
 } from 'three';
+import { loadGltf, modelUrl } from './asset-loader';
 import { playerColor } from './player-color';
 
-/** Tiempo sin actualizaciones antes de eliminar el avatar remoto (ms). */
 const TIMEOUT_MS = 6000;
-/** Altura del avatar remoto en unidades del mundo. */
-const AVATAR_HEIGHT = 3.6;
+const CHAR_HEIGHT = 4;
+/** Tiempo sin movimiento para pasar de walking a idle (s). */
+const IDLE_POSE_TIME = 0.53;
 
-function makeLabel(text: string, color: string): Sprite {
-  const font = 48;
-  const padX = 28;
-  const padY = 16;
+function makeNameLabel(text: string, color: string): Sprite {
+  const font = 48; const padX = 28; const padY = 16;
   const tmp = document.createElement('canvas').getContext('2d')!;
   tmp.font = `bold ${font}px system-ui, sans-serif`;
   const tw = tmp.measureText(text).width;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(tw + padX * 2);
-  canvas.height = font + padY * 2;
-  const c = canvas.getContext('2d')!;
+  const cv = document.createElement('canvas');
+  cv.width = Math.ceil(tw + padX * 2); cv.height = font + padY * 2;
+  const c = cv.getContext('2d')!;
   c.font = `bold ${font}px system-ui, sans-serif`;
   c.textBaseline = 'middle';
-  const r = canvas.height / 2;
-  // Fondo redondeado con el color del jugador semitransparente
-  c.fillStyle = color + '44';
-  c.strokeStyle = color + 'cc';
-  c.lineWidth = 3;
+  const r = cv.height / 2;
+  c.fillStyle = color + '44'; c.strokeStyle = color + 'cc'; c.lineWidth = 3;
   c.beginPath();
-  c.moveTo(r, 0);
-  c.arcTo(canvas.width, 0, canvas.width, canvas.height, r);
-  c.arcTo(canvas.width, canvas.height, 0, canvas.height, r);
-  c.arcTo(0, canvas.height, 0, 0, r);
-  c.arcTo(0, 0, canvas.width, 0, r);
-  c.closePath();
-  c.fill();
-  c.stroke();
-  c.shadowColor = 'rgba(0,0,0,0.7)';
-  c.shadowBlur = 5;
+  c.moveTo(r, 0); c.arcTo(cv.width, 0, cv.width, cv.height, r);
+  c.arcTo(cv.width, cv.height, 0, cv.height, r);
+  c.arcTo(0, cv.height, 0, 0, r); c.arcTo(0, 0, cv.width, 0, r);
+  c.closePath(); c.fill(); c.stroke();
+  c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 5;
   c.fillStyle = '#ffffff';
-  c.fillText(text, padX, canvas.height / 2 + 2);
-  const tex = new CanvasTexture(canvas);
-  tex.minFilter = LinearFilter;
+  c.fillText(text, padX, cv.height / 2 + 2);
+  const tex = new CanvasTexture(cv); tex.minFilter = LinearFilter;
   const mat = new SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-  const sprite = new Sprite(mat);
-  const h = 0.9;
-  sprite.scale.set(h * (canvas.width / canvas.height), h, 1);
-  sprite.renderOrder = 999;
-  return sprite;
+  const s = new Sprite(mat);
+  const h = 0.9; s.scale.set(h * (cv.width / cv.height), h, 1);
+  s.renderOrder = 999;
+  return s;
 }
 
-function makeChatBubble(text: string, color: string): Sprite {
-  const font = 46;
-  const padX = 26;
-  const padY = 16;
-  const maxW = 480;
+function makeChatBubbleSprite(text: string, color: string): Sprite {
+  const font = 46; const padX = 26; const padY = 16; const maxW = 480;
   const tmp = document.createElement('canvas').getContext('2d')!;
   tmp.font = `bold ${font}px system-ui, sans-serif`;
   const rawW = tmp.measureText(text).width;
-  const tw = Math.min(rawW, maxW);
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(tw + padX * 2);
-  canvas.height = font + padY * 2;
-  const c = canvas.getContext('2d')!;
-  c.font = `bold ${font}px system-ui, sans-serif`;
-  c.textBaseline = 'middle';
-  const r = canvas.height / 2;
-  c.fillStyle = color + '55';
-  c.strokeStyle = color + 'cc';
-  c.lineWidth = 3;
+  const cv = document.createElement('canvas');
+  cv.width = Math.ceil(Math.min(rawW, maxW) + padX * 2); cv.height = font + padY * 2;
+  const c = cv.getContext('2d')!;
+  c.font = `bold ${font}px system-ui, sans-serif`; c.textBaseline = 'middle';
+  const r = cv.height / 2;
+  c.fillStyle = color + '55'; c.strokeStyle = color + 'cc'; c.lineWidth = 3;
   c.beginPath();
-  c.moveTo(r, 0);
-  c.arcTo(canvas.width, 0, canvas.width, canvas.height, r);
-  c.arcTo(canvas.width, canvas.height, 0, canvas.height, r);
-  c.arcTo(0, canvas.height, 0, 0, r);
-  c.arcTo(0, 0, canvas.width, 0, r);
-  c.closePath();
-  c.fill();
-  c.stroke();
-  c.shadowColor = 'rgba(0,0,0,0.7)';
-  c.shadowBlur = 6;
-  c.fillStyle = '#ffffff';
-  const display = rawW > maxW ? text.slice(0, 28) + '…' : text;
-  c.fillText(display, padX, canvas.height / 2 + 2);
-  const tex = new CanvasTexture(canvas);
-  tex.minFilter = LinearFilter;
+  c.moveTo(r, 0); c.arcTo(cv.width, 0, cv.width, cv.height, r);
+  c.arcTo(cv.width, cv.height, 0, cv.height, r);
+  c.arcTo(0, cv.height, 0, 0, r); c.arcTo(0, 0, cv.width, 0, r);
+  c.closePath(); c.fill(); c.stroke();
+  c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 6; c.fillStyle = '#ffffff';
+  c.fillText(rawW > maxW ? text.slice(0, 28) + '…' : text, padX, cv.height / 2 + 2);
+  const tex = new CanvasTexture(cv); tex.minFilter = LinearFilter;
   const mat = new SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-  const sprite = new Sprite(mat);
-  const h = 1.05;
-  sprite.scale.set(h * (canvas.width / canvas.height), h, 1);
-  sprite.renderOrder = 1000;
-  return sprite;
+  const s = new Sprite(mat);
+  const h = 1.05; s.scale.set(h * (cv.width / cv.height), h, 1);
+  s.renderOrder = 1000;
+  return s;
 }
 
 class RemotePlayerEntry {
@@ -113,7 +88,19 @@ class RemotePlayerEntry {
   private chatBubble?: Sprite;
   private chatBubbleTimer = 0;
   private readonly label: Sprite;
-  private readonly disposables: { dispose: () => void }[] = [];
+  private readonly labelMat: SpriteMaterial;
+
+  // GLB animation
+  private mixer?: AnimationMixer;
+  private walkAction?: AnimationAction;
+  private animSpeed = 0;
+  private prevPos = new Vector3();
+
+  // Placeholder geometry (visible mientras carga el GLB)
+  private placeholder?: Group;
+  private readonly placeholderDisposables: { dispose: () => void }[] = [];
+
+  private readonly charHeight: number;
 
   constructor(
     private readonly scene: Scene,
@@ -121,47 +108,75 @@ class RemotePlayerEntry {
     private readonly gradient: DataTexture,
     private readonly entityScale: number,
   ) {
+    this.charHeight = CHAR_HEIGHT * entityScale;
     const color = playerColor(username);
+
+    // Placeholder: cilindro + esfera cel-shaded
+    this.placeholder = new Group();
     const s = entityScale;
-    const h = AVATAR_HEIGHT * s;
+    const bGeo = new CylinderGeometry(0.4 * s, 0.4 * s, this.charHeight * 0.65, 8);
+    const bMat = new MeshToonMaterial({ color: new Color(color), gradientMap: gradient });
+    const bMesh = new Mesh(bGeo, bMat);
+    bMesh.position.y = this.charHeight * 0.325;
+    const hGeo = new SphereGeometry(0.42 * s, 8, 6);
+    const hMat = new MeshToonMaterial({ color: new Color(color).multiplyScalar(0.78), gradientMap: gradient });
+    const hMesh = new Mesh(hGeo, hMat);
+    hMesh.position.y = this.charHeight * 0.82;
+    this.placeholder.add(bMesh, hMesh);
+    this.placeholderDisposables.push(bGeo, bMat, hGeo, hMat);
+    this.body.add(this.placeholder);
 
-    // Cuerpo — cilindro cel-shaded con el color del jugador
-    const bodyGeo = new CylinderGeometry(0.4 * s, 0.4 * s, h * 0.65, 8);
-    const bodyMat = new MeshToonMaterial({
-      color: new Color(color),
-      gradientMap: gradient,
-    });
-    const bodyMesh = new Mesh(bodyGeo, bodyMat);
-    bodyMesh.position.y = h * 0.325;
-    bodyMesh.castShadow = true;
-    this.disposables.push(bodyGeo, bodyMat);
+    // Label de nombre
+    this.label = makeNameLabel(username, color);
+    this.label.position.y = this.charHeight + 0.5 * s;
+    this.labelMat = this.label.material as SpriteMaterial;
+    this.body.add(this.label);
 
-    // Cabeza — esfera ligeramente más oscura
-    const headGeo = new SphereGeometry(0.42 * s, 8, 6);
-    const headColor = new Color(color).multiplyScalar(0.78);
-    const headMat = new MeshToonMaterial({ color: headColor, gradientMap: gradient });
-    const headMesh = new Mesh(headGeo, headMat);
-    headMesh.position.y = h * 0.82;
-    headMesh.castShadow = true;
-    this.disposables.push(headGeo, headMat);
-
-    // Etiqueta de nombre con color del jugador
-    this.label = makeLabel(username, color);
-    this.label.position.y = h + 0.5 * s;
-    this.disposables.push(
-      this.label.material as SpriteMaterial,
-      (this.label.material as SpriteMaterial).map!,
-    );
-
-    this.body.add(bodyMesh, headMesh, this.label);
     scene.add(this.body);
+  }
+
+  /** Carga el GLB real y reemplaza el placeholder. */
+  async loadModel(trainerModel: string): Promise<void> {
+    try {
+      const gltf = await loadGltf(modelUrl(trainerModel));
+      const char = gltf.scene;
+
+      // Escalar igual que el jugador local
+      const { Box3, Vector3: V3 } = await import('three');
+      const box = new Box3().setFromObject(char);
+      const size = box.getSize(new V3());
+      const scale = this.charHeight / (size.y || 1);
+      char.scale.setScalar(scale);
+      char.position.y = -box.min.y * scale;
+      char.traverse(o => { o.castShadow = true; });
+
+      // Reemplazar placeholder
+      if (this.placeholder) {
+        this.body.remove(this.placeholder);
+        for (const d of this.placeholderDisposables) d.dispose();
+        this.placeholder = undefined;
+      }
+      this.body.add(char);
+
+      // Animación Walking (misma lógica que PlayerController)
+      this.mixer = new AnimationMixer(char);
+      const clip = AnimationClip.findByName(gltf.animations, 'Walking') ?? gltf.animations[0];
+      if (clip) {
+        this.walkAction = this.mixer.clipAction(clip);
+        this.walkAction.play();
+        this.walkAction.time = IDLE_POSE_TIME;
+        this.walkAction.timeScale = 0;
+      }
+    } catch {
+      // El placeholder sigue visible si falla la carga
+    }
   }
 
   showBubble(text: string): void {
     this.removeBubble();
     const color = playerColor(this.username);
-    this.chatBubble = makeChatBubble(text, color);
-    this.chatBubble.position.y = AVATAR_HEIGHT * this.entityScale + 1.8 * this.entityScale;
+    this.chatBubble = makeChatBubbleSprite(text, color);
+    this.chatBubble.position.y = this.charHeight + 1.8 * this.entityScale;
     this.body.add(this.chatBubble);
     this.chatBubbleTimer = Math.max(4, text.length * 0.12);
   }
@@ -176,17 +191,24 @@ class RemotePlayerEntry {
   }
 
   update(dt: number): void {
-    // Lerp suave hacia la posición objetivo
     const lerp = 1 - Math.pow(0.001, dt);
     this.body.position.lerp(this.targetPos, lerp);
 
-    // Interpolar heading (ángulo) corrigiendo el wrap-around
+    // Heading con wrap-around
     let dh = this.targetHeading - this.body.rotation.y;
     if (dh > Math.PI) dh -= Math.PI * 2;
     if (dh < -Math.PI) dh += Math.PI * 2;
     this.body.rotation.y += dh * lerp;
 
-    // Tick del globo de chat
+    // Detectar movimiento para animar walking/idle
+    const moved = this.body.position.distanceTo(this.prevPos);
+    this.prevPos.copy(this.body.position);
+    const targetSpeed = moved > 0.02 * this.entityScale ? 1 : 0;
+    this.animSpeed += (targetSpeed - this.animSpeed) * (1 - Math.pow(0.001, dt));
+    if (this.walkAction) this.walkAction.timeScale = this.animSpeed;
+    this.mixer?.update(dt);
+
+    // Burbuja de chat
     if (this.chatBubble && this.chatBubbleTimer > 0) {
       this.chatBubbleTimer -= dt;
       if (this.chatBubbleTimer <= 0) this.removeBubble();
@@ -195,16 +217,16 @@ class RemotePlayerEntry {
 
   dispose(): void {
     this.removeBubble();
+    this.mixer?.stopAllAction();
+    if (this.placeholder) {
+      for (const d of this.placeholderDisposables) d.dispose();
+    }
+    this.labelMat.map?.dispose();
+    this.labelMat.dispose();
     this.scene.remove(this.body);
-    for (const d of this.disposables) d.dispose();
   }
 }
 
-/**
- * Administra los avatares de los jugadores remotos en la escena Three.js.
- * Los avatares se crean al recibir la primera actualización de posición y se
- * eliminan tras TIMEOUT_MS sin actualizaciones (jugador desconectado/salió).
- */
 export class RemotePlayerManager {
   private readonly players = new Map<string, RemotePlayerEntry>();
 
@@ -212,34 +234,37 @@ export class RemotePlayerManager {
     private readonly scene: Scene,
     private readonly gradient: DataTexture,
     private readonly entityScale: number,
-    /** Username del jugador local — sus propias posiciones se ignoran. */
     private readonly localUsername: string,
   ) {}
 
-  /** Recibe una actualización de posición de un jugador remoto. */
-  updatePlayer(username: string, x: number, y: number, z: number, heading: number): void {
+  updatePlayer(
+    username: string,
+    x: number, y: number, z: number,
+    heading: number,
+    trainerModel: string,
+  ): void {
     if (username === this.localUsername) return;
 
     let entry = this.players.get(username);
     if (!entry) {
       entry = new RemotePlayerEntry(this.scene, username, this.gradient, this.entityScale);
-      // Teleportar a la posición inicial para evitar el lerp desde (0,0,0)
+      // Teleportar a posición inicial para evitar lerp desde (0,0,0)
       entry.body.position.set(x, y, z);
       entry.targetHeading = heading;
       entry.body.rotation.y = heading;
       this.players.set(username, entry);
+      if (trainerModel) void entry.loadModel(trainerModel);
     }
+
     entry.targetPos.set(x, y, z);
     entry.targetHeading = heading;
     entry.lastSeen = Date.now();
   }
 
-  /** Muestra un globo de chat sobre el avatar de un jugador remoto. */
   showChatBubble(username: string, text: string): void {
     this.players.get(username)?.showBubble(text);
   }
 
-  /** Llama en cada frame. Actualiza posiciones y elimina avatares inactivos. */
   update(dt: number): void {
     const now = Date.now();
     for (const [username, entry] of this.players) {

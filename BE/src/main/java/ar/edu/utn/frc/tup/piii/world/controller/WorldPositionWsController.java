@@ -47,8 +47,13 @@ public class WorldPositionWsController {
         User user = userRepository.findById(userId).orElse(null);
         if (user == null) return;
 
+        // Sanitizar trainerModel: solo letras, dígitos, guiones y .glb (max 80 chars)
+        String model = body.trainerModel() != null
+                ? body.trainerModel().replaceAll("[^a-zA-Z0-9\\-_.]", "").substring(
+                    0, Math.min(body.trainerModel().length(), 80))
+                : "";
         WorldPositionEvent event = WorldPositionEvent.of(
-                user.getUsername(), body.x(), body.y(), body.z(), body.heading());
+                user.getUsername(), body.x(), body.y(), body.z(), body.heading(), model);
         messaging.convertAndSend("/topic/world/" + lobbyId, event);
     }
 }

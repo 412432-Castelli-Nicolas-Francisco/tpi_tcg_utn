@@ -147,14 +147,14 @@ export class WorldEngine {
     return this.player.color;
   }
 
-  /** Posición y orientación actuales del jugador local (para enviar por WS). */
-  getLocalPlayerState(): { x: number; y: number; z: number; heading: number } {
+  /** Posición, orientación y modelo del jugador local (para enviar por WS). */
+  getLocalPlayerState(): { x: number; y: number; z: number; heading: number; trainerModel: string } {
     return this.player.getState();
   }
 
   /** Actualiza o crea el avatar de un jugador remoto. */
-  updateRemotePlayer(username: string, x: number, y: number, z: number, heading: number): void {
-    this.remotePlayers.updatePlayer(username, x, y, z, heading);
+  updateRemotePlayer(username: string, x: number, y: number, z: number, heading: number, trainerModel: string): void {
+    this.remotePlayers.updatePlayer(username, x, y, z, heading, trainerModel);
   }
 
   /** Muestra un globo de chat sobre la cabeza del jugador remoto. */

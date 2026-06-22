@@ -22,6 +22,7 @@ export interface WorldPositionPayload {
   y: number;
   z: number;
   heading: number;
+  trainerModel: string;
 }
 
 /**
@@ -74,12 +75,12 @@ export class WorldChatService {
     });
   }
 
-  sendPosition(x: number, y: number, z: number, heading: number): void {
+  sendPosition(x: number, y: number, z: number, heading: number, trainerModel: string): void {
     if (!this.client?.active || !this.lobbyId) return;
     this.client.publish({
       destination: `/app/world/${this.lobbyId}/position`,
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ x, y, z, heading }),
+      body: JSON.stringify({ x, y, z, heading, trainerModel }),
     });
   }
 

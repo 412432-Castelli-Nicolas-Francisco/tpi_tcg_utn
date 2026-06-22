@@ -70,7 +70,7 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       const pos = this.worldChat.incomingPosition();
       if (pos) {
-        this.engine?.updateRemotePlayer(pos.username, pos.x, pos.y, pos.z, pos.heading);
+        this.engine?.updateRemotePlayer(pos.username, pos.x, pos.y, pos.z, pos.heading, pos.trainerModel);
       }
     });
   }
@@ -107,8 +107,8 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
     // Enviar posición al servidor cada 100 ms (~10 fps)
     this.positionInterval = setInterval(() => {
       if (!this.engine) return;
-      const { x, y, z, heading } = this.engine.getLocalPlayerState();
-      this.worldChat.sendPosition(x, y, z, heading);
+      const { x, y, z, heading, trainerModel } = this.engine.getLocalPlayerState();
+      this.worldChat.sendPosition(x, y, z, heading, trainerModel);
     }, 100);
   }
 

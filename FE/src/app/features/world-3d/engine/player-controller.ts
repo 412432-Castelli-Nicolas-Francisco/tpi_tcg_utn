@@ -119,6 +119,8 @@ export class PlayerController {
   private chatActive = false;
   /** Color asignado a este jugador (determinístico por nombre). */
   readonly color: string;
+  /** Modelo de entrenador asignado a este jugador en esta sesión. */
+  readonly trainerModel: string;
 
   // Listeners de mouse/touch guardados para poder removerlos en dispose()
   private readonly onMouseDown  = (e: MouseEvent) => {
@@ -167,6 +169,7 @@ export class PlayerController {
     this.camHeight = 7 * entityScale;
     this.playerRadius = 1.2 * entityScale;
     this.color = playerColor(playerName);
+    this.trainerModel = pickTrainer();
 
     scene.add(this.body);
     void this.loadCharacter();
@@ -183,7 +186,7 @@ export class PlayerController {
 
   private async loadCharacter(): Promise<void> {
     try {
-      const url = pickTrainer();
+      const url = this.trainerModel;
       const model = await loadGltf(modelUrl(url));
       const char = model.scene;
 
@@ -275,13 +278,14 @@ export class PlayerController {
     return action;
   }
 
-  /** Posición y orientación actuales para sincronizar con otros jugadores. */
-  getState(): { x: number; y: number; z: number; heading: number } {
+  /** Posición, orientación y modelo para sincronizar con otros jugadores. */
+  getState(): { x: number; y: number; z: number; heading: number; trainerModel: string } {
     return {
       x: this.body.position.x,
       y: this.body.position.y,
       z: this.body.position.z,
       heading: this.heading,
+      trainerModel: this.trainerModel,
     };
   }
 

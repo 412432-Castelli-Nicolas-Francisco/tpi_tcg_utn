@@ -7,10 +7,12 @@ public record WorldPositionEvent(
         float y,
         float z,
         float heading,
+        String trainerModel,
         long timestamp
 ) {
-    public static WorldPositionEvent of(String username, float x, float y, float z, float heading) {
+    public static WorldPositionEvent of(String username, float x, float y, float z,
+                                        float heading, String trainerModel) {
         return new WorldPositionEvent("WORLD_POSITION", username, x, y, z, heading,
-                System.currentTimeMillis());
+                trainerModel, System.currentTimeMillis());
     }
 }
