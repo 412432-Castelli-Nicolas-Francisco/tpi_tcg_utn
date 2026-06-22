@@ -199,6 +199,32 @@
   50% { background-position: 200% center; }
 }
 
+/* When a real pack asset is present, let the asset's aspect ratio drive the
+   container size instead of the fixed placeholder box. */
+.pack-3d.has-image {
+  width: auto;
+  height: min(70vh, 440px);
+  aspect-ratio: 672 / 1279;
+}
+
+.pack-3d.has-image .pack-front {
+  background: none;
+  border: none;
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    0 0 60px var(--pack-glow);
+}
+
+.pack-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 16px;
+  z-index: 0;
+}
+
 .pack-header {
   padding: 24px 20px 12px;
   text-align: center;
