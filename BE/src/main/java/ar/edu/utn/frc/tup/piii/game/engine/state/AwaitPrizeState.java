@@ -9,7 +9,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
-import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 
 import java.util.List;
 import java.util.Map;

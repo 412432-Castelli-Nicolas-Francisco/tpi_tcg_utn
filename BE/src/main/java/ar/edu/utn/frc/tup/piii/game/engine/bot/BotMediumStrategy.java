@@ -466,10 +466,6 @@ public class BotMediumStrategy implements BotStrategy {
         return "Pokémon".equalsIgnoreCase(s) || "Pokemon".equalsIgnoreCase(s);
     }
 
-    private boolean isEnergy(Card card) {
-        return card != null && "Energy".equalsIgnoreCase(card.getSupertype());
-    }
-
     private boolean hasSubtype(Card card, String subtype) {
         return card.getSubtypes() != null
             && card.getSubtypes().stream().anyMatch(value -> subtype.equalsIgnoreCase(value));
