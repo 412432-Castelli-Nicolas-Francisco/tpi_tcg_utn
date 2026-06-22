@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.shared.ratelimit.RateLimitService;
 import ar.edu.utn.frc.tup.piii.world.dto.WorldPositionEvent;
 import ar.edu.utn.frc.tup.piii.world.dto.WorldPositionRequest;
+import ar.edu.utn.frc.tup.piii.world.service.WorldLobbyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
@@ -26,6 +27,7 @@ public class WorldPositionWsController {
     private final SimpMessagingTemplate messaging;
     private final UserRepository userRepository;
     private final RateLimitService rateLimitService;
+    private final WorldLobbyService lobbyService;
 
     @MessageMapping("/world/{lobbyId}/position")
     public void position(@DestinationVariable String lobbyId,
@@ -52,6 +54,8 @@ public class WorldPositionWsController {
                 ? body.trainerModel().replaceAll("[^a-zA-Z0-9\\-_.]", "").substring(
                     0, Math.min(body.trainerModel().length(), 80))
                 : "";
+        lobbyService.heartbeat(lobbyId, user.getUsername());
+
         WorldPositionEvent event = WorldPositionEvent.of(
                 user.getUsername(), body.x(), body.y(), body.z(), body.heading(), model);
         messaging.convertAndSend("/topic/world/" + lobbyId, event);

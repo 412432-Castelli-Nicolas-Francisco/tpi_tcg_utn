@@ -213,6 +213,30 @@
   color: var(--text-secondary, #aaa2b0);
 }
 
+.lobby-capacity {
+  margin-top: 0.4rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255 255 255 / 0.1);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary, #aaa2b0);
+  align-self: center;
+}
+
+.lobby-full-error {
+  margin: 0 auto 1rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 0.5rem;
+  background: rgba(220 38 38 / 0.2);
+  border: 1px solid rgba(220 38 38 / 0.5);
+  color: #fca5a5;
+  font-size: 0.9rem;
+  text-align: center;
+  max-width: 500px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lobby-card { transition: none; }
   .lobby-card:hover { transform: none; }

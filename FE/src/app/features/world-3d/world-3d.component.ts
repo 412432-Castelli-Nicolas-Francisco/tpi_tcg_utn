@@ -18,6 +18,7 @@ import { WorldEngine } from './engine/world-engine';
 import { LOBBIES, LobbyDef, LobbyId } from './engine/lobbies';
 import { playerColor } from './engine/player-color';
 import { WorldChatService } from './world-chat.service';
+import { WorldLobbyStatusService } from './world-lobby-status.service';
 
 export interface ChatEntry {
   username: string;
@@ -39,12 +40,14 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly worldChat = inject(WorldChatService);
+  private readonly lobbyStatus = inject(WorldLobbyStatusService);
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('gl');
   private readonly chatInputRef = viewChild<ElementRef<HTMLInputElement>>('chatInput');
 
   readonly loading = signal(true);
   readonly lobbies = LOBBIES;
   readonly phase = signal<'select' | 'playing'>('select');
+  readonly lobbyFullError = signal<string | null>(null);
 
   // ── Chat ──────────────────────────────────────────────────────────────
   readonly chatOpen = signal(false);
@@ -90,8 +93,22 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
     document.addEventListener('keydown', this.onDocKeyDown);
   }
 
-  selectLobby(lobby: LobbyDef): void {
+  async selectLobby(lobby: LobbyDef): Promise<void> {
     if (this.engine) return;
+    this.lobbyFullError.set(null);
+
+    if (lobby.maxPlayers !== undefined) {
+      try {
+        const status = await this.lobbyStatus.getStatus(lobby.id);
+        if (status.full) {
+          this.lobbyFullError.set(lobby.name);
+          return;
+        }
+      } catch {
+        // Si falla la consulta, dejamos entrar (degraded gracefully)
+      }
+    }
+
     const name = this.localUsername();
     this.phase.set('playing');
     this.loading.set(true);

@@ -35,6 +35,8 @@ export interface LobbyDef {
   yOffset?: number;
   /** Color de fondo/niebla del cielo para el mapa. */
   sky?: number;
+  /** Máximo de jugadores simultáneos. Sin valor = ilimitado. */
+  maxPlayers?: number;
   /**
    * Multiplica el tamaño del personaje (y la distancia de cámara) para que sea
    * proporcional al mapa. Los mapas .glb son grandes con edificios chicos: un
@@ -51,6 +53,7 @@ export const LOBBIES: LobbyDef[] = [
     emoji: '🏡',
     kind: 'procedural',
     worldRadius: 140,
+    maxPlayers: 1,
   },
   {
     id: 'battle',
