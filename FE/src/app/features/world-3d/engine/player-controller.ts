@@ -39,6 +39,16 @@ const CHARACTER_URLS = [
   'character-trainer-junior.glb',
   'character-trainer-senior.glb',
   'character-trainer-friend.glb',
+  'character-trainer-future.glb',
+  'character-trainer-tbattle.glb',
+  'character-trainer-tmath.glb',
+  'character-trainer-thistory.glb',
+  'character-trainer-tnursing.glb',
+  'character-trainer-thome.glb',
+  'character-trainer-tecology.glb',
+  'character-trainer-tlanguage.glb',
+  'character-trainer-ground.glb',
+  'character-trainer-insect.glb',
   // agregar más acá a medida que se generan con add_trainer.sh
 ];
 
