@@ -64,6 +64,13 @@ export class PlayerController {
   private mixer?: AnimationMixer;
   private walkAction?: AnimationAction;
 
+  // ── Idle "respiración" por código + transición suave caminar↔quieto ───
+  private character?: Object3D;     // el modelo dentro de body (para la respiración)
+  private charFootY = 0;            // y base del modelo (pies en el piso)
+  private idleTime = 0;             // acumulador para el seno de respiración
+  private animSpeed = 0;            // 0 = quieto, 1 = caminando (eased)
+  private static readonly BREATH_FREQ = 1.9;   // rad/s (~0.3 Hz, respiración lenta)
+
   private readonly disposables: { dispose: () => void }[] = [];
   private readonly onKeyDown = (e: KeyboardEvent) => this.setKey(e, true);
   private readonly onKeyUp = (e: KeyboardEvent) => this.setKey(e, false);
@@ -152,6 +159,8 @@ export class PlayerController {
       const mats = toonify(char, this.gradient);
       this.disposables.push(...mats);
       this.body.add(char);
+      this.character = char;
+      this.charFootY = char.position.y;
 
       // Cartel de nombre flotando sobre la cabeza.
       this.nameLabel = this.makeNameLabel(this.playerName);
@@ -159,14 +168,15 @@ export class PlayerController {
       this.body.add(this.nameLabel);
 
       this.mixer = new AnimationMixer(char);
-      // El clip "Idle" de este modelo está roto (mantiene la pose-T), así que
-      // usamos "Walking" para todo: en movimiento se reproduce; quieto se PAUSA
-      // en un frame neutral (postura de pie natural, nunca T).
+      // El clip "Idle" de este modelo está roto (mantiene la pose-T). Usamos
+      // "Walking" para todo: su timeScale se interpola entre 0 (quieto) y 1
+      // (caminando) → arranque/frenado suaves. Quieto, además, una "respiración"
+      // por código (ver update) le da vida sin depender de un clip de idle.
       this.walkAction = this.makeAction(model.animations, 'Walking');
       if (this.walkAction) {
         this.walkAction.play();
         this.walkAction.time = PlayerController.IDLE_POSE_TIME;
-        this.walkAction.paused = true; // arranca quieto
+        this.walkAction.timeScale = 0; // arranca quieto (sin avanzar el walk)
       }
 
       this.onReady?.(char);
@@ -270,9 +280,23 @@ export class PlayerController {
 
     this.followGround(dt);
 
-    // Camina (reproduce) o queda quieto (pausa el clip → pose congelada, no T).
-    if (this.walkAction) this.walkAction.paused = !moving;
+    // Transición suave caminar↔quieto: el clip Walking acelera/frena su timeScale
+    // entre 0 y 1 en vez de prenderse/apagarse de golpe.
+    const targetSpeed = moving ? 1 : 0;
+    this.animSpeed += (targetSpeed - this.animSpeed) * (1 - Math.pow(0.0009, dt));
+    if (this.walkAction) this.walkAction.timeScale = this.animSpeed;
     this.mixer?.update(dt);
+
+    // Idle "respiración": cuando está quieto (peso = 1 - animSpeed), un leve
+    // sube-y-baja + balanceo sobre el modelo. Se desvanece al empezar a caminar.
+    this.idleTime += dt;
+    if (this.character) {
+      const w = 1 - this.animSpeed;
+      const f = this.idleTime * PlayerController.BREATH_FREQ;
+      this.character.position.y = this.charFootY + Math.sin(f) * this.charHeight * 0.012 * w;
+      this.character.rotation.z = Math.sin(f * 0.5) * 0.02 * w;
+    }
+
     this.updateCamera(dt);
   }
 
