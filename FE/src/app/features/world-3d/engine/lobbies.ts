@@ -22,7 +22,7 @@ export interface LobbyDef {
   emoji: string;
   /** 'procedural' = escena generada; 'glb' = mapa externo. */
   kind: 'procedural' | 'glb';
-  /** Ruta del .glb (solo kind 'glb'). */
+  /** Nombre del archivo .glb (sin ruta; solo kind 'glb'). Se resuelve con modelUrl(). */
   url?: string;
   /**
    * Tamaño objetivo del lado XZ del mapa tras auto-escalar (solo 'glb').
@@ -58,7 +58,7 @@ export const LOBBIES: LobbyDef[] = [
     description: 'Mapa de batalla amplio y plano, perfecto para encuentros.',
     emoji: '⚔️',
     kind: 'glb',
-    url: 'models/lobby-battle.glb',
+    url: 'lobby-battle.glb',
     footprint: 240,
     worldRadius: 110,
     sky: 0xbfe3f0,
@@ -70,7 +70,7 @@ export const LOBBIES: LobbyDef[] = [
     description: 'Carpa de circo colorida con atracciones alrededor de la pista.',
     emoji: '🎪',
     kind: 'glb',
-    url: 'models/lobby-circus.glb',
+    url: 'lobby-circus.glb',
     footprint: 260,
     worldRadius: 120,
     sky: 0xe6d2ec,

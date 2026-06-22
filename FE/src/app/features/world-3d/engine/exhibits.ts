@@ -11,7 +11,7 @@ import {
 } from 'three';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-import { loadGltf } from './asset-loader';
+import { loadGltf, modelUrl } from './asset-loader';
 import { ExhibitSpot } from './scene-builder';
 
 /**
@@ -27,14 +27,15 @@ import { ExhibitSpot } from './scene-builder';
  * animación queda estático (Pikachu del dump no trae animaciones).
  */
 interface ExhibitDef {
+  /** Nombre del archivo .glb (sin ruta); se resuelve con modelUrl() al cargar. */
   url: string;
   name: string;
 }
 const EXHIBITS: ExhibitDef[] = [
-  { url: 'models/creature-pikachu.glb', name: 'Pikachu' },
-  { url: 'models/creature-horse.glb', name: 'Caballo' },
-  { url: 'models/creature-parrot.glb', name: 'Loro' },
-  { url: 'models/creature-flamingo.glb', name: 'Flamenco' },
+  { url: 'creature-pikachu.glb', name: 'Pikachu' },
+  { url: 'creature-horse.glb', name: 'Caballo' },
+  { url: 'creature-parrot.glb', name: 'Loro' },
+  { url: 'creature-flamingo.glb', name: 'Flamenco' },
 ];
 
 /** Alto objetivo de cada criatura sobre el pedestal (auto-escala el modelo). */
@@ -80,7 +81,7 @@ export class ExhibitManager {
       try {
         let base = cache.get(def.url);
         if (!base) {
-          const model = await loadGltf(def.url);
+          const model = await loadGltf(modelUrl(def.url));
           const box = new Box3().setFromObject(model.scene);
           const size = box.getSize(new Vector3());
           const maxDim = Math.max(size.x, size.y, size.z) || 1;

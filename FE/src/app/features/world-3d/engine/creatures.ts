@@ -1,9 +1,10 @@
 import { AnimationMixer, Box3, Object3D, Scene, Vector3 } from 'three';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-import { loadGltf } from './asset-loader';
+import { loadGltf, modelUrl } from './asset-loader';
 
 interface CreatureSpec {
+  /** Nombre del archivo .glb (sin ruta); se resuelve con modelUrl() al cargar. */
   url: string;
   count: number;
   flying: boolean;
@@ -37,12 +38,12 @@ const HOP_DIST = 1.8;
 const HOP_DUR = 0.5;
 
 const SPECS: CreatureSpec[] = [
-  { url: 'models/creature-horse.glb', count: 2, flying: false, targetSize: 4, speed: 5, yawOffset: Math.PI / 2, wander: 18 },
-  { url: 'models/creature-parrot.glb', count: 4, flying: true, targetSize: 2, speed: 9, yawOffset: Math.PI / 2, wander: 26 },
-  { url: 'models/creature-flamingo.glb', count: 2, flying: true, targetSize: 3, speed: 8, yawOffset: Math.PI / 2, wander: 26 },
+  { url: 'creature-horse.glb', count: 2, flying: false, targetSize: 4, speed: 5, yawOffset: Math.PI / 2, wander: 18 },
+  { url: 'creature-parrot.glb', count: 4, flying: true, targetSize: 2, speed: 9, yawOffset: Math.PI / 2, wander: 26 },
+  { url: 'creature-flamingo.glb', count: 2, flying: true, targetSize: 3, speed: 8, yawOffset: Math.PI / 2, wander: 26 },
   // Pokémon: se agregan acá los modelos oficiales (.glb) a medida que se extraen.
   // Estáticos -> speed: 0 (saltitos). Rigged con animación -> speed: 4-6 (modo glide).
-  { url: 'models/creature-pikachu.glb', count: 2, flying: false, targetSize: 2.2, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
+  { url: 'creature-pikachu.glb', count: 2, flying: false, targetSize: 2.2, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
 ];
 
 /**
@@ -62,7 +63,7 @@ export class CreatureManager {
   async load(): Promise<void> {
     for (const spec of SPECS) {
       try {
-        const model = await loadGltf(spec.url);
+        const model = await loadGltf(modelUrl(spec.url));
         const clip = model.animations[0];
 
         const box = new Box3().setFromObject(model.scene);

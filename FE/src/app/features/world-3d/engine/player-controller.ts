@@ -17,7 +17,7 @@ import {
   Vector3,
 } from 'three';
 
-import { loadGltf } from './asset-loader';
+import { loadGltf, modelUrl } from './asset-loader';
 import { Obstacle } from './scene-builder';
 import { toonify } from './toon';
 
@@ -26,7 +26,7 @@ import { toonify } from './toon';
  * "Idle"/"Walking" propios). Se elige uno al azar por sesión. Agregar más acá
  * a medida que se bakeen (ver plan de generación de entrenadores).
  */
-const CHARACTER_URLS = ['models/character-trainer-dragon.glb'];
+const CHARACTER_URLS = ['character-trainer-dragon.glb'];
 
 /** Altura objetivo del personaje en el mundo (auto-escala el modelo). */
 const CHARACTER_HEIGHT = 4;
@@ -144,7 +144,7 @@ export class PlayerController {
   private async loadCharacter(): Promise<void> {
     try {
       const url = CHARACTER_URLS[Math.floor(Math.random() * CHARACTER_URLS.length)];
-      const model = await loadGltf(url);
+      const model = await loadGltf(modelUrl(url));
       const char = model.scene;
 
       // Auto-escala a una altura fija y apoya los pies en y=0.

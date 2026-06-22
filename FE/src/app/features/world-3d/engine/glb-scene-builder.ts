@@ -11,7 +11,7 @@ import {
   Vector3,
 } from 'three';
 
-import { loadGltf } from './asset-loader';
+import { loadGltf, modelUrl } from './asset-loader';
 import { LobbyDef } from './lobbies';
 import {
   buildClouds,
@@ -116,7 +116,7 @@ async function loadMap(
   mapDisposables: { dispose: () => void }[],
 ): Promise<void> {
   try {
-    const model = await loadGltf(def.url!);
+    const model = await loadGltf(modelUrl(def.url!));
     const map = model.scene;
 
     // Bounding box real para escalar el lado XZ al footprint deseado y
