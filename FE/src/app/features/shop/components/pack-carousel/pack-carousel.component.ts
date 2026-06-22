@@ -40,31 +40,18 @@ export class PackCarouselComponent implements AfterViewChecked, OnDestroy {
   private readonly el: ElementRef<HTMLElement>;
 
   readonly activeIndex = signal(0);
-  readonly maxCarouselItems = 5;
 
-  // All packs with images — drives the dots.
-  get visiblePacks(): BoosterPack[] {
-    return this.packs().filter((pack, i) => !!this.themeService.getTheme(pack, i).imageUrl);
-  }
-
-  private static readonly FEATURED_ELEMENT_TYPES = ['Water', 'Grass', 'Fire'];
-  private static readonly FEATURED_CLASSIC_COUNT = 2;
-
-  // Subset that actually cycles in the GSAP loop:
-  // first N classic packs (XY1) + the featured elemental types, in that order.
-  private get carouselPacks(): BoosterPack[] {
-    const all = this.visiblePacks;
-    const classic = all
-      .filter(p => !p.elementType)
-      .slice(0, PackCarouselComponent.FEATURED_CLASSIC_COUNT);
-    const elemental = PackCarouselComponent.FEATURED_ELEMENT_TYPES
-      .map(type => all.find(p => p.elementType === type))
-      .filter((p): p is BoosterPack => !!p);
-    return [...classic, ...elemental].slice(0, this.maxCarouselItems);
+  get carouselPacks(): BoosterPack[] {
+    const all = this.packs();
+    const basic    = all.find(p => !p.elementType && p.name.toLowerCase().includes('basic'));
+    const ex       = all.find(p => !p.elementType && p.name.toLowerCase().includes('ex'));
+    const grass    = all.find(p => p.elementType === 'Grass');
+    const fire     = all.find(p => p.elementType === 'Fire');
+    const water    = all.find(p => p.elementType === 'Water');
+    return [basic, ex, grass, fire, water].filter((p): p is BoosterPack => !!p);
   }
 
   // buildSeamlessLoop needs items.length > 15 (with spacing=0.1) for positive segment durations.
-  // We repeat packs until we reach that threshold, mirroring the CodePen pattern (14 li for 7 images).
   private get loopCopies(): number {
     return Math.max(1, Math.ceil(16 / this.carouselPacks.length));
   }
@@ -98,7 +85,7 @@ export class PackCarouselComponent implements AfterViewChecked, OnDestroy {
   }
 
   ngAfterViewChecked(): void {
-    if (this.gsapInitialized || this.loading() || this.visiblePacks.length === 0) return;
+    if (this.gsapInitialized || this.loading() || this.carouselPacks.length === 0) return;
     const cards = this.el.nativeElement.querySelectorAll<HTMLElement>('.cards li');
     if (!cards.length) return;
     this.gsapInitialized = true;
