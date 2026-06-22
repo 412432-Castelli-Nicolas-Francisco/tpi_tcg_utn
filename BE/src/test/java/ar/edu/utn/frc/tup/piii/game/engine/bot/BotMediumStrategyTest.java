@@ -8,8 +8,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.DamageType;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
-import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
-import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
@@ -20,7 +18,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -576,7 +573,6 @@ class BotMediumStrategyTest {
         List<GameAction> actions = strategy.getAvailableActions(ctx);
         assertThat(actions).hasSize(1);
         assertThat(actions.get(0).type()).isEqualTo(ActionType.SELECT_ENERGY_MOVE);
-        @SuppressWarnings("unchecked")
         String targetId = (String) actions.get(0).extra().get("targetPokemonId");
         assertThat(targetId).isEqualTo(bench2.getInstanceId());
     }

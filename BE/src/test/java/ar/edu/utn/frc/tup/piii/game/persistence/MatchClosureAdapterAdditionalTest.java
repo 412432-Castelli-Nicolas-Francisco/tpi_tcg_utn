@@ -7,7 +7,6 @@ import ar.edu.utn.frc.tup.piii.game.progression.ExperienceTransaction;
 import ar.edu.utn.frc.tup.piii.game.progression.ExperienceTransactionRepository;
 import ar.edu.utn.frc.tup.piii.game.progression.PlayerMatchResult;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
-import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
 import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import jakarta.persistence.EntityNotFoundException;
@@ -24,7 +23,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -65,7 +63,8 @@ class MatchClosureAdapterAdditionalTest {
                 skillRatingRepository,
                 experienceRepository,
                 jdbcTemplate,
-                snapshotRepository
+                snapshotRepository,
+                metrics
         );
         ReflectionTestUtils.setField(adapter, "metrics", metrics);
         when(experienceRepository.findByUserIdAndGameId(any(), any())).thenReturn(Optional.empty());

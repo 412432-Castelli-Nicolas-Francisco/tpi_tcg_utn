@@ -1,12 +1,10 @@
 package ar.edu.utn.frc.tup.piii.friends.controller;
 
-import ar.edu.utn.frc.tup.piii.friends.dto.FriendListItemResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendRequestsResponse;
 import ar.edu.utn.frc.tup.piii.friends.dto.FriendshipCreatedResponse;
 import ar.edu.utn.frc.tup.piii.friends.service.FriendsService;
 import ar.edu.utn.frc.tup.piii.shared.ratelimit.RateLimitService;
 import ar.edu.utn.frc.tup.piii.shared.security.JwtAuthenticationFilter;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,9 +46,6 @@ class FriendsControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
-
-    @Autowired
-    private ObjectMapper objectMapper;
 
     @MockBean
     private FriendsService friendsService;

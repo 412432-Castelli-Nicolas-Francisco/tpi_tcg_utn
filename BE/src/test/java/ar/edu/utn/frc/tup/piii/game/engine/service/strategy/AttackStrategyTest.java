@@ -13,7 +13,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -1266,26 +1265,6 @@ class AttackStrategyTest {
 
             assertThat(active.getDamage()).isEqualTo(40);
             assertThat(game.getPendingEvents()).isEmpty();
-        }
-
-        @Test
-        void null_game_context_heals_without_events() {
-            InPlayPokemon active = pkmnWithHp("blastoise", 120, 80, 40);
-            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(active).build();
-            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(pkmn("defender")).build();
-            GameContext game = gameCtx(b1, b2);
-
-            // Manually set context to null in the request but use a real board
-            ObjectNode params = mapper.createObjectNode().put("amount", 20).put("scope", "ANY");
-            EffectContext ec = effectCtx(game, active, pkmn("defender"), params);
-            // Setting context to null after building to test the null game path inside the loop
-            // However, the board lookup happens via ctx.attackerBoard() which needs context.
-            // So we test the path where game is null inside the healing loop by having
-            // a valid board but setting the request's context to null after EffectContext creation.
-            // Actually, since attackerBoard() derives from request.getContext(), we can't easily
-            // test null game inside the heal loop without the board being null too.
-            // The null game path inside the loop is dead code unless board is obtained differently.
-            // Covered by the null_board_returns_early test.
         }
     }
 

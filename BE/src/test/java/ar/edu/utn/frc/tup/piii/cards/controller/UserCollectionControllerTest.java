@@ -1,7 +1,6 @@
 package ar.edu.utn.frc.tup.piii.cards.controller;
 
 import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
-import ar.edu.utn.frc.tup.piii.cards.dto.CardSummaryResponse;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionItemResponse;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionStatsResponse;
 import ar.edu.utn.frc.tup.piii.cards.dto.CollectionViewResponse;
@@ -27,7 +26,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;

@@ -15,7 +15,6 @@ import java.util.Random;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -182,10 +181,6 @@ class BotTurnServiceTest {
         when(strategy.getAvailableActions(context)).thenReturn(List.of(endTurn, bench));
         when(executor.execute(context, bench)).thenReturn(GameActionResult.success(List.of()));
 
-        // After bench selection, context becomes finished to stop loop
-        GameContext afterBench = GameContext.builder()
-                .currentTurnPlayerId(BOT_ID).finished(true).build();
-
         service.executeBotTurn(context);
 
         verify(executor).execute(context, bench);
@@ -343,10 +338,6 @@ class BotTurnServiceTest {
         GameAction switchAction = new GameAction(ActionType.SELECT_SWITCH_TARGET, BOT_ID, "bench-1", null, null, null);
         when(strategy.getAvailableActions(context)).thenReturn(List.of(switchAction));
         when(executor.execute(context, switchAction)).thenReturn(GameActionResult.success(List.of()));
-
-        // After switch, game is finished to stop loop
-        GameContext afterSwitch = GameContext.builder()
-                .currentTurnPlayerId(1L).finished(true).build();
 
         service.executeBotTurn(context);
 

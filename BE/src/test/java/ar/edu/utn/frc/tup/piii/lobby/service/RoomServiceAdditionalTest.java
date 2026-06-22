@@ -82,8 +82,8 @@ class RoomServiceAdditionalTest {
         assertThat(room.getStatus()).isEqualTo("FINISHED");
         verify(roomRepository).save(room);
 
-        @SuppressWarnings("rawtypes")
-        ArgumentCaptor<Map> event = ArgumentCaptor.forClass(Map.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> event = ArgumentCaptor.forClass(Map.class);
         verify(messagingTemplate).convertAndSend(eq("/topic/room/CANCEL1"), event.capture());
         assertThat(event.getValue()).containsEntry("eventType", "ROOM_CANCELLED");
     }
