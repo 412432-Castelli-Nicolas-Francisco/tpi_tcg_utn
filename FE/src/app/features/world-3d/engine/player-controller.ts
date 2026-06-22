@@ -18,6 +18,7 @@ import {
 
 import { loadGltf, modelUrl } from './asset-loader';
 import { Obstacle } from './scene-builder';
+import { playerColor } from './player-color';
 
 /**
  * Avatares de entrenador disponibles (modelos oficiales extraídos, con clips
@@ -89,6 +90,13 @@ export class PlayerController {
 
   private nameLabel?: Sprite;
 
+  // ── Chat bubble ───────────────────────────────────────────────────────
+  private chatBubble?: Sprite;
+  private chatBubbleTimer = 0;
+  private chatActive = false;
+  /** Color asignado a este jugador (determinístico por nombre). */
+  readonly color: string;
+
   // Listeners de mouse/touch guardados para poder removerlos en dispose()
   private readonly onMouseDown  = (e: MouseEvent) => {
     // preventDefault evita que el arrastre seleccione texto del HUD/página y que
@@ -135,6 +143,7 @@ export class PlayerController {
     this.camDist = 14 * entityScale;
     this.camHeight = 7 * entityScale;
     this.playerRadius = 1.2 * entityScale;
+    this.color = playerColor(playerName);
 
     scene.add(this.body);
     void this.loadCharacter();
@@ -243,7 +252,93 @@ export class PlayerController {
     return action;
   }
 
+  /** Bloquea el movimiento mientras el jugador escribe en el chat. */
+  setChatActive(active: boolean): void {
+    this.chatActive = active;
+    if (active) this.keys.clear();
+  }
+
+  /**
+   * Muestra un globo de texto flotando sobre la cabeza del jugador.
+   * La duración es proporcional a la longitud del mensaje.
+   */
+  showChatBubble(text: string): void {
+    this.removeChatBubble();
+    if (!text.trim() || !this.nameLabel) return;
+    this.chatBubble = this.makeChatBubble(text, this.color);
+    this.chatBubble.position.y = this.charHeight + 2.8;
+    this.body.add(this.chatBubble);
+    // mínimo 2.5 s, más ~80 ms por carácter
+    this.chatBubbleTimer = Math.max(2.5, text.length * 0.08);
+  }
+
+  private removeChatBubble(): void {
+    if (this.chatBubble) {
+      this.body.remove(this.chatBubble);
+      (this.chatBubble.material as SpriteMaterial).map?.dispose();
+      (this.chatBubble.material as SpriteMaterial).dispose();
+      this.chatBubble = undefined;
+      this.chatBubbleTimer = 0;
+    }
+  }
+
+  private makeChatBubble(text: string, color: string): Sprite {
+    const font = 48;
+    const padX = 28;
+    const padY = 18;
+    const maxW = 520;
+
+    // Primero medimos el texto para saber el ancho real
+    const tmp = document.createElement('canvas').getContext('2d')!;
+    tmp.font = `bold ${font}px system-ui, sans-serif`;
+    const rawW = tmp.measureText(text).width;
+    const textW = Math.min(rawW, maxW);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(textW + padX * 2);
+    canvas.height = font + padY * 2;
+
+    const c = canvas.getContext('2d')!;
+    c.font = `bold ${font}px system-ui, sans-serif`;
+    c.textBaseline = 'middle';
+
+    // Fondo redondeado semitransparente en el color del jugador
+    const r = canvas.height / 2;
+    c.fillStyle = color + '55'; // ~33% opacidad
+    c.strokeStyle = color + 'cc';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(r, 0);
+    c.arcTo(canvas.width, 0, canvas.width, canvas.height, r);
+    c.arcTo(canvas.width, canvas.height, 0, canvas.height, r);
+    c.arcTo(0, canvas.height, 0, 0, r);
+    c.arcTo(0, 0, canvas.width, 0, r);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Texto blanco con sombra suave para legibilidad
+    c.shadowColor = 'rgba(0,0,0,0.7)';
+    c.shadowBlur = 6;
+    c.fillStyle = '#ffffff';
+    // Recortar texto si supera maxW
+    const displayText = rawW > maxW
+      ? c.measureText(text).width > maxW ? text.slice(0, 30) + '…' : text
+      : text;
+    c.fillText(displayText, padX, canvas.height / 2 + 2);
+
+    const tex = new CanvasTexture(canvas);
+    tex.minFilter = LinearFilter;
+    const mat = new SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sprite = new Sprite(mat);
+    const h = 1.1;
+    sprite.scale.set(h * (canvas.width / canvas.height), h, 1);
+    sprite.renderOrder = 1000;
+    return sprite;
+  }
+
   private setKey(e: KeyboardEvent, down: boolean): void {
+    if (this.chatActive) return; // ignorar teclas mientras se escribe
     const k = e.key.toLowerCase();
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
       if (down) this.keys.add(k);
@@ -307,6 +402,12 @@ export class PlayerController {
       this.character.rotation.z = Math.sin(f * 0.5) * 0.02 * w;
     }
 
+    // Tick del globo de chat: desaparece cuando expira el timer
+    if (this.chatBubble && this.chatBubbleTimer > 0) {
+      this.chatBubbleTimer -= dt;
+      if (this.chatBubbleTimer <= 0) this.removeChatBubble();
+    }
+
     this.updateCamera(dt);
   }
 
@@ -366,6 +467,7 @@ export class PlayerController {
   }
 
   dispose(): void {
+    this.removeChatBubble();
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('blur', this.onBlur);

@@ -115,6 +115,21 @@ export class WorldEngine {
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
+  /** Bloquea/desbloquea el movimiento para el input de chat. */
+  setChatActive(active: boolean): void {
+    this.player.setChatActive(active);
+  }
+
+  /** Muestra el mensaje como globo sobre el jugador. */
+  sendChat(text: string): void {
+    this.player.showChatBubble(text);
+  }
+
+  /** Color del jugador local (para el log de chat en el componente). */
+  get playerColor(): string {
+    return this.player.color;
+  }
+
   start(): void {
     if (this.running) return;
     this.running = true;

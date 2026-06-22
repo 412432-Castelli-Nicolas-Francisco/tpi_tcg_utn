@@ -38,7 +38,40 @@
       <button type="button" class="world-back" (click)="exitWorld()">
         {{ 'WORLD.BACK' | translate }}
       </button>
-      <span class="world-hint">{{ 'WORLD.HINT' | translate }}</span>
+      <span class="world-hint">WASD para moverte · Enter para chatear</span>
     </div>
+
+    <!-- Chat input overlay -->
+    @if (chatOpen()) {
+      <div class="chat-overlay" (click)="closeChat()">
+        <div class="chat-input-wrapper" (click)="$event.stopPropagation()">
+          <span class="chat-name-badge" [style.color]="localColor()">
+            {{ localUsername() }}
+          </span>
+          <input
+            #chatInput
+            type="text"
+            class="chat-input"
+            placeholder="Escribe un mensaje… (Enter para enviar, Esc para cancelar)"
+            maxlength="120"
+            [style.--player-color]="localColor()"
+            (keydown.enter)="submitChat(chatInput.value); chatInput.value = ''"
+            (keydown.escape)="closeChat()"
+          />
+        </div>
+      </div>
+    }
+
+    <!-- Chat log -->
+    @if (chatLog().length > 0) {
+      <div class="chat-log">
+        @for (entry of chatLog(); track entry.id) {
+          <div class="chat-log-entry">
+            <span class="chat-log-name" [style.color]="entry.color">{{ entry.username }}</span>
+            <span class="chat-log-text">{{ entry.text }}</span>
+          </div>
+        }
+      </div>
+    }
   }
 </div>
