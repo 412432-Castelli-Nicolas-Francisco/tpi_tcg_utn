@@ -40,8 +40,6 @@ public class SetupState extends AbstractEmptyState {
     private static final String MULLIGAN_REVEAL = "MULLIGAN_REVEAL";
     private static final String PRIZES_SET = "PRIZES_SET";
     private static final String COIN_FLIP = "COIN_FLIP";
-    private static final String GAME_START = "GAME_START";
-
     // Field names of the MULLIGAN_REVEAL event payload. Centralized here so the
     // single producer (publishMulliganReveal) and any future consumer/test stay
     // in sync; FE mirrors these in a typed interface.
@@ -326,7 +324,7 @@ public class SetupState extends AbstractEmptyState {
 
         pending.setAcknowledged(true);
 
-        boolean allAcked = pendings.values().stream().allMatch(PendingMulliganReveal::isAcknowledged);
+        boolean allAcked = pendings != null && pendings.values().stream().allMatch(PendingMulliganReveal::isAcknowledged);
         if (allAcked) {
             executeRedraws(context);
             advanceMulligan(context);
