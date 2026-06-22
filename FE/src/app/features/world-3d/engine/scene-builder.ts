@@ -176,10 +176,9 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(village.group);
   disposables.push(...village.disposables);
 
-  // ── Centro Pokémon ────────────────────────────────────────────────────
-  const pokeCenter = buildPokemonCenter(gradient);
-  scene.add(pokeCenter.group);
-  disposables.push(...pokeCenter.disposables);
+  // ── Centro Pokémon: removido ──────────────────────────────────────────
+  // Tapaba la entrada del museo entre el spawn y la avenida (quedaba feo).
+  // buildPokemonCenter() queda definido por si se quiere reubicar más adelante.
 
   // ── Poké Mart ─────────────────────────────────────────────────────────
   const pokeMart = buildPokeMart(gradient);
@@ -236,7 +235,7 @@ export function buildScene(gradient: DataTexture): BuiltScene {
     scene.clear();
   };
 
-  const obstacles = [...village.obstacles, pokeCenter.obstacle, pokeMart.obstacle, gym.obstacle];
+  const obstacles = [...village.obstacles, pokeMart.obstacle, gym.obstacle];
   const trainerSpots = buildTrainerSpots();
   return {
     scene,
