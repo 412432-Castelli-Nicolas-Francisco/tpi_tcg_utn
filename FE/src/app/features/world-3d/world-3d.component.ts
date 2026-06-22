@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
   computed,
+  effect,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -16,6 +17,7 @@ import { AuthService } from '../auth/shared/auth.service';
 import { WorldEngine } from './engine/world-engine';
 import { LOBBIES, LobbyDef, LobbyId } from './engine/lobbies';
 import { playerColor } from './engine/player-color';
+import { WorldChatService } from './world-chat.service';
 
 export interface ChatEntry {
   username: string;
@@ -36,6 +38,7 @@ let _chatIdSeq = 0;
 export class World3dComponent implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly worldChat = inject(WorldChatService);
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('gl');
   private readonly chatInputRef = viewChild<ElementRef<HTMLInputElement>>('chatInput');
 
@@ -51,6 +54,16 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
   readonly localColor = computed(() => playerColor(this.localUsername()));
 
   private engine?: WorldEngine;
+
+  constructor() {
+    // Cuando llega un mensaje de otro jugador, agregarlo al log.
+    effect(() => {
+      const entry = this.worldChat.incoming();
+      if (entry) {
+        this.chatLog.update(log => [...log.slice(-49), entry]);
+      }
+    });
+  }
 
   private readonly onDocKeyDown = (e: KeyboardEvent) => {
     if (this.phase() !== 'playing') return;
@@ -79,27 +92,28 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
     );
     this.engine.start();
     this.loading.set(false);
+    this.worldChat.connect(lobby.id, name);
   }
 
   openChat(): void {
     this.engine?.setChatActive(true);
     this.chatOpen.set(true);
-    // foco en el próximo tick (el elemento se renderiza con @if)
     setTimeout(() => this.chatInputRef()?.nativeElement.focus(), 0);
   }
 
   submitChat(text: string): void {
     const trimmed = text.trim();
     if (trimmed) {
+      // Mostrar burbuja y log local de forma optimista (sin esperar al servidor)
       this.engine?.sendChat(trimmed);
-      const entry: ChatEntry = {
+      this.chatLog.update(log => [...log.slice(-49), {
         username: this.localUsername(),
         text: trimmed,
         color: this.localColor(),
         id: ++_chatIdSeq,
-      };
-      // Mantener solo los últimos 50 mensajes
-      this.chatLog.update(log => [...log.slice(-49), entry]);
+      }]);
+      // Enviar al servidor para que los demás lo reciban
+      this.worldChat.send(trimmed);
     }
     this.closeChat();
   }
@@ -111,11 +125,13 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     document.removeEventListener('keydown', this.onDocKeyDown);
+    this.worldChat.disconnect();
     this.engine?.dispose();
     this.engine = undefined;
   }
 
   exitWorld(): void {
+    this.worldChat.disconnect();
     this.router.navigate(['/launcher/home']);
   }
 }
