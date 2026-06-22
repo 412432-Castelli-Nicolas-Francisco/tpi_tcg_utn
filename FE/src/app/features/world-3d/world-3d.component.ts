@@ -54,13 +54,23 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
   readonly localColor = computed(() => playerColor(this.localUsername()));
 
   private engine?: WorldEngine;
+  private positionInterval?: ReturnType<typeof setInterval>;
 
   constructor() {
-    // Cuando llega un mensaje de otro jugador, agregarlo al log.
+    // Mensaje de chat de otro jugador → log + burbuja sobre su avatar
     effect(() => {
       const entry = this.worldChat.incoming();
       if (entry) {
         this.chatLog.update(log => [...log.slice(-49), entry]);
+        this.engine?.showRemoteChatBubble(entry.username, entry.text);
+      }
+    });
+
+    // Posición de otro jugador → actualizar su avatar en Three.js
+    effect(() => {
+      const pos = this.worldChat.incomingPosition();
+      if (pos) {
+        this.engine?.updateRemotePlayer(pos.username, pos.x, pos.y, pos.z, pos.heading);
       }
     });
   }
@@ -93,6 +103,13 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
     this.engine.start();
     this.loading.set(false);
     this.worldChat.connect(lobby.id, name);
+
+    // Enviar posición al servidor cada 100 ms (~10 fps)
+    this.positionInterval = setInterval(() => {
+      if (!this.engine) return;
+      const { x, y, z, heading } = this.engine.getLocalPlayerState();
+      this.worldChat.sendPosition(x, y, z, heading);
+    }, 100);
   }
 
   openChat(): void {
@@ -125,12 +142,14 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     document.removeEventListener('keydown', this.onDocKeyDown);
+    clearInterval(this.positionInterval);
     this.worldChat.disconnect();
     this.engine?.dispose();
     this.engine = undefined;
   }
 
   exitWorld(): void {
+    clearInterval(this.positionInterval);
     this.worldChat.disconnect();
     this.router.navigate(['/launcher/home']);
   }

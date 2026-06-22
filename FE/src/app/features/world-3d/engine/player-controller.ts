@@ -252,6 +252,16 @@ export class PlayerController {
     return action;
   }
 
+  /** Posición y orientación actuales para sincronizar con otros jugadores. */
+  getState(): { x: number; y: number; z: number; heading: number } {
+    return {
+      x: this.body.position.x,
+      y: this.body.position.y,
+      z: this.body.position.z,
+      heading: this.heading,
+    };
+  }
+
   /** Bloquea el movimiento mientras el jugador escribe en el chat. */
   setChatActive(active: boolean): void {
     this.chatActive = active;

@@ -15,6 +15,15 @@ export interface WorldChatPayload {
   timestamp: number;
 }
 
+export interface WorldPositionPayload {
+  type: string;
+  username: string;
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+}
+
 /**
  * Gestiona la conexión STOMP para el chat del mundo 3D.
  * Se conecta al entrar a un lobby y se desconecta al salir.
@@ -27,8 +36,11 @@ export class WorldChatService {
   private lobbyId: string | null = null;
   private localUsername: string | null = null;
 
-  /** Mensajes recibidos de otros jugadores en este lobby. */
+  /** Mensajes de chat recibidos de otros jugadores. */
   readonly incoming = signal<ChatEntry | null>(null);
+
+  /** Actualizaciones de posición de otros jugadores. */
+  readonly incomingPosition = signal<WorldPositionPayload | null>(null);
 
   connect(lobbyId: string, localUsername: string): void {
     if (this.client?.active) this.disconnect();
@@ -62,6 +74,15 @@ export class WorldChatService {
     });
   }
 
+  sendPosition(x: number, y: number, z: number, heading: number): void {
+    if (!this.client?.active || !this.lobbyId) return;
+    this.client.publish({
+      destination: `/app/world/${this.lobbyId}/position`,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ x, y, z, heading }),
+    });
+  }
+
   disconnect(): void {
     this.client?.deactivate();
     this.client = null;
@@ -69,16 +90,19 @@ export class WorldChatService {
     this.localUsername = null;
   }
 
-  private handle(payload: WorldChatPayload): void {
-    // Los mensajes propios ya están en el log (optimista); ignorarlos acá.
-    if (payload.username === this.localUsername) return;
+  private handle(raw: WorldChatPayload | WorldPositionPayload): void {
+    if (raw.username === this.localUsername) return;
 
-    const entry: ChatEntry = {
-      username: payload.username,
-      text: payload.content,
-      color: playerColor(payload.username),
-      id: ++_seq,
-    };
-    this.incoming.set(entry);
+    if (raw.type === 'WORLD_CHAT') {
+      const p = raw as WorldChatPayload;
+      this.incoming.set({
+        username: p.username,
+        text: p.content,
+        color: playerColor(p.username),
+        id: ++_seq,
+      });
+    } else if (raw.type === 'WORLD_POSITION') {
+      this.incomingPosition.set(raw as WorldPositionPayload);
+    }
   }
 }
