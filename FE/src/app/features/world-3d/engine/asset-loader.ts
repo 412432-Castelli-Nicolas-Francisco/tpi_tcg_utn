@@ -62,7 +62,12 @@ function normalizeSolidMaterials(root: Group): void {
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const mat of mats as Material[]) {
       if (!mat || !mat.transparent) continue;
-      if (/fire|flame|glow|aura/i.test(mat.name)) continue; // transparencia legítima
+      // Transparencia legítima que NO hay que tocar:
+      //  - fire/flame/glow/aura: efectos translúcidos (p. ej. fuego de Charizard).
+      //  - eye/pupil/iris/cornea: el ojo es un mesh-capa que se dibuja ENCIMA del
+      //    cuerpo con depthWrite off; forzarlo a opaco lo mete en z-fighting con
+      //    el cuerpo y la pupila desaparece. Su color viene de vertex-colors.
+      if (/fire|flame|glow|aura|eye|pupil|iris|cornea/i.test(mat.name)) continue;
       mat.transparent = false;
       mat.depthWrite = true;
       const std = mat as MeshStandardMaterial;
