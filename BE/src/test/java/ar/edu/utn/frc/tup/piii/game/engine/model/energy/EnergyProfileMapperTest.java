@@ -2,7 +2,6 @@ package ar.edu.utn.frc.tup.piii.game.engine.model.energy;
 
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

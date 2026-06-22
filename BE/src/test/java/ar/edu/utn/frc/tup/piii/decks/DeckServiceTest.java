@@ -25,7 +25,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,6 +79,7 @@ class DeckServiceTest {
         assertThat(result.isValid()).isFalse();
     }
 
+    @SuppressWarnings("unchecked")
     @Test
     void createDeck_withCards_savesDeckCardsAndReturnsTotal() {
         // Given
@@ -181,6 +181,7 @@ class DeckServiceTest {
             .containsExactly(org.assertj.core.groups.Tuple.tuple("xy1-11", "Charizard-EX", 4, "Ultra Rare"));
     }
 
+    @SuppressWarnings("unchecked")
     @Test
     void updateDeck_existingDeck_updatesSameDeckAndReplacesCards() {
         // Given

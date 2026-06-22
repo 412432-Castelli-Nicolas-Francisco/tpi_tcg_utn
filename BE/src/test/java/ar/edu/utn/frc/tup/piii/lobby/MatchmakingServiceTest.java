@@ -7,7 +7,6 @@ import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
-import ar.edu.utn.frc.tup.piii.lobby.dto.QueueStatusResponse;
 import ar.edu.utn.frc.tup.piii.lobby.entity.QueueEntry;
 import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
 import ar.edu.utn.frc.tup.piii.lobby.repository.QueueEntryRepository;
@@ -206,6 +205,7 @@ class MatchmakingServiceTest {
     // findMatches — two compatible users matched
     // -------------------------------------------------------------------------
 
+    @SuppressWarnings("unchecked")
     @Test
     void findMatches_twoCompatibleUsers_createsMatch() {
         when(mockLock.tryLock()).thenReturn(true);
@@ -244,6 +244,7 @@ class MatchmakingServiceTest {
     // findMatches — timeout
     // -------------------------------------------------------------------------
 
+    @SuppressWarnings("unchecked")
     @Test
     void findMatches_userTimedOut_cancelsAndNotifies() {
         when(mockLock.tryLock()).thenReturn(true);
