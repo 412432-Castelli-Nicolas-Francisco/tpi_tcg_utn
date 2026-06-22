@@ -35,6 +35,7 @@
 
 .shelf-item {
   flex-shrink: 0;
+  width: 160px;
 }
 
 .shelf-loading {
