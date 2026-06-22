@@ -1,11 +1,12 @@
 <div
   class="pack-wrapper"
   [class.has-image]="!!theme().imageUrl"
-  [class.compact]="compact()"
 >
   <article
     class="pack-card"
     [class.classic]="isClassic()"
+    [class.compact]="compact()"
+    [class.large]="large()"
     [class.rarity-common]="rarity() === 'common'"
     [class.rarity-uncommon]="rarity() === 'uncommon'"
     [class.rarity-rare]="rarity() === 'rare'"
