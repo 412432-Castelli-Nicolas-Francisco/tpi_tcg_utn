@@ -74,13 +74,13 @@ export class ProfileInfoComponent {
     this.filterActual.set(filtro);
   }
 
-  readonly leagueConfig: Record<string, { image: string }> = {
-    BRONZE:     { image: '/ranks/bronze-rank.png' },
-    SILVER:     { image: '/ranks/silver-rank.png' },
-    GOLD:       { image: '/ranks/gold-rank.png' },
-    DIAMOND:    { image: '/ranks/diamond-rank.png' },
-    CRIMSON:    { image: '/ranks/crimson-rank.png' },
-    IRIDESCENT: { image: '/ranks/iridescent-rank.png' },
+  readonly leagueConfig: Record<string, { image: string; label: string; next: string | null }> = {
+    BRONZE:     { image: '/ranks/hex/bronze-ex-rank.png',     label: 'Bronce',      next: 'Plata' },
+    SILVER:     { image: '/ranks/hex/silver-ex-rank.png',     label: 'Plata',       next: 'Oro' },
+    GOLD:       { image: '/ranks/hex/gold-ex-rank.png',       label: 'Oro',         next: 'Diamante' },
+    DIAMOND:    { image: '/ranks/hex/diamond-ex-rank.png',    label: 'Diamante',    next: 'Carmesí' },
+    CRIMSON:    { image: '/ranks/hex/crimson-ex-rank.png',    label: 'Carmesí',     next: 'Iridiscente' },
+    IRIDESCENT: { image: '/ranks/hex/iridescent-ex-rank.png', label: 'Iridiscente', next: null },
   };
 
   constructor() {
@@ -197,6 +197,14 @@ export class ProfileInfoComponent {
     const total = p.wins + p.losses + draws;
     if (total === 0) return '0%';
     return ((p.wins / total) * 100).toFixed(0) + '%';
+  }
+
+  winRateState(p: UserProfile | PublicProfile): 'good' | 'mid' | 'bad' {
+    const draws = 'draws' in p ? p.draws : 0;
+    const total = p.wins + p.losses + draws;
+    if (total === 0) return 'bad';
+    const pct = (p.wins / total) * 100;
+    return pct >= 50 ? 'good' : pct >= 30 ? 'mid' : 'bad';
   }
 
   formatUsername(name: string): string {
