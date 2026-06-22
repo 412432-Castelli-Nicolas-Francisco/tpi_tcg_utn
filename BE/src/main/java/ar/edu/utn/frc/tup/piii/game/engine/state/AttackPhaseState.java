@@ -354,6 +354,12 @@ public class AttackPhaseState extends AbstractEmptyState {
             fail(ctx, "Invalid energy index for energy move");
             return;
         }
+        String actualCardId = action.extra() == null ? null : (String) action.extra().get("energyCardId");
+        String expectedCardId = attacker.getAttachedEnergies().get(energyIndex);
+        if (actualCardId != null && !actualCardId.equals(expectedCardId)) {
+            fail(ctx, "Energy card identity mismatch for energy move");
+            return;
+        }
         if (!pending.getAvailableTargetInstanceIds().contains(targetInstanceId)) {
             fail(ctx, "Target is not a valid energy move destination: " + safeValue(targetInstanceId));
             return;
