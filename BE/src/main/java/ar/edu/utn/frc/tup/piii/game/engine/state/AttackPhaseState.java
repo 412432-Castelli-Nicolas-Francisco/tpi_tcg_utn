@@ -317,6 +317,59 @@ public class AttackPhaseState extends AbstractEmptyState {
         finishAttack(ctx);
     }
 
+    private void handleSelectEnergyMove(GameContext ctx, GameAction action) {
+        if (action.type() != ActionType.SELECT_ENERGY_MOVE) {
+            fail(ctx, "You must pick the energy and bench target first");
+            return;
+        }
+        if (!action.playerId().equals(ctx.getAwaitingEnergyMovePlayerId())) {
+            fail(ctx, "You are not the player choosing the energy move");
+            return;
+        }
+        PendingEnergyMove pending = ctx.getPendingEnergyMove();
+        if (pending == null) {
+            fail(ctx, "No pending energy move to resolve");
+            return;
+        }
+        Object rawIdx = action.extra() == null ? null : action.extra().get("energyIndex");
+        if (rawIdx == null) {
+            fail(ctx, "Missing energyIndex for energy move");
+            return;
+        }
+        int energyIndex = ((Number) rawIdx).intValue();
+
+        String targetInstanceId = action.targetPokemonId();
+        if (targetInstanceId == null || targetInstanceId.isBlank()) {
+            Object rawTarget = action.extra() == null ? null : action.extra().get("targetPokemonId");
+            targetInstanceId = rawTarget == null ? null : rawTarget.toString();
+        }
+        if (targetInstanceId == null || targetInstanceId.isBlank()) {
+            fail(ctx, "Missing target bench Pokemon for energy move");
+            return;
+        }
+
+        PlayerBoard board = ctx.getPlayerBoard(action.playerId());
+        InPlayPokemon attacker = board == null ? null : board.getActive();
+        if (attacker == null || energyIndex < 0 || energyIndex >= attacker.getAttachedEnergies().size()) {
+            fail(ctx, "Invalid energy index for energy move");
+            return;
+        }
+        if (!pending.getAvailableTargetInstanceIds().contains(targetInstanceId)) {
+            fail(ctx, "Target is not a valid energy move destination: " + safeValue(targetInstanceId));
+            return;
+        }
+
+        YveltalYCycloneHandler.moveEnergy(ctx, action.playerId(), attacker, board,
+            energyIndex, targetInstanceId, pending.getAttackName());
+
+        ctx.setAwaitingEnergyMoveSelection(false);
+        ctx.setAwaitingEnergyMovePlayerId(null);
+        ctx.setPendingEnergyMove(null);
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+        finishAttack(ctx);
+    }
+
     private void handleSelectAttachTargets(GameContext ctx, GameAction action) {
         if (action.type() != ActionType.SELECT_ATTACH_TARGETS) {
             fail(ctx, "You must pick where to attach the Energy first");
