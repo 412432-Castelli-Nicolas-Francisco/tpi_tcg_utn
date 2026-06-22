@@ -16,6 +16,7 @@ Modelos usados en la feature del mundo 3D. Uso académico (TP, no comercial).
 | `creature-squirtle.glb` | Squirtle (#0007) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 369KB |
 | `creature-wartortle.glb` | Wartortle (#0008) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 360KB |
 | `creature-blastoise.glb` | Blastoise (#0009) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 530KB |
+| `creature-ekans.glb` | Ekans (#0023) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 209KB |
 | `creature-pikachu.glb` | Pikachu (#0025) | Game Freak / The Pokémon Company | propietaria (modelo oficial) | extraído de Pokémon Scarlet/Violet (Switch); animación idle propia |
 | `creature-charizard.glb`| Charizard (#0006) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao+fire; idle propio; 423KB |
 | `creature-gardevoir.glb`| Gardevoir (#0282) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; idle propio; 372KB |
