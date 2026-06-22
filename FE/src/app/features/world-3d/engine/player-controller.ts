@@ -268,8 +268,8 @@ export class PlayerController {
     this.chatBubble = this.makeChatBubble(text, this.color);
     this.chatBubble.position.y = this.charHeight + 2.8;
     this.body.add(this.chatBubble);
-    // mínimo 2.5 s, más ~80 ms por carácter
-    this.chatBubbleTimer = Math.max(2.5, text.length * 0.08);
+    // mínimo 4 s, más ~120 ms por carácter
+    this.chatBubbleTimer = Math.max(4, text.length * 0.12);
   }
 
   private removeChatBubble(): void {
