@@ -37,6 +37,7 @@ interface ExhibitDef {
 // Alturas en unidades de mundo. El jugador mide 4 unidades → Pikachu es pequeño,
 // Snorlax/Charizard son más altos que el jugador.
 const EXHIBITS: ExhibitDef[] = [
+  { url: 'creature-bulbasaur.glb', name: 'Bulbasaur', targetHeight: 2.5 },
   { url: 'creature-pikachu.glb',   name: 'Pikachu',   targetHeight: 2.0 },
   { url: 'creature-gengar.glb',    name: 'Gengar',    targetHeight: 3.5 },
   { url: 'creature-eevee.glb',     name: 'Eevee',     targetHeight: 2.0 },
