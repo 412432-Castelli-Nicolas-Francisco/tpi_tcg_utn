@@ -7,8 +7,6 @@ import {
   Group,
   LinearFilter,
   LoopRepeat,
-  Material,
-  Mesh,
   Object3D,
   PerspectiveCamera,
   Raycaster,
@@ -22,46 +20,34 @@ import { loadGltf, modelUrl } from './asset-loader';
 import { Obstacle } from './scene-builder';
 import { playerColor } from './player-color';
 
-/** Variantes de entrenador: mismo GLB con distinto tint de color. */
-export const TRAINER_VARIANTS = [
-  { key: 'trainer-dragon',   url: 'character-trainer-dragon.glb', color: 0x7c4dff },
-  { key: 'trainer-fire',     url: 'character-trainer-dragon.glb', color: 0xff5722 },
-  { key: 'trainer-water',    url: 'character-trainer-dragon.glb', color: 0x2196f3 },
-  { key: 'trainer-grass',    url: 'character-trainer-dragon.glb', color: 0x4caf50 },
-  { key: 'trainer-electric', url: 'character-trainer-dragon.glb', color: 0xffc107 },
-] as const;
-
-export type TrainerKey = typeof TRAINER_VARIANTS[number]['key'];
-
-function resolveVariant(key: string) {
-  return TRAINER_VARIANTS.find(v => v.key === key) ?? TRAINER_VARIANTS[0];
-}
-
-/** Aplica un color de tint a todos los materiales del modelo. */
-export function applyTrainerTint(root: Object3D, color: number): void {
-  root.traverse(obj => {
-    const mesh = obj as Mesh;
-    if (!mesh.isMesh) return;
-    const mats: Material[] = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    for (const mat of mats) {
-      if (mat && 'color' in mat) (mat as { color: { set(c: number): void } }).color.set(color);
-    }
-  });
-}
+/**
+ * Avatares de entrenador disponibles. Para agregar uno nuevo:
+ *   1. Correr add_trainer.sh en pkm-pipeline (genera el .glb con bake + Walking)
+ *   2. Agregar el filename acá
+ * Todos deben tener el clip "Walking" (lo genera el pipeline).
+ */
+const CHARACTER_URLS = [
+  'character-trainer-dragon.glb',
+  // 'character-trainer-water.glb',
+  // 'character-trainer-grass.glb',
+  // 'character-trainer-electricity.glb',
+  // 'character-trainer-fire.glb',
+  // agregar más acá a medida que se generan con add_trainer.sh
+];
 
 /** Altura objetivo del personaje en el mundo (auto-escala el modelo). */
 const CHARACTER_HEIGHT = 4;
 
 /**
- * Cola barajada para asignar variantes sin repetición hasta agotar todas.
+ * Cola barajada para asignar modelos sin repetición hasta agotar todos.
  * Vive a nivel de módulo → persiste entre instancias dentro de la misma
  * sesión de página, asegurando que cada jugador ve un entrenador distinto.
  */
-let _trainerDeck: TrainerKey[] = [];
+let _trainerDeck: string[] = [];
 
-function pickTrainer(): TrainerKey {
+function pickTrainer(): string {
   if (_trainerDeck.length === 0) {
-    _trainerDeck = TRAINER_VARIANTS.map(v => v.key) as TrainerKey[];
+    _trainerDeck = [...CHARACTER_URLS];
     for (let i = _trainerDeck.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [_trainerDeck[i], _trainerDeck[j]] = [_trainerDeck[j], _trainerDeck[i]];
@@ -136,8 +122,8 @@ export class PlayerController {
   private chatActive = false;
   /** Color asignado a este jugador (determinístico por nombre). */
   readonly color: string;
-  /** Variante de entrenador asignada a este jugador en esta sesión. */
-  readonly trainerModel: TrainerKey;
+  /** Modelo de entrenador asignado a este jugador en esta sesión. */
+  readonly trainerModel: string;
 
   // Listeners de mouse/touch guardados para poder removerlos en dispose()
   private readonly onMouseDown  = (e: MouseEvent) => {
@@ -203,8 +189,7 @@ export class PlayerController {
 
   private async loadCharacter(): Promise<void> {
     try {
-      const variant = resolveVariant(this.trainerModel);
-      const model = await loadGltf(modelUrl(variant.url));
+      const model = await loadGltf(modelUrl(this.trainerModel));
       const char = model.scene;
 
       // Auto-escala a una altura fija y apoya los pies en y=0.
@@ -216,7 +201,6 @@ export class PlayerController {
       char.traverse((o) => {
         o.castShadow = true;
       });
-      applyTrainerTint(char, variant.color);
       this.body.add(char);
       this.character = char;
       this.charFootY = char.position.y;

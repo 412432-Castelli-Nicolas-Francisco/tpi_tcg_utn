@@ -19,11 +19,6 @@ import {
 } from 'three';
 import { loadGltf, modelUrl } from './asset-loader';
 import { playerColor } from './player-color';
-import { applyTrainerTint, TRAINER_VARIANTS } from './player-controller';
-
-function resolveVariant(key: string) {
-  return TRAINER_VARIANTS.find(v => v.key === key) ?? TRAINER_VARIANTS[0];
-}
 
 const TIMEOUT_MS = 6000;
 const CHAR_HEIGHT = 4;
@@ -141,10 +136,9 @@ class RemotePlayerEntry {
   }
 
   /** Carga el GLB real y reemplaza el placeholder. */
-  async loadModel(trainerKey: string): Promise<void> {
+  async loadModel(trainerModel: string): Promise<void> {
     try {
-      const variant = resolveVariant(trainerKey);
-      const gltf = await loadGltf(modelUrl(variant.url));
+      const gltf = await loadGltf(modelUrl(trainerModel));
       const char = gltf.scene;
 
       // Escalar igual que el jugador local
@@ -155,7 +149,6 @@ class RemotePlayerEntry {
       char.scale.setScalar(scale);
       char.position.y = -box.min.y * scale;
       char.traverse(o => { o.castShadow = true; });
-      applyTrainerTint(char, variant.color);
 
       // Reemplazar placeholder
       if (this.placeholder) {
