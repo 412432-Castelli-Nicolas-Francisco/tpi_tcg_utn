@@ -34,6 +34,7 @@ interface ExhibitDef {
 const EXHIBITS: ExhibitDef[] = [
   { url: 'creature-pikachu.glb', name: 'Pikachu' },
   { url: 'creature-gengar.glb',  name: 'Gengar'  },
+  { url: 'creature-eevee.glb',   name: 'Eevee'   },
   { url: 'creature-horse.glb', name: 'Caballo' },
   { url: 'creature-parrot.glb', name: 'Loro' },
   { url: 'creature-flamingo.glb', name: 'Flamenco' },
