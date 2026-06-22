@@ -1,64 +1,54 @@
 .shop-tabs {
   display: flex;
-  gap: 4px;
-  padding: 6px;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 12px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 8px;
+  background: transparent;
+  height: 100%;
   width: fit-content;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
 }
 
 .shop-tab {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: rgba(240, 232, 208, 0.5);
-  font-family: var(--font-family-base);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.1em;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(201, 162, 39, 0.15);
+  border-radius: 10px;
+  background: rgba(5, 5, 15, 0.6);
+  color: rgba(240, 232, 208, 0.45);
   cursor: pointer;
   transition: all 0.2s ease;
-  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .shop-tab:hover {
-  color: rgba(240, 232, 208, 0.8);
+  color: rgba(240, 232, 208, 0.9);
+  border-color: rgba(201, 162, 39, 0.4);
   background: rgba(201, 162, 39, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 0 8px rgba(201, 162, 39, 0.15);
+  transform: translateX(2px);
 }
 
 .shop-tab.active {
   background: rgba(201, 162, 39, 0.15);
+  border-color: rgba(201, 162, 39, 0.5);
   color: #e8c547;
-  box-shadow: inset 0 -2px 0 #c9a227;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 0 12px rgba(201, 162, 39, 0.25);
 }
 
 .shop-tab.active:hover {
-  background: rgba(201, 162, 39, 0.25);
+  background: rgba(201, 162, 39, 0.22);
   color: #f0d060;
-  box-shadow: inset 0 -2px 0 #c9a227, 0 0 10px rgba(201, 162, 39, 0.2);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 16px rgba(201, 162, 39, 0.35);
 }
 
 .tab-icon {
-  font-size: 14px;
-}
-
-.tab-label {
-  text-transform: uppercase;
-}
-
-@media (max-width: 768px) {
-  .shop-tabs {
-    width: 100%;
-  }
-
-  .shop-tab {
-    flex: 1;
-    justify-content: center;
-    padding: 10px 12px;
-    font-size: 11px;
-  }
+  font-size: 16px;
 }

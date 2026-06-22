@@ -1,80 +1,112 @@
 <div class="modal-overlay" role="dialog" aria-modal="true" [attr.aria-label]="'SHOP.QUANTITY_MODAL.ARIA' | translate">
   <div class="modal-content">
-    <button class="modal-close" (click)="onCancel()" type="button" [attr.aria-label]="'COMMON.CLOSE' | translate">✕</button>
+    <!-- Left panel: form -->
+    <div class="modal-left">
+      <div class="modal-header">
+        <h2 class="modal-title">{{ pack().name }}</h2>
+        <p class="modal-subtitle">{{ 'SHOP.QUANTITY_MODAL.SUBTITLE' | translate: {count: pack().cardsPerPack} }}</p>
+      </div>
 
-    <div class="modal-header">
-      <div class="modal-icon">🃏</div>
-      <h2 class="modal-title">{{ pack().name }}</h2>
-      <p class="modal-subtitle">{{ 'SHOP.QUANTITY_MODAL.SUBTITLE' | translate: {count: pack().cardsPerPack} }}</p>
-    </div>
-
-    <div class="modal-body">
-      <div class="quantity-label">{{ 'SHOP.QUANTITY_MODAL.LABEL' | translate }}</div>
-      <div class="quantity-options">
-        @for (opt of options; track opt.value) {
+      <div class="modal-body">
+        <div class="quantity-label">{{ 'SHOP.QUANTITY_MODAL.LABEL' | translate }}</div>
+        <div class="quantity-stepper">
           <button
             type="button"
-            class="qty-btn"
-            [class.selected]="selectedQuantity() === opt.value"
-            (click)="selectQuantity(opt.value)"
-          >
-            {{ opt.label }}
-          </button>
+            class="qty-step"
+            [disabled]="selectedQuantity() <= minQuantity || purchasing()"
+            (click)="decrement()"
+            [attr.aria-label]="'SHOP.QUANTITY_MODAL.DECREASE' | translate"
+          >−</button>
+          <span class="qty-value" aria-live="polite">{{ selectedQuantity() }}</span>
+          <button
+            type="button"
+            class="qty-step"
+            [disabled]="selectedQuantity() >= maxQuantity || purchasing()"
+            (click)="increment()"
+            [attr.aria-label]="'SHOP.QUANTITY_MODAL.INCREASE' | translate"
+          >+</button>
+        </div>
+
+        <div class="cost-row cost-row--unit">
+          <span>{{ 'SHOP.QUANTITY_MODAL.UNIT_PRICE' | translate }}</span>
+          <span class="unit-value">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+              <defs><radialGradient id="unit-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
+              <circle cx="12" cy="12" r="10" fill="url(#unit-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+              <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
+            </svg>
+            {{ pack().priceCoins }}
+          </span>
+        </div>
+        <div class="cost-summary">
+          <div class="cost-row">
+            <span>{{ 'SHOP.QUANTITY_MODAL.TOTAL' | translate }}</span>
+            <span class="cost-value">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <defs><radialGradient id="coin-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
+                <circle cx="12" cy="12" r="10" fill="url(#coin-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+                <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
+              </svg>
+              {{ totalCost() }}
+            </span>
+          </div>
+          <div class="cost-row cost-row--divider"></div>
+          <div class="cost-row">
+            <span>{{ 'SHOP.QUANTITY_MODAL.BALANCE' | translate }}</span>
+            <span class="balance-value">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                <defs><radialGradient id="bal-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
+                <circle cx="12" cy="12" r="10" fill="url(#bal-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+                <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
+              </svg>
+              {{ balance() }}
+            </span>
+          </div>
+          <div class="cost-row">
+            <span>{{ 'SHOP.QUANTITY_MODAL.NEW_BALANCE' | translate }}</span>
+            <span class="new-balance-value" [class.insufficient]="!canAfford()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                <defs><radialGradient id="nb-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
+                <circle cx="12" cy="12" r="10" fill="url(#nb-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+                <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
+              </svg>
+              {{ newBalance() }}
+            </span>
+          </div>
+        </div>
+
+        @if (!canAfford()) {
+          <div class="error-text">{{ 'SHOP.QUANTITY_MODAL.INSUFFICIENT' | translate }}</div>
         }
       </div>
 
-      <div class="cost-summary">
-        <div class="cost-row">
-          <span>{{ 'SHOP.QUANTITY_MODAL.TOTAL' | translate }}</span>
-          <span class="cost-value">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <defs>
-                <radialGradient id="coin-grad" cx="35%" cy="30%" r="70%">
-                  <stop offset="0%" stop-color="#e8c547"/>
-                  <stop offset="100%" stop-color="#8a6e1a"/>
-                </radialGradient>
-              </defs>
-              <circle cx="12" cy="12" r="10" fill="url(#coin-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
-              <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
-            </svg>
-            {{ totalCost() }}
+      <div class="modal-actions">
+        <button
+          class="confirm-btn"
+          type="button"
+          [disabled]="!canAfford() || purchasing()"
+          (click)="onConfirm()"
+        >
+          <span class="btn-inner">
+            @if (purchasing()) {
+              <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
+              {{ 'SHOP.QUANTITY_MODAL.PROCESSING' | translate }}
+            } @else {
+              {{ 'SHOP.QUANTITY_MODAL.CONFIRM' | translate }}
+            }
           </span>
-        </div>
-        <div class="cost-row">
-          <span>{{ 'SHOP.QUANTITY_MODAL.BALANCE' | translate }}</span>
-          <span class="balance-value">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-              <defs>
-                <radialGradient id="bal-grad" cx="35%" cy="30%" r="70%">
-                  <stop offset="0%" stop-color="#e8c547"/>
-                  <stop offset="100%" stop-color="#8a6e1a"/>
-                </radialGradient>
-              </defs>
-              <circle cx="12" cy="12" r="10" fill="url(#bal-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
-              <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
-            </svg>
-            {{ balance() }}
-          </span>
-        </div>
+        </button>
+        <button class="cancel-btn" type="button" (click)="onCancel()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
       </div>
-
-      @if (!canAfford()) {
-        <div class="error-text">{{ 'SHOP.QUANTITY_MODAL.INSUFFICIENT' | translate }}</div>
-      }
     </div>
 
-    <div class="modal-actions">
-      <button
-        class="confirm-btn"
-        type="button"
-        [disabled]="!canAfford()"
-        (click)="onConfirm()"
-      >
-        {{ 'SHOP.QUANTITY_MODAL.CONFIRM' | translate }}
-      </button>
-      <button class="cancel-btn" type="button" (click)="onCancel()">
-        {{ 'COMMON.CANCEL' | translate }}
-      </button>
-    </div>
+    <!-- Right panel: pack asset -->
+    @if (theme().imageUrl) {
+      <div class="modal-right">
+        <img class="modal-pack-img" [src]="theme().imageUrl" [alt]="pack().name" />
+      </div>
+    }
   </div>
 </div>

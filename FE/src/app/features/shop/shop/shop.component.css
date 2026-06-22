@@ -1,4 +1,4 @@
-.shop-page { display: flex; flex-direction: column; height: 100%; overflow-y: auto; overflow-x: hidden; padding: 12px 16px 16px; gap: 12px; position: relative; }
+.shop-page { display: flex; flex-direction: row; height: 100%; overflow: hidden; position: relative; }
 
 .shop-page::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -7,8 +7,6 @@
   animation: dustFloat 8s ease-in-out infinite;
 }
 
-.shop-page::-webkit-scrollbar { width: 3px; }
-.shop-page::-webkit-scrollbar-thumb { background: rgba(201,162,39,0.2); border-radius: 99px; }
 
 @keyframes dustFloat {
   0%, 100% { background-position: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%; }
@@ -25,7 +23,9 @@
 
 .error-msg { color: #f43f5e; font-size: 12px; text-align: center; padding: 8px 16px; background: rgba(244,63,94,0.08); border: 1px solid rgba(244,63,94,0.2); border-radius: 8px; }
 
-.shop-content { display: flex; flex-direction: column; flex: 1; }
+.shop-content { display: flex; flex-direction: column; flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 16px 16px; gap: 12px; }
+.shop-content::-webkit-scrollbar { width: 3px; }
+.shop-content::-webkit-scrollbar-thumb { background: rgba(201,162,39,0.2); border-radius: 99px; }
 
 .tab-content { display: flex; flex-direction: column; flex: 1; justify-content: space-between; gap: 16px; animation: tabEnter 0.35s cubic-bezier(0.34,1.56,0.64,1) both; }
 .tab-content > * { animation: tabItemEnter 0.4s ease both; }
@@ -66,7 +66,6 @@
 
 @media (min-width: 1024px) {
   .featured-wrapper {
-    justify-content: flex-start;
     gap: 12px;
   }
 }

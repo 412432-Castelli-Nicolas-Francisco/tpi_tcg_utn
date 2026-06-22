@@ -3,6 +3,7 @@ import { BoosterPack } from '../../../shared/models/shop.models';
 
 export interface PackTheme {
   emoji: string;
+  imageUrl?: string;
   bg: string;
   hot: boolean;
   themeColor: string;
@@ -38,6 +39,24 @@ const ELEMENT_EMOJI_MAP: Record<string, string> = {
   Fighting: '👊', Darkness: '🌙', Metal: '⚙️', Dragon: '🐲', Colorless: '⭐', Fairy: '🌸',
 };
 
+const ELEMENT_IMAGE_MAP: Record<string, string> = {
+  Fire:      'assets/packshots/elemental/fire.jpeg',
+  Water:     'assets/packshots/elemental/water.jpeg',
+  Grass:     'assets/packshots/elemental/grass.jpg',
+  Lightning: 'assets/packshots/elemental/electrico.jpeg',
+  Darkness:  'assets/packshots/elemental/darkness.jpg',
+  Fairy:     'assets/packshots/elemental/fairy.jpg',
+  Fighting:  'assets/packshots/elemental/figther.jpg',
+  Metal:     'assets/packshots/elemental/metal.jpg',
+  Psychic:   'assets/packshots/elemental/phantom.jpg',
+};
+
+const CLASSIC_IMAGE_MAP: Record<string, string> = {
+  'XY1 Basic Pack': 'assets/packshots/XY1_Booster_Blastoise.webp',
+  'XY1 Holo Pack':  'assets/packshots/XY1_Booster_Venusaur.webp',
+  'XY1 EX Pack':    'assets/packshots/XY1_Booster_Yveltal.webp',
+};
+
 const PACK_THEMES_CACHE: Record<number, PackTheme> = {};
 
 @Injectable({ providedIn: 'root' })
@@ -53,6 +72,7 @@ export class ShopThemeService {
       const t = ELEMENT_THEMES[pack.elementType];
       theme = {
         emoji: ELEMENT_EMOJI_MAP[pack.elementType] ?? '🃏',
+        imageUrl: ELEMENT_IMAGE_MAP[pack.elementType],
         bg: t.bg,
         hot: t.hot,
         themeColor: t.themeColor,
@@ -60,7 +80,10 @@ export class ShopThemeService {
       };
     } else {
       const defaultT = DEFAULT_THEMES[index % DEFAULT_THEMES.length];
-      theme = { ...defaultT } as PackTheme;
+      theme = {
+        ...defaultT,
+        imageUrl: CLASSIC_IMAGE_MAP[pack.name],
+      } as PackTheme;
     }
 
     PACK_THEMES_CACHE[pack.id] = theme;

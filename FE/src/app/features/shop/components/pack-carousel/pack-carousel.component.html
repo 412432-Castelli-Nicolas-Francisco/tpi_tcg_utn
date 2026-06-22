@@ -6,7 +6,7 @@
       <div class="loading-skeleton"></div>
     </div>
   } @else {
-    <div class="carousel-3d">
+    <div class="gallery">
       <button
         class="nav-arrow nav-prev"
         type="button"
@@ -16,27 +16,19 @@
         <ng-icon name="heroChevronLeft" size="24" />
       </button>
 
-      <div class="carousel-stage">
-        <div class="carousel-track-3d">
-          @for (pack of visiblePacks; track pack.id; let i = $index) {
-            <div
-              class="carousel-item"
-              [class.active]="i === activeIndex()"
-              [style]="getCardStyle(i)"
-              (click)="selectPack(i)"
-            >
-              <app-pack-card
-                [pack]="pack"
-                [theme]="getTheme(pack, i)"
-                [index]="i"
-                [disabled]="disabled()"
-                [compact]="true"
-                (buy)="onBuyPack($event)"
-              />
-            </div>
-          }
-        </div>
-      </div>
+      <ul class="cards">
+        @for (pack of repeatedPacks; track $index; let i = $index) {
+          <li>
+            <app-pack-card
+              [pack]="pack"
+              [theme]="getTheme(pack, packIndex(i))"
+              [index]="packIndex(i)"
+              [disabled]="disabled()"
+              (buy)="onBuyPack($event)"
+            />
+          </li>
+        }
+      </ul>
 
       <button
         class="nav-arrow nav-next"
@@ -48,9 +40,10 @@
       </button>
     </div>
 
-    <!-- Dots indicator -->
+    <div class="drag-proxy"></div>
+
     <div class="carousel-dots">
-      @for (pack of visiblePacks; track pack.id; let i = $index) {
+      @for (pack of carouselPacks; track pack.id; let i = $index) {
         <button
           type="button"
           class="dot"

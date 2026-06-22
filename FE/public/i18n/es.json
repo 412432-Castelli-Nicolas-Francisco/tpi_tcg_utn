@@ -794,10 +794,15 @@
       "ARIA": "Seleccionar cantidad",
       "SUBTITLE": "{{count}} cartas por sobre",
       "LABEL": "¿Cuántos sobres?",
+      "DECREASE": "Quitar un sobre",
+      "INCREASE": "Agregar un sobre",
       "TOTAL": "Total:",
+      "UNIT_PRICE": "Precio unitario:",
       "BALANCE": "Tu saldo:",
+      "NEW_BALANCE": "Saldo tras compra:",
       "INSUFFICIENT": "Saldo insuficiente",
-      "CONFIRM": "Confirmar Compra"
+      "CONFIRM": "Confirmar Compra",
+      "PROCESSING": "Procesando..."
     },
     "HISTORY": {
       "ARIA": "Historial de compras",

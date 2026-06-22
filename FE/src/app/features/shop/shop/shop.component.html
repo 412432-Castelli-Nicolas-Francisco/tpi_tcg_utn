@@ -22,7 +22,6 @@
     <!-- FEATURED TAB -->
     @if (activeTab() === 'featured') {
       <div class="tab-content featured-content featured-only">
-        <h2 class="featured-title">{{ 'SHOP.SECTION_TITLES.FEATURED' | translate }}</h2>
         <div class="featured-wrapper">
           <app-pack-carousel
             [packs]="packs()"
@@ -124,6 +123,7 @@
   <app-quantity-selector-modal
     [pack]="selectedPackForModal()!"
     [balance]="balance() ?? 0"
+    [purchasing]="purchasingPack()"
     (confirm)="onModalConfirm($event)"
     (cancel)="onModalCancel()"
   />
