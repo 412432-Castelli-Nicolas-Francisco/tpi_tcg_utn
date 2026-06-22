@@ -489,6 +489,11 @@
       "MATCH_HISTORY_UNAVAILABLE": "El historial de partidas no está disponible en el perfil público.",
       "BACK_TO_MY_PROFILE": "Volver a mi perfil",
       "VS": "vs.",
+      "RANK_TITLE": "Liga",
+      "PROGRESS_TO": "Progreso a",
+      "MAX_LEAGUE": "Liga máxima alcanzada",
+      "NO_MATCH_HISTORY_SUB": "Tus próximas partidas aparecerán acá.",
+      "NO_MATCH_FILTER": "No hay partidas para este filtro.",
       "LEAGUE": {
         "BRONZE": "Bronce",
         "SILVER": "Plata",

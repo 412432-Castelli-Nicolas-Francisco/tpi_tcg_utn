@@ -489,6 +489,11 @@
       "MATCH_HISTORY_UNAVAILABLE": "Match history is not available on public profiles.",
       "BACK_TO_MY_PROFILE": "Back to my profile",
       "VS": "vs.",
+      "RANK_TITLE": "League",
+      "PROGRESS_TO": "Progress to",
+      "MAX_LEAGUE": "Top league reached",
+      "NO_MATCH_HISTORY_SUB": "Your next matches will show up here.",
+      "NO_MATCH_FILTER": "No matches for this filter.",
       "LEAGUE": {
         "BRONZE": "Bronze",
         "SILVER": "Silver",
