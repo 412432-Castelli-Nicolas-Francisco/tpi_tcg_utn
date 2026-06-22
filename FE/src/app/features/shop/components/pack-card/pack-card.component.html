@@ -16,7 +16,7 @@
     [style.--pack-border-width.px]="borderWidth()"
   >
     @if (theme().hot) {
-      <span class="hot-badge">{{ 'SHOP.PACK_CARD.HOT' | translate }}</span>
+      <span class="hot-badge"><ng-icon name="heroFire" size="12" /></span>
     }
     @if (rarityLabel()) {
       <span class="rarity-badge">{{ rarityLabel() }}</span>

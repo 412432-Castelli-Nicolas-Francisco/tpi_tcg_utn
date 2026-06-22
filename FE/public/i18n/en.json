@@ -795,7 +795,9 @@
       "SUBTITLE": "{{count}} cards per pack",
       "LABEL": "How many packs?",
       "TOTAL": "Total:",
+      "UNIT_PRICE": "Unit price:",
       "BALANCE": "Your balance:",
+      "NEW_BALANCE": "Balance after purchase:",
       "INSUFFICIENT": "Insufficient balance",
       "CONFIRM": "Confirm Purchase"
     },

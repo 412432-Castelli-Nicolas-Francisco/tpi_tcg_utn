@@ -795,7 +795,9 @@
       "SUBTITLE": "{{count}} cartas por sobre",
       "LABEL": "¿Cuántos sobres?",
       "TOTAL": "Total:",
+      "UNIT_PRICE": "Precio unitario:",
       "BALANCE": "Tu saldo:",
+      "NEW_BALANCE": "Saldo tras compra:",
       "INSUFFICIENT": "Saldo insuficiente",
       "CONFIRM": "Confirmar Compra"
     },
