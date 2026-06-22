@@ -9,6 +9,7 @@ import { buildGlbScene } from './glb-scene-builder';
 import { getLobby, LobbyId } from './lobbies';
 import { CreatureManager } from './creatures';
 import { ExhibitManager } from './exhibits';
+import { ExhibitManagerTmr } from './exhibits-tmr';
 import { PlayerController } from './player-controller';
 import { createToonGradient } from './toon';
 
@@ -28,6 +29,7 @@ export class WorldEngine {
   private readonly player: PlayerController;
   private readonly creatures: CreatureManager;
   private readonly exhibits?: ExhibitManager;
+  private readonly exhibitsTmr?: ExhibitManagerTmr;
 
   private readonly composer: EffectComposer;
   private readonly outlinePass: OutlinePass;
@@ -104,10 +106,16 @@ export class WorldEngine {
       void this.creatures.load();
     }
 
-    // Museo: criaturas en exhibición sobre los pedestales de la avenida.
+    // Museo A: criaturas en exhibición sobre los pedestales de la avenida.
     if (this.built.exhibitSpots?.length) {
       this.exhibits = new ExhibitManager(this.built.scene, this.built.exhibitSpots);
       void this.exhibits.load();
+    }
+
+    // Museo B: modelos TMR en el corredor paralelo (+35 X).
+    if (this.built.exhibitSpots2?.length) {
+      this.exhibitsTmr = new ExhibitManagerTmr(this.built.scene, this.built.exhibitSpots2);
+      void this.exhibitsTmr.load();
     }
 
     this.resize();
@@ -162,6 +170,7 @@ export class WorldEngine {
     this.player.update(dt);
     this.creatures.update(dt);
     this.exhibits?.update(dt, this.camera.position);
+    this.exhibitsTmr?.update(dt, this.camera.position);
     this.built.update(elapsed);
     this.composer.render();
 
@@ -186,6 +195,7 @@ export class WorldEngine {
     this.player.dispose();
     this.creatures.dispose();
     this.exhibits?.dispose();
+    this.exhibitsTmr?.dispose();
     this.built.dispose();
     this.gradient.dispose();
     this.composer.dispose();

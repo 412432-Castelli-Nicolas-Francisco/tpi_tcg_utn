@@ -89,6 +89,8 @@ export interface BuiltScene {
   trainerSpots: TrainerSpot[];
   /** Pedestales del museo donde plantar criaturas como exhibición (mundo base). */
   exhibitSpots?: ExhibitSpot[];
+  /** Pedestales del museo B (modelos TMR) para comparación. */
+  exhibitSpots2?: ExhibitSpot[];
   /**
    * Objeto sobre el que el jugador "sigue el terreno" (raycast hacia abajo).
    * Solo lo usan los mapas .glb con relieve; la escena procedural es plana y lo
@@ -200,10 +202,15 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(props.group);
   disposables.push(...props.disposables);
 
-  // ── Avenida-museo (norte): camino largo con pedestales a los lados ────
-  const museum = buildMuseum(gradient);
+  // ── Avenida-museo A (norte): modelos SCVI dump ────────────────────────
+  const museum = buildMuseum(gradient, 0);
   scene.add(museum.group);
   disposables.push(...museum.disposables);
+
+  // ── Avenida-museo B (paralela, +35 en X): modelos TMR para comparación ─
+  const museum2 = buildMuseum(gradient, 35);
+  scene.add(museum2.group);
+  disposables.push(...museum2.disposables);
 
   // ── Partículas flotantes doradas ──────────────────────────────────────
   const particles = buildParticles();
@@ -243,6 +250,7 @@ export function buildScene(gradient: DataTexture): BuiltScene {
     obstacles,
     trainerSpots,
     exhibitSpots: museum.exhibitSpots,
+    exhibitSpots2: museum2.exhibitSpots,
     update,
     dispose,
   };
@@ -1070,12 +1078,13 @@ function buildVillageProps(gradient: DataTexture): {
  * exhibición. Incluye arco de entrada con cartel "MUSEO", postes-cordón y
  * placas en cada pedestal. Devuelve los `exhibitSpots` (uno por pedestal).
  */
-function buildMuseum(gradient: DataTexture): {
+function buildMuseum(gradient: DataTexture, xOffset = 0): {
   group: Group;
   disposables: { dispose: () => void }[];
   exhibitSpots: ExhibitSpot[];
 } {
   const group = new Group();
+  group.position.x = xOffset;
   const exhibitSpots: ExhibitSpot[] = [];
 
   const tileMat   = new MeshToonMaterial({ color: 0xd8cdb4, gradientMap: gradient });
@@ -1171,7 +1180,7 @@ function buildMuseum(gradient: DataTexture): {
         new Euler(-0.5, side < 0 ? Math.PI / 2 : -Math.PI / 2, 0));
       // facing: yaw para que la criatura mire al centro de la avenida
       const facing = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-      exhibitSpots.push({ x: px, z: zz, facing, baseY: MUSEUM_PEDESTAL_TOP + 0.18 });
+      exhibitSpots.push({ x: px + xOffset, z: zz, facing, baseY: MUSEUM_PEDESTAL_TOP + 0.18 });
       k++;
     }
   }
