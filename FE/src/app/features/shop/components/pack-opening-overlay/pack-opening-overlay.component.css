@@ -213,6 +213,28 @@
   box-shadow:
     0 30px 80px rgba(0, 0, 0, 0.6),
     0 0 60px var(--pack-glow);
+  transition: transform 0.35s ease-out, box-shadow 0.25s ease;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Tilt 3D siguiendo el mouse (mismo gesto que el spotlight de Collection):
+   mientras se inclina, el JS controla el transform sin transición para que
+   siga al cursor en tiempo real. */
+.pack-3d.has-image .pack-front.tilting {
+  transition: box-shadow 0.25s ease;
+}
+
+/* Pausa el float idle al pasar el mouse para que el tilt se sienta limpio. */
+.pack-3d.has-image:hover {
+  animation-play-state: paused;
+}
+
+/* Glow intensificado al pasar el mouse. */
+.pack-3d.has-image:hover .pack-front {
+  box-shadow:
+    0 38px 92px rgba(0, 0, 0, 0.65),
+    0 0 90px var(--pack-glow);
 }
 
 .pack-image {

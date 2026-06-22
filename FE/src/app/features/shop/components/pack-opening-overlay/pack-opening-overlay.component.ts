@@ -110,6 +110,29 @@ export class PackOpeningOverlayComponent {
     }
   }
 
+  /** 3D tilt siguiendo el mouse sobre el sobre sin abrir (mismo gesto que
+   *  el spotlight de Collection). El tilt se aplica sobre `.pack-front`. */
+  onPackTilt(event: MouseEvent): void {
+    const wrap = event.currentTarget as HTMLElement;
+    const front = wrap.querySelector('.pack-front') as HTMLElement | null;
+    if (!front) return;
+    const rect = wrap.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+
+    front.classList.add('tilting');
+    front.style.transform =
+      `perspective(900px) rotateX(${((py - 0.5) * -16).toFixed(1)}deg) rotateY(${((px - 0.5) * 16).toFixed(1)}deg) scale(1.04)`;
+  }
+
+  onPackTiltLeave(event: MouseEvent): void {
+    const wrap = event.currentTarget as HTMLElement;
+    const front = wrap.querySelector('.pack-front') as HTMLElement | null;
+    if (!front) return;
+    front.classList.remove('tilting');
+    front.style.transform = '';
+  }
+
   onEsc(): void {
     if (this.phase() === 'summary') {
       this.close.emit();

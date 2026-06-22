@@ -16,6 +16,8 @@
       <div class="pack-title-main">{{ pack().name }}</div>
       <div class="pack-3d"
         [class.has-image]="!!theme().imageUrl"
+        (mousemove)="onPackTilt($event)"
+        (mouseleave)="onPackTiltLeave($event)"
         [style.--pack-c1]="theme().packColors.c1"
         [style.--pack-c2]="theme().packColors.c2"
         [style.--pack-border]="theme().packColors.border"
