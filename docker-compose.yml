@@ -19,6 +19,10 @@ services:
       dockerfile: Dockerfile
     container_name: codemon_api
     restart: unless-stopped
+    # Tope de recursos para que no ahogue la máquina. Si la API hace OOM (se
+    # reinicia sola), subí mem_limit (ej. 1.5g) y/o bajá MaxRAMPercentage.
+    mem_limit: 1g
+    cpus: "1.5"
     # Puerto 8080 NO expuesto públicamente — acceso solo vía gateway Nginx en localhost:8088
     # Para debug directo: descomentar la línea siguiente
     # ports:
@@ -49,12 +53,17 @@ services:
       MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
       MP_SANDBOX: ${MP_SANDBOX:-true}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8088}
-      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE: DEBUG
-      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE_GAMEENGINE: TRACE
-      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE_JOBS_TURNTIMEOUTJOB: DEBUG
-      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE_BOT_BOTTURNSERVICE: DEBUG
-      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE_PIPELINE: DEBUG
-      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE_STATE: DEBUG
+      # Logging liviano por defecto (menos CPU/IO). Para debuggear el game engine,
+      # volvé a poner DEBUG/TRACE en la variable que necesites.
+      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE: ${LOG_GAME_ENGINE:-INFO}
+      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE_GAMEENGINE: ${LOG_GAME_ENGINE:-INFO}
+      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE_JOBS_TURNTIMEOUTJOB: ${LOG_GAME_ENGINE:-INFO}
+      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE_BOT_BOTTURNSERVICE: ${LOG_GAME_ENGINE:-INFO}
+      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE_PIPELINE: ${LOG_GAME_ENGINE:-INFO}
+      LOGGING_LEVEL_AR_EDU_UTN_FRC_TUP_PIII_GAME_ENGINE_STATE: ${LOG_GAME_ENGINE:-INFO}
+      # Limita la heap de la JVM dentro del mem_limit del contenedor (sin esto la
+      # JVM puede reservar ~25% de la RAM del host). La JVM toma JDK_JAVA_OPTIONS solo.
+      JDK_JAVA_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
       TZ: America/Argentina/Buenos_Aires   # alineá con tu zona
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -80,6 +89,9 @@ services:
       dockerfile: Dockerfile
     container_name: codemon_front
     restart: unless-stopped
+    # nginx sirviendo estáticos: con poca RAM alcanza.
+    mem_limit: 192m
+    cpus: "0.5"
     # Gateway único: toda la app accesible desde http://localhost:8088
     ports:
       - "8088:80"
