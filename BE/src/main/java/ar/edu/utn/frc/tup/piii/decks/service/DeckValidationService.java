@@ -73,7 +73,7 @@ public class DeckValidationService {
 
             // R-DECK-03/04/06: basic energies are unlimited, everything else counts toward name limit
             if (!isBasicEnergy) {
-                countByName.merge(card.getName(), dc.getQuantity(), Integer::sum);
+                countByName.merge(card.getName(), dc.getQuantity(), (a, b) -> a + b);
             }
         }
 

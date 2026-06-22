@@ -154,7 +154,7 @@ public class EnergyRequirementValidator {
 
         void add(String type, int count) {
             String key = normalize(type);
-            typed.merge(key, count, Integer::sum);
+            typed.merge(key, count, (a, b) -> a + b);
         }
 
         void addRainbow(int count) {

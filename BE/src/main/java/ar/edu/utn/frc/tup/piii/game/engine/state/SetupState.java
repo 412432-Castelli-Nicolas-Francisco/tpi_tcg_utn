@@ -249,7 +249,7 @@ public class SetupState extends AbstractEmptyState {
             drawInitialHand(context, playerId);
 
             int cumulativeCount = context.getMulliganCounts().getOrDefault(playerId, 0) + 1;
-            context.getMulliganCounts().merge(playerId, 1, Integer::sum);
+            context.getMulliganCounts().merge(playerId, 1, (a, b) -> a + b);
 
             boolean nowHasBasic = hasBasicPokemon(context, board.getHand());
 

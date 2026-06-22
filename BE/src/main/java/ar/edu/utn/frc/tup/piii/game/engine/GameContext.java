@@ -266,7 +266,7 @@ public class GameContext {
         if (pendingPrizesByPlayerId == null) {
             pendingPrizesByPlayerId = new LinkedHashMap<>();
         }
-        pendingPrizesByPlayerId.merge(playerId, prizeCount, Integer::sum);
+        pendingPrizesByPlayerId.merge(playerId, prizeCount, (a, b) -> a + b);
     }
 
     public boolean activateNextPendingPrize() {
