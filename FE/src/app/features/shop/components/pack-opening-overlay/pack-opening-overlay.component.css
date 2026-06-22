@@ -108,6 +108,38 @@
   animation: fadeUp 0.6s 0.2s both;
 }
 
+/* ── Transición intro → desfragmentación (secuenciada) ──
+   1) Los textos hacen fade out.
+   2) Luego el sobre se desplaza hacia arriba (a su posición centrada de la
+      fase de desfragmentación).
+   Usamos animaciones keyframe (no transition) porque no se puede transicionar
+   saliendo de la animación de entrada: el fade no se dispararía. */
+.pack-stage.exiting .pack-title-eyebrow,
+.pack-stage.exiting .pack-title-main,
+.pack-stage.exiting .pack-cta {
+  animation: introTextOut 0.3s ease forwards;
+  pointer-events: none;
+}
+
+.pack-stage.exiting .pack-3d {
+  /* Espera a que el texto se desvanezca (delay 0.3s) y luego sube. */
+  animation: packLiftToFrag 0.45s cubic-bezier(0.34, 1.1, 0.64, 1) 0.3s forwards;
+}
+
+.pack-stage.exiting .pack-front {
+  transform: none !important;
+}
+
+@keyframes introTextOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-10px); }
+}
+
+@keyframes packLiftToFrag {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-28px); }
+}
+
 .pack-title-main {
   font-family: var(--font-family-base);
   font-size: 28px;
@@ -140,9 +172,11 @@
   transform-style: preserve-3d;
 }
 
-.pack-3d.tearing {
-  animation: packTear 1.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+.pack-3d.disintegrating {
   pointer-events: none;
+  /* El sobre queda quieto mientras se desfragmenta (sin float idle ni entrance). */
+  animation: none;
+  z-index: 2;
 }
 
 @keyframes packIdle {
@@ -155,11 +189,52 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes packTear {
-  0% { transform: scale(1) rotate(0); filter: brightness(1); }
-  20% { transform: scale(1.1) rotate(-3deg); filter: brightness(1.3) drop-shadow(0 0 40px var(--rarity-color)); }
-  60% { transform: scale(1.15) rotate(3deg); filter: brightness(1.8) drop-shadow(0 0 80px var(--rarity-color)); }
-  100% { transform: scale(2.5); opacity: 0; filter: brightness(3); }
+/* ── Desfragmentación del sobre: barrido de máscara de arriba hacia abajo ── */
+@property --dissolve {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+.pack-3d.disintegrating .pack-front {
+  --dissolve: -18%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--dissolve), #000 calc(var(--dissolve) + 18%));
+  mask-image: linear-gradient(to bottom, transparent var(--dissolve), #000 calc(var(--dissolve) + 18%));
+  animation: packDisintegrate 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes packDisintegrate {
+  from { --dissolve: -18%; }
+  to   { --dissolve: 100%; }
+}
+
+/* Borde luminoso que viaja con el frente de desfragmentación. */
+.pack-3d.disintegrating::after {
+  content: '';
+  position: absolute;
+  left: -5%;
+  right: -5%;
+  top: 0;
+  height: 13%;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--rarity-color, #c9a227) 35%,
+    rgba(255, 255, 255, 0.92) 50%,
+    var(--rarity-color, #c9a227) 65%,
+    transparent
+  );
+  filter: blur(7px);
+  pointer-events: none;
+  z-index: 3;
+  animation: dissolveEdge 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes dissolveEdge {
+  0%   { top: -13%; opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
 }
 
 .pack-front {
@@ -330,46 +405,44 @@
   50% { opacity: 1; color: #e8c547; }
 }
 
-.pack-burst {
+/* ── Escena de apertura: sobre encima, cartas listas debajo ── */
+.opening-scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.opening-card-stack {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 0;
-  height: 0;
-  pointer-events: none;
-  z-index: 6;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  animation: stackReveal 1.5s ease-out both;
 }
 
-.pack-burst.active::before,
-.pack-burst.active::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  animation: lightBurst 1.5s ease-out both;
+/* Mismo tamaño y dorso que la carta del reveal, para empalmar sin salto. */
+.opening-card-back {
+  width: 220px;
+  height: 320px;
+  object-fit: contain;
+  border-radius: 12px;
+  filter:
+    drop-shadow(0 22px 28px rgba(0, 0, 0, 0.7))
+    drop-shadow(0 0 14px rgba(201, 162, 39, 0.18));
+  animation: openingBackFloat 3s ease-in-out infinite;
 }
 
-.pack-burst.active::before {
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, var(--rarity-color, #c9a227) 0%, transparent 70%);
-  opacity: 0;
+/* La carta asoma a medida que el sobre se desfragmenta. */
+@keyframes stackReveal {
+  0%   { opacity: 0; }
+  40%  { opacity: 0; }
+  100% { opacity: 1; }
 }
 
-.pack-burst.active::after {
-  width: 800px;
-  height: 800px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, transparent 60%);
-  opacity: 0;
-}
-
-@keyframes lightBurst {
-  0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
-  40% { transform: translate(-50%, -50%) scale(0.8); opacity: 1; }
-  100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+@keyframes openingBackFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
 }
 
 /* ─── Flipbook Stage ─────────────────────────────────────────────── */
@@ -378,15 +451,32 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
-  animation: fadeIn 0.5s ease both;
+  gap: 24px;
   width: 100%;
   z-index: 5;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+/* La carta real entra asentándose (sin parpadeo de opacidad desde 0), para
+   empalmar de forma continua con el dorso que dejó ver el sobre. */
+.cards-reveal-stage app-card-reveal {
+  display: block;
+  animation: revealCardSettle 0.55s cubic-bezier(0.34, 1.2, 0.64, 1) both;
+}
+
+@keyframes revealCardSettle {
+  from { transform: translateY(-14px) scale(1.05); }
+  to   { transform: translateY(0) scale(1); }
+}
+
+/* El texto/indicadores aparecen con un leve fundido, después de la carta. */
+.cards-reveal-stage .reveal-counter,
+.cards-reveal-stage .pending-stack {
+  animation: revealChromeIn 0.5s 0.2s ease both;
+}
+
+@keyframes revealChromeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .reveal-counter {
@@ -550,4 +640,21 @@
   color: rgba(240, 232, 208, 0.5);
   text-transform: uppercase;
   animation: ctaPulse 1.4s ease-in-out infinite;
+}
+
+/* ── Reduced motion: desfragmentación simplificada a un fundido ── */
+@media (prefers-reduced-motion: reduce) {
+  .pack-3d.disintegrating .pack-front {
+    animation: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  .pack-3d.disintegrating::after {
+    display: none;
+  }
+  .opening-card-stack {
+    animation: none;
+  }
 }

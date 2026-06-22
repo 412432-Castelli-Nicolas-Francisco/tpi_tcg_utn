@@ -11,7 +11,7 @@
 
   <!-- INTRO -->
   @if (phase() === 'intro') {
-    <div class="pack-stage" (click)="startOpening()">
+    <div class="pack-stage" [class.exiting]="introExiting()" (click)="startOpening()">
       <div class="pack-title-eyebrow">{{ 'SHOP.PACK_OVERLAY.INTRO_EYEBROW' | translate }}</div>
       <div class="pack-title-main">{{ pack().name }}</div>
       <div class="pack-3d"
@@ -45,30 +45,37 @@
   <!-- OPENING -->
   @if (phase() === 'opening') {
     <div class="pack-stage">
-      <div class="pack-3d tearing"
-        [class.has-image]="!!theme().imageUrl"
-        [style.--pack-c1]="theme().packColors.c1"
-        [style.--pack-c2]="theme().packColors.c2"
-        [style.--pack-border]="theme().packColors.border"
-        [style.--pack-glow]="theme().packColors.glow"
-        [style.--rarity-color]="theme().themeColor"
-      >
-        <div class="pack-front">
-          @if (theme().imageUrl) {
-            <img class="pack-image" [src]="theme().imageUrl" [alt]="pack().name" draggable="false" />
-          } @else {
-            <div class="pack-header">
-              <div class="pack-brand">Codemon TCG</div>
-              <div class="pack-name-big">{{ pack().name }}</div>
-            </div>
-            <div class="pack-art">{{ theme().emoji }}</div>
-            <div class="pack-footer">
-              <div class="pack-seal">{{ 'SHOP.PACK_OVERLAY.SEAL' | translate: {count: pack().cardsPerPack} }}</div>
-            </div>
-          }
+      <div class="opening-scene" [style.--rarity-color]="theme().themeColor">
+        <!-- Carta lista debajo, revelada a medida que el sobre se desfragmenta -->
+        <div class="opening-card-stack">
+          <img src="/card-back.png" alt="" class="opening-card-back" draggable="false" />
+        </div>
+
+        <!-- Sobre desfragmentándose de arriba hacia abajo -->
+        <div class="pack-3d disintegrating"
+          [class.has-image]="!!theme().imageUrl"
+          [style.--pack-c1]="theme().packColors.c1"
+          [style.--pack-c2]="theme().packColors.c2"
+          [style.--pack-border]="theme().packColors.border"
+          [style.--pack-glow]="theme().packColors.glow"
+          [style.--rarity-color]="theme().themeColor"
+        >
+          <div class="pack-front">
+            @if (theme().imageUrl) {
+              <img class="pack-image" [src]="theme().imageUrl" [alt]="pack().name" draggable="false" />
+            } @else {
+              <div class="pack-header">
+                <div class="pack-brand">Codemon TCG</div>
+                <div class="pack-name-big">{{ pack().name }}</div>
+              </div>
+              <div class="pack-art">{{ theme().emoji }}</div>
+              <div class="pack-footer">
+                <div class="pack-seal">{{ 'SHOP.PACK_OVERLAY.SEAL' | translate: {count: pack().cardsPerPack} }}</div>
+              </div>
+            }
+          </div>
         </div>
       </div>
-      <div class="pack-burst active" [style.--rarity-color]="theme().themeColor"></div>
     </div>
   }
 

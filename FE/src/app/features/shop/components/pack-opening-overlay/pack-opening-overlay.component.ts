@@ -40,6 +40,8 @@ export class PackOpeningOverlayComponent {
   readonly phase = signal<OpeningPhase>('intro');
   readonly revealedCount = signal(0);
   readonly flipped = signal(false);
+  /** Transición intro (sobre flotante) → opening (desfragmentación). */
+  readonly introExiting = signal(false);
 
   private readonly audioService = inject(AudioService);
 
@@ -71,9 +73,23 @@ export class PackOpeningOverlayComponent {
   }
 
   startOpening(): void {
+    if (this.introExiting()) return;
     this.audioService.playSfx('/audio/pack-open.mp3');
-    this.phase.set('opening');
-    setTimeout(() => this.phase.set('reveal'), 1500);
+
+    // Resetea cualquier tilt activo para que el sobre quede plano antes de salir.
+    const front = this.elementRef.nativeElement.querySelector('.pack-3d .pack-front') as HTMLElement | null;
+    if (front) {
+      front.classList.remove('tilting');
+      front.style.transform = '';
+    }
+
+    // Fase de transición secuenciada: 1) fade out de textos, 2) el sobre sube
+    // a su posición de desfragmentación, y recién entonces 3) se desfragmenta.
+    this.introExiting.set(true);
+    setTimeout(() => {
+      this.phase.set('opening');
+      setTimeout(() => this.phase.set('reveal'), 1500);
+    }, 780);
   }
 
   private rarityTier(rarity: string): 'common' | 'rare' | 'epic' | 'legendary' {
@@ -122,7 +138,7 @@ export class PackOpeningOverlayComponent {
 
     front.classList.add('tilting');
     front.style.transform =
-      `perspective(900px) rotateX(${((py - 0.5) * -16).toFixed(1)}deg) rotateY(${((px - 0.5) * 16).toFixed(1)}deg) scale(1.04)`;
+      `perspective(900px) rotateX(${((py - 0.5) * -17.6).toFixed(1)}deg) rotateY(${((px - 0.5) * 17.6).toFixed(1)}deg) scale(1.044)`;
   }
 
   onPackTiltLeave(event: MouseEvent): void {
