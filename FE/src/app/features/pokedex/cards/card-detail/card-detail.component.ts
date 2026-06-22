@@ -108,87 +108,6 @@ const RARITY_LABELS: Record<string, string> = {
                     </article>
                   }
                 }
-<<<<<<< HEAD
-              </section>
-
-              <section class="match-matchups">
-                <div>
-                  <h3>{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</h3>
-                  @if (cardValue.weaknesses?.length) {
-                    @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
-                      <p><span>{{ weakness.type }}</span><strong>{{ weakness.value }}</strong></p>
-                    }
-                  } @else {
-                    <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
-                  }
-                </div>
-                <div>
-                  <h3>{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</h3>
-                  @if (cardValue.resistances?.length) {
-                    @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
-                      <p><span>{{ resistance.type }}</span><strong>{{ resistance.value }}</strong></p>
-                    }
-                  } @else {
-                    <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
-                  }
-                </div>
-              </section>
-
-              @if (legalitiesEntries(cardValue.legalities).length) {
-                <section class="match-detail-section">
-                  <h3>{{ 'POKEDEX.DETAIL.LEGALITIES' | translate }}</h3>
-                  <div class="match-legalities">
-                    @for (entry of legalitiesEntries(cardValue.legalities); track entry.key) {
-                      <p><span>{{ entry.key }}</span><strong>{{ entry.value }}</strong></p>
-                    }
-                  </div>
-                </section>
-              }
-            </aside>
-          </div>
-        } @else {
-        @if (displayMode === 'collection') {
-          <div class="rarity-pulse" [style.--rarity-color]="rarityColor(rk)"></div>
-        }
-        <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
-          <div class="spotlight-card-column">
-            <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
-
-            @if (isHoloEX(cardValue)) {
-              <div class="spot-card-tilt-wrap">
-                <div class="card holo-card"
-                     data-rarity="rare holo v"
-                     data-subtypes="ex"
-                     data-supertype="pokémon"
-                     #holoCardEl>
-                  <div class="card__translater">
-                    <div class="card__rotator"
-                         (pointermove)="onHoloPointerMove($event, holoCardEl)"
-                         (pointerleave)="onHoloPointerLeave(holoCardEl)">
-                      <img class="card__front" [src]="cardValue.imageLargeUrl" [alt]="cardValue.name" draggable="false" />
-                      <div class="card__shine"></div>
-                      <div class="card__glare"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            } @else {
-              <div
-                class="spot-card-tilt-wrap"
-                (mousemove)="onTiltMove($event)"
-                (mouseleave)="onTiltLeave($event)"
-              >
-                <img
-                  [src]="cardValue.imageLargeUrl"
-                  [alt]="cardValue.name"
-                  [class]="'spot-card-img-bare rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
-                  [style.--rarity-color]="rarityColor(rk)"
-                  [style.--rarity-glow]="rarityGlow(rk)"
-                  draggable="false"
-                />
-              </div>
-            }
-=======
               </aside>
             </div>
           } @else {
@@ -214,7 +133,6 @@ const RARITY_LABELS: Record<string, string> = {
         }
       </div>
     }
->>>>>>> f76195e (test(profile): refactoring pending)
 
     @if (displayMode === 'panel') {
       <div class="card-spotlight-panel"
