@@ -49,6 +49,14 @@ const CHARACTER_URLS = [
   'character-trainer-tlanguage.glb',
   'character-trainer-ground.glb',
   'character-trainer-insect.glb',
+  'character-trainer-steel.glb',
+  'character-trainer-league.glb',
+  'character-trainer-ice.glb',
+  'character-trainer-ghost.glb',
+  'character-trainer-battle.glb',
+  'character-trainer-poison.glb',
+  'character-trainer-mr.glb',
+  'character-trainer-eviil.glb',
   // agregar más acá a medida que se generan con add_trainer.sh
 ];
 
