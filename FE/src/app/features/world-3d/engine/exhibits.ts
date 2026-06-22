@@ -15,13 +15,16 @@ import { loadGltf } from './asset-loader';
 import { ExhibitSpot } from './scene-builder';
 
 /**
- * Pokémon (o criaturas) que se exhiben en el museo, en orden. Se reparten
- * cíclicamente entre los pedestales. Para sumar Pokémon oficiales, se agregan
- * acá { url, name } y aparecen solos en la avenida (el museo crece con
- * MUSEUM_PAIRS en scene-builder).
+ * Pokémon (o criaturas) que se exhiben en el museo, en orden. Se planta UNO POR
+ * PEDESTAL, sin repetir: el pedestal i muestra EXHIBITS[i]. Los pedestales que
+ * sobran quedan vacíos, listos para sumar más Pokémon (la estructura del museo
+ * —pedestales, camino— ya está; solo hay que agregar entradas acá).
  *
- * TODO(plan Pokémon): reemplazar los placeholders por los .glb oficiales
- * extraídos del dump SCVI (ver pipeline). Mantener una entrada por Pokémon.
+ * TODO(plan Pokémon): reemplazar/ampliar con los .glb oficiales (ver pipeline
+ * SCVI). Reglas: una entrada por Pokémon SIN duplicar; dejar las actuales;
+ * verificar que cada modelo renderice (un bbox con geometría perdida lejos hace
+ * que el auto-escalado lo deje microscópico → invisible); un modelo sin
+ * animación queda estático (Pikachu del dump no trae animaciones).
  */
 interface ExhibitDef {
   url: string;
@@ -72,7 +75,8 @@ export class ExhibitManager {
     const cache = new Map<string, CachedModel>();
 
     for (let i = 0; i < this.spots.length; i++) {
-      const def = EXHIBITS[i % EXHIBITS.length];
+      const def = EXHIBITS[i];
+      if (!def) break; // sin repetir: pedestales restantes quedan vacíos
       try {
         let base = cache.get(def.url);
         if (!base) {
