@@ -21,14 +21,37 @@ import { Obstacle } from './scene-builder';
 import { playerColor } from './player-color';
 
 /**
- * Avatares de entrenador disponibles (modelos oficiales extraídos, con clips
- * "Idle"/"Walking" propios). Se elige uno al azar por sesión. Agregar más acá
- * a medida que se bakeen (ver plan de generación de entrenadores).
+ * Avatares de entrenador disponibles. Agregar el filename acá cuando se bakee
+ * un nuevo modelo (deben tener clips "Walking").
  */
-const CHARACTER_URLS = ['character-trainer-dragon.glb'];
+const CHARACTER_URLS = [
+  'character-trainer-dragon.glb',
+  // 'character-trainer-fire.glb',
+  // 'character-trainer-water.glb',
+  // 'character-trainer-grass.glb',
+];
 
 /** Altura objetivo del personaje en el mundo (auto-escala el modelo). */
 const CHARACTER_HEIGHT = 4;
+
+/**
+ * Cola barajada para asignar modelos sin repetición hasta agotar todos.
+ * Vive a nivel de módulo → persiste entre instancias dentro de la misma
+ * sesión de página, asegurando que cada jugador ve un entrenador distinto.
+ */
+let _trainerDeck: string[] = [];
+
+function pickTrainer(): string {
+  if (_trainerDeck.length === 0) {
+    // Fisher-Yates shuffle sobre una copia del array completo
+    _trainerDeck = [...CHARACTER_URLS];
+    for (let i = _trainerDeck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [_trainerDeck[i], _trainerDeck[j]] = [_trainerDeck[j], _trainerDeck[i]];
+    }
+  }
+  return _trainerDeck.pop()!;
+}
 
 /**
  * Personaje local controlado con WASD/flechas, con cámara en tercera persona
@@ -160,7 +183,7 @@ export class PlayerController {
 
   private async loadCharacter(): Promise<void> {
     try {
-      const url = CHARACTER_URLS[Math.floor(Math.random() * CHARACTER_URLS.length)];
+      const url = pickTrainer();
       const model = await loadGltf(modelUrl(url));
       const char = model.scene;
 
