@@ -62,9 +62,7 @@ export class PlayerController {
   private lastTouchX = 0;
 
   private mixer?: AnimationMixer;
-  private idleAction?: AnimationAction;
   private walkAction?: AnimationAction;
-  private current?: AnimationAction;
 
   private readonly disposables: { dispose: () => void }[] = [];
   private readonly onKeyDown = (e: KeyboardEvent) => this.setKey(e, true);
@@ -76,6 +74,8 @@ export class PlayerController {
   private readonly groundRay = new Raycaster();
   private readonly rayOrigin = new Vector3();
   private static readonly RAY_DOWN = new Vector3(0, -1, 0);
+  /** Frame del clip Walking usado como pose de "quieto" (postura natural de pie). */
+  private static readonly IDLE_POSE_TIME = 0.53;
   private groundY = 0; // última altura de suelo conocida (suaviza saltos)
 
   private nameLabel?: Sprite;
@@ -159,10 +159,15 @@ export class PlayerController {
       this.body.add(this.nameLabel);
 
       this.mixer = new AnimationMixer(char);
-      this.idleAction = this.makeAction(model.animations, 'Idle');
+      // El clip "Idle" de este modelo está roto (mantiene la pose-T), así que
+      // usamos "Walking" para todo: en movimiento se reproduce; quieto se PAUSA
+      // en un frame neutral (postura de pie natural, nunca T).
       this.walkAction = this.makeAction(model.animations, 'Walking');
-      this.current = this.idleAction;
-      this.current?.play();
+      if (this.walkAction) {
+        this.walkAction.play();
+        this.walkAction.time = PlayerController.IDLE_POSE_TIME;
+        this.walkAction.paused = true; // arranca quieto
+      }
 
       this.onReady?.(char);
     } catch {
@@ -265,7 +270,8 @@ export class PlayerController {
 
     this.followGround(dt);
 
-    this.setAnimation(moving ? this.walkAction : this.idleAction);
+    // Camina (reproduce) o queda quieto (pausa el clip → pose congelada, no T).
+    if (this.walkAction) this.walkAction.paused = !moving;
     this.mixer?.update(dt);
     this.updateCamera(dt);
   }
@@ -304,17 +310,6 @@ export class PlayerController {
     }
   }
 
-  private setAnimation(next?: AnimationAction): void {
-    if (!next || next === this.current) return;
-    next.reset();
-    next.enabled = true;
-    next.setEffectiveWeight(1);
-    if (this.current) {
-      this.current.crossFadeTo(next, 0.2, false);
-    }
-    next.play();
-    this.current = next;
-  }
 
   private updateCamera(dt: number): void {
     const sinY = Math.sin(this.cameraYaw);
