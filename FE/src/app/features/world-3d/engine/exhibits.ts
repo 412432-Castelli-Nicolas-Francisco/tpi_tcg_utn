@@ -38,6 +38,7 @@ interface ExhibitDef {
 // Snorlax/Charizard son más altos que el jugador.
 const EXHIBITS: ExhibitDef[] = [
   { url: 'creature-bulbasaur.glb', name: 'Bulbasaur', targetHeight: 2.5 },
+  { url: 'creature-ivysaur.glb',   name: 'Ivysaur',   targetHeight: 3.0 },
   { url: 'creature-pikachu.glb',   name: 'Pikachu',   targetHeight: 2.0 },
   { url: 'creature-gengar.glb',    name: 'Gengar',    targetHeight: 3.5 },
   { url: 'creature-eevee.glb',     name: 'Eevee',     targetHeight: 2.0 },
