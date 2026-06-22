@@ -29,9 +29,9 @@ import { playerColor } from './player-color';
 const CHARACTER_URLS = [
   'character-trainer-dragon.glb',
   'character-trainer-primitive.glb',
-  // 'character-trainer-water.glb',
-  // 'character-trainer-grass.glb',
-  // 'character-trainer-electricity.glb',
+  'character-trainer-water.glb',
+  'character-trainer-grass.glb',
+  'character-trainer-electricity.glb',
   // 'character-trainer-fire.glb',
   // agregar más acá a medida que se generan con add_trainer.sh
 ];
