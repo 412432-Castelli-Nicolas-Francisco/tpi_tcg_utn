@@ -74,6 +74,10 @@ export class PlayerController {
   private readonly disposables: { dispose: () => void }[] = [];
   private readonly onKeyDown = (e: KeyboardEvent) => this.setKey(e, true);
   private readonly onKeyUp = (e: KeyboardEvent) => this.setKey(e, false);
+  // Al perder el foco (cambio de pestaña/ventana, abrir un menú) el navegador no
+  // entrega el keyup → la tecla quedaba "apretada" y el personaje seguía
+  // caminando solo. Vaciar las teclas en ese caso lo frena.
+  private readonly onBlur = () => this.keys.clear();
 
   private readonly playerRadius: number;
 
@@ -139,6 +143,7 @@ export class PlayerController {
     void this.loadCharacter();
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur);
 
     canvas.addEventListener('mousedown',  this.onMouseDown);
     window.addEventListener('mousemove',  this.onMouseMove);
@@ -364,6 +369,7 @@ export class PlayerController {
   dispose(): void {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onBlur);
     this.canvas.removeEventListener('mousedown',  this.onMouseDown);
     window.removeEventListener('mousemove',  this.onMouseMove);
     window.removeEventListener('mouseup',    this.onMouseUp);
