@@ -9,6 +9,7 @@ Modelos usados en la feature del mundo 3D. Uso académico (TP, no comercial).
 | `creature-parrot.glb` | Parrot | mirada / three.js | uso libre (demo three.js) | three.js examples |
 | `creature-flamingo.glb` | Flamingo | mirada / three.js | uso libre (demo three.js) | three.js examples |
 | `creature-pikachu.glb` | Pikachu (#0025) | Game Freak / The Pokémon Company | propietaria (modelo oficial) | extraído de Pokémon Scarlet/Violet (Switch); animación idle propia |
+| `creature-gardevoir.glb`| Gardevoir (#0282) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; idle propio; 372KB |
 | `creature-mewtwo.glb` | Mewtwo  (#0150) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; idle propio; 497KB |
 | `creature-snorlax.glb`| Snorlax (#0143) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; idle propio; 272KB |
 | `creature-lucario.glb`| Lucario (#0448) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR completo (alb+nrm+ao+mtl); idle propio; 411KB |
