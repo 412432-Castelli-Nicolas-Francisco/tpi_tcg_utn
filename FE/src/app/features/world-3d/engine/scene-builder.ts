@@ -58,7 +58,7 @@ export interface ExhibitSpot {
 // camino, las losas, el cordón y el radio del mundo crecen solos.
 const MUSEUM_X_HALF = 5;        // medio ancho del camino pavimentado
 const MUSEUM_Z_START = -40;     // entrada (junto al Centro Pokémon)
-const MUSEUM_PAIRS = 18;        // pedestales POR LADO (total = x2)
+const MUSEUM_PAIRS = 340;       // pedestales POR LADO (total = x2) — suficiente para los 675 modelos SCVI
 const MUSEUM_ROW_GAP = 13;      // separación entre filas de pedestales
 const MUSEUM_PEDESTAL_X = 9;    // separación lateral de los pedestales
 const MUSEUM_PEDESTAL_TOP = 1.4;
@@ -208,7 +208,7 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   disposables.push(...museum.disposables);
 
   // ── Avenida-museo B (paralela, +35 en X): todos los Pokémon TMR ─────────
-  const museum2 = buildMuseum(gradient, 35, 182);
+  const museum2 = buildMuseum(gradient, 35, 220);
   scene.add(museum2.group);
   disposables.push(...museum2.disposables);
 
