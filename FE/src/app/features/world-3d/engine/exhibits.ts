@@ -43,6 +43,7 @@ const EXHIBITS: ExhibitDef[] = [
   { url: 'creature-charmander.glb',name: 'Charmander',targetHeight: 2.5 },
   { url: 'creature-charmeleon.glb',name: 'Charmeleon',targetHeight: 3.0 },
   { url: 'creature-squirtle.glb',  name: 'Squirtle',  targetHeight: 2.5 },
+  { url: 'creature-wartortle.glb', name: 'Wartortle', targetHeight: 3.0 },
   { url: 'creature-pikachu.glb',   name: 'Pikachu',   targetHeight: 2.0 },
   { url: 'creature-gengar.glb',    name: 'Gengar',    targetHeight: 3.5 },
   { url: 'creature-eevee.glb',     name: 'Eevee',     targetHeight: 2.0 },
