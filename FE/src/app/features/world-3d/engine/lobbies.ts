@@ -53,7 +53,7 @@ export const LOBBIES: LobbyDef[] = [
     emoji: '🏡',
     kind: 'procedural',
     worldRadius: 140,
-    maxPlayers: 1,
+    maxPlayers: 10,
   },
   {
     id: 'battle',

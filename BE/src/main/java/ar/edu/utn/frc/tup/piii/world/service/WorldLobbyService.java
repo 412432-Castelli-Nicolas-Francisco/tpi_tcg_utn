@@ -15,7 +15,7 @@ public class WorldLobbyService {
 
     /** Capacidad máxima por lobby. Si no figura, es ilimitado (Integer.MAX_VALUE). */
     private static final Map<String, Integer> LOBBY_CAPACITY = Map.of(
-            "base", 1
+            "base", 10
     );
 
     private static final long TTL_MS = 10_000;

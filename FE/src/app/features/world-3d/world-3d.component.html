@@ -25,9 +25,7 @@
             <span class="lobby-emoji" aria-hidden="true">{{ lobby.emoji }}</span>
             <span class="lobby-name">{{ lobby.name }}</span>
             <span class="lobby-desc">{{ lobby.description }}</span>
-            @if (lobby.maxPlayers === 1) {
-              <span class="lobby-capacity">Solo</span>
-            } @else if (lobby.maxPlayers) {
+            @if (lobby.maxPlayers) {
               <span class="lobby-capacity">Máx {{ lobby.maxPlayers }}</span>
             }
           </button>
