@@ -45,8 +45,6 @@ const EXHIBITS: ExhibitDef[] = [
   { url: 'creature-flamingo.glb', name: 'Flamenco' },
 ];
 
-/** Alto objetivo de cada criatura sobre el pedestal (auto-escala el modelo). */
-const EXHIBIT_SIZE = 2.4;
 /** Distancia a la cámara dentro de la cual se animan (más lejos: congeladas). */
 const ANIM_CULL_DIST = 75;
 
@@ -90,9 +88,9 @@ export class ExhibitManager {
         if (!base) {
           const model = await loadGltf(modelUrl(def.url));
           const box = new Box3().setFromObject(model.scene);
-          const size = box.getSize(new Vector3());
-          const maxDim = Math.max(size.x, size.y, size.z) || 1;
-          const scale = EXHIBIT_SIZE / maxDim;
+          // Escala original del modelo (sin auto-resize): cada Pokémon tiene su
+          // tamaño real de juego. Solo calculamos foot para apoyar en el pedestal.
+          const scale = 1;
           base = { scene: model.scene, clip: model.animations[0], scale, foot: -box.min.y * scale };
           cache.set(def.url, base);
         }
