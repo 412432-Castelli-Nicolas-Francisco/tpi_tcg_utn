@@ -1,0 +1,179 @@
+import {
+  AnimationMixer,
+  Box3,
+  CanvasTexture,
+  LinearFilter,
+  Object3D,
+  Scene,
+  Sprite,
+  SpriteMaterial,
+  Vector3,
+} from 'three';
+import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
+
+import { loadGltf, modelUrl } from './asset-loader';
+import { ExhibitSpot } from './scene-builder';
+
+/**
+ * Pokémon (o criaturas) que se exhiben en el museo, en orden. Se planta UNO POR
+ * PEDESTAL, sin repetir: el pedestal i muestra EXHIBITS[i]. Los pedestales que
+ * sobran quedan vacíos, listos para sumar más Pokémon (la estructura del museo
+ * —pedestales, camino— ya está; solo hay que agregar entradas acá).
+ *
+ * TODO(plan Pokémon): reemplazar/ampliar con los .glb oficiales (ver pipeline
+ * SCVI). Reglas: una entrada por Pokémon SIN duplicar; dejar las actuales;
+ * verificar que cada modelo renderice (un bbox con geometría perdida lejos hace
+ * que el auto-escalado lo deje microscópico → invisible); un modelo sin
+ * animación queda estático (Pikachu del dump no trae animaciones).
+ */
+interface ExhibitDef {
+  /** Nombre del archivo .glb (sin ruta); se resuelve con modelUrl() al cargar. */
+  url: string;
+  name: string;
+}
+const EXHIBITS: ExhibitDef[] = [
+  { url: 'creature-pikachu.glb', name: 'Pikachu' },
+  { url: 'creature-horse.glb', name: 'Caballo' },
+  { url: 'creature-parrot.glb', name: 'Loro' },
+  { url: 'creature-flamingo.glb', name: 'Flamenco' },
+];
+
+/** Alto objetivo de cada criatura sobre el pedestal (auto-escala el modelo). */
+const EXHIBIT_SIZE = 2.4;
+/** Distancia a la cámara dentro de la cual se animan (más lejos: congeladas). */
+const ANIM_CULL_DIST = 75;
+
+interface Exhibit {
+  root: Object3D;
+  mixer?: AnimationMixer;
+  label: Sprite;
+}
+
+interface CachedModel {
+  scene: Object3D;
+  clip?: import('three').AnimationClip;
+  scale: number;
+  foot: number;
+}
+
+/**
+ * Planta criaturas como exhibición sobre los pedestales del museo: cada una
+ * MIRA HACIA EL CENTRO de la avenida, reproduce su animación base (idle) y
+ * tiene un cartel con su nombre sobre la base. Para rendir con muchos
+ * Pokémon, solo se animan las que están cerca de la cámara.
+ */
+export class ExhibitManager {
+  private readonly exhibits: Exhibit[] = [];
+  private readonly disposables: { dispose: () => void }[] = [];
+  private readonly tmp = new Vector3();
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly spots: ExhibitSpot[],
+  ) {}
+
+  async load(): Promise<void> {
+    const cache = new Map<string, CachedModel>();
+
+    for (let i = 0; i < this.spots.length; i++) {
+      const def = EXHIBITS[i];
+      if (!def) break; // sin repetir: pedestales restantes quedan vacíos
+      try {
+        let base = cache.get(def.url);
+        if (!base) {
+          const model = await loadGltf(modelUrl(def.url));
+          const box = new Box3().setFromObject(model.scene);
+          const size = box.getSize(new Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const scale = EXHIBIT_SIZE / maxDim;
+          base = { scene: model.scene, clip: model.animations[0], scale, foot: -box.min.y * scale };
+          cache.set(def.url, base);
+        }
+
+        const spot = this.spots[i];
+        const root = cloneSkeleton(base.scene);
+        root.scale.setScalar(base.scale);
+        root.position.set(spot.x, spot.baseY + base.foot, spot.z);
+        root.rotation.y = spot.facing; // mira al centro de la avenida
+        this.scene.add(root);
+
+        let mixer: AnimationMixer | undefined;
+        if (base.clip) {
+          mixer = new AnimationMixer(root);
+          const action = mixer.clipAction(base.clip);
+          action.time = Math.random() * (base.clip.duration || 1);
+          action.play();
+        }
+
+        // Cartel con el nombre sobre la base del pedestal.
+        const label = this.makeNameLabel(def.name);
+        label.position.set(spot.x, 1.05, spot.z);
+        this.scene.add(label);
+
+        this.exhibits.push({ root, mixer, label });
+      } catch {
+        // Si un modelo falla, el resto del museo sigue.
+      }
+    }
+  }
+
+  /** Solo anima las exhibiciones cercanas a la cámara (resto: congeladas). */
+  update(dt: number, cameraPos: Vector3): void {
+    for (const ex of this.exhibits) {
+      if (!ex.mixer) continue;
+      this.tmp.copy(ex.root.position).sub(cameraPos);
+      if (this.tmp.lengthSq() <= ANIM_CULL_DIST * ANIM_CULL_DIST) {
+        ex.mixer.update(dt);
+      }
+    }
+  }
+
+  /** Sprite-billboard con el nombre dentro de una píldora oscura. */
+  private makeNameLabel(text: string): Sprite {
+    const font = 52;
+    const padX = 28;
+    const padY = 18;
+    const measure = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
+    measure.font = `bold ${font}px system-ui, sans-serif`;
+    const textW = measure.measureText(text).width;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(textW + padX * 2);
+    canvas.height = font + padY * 2;
+    const c = canvas.getContext('2d') as CanvasRenderingContext2D;
+    c.font = `bold ${font}px system-ui, sans-serif`;
+    c.textBaseline = 'middle';
+    const r = canvas.height / 2;
+    c.fillStyle = 'rgba(21,17,12,0.78)';
+    c.beginPath();
+    c.moveTo(r, 0);
+    c.arcTo(canvas.width, 0, canvas.width, canvas.height, r);
+    c.arcTo(canvas.width, canvas.height, 0, canvas.height, r);
+    c.arcTo(0, canvas.height, 0, 0, r);
+    c.arcTo(0, 0, canvas.width, 0, r);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#ffe89a';
+    c.fillText(text, padX, canvas.height / 2 + 2);
+
+    const tex = new CanvasTexture(canvas);
+    tex.minFilter = LinearFilter;
+    const mat = new SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sprite = new Sprite(mat);
+    const h = 0.7;
+    sprite.scale.set(h * (canvas.width / canvas.height), h, 1);
+    sprite.renderOrder = 999;
+    this.disposables.push(tex, mat);
+    return sprite;
+  }
+
+  dispose(): void {
+    for (const ex of this.exhibits) {
+      ex.mixer?.stopAllAction();
+      this.scene.remove(ex.root);
+      this.scene.remove(ex.label);
+    }
+    for (const d of this.disposables) d.dispose();
+    this.exhibits.length = 0;
+  }
+}

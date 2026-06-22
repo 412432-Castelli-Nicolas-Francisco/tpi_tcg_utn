@@ -228,6 +228,7 @@
     "COLLECTION": "Colección",
     "CATALOG": "Catálogo",
     "SHOP": "Tienda",
+    "WORLD": "Mundo",
     "FRIEND_REQUESTS": "Solicitudes de Amistad",
     "NO_REQUESTS": "No hay solicitudes pendientes",
     "INVITATIONS": "Invitaciones de Juego",
@@ -1320,6 +1321,15 @@
     "VERIFY_EMAIL": "Verificar Email",
     "TWO_FACTOR": "Autenticación 2FA",
     "OAUTH_CALLBACK": "Autenticando",
-    "ARENA_PREVIEW": "Vista Arena"
+    "ARENA_PREVIEW": "Vista Arena",
+    "WORLD": "Mundo 3D"
+  },
+  "WORLD": {
+    "TITLE": "Mundo 3D",
+    "LOADING": "Cargando el mundo…",
+    "BACK": "← Volver a la web",
+    "HINT": "WASD o flechas para moverte",
+    "SELECT_TITLE": "Elegí tu lobby",
+    "SELECT_SUBTITLE": "Cada lobby es un mapa distinto para explorar"
   }
 }

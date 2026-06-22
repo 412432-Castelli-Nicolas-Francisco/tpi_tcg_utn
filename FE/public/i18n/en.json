@@ -228,6 +228,7 @@
     "COLLECTION": "Collection",
     "CATALOG": "Catalog",
     "SHOP": "Shop",
+    "WORLD": "World",
     "FRIEND_REQUESTS": "Friend Requests",
     "NO_REQUESTS": "No pending requests",
     "INVITATIONS": "Game Invitations",
@@ -1320,6 +1321,15 @@
     "VERIFY_EMAIL": "Verify Email",
     "TWO_FACTOR": "Two-Factor Auth",
     "OAUTH_CALLBACK": "Authenticating",
-    "ARENA_PREVIEW": "Arena Preview"
+    "ARENA_PREVIEW": "Arena Preview",
+    "WORLD": "3D World"
+  },
+  "WORLD": {
+    "TITLE": "3D World",
+    "LOADING": "Loading the world…",
+    "BACK": "← Back to the web",
+    "HINT": "WASD or arrows to move",
+    "SELECT_TITLE": "Choose your lobby",
+    "SELECT_SUBTITLE": "Each lobby is a different map to explore"
   }
 }

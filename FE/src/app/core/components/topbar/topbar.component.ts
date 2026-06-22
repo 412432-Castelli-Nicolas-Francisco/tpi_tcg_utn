@@ -74,6 +74,7 @@ export class TopbarComponent implements OnInit {
     { id: 'play',       label: 'TOPBAR.PLAY',        route: '/launcher/play',       icon: 'heroPlay', prominent: true },
     { id: 'decks',      label: 'TOPBAR.DECKS',       route: '/launcher/decks',      icon: 'heroArchiveBox' },
     { id: 'shop',       label: 'TOPBAR.SHOP',        route: '/launcher/shop',       icon: 'heroShoppingBag' },
+    { id: 'world',      label: 'TOPBAR.WORLD',       route: '/world',               icon: 'heroGlobeAmericas' },
   ];
 
   ngOnInit(): void {
