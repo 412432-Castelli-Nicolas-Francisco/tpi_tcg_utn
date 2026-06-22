@@ -34,16 +34,20 @@
         </defs>
       </svg>
     </a>
-    <span class="topbar-tagline" aria-hidden="true">Try &#123;...&#125; Catch(em) &#123;all;&#125;</span>
+@for (item of navItems; track item.id) {
+      @if (item.prominent) {
+        <div class="topbar-play-sep" aria-hidden="true"></div>
+        <a class="nav-play-btn" [routerLink]="item.route" routerLinkActive="play-active" aria-label="Play">
+          <ng-icon name="heroPlay" aria-hidden="true" size="13px" />
+          {{ item.label | translate }}
+        </a>
+      }
+    }
   </div>
 
   <nav class="nav-desktop" aria-label="Main navigation">
     @for (item of navItems; track item.id) {
-      @if (item.prominent) {
-        <a class="nav-play-btn" [routerLink]="item.route" routerLinkActive="play-active" aria-label="Play">
-          <span class="nav-play-label">{{ item.label | translate }}</span>
-        </a>
-      } @else {
+      @if (!item.prominent) {
         <a
           class="nav-item"
           [routerLink]="item.route"
@@ -52,9 +56,6 @@
           (mouseenter)="prefetchRoute(item.id)"
           (focus)="prefetchRoute(item.id)"
         >
-          @if (item.icon) {
-            <ng-icon [name]="item.icon" aria-hidden="true" size="16px" />
-          }
           {{ item.label | translate }}
         </a>
       }
