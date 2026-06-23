@@ -827,12 +827,37 @@
     aspect-ratio: 1520 / 704;
   }
 
-  .mode-pve-floor-breath,
   .mode-glow,
-  .mode-pvp-wall-breath,
   .mode-eye-shine,
   .mode-lightning {
     display: none;
+  }
+
+  .mode-pve-floor-breath,
+  .mode-pvp-wall-breath {
+    display: block;
+    z-index: -1;
+    filter: saturate(1.15);
+  }
+
+  .mode-pve-floor-breath {
+    background: radial-gradient(
+      ellipse 100% 34% at 50% 100%,
+      rgba(76, 147, 255, 0.58) 0%,
+      rgba(135, 213, 255, 0.28) 44%,
+      transparent 74%
+    );
+    animation-duration: 3.2s;
+  }
+
+  .mode-pvp-wall-breath {
+    background: radial-gradient(
+      ellipse 68% 86% at 52% 50%,
+      rgba(73, 214, 132, 0.34) 0%,
+      rgba(134, 255, 188, 0.17) 46%,
+      transparent 74%
+    );
+    animation-duration: 3.8s;
   }
 }
 
