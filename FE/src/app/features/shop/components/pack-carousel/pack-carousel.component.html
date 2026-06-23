@@ -18,7 +18,7 @@
 
       <ul class="cards">
         @for (pack of repeatedPacks; track $index; let i = $index) {
-          <li>
+          <li (click)="onCardFocus(i)">
             <app-pack-card
               [pack]="pack"
               [theme]="getTheme(pack, packIndex(i))"

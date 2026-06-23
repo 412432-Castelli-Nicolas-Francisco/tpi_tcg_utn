@@ -127,10 +127,23 @@ export class PackCarouselComponent implements AfterViewChecked, OnDestroy {
     this.resetAutoRotate();
   }
 
-  onBuyPack(pack: BoosterPack): void {
-    if (!this.disabled()) {
-      this.buyPack.emit(pack);
+  /** Click en una carta: si no es la centrada, la enfoca al medio (como los dots). */
+  onCardFocus(i: number): void {
+    const idx = this.packIndex(i);
+    if (idx !== this.activeIndex()) {
+      this.selectPack(idx);
     }
+  }
+
+  onBuyPack(pack: BoosterPack): void {
+    if (this.disabled()) return;
+    // Si la carta no está centrada, el click la enfoca en vez de comprar.
+    const idx = this.carouselPacks.findIndex(p => p.id === pack.id);
+    if (idx !== -1 && idx !== this.activeIndex()) {
+      this.selectPack(idx);
+      return;
+    }
+    this.buyPack.emit(pack);
   }
 
   private initGsap(cardEls: HTMLElement[]): void {
