@@ -20,13 +20,27 @@
 
       <div class="lobby-grid">
         @for (lobby of lobbies; track lobby.id; let i = $index) {
-          <button type="button" class="lobby-card" (click)="selectLobby(lobby)">
+          <button type="button" class="lobby-card"
+              [class.lobby-card--full]="lobbyStatuses()[lobby.id]?.full"
+              (click)="selectLobby(lobby)">
             <span class="lobby-num">{{ i + 1 }}</span>
             <span class="lobby-emoji" aria-hidden="true">{{ lobby.emoji }}</span>
             <span class="lobby-name">{{ lobby.name }}</span>
             <span class="lobby-desc">{{ lobby.description }}</span>
             @if (lobby.maxPlayers) {
-              <span class="lobby-capacity">Máx {{ lobby.maxPlayers }}</span>
+              @if (lobbyStatuses()[lobby.id]; as st) {
+                <span class="lobby-occupancy"
+                  [class.lobby-occupancy--ok]="!st.full && st.activePlayers < st.maxPlayers * 0.75"
+                  [class.lobby-occupancy--warn]="!st.full && st.activePlayers >= st.maxPlayers * 0.75"
+                  [class.lobby-occupancy--full]="st.full">
+                  👥 {{ st.activePlayers }} / {{ st.maxPlayers }}
+                  @if (st.full) { · LLENO }
+                </span>
+              } @else {
+                <span class="lobby-occupancy lobby-occupancy--loading">
+                  👥 … / {{ lobby.maxPlayers }}
+                </span>
+              }
             }
           </button>
         }
@@ -73,7 +87,7 @@
 
     <!-- Chat log -->
     @if (chatLog().length > 0) {
-      <div class="chat-log">
+      <div #chatLogEl class="chat-log">
         @for (entry of chatLog(); track entry.id) {
           <div class="chat-log-entry">
             <span class="chat-log-name" [style.color]="entry.color">{{ entry.username }}</span>

@@ -122,6 +122,7 @@
     }
     loop();
 
+    window.__cam = cam;
     window.__setYaw = (y) => { if (model) model.rotation.y = y; };
     window.__model = () => model;
     window.__matInfo = () => {

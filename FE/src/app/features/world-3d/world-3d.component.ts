@@ -18,7 +18,7 @@ import { WorldEngine } from './engine/world-engine';
 import { LOBBIES, LobbyDef, LobbyId } from './engine/lobbies';
 import { playerColor } from './engine/player-color';
 import { WorldChatService } from './world-chat.service';
-import { WorldLobbyStatusService } from './world-lobby-status.service';
+import { LobbyStatus, WorldLobbyStatusService } from './world-lobby-status.service';
 
 export interface ChatEntry {
   username: string;
@@ -43,11 +43,15 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
   private readonly lobbyStatus = inject(WorldLobbyStatusService);
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('gl');
   private readonly chatInputRef = viewChild<ElementRef<HTMLInputElement>>('chatInput');
+  private readonly chatLogRef = viewChild<ElementRef<HTMLElement>>('chatLogEl');
 
   readonly loading = signal(true);
   readonly lobbies = LOBBIES;
   readonly phase = signal<'select' | 'playing'>('select');
   readonly lobbyFullError = signal<string | null>(null);
+  readonly lobbyStatuses = signal<Record<string, LobbyStatus>>({});
+
+  private statusRefreshInterval?: ReturnType<typeof setInterval>;
 
   // ── Chat ──────────────────────────────────────────────────────────────
   readonly chatOpen = signal(false);
@@ -66,6 +70,7 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
       if (entry) {
         this.chatLog.update(log => [...log.slice(-49), entry]);
         this.engine?.showRemoteChatBubble(entry.username, entry.text);
+        this.scrollChatLog();
       }
     });
 
@@ -91,6 +96,21 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     document.addEventListener('keydown', this.onDocKeyDown);
+    this.refreshLobbyStatuses();
+    this.statusRefreshInterval = setInterval(() => {
+      if (this.phase() === 'select') this.refreshLobbyStatuses();
+    }, 10_000);
+  }
+
+  private async refreshLobbyStatuses(): Promise<void> {
+    const results = await Promise.allSettled(
+      LOBBIES.map(l => this.lobbyStatus.getStatus(l.id)),
+    );
+    const map: Record<string, LobbyStatus> = {};
+    results.forEach((r, i) => {
+      if (r.status === 'fulfilled') map[LOBBIES[i].id] = r.value;
+    });
+    this.lobbyStatuses.set(map);
   }
 
   async selectLobby(lobby: LobbyDef): Promise<void> {
@@ -137,19 +157,27 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
 
   submitChat(text: string): void {
     const trimmed = text.trim();
-    if (trimmed) {
-      // Mostrar burbuja y log local de forma optimista (sin esperar al servidor)
-      this.engine?.sendChat(trimmed);
-      this.chatLog.update(log => [...log.slice(-49), {
-        username: this.localUsername(),
-        text: trimmed,
-        color: this.localColor(),
-        id: ++_chatIdSeq,
-      }]);
-      // Enviar al servidor para que los demás lo reciban
-      this.worldChat.send(trimmed);
+    if (!trimmed) {
+      this.closeChat();
+      return;
     }
+    this.engine?.sendChat(trimmed);
+    this.chatLog.update(log => [...log.slice(-49), {
+      username: this.localUsername(),
+      text: trimmed,
+      color: this.localColor(),
+      id: ++_chatIdSeq,
+    }]);
+    this.worldChat.send(trimmed);
     this.closeChat();
+    this.scrollChatLog();
+  }
+
+  private scrollChatLog(): void {
+    setTimeout(() => {
+      const el = this.chatLogRef()?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    }, 0);
   }
 
   closeChat(): void {
@@ -159,6 +187,7 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     document.removeEventListener('keydown', this.onDocKeyDown);
+    clearInterval(this.statusRefreshInterval);
     clearInterval(this.positionInterval);
     this.worldChat.disconnect();
     this.engine?.dispose();

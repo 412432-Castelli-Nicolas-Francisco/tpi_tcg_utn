@@ -27,6 +27,8 @@ import { ExhibitSpot } from './scene-builder';
  * animación queda estático (Pikachu del dump no trae animaciones).
  */
 interface ExhibitDef {
+  /** Nº de Pokédex Nacional (define el orden dentro de su museo). */
+  dex: number;
   /** Nombre del archivo .glb (sin ruta); se resuelve con modelUrl() al cargar. */
   url: string;
   name: string;
@@ -36,19 +38,61 @@ interface ExhibitDef {
 
 // Alturas en unidades de mundo. El jugador mide 4 unidades → Pikachu es pequeño,
 // Snorlax/Charizard son más altos que el jugador.
-const EXHIBITS: ExhibitDef[] = [
-  { url: 'creature-pikachu.glb',   name: 'Pikachu',   targetHeight: 2.0 },
-  { url: 'creature-gengar.glb',    name: 'Gengar',    targetHeight: 3.5 },
-  { url: 'creature-eevee.glb',     name: 'Eevee',     targetHeight: 2.0 },
-  { url: 'creature-lucario.glb',   name: 'Lucario',   targetHeight: 4.0 },
-  { url: 'creature-snorlax.glb',   name: 'Snorlax',   targetHeight: 4.5 },
-  { url: 'creature-mewtwo.glb',    name: 'Mewtwo',    targetHeight: 4.5 },
-  { url: 'creature-gardevoir.glb', name: 'Gardevoir', targetHeight: 4.0 },
-  { url: 'creature-charizard.glb', name: 'Charizard', targetHeight: 5.5 },
-  { url: 'creature-horse.glb',     name: 'Caballo',   targetHeight: 4.5 },
-  { url: 'creature-parrot.glb',    name: 'Loro',      targetHeight: 2.5 },
-  { url: 'creature-flamingo.glb',  name: 'Flamenco',  targetHeight: 4.0 },
+//
+// Cada Pokémon vive en el museo de SU generación y se planta sobre los
+// pedestales EN ORDEN DE POKÉDEX (las listas se ordenan por `dex` al cargar):
+//   Museo A = Gen 1 (001–151), B = Gen 2 (152–251), C = Gen 3 (252–386),
+//   D = Gen 4 (387–493). Para sumar un Pokémon: agregar la entrada al array de
+//   su generación (sin duplicar) — la posición la decide su Nº de Pokédex.
+const EXHIBITS_GEN1: ExhibitDef[] = [
+  { dex: 1,   url: 'creature-bulbasaur.glb', name: 'Bulbasaur', targetHeight: 2.5 },
+  { dex: 2,   url: 'creature-ivysaur.glb',   name: 'Ivysaur',   targetHeight: 3.0 },
+  { dex: 3,   url: 'creature-venusaur.glb',  name: 'Venusaur',  targetHeight: 4.0 },
+  { dex: 4,   url: 'creature-charmander.glb',name: 'Charmander',targetHeight: 2.5 },
+  { dex: 5,   url: 'creature-charmeleon.glb',name: 'Charmeleon',targetHeight: 3.0 },
+  { dex: 6,   url: 'creature-charizard.glb', name: 'Charizard', targetHeight: 5.5 },
+  { dex: 7,   url: 'creature-squirtle.glb',  name: 'Squirtle',  targetHeight: 2.5 },
+  { dex: 8,   url: 'creature-wartortle.glb', name: 'Wartortle', targetHeight: 3.0 },
+  { dex: 9,   url: 'creature-blastoise.glb', name: 'Blastoise', targetHeight: 4.5 },
+  { dex: 23,  url: 'creature-ekans.glb',     name: 'Ekans',     targetHeight: 3.5 },
+  { dex: 24,  url: 'creature-arbok.glb',     name: 'Arbok',     targetHeight: 5.0 },
+  { dex: 25,  url: 'creature-pikachu.glb',   name: 'Pikachu',   targetHeight: 2.0 },
+  { dex: 26,  url: 'creature-raichu.glb',    name: 'Raichu',    targetHeight: 2.5 },
+  { dex: 27,  url: 'creature-sandshrew.glb', name: 'Sandshrew', targetHeight: 2.0 },
+  { dex: 28,  url: 'creature-sandslash.glb', name: 'Sandslash', targetHeight: 3.5 },
+  { dex: 35,  url: 'creature-clefairy.glb',  name: 'Clefairy',  targetHeight: 2.5 },
+  { dex: 36,  url: 'creature-clefable.glb',  name: 'Clefable',  targetHeight: 3.5 },
+  { dex: 37,  url: 'creature-vulpix.glb',    name: 'Vulpix',    targetHeight: 2.0 },
+  { dex: 38,  url: 'creature-ninetales.glb', name: 'Ninetales', targetHeight: 3.5 },
+  { dex: 39,  url: 'creature-jigglypuff.glb',name: 'Jigglypuff',targetHeight: 2.0 },
+  { dex: 40,  url: 'creature-wigglytuff.glb',name: 'Wigglytuff',targetHeight: 3.0 },
+  { dex: 43,  url: 'creature-oddish.glb',    name: 'Oddish',    targetHeight: 1.5 },
+  { dex: 45,  url: 'creature-vileplume.glb', name: 'Vileplume', targetHeight: 3.0 },
+  { dex: 48,  url: 'creature-venonat.glb',   name: 'Venonat',   targetHeight: 2.5 },
+  { dex: 49,  url: 'creature-venomoth.glb',  name: 'Venomoth',  targetHeight: 3.5 },
+  { dex: 50,  url: 'creature-diglett.glb',   name: 'Diglett',   targetHeight: 1.5 },
+  { dex: 94,  url: 'creature-gengar.glb',    name: 'Gengar',    targetHeight: 3.5 },
+  { dex: 133, url: 'creature-eevee.glb',     name: 'Eevee',     targetHeight: 2.0 },
+  { dex: 143, url: 'creature-snorlax.glb',   name: 'Snorlax',   targetHeight: 4.5 },
+  { dex: 150, url: 'creature-mewtwo.glb',    name: 'Mewtwo',    targetHeight: 4.5 },
 ];
+
+const EXHIBITS_GEN2: ExhibitDef[] = [
+  { dex: 197, url: 'creature-umbreon.glb',   name: 'Umbreon',   targetHeight: 2.5 },
+];
+
+const EXHIBITS_GEN3: ExhibitDef[] = [
+  { dex: 282, url: 'creature-gardevoir.glb', name: 'Gardevoir', targetHeight: 4.0 },
+];
+
+const EXHIBITS_GEN4: ExhibitDef[] = [
+  { dex: 448, url: 'creature-lucario.glb',   name: 'Lucario',   targetHeight: 4.0 },
+];
+
+/** Exhibiciones por generación (Museo A/B/C/D), ya ordenadas por Nº de Pokédex. */
+export const EXHIBITS_BY_GEN: readonly ExhibitDef[][] = [
+  EXHIBITS_GEN1, EXHIBITS_GEN2, EXHIBITS_GEN3, EXHIBITS_GEN4,
+].map((list) => [...list].sort((a, b) => a.dex - b.dex));
 
 /** Distancia a la cámara dentro de la cual se animan (más lejos: congeladas). */
 const ANIM_CULL_DIST = 75;
@@ -81,13 +125,14 @@ export class ExhibitManager {
   constructor(
     private readonly scene: Scene,
     private readonly spots: ExhibitSpot[],
+    private readonly defs: ExhibitDef[],
   ) {}
 
   async load(): Promise<void> {
     const cache = new Map<string, CachedModel>();
 
     for (let i = 0; i < this.spots.length; i++) {
-      const def = EXHIBITS[i];
+      const def = this.defs[i];
       if (!def) break; // sin repetir: pedestales restantes quedan vacíos
       try {
         let base = cache.get(def.url);

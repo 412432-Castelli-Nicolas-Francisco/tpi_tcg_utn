@@ -41,9 +41,9 @@ const SPECS: CreatureSpec[] = [
   { url: 'creature-horse.glb', count: 2, flying: false, targetSize: 4, speed: 5, yawOffset: Math.PI / 2, wander: 18 },
   { url: 'creature-parrot.glb', count: 4, flying: true, targetSize: 2, speed: 9, yawOffset: Math.PI / 2, wander: 26 },
   { url: 'creature-flamingo.glb', count: 2, flying: true, targetSize: 3, speed: 8, yawOffset: Math.PI / 2, wander: 26 },
-  // Pokémon: se agregan acá los modelos oficiales (.glb) a medida que se extraen.
-  // Estáticos -> speed: 0 (saltitos). Rigged con animación -> speed: 4-6 (modo glide).
-  { url: 'creature-pikachu.glb', count: 2, flying: false, targetSize: 2.2, speed: 0, yawOffset: Math.PI / 2, wander: 10 },
+  // Pokémon libres: por ahora NINGUNO (foco en el museo). Se agregan acá los .glb
+  // oficiales cuando toque. Estáticos -> speed: 0 (saltitos). Rigged con animación
+  // -> speed: 4-6 (modo glide).
 ];
 
 /**
