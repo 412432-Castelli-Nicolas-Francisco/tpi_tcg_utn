@@ -47,6 +47,7 @@ export class TopbarComponent implements OnInit {
   readonly showFinalizeConfirm = signal(false);
   readonly isFinalizing = signal(false);
   readonly finalizeError = signal<string | null>(null);
+  readonly showMobileMenu = signal(false);
 
   readonly activeGame = computed(() => this.gameService.activeGame());
 
@@ -195,10 +196,19 @@ export class TopbarComponent implements OnInit {
       });
   }
 
+  toggleMobileMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    this.showMobileMenu.update((v) => !v);
+    this.showUserMenu.set(false);
+    this.showNotificationsDropdown.set(false);
+    this.showActiveGameMenu.set(false);
+  }
+
   onDocumentClick(): void {
     this.showUserMenu.set(false);
     this.showNotificationsDropdown.set(false);
     this.showActiveGameMenu.set(false);
+    this.showMobileMenu.set(false);
   }
 
   openSettings(): void {
