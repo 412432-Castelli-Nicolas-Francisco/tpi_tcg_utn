@@ -43,7 +43,7 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
   private readonly lobbyStatus = inject(WorldLobbyStatusService);
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('gl');
   private readonly chatInputRef = viewChild<ElementRef<HTMLInputElement>>('chatInput');
-  private readonly chatLogRef = viewChild<ElementRef<HTMLElement>>('chatLog');
+  private readonly chatLogRef = viewChild<ElementRef<HTMLElement>>('chatLogEl');
 
   readonly loading = signal(true);
   readonly lobbies = LOBBIES;

@@ -64,12 +64,17 @@ const MUSEUM_PEDESTAL_X = 9;    // separación lateral de los pedestales
 const MUSEUM_PEDESTAL_TOP = 1.4;
 const MUSEUM_FIRST_Z = MUSEUM_Z_START - 10;                         // primer pedestal
 const MUSEUM_Z_END = MUSEUM_FIRST_Z - (MUSEUM_PAIRS - 1) * MUSEUM_ROW_GAP - 10;
-/** Radio jugable mínimo para que el museo entero quede dentro del mundo. */
-const MUSEUM_REACH = Math.abs(MUSEUM_Z_END) + 30;
+/** Tramo de camino abierto (sin pedestales) más allá del último, para poder
+ * seguir caminando un poco más allá del museo. */
+const MUSEUM_END_RUN = 90;
+/** Radio jugable mínimo para que el museo entero quede dentro del mundo,
+ * con margen extra para caminar más allá del último pedestal. */
+const MUSEUM_REACH = Math.abs(MUSEUM_Z_END) + MUSEUM_END_RUN + 50;
 
-/** True si (x,z) cae dentro del corredor del museo (para excluir árboles/pasto). */
+/** True si (x,z) cae dentro del corredor del museo (para excluir árboles/pasto).
+ * Banda ancha a cada lado para que el museo quede despejado (sin árboles/pasto). */
 function inMuseumCorridor(x: number, z: number): boolean {
-  return Math.abs(x) <= MUSEUM_PEDESTAL_X + 3 && z <= MUSEUM_Z_START + 2 && z >= MUSEUM_Z_END - 4;
+  return Math.abs(x) <= MUSEUM_PEDESTAL_X + 30 && z <= MUSEUM_Z_START + 2 && z >= MUSEUM_Z_END - MUSEUM_END_RUN - 4;
 }
 
 /**
@@ -150,23 +155,7 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(groundDetail.group);
   disposables.push(...groundDetail.disposables);
 
-  // ── Colinas (conos anchos y bajos repartidos en el horizonte) ─────────
-  const hillGeo = new ConeGeometry(1, 1, 7);
-  const hillMat = new MeshToonMaterial({ color: 0x7ab85e, gradientMap: gradient });
-  const hills = new Group();
-  const hillCount = 16;
-  for (let i = 0; i < hillCount; i++) {
-    const angle = (i / hillCount) * Math.PI * 2 + (i % 2 ? 0.4 : 0);
-    // Colinas al borde del mundo (se alejan si el museo agranda el radio).
-    const dist = Math.max(120, worldRadius * 0.85) + (i % 4) * 16;
-    const h = new Mesh(hillGeo, hillMat);
-    const scale = 14 + (i % 5) * 6;
-    h.scale.set(scale * 1.6, scale, scale * 1.6);
-    h.position.set(Math.cos(angle) * dist, scale / 2 - 2, Math.sin(angle) * dist);
-    hills.add(h);
-  }
-  scene.add(hills);
-  disposables.push(hillGeo, hillMat);
+  // ── Colinas / montañas: removidas (a pedido, para despejar el museo) ──
 
   // ── Árboles low-poly (tronco + copa) con InstancedMesh ────────────────
   const trees = buildTrees(worldRadius, gradient);
@@ -1085,7 +1074,9 @@ function buildMuseum(gradient: DataTexture, xOffset = 0, pairs = MUSEUM_PAIRS): 
 } {
   const group = new Group();
   group.position.x = xOffset;
-  const museumZEnd = MUSEUM_FIRST_Z - (pairs - 1) * MUSEUM_ROW_GAP - 10;
+  // El camino pavimentado (losas, cordón) se extiende MUSEUM_END_RUN más allá
+  // del último pedestal para poder seguir caminando un tramo más.
+  const museumZEnd = MUSEUM_FIRST_Z - (pairs - 1) * MUSEUM_ROW_GAP - 10 - MUSEUM_END_RUN;
   const length = MUSEUM_Z_START - museumZEnd;
   const midZ   = (MUSEUM_Z_START + museumZEnd) / 2;
   const exhibitSpots: ExhibitSpot[] = [];
