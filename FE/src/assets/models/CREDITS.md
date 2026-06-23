@@ -10,6 +10,7 @@ Modelos usados en la feature del mundo 3D. Uso académico (TP, no comercial).
 | `creature-flamingo.glb` | Flamingo | mirada / three.js | uso libre (demo three.js) | three.js examples |
 | `creature-bulbasaur.glb` | Bulbasaur (#0001) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 265KB |
 | `creature-ivysaur.glb` | Ivysaur (#0002) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 418KB |
+| `creature-raichu.glb` | Raichu (#0026) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 369KB |
 | `creature-venusaur.glb` | Venusaur (#0003) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 586KB |
 | `creature-charmander.glb` | Charmander (#0004) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 247KB |
 | `creature-charmeleon.glb` | Charmeleon (#0005) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 355KB |
