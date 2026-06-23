@@ -723,6 +723,282 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     .layer--overlays { z-index: 30; }
     .layer--modals   { z-index: 40; }
     .layer--toasts   { z-index: 50; }
+
+    @media (max-width: 820px) {
+      :host {
+        --bench-card-w: clamp(58px, 8.6vw, 78px);
+        --active-card-w: clamp(96px, 15vw, 128px);
+        --resource-card-w: clamp(54px, 8vw, 72px);
+        --hand-card-w: clamp(74px, 10.8vw, 94px);
+        --hand-zone-h: clamp(108px, 16vh, 136px);
+        --resource-zone-h: 16.5%;
+        --deck-prize-offset: 4.2vh;
+      }
+
+      .stage-frame {
+        perspective: 900px;
+        perspective-origin: 50% 46%;
+      }
+
+      .stage-tilt {
+        transform: rotateX(5deg);
+      }
+
+      .stage-mat {
+        top: -3%;
+      }
+
+      .ghost--opp-prizes,
+      .zone--opp-prizes {
+        top: 7.6vh;
+        left: 6%;
+        width: 20%;
+        height: 13.5%;
+      }
+
+      .ghost--opp-deck,
+      .zone--opp-deck {
+        top: 7.6vh;
+        right: 1.25%;
+        width: 15%;
+        height: 13.5%;
+      }
+
+      .ghost--opp-bench,
+      .zone--opp-bench {
+        top: 8.8vh;
+        width: 69%;
+        height: 13.5%;
+      }
+
+      .zone--opp-active {
+        top: 29%;
+        left: 38%;
+      }
+
+      .zone--my-active {
+        bottom: 36%;
+        left: 62%;
+      }
+
+      .ghost--my-prizes,
+      .zone--my-prizes {
+        bottom: calc(var(--hand-zone-h) + 1.2vh);
+        left: 6%;
+        width: 21%;
+        height: 14.5%;
+      }
+
+      .ghost--my-deck,
+      .zone--my-deck {
+        bottom: calc(var(--hand-zone-h) + 1.2vh);
+        right: 1.25%;
+        width: 17%;
+        height: 14.5%;
+      }
+
+      .ghost--my-bench,
+      .zone--my-bench {
+        bottom: calc(var(--hand-zone-h) + 2.2vh);
+        width: 70%;
+        height: 14.5%;
+      }
+
+      .zone--opp-bench {
+        --bench-card-w: clamp(50px, 7.8vw, 66px);
+      }
+
+      .zone--my-bench {
+        --bench-card-w: clamp(56px, 8.4vw, 72px);
+      }
+
+      .zone--opp-prizes,
+      .zone--opp-deck {
+        --resource-card-w: clamp(48px, 7.5vw, 64px);
+      }
+
+      .zone--my-prizes,
+      .zone--my-deck {
+        --resource-card-w: clamp(50px, 7.8vw, 68px);
+      }
+
+      .zone--hand {
+        left: 12%;
+        width: 76%;
+      }
+
+      .zone--hud-right {
+        top: auto;
+        right: .75rem;
+        bottom: calc(var(--hand-zone-h) + 1rem);
+        align-items: flex-end;
+      }
+
+      .zone--bottom-left {
+        left: .75rem;
+        bottom: .6rem;
+      }
+
+      .chrome--gear {
+        top: .65rem;
+        right: .65rem;
+        width: 40px;
+        height: 40px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      :host {
+        --bench-card-w: clamp(46px, 12vw, 58px);
+        --active-card-w: clamp(84px, 22vw, 108px);
+        --resource-card-w: clamp(42px, 11vw, 54px);
+        --hand-card-w: clamp(62px, 16vw, 78px);
+        --hand-zone-h: clamp(96px, 15vh, 120px);
+        --resource-zone-h: 13%;
+      }
+
+      .stage-frame {
+        perspective: 760px;
+      }
+
+      .stage-tilt {
+        transform: rotateX(3deg);
+      }
+
+      .stage-vignette {
+        background:
+          radial-gradient(ellipse 100% 74% at 50% 50%,
+            transparent 48%,
+            rgba(0, 0, 0, 0.22) 78%,
+            rgba(0, 0, 0, 0.56) 100%);
+      }
+
+      .ghost--opp-prizes,
+      .zone--opp-prizes {
+        top: 5.6vh;
+        left: .8%;
+        width: 16%;
+        height: 11.5%;
+      }
+
+      .ghost--opp-deck,
+      .zone--opp-deck {
+        top: 5.6vh;
+        right: .8%;
+        width: 16%;
+        height: 11.5%;
+      }
+
+      .ghost--opp-bench,
+      .zone--opp-bench {
+        top: 6.6vh;
+        width: 70%;
+        height: 11.5%;
+      }
+
+      .zone--opp-bench {
+        --bench-card-w: clamp(38px, 9.8vw, 49px);
+      }
+
+      .zone--my-bench {
+        --bench-card-w: clamp(42px, 10.9vw, 54px);
+      }
+
+      .zone--opp-prizes,
+      .zone--opp-deck {
+        --resource-card-w: clamp(38px, 9.8vw, 48px);
+      }
+
+      .zone--my-prizes,
+      .zone--my-deck {
+        --resource-card-w: clamp(40px, 10.4vw, 52px);
+      }
+
+      .zone--opp-active {
+        top: 24.5%;
+        left: 38%;
+      }
+
+      .zone--my-active {
+        bottom: 37.5%;
+        left: 62%;
+      }
+
+      .ghost--my-prizes,
+      .zone--my-prizes {
+        bottom: calc(var(--hand-zone-h) + 1.1vh);
+        left: .8%;
+        width: 18%;
+        height: 12.5%;
+      }
+
+      .ghost--my-deck,
+      .zone--my-deck {
+        bottom: calc(var(--hand-zone-h) + 1.1vh);
+        right: .8%;
+        width: 18%;
+        height: 12.5%;
+      }
+
+      .ghost--my-bench,
+      .zone--my-bench {
+        bottom: calc(var(--hand-zone-h) + 2vh);
+        width: 68%;
+        height: 12.5%;
+      }
+
+      .zone--hand {
+        left: 4%;
+        width: 92%;
+      }
+
+      .zone--opp-hand-count {
+        height: calc(var(--hand-zone-h) * .78);
+      }
+
+      .zone--hud-right {
+        right: .5rem;
+        bottom: calc(var(--hand-zone-h) + .55rem);
+      }
+
+      .zone--bottom-left {
+        left: .45rem;
+        bottom: .45rem;
+      }
+    }
+
+    @media (max-width: 430px) {
+      :host {
+        --active-card-w: clamp(76px, 21vw, 92px);
+        --hand-card-w: clamp(56px, 15.8vw, 68px);
+        --hand-zone-h: clamp(88px, 14vh, 108px);
+      }
+
+      .zone--opp-active {
+        top: 24%;
+        left: 36%;
+      }
+
+      .zone--my-active {
+        bottom: 38%;
+        left: 64%;
+      }
+
+      .ghost--opp-bench,
+      .zone--opp-bench,
+      .ghost--my-bench,
+      .zone--my-bench {
+        width: 66%;
+      }
+
+      .zone--opp-bench {
+        --bench-card-w: clamp(34px, 9vw, 42px);
+      }
+
+      .zone--my-bench {
+        --bench-card-w: clamp(37px, 9.8vw, 46px);
+      }
+    }
   `],
   host: { class: 'block' },
 })

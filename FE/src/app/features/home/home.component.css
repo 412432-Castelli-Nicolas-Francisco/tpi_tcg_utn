@@ -65,7 +65,7 @@ app-home-news-section {
     overflow-x: hidden;
     background:
       linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.85)),
-      url('/images/estadio.webp') center / cover no-repeat;
+      url('/images/home-mobile.webp') center top / cover no-repeat;
   }
 
   .home-bg {

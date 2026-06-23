@@ -201,6 +201,33 @@ import { TranslatePipe } from '@ngx-translate/core';
       }
     }
 
+    @media (max-width: 820px) {
+      .end-turn-fixed {
+        right: .65rem;
+        bottom: calc(var(--hand-zone-h, 124px) + 1.6rem);
+        transform: scale(.78);
+      }
+
+      .rail {
+        align-items: flex-end;
+        padding-bottom: 0;
+        gap: .38rem;
+      }
+
+      .btn {
+        min-width: 140px;
+        min-height: 42px;
+        padding: .52rem .72rem;
+        font-size: .72rem;
+      }
+
+      .hint {
+        max-width: 150px;
+        padding: .45rem .6rem;
+        font-size: .66rem;
+      }
+    }
+
     /* ── Secondary action buttons ─────────────────────────────────── */
     .btn {
       position: relative;
@@ -372,6 +399,84 @@ import { TranslatePipe } from '@ngx-translate/core';
       box-shadow: 0 12px 28px rgba(0,0,0,.5);
       backdrop-filter: blur(10px);
       z-index: var(--z-overlays);
+    }
+
+    @media (max-width: 640px) {
+      .end-turn-fixed {
+        right: .35rem;
+        bottom: calc(var(--hand-zone-h, 104px) + .45rem);
+        transform: scale(.64);
+      }
+
+      .rail {
+        gap: .3rem;
+      }
+
+      .btn {
+        min-width: 112px;
+        min-height: 38px;
+        padding: .45rem .56rem;
+        border-radius: 6px;
+        font-size: .64rem;
+      }
+
+      .btn__icon {
+        font-size: .86rem;
+      }
+
+      .hint {
+        max-width: 118px;
+        font-size: .58rem;
+      }
+
+      .overlay {
+        width: calc(100vw - 1rem);
+      }
+
+      .card-panel {
+        min-width: 0;
+        width: 100%;
+        max-width: none;
+        padding: .9rem;
+      }
+
+      .card-panel .row {
+        flex-direction: column;
+        gap: .5rem;
+      }
+
+      .btn-primary {
+        width: 100%;
+      }
+
+      .opp-turn-pill {
+        top: .65rem;
+        max-width: calc(100vw - 5rem);
+        padding: .44rem .62rem;
+        font-size: .58rem;
+        text-align: center;
+        white-space: normal;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .end-turn-fixed {
+        right: .12rem;
+        transform: scale(.56);
+      }
+
+      .btn {
+        min-width: 96px;
+        min-height: 36px;
+        padding-inline: .45rem;
+        font-size: .58rem;
+      }
+
+      .btn__label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
