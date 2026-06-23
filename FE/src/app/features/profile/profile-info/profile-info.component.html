@@ -32,15 +32,19 @@
 
       <div class="pi-card-divider"></div>
 
-      <img class="pi-rank-medal"
-           [ngSrc]="leagueConfig[p.league].image"
-           width="120" height="120" alt="" />
-      <span class="pi-rank-label">{{ 'PROFILE.INFO.RANK_TITLE' | translate }} {{ leagueConfig[p.league].label }}</span>
+      <div class="pi-rank-showcase">
+        <img class="pi-rank-medal"
+             [ngSrc]="leagueConfig[p.league].image"
+             width="140" height="140" alt="" />
+        <span class="pi-rank-label">{{ 'PROFILE.INFO.RANK_TITLE' | translate }} {{ ('PROFILE.INFO.LEAGUE.' + p.league) | translate }}</span>
 
-      <div class="pi-elo-box">
-        <i class="pi-elo-icon" aria-hidden="true"></i>
-        <span class="pi-elo-score">{{ p.skillRating | number }}</span>
-        <span class="pi-elo-label">PTS</span>
+        <div class="pi-rank-elo-chip">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/>
+          </svg>
+          <span class="pi-rank-elo-val">{{ p.skillRating | number }}</span>
+          <span class="pi-rank-elo-unit">PTS</span>
+        </div>
       </div>
 
       <div class="pi-card-divider"></div>
@@ -144,29 +148,35 @@
 
       <div class="pi-card-divider"></div>
 
-      <img class="pi-rank-medal"
-           [ngSrc]="leagueConfig[p.league].image"
-           width="120" height="120" alt="" />
-      <span class="pi-rank-label">{{ 'PROFILE.INFO.RANK_TITLE' | translate }} {{ leagueConfig[p.league].label }}</span>
+      <div class="pi-rank-showcase">
+        <img class="pi-rank-medal"
+             [ngSrc]="leagueConfig[p.league].image"
+             width="140" height="140" alt="" />
+        <span class="pi-rank-label">{{ 'PROFILE.INFO.RANK_TITLE' | translate }} {{ ('PROFILE.INFO.LEAGUE.' + p.league) | translate }}</span>
 
-      @if (leagueConfig[p.league].next) {
-        <div class="pi-rank-progress">
-          <div class="pi-rank-progress-head">
-            <span>{{ 'PROFILE.INFO.PROGRESS_TO' | translate }} {{ leagueConfig[p.league].next }}</span>
-            <span class="pi-rank-pts">{{ p.rankingPoints | number }} / {{ (p.rankingPoints + p.pointsToNextLeague) | number }}</span>
-          </div>
-          <div class="pi-rank-bar-track">
-            <div class="pi-rank-bar-fill" [style.width.%]="rankProgress()"></div>
-          </div>
+        <div class="pi-rank-elo-chip">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/>
+          </svg>
+          <span class="pi-rank-elo-val">{{ p.skillRating | number }}</span>
+          <span class="pi-rank-elo-unit">PTS</span>
         </div>
-      } @else {
-        <span class="pi-pts-next">{{ 'PROFILE.INFO.MAX_LEAGUE' | translate }}</span>
-      }
 
-      <div class="pi-elo-box">
-        <i class="pi-elo-icon" aria-hidden="true"></i>
-        <span class="pi-elo-score">{{ p.skillRating | number }}</span>
-        <span class="pi-elo-label">PTS</span>
+        @if (leagueConfig[p.league].next) {
+          <div class="pi-rank-progress">
+            <div class="pi-rank-progress-head">
+              <span>{{ 'PROFILE.INFO.PROGRESS_TO' | translate }} {{ ('PROFILE.INFO.LEAGUE.' + leagueConfig[p.league].next) | translate }}</span>
+              <span class="pi-rank-pts">{{ p.rankingPoints | number }} / {{ (p.rankingPoints + p.pointsToNextLeague) | number }}</span>
+            </div>
+            <div class="pi-rank-bar-track">
+              <div class="pi-rank-bar-fill" [style.width.%]="rankProgress()"></div>
+              <span class="pi-rank-bar-pct">{{ rankProgress() }}%</span>
+            </div>
+            <span class="pi-rank-remaining">{{ 'PROFILE.INFO.RANK_REMAINING' | translate: { pts: (p.pointsToNextLeague | number) } }}</span>
+          </div>
+        } @else {
+          <span class="pi-pts-next">{{ 'PROFILE.INFO.MAX_LEAGUE' | translate }}</span>
+        }
       </div>
 
       <div class="pi-card-divider"></div>

@@ -578,44 +578,6 @@
                  drop-shadow(0 0 35px rgba(180, 0, 255, 0.8)); }
 }
 
-/* ── Right column: ELO + progress ═──────────────────── */
-
-.pi-elo-box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  margin-top: 16px;
-  padding: 10px;
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: 10px;
-}
-
-.pi-elo-icon {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  background: var(--rank-accent, var(--gold));
-  -webkit-mask: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='currentColor'%3E%3Cpath d='M13 2 3 14h7l-1 8 10-12h-7z'/%3E%3C/svg%3E");
-  mask: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='currentColor'%3E%3Cpath d='M13 2 3 14h7l-1 8 10-12h-7z'/%3E%3C/svg%3E");
-}
-
-.pi-elo-score {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 23px;
-  font-weight: 700;
-  color: #fff;
-  line-height: 1.1;
-}
-
-.pi-elo-label {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  color: var(--text-secondary);
-}
-
 /* ── Stats dentro de la ficha ────────────────────────── */
 
 .pi-card-stats {
@@ -658,9 +620,11 @@
 .pi-cs-val.pi-winrate--bad  { color: #f87171; }
 
 .pi-rank-bar-track {
+  position: relative;
   width: 120px;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.08);
+  height: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid color-mix(in srgb, var(--rank-accent, #fbbf24) 30%, transparent);
   border-radius: 99px;
   overflow: hidden;
 }
@@ -672,6 +636,28 @@
   transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.pi-rank-bar-pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.pi-rank-remaining {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  font-style: italic;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
 .pi-pts-next {
   font-family: 'Montserrat', sans-serif;
   font-size: 10px;
@@ -681,29 +667,99 @@
 
 /* ── Right column: rank medallion (crisp) ───────────── */
 
+/* ── Rank showcase (módulo destacado) ───────────────── */
+
+.pi-rank-showcase {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--rank-accent, var(--border));
+  background: rgba(0, 0, 0, 0.18);
+  box-shadow: 0 0 22px var(--rank-glow, transparent) inset;
+  overflow: hidden;
+}
+
+.pi-rank-showcase::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.07) 50%,
+    rgba(255, 255, 255, 0.11) 52%,
+    rgba(255, 255, 255, 0.05) 55%,
+    transparent 64%
+  );
+  background-size: 250% 100%;
+  animation: pi-shimmer 5s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.pi-rank-showcase > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes rk-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+
 .pi-rank-medal {
-  width: 120px;
-  height: 120px;
+  width: 140px;
+  height: 140px;
   object-fit: contain;
-  filter: drop-shadow(0 0 14px var(--rank-glow, transparent));
+  filter: drop-shadow(0 0 18px var(--rank-glow, transparent));
+  animation: rk-float 4s ease-in-out infinite;
 }
 
 .pi-rank-label {
   font-family: 'Cinzel', serif;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--rank-text, var(--gold));
-  margin-top: 8px;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.pi-rank-elo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--rank-accent, var(--border));
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--rank-text, var(--gold));
+  font-family: 'Montserrat', sans-serif;
+  font-size: 12px;
+}
+
+.pi-rank-elo-val {
+  font-weight: 700;
+}
+
+.pi-rank-elo-unit {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
 }
 
 .pi-rank-progress {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   width: 100%;
-  margin-top: 12px;
+  margin-top: 4px;
 }
 
 .pi-rank-progress-head {

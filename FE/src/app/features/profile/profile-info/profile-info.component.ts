@@ -76,13 +76,13 @@ export class ProfileInfoComponent {
     this.filterActual.set(filtro);
   }
 
-  readonly leagueConfig: Record<string, { image: string; label: string; next: string | null }> = {
-    BRONZE:     { image: '/ranks/hex/bronze-ex-rank.png',     label: 'Bronce',      next: 'Plata' },
-    SILVER:     { image: '/ranks/hex/silver-ex-rank.png',     label: 'Plata',       next: 'Oro' },
-    GOLD:       { image: '/ranks/hex/gold-ex-rank.png',       label: 'Oro',         next: 'Diamante' },
-    DIAMOND:    { image: '/ranks/hex/diamond-ex-rank.png',    label: 'Diamante',    next: 'Carmesí' },
-    CRIMSON:    { image: '/ranks/hex/crimson-ex-rank.png',    label: 'Carmesí',     next: 'Iridiscente' },
-    IRIDESCENT: { image: '/ranks/hex/iridescent-ex-rank.png', label: 'Iridiscente', next: null },
+  readonly leagueConfig: Record<string, { image: string; next: string | null }> = {
+    BRONZE:     { image: '/ranks/hex/bronze-ex-rank.png',     next: 'SILVER' },
+    SILVER:     { image: '/ranks/hex/silver-ex-rank.png',     next: 'GOLD' },
+    GOLD:       { image: '/ranks/hex/gold-ex-rank.png',       next: 'DIAMOND' },
+    DIAMOND:    { image: '/ranks/hex/diamond-ex-rank.png',    next: 'CRIMSON' },
+    CRIMSON:    { image: '/ranks/hex/crimson-ex-rank.png',    next: 'IRIDESCENT' },
+    IRIDESCENT: { image: '/ranks/hex/iridescent-ex-rank.png', next: null },
   };
 
   constructor() {
@@ -147,6 +147,7 @@ export class ProfileInfoComponent {
           this.avatarModalOpen.set(false);
           const p = this.profile();
           if (p) this.profile.set({ ...p, avatarUrl });
+          // Reflect the new avatar in the topbar / shared user state.
           this.authService.patchCurrentUser({ avatarUrl });
         },
         error: () => {
@@ -183,6 +184,8 @@ export class ProfileInfoComponent {
         next: () => {
           const p = this.profile();
           if (p) this.profile.set({ ...p, username: value });
+          // Reflect the new name in the topbar / home greeting.
+          this.authService.patchCurrentUser({ username: value });
           this.usernameSaving.set(false);
           this.editingUsername.set(false);
         },
