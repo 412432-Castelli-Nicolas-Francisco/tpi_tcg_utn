@@ -50,6 +50,7 @@ const EXHIBITS: ExhibitDef[] = [
   { url: 'creature-raichu.glb',    name: 'Raichu',    targetHeight: 2.5 },
   { url: 'creature-sandshrew.glb', name: 'Sandshrew', targetHeight: 2.0 },
   { url: 'creature-sandslash.glb', name: 'Sandslash', targetHeight: 3.5 },
+  { url: 'creature-clefairy.glb',  name: 'Clefairy',  targetHeight: 2.5 },
   { url: 'creature-pikachu.glb',   name: 'Pikachu',   targetHeight: 2.0 },
   { url: 'creature-gengar.glb',    name: 'Gengar',    targetHeight: 3.5 },
   { url: 'creature-eevee.glb',     name: 'Eevee',     targetHeight: 2.0 },
