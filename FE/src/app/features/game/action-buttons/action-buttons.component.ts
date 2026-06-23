@@ -403,21 +403,86 @@ import { TranslatePipe } from '@ngx-translate/core';
 
     @media (max-width: 640px) {
       .end-turn-fixed {
-        right: .35rem;
-        bottom: calc(var(--hand-zone-h, 104px) + .45rem);
-        transform: scale(.64);
+        top: auto;
+        left: 50%;
+        right: auto;
+        bottom: calc(var(--hand-zone-h, 112px) + max(.45rem, env(safe-area-inset-bottom)));
+        width: min(11.5rem, 42vw);
+        height: 46px;
+        transform: translateX(-50%);
+        transform-origin: center bottom;
+        z-index: calc(var(--z-overlays, 30) + 3);
       }
 
       .rail {
-        gap: .3rem;
+        position: fixed;
+        left: .5rem;
+        right: .5rem;
+        bottom: calc(var(--hand-zone-h, 112px) + 3.55rem + max(.45rem, env(safe-area-inset-bottom)));
+        z-index: calc(var(--z-overlays, 30) + 2);
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: center;
+        gap: .38rem;
+        min-height: 0;
+        max-width: calc(100vw - 1rem);
+        padding: .32rem;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        border: 1px solid rgba(255, 255, 255, .11);
+        border-radius: 12px;
+        background: rgba(4, 8, 18, .76);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .46);
+        backdrop-filter: blur(10px) saturate(1.08);
+        -webkit-backdrop-filter: blur(10px) saturate(1.08);
+        pointer-events: auto;
+      }
+
+      .rail::-webkit-scrollbar {
+        display: none;
+      }
+
+      .btn-hex {
+        width: 100%;
+        height: 46px;
+        min-height: 46px;
+        clip-path: none;
+        border-width: 1px;
+        border-radius: 12px;
+        gap: 0;
+        font-size: .78rem;
+        letter-spacing: .05em;
+        box-shadow:
+          0 10px 24px rgba(0, 0, 0, .48),
+          0 0 0 1px rgba(255,255,255,.24) inset;
+      }
+
+      .btn-hex:hover {
+        transform: none;
+      }
+
+      .btn-hex .line1 {
+        font-size: .62rem;
+      }
+
+      .btn-hex .line2 {
+        font-size: .82rem;
       }
 
       .btn {
-        min-width: 112px;
-        min-height: 38px;
-        padding: .45rem .56rem;
-        border-radius: 6px;
-        font-size: .64rem;
+        flex: 0 0 auto;
+        min-width: 8.2rem;
+        min-height: 44px;
+        padding: .5rem .62rem;
+        border-radius: 10px;
+        font-size: .68rem;
+        white-space: nowrap;
+      }
+
+      .btn:hover:not(:disabled) {
+        transform: none;
       }
 
       .btn__icon {
@@ -425,19 +490,30 @@ import { TranslatePipe } from '@ngx-translate/core';
       }
 
       .hint {
-        max-width: 118px;
-        font-size: .58rem;
+        max-width: none;
+        min-height: 44px;
+        padding: .52rem .68rem;
+        font-size: .62rem;
+        text-align: center;
       }
 
       .overlay {
-        width: calc(100vw - 1rem);
+        top: auto;
+        left: .5rem;
+        right: .5rem;
+        bottom: calc(var(--hand-zone-h, 112px) + 6.8rem + max(.45rem, env(safe-area-inset-bottom)));
+        width: auto;
+        transform: none;
       }
 
       .card-panel {
         min-width: 0;
         width: 100%;
         max-width: none;
-        padding: .9rem;
+        max-height: min(36dvh, 18rem);
+        overflow: auto;
+        padding: .78rem .85rem;
+        border-radius: 12px;
       }
 
       .card-panel .row {
@@ -450,9 +526,13 @@ import { TranslatePipe } from '@ngx-translate/core';
       }
 
       .opp-turn-pill {
-        top: .65rem;
-        max-width: calc(100vw - 5rem);
-        padding: .44rem .62rem;
+        top: max(.65rem, env(safe-area-inset-top));
+        max-width: calc(100vw - 6.2rem);
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: .42rem .62rem;
         font-size: .58rem;
         text-align: center;
         white-space: normal;
@@ -461,13 +541,12 @@ import { TranslatePipe } from '@ngx-translate/core';
 
     @media (max-width: 430px) {
       .end-turn-fixed {
-        right: .12rem;
-        transform: scale(.56);
+        width: min(10.2rem, 44vw);
       }
 
       .btn {
-        min-width: 96px;
-        min-height: 36px;
+        min-width: 7.35rem;
+        min-height: 42px;
         padding-inline: .45rem;
         font-size: .58rem;
       }

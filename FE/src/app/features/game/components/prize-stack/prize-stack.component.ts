@@ -200,6 +200,58 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     @keyframes prize-leave {
       to { transform: translateX(52px) translateY(32px) scale(1.1); opacity: 0; }
     }
+
+    @media (max-width: 640px) {
+      .stack::after {
+        display: none;
+      }
+
+      .pile {
+        width: calc(var(--resource-card-w, 46px) + 42px);
+      }
+
+      .card-back {
+        border-width: 1px;
+        border-radius: 6px;
+        transform: translateX(calc(var(--i) * 8px)) translateY(calc(var(--i) * -1px));
+      }
+
+      :host(.side--player) .pile {
+        transform: none;
+      }
+
+      .prize-controls {
+        gap: 4px;
+      }
+
+      :host(.side--player) .prize-controls {
+        bottom: calc(100% + 2px);
+      }
+
+      .badge {
+        padding: 2px 6px;
+      }
+
+      .label {
+        display: none;
+      }
+
+      .count {
+        font-size: 1rem;
+      }
+
+      .take-prize {
+        min-width: 68px;
+        height: 36px;
+        padding-inline: 8px;
+        border-radius: 8px;
+        font-size: .58rem;
+      }
+
+      .take-prize:disabled {
+        display: none;
+      }
+    }
   `],
   host: { class: 'block', '[class.side--player]': 'side() === "player"', '[class.side--opponent]': 'side() === "opponent"' },
 })

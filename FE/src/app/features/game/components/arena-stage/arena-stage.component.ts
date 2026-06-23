@@ -849,11 +849,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 
     @media (max-width: 640px) {
       :host {
-        --bench-card-w: clamp(46px, 12vw, 58px);
-        --active-card-w: clamp(84px, 22vw, 108px);
+        --bench-card-w: clamp(43px, 11.6vw, 56px);
+        --active-card-w: clamp(88px, 25vw, 116px);
         --resource-card-w: clamp(42px, 11vw, 54px);
-        --hand-card-w: clamp(62px, 16vw, 78px);
-        --hand-zone-h: clamp(96px, 15vh, 120px);
+        --hand-card-w: clamp(66px, 17vw, 82px);
+        --hand-zone-h: clamp(112px, 16dvh, 132px);
+        --mobile-top-safe: max(.55rem, env(safe-area-inset-top));
+        --mobile-bottom-safe: max(.4rem, env(safe-area-inset-bottom));
         --resource-zone-h: 13%;
       }
 
@@ -862,7 +864,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       }
 
       .stage-tilt {
-        transform: rotateX(3deg);
+        transform: none;
       }
 
       .stage-vignette {
@@ -873,35 +875,47 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
             rgba(0, 0, 0, 0.56) 100%);
       }
 
+      .stage-mat {
+        top: 0;
+        opacity: .72;
+        filter: saturate(.92) brightness(.78);
+      }
+
+      .ghost {
+        border-radius: 8px;
+        opacity: .48;
+      }
+
       .ghost--opp-prizes,
       .zone--opp-prizes {
-        top: 5.6vh;
-        left: .8%;
-        width: 16%;
-        height: 11.5%;
+        top: calc(var(--mobile-top-safe) + 2.8rem);
+        left: .45rem;
+        width: 19%;
+        height: 10.8dvh;
       }
 
       .ghost--opp-deck,
       .zone--opp-deck {
-        top: 5.6vh;
-        right: .8%;
-        width: 16%;
-        height: 11.5%;
+        top: calc(var(--mobile-top-safe) + 2.8rem);
+        right: .45rem;
+        width: 19%;
+        height: 10.8dvh;
       }
 
       .ghost--opp-bench,
       .zone--opp-bench {
-        top: 6.6vh;
-        width: 70%;
-        height: 11.5%;
+        top: calc(var(--mobile-top-safe) + 3.15rem);
+        width: 56%;
+        height: 10.4dvh;
+        max-height: 5.9rem;
       }
 
       .zone--opp-bench {
-        --bench-card-w: clamp(38px, 9.8vw, 49px);
+        --bench-card-w: clamp(32px, 8.8vw, 44px);
       }
 
       .zone--my-bench {
-        --bench-card-w: clamp(42px, 10.9vw, 54px);
+        --bench-card-w: clamp(36px, 9.8vw, 48px);
       }
 
       .zone--opp-prizes,
@@ -915,41 +929,57 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       }
 
       .zone--opp-active {
-        top: 24.5%;
-        left: 38%;
+        top: clamp(10.4rem, 25dvh, 13.5rem);
+        left: 32%;
       }
 
       .zone--my-active {
-        bottom: 37.5%;
-        left: 62%;
+        top: clamp(17.8rem, 43dvh, 23rem);
+        bottom: auto;
+        left: 68%;
       }
 
       .ghost--my-prizes,
       .zone--my-prizes {
-        bottom: calc(var(--hand-zone-h) + 1.1vh);
-        left: .8%;
-        width: 18%;
-        height: 12.5%;
+        bottom: calc(var(--hand-zone-h) + 4.7rem + var(--mobile-bottom-safe));
+        left: .45rem;
+        width: 20%;
+        height: 10.6dvh;
+        max-height: 5.8rem;
       }
 
       .ghost--my-deck,
       .zone--my-deck {
-        bottom: calc(var(--hand-zone-h) + 1.1vh);
-        right: .8%;
-        width: 18%;
-        height: 12.5%;
+        bottom: calc(var(--hand-zone-h) + 4.7rem + var(--mobile-bottom-safe));
+        right: .45rem;
+        width: 20%;
+        height: 10.6dvh;
+        max-height: 5.8rem;
       }
 
       .ghost--my-bench,
       .zone--my-bench {
-        bottom: calc(var(--hand-zone-h) + 2vh);
-        width: 68%;
-        height: 12.5%;
+        bottom: calc(var(--hand-zone-h) + 5rem + var(--mobile-bottom-safe));
+        width: 56%;
+        height: 10.4dvh;
+        max-height: 5.9rem;
       }
 
       .zone--hand {
-        left: 4%;
-        width: 92%;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: calc(var(--hand-zone-h) + var(--mobile-bottom-safe));
+        align-items: flex-end;
+        padding-bottom: var(--mobile-bottom-safe);
+        box-sizing: border-box;
+        z-index: 20;
+        background:
+          linear-gradient(180deg, transparent 0%, rgba(2, 6, 23, .78) 22%, rgba(2, 6, 23, .96) 100%);
+        border-top: 1px solid rgba(255, 255, 255, .09);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
       }
 
       .zone--opp-hand-count {
@@ -957,46 +987,59 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       }
 
       .zone--hud-right {
-        right: .5rem;
-        bottom: calc(var(--hand-zone-h) + .55rem);
+        inset: auto 0 calc(var(--hand-zone-h) + var(--mobile-bottom-safe)) 0;
+        height: 0;
+        width: 100%;
+        align-items: stretch;
+        pointer-events: none;
+        z-index: 22;
       }
 
       .zone--bottom-left {
-        left: .45rem;
-        bottom: .45rem;
+        left: .5rem;
+        bottom: calc(var(--hand-zone-h) + 1rem + var(--mobile-bottom-safe));
+        z-index: 23;
+      }
+
+      .chrome--gear {
+        top: var(--mobile-top-safe);
+        right: .5rem;
+        width: 42px;
+        height: 42px;
+        z-index: 24;
       }
     }
 
     @media (max-width: 430px) {
       :host {
-        --active-card-w: clamp(76px, 21vw, 92px);
-        --hand-card-w: clamp(56px, 15.8vw, 68px);
-        --hand-zone-h: clamp(88px, 14vh, 108px);
+        --active-card-w: clamp(82px, 23vw, 98px);
+        --hand-card-w: clamp(60px, 16.4vw, 72px);
+        --hand-zone-h: clamp(108px, 15dvh, 122px);
       }
 
       .zone--opp-active {
-        top: 24%;
-        left: 36%;
+        top: clamp(9.8rem, 24dvh, 12.4rem);
+        left: 32%;
       }
 
       .zone--my-active {
-        bottom: 38%;
-        left: 64%;
+        top: clamp(16.8rem, 42dvh, 21.2rem);
+        left: 68%;
       }
 
       .ghost--opp-bench,
       .zone--opp-bench,
       .ghost--my-bench,
       .zone--my-bench {
-        width: 66%;
+        width: 54%;
       }
 
       .zone--opp-bench {
-        --bench-card-w: clamp(34px, 9vw, 42px);
+        --bench-card-w: clamp(30px, 8.4vw, 39px);
       }
 
       .zone--my-bench {
-        --bench-card-w: clamp(37px, 9.8vw, 46px);
+        --bench-card-w: clamp(34px, 9.4vw, 43px);
       }
     }
   `],

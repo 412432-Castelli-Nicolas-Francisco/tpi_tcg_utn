@@ -214,38 +214,65 @@
   .action-error-toast,
   .action-feedback-toast,
   .target-select-banner {
-    left: 1rem;
-    width: min(280px, calc(100vw - 2rem));
+    left: .75rem;
+    right: .75rem;
+    width: auto;
+    max-width: none;
+    padding: .5rem .7rem;
+    border-radius: 10px;
+    font-size: .72rem;
+    z-index: calc(var(--z-toasts, 60) + 10);
   }
 
   .action-error-toast,
   .action-feedback-toast {
-    top: 10rem;
+    top: max(3.4rem, calc(env(safe-area-inset-top) + 3.4rem));
   }
 
   .target-select-banner {
-    top: 5.8rem;
+    top: auto;
+    bottom: calc(var(--hand-zone-h, 112px) + 10.25rem + max(.5rem, env(safe-area-inset-bottom)));
+    flex-direction: row;
+    justify-content: space-between;
+    gap: .6rem;
+    text-align: left;
   }
 
   .combat-banner {
     top: auto;
-    right: 1rem;
-    bottom: 9.5rem;
-    width: min(280px, calc(100vw - 2rem));
+    left: .75rem;
+    right: .75rem;
+    bottom: calc(var(--hand-zone-h, 112px) + 8.55rem + max(.5rem, env(safe-area-inset-bottom)));
+    width: auto;
+    max-width: none;
+    padding: .48rem .7rem;
+    font-size: .68rem;
+    letter-spacing: .04em;
   }
 
   .prize-reminder-banner {
-    top: 5.8rem;
-    left: 1rem;
+    top: auto;
+    left: .75rem;
+    right: .75rem;
+    bottom: calc(var(--hand-zone-h, 112px) + 10.25rem + max(.5rem, env(safe-area-inset-bottom)));
     gap: .45rem;
-    width: min(280px, calc(100vw - 2rem));
+    width: auto;
     padding: .5rem;
+    z-index: calc(var(--z-toasts, 60) + 11);
   }
   .prize-reminder-banner__eyebrow {
     display: none;
   }
   .prize-reminder-banner__text {
     font-size: .8rem;
+  }
+
+  .slow-network-badge {
+    bottom: calc(var(--hand-zone-h, 112px) + .65rem + max(.5rem, env(safe-area-inset-bottom)));
+    width: min(16rem, calc(100vw - 1.5rem));
+    justify-content: center;
+    padding: .46rem .7rem;
+    font-size: .68rem;
   }
 }
 
@@ -642,10 +669,51 @@
   border-radius: 1px;
   align-self: center;
 }
+
+@media (max-width: 640px) {
+  .bench-stadium-row {
+    padding: 0 3px;
+    gap: 2px;
+
+    .bench-stadium-spacer {
+      display: none;
+    }
+
+    app-bench-zone {
+      flex: 1 1 auto;
+    }
+
+    app-stadium-zone {
+      flex: 0 0 calc(var(--bench-card-w, 44px) * .92);
+    }
+  }
+
+  .bench-stadium-divider {
+    height: 58%;
+    opacity: .65;
+  }
+}
 .bottom-left-wrap {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .bottom-left-wrap {
+    gap: .34rem;
+    max-width: calc(100vw - 1rem);
+    pointer-events: auto;
+  }
+
+  .bottom-left-wrap app-player-frame {
+    max-width: min(8.6rem, 34vw);
+  }
+
+  .bottom-left-wrap app-chat-toggle,
+  .bottom-left-wrap app-battle-log-toggle {
+    flex: 0 0 auto;
+  }
 }
 .board-slot-anchor {
   width: 100%;

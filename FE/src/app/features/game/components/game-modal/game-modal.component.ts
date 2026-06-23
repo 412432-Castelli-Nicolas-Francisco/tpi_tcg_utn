@@ -272,8 +272,29 @@ export type GameModalTone = 'default' | 'success' | 'danger';
 
       .game-modal-panel {
         width: 100%;
-        max-height: min(92dvh, 52rem);
+        max-height: min(88dvh, 52rem);
         border-radius: 22px 22px 16px 16px;
+      }
+
+      .game-modal-panel__header {
+        gap: .65rem;
+        padding: .95rem .95rem .55rem;
+      }
+
+      .game-modal-panel__emblem {
+        width: 2.05rem;
+        height: 2.05rem;
+        margin-bottom: .4rem;
+      }
+
+      .game-modal-panel__close {
+        width: 2.45rem;
+        height: 2.45rem;
+        margin: -.25rem -.25rem 0 0;
+      }
+
+      .game-modal-panel__body {
+        padding: 0 .85rem 1rem;
       }
     }
 

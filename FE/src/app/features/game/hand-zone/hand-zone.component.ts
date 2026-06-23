@@ -472,22 +472,64 @@ interface HandCardGroup {
 
     @media (max-width: 640px) {
       .hand-zone {
-        --hand-rest-y: calc(var(--hand-card-w, 78px) * .7);
+        justify-content: flex-start;
+        align-items: flex-end;
+        height: var(--hand-zone-h, 120px);
+        min-width: 0;
+        max-width: 100vw;
+        padding: .45rem .7rem .3rem;
+        box-sizing: border-box;
+        overflow-x: auto;
+        overflow-y: visible;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        --hand-rest-y: calc(var(--hand-card-w, 78px) * .54);
+      }
+
+      .hand-zone::-webkit-scrollbar {
+        display: none;
       }
 
       .hand-card {
-        margin-inline: -9px;
+        flex-basis: var(--hand-card-w, 78px);
+        margin-inline: -4px;
+        scroll-snap-align: center;
+        touch-action: pan-x;
+        transform: translateY(var(--hand-rest-y)) rotate(0deg);
+      }
+
+      .hand-zone:not(.hand-zone--dragging) .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder).playable:hover,
+      .hand-zone:not(.hand-zone--dragging) .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder):not(.playable):hover {
+        transform: translateY(calc(var(--hand-rest-y) - 8px)) rotate(0deg) scale(1.01);
       }
 
       .hand-actions {
+        position: fixed;
+        left: .75rem;
+        right: .75rem;
+        bottom: calc(var(--hand-zone-h, 120px) + 7.1rem + max(.45rem, env(safe-area-inset-bottom)));
+        z-index: 10001;
         flex-wrap: wrap;
         justify-content: center;
-        width: min(240px, 88vw);
+        width: auto;
+        max-width: none;
+        padding: .42rem;
+        transform: none;
+        border-radius: 12px;
+        background: rgba(4, 8, 18, .92);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
       }
 
       .hand-action {
         flex: 1 1 calc(50% - 4px);
-        min-width: 84px;
+        min-width: 7.2rem;
+        min-height: 44px;
+        padding: 0 .7rem;
+        border-radius: 10px;
+        font-size: .64rem;
       }
 
       .hand-card-count {
@@ -501,12 +543,12 @@ interface HandCardGroup {
 
     @media (max-width: 430px) {
       .hand-card {
-        margin-inline: -10px;
+        margin-inline: -5px;
       }
 
       .hand-action {
-        min-width: 76px;
-        font-size: .54rem;
+        min-width: 6.6rem;
+        font-size: .58rem;
       }
     }
   `],

@@ -688,6 +688,107 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     .active-empty.side-player   { border-color: rgba(248, 113, 113, 0.5); }
     .active-empty__label { font-size: .65rem; color: #6b7280; }
 
+    @media (max-width: 640px) {
+      .active-card-stack {
+        padding: 10px;
+        margin: -10px;
+      }
+
+      .active-card::before,
+      .active-card-stack--hovered .active-card::before,
+      .active-card-stack:focus-visible .active-card::before {
+        display: none;
+      }
+
+      .hp-corner {
+        top: 5px;
+        right: 5px;
+        padding: 2px 5px;
+      }
+
+      .hp-corner__label {
+        font-size: .34rem;
+      }
+
+      .hp-corner__value {
+        font-size: .48rem;
+      }
+
+      .damage-badge {
+        right: 4px;
+        padding: 3px 4px;
+      }
+
+      .damage-badge__val {
+        font-size: .66rem;
+      }
+
+      .energies {
+        left: 4px;
+        bottom: 4px;
+        gap: 2px;
+      }
+
+      .energy-pip {
+        width: 18px;
+        height: 18px;
+      }
+
+      .statuses {
+        right: 4px;
+        bottom: 4px;
+      }
+
+      .status-chip {
+        font-size: .46rem;
+        padding-inline: 3px;
+      }
+
+      .badge {
+        top: 25px;
+        right: 5px;
+        font-size: .48rem;
+      }
+
+      .attack-tray {
+        position: fixed;
+        left: .65rem;
+        right: .65rem;
+        bottom: calc(var(--hand-zone-h, 112px) + 8.9rem + max(.45rem, env(safe-area-inset-bottom)));
+        z-index: 10002;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+        gap: .45rem;
+        padding: .4rem;
+        border: 1px solid rgba(255, 255, 255, .12);
+        border-radius: 12px;
+        background: rgba(4, 8, 18, .9);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, .5);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+
+      .attack-chip {
+        min-height: 44px;
+        border-radius: 10px;
+        padding: .5rem .62rem;
+      }
+
+      .attack-chip:hover:not(:disabled),
+      .attack-chip:focus-visible:not(:disabled) {
+        transform: none;
+      }
+
+      .attack-chip__name {
+        font-size: .68rem;
+      }
+
+      .attack-chip__damage {
+        min-width: 2rem;
+        font-size: .72rem;
+      }
+    }
+
     /* ── Landing-flight suppression ─────────────────────────────────── */
     .active-card--landing {
       opacity: 0 !important;
