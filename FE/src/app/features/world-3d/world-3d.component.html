@@ -73,7 +73,7 @@
 
     <!-- Chat log -->
     @if (chatLog().length > 0) {
-      <div class="chat-log">
+      <div #chatLog class="chat-log">
         @for (entry of chatLog(); track entry.id) {
           <div class="chat-log-entry">
             <span class="chat-log-name" [style.color]="entry.color">{{ entry.username }}</span>

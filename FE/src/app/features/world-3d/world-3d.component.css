@@ -312,10 +312,10 @@
   flex-direction: column;
   gap: 0.25rem;
   max-width: min(380px, 45vw);
-  /* Muestra solo los últimos 8 mensajes visibles */
   max-height: calc(8 * 2rem);
-  overflow: hidden;
-  pointer-events: none;
+  overflow-y: auto;
+  pointer-events: auto;
+  scrollbar-width: none;
 }
 
 .chat-log-entry {

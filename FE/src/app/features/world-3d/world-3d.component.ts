@@ -43,6 +43,7 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
   private readonly lobbyStatus = inject(WorldLobbyStatusService);
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('gl');
   private readonly chatInputRef = viewChild<ElementRef<HTMLInputElement>>('chatInput');
+  private readonly chatLogRef = viewChild<ElementRef<HTMLElement>>('chatLog');
 
   readonly loading = signal(true);
   readonly lobbies = LOBBIES;
@@ -66,6 +67,7 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
       if (entry) {
         this.chatLog.update(log => [...log.slice(-49), entry]);
         this.engine?.showRemoteChatBubble(entry.username, entry.text);
+        this.scrollChatLog();
       }
     });
 
@@ -137,19 +139,27 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
 
   submitChat(text: string): void {
     const trimmed = text.trim();
-    if (trimmed) {
-      // Mostrar burbuja y log local de forma optimista (sin esperar al servidor)
-      this.engine?.sendChat(trimmed);
-      this.chatLog.update(log => [...log.slice(-49), {
-        username: this.localUsername(),
-        text: trimmed,
-        color: this.localColor(),
-        id: ++_chatIdSeq,
-      }]);
-      // Enviar al servidor para que los demás lo reciban
-      this.worldChat.send(trimmed);
+    if (!trimmed) {
+      this.closeChat();
+      return;
     }
+    this.engine?.sendChat(trimmed);
+    this.chatLog.update(log => [...log.slice(-49), {
+      username: this.localUsername(),
+      text: trimmed,
+      color: this.localColor(),
+      id: ++_chatIdSeq,
+    }]);
+    this.worldChat.send(trimmed);
     this.closeChat();
+    this.scrollChatLog();
+  }
+
+  private scrollChatLog(): void {
+    setTimeout(() => {
+      const el = this.chatLogRef()?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    }, 0);
   }
 
   closeChat(): void {
