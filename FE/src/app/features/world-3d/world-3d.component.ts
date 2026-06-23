@@ -18,7 +18,7 @@ import { WorldEngine } from './engine/world-engine';
 import { LOBBIES, LobbyDef, LobbyId } from './engine/lobbies';
 import { playerColor } from './engine/player-color';
 import { WorldChatService } from './world-chat.service';
-import { WorldLobbyStatusService } from './world-lobby-status.service';
+import { LobbyStatus, WorldLobbyStatusService } from './world-lobby-status.service';
 
 export interface ChatEntry {
   username: string;
@@ -49,6 +49,9 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
   readonly lobbies = LOBBIES;
   readonly phase = signal<'select' | 'playing'>('select');
   readonly lobbyFullError = signal<string | null>(null);
+  readonly lobbyStatuses = signal<Record<string, LobbyStatus>>({});
+
+  private statusRefreshInterval?: ReturnType<typeof setInterval>;
 
   // ── Chat ──────────────────────────────────────────────────────────────
   readonly chatOpen = signal(false);
@@ -93,6 +96,21 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     document.addEventListener('keydown', this.onDocKeyDown);
+    this.refreshLobbyStatuses();
+    this.statusRefreshInterval = setInterval(() => {
+      if (this.phase() === 'select') this.refreshLobbyStatuses();
+    }, 10_000);
+  }
+
+  private async refreshLobbyStatuses(): Promise<void> {
+    const results = await Promise.allSettled(
+      LOBBIES.map(l => this.lobbyStatus.getStatus(l.id)),
+    );
+    const map: Record<string, LobbyStatus> = {};
+    results.forEach((r, i) => {
+      if (r.status === 'fulfilled') map[LOBBIES[i].id] = r.value;
+    });
+    this.lobbyStatuses.set(map);
   }
 
   async selectLobby(lobby: LobbyDef): Promise<void> {
@@ -169,6 +187,7 @@ export class World3dComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     document.removeEventListener('keydown', this.onDocKeyDown);
+    clearInterval(this.statusRefreshInterval);
     clearInterval(this.positionInterval);
     this.worldChat.disconnect();
     this.engine?.dispose();
