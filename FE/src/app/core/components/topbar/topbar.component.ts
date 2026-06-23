@@ -58,6 +58,7 @@ export class TopbarComponent implements OnInit {
   // readonly addingCoins = signal(false);
 
   readonly displayName = computed(() => this.currentUser()?.username ?? 'Trainer');
+  readonly avatarUrl = computed(() => this.currentUser()?.avatarUrl ?? null);
   readonly userInitials = computed(() =>
     this.displayName()
       .split(/\s|_/)

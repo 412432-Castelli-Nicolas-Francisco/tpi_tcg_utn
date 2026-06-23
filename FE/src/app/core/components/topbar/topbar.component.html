@@ -157,11 +157,16 @@
       <button
         type="button"
         class="trainer-avatar-btn"
+        [class.has-avatar]="avatarUrl()"
         aria-haspopup="menu"
         [attr.aria-expanded]="showUserMenu()"
         (click)="toggleUserMenu($event)"
       >
-        {{ userInitials() }}
+        @if (avatarUrl(); as avatar) {
+          <img [src]="avatar" alt="" class="trainer-avatar-img" />
+        } @else {
+          {{ userInitials() }}
+        }
       </button>
 
       @if (showUserMenu()) {

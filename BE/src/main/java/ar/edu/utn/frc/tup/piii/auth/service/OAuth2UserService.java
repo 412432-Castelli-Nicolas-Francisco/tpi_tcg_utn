@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.auth.service;
 
+import ar.edu.utn.frc.tup.piii.auth.DefaultAvatars;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.entity.UserOAuthAccount;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserOAuthAccountRepository;
@@ -115,6 +116,7 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
                 .username(username)
                 .email(email)
                 .emailVerified(true)
+                .avatarUrl(DefaultAvatars.random())
                 .build());
 
         oAuthAccountRepository.save(UserOAuthAccount.builder()

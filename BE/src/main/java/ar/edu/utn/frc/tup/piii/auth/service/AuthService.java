@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.auth.service;
 
+import ar.edu.utn.frc.tup.piii.auth.DefaultAvatars;
 import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
@@ -70,6 +71,7 @@ public class AuthService {
                 .passwordHash(passwordEncoder.encode(request.password()))
                 .emailVerified(false)
                 .registrationIp(registrationIp)
+                .avatarUrl(DefaultAvatars.random())
                 .build();
         userRepository.save(user);
         log.info("Registered new user: {}", user.getUsername());

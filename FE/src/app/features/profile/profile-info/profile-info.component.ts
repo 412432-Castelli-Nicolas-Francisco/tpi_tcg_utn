@@ -2,10 +2,8 @@ import {
   Component,
   computed,
   DestroyRef,
-  ElementRef,
   inject,
   signal,
-  ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe, NgOptimizedImage } from '@angular/common';
@@ -13,20 +11,22 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProfileService, PublicProfile, UserProfile } from '../services/profile.service';
+import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
+import { AvatarPickerModalComponent } from '../avatar-picker-modal/avatar-picker-modal.component';
+import { AuthService } from '../../auth/shared/auth.service';
 
 @Component({
   selector: 'app-profile-info',
   templateUrl: './profile-info.component.html',
   styleUrl: './profile-info.component.css',
-  imports: [DatePipe, DecimalPipe, FormsModule, NgOptimizedImage, TranslatePipe],
+  imports: [DatePipe, DecimalPipe, FormsModule, NgOptimizedImage, TranslatePipe, LoadingSpinnerComponent, AvatarPickerModalComponent],
 })
 export class ProfileInfoComponent {
-  @ViewChild('avatarInput') avatarInput!: ElementRef<HTMLInputElement>;
-
   private readonly profileService = inject(ProfileService);
   private readonly destroyRef     = inject(DestroyRef);
   private readonly route          = inject(ActivatedRoute);
   private readonly router         = inject(Router);
+  private readonly authService    = inject(AuthService);
 
   readonly profile       = signal<UserProfile | null>(null);
   readonly publicProfile = signal<PublicProfile | null>(null);
@@ -35,8 +35,9 @@ export class ProfileInfoComponent {
   readonly error         = signal<string | null>(null);
 
   // Avatar
-  readonly avatarSaving  = signal(false);
-  readonly avatarPreview = signal<string | null>(null);
+  readonly avatarSaving   = signal(false);
+  readonly avatarPreview  = signal<string | null>(null);
+  readonly avatarModalOpen = signal(false);
 
   // Username edit
   readonly editingUsername = signal(false);
@@ -117,32 +118,35 @@ export class ProfileInfoComponent {
 
   // ── Avatar ───────────────────────────────────────────────────────────────
 
-  triggerAvatarPicker(): void {
-    this.avatarInput.nativeElement.click();
+  openAvatarPicker(): void {
+    this.avatarModalOpen.set(true);
   }
 
-  onAvatarSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result as string;
-      this.avatarPreview.set(dataUrl);
-      this.saveAvatar(dataUrl);
-    };
-    reader.readAsDataURL(file);
+  closeAvatarPicker(): void {
+    if (this.avatarSaving()) return;
+    this.avatarModalOpen.set(false);
   }
 
-  private saveAvatar(dataUrl: string): void {
+  onAvatarChosen(avatarUrl: string): void {
+    if (avatarUrl === this.profile()?.avatarUrl) {
+      this.avatarModalOpen.set(false);
+      return;
+    }
+    this.saveAvatar(avatarUrl);
+  }
+
+  private saveAvatar(avatarUrl: string): void {
     this.avatarSaving.set(true);
-    this.profileService.updateAvatar(dataUrl)
+    this.avatarPreview.set(avatarUrl);
+    this.profileService.updateAvatar(avatarUrl)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.avatarSaving.set(false);
+          this.avatarModalOpen.set(false);
           const p = this.profile();
-          if (p) this.profile.set({ ...p, avatarUrl: dataUrl });
+          if (p) this.profile.set({ ...p, avatarUrl });
+          this.authService.patchCurrentUser({ avatarUrl });
         },
         error: () => {
           this.avatarSaving.set(false);
