@@ -23,6 +23,100 @@
   overflow: hidden;
 }
 
+/* ── Fondo del reveal: gradiente lineal animado, teñido por rareza ──
+   Cubre todo el overlay. Un gradiente ancho (4 colores contrastados de la
+   familia de la rareza) que se DESPLAZA de lado a lado para que el movimiento
+   se note. Encima, un velo radial oscuro (más fuerte en los bordes) que da
+   contraste a la carta. Common queda estático y oscuro. */
+/* Paleta tipada como <color> para poder interpolarla: al cambiar de rareza,
+   los 4 stops del gradiente morfean suavemente en vez de saltar. */
+@property --pal-a { syntax: '<color>'; inherits: false; initial-value: #0a0514; }
+@property --pal-b { syntax: '<color>'; inherits: false; initial-value: #06030e; }
+@property --pal-c { syntax: '<color>'; inherits: false; initial-value: #100a1a; }
+@property --pal-d { syntax: '<color>'; inherits: false; initial-value: #000000; }
+
+.reveal-aura {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.74) 82%),
+    linear-gradient(115deg, var(--pal-a), var(--pal-b), var(--pal-c), var(--pal-d));
+  background-size: 100% 100%, 220% 100%;
+  background-repeat: no-repeat;
+  background-position: 0 0, 0% 50%;
+  /* Barrido continuo (posición) + morph suave de color al cambiar de rareza. */
+  transition: --pal-a 0.6s ease, --pal-b 0.6s ease, --pal-c 0.6s ease, --pal-d 0.6s ease;
+  animation: auraFade 0.5s ease both, revealGradientShift 9s ease-in-out infinite alternate;
+}
+
+@keyframes auraFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Desplaza el gradiente ancho de un lado al otro (vaivén). */
+@keyframes revealGradientShift {
+  from { background-position: 0 0, 0% 50%; }
+  to   { background-position: 0 0, 100% 50%; }
+}
+
+/* Paletas por rareza: 4 tonos contrastados (oscuro↔claro) de cada familia.
+   Common usa tonos casi negros (movimiento imperceptible, fondo neutro). */
+.reveal-bg-common    { --pal-a: #0a0514; --pal-b: #06030e; --pal-c: #100a1a; --pal-d: #000000; }
+.reveal-bg-uncommon  { --pal-a: #022c22; --pal-b: #10b981; --pal-c: #6ee7b7; --pal-d: #15803d; }
+.reveal-bg-rare      { --pal-a: #082f49; --pal-b: #0ea5e9; --pal-c: #7dd3fc; --pal-d: #1d4ed8; }
+.reveal-bg-epic      { --pal-a: #2e1065; --pal-b: #a855f7; --pal-c: #e879f9; --pal-d: #6d28d9; }
+.reveal-bg-holo      { --pal-a: #422006; --pal-b: #c9a227; --pal-c: #fcd34d; --pal-d: #b45309; }
+.reveal-bg-legendary { --pal-a: #431407; --pal-b: #f59e0b; --pal-c: #fdba74; --pal-d: #ea580c; }
+
+/* Rayos cónicos rotando (sólo holo y legendary). */
+.reveal-rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1500px;
+  height: 1500px;
+  transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.05) 0deg 9deg, transparent 9deg 18deg);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  animation: revealRaysSpin 34s linear infinite;
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+}
+
+.reveal-bg-holo .reveal-rays      { opacity: 0.55; }
+.reveal-bg-legendary .reveal-rays { opacity: 0.85; }
+
+@keyframes revealRaysSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+/* Aura que late (sólo legendary). */
+.reveal-pulse {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 760px;
+  height: 760px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.22) 0%, transparent 60%);
+  opacity: 0;
+}
+
+.reveal-bg-legendary .reveal-pulse {
+  opacity: 1;
+  animation: revealPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes revealPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1);    opacity: 0.45; }
+  50%      { transform: translate(-50%, -50%) scale(1.15); opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-aura  { animation: auraFade 0.5s ease both; }
+  .reveal-rays  { animation: none; }
+  .reveal-pulse { animation: none; }
+}
+
 .pack-cosmos::before,
 .pack-cosmos::after {
   content: '';
@@ -423,6 +517,7 @@
 /* ─── Flipbook Stage ─────────────────────────────────────────────── */
 .flipbook-stage {
   position: relative;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;

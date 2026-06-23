@@ -54,6 +54,13 @@ export class PackOpeningOverlayComponent {
   readonly faceB = signal<RevealedCard | null>(null);
   readonly rotation = computed(() => this.flips() * -180);
 
+  /** Rareza normalizada de la carta a la vista (common cuando se ve el dorso).
+   *  Dirige el gradiente de fondo del reveal. */
+  readonly revealRarity = computed(() => {
+    const c = this.cards()[this.flips() - 1];
+    return c ? this.rarityService.toNormalizedRarity(c.rarity) : 'common';
+  });
+
   private readonly FLIP_MS = 800;
   private isFlipping = false;
   /** Oculta la imagen original del sobre cuando se generan los fragmentos. */

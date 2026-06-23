@@ -1,5 +1,14 @@
 <div class="pack-overlay" (click)="onOverlayClick($event)" role="dialog" aria-modal="true" [attr.aria-label]="'SHOP.PACK_OVERLAY.ARIA' | translate">
   <div class="pack-cosmos"></div>
+
+  <!-- Fondo teñido por la rareza de la carta revelada (cubre todo el overlay) -->
+  @if (phase() === 'reveal') {
+    <div [class]="'reveal-aura reveal-bg-' + revealRarity()" aria-hidden="true">
+      <div class="reveal-rays"></div>
+      <div class="reveal-pulse"></div>
+    </div>
+  }
+
   <button class="pack-close" (click)="onClose()" type="button" [attr.aria-label]="'SHOP.PACK_OVERLAY.ARIA_CLOSE' | translate">✕</button>
 
   <!-- Pack counter for multiple packs -->
