@@ -807,6 +807,11 @@
   100% { background-position: 50% 108%; opacity: 0; }
 }
 
+@keyframes mobileLightningBreath {
+  0%, 100% { opacity: 0.46; filter: drop-shadow(0 0 4px rgba(255,240,100,0.62)) drop-shadow(0 0 14px rgba(255,200,40,0.35)); }
+  50% { opacity: 0.86; filter: drop-shadow(0 0 7px rgba(255,250,150,0.95)) drop-shadow(0 0 24px rgba(255,210,52,0.62)); }
+}
+
 
 
 @media (max-width: 820px) {
@@ -827,37 +832,46 @@
     aspect-ratio: 1520 / 704;
   }
 
-  .mode-glow,
   .mode-eye-shine,
-  .mode-lightning {
+  .mode-pve-floor-breath,
+  .mode-pvp-wall-breath {
     display: none;
   }
 
-  .mode-pve-floor-breath,
-  .mode-pvp-wall-breath {
+  .mode-glow,
+  .mode-lightning {
     display: block;
-    z-index: -1;
-    filter: saturate(1.15);
   }
 
-  .mode-pve-floor-breath {
-    background: radial-gradient(
-      ellipse 100% 34% at 50% 100%,
-      rgba(76, 147, 255, 0.58) 0%,
-      rgba(135, 213, 255, 0.28) 44%,
-      transparent 74%
-    );
-    animation-duration: 3.2s;
+  .mode-card--pve .mode-glow {
+    background-position: 50% 48%;
+    background-size: 78% auto;
   }
 
-  .mode-pvp-wall-breath {
-    background: radial-gradient(
-      ellipse 68% 86% at 52% 50%,
-      rgba(73, 214, 132, 0.34) 0%,
-      rgba(134, 255, 188, 0.17) 46%,
-      transparent 74%
-    );
-    animation-duration: 3.8s;
+  .mode-card--pve .mode-glow--horns {
+    opacity: 0.78;
+    transform: scale(1.015);
+    animation: pveBreathHorns 3.2s ease-in-out infinite;
+  }
+
+  .mode-card--pve .mode-glow--crystals {
+    opacity: 0.72;
+    transform: scale(1.015);
+    animation: pveBreathCrystals 3.7s ease-in-out infinite;
+  }
+
+  .mode-card--private .mode-lightning {
+    opacity: 0.72;
+    mask-position: 50% 46%;
+    mask-size: 78% auto;
+    animation: mobileLightningBreath 3.2s ease-in-out infinite;
+    -webkit-mask-position: 50% 46%;
+    -webkit-mask-size: 78% auto;
+  }
+
+  .mode-card--private .mode-lightning::before,
+  .mode-card--private .mode-lightning::after {
+    animation-play-state: running;
   }
 }
 
@@ -1414,6 +1428,35 @@
 
   .mode-card:hover .mode-accent {
     opacity: 0;
+  }
+
+  .mode-card--pve:hover .mode-glow--horns {
+    opacity: 0.78;
+    transform: scale(1.015);
+    animation: pveBreathHorns 3.2s ease-in-out infinite;
+  }
+
+  .mode-card--pve:hover .mode-glow--crystals {
+    opacity: 0.72;
+    transform: scale(1.015);
+    animation: pveBreathCrystals 3.7s ease-in-out infinite;
+  }
+
+  .mode-card--private:hover .mode-lightning {
+    opacity: 0.72;
+    animation: mobileLightningBreath 3.2s ease-in-out infinite;
+  }
+
+  .mode-card--private:hover .mode-lightning:not(.mode-lightning--extra):not(.mode-lightning--down) {
+    transform: scale(1.015);
+  }
+
+  .mode-card--private:hover .mode-lightning--extra {
+    transform: scaleX(-1.015) scaleY(1.015) translateX(-78%);
+  }
+
+  .mode-card--private:hover .mode-lightning--down {
+    transform: scale(1.015) scaleY(-1) translateY(8%);
   }
 
   .mode-card--ranked:hover .ranked-ash {
