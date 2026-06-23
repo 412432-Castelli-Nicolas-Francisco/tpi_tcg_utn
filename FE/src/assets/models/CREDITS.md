@@ -13,6 +13,7 @@ Modelos usados en la feature del mundo 3D. Uso académico (TP, no comercial).
 | `creature-raichu.glb` | Raichu (#0026) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 369KB |
 | `creature-sandshrew.glb` | Sandshrew (#0027) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 348KB |
 | `creature-sandslash.glb` | Sandslash (#0028) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 743KB |
+| `creature-diglett.glb` | Diglett (#0050) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 360KB |
 | `creature-venomoth.glb` | Venomoth (#0049) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 303KB |
 | `creature-venonat.glb` | Venonat (#0048) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 507KB |
 | `creature-vileplume.glb` | Vileplume (#0045) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 240KB |
