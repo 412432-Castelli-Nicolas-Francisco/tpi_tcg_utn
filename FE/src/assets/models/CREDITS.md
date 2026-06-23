@@ -12,6 +12,7 @@ Modelos usados en la feature del mundo 3D. Uso académico (TP, no comercial).
 | `creature-ivysaur.glb` | Ivysaur (#0002) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 418KB |
 | `creature-raichu.glb` | Raichu (#0026) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 369KB |
 | `creature-sandshrew.glb` | Sandshrew (#0027) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 348KB |
+| `creature-sandslash.glb` | Sandslash (#0028) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 743KB |
 | `creature-venusaur.glb` | Venusaur (#0003) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 586KB |
 | `creature-charmander.glb` | Charmander (#0004) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 247KB |
 | `creature-charmeleon.glb` | Charmeleon (#0005) | Game Freak / The Pokémon Company | propietaria | SCVI dump; PBR alb+nrm+ao; 355KB |
