@@ -1,10 +1,11 @@
 <div class="pack-overlay" (click)="onOverlayClick($event)" role="dialog" aria-modal="true" [attr.aria-label]="'SHOP.PACK_OVERLAY.ARIA' | translate">
+  <!-- Grid de papel cuadriculado de fondo (todas las etapas) -->
+  <div class="pack-grid" aria-hidden="true"></div>
   <div class="pack-cosmos"></div>
 
   <!-- Fondo teñido por la rareza de la carta revelada (cubre todo el overlay) -->
   @if (phase() === 'reveal') {
     <div [class]="'reveal-aura reveal-bg-' + revealRarity()" aria-hidden="true">
-      <div class="reveal-rays"></div>
       <div class="reveal-pulse"></div>
     </div>
   }
@@ -91,6 +92,7 @@
 
   <!-- REVEAL -->
   @if (phase() === 'reveal') {
+    <canvas #fireworksCanvas class="fireworks-canvas" aria-hidden="true"></canvas>
     <div class="cards-reveal-stage">
       @if (flips() > 0) {
         <div class="reveal-counter">
@@ -113,9 +115,16 @@
           ></div>
         }
       </div>
+    </div>
+
+    <!-- Pie fijo: hint + saltar apertura -->
+    <div class="reveal-footer">
       <div class="tap-hint">
         {{ (flips() === 0 ? 'SHOP.PACK_OVERLAY.HINT_REVEAL' : (flips() >= cards().length ? 'SHOP.PACK_OVERLAY.HINT_SUMMARY' : 'SHOP.PACK_OVERLAY.HINT_NEXT')) | translate }}
       </div>
+      <button class="skip-btn" type="button" (click)="skipToSummary()">
+        {{ 'SHOP.PACK_OVERLAY.SKIP' | translate }}
+      </button>
     </div>
   }
 

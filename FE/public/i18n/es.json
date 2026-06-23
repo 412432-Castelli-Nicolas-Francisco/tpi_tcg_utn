@@ -868,7 +868,8 @@
       "HINT_REVEAL": "Hacé clic para revelar",
       "HINT_NEXT": "Hacé clic para la siguiente",
       "HINT_SUMMARY": "Ver resumen",
-      "FLIPBOOK_HINT": "Deslizá para ver todas las cartas"
+      "FLIPBOOK_HINT": "Deslizá para ver todas las cartas",
+      "SKIP": "Saltar apertura"
     },
     "ELEMENTAL_GRID": {
       "ARIA": "Sobres de fuerzas elementales",

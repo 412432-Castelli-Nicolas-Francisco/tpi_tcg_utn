@@ -23,6 +23,45 @@
   overflow: hidden;
 }
 
+/* ── Grid de papel cuadriculado (fondo de la apertura) ──
+   Capa TRANSPARENTE (solo líneas) por encima del gradiente de rareza pero
+   debajo del contenido. Líneas menores + mayores (cada 5) + puntos en las
+   intersecciones mayores. Adaptado al tema oscuro/dorado. */
+.pack-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+
+  --grid-hue: 45;
+  --grid-gap: 26px;
+  --grid-opacity: 0.22;
+  --grid-minor: hsl(var(--grid-hue) 60% 80% / calc(var(--grid-opacity) * 0.16));
+  --grid-major: hsl(var(--grid-hue) 60% 80% / calc(var(--grid-opacity) * 0.40));
+  --grid-dot: hsl(var(--grid-hue) 60% 85% / var(--grid-opacity));
+
+  background-color: transparent;
+  background-image:
+    radial-gradient(circle at center, var(--grid-dot) 0 1.5px, transparent 2.2px),
+    linear-gradient(var(--grid-major) 0 1px, transparent 1px calc(var(--grid-gap) * 5)),
+    linear-gradient(to right, var(--grid-major) 0 1px, transparent 1px calc(var(--grid-gap) * 5)),
+    linear-gradient(var(--grid-minor) 0 1px, transparent 1px var(--grid-gap)),
+    linear-gradient(to right, var(--grid-minor) 0 1px, transparent 1px var(--grid-gap));
+  background-size:
+    calc(var(--grid-gap) * 5) calc(var(--grid-gap) * 5),
+    calc(var(--grid-gap) * 5) calc(var(--grid-gap) * 5),
+    calc(var(--grid-gap) * 5) calc(var(--grid-gap) * 5),
+    var(--grid-gap) var(--grid-gap),
+    var(--grid-gap) var(--grid-gap);
+  background-position:
+    calc(var(--grid-gap) * -2.5) calc(var(--grid-gap) * -2.5),
+    0 0, 0 0, 0 0, 0 0;
+  background-repeat: repeat;
+  animation: gridFadeIn 0.5s ease both;
+}
+
+@keyframes gridFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
 /* ── Fondo del reveal: gradiente lineal animado, teñido por rareza ──
    Cubre todo el overlay. Un gradiente ancho (4 colores contrastados de la
    familia de la rareza) que se DESPLAZA de lado a lado para que el movimiento
@@ -34,6 +73,17 @@
 @property --pal-b { syntax: '<color>'; inherits: false; initial-value: #06030e; }
 @property --pal-c { syntax: '<color>'; inherits: false; initial-value: #100a1a; }
 @property --pal-d { syntax: '<color>'; inherits: false; initial-value: #000000; }
+
+/* Canvas de fuegos artificiales (sólo activo con carta holo ex). Cubre todo
+   el overlay, sobre la carta, sin capturar clicks. */
+.fireworks-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+}
 
 .reveal-aura {
   position: absolute;
@@ -68,26 +118,6 @@
 .reveal-bg-holo      { --pal-a: #422006; --pal-b: #c9a227; --pal-c: #fcd34d; --pal-d: #b45309; }
 .reveal-bg-legendary { --pal-a: #431407; --pal-b: #f59e0b; --pal-c: #fdba74; --pal-d: #ea580c; }
 
-/* Rayos cónicos rotando (sólo holo y legendary). */
-.reveal-rays {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 1500px;
-  height: 1500px;
-  transform: translate(-50%, -50%);
-  background: repeating-conic-gradient(rgba(255, 255, 255, 0.05) 0deg 9deg, transparent 9deg 18deg);
-  opacity: 0;
-  transition: opacity 0.6s ease;
-  animation: revealRaysSpin 34s linear infinite;
-  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 68%);
-  mask-image: radial-gradient(circle, #000 25%, transparent 68%);
-}
-
-.reveal-bg-holo .reveal-rays      { opacity: 0.55; }
-.reveal-bg-legendary .reveal-rays { opacity: 0.85; }
-
-@keyframes revealRaysSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 
 /* Aura que late (sólo legendary). */
 .reveal-pulse {
@@ -113,7 +143,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .reveal-aura  { animation: auraFade 0.5s ease both; }
-  .reveal-rays  { animation: none; }
   .reveal-pulse { animation: none; }
 }
 
@@ -514,8 +543,8 @@
   50% { transform: translateY(-5px); }
 }
 
-/* ─── Flipbook Stage ─────────────────────────────────────────────── */
-.flipbook-stage {
+/* ─── Reveal Stage ─────────────────────────────────────────────── */
+.cards-reveal-stage {
   position: relative;
   z-index: 5;
   display: flex;
@@ -523,7 +552,8 @@
   align-items: center;
   gap: 24px;
   width: 100%;
-  z-index: 5;
+  max-width: min(650px, 92vw);
+  padding: 0 24px;
 }
 
 /* La carta real entra asentándose (sin parpadeo de opacidad desde 0), para
@@ -710,6 +740,52 @@
   color: rgba(240, 232, 208, 0.5);
   text-transform: uppercase;
   animation: ctaPulse 1.4s ease-in-out infinite;
+}
+
+/* El resumen va por encima del grid de fondo. */
+app-pack-summary {
+  position: relative;
+  z-index: 5;
+}
+
+/* Pie fijo de la fase reveal: hint + botón saltar, anclados abajo. */
+.reveal-footer {
+  position: absolute;
+  bottom: 28px;
+  left: 0;
+  right: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.reveal-footer .skip-btn {
+  pointer-events: auto;
+}
+
+/* Botón "saltar apertura" → directo al resumen. */
+.skip-btn {
+  padding: 8px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 39, 0.3);
+  background: rgba(0, 0, 0, 0.35);
+  font-family: var(--font-family-base);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(240, 232, 208, 0.6);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.skip-btn:hover {
+  border-color: rgba(201, 162, 39, 0.55);
+  color: #f0e8d0;
+  background: rgba(201, 162, 39, 0.1);
 }
 
 /* ── Reduced motion ── La desfragmentación se omite desde el TS (pasa directo

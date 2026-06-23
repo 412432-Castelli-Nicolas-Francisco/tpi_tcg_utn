@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, computed, afterNextRender, inject, viewChild, DestroyRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, computed, effect, afterNextRender, inject, viewChild, DestroyRef } from '@angular/core';
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { Card } from '../../../../shared/models/card.models';
 import { PackTheme } from '../../services/shop-theme.service';
@@ -76,6 +76,19 @@ export class PackOpeningOverlayComponent {
   private fragTimeline: gsap.core.Timeline | null = null;
   private fragmentLayer: HTMLElement | null = null;
 
+  // ── Fuegos artificiales (sólo mientras se ve una carta holo ex) ──
+  readonly fxCanvas = viewChild<ElementRef<HTMLCanvasElement>>('fireworksCanvas');
+  readonly showFireworks = computed(() => {
+    if (this.phase() !== 'reveal') return false;
+    const c = this.cards()[this.flips() - 1];
+    return c ? this.isHoloEx(c.rarity) : false;
+  });
+  private fxCtx: CanvasRenderingContext2D | null = null;
+  private fxParticles: { x: number; y: number; vx: number; vy: number; r: number; color: string; alpha: number }[] = [];
+  private fxRaf = 0;
+  private fxNextSpawn = 0;
+  private fxRunning = false;
+
   private readonly audioService = inject(AudioService);
   private readonly anim = inject(AnimationService);
   private readonly destroyRef = inject(DestroyRef);
@@ -89,8 +102,27 @@ export class PackOpeningOverlayComponent {
       closeBtn?.focus();
     });
 
+    // Arranca/detiene los fuegos según haya o no una carta holo ex a la vista.
+    effect(() => {
+      const on = this.showFireworks();
+      const canvas = this.fxCanvas()?.nativeElement;
+      if (on && canvas) {
+        this.startFireworks(canvas);
+      } else if (!on) {
+        this.stopFireworks();
+      }
+    });
+
     // Limpieza ante destrucción del componente (cambio de pack / cierre).
-    this.destroyRef.onDestroy(() => this.teardownFragments());
+    this.destroyRef.onDestroy(() => {
+      this.teardownFragments();
+      this.stopFireworks();
+    });
+  }
+
+  private isHoloEx(rarity: string): boolean {
+    const r = (rarity ?? '').toLowerCase();
+    return r.includes('holo') && r.includes('ex');
   }
 
   startOpening(): void {
@@ -238,6 +270,91 @@ export class PackOpeningOverlayComponent {
     }
   }
 
+  /* ── Fuegos artificiales (canvas) ── */
+  private startFireworks(canvas: HTMLCanvasElement): void {
+    if (this.fxRunning || this.anim.isMotionReduced()) return;
+    canvas.width = canvas.clientWidth || window.innerWidth;
+    canvas.height = canvas.clientHeight || window.innerHeight;
+    this.fxCtx = canvas.getContext('2d');
+    if (!this.fxCtx) return;
+    this.fxParticles = [];
+    this.fxNextSpawn = 0;
+    this.fxRunning = true;
+    this.spawnFirework(canvas.width / 2, canvas.height * 0.4);
+    this.fxRaf = requestAnimationFrame((t) => this.fxFrame(t, canvas));
+  }
+
+  private stopFireworks(): void {
+    if (!this.fxRunning && !this.fxRaf) return;
+    this.fxRunning = false;
+    if (this.fxRaf) {
+      cancelAnimationFrame(this.fxRaf);
+      this.fxRaf = 0;
+    }
+    this.fxParticles = [];
+    this.fxCtx?.clearRect(0, 0, this.fxCtx.canvas.width, this.fxCtx.canvas.height);
+  }
+
+  private spawnFirework(x: number, y: number): void {
+    const count = 100;
+    const power = 7;
+    const hue = Math.floor(Math.random() * 360);
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 / count) * i;
+      const speed = Math.random() * power;
+      this.fxParticles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: 2,
+        color: `hsl(${hue + Math.floor(Math.random() * 25)}, ${70 + Math.floor(Math.random() * 10)}%, ${55 + Math.floor(Math.random() * 10)}%)`,
+        alpha: 1,
+      });
+    }
+  }
+
+  private fxFrame(now: number, canvas: HTMLCanvasElement): void {
+    if (!this.fxRunning || !this.fxCtx) return;
+    const ctx = this.fxCtx;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Lanza un cohete nuevo cada cierto tiempo, mientras siga activa.
+    if (now >= this.fxNextSpawn) {
+      const blank = 60;
+      const rx = Math.random() * (w - 2 * blank) + blank;
+      const ry = Math.random() * (h * 0.65 - blank) + blank;
+      this.spawnFirework(rx, ry);
+      this.fxNextSpawn = now + (Math.random() * 1200 + 500);
+    }
+
+    const gravity = 0.03;
+    const friction = 0.99;
+    for (let i = this.fxParticles.length - 1; i >= 0; i--) {
+      const p = this.fxParticles[i];
+      p.vx *= friction;
+      p.vy *= friction;
+      p.vy += gravity;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.alpha -= 0.008;
+      if (p.alpha <= 0) {
+        this.fxParticles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    this.fxRaf = requestAnimationFrame((t) => this.fxFrame(t, canvas));
+  }
+
   private rarityTier(rarity: string): 'common' | 'rare' | 'epic' | 'legendary' {
     const r = rarity?.toLowerCase() ?? '';
     if (r === 'legendary' || r === 'rare holo ex') return 'legendary';
@@ -295,6 +412,11 @@ export class PackOpeningOverlayComponent {
       if (outgoingIsA) this.faceA.set(next); else this.faceB.set(next);
     }, this.FLIP_MS * 0.55);
     setTimeout(() => { this.isFlipping = false; }, this.FLIP_MS);
+  }
+
+  /** Salta la apertura y va directo al resumen. */
+  skipToSummary(): void {
+    this.phase.set('summary');
   }
 
   /** 3D tilt siguiendo el mouse sobre el sobre sin abrir (mismo gesto que
