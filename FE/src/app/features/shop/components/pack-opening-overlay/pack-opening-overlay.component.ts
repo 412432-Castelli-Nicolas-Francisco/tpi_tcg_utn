@@ -448,12 +448,6 @@ export class PackOpeningOverlayComponent {
     }
   }
 
-  onOverlayClick(event: MouseEvent): void {
-    if ((event.target as HTMLElement).classList.contains('pack-overlay') && this.phase() === 'summary') {
-      this.close.emit();
-    }
-  }
-
   onClose(): void {
     this.close.emit();
   }
