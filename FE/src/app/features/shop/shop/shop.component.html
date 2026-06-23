@@ -7,7 +7,10 @@
     </div>
   </header>
 
-  <app-shop-tabs [activeTab]="activeTab()" (tabChange)="onTabChange($event)" />
+  <div class="shop-body">
+    <app-shop-tabs [activeTab]="activeTab()" (tabChange)="onTabChange($event)" />
+
+    <div class="shop-main">
 
   @if (paymentStatus() === 'success') {
     <div class="payment-toast success" role="alert">{{ 'SHOP.PAYMENT_TOAST.SUCCESS' | translate }}</div>
@@ -107,6 +110,8 @@
       </div>
     }
   </main>
+    </div>
+  </div>
 </div>
 
 <!-- Pack Opening Overlay -->
