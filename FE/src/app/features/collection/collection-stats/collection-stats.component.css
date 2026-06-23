@@ -605,16 +605,12 @@
   .filters-right::-webkit-scrollbar { display: none; }
 }
 
-/* Mobile portrait */
-@media (max-width: 480px) {
-  .collection-page {
-    padding: 10px 12px;
-  }
-
+/* Mobile portrait — grid 2 cols (original breakpoint restaurado) */
+@media (max-width: 650px) {
   .collection-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    padding: 10px 0;
+    gap: 12px;
+    padding: 12px 0;
   }
 
   .collection-tools {
@@ -625,6 +621,13 @@
 
   .coll-header-search {
     width: 100%;
+  }
+}
+
+/* Mobile pequeño — padding ajustado */
+@media (max-width: 480px) {
+  .collection-page {
+    padding: 10px 12px;
   }
 }
 
