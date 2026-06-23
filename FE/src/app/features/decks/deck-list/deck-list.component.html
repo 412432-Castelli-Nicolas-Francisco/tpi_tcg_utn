@@ -1,13 +1,10 @@
 <div class="decks-page">
   <header class="decks-header">
-    <div class="decks-eyebrow">{{ 'DECKS.EYEBROW' | translate }}</div>
     <div class="decks-title-frame">
       <span class="decks-title-rail decks-title-rail--left" aria-hidden="true"></span>
       <h1 class="decks-page-title">{{ 'DECKS.TITLE' | translate }}</h1>
       <span class="decks-title-rail decks-title-rail--right" aria-hidden="true"></span>
     </div>
-    <p class="decks-page-subtitle">{{ 'DECKS.SUBTITLE' | translate }}</p>
-
   </header>
 
   @if (!isLoading() && decks().length > 0) {
@@ -55,7 +52,7 @@
   }
 
   @if (isLoading()) {
-    <app-loading-spinner />
+    <app-loading-spinner [message]="'DECKS.LOADING' | translate" />
   }
 
   @if (!isLoading()) {

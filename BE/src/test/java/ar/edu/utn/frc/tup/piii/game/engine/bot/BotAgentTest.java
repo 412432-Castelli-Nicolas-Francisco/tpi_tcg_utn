@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -437,8 +436,6 @@ class BotAgentTest {
     private static void register(GameContext context, Card card) {
         context.getCardLookup().put(card.getId(), card);
         if ("Energy".equalsIgnoreCase(card.getSupertype()) && card.getTypes() != null && !card.getTypes().isEmpty()) {
-            String type = card.getTypes().get(0);
-            boolean isColorless = "Colorless".equalsIgnoreCase(type);
             // DCE: "Colorless" type registered means 2 units; regular energy = 1 unit
             boolean isDce = EnergyRequirementValidator.DOUBLE_COLORLESS_ENERGY_ID.equals(card.getId());
             boolean isRainbow = EnergyRequirementValidator.RAINBOW_ENERGY_ID.equals(card.getId());

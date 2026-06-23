@@ -111,7 +111,7 @@
 .nav-desktop {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   justify-content: center;
 }
 
@@ -119,7 +119,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
   height: 36px;
   padding: 0 14px;
   border-radius: 8px;
@@ -128,9 +128,9 @@
   font-weight: 600;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: #888888;
+  color: var(--text-secondary);
   text-decoration: none;
-  transition: all 0.2s;
+  transition: color 0.2s, background 0.2s;
   white-space: nowrap;
 }
 
@@ -160,14 +160,14 @@
 .nav-item.active::after {
   content: '';
   position: absolute;
-  bottom: -2px;
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   width: 60%;
   height: 2px;
   border-radius: 1px;
   background: var(--gold);
-  box-shadow: 0 0 8px rgba(201, 162, 39, 0.5);
+  box-shadow: 0 0 10px rgba(201, 162, 39, 0.7), 0 0 4px rgba(232, 197, 71, 0.4);
   pointer-events: none;
 }
 
@@ -241,10 +241,11 @@
 .social-group {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   padding: 3px;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
 }
 
 /* ── Friends Button ── */
@@ -463,22 +464,36 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  border: 1px solid var(--gold-dim);
-  background: linear-gradient(135deg, rgba(201, 162, 39, 0.3), rgba(124, 58, 237, 0.3));
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 197, 71, 0.55);
+  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.1);
+  background: linear-gradient(135deg, rgba(201, 162, 39, 0.28), rgba(124, 58, 237, 0.28));
   font-size: 11px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--gold-light);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
   flex-shrink: 0;
 }
 
 .trainer-avatar-btn:hover {
   border-color: var(--gold-light);
-  box-shadow: 0 0 12px rgba(201, 162, 39, 0.25);
+  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.25);
+}
+
+.trainer-avatar-btn.has-avatar {
+  padding: 0;
+  background: rgba(13, 13, 22, 0.6);
+  overflow: hidden;
+}
+
+.trainer-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 /* ── Trainer Dropdown ── */
@@ -541,71 +556,63 @@
   background: var(--border);
 }
 
-/* ── Hexágono JUGAR en nav ── */
+/* ── Separador + botón JUGAR junto al logo ── */
+
+.topbar-play-sep {
+  width: 1px;
+  height: 24px;
+  background: rgba(201, 162, 39, 0.2);
+  flex-shrink: 0;
+}
 
 .nav-play-btn {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  width: 76px;
-  height: 44px;
-  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-  background: #dc2626;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  border: 1px solid rgba(201, 162, 39, 0.5);
+  background: rgba(201, 162, 39, 0.08);
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold-light);
   text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.25s ease;
-  margin: 0 8px;
   flex-shrink: 0;
-}
-
-.nav-play-btn::before {
-  content: '';
-  position: absolute;
-  inset: -16px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(220, 38, 38, 0.35) 0%, transparent 70%);
-  z-index: -1;
-  animation: navGlowPulse 3s ease-in-out infinite;
-  pointer-events: none;
+  overflow: hidden;
+  animation: playBorderPulse 2.6s ease-in-out infinite;
 }
 
 .nav-play-btn::after {
   content: '';
   position: absolute;
-  inset: 2px;
-  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-  background: #ef4444;
-  z-index: -1;
-  transition: background 0.25s ease;
+  top: 0;
+  left: -80%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 248, 200, 0.3), transparent);
+  animation: playSweep 3.2s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .nav-play-btn:hover {
-  transform: scale(1.06);
+  border-color: rgba(232, 197, 71, 0.85);
+  box-shadow: 0 0 16px rgba(201, 162, 39, 0.5);
 }
 
-.nav-play-btn:hover::after {
-  background: #f87171;
+@keyframes playSweep {
+  0%   { left: -60%; opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { left: 120%; opacity: 0; }
 }
 
-.nav-play-btn:active {
-  transform: scale(0.96);
+@keyframes playBorderPulse {
+  0%, 100% { box-shadow: 0 0 0 rgba(201, 162, 39, 0); border-color: rgba(201, 162, 39, 0.45); }
+  50%       { box-shadow: 0 0 12px rgba(201, 162, 39, 0.4); border-color: rgba(232, 197, 71, 0.85); }
 }
 
-.nav-play-label {
-  position: relative;
-  z-index: 2;
-  font-family: 'Cinzel', serif;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  color: #fff;
-  text-transform: uppercase;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-@keyframes navGlowPulse {
-  0%, 100% { transform: scale(1); opacity: 0.5; }
-  50% { transform: scale(1.15); opacity: 1; }
-}

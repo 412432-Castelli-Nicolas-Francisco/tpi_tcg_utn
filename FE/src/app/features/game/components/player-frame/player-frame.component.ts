@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslatePipe } from '@ngx-translate/core';
 
 const AVATARS = [
-  'ace-trainer', 'cooltrainer', 'hex-maniac', 'bug-catcher',
-  'lass', 'youngster', 'channeler', 'pokekid',
+  'icon0001_f00_s0', 'icon0004_f00_s0', 'icon0007_f00_s0', 'icon0025_f00_s0',
+  'icon0039_f00_s0', 'icon0054_f00_s0', 'icon0094_f00_s0', 'icon0492_f00_s0',
 ];
 
 @Component({
@@ -53,7 +53,7 @@ export class PlayerFrameComponent {
 
   readonly avatarSrc = computed<string | null>(() => {
     const id = this.avatarId();
-    if (id && AVATARS.includes(id)) return `/avatars/${id}.svg`;
+    if (id && AVATARS.includes(id)) return `/avatars/${id}.png`;
     return null;
   });
 

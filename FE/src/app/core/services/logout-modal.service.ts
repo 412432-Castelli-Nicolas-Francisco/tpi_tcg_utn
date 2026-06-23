@@ -9,10 +9,10 @@ export class LogoutModalService {
   readonly isOpen = signal(false);
 
   readonly modalConfig = {
-    title: 'Sign Out',
-    message: 'Are you sure you want to sign out?',
-    confirmLabel: 'Sign Out',
-    cancelLabel: 'Cancel',
+    title: 'LOGOUT.CONFIRM_TITLE',
+    message: 'LOGOUT.CONFIRM_MESSAGE',
+    confirmLabel: 'LOGOUT.CONFIRM_YES',
+    cancelLabel: 'LOGOUT.CONFIRM_NO',
   } as const;
 
   show(): void {

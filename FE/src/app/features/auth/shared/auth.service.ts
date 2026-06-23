@@ -116,6 +116,17 @@ export class AuthService {
     this.currentUserSubject.next(user);
   }
 
+  /**
+   * Patches the in-memory current user so UI bound to `currentUser$`
+   * (topbar avatar/name, home greeting) updates without a full reload.
+   */
+  patchCurrentUser(changes: Partial<User>): void {
+    const current = this.currentUserSubject.getValue();
+    if (current) {
+      this.currentUserSubject.next({ ...current, ...changes });
+    }
+  }
+
   getCurrentUser(): User | null {
     return this.currentUserSubject.getValue();
   }

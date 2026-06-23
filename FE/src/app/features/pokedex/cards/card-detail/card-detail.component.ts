@@ -10,6 +10,7 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
+  ViewChild,
   effect,
   inject,
   signal,
@@ -17,7 +18,8 @@ import {
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Card, Weakness, Resistance } from '../../../../shared/models/card.models';
+import { NgIconComponent } from '@ng-icons/core';
+import { Card, Weakness, Resistance, isPokemonSupertype } from '../../../../shared/models/card.models';
 import { AnimationService } from '../../../../core/services/animation.service';
 import { CardService } from '../../../../shared/services/card.service';
 
@@ -49,1124 +51,1419 @@ const RARITY_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-card-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, NgIconComponent],
   template: `
     @let cardValue = card();
     @let rk = cardValue ? rarityKey(cardValue) : 'common';
 
-    <div
-      class="card-spotlight-overlay"
-      [class]="'card-spotlight-overlay spotlight-bg-' + rk + (hasCosmos(rk) ? ' has-cosmos' : '')"
-      [class.match-detail-overlay]="displayMode === 'match'"
-      [style.--rarity-color]="rarityColor(rk)"
-      [style.--rarity-glow]="rarityGlow(rk)"
-      (click)="close.emit()"
-      role="dialog"
-      aria-modal="true"
-      [attr.aria-label]="(cardValue ? cardValue.name + ' ' : '') + ('POKEDEX.DETAIL.CARD_DETAILS' | translate)"
-    >
-      <button class="spotlight-close" (click)="closePanel($event)" [attr.aria-label]="'COMMON.CLOSE' | translate">x</button>
-      @if (hasCosmos(rk) && displayMode !== 'match') {
-        <div class="spot-rays"></div>
-      }
-
-      @if (isLoading()) {
-        <div class="spotlight-state" (click)="$event.stopPropagation()">
-          <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading">
-          <span>{{ 'POKEDEX.DETAIL.LOADING' | translate }}</span>
-        </div>
-      } @else if (error()) {
-        <div class="spotlight-state spotlight-error" (click)="$event.stopPropagation()">
-          <strong>{{ error() }}</strong>
-          <span>{{ 'POKEDEX.DETAIL.ERROR_HINT' | translate }}</span>
-        </div>
-      } @else if (cardValue) {
-        @if (displayMode === 'match') {
-          <div class="match-detail-stage" (click)="$event.stopPropagation()">
-            <div class="match-card-shell">
-              <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name" class="match-card-img" />
-            </div>
-
-            <aside class="match-detail-panel" [attr.aria-label]="'POKEDEX.DETAIL.SPECS' | translate">
-              <header class="match-detail-header">
-                <h2>{{ cardValue.name }}</h2>
-                <div class="match-detail-tags">
-                  <span>{{ cardValue.supertype }}</span>
-                  <span>{{ rarityLabel(rk) }}</span>
-                  @if (cardValue.number) {
-                    <span>#{{ cardValue.number }}</span>
-                  }
-                </div>
-              </header>
-
-              <section class="match-spec-grid" [attr.aria-label]="'POKEDEX.DETAIL.SPECS' | translate">
-                @if (cardValue.number) {
-                  <div class="match-spec">
-                    <span>{{ 'POKEDEX.DETAIL.NUMBER' | translate }}</span>
-                    <strong>{{ cardValue.number }}</strong>
+    <!-- OVERLAY / MATCH MODES (COLLECTION OVERLAY & MATCH SPECS) -->
+    @if (displayMode === 'collection' || displayMode === 'match') {
+      <div
+        class="card-spotlight-overlay"
+        [class]="'card-spotlight-overlay spotlight-bg-' + rk + (hasCosmos(rk) ? ' has-cosmos' : '')"
+        [class.match-detail-overlay]="displayMode === 'match'"
+        [style.--rarity-color]="rarityColor(rk)"
+        [style.--rarity-glow]="rarityGlow(rk)"
+        (click)="close.emit()"
+        role="dialog"
+        aria-modal="true"
+      >
+        <button class="spotlight-close" (click)="closePanel($event)" [attr.aria-label]="'COMMON.CLOSE' | translate">x</button>
+        
+        @if (isLoading()) {
+          <div class="spotlight-state" (click)="$event.stopPropagation()">
+            <img class="codemon-spinner codemon-spinner--lg" src="assets/codemon-loader.svg" alt="Loading">
+            <span>{{ 'POKEDEX.DETAIL.LOADING' | translate }}</span>
+          </div>
+        } @else if (error()) {
+          <div class="spotlight-state spotlight-error" (click)="$event.stopPropagation()">
+            <strong>{{ error() }}</strong>
+            <span>{{ 'POKEDEX.DETAIL.ERROR_HINT' | translate }}</span>
+          </div>
+        } @else if (cardValue) {
+          @if (displayMode === 'match') {
+            <!-- MATCH MODE STAGE -->
+            <div class="match-detail-stage" (click)="$event.stopPropagation()">
+              <div class="match-card-shell">
+                <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name" class="match-card-img" />
+              </div>
+              <aside class="match-detail-panel">
+                <header class="match-detail-header">
+                  <h2>{{ cardValue.name }}</h2>
+                  <div class="match-detail-tags">
+                    <span>{{ cardValue.supertype }}</span>
+                    <span>{{ rarityLabel(rk) }}</span>
                   </div>
-                }
-                @if (cardValue.hp) {
-                  <div class="match-spec">
-                    <span>{{ 'POKEDEX.DETAIL.HP' | translate }}</span>
-                    <strong>{{ cardValue.hp }}</strong>
-                  </div>
-                }
-                <div class="match-spec">
-                  <span>{{ 'POKEDEX.DETAIL.TYPES' | translate }}</span>
-                  <strong>{{ formatList(cardValue.types) }}</strong>
-                </div>
-                <div class="match-spec">
-                  <span>{{ 'POKEDEX.DETAIL.SUBTYPES' | translate }}</span>
-                  <strong>{{ formatList(cardValue.subtypes) }}</strong>
-                </div>
-                <div class="match-spec">
-                  <span>{{ 'POKEDEX.DETAIL.EVOLVES_FROM' | translate }}</span>
-                  @if (cardValue.evolvesFrom) {
-                    <strong>{{ cardValue.evolvesFrom }}</strong>
-                  } @else {
-                    <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
-                  }
-                </div>
-                <div class="match-spec">
-                  <span>{{ 'POKEDEX.DETAIL.RETREAT' | translate }}</span>
-                  <strong>{{ formatList(cardValue.retreatCost) }}</strong>
-                </div>
-                <div class="match-spec">
-                  <span>{{ 'POKEDEX.DETAIL.RETREAT_VALUE' | translate }}</span>
-                  @if (cardValue.convertedRetreatCost != null) {
-                    <strong>{{ cardValue.convertedRetreatCost }}</strong>
-                  } @else {
-                    <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
-                  }
-                </div>
-                @if (cardValue.energyProfile; as energy) {
-                  <div class="match-spec match-spec--wide">
-                    <span>{{ 'POKEDEX.DETAIL.ENERGY' | translate }}</span>
-                    <strong>{{ energy.kind }} · {{ formatList(energy.provides) }} · {{ energy.units }} unit(s)</strong>
-                  </div>
-                  <div class="match-spec match-spec--wide">
-                    <span>{{ 'POKEDEX.DETAIL.ENERGY_RULES' | translate }}</span>
-                    <strong>Any target: {{ yesNo(energy.attachToAny) }} · Any type: {{ yesNo(energy.providesAny) }} · Attach damage: {{ energy.onAttachDamage }}</strong>
-                  </div>
-                }
-                @if (cardValue.artist) {
-                  <div class="match-spec match-spec--wide">
-                    <span>{{ 'POKEDEX.DETAIL.ARTIST' | translate }}</span>
-                    <strong>{{ cardValue.artist }}</strong>
-                  </div>
-                }
-                @if (cardValue.nationalPokedexNumbers?.length) {
-                  <div class="match-spec match-spec--wide">
-                    <span>{{ 'POKEDEX.DETAIL.NATIONAL_POKEDEX' | translate }}</span>
-                    <strong>{{ formatNumberList(cardValue.nationalPokedexNumbers) }}</strong>
-                  </div>
-                }
-              </section>
-
-              @if (cardValue.rules?.length) {
-                <section class="match-detail-section">
-                  <h3>{{ 'POKEDEX.DETAIL.RULES' | translate }}</h3>
-                  @for (rule of cardValue.rules; track rule) {
-                    <p class="match-copy">{{ rule }}</p>
-                  }
+                </header>
+                <section class="match-spec-grid">
+                  <div class="match-spec"><span>HP</span><strong>{{ cardValue.hp }}</strong></div>
+                  <div class="match-spec"><span>Types</span><strong>{{ formatList(cardValue.types) }}</strong></div>
+                  <div class="match-spec match-spec--wide"><span>Retreat</span><strong>{{ formatList(cardValue.retreatCost) }}</strong></div>
                 </section>
-              }
-
-              @if (cardValue.flavorText) {
-                <section class="match-detail-section">
-                  <h3>{{ 'POKEDEX.DETAIL.DESCRIPTION' | translate }}</h3>
-                  <p class="match-copy">{{ cardValue.flavorText }}</p>
-                </section>
-              }
-
-              <section class="match-detail-section">
-                <h3>{{ 'POKEDEX.DETAIL.ABILITIES' | translate }}</h3>
-                @if (cardValue.abilities?.length) {
-                  @for (ability of cardValue.abilities; track ability.name) {
-                    <article class="match-rule">
-                      <div>
-                        <strong>{{ ability.name }}</strong>
-                        <span>{{ ability.type }}</span>
-                      </div>
-                      <p>{{ ability.text }}</p>
-                    </article>
-                  }
-                } @else {
-                  <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
-                }
-              </section>
-
-              <section class="match-detail-section">
-                <h3>{{ 'POKEDEX.DETAIL.ATTACKS' | translate }}</h3>
                 @if (cardValue.attacks?.length) {
                   @for (attack of cardValue.attacks; track attack.name) {
                     <article class="match-rule">
-                      <div>
-                        <strong>{{ attack.name }}</strong>
-                        @if (attack.damage) {
-                          <span>{{ attack.damage }}</span>
-                        }
-                      </div>
-                      <small>{{ formatList(attack.cost) }} · {{ attack.convertedEnergyCost }} energy</small>
-                      @if (attack.text) {
-                        <p>{{ attack.text }}</p>
-                      }
+                      <strong>{{ attack.name }}</strong>
+                      <p>{{ attack.text }}</p>
                     </article>
                   }
-                } @else {
-                  <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
                 }
-              </section>
-
-              <section class="match-matchups">
-                <div>
-                  <h3>{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</h3>
-                  @if (cardValue.weaknesses?.length) {
-                    @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
-                      <p><span>{{ weakness.type }}</span><strong>{{ weakness.value }}</strong></p>
-                    }
-                  } @else {
-                    <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
-                  }
+              </aside>
+            </div>
+          } @else {
+            <!-- COLLECTION OVERLAY MODE (LEGACY CENTERED LOOK) -->
+            <div class="rarity-pulse" [style.--rarity-color]="rarityColor(rk)"></div>
+            <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
+              <div class="spotlight-card-column">
+                <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
+                <div class="spot-card-tilt-wrap" (mousemove)="onTiltMove($event)" (mouseleave)="onTiltLeave($event)">
+                  <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name" class="spot-card-img-bare" 
+                       [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')" />
                 </div>
-                <div>
-                  <h3>{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</h3>
-                  @if (cardValue.resistances?.length) {
-                    @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
-                      <p><span>{{ resistance.type }}</span><strong>{{ resistance.value }}</strong></p>
-                    }
-                  } @else {
-                    <p class="match-empty">{{ 'COMMON.NONE' | translate }}</p>
-                  }
+              </div>
+              <aside class="spotlight-details-panel">
+                <h2>{{ cardValue.name }}</h2>
+                <div class="detail-meta-grid">
+                  <div class="detail-meta-item"><span>HP</span><strong>{{ cardValue.hp }}</strong></div>
+                  <div class="detail-meta-item"><span>Type</span><strong>{{ formatList(cardValue.types) }}</strong></div>
                 </div>
-              </section>
-
-              @if (legalitiesEntries(cardValue.legalities).length) {
-                <section class="match-detail-section">
-                  <h3>{{ 'POKEDEX.DETAIL.LEGALITIES' | translate }}</h3>
-                  <div class="match-legalities">
-                    @for (entry of legalitiesEntries(cardValue.legalities); track entry.key) {
-                      <p><span>{{ entry.key }}</span><strong>{{ entry.value }}</strong></p>
-                    }
-                  </div>
-                </section>
-              }
-            </aside>
-          </div>
-        } @else {
-        @if (displayMode === 'collection') {
-          <div class="rarity-pulse" [style.--rarity-color]="rarityColor(rk)"></div>
+              </aside>
+            </div>
+          }
         }
-        <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
-          <div class="spotlight-card-column">
-            <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
+      </div>
+    }
 
-            @if (isHoloEX(cardValue)) {
-              <div class="spot-card-tilt-wrap">
-                <div class="card holo-card"
-                     data-rarity="rare holo v"
-                     data-subtypes="ex"
-                     data-supertype="pokémon"
-                     #holoCardEl>
-                  <div class="card__translater">
-                    <div class="card__rotator"
-                         (pointermove)="onHoloPointerMove($event, holoCardEl)"
-                         (pointerleave)="onHoloPointerLeave(holoCardEl)">
-                      <img class="card__front" [src]="cardValue.imageLargeUrl" [alt]="cardValue.name" draggable="false" />
-                      <div class="card__shine"></div>
-                      <div class="card__glare"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            } @else {
-              <div
-                class="spot-card-tilt-wrap"
-                (mousemove)="onTiltMove($event)"
-                (mouseleave)="onTiltLeave($event)"
-              >
-                <img
-                  [src]="cardValue.imageLargeUrl"
-                  [alt]="cardValue.name"
-                  [class]="'spot-card-img-bare rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
-                  [style.--rarity-color]="rarityColor(rk)"
-                  [style.--rarity-glow]="rarityGlow(rk)"
-                  draggable="false"
-                />
-              </div>
-            }
+    @if (displayMode === 'panel') {
+      <div class="card-spotlight-panel"
+        [style.--rarity-color]="rarityColor(rk)"
+        [style.--rarity-glow]="rarityGlow(rk)">
 
-            <div class="spotlight-caption">
+        @if (isLoading()) {
+          <div class="panel-state-view">
+            <img class="codemon-spinner codemon-spinner--lg" src="assets/codemon-loader.svg" alt="Loading">
+            <span>{{ 'POKEDEX.DETAIL.LOADING' | translate }}</span>
+          </div>
+        } @else if (error()) {
+          <div class="panel-state-view">
+            <strong>{{ error() }}</strong>
+            <span>{{ 'POKEDEX.DETAIL.ERROR_HINT' | translate }}</span>
+          </div>
+        } @else if (cardValue) {
+
+          <header class="panel-header">
+            <div class="panel-header-left">
+              <h1 class="panel-header-name">{{ cardValue.name }}</h1>
+              <div class="panel-header-meta">
+                @if (cardValue.number) {
+                  <span class="panel-header-number">#{{ cardValue.number }}</span>
+                }
+                @if (formatTypeLine(cardValue)) {
+                  <span class="panel-header-type">{{ formatTypeLine(cardValue) }}</span>
+                }
+              </div>
+              @if (cardValue.evolvesFrom) {
+                <span class="panel-header-evolve">↗ {{ 'POKEDEX.DETAIL.EVOLVES_FROM' | translate }} {{ cardValue.evolvesFrom }}</span>
+              }
+            </div>
+            <div class="panel-header-right">
+              <span class="rarity-eyebrow">* {{ rarityLabel(rk) }}</span>
               @if (collectionCount) {
                 <span class="collection-count-badge">x{{ collectionCount }}</span>
-              } @else {
-                {{ 'POKEDEX.DETAIL.CAPTION' | translate }}
               }
+              <button class="panel-close-btn" (click)="closePanel($event)" [attr.aria-label]="'COMMON.CLOSE' | translate">
+                <ng-icon name="heroXMark" size="20" />
+              </button>
             </div>
-          </div>
+          </header>
 
-          <aside class="spotlight-details-panel">
-            <div class="detail-panel-header">
-              <div>
-                <h2>{{ cardValue.name }}</h2>
-                @if (cardValue.number) {
-                  <span class="detail-number">
-                    {{ 'POKEDEX.DETAIL.NUMBER' | translate }} #{{ cardValue.number }}
-                  </span>
-                }
-              </div>
-              <span class="rarity-badge">{{ rarityLabel(rk) }}</span>
-            </div>
+          <div class="panel-scroll-body">
 
-            <div class="detail-meta-grid">
-              @if (cardValue.hp) {
-                <div class="detail-meta-item">
-                  <span>{{ 'POKEDEX.DETAIL.HP' | translate }}</span>
-                  <strong>{{ cardValue.hp }}</strong>
+            <div class="panel-visual-section">
+              <div class="card-flip-wrapper" (click)="showCardBack.set(!showCardBack())">
+                <div class="flip-inner" [class.flipped]="showCardBack()">
+
+                  <div class="flip-face front">
+                    <div class="spot-card-tilt-wrap" (mousemove)="onTiltMove($event)" (mouseleave)="onTiltLeave($event)">
+                      <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name"
+                           class="panel-card-img"
+                           [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
+                           [style.--rarity-color]="rarityColor(rk)"
+                           [style.--rarity-glow]="rarityGlow(rk)" draggable="false" />
+                    </div>
+                  </div>
+
+                  <div class="flip-face back">
+                    @if (cardValue.hp) {
+                      <div class="back-hp">HP {{ cardValue.hp }}</div>
+                    }
+
+                    <div class="back-combat-grid">
+                      @if (cardValue.weaknesses?.length) {
+                        <div class="back-combat-group">
+                          <span class="back-combat-label">{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</span>
+                          @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
+                            <span class="back-combat-val">{{ weakness.type }} {{ weakness.value }}</span>
+                          }
+                        </div>
+                      }
+                      @if (cardValue.resistances?.length) {
+                        <div class="back-combat-group">
+                          <span class="back-combat-label">{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</span>
+                          @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
+                            <span class="back-combat-val">{{ resistance.type }} {{ resistance.value }}</span>
+                          }
+                        </div>
+                      }
+                      @if (cardValue.retreatCost?.length) {
+                        <div class="back-combat-group">
+                          <span class="back-combat-label">{{ 'POKEDEX.DETAIL.RETREAT' | translate }}</span>
+                          <span class="back-combat-val">{{ formatList(cardValue.retreatCost) }}</span>
+                        </div>
+                      }
+                    </div>
+
+                    @if (cardValue.attacks?.length) {
+                      <div class="back-attacks">
+                        @for (attack of cardValue.attacks!.slice(0, 2); track attack.name) {
+                          <div class="back-attack-row">
+                            <span class="back-attack-name">{{ attack.name }}</span>
+                            @if (attack.damage) {
+                              <span class="back-attack-dmg">{{ attack.damage }}</span>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+
+                    @if (cardValue.abilities?.length) {
+                      <div class="back-ability">
+                        <span class="back-ability-name">{{ cardValue.abilities![0].name }}</span>
+                        <span class="back-ability-type">{{ cardValue.abilities![0].type }}</span>
+                      </div>
+                    }
+
+                    <button class="back-details-btn" (click)="scrollToData()">
+                      View full details
+                    </button>
+                  </div>
+
                 </div>
-              }
-              <div class="detail-meta-item">
-                <span>{{ 'POKEDEX.DETAIL.SUPERTYPE' | translate }}</span>
-                <strong>{{ cardValue.supertype }}</strong>
-              </div>
-              <div class="detail-meta-item">
-                <span>{{ 'POKEDEX.DETAIL.TYPES' | translate }}</span>
-                <strong>{{ formatList(cardValue.types) }}</strong>
-              </div>
-              <div class="detail-meta-item">
-                <span>{{ 'POKEDEX.DETAIL.SUBTYPES' | translate }}</span>
-                <strong>{{ formatList(cardValue.subtypes) }}</strong>
-              </div>
-              <div class="detail-meta-item">
-                <span>{{ 'POKEDEX.DETAIL.EVOLVES_FROM' | translate }}</span>
-                @if (cardValue.evolvesFrom) {
-                  <strong>{{ cardValue.evolvesFrom }}</strong>
-                } @else {
-                  <strong>{{ 'COMMON.NONE' | translate }}</strong>
-                }
-              </div>
-              <div class="detail-meta-item">
-                <span>{{ 'POKEDEX.DETAIL.RETREAT_COST' | translate }}</span>
-                <strong>{{ formatList(cardValue.retreatCost) }}</strong>
-              </div>
-              <div class="detail-meta-item">
-                <span>{{ 'POKEDEX.DETAIL.CONVERTED_RETREAT' | translate }}</span>
-                @if (cardValue.convertedRetreatCost != null) {
-                  <strong>{{ cardValue.convertedRetreatCost }}</strong>
-                } @else {
-                  <strong>{{ 'COMMON.NONE' | translate }}</strong>
-                }
               </div>
             </div>
 
-            <div class="detail-content-grid">
-              <section class="detail-section">
-                <h3>{{ 'POKEDEX.DETAIL.ATTACKS' | translate }}</h3>
-                @if (cardValue.attacks?.length) {
-                  <div class="attack-list">
+            <div class="panel-data-section">
+
+              @if (cardValue.attacks?.length) {
+                <section class="data-section">
+                  <h3>{{ 'POKEDEX.DETAIL.ATTACKS' | translate }}</h3>
+                  <div class="data-stack">
                     @for (attack of cardValue.attacks; track attack.name) {
-                      <article class="attack-item">
+                      <article class="attack-card">
+                        @if (attack.cost.length) {
+                          <div class="attack-cost">{{ formatList(attack.cost) }}</div>
+                        }
                         <div class="attack-header">
                           <strong>{{ attack.name }}</strong>
                           @if (attack.damage) {
-                            <span>{{ attack.damage }}</span>
+                            <span class="attack-damage">{{ attack.damage }}</span>
                           }
                         </div>
-                        <div class="attack-cost">{{ formatList(attack.cost) }}</div>
                         @if (attack.text) {
-                          <p>{{ attack.text }}</p>
+                          <p class="attack-desc">{{ attack.text }}</p>
                         }
                       </article>
                     }
                   </div>
-                } @else {
-                  <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
-                }
-              </section>
+                </section>
+              }
 
-              <section class="detail-section">
-                <h3>{{ 'POKEDEX.DETAIL.ABILITIES' | translate }}</h3>
-                @if (cardValue.abilities?.length) {
-                  <div class="ability-list">
+              @if (cardValue.abilities?.length) {
+                <section class="data-section">
+                  <h3>{{ 'POKEDEX.DETAIL.ABILITIES' | translate }}</h3>
+                  <div class="data-stack">
                     @for (ability of cardValue.abilities; track ability.name) {
-                      <article class="ability-item">
-                        <strong>{{ ability.name }}</strong>
-                        <span>{{ ability.type }}</span>
+                      <article class="ability-card">
+                        <div class="ability-header">
+                          <strong>{{ ability.name }}</strong>
+                          <span class="ability-type">{{ ability.type }}</span>
+                        </div>
                         <p>{{ ability.text }}</p>
                       </article>
                     }
                   </div>
-                } @else {
-                  <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
-                }
-              </section>
+                </section>
+              }
 
-              <div class="detail-matchups">
-                <section class="detail-section compact">
-                  <h3>{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</h3>
-                  @if (cardValue.weaknesses?.length) {
-                    @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
-                      <div class="matchup-row">
-                        <span>{{ weakness.type }}</span>
-                        <strong>{{ weakness.value }}</strong>
-                      </div>
-                    }
-                  } @else {
-                    <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
+              @if (cardValue.artist || cardValue.flavorText || showRulesInPanel(cardValue)) {
+                <section class="data-section collection-section">
+                  <h3>Collection</h3>
+                  @if (cardValue.artist) {
+                    <div class="artist-row">{{ cardValue.artist }}</div>
+                  }
+                  @if (cardValue.flavorText) {
+                    <p class="flavor-text">{{ cardValue.flavorText }}</p>
+                  }
+                  @if (showRulesInPanel(cardValue)) {
+                    <div class="rules-block">
+                      @for (rule of cardValue.rules; track rule) {
+                        <p>{{ rule }}</p>
+                      }
+                    </div>
                   }
                 </section>
+              }
 
-                <section class="detail-section compact">
-                  <h3>{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</h3>
-                  @if (cardValue.resistances?.length) {
-                    @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
-                      <div class="matchup-row">
-                        <span>{{ resistance.type }}</span>
-                        <strong>{{ resistance.value }}</strong>
-                      </div>
-                    }
-                  } @else {
-                    <p class="detail-empty">{{ 'COMMON.NONE' | translate }}</p>
-                  }
-                </section>
-              </div>
             </div>
-          </aside>
-        </div>
+
+          </div>
         }
-      }
-    </div>
-  `,
-  styles: `
-    :host {
-      display: contents;
+      </div>
     }
 
+    @if (displayMode === 'fullscreen') {
+      <div class="card-fullscreen" (click)="$event.stopPropagation()">
+
+        @if (isLoading()) {
+          <div class="panel-state-view">
+            <img class="codemon-spinner codemon-spinner--lg" src="assets/codemon-loader.svg" alt="Loading">
+            <span>{{ 'POKEDEX.DETAIL.LOADING' | translate }}</span>
+          </div>
+        } @else if (error()) {
+          <div class="panel-state-view">
+            <strong>{{ error() }}</strong>
+            <span>{{ 'POKEDEX.DETAIL.ERROR_HINT' | translate }}</span>
+          </div>
+        } @else if (cardValue) {
+
+          <header class="fullscreen-header">
+            <button class="fullscreen-close-btn" (click)="closePanel($event)" [attr.aria-label]="'COMMON.CLOSE' | translate">
+              <ng-icon name="heroXMark" size="22" />
+            </button>
+            <div class="fullscreen-title">
+              <h1 class="fullscreen-name">{{ cardValue.name }}</h1>
+              <div class="fullscreen-meta">
+                @if (cardValue.number) {
+                  <span class="fullscreen-number">#{{ cardValue.number }}</span>
+                }
+                @if (formatTypeLine(cardValue)) {
+                  <span class="fullscreen-type">{{ formatTypeLine(cardValue) }}</span>
+                }
+              </div>
+            </div>
+            <div class="fullscreen-extra">
+              <span class="rarity-eyebrow">* {{ rarityLabel(rk) }}</span>
+              @if (collectionCount) {
+                <span class="collection-count-badge">x{{ collectionCount }}</span>
+              }
+            </div>
+          </header>
+
+          <div class="fullscreen-body">
+
+            <div class="fullscreen-visual">
+              <div class="card-flip-wrapper" (click)="showCardBack.set(!showCardBack())">
+                <div class="flip-inner" [class.flipped]="showCardBack()">
+                  <div class="flip-face front">
+                    <div class="spot-card-tilt-wrap" (mousemove)="onTiltMove($event)" (mouseleave)="onTiltLeave($event)">
+                      <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name"
+                           class="fullscreen-card-img"
+                           [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
+                           [style.--rarity-color]="rarityColor(rk)"
+                           [style.--rarity-glow]="rarityGlow(rk)" draggable="false" />
+                    </div>
+                  </div>
+                  <div class="flip-face back">
+                    @if (cardValue.hp) {
+                      <div class="back-hp">HP {{ cardValue.hp }}</div>
+                    }
+                    <div class="back-combat-grid">
+                      @if (cardValue.weaknesses?.length) {
+                        <div class="back-combat-group">
+                          <span class="back-combat-label">{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</span>
+                          @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
+                            <span class="back-combat-val">{{ weakness.type }} {{ weakness.value }}</span>
+                          }
+                        </div>
+                      }
+                      @if (cardValue.resistances?.length) {
+                        <div class="back-combat-group">
+                          <span class="back-combat-label">{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</span>
+                          @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
+                            <span class="back-combat-val">{{ resistance.type }} {{ resistance.value }}</span>
+                          }
+                        </div>
+                      }
+                      @if (cardValue.retreatCost?.length) {
+                        <div class="back-combat-group">
+                          <span class="back-combat-label">{{ 'POKEDEX.DETAIL.RETREAT' | translate }}</span>
+                          <span class="back-combat-val">{{ formatList(cardValue.retreatCost) }}</span>
+                        </div>
+                      }
+                    </div>
+                    @if (cardValue.attacks?.length) {
+                      <div class="back-attacks">
+                        @for (attack of cardValue.attacks!.slice(0, 2); track attack.name) {
+                          <div class="back-attack-row">
+                            <span class="back-attack-name">{{ attack.name }}</span>
+                            @if (attack.damage) {
+                              <span class="back-attack-dmg">{{ attack.damage }}</span>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                    @if (cardValue.abilities?.length) {
+                      <div class="back-ability">
+                        <span class="back-ability-name">{{ cardValue.abilities![0].name }}</span>
+                        <span class="back-ability-type">{{ cardValue.abilities![0].type }}</span>
+                      </div>
+                    }
+                    <button class="back-details-btn" (click)="scrollToFullscreenData()">
+                      View full details
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="fullscreen-stats-row">
+              @if (cardValue.hp) {
+                <div class="fs-stat fs-stat-hp">HP {{ cardValue.hp }}</div>
+              }
+              @if (cardValue.weaknesses?.length) {
+                <div class="fs-stat">
+                  <span class="fs-stat-label">Weak</span>
+                  @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
+                    <span>{{ weakness.type }} {{ weakness.value }}</span>
+                  }
+                </div>
+              }
+              @if (cardValue.resistances?.length) {
+                <div class="fs-stat">
+                  <span class="fs-stat-label">Resist</span>
+                  @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
+                    <span>{{ resistance.type }} {{ resistance.value }}</span>
+                  }
+                </div>
+              }
+              @if (cardValue.retreatCost?.length) {
+                <div class="fs-stat">
+                  <span class="fs-stat-label">Retreat</span>
+                  <span>{{ formatList(cardValue.retreatCost) }}</span>
+                </div>
+              }
+            </div>
+
+            <div class="fullscreen-data">
+              @if (cardValue.attacks?.length) {
+                <section class="data-section">
+                  <h3>{{ 'POKEDEX.DETAIL.ATTACKS' | translate }}</h3>
+                  <div class="data-stack">
+                    @for (attack of cardValue.attacks; track attack.name) {
+                      <article class="attack-card">
+                        @if (attack.cost.length) {
+                          <div class="attack-cost">{{ formatList(attack.cost) }}</div>
+                        }
+                        <div class="attack-header">
+                          <strong>{{ attack.name }}</strong>
+                          @if (attack.damage) {
+                            <span class="attack-damage">{{ attack.damage }}</span>
+                          }
+                        </div>
+                        @if (attack.text) {
+                          <p class="attack-desc">{{ attack.text }}</p>
+                        }
+                      </article>
+                    }
+                  </div>
+                </section>
+              }
+              @if (cardValue.abilities?.length) {
+                <section class="data-section">
+                  <h3>{{ 'POKEDEX.DETAIL.ABILITIES' | translate }}</h3>
+                  <div class="data-stack">
+                    @for (ability of cardValue.abilities; track ability.name) {
+                      <article class="ability-card">
+                        <div class="ability-header">
+                          <strong>{{ ability.name }}</strong>
+                          <span class="ability-type">{{ ability.type }}</span>
+                        </div>
+                        <p>{{ ability.text }}</p>
+                      </article>
+                    }
+                  </div>
+                </section>
+              }
+              @if (cardValue.artist || cardValue.flavorText || showRulesInPanel(cardValue)) {
+                <section class="data-section collection-section">
+                  <h3>Collection</h3>
+                  @if (cardValue.artist) {
+                    <div class="artist-row">{{ cardValue.artist }}</div>
+                  }
+                  @if (cardValue.flavorText) {
+                    <p class="flavor-text">{{ cardValue.flavorText }}</p>
+                  }
+                  @if (showRulesInPanel(cardValue)) {
+                    <div class="rules-block">
+                      @for (rule of cardValue.rules; track rule) {
+                        <p>{{ rule }}</p>
+                      }
+                    </div>
+                  }
+                </section>
+              }
+            </div>
+
+          </div>
+        }
+      </div>
+    }
+
+    @if (displayMode === 'split') {
+      <div class="card-split card-detail-root">
+
+        @if (isLoading()) {
+          <div class="panel-state-view">
+            <img class="codemon-spinner codemon-spinner--lg" src="assets/codemon-loader.svg" alt="Loading">
+            <span>{{ 'POKEDEX.DETAIL.LOADING' | translate }}</span>
+          </div>
+        } @else if (error()) {
+          <div class="panel-state-view">
+            <strong>{{ error() }}</strong>
+            <span>{{ 'POKEDEX.DETAIL.ERROR_HINT' | translate }}</span>
+          </div>
+        } @else if (cardValue) {
+
+          <div class="split-left">
+            <div class="sr-rarity-eyebrow">★ {{ rarityLabel(rk) }}</div>
+            <div class="split-card-scene" #splitCardEl>
+              <div class="spot-card-tilt-wrap"
+                   (mousemove)="onTiltMove($event)"
+                   (mouseleave)="onTiltLeave($event)">
+                <img [src]="cardValue.imageLargeUrl"
+                     [alt]="cardName || cardValue.name"
+                     class="split-card-img"
+                     [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
+                     [style.--rarity-color]="rarityColor(rk)"
+                     [style.--rarity-glow]="rarityGlow(rk)"
+                     draggable="false"
+                     #splitCardImg />
+              </div>
+            </div>
+            <div class="sr-card-footer">
+              @if (cardValue.artist) { <span>{{ cardValue.artist }}</span> }
+              @if (cardValue.number) { <span>#{{ cardValue.number }}</span> }
+            </div>
+          </div>
+
+          <div class="split-right">
+
+            <div class="sr-header">
+              <h2 class="sr-name">{{ cardValue.name }}</h2>
+              @if (formatTypeLine(cardValue)) {
+                <div class="sr-type-line">{{ formatTypeLine(cardValue) }}</div>
+              }
+              @if (cardValue.evolvesFrom) {
+                <div class="sr-evolves-from">↗ Evoluciona de {{ cardValue.evolvesFrom }}</div>
+              }
+            </div>
+
+            @if (isPokemon(cardValue)) {
+
+              <div class="sr-combat-row">
+                @if (cardValue.hp) {
+                  <div class="sr-hp-badge">HP {{ cardValue.hp }}</div>
+                }
+                @if (cardValue.weaknesses?.length) {
+                  <div class="sr-combat-pill">
+                    <span class="sr-combat-label">WEAK</span>
+                    @for (w of cardValue.weaknesses; track matchupKey(w)) {
+                      @if (energyIcon(w.type); as icon) {
+                        <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="w.type" class="sr-energy-pip" />
+                      } @else {
+                        <span class="sr-energy-dot" [style.background]="energyColor(w.type)"></span>
+                      }
+                      <span class="sr-combat-value">{{ w.value }}</span>
+                    }
+                  </div>
+                }
+                @if (cardValue.resistances?.length) {
+                  <div class="sr-combat-pill">
+                    <span class="sr-combat-label">RES</span>
+                    @for (r of cardValue.resistances; track matchupKey(r)) {
+                      @if (energyIcon(r.type); as icon) {
+                        <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="r.type" class="sr-energy-pip" />
+                      } @else {
+                        <span class="sr-energy-dot" [style.background]="energyColor(r.type)"></span>
+                      }
+                      <span class="sr-combat-value">{{ r.value }}</span>
+                    }
+                  </div>
+                }
+                @if (cardValue.retreatCost?.length) {
+                  <div class="sr-combat-pill">
+                    <span class="sr-combat-label">RETREAT</span>
+                    @for (c of cardValue.retreatCost; track $index) {
+                      @if (energyIcon(c); as icon) {
+                        <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="c" class="sr-energy-pip" />
+                      } @else {
+                        <span class="sr-energy-dot sr-energy-dot--colorless"></span>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+
+              @if (cardValue.attacks?.length) {
+                <section class="sr-section">
+                  <h3 class="sr-section-title">ATAQUES</h3>
+                  <div class="sr-attack-list">
+                    @for (attack of cardValue.attacks; track attack.name) {
+                      <article class="sr-attack-card">
+                        @if (attack.cost.length) {
+                          <div class="sr-attack-cost-pips">
+                            @for (c of attack.cost; track $index) {
+                              @if (energyIcon(c); as icon) {
+                                <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="c" class="sr-energy-pip" />
+                              } @else {
+                                <span class="sr-energy-dot sr-energy-dot--colorless"></span>
+                              }
+                            }
+                          </div>
+                        }
+                        <div class="sr-attack-row">
+                          <strong class="sr-attack-name">{{ attack.name }}</strong>
+                          @if (attack.damage) {
+                            <span class="sr-attack-dmg" [style.color]="rarityColor(rk)">{{ attack.damage }}</span>
+                          }
+                        </div>
+                        @if (attack.text) {
+                          <p class="sr-attack-desc">{{ attack.text }}</p>
+                        }
+                      </article>
+                    }
+                  </div>
+                </section>
+              }
+
+              @if (cardValue.abilities?.length) {
+                <section class="sr-section">
+                  <h3 class="sr-section-title">HABILIDADES</h3>
+                  @for (ability of cardValue.abilities; track ability.name) {
+                    <article class="sr-ability-card">
+                      <div class="sr-ability-header">
+                        <strong>{{ ability.name }}</strong>
+                        <span class="sr-ability-type-badge">ABILITY</span>
+                      </div>
+                      <p>{{ ability.text }}</p>
+                    </article>
+                  }
+                </section>
+              }
+
+              @if (showRulesInPanel(cardValue)) {
+                <section class="sr-section">
+                  <div class="sr-rules">
+                    @for (rule of cardValue.rules; track rule) {
+                      <p>{{ rule }}</p>
+                    }
+                  </div>
+                </section>
+              }
+
+            } @else if (cardValue.supertype === 'Trainer') {
+
+              @if (cardValue.subtypes?.length) {
+                <span class="sr-subtype-badge">{{ cardValue.subtypes?.[0] }}</span>
+              }
+
+              @if (cardValue.rules?.length) {
+                <section class="sr-section">
+                  @for (rule of cardValue.rules; track rule) {
+                    <p class="sr-effect-text">{{ rule }}</p>
+                  }
+                </section>
+              }
+
+            } @else if (cardValue.supertype === 'Energy') {
+
+              <div class="sr-energy-type-badge"
+                   [style.--energy-color]="rarityColor(rk)">
+                {{ cardValue.types?.[0] ?? 'Energy' }}
+              </div>
+
+              @if (cardValue.rules?.length) {
+                <section class="sr-section">
+                  @for (rule of cardValue.rules; track rule) {
+                    <p class="sr-effect-text">{{ rule }}</p>
+                  }
+                </section>
+              } @else {
+                <p class="sr-energy-flavor">
+                  Provides {{ cardValue.types?.[0] ?? '' }} Energy when attached to a Pokémon.
+                </p>
+              }
+
+              <div class="sr-energy-meta">
+                @if (cardValue.subtypes?.length) {
+                  <span class="sr-mini-badge">{{ cardValue.subtypes?.[0] }}</span>
+                }
+                @if (cardValue.rarity) {
+                  <span class="sr-mini-badge">{{ cardValue.rarity }}</span>
+                }
+              </div>
+
+            }
+
+          </div>
+
+        }
+      </div>
+    }
+  `,
+  styles: `
+    :host { display: contents; }
+
+    /* OVERLAY STYLES (COLLECTION/MATCH) — UNCHANGED */
     .card-spotlight-overlay {
       position: fixed; inset: 0; z-index: 950;
-      display: flex; align-items: center; justify-content: center;
-      padding: 28px;
+      display: flex; align-items: center; justify-content: center; padding: 28px;
       background: radial-gradient(ellipse at center, var(--rarity-bg, rgba(201,162,39,0.15)) 0%, rgba(0,0,0,0.94) 75%);
-      backdrop-filter: blur(24px);
-      animation: spotIn 0.35s ease both;
-      overflow: hidden;
-      perspective: 1500px;
+      backdrop-filter: blur(24px); animation: spotIn 0.35s ease both; perspective: 1500px;
     }
     @keyframes spotIn { from { opacity: 0; } to { opacity: 1; } }
 
-    .card-spotlight-overlay.match-detail-overlay {
-      padding: 24px;
-      background: rgba(5, 9, 18, 0.46);
-      backdrop-filter: blur(15px) saturate(0.88);
-      animation: matchOverlayIn 0.18s ease-out both;
-      perspective: none;
-    }
-    @keyframes matchOverlayIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    .card-spotlight-overlay::before {
-      content: ''; position: absolute; inset: -20%;
-      background: radial-gradient(ellipse 40% 50% at 50% 50%, var(--rarity-bg, transparent) 0%, transparent 60%);
-      animation: spotAura 6s ease-in-out infinite;
-      pointer-events: none;
-    }
-    .card-spotlight-overlay.match-detail-overlay::before,
-    .card-spotlight-overlay.match-detail-overlay::after {
-      display: none;
-    }
-    @keyframes spotAura {
-      0%, 100% { transform: scale(1); opacity: 0.8; }
-      50% { transform: scale(1.15); opacity: 1; }
+    /* ── PANEL CONTAINER ── */
+    .card-spotlight-panel {
+      --rarity-color: #c9a227;
+      --rarity-glow: rgba(201, 162, 39, 0.4);
+      display: flex; flex-direction: column;
+      height: 100dvh;
+      background: #12121a;
+      border-left: 1px solid rgba(255,255,255,0.08);
+      overflow: hidden;
     }
 
-    .card-spotlight-overlay.has-cosmos::after {
-      content:''; position:absolute; inset:-50%;
-      background:
-        radial-gradient(ellipse 30% 40% at 25% 35%, var(--rarity-bg) 0%, transparent 60%),
-        radial-gradient(ellipse 35% 35% at 75% 60%, var(--rarity-bg) 0%, transparent 60%);
-      animation: cosmosRotate 40s linear infinite;
-      pointer-events:none; opacity: 0.6;
+    /* ── STICKY HEADER ── */
+    .panel-header {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1rem 1rem 0.75rem;
+      background: #12121a;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
     }
-    @keyframes cosmosRotate { to { transform: rotate(360deg); } }
-
-    .card-spotlight-stage {
-      position: relative;
-      display: grid;
-      grid-template-columns: minmax(240px, 300px) minmax(520px, 640px);
-      align-items: center;
-      gap: 28px;
-      z-index: 2;
-      width: min(100%, 1000px);
-      max-height: calc(100vh - 56px);
-      animation: spotStageIn 0.5s 0.15s ease both;
+    .panel-header-left {
+      display: flex; flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
     }
-    @keyframes spotStageIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-
-    .match-detail-stage {
-      position: relative;
-      z-index: 2;
-      display: grid;
-      grid-template-columns: minmax(220px, 1fr) auto minmax(260px, 1fr);
-      align-items: center;
-      gap: 22px;
-      width: min(100%, 1180px);
-      min-height: min(760px, calc(100vh - 56px));
-    }
-    .match-card-shell {
-      grid-column: 2;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      animation: matchCardZoomIn 0.32s cubic-bezier(.18,.88,.22,1) both;
-      transform-origin: center center;
-      will-change: transform, opacity;
-    }
-    @keyframes matchCardZoomIn {
-      from {
-        opacity: 0;
-        transform: translateY(28px) scale(.62);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-    .match-card-img {
-      display: block;
-      width: min(360px, 31vw, calc((100vh - 72px) * .714));
-      max-height: calc(100vh - 72px);
-      object-fit: contain;
-      border-radius: 12px;
-      box-shadow:
-        0 28px 70px rgba(0,0,0,.72),
-        0 0 0 1px rgba(255,255,255,.12);
-    }
-    .match-detail-panel {
-      grid-column: 3;
-      justify-self: start;
-      width: min(390px, calc(100vw - 760px));
-      min-width: 292px;
-      max-height: calc(100vh - 86px);
-      overflow: auto;
-      padding: 18px;
-      border: 1px solid rgba(226, 232, 240, .16);
-      border-radius: 8px;
-      background: rgba(7, 12, 22, .82);
-      box-shadow: 0 20px 60px rgba(0,0,0,.42);
-      color: rgba(248, 250, 252, .82);
-      animation: matchPanelIn .24s .08s ease-out both;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(148, 163, 184, .55) transparent;
-    }
-    @keyframes matchPanelIn {
-      from {
-        opacity: 0;
-        transform: translateX(-8px);
-      }
-      to {
-        opacity: 1;
-        transform: translateX(0);
-      }
-    }
-    .match-detail-panel::-webkit-scrollbar {
-      width: 5px;
-    }
-    .match-detail-panel::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, .55);
-      border-radius: 999px;
-    }
-    .match-detail-header {
-      padding-bottom: 14px;
-      border-bottom: 1px solid rgba(226, 232, 240, .12);
-    }
-    .match-detail-id {
-      display: block;
-      margin-bottom: 5px;
-      color: rgba(148, 163, 184, .8);
-      font-size: 10px;
-      font-weight: 500;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-    }
-    .match-detail-header h2 {
+    .panel-header-name {
       margin: 0;
-      color: #f8fafc;
-      font-size: 22px;
-      line-height: 1.1;
-      letter-spacing: 0;
+      font-size: 1.25rem; font-weight: 700; line-height: 1.2;
+      color: #f0e8d0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .match-detail-tags {
-      display: flex;
+    .panel-header-meta {
+      display: flex; align-items: baseline;
+      gap: 0.4rem;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
     }
-    .match-detail-tags span {
-      padding: 4px 7px;
-      border: 1px solid rgba(226, 232, 240, .14);
-      border-radius: 5px;
-      color: rgba(226, 232, 240, .76);
-      background: rgba(255,255,255,.035);
-      font-size: 11px;
-      font-weight: 500;
+    .panel-header-number {
+      font-size: 0.7rem;
+      color: rgba(240,232,208,0.35);
+      letter-spacing: 0.06em;
     }
-    .match-spec-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 14px;
+    .panel-header-type {
+      font-size: 0.72rem;
+      color: rgba(240,232,208,0.5);
     }
-    .match-spec {
-      min-width: 0;
-      padding: 8px;
-      border: 1px solid rgba(226, 232, 240, .1);
-      border-radius: 6px;
-      background: rgba(255,255,255,.028);
+    .panel-header-evolve {
+      font-size: 0.65rem;
+      color: rgba(240,232,208,0.4);
     }
-    .match-spec--wide {
-      grid-column: 1 / -1;
-    }
-    .match-spec span,
-    .match-detail-section h3,
-    .match-matchups h3 {
-      display: block;
-      margin: 0 0 4px;
-      color: rgba(148, 163, 184, .88);
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-    .match-spec strong {
-      color: rgba(248, 250, 252, .9);
-      font-size: 12px;
-      line-height: 1.3;
-      overflow-wrap: anywhere;
-    }
-    .match-detail-section {
-      margin-top: 16px;
-    }
-    .match-rule {
-      padding: 10px 0;
-      border-top: 1px solid rgba(226, 232, 240, .1);
-    }
-    .match-rule:first-of-type {
-      border-top: 0;
-      padding-top: 2px;
-    }
-    .match-rule div,
-    .match-matchups p {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      margin: 0;
-    }
-    .match-rule strong {
-      color: #f8fafc;
-      font-size: 13px;
-      line-height: 1.25;
-    }
-    .match-rule span,
-    .match-matchups strong {
-      color: rgba(248, 250, 252, .86);
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .match-rule small {
-      display: block;
-      margin-top: 4px;
-      color: rgba(148, 163, 184, .82);
-      font-size: 11px;
-      line-height: 1.35;
-    }
-    .match-rule p {
-      margin: 7px 0 0;
-      color: rgba(226, 232, 240, .78);
-      font-size: 12px;
-      line-height: 1.45;
-    }
-    .match-copy {
-      margin: 7px 0 0;
-      padding-top: 7px;
-      border-top: 1px solid rgba(226, 232, 240, .1);
-      color: rgba(226, 232, 240, .8);
-      font-size: 12px;
-      line-height: 1.5;
-    }
-    .match-matchups {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(226, 232, 240, .12);
-    }
-    .match-matchups p {
-      padding: 4px 0;
-      color: rgba(226, 232, 240, .72);
-      font-size: 12px;
-    }
-    .match-legalities {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
-    }
-    .match-legalities p {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 0;
-      padding: 6px 8px;
-      border: 1px solid rgba(226, 232, 240, .1);
-      border-radius: 5px;
-      color: rgba(226, 232, 240, .72);
-      font-size: 11px;
-      text-transform: capitalize;
-    }
-    .match-legalities strong {
-      color: rgba(248, 250, 252, .9);
-      font-size: 11px;
-      text-transform: uppercase;
-    }
-    .match-empty {
-      margin: 0;
-      color: rgba(148, 163, 184, .62);
-      font-size: 12px;
+    .panel-header-right {
+      display: flex; align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
     }
 
-    .spotlight-card-column {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      min-width: 0;
-    }
-
-    .spot-eyebrow {
-      font-family: var(--font-family-base); font-size: 10px; font-weight: 400;
-      letter-spacing: 0.4em; text-transform: uppercase;
+    .rarity-eyebrow {
+      font-size: 0.6rem; font-weight: 600;
+      letter-spacing: 0.3em; text-transform: uppercase;
       color: var(--rarity-color, rgba(201,162,39,0.7));
     }
+    .collection-count-badge {
+      font-size: 0.65rem; font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.06);
+      color: rgba(240,232,208,0.6);
+    }
+    .panel-close-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.55);
+      color: rgba(255,255,255,0.65);
+      cursor: pointer; border: none; transition: all 0.2s;
+    }
+    .panel-close-btn:hover { background: rgba(244,63,94,0.15); color: #f43f5e; }
 
-    .spot-card-tilt-wrap {
-      --float-offset: 0px;
-      transform: translateY(var(--float-offset));
-      transition: transform 0.3s ease-out;
-      will-change: transform;
+    /* ── SCROLL BODY ── */
+    .panel-scroll-body {
+      position: relative;
+      flex: 1; overflow-y: auto;
+      display: flex; flex-direction: column;
+    }
+    .panel-scroll-body::after {
+      content: '';
+      position: sticky; bottom: 0; left: 0; right: 0;
+      height: 24px;
+      background: linear-gradient(to bottom, transparent, #12121a);
+      pointer-events: none;
+    }
+
+    /* ── VISUAL CARD SECTION ── */
+    .panel-visual-section {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 1rem 1rem 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .card-flip-wrapper {
+      width: 100%; max-width: 300px;
+      aspect-ratio: 1 / 1.4;
+      perspective: 1200px;
+      cursor: pointer;
+    }
+    .flip-inner {
+      position: relative; width: 100%; height: 100%;
+      transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
       transform-style: preserve-3d;
     }
-
-    .spot-card-tilt-wrap.tilting {
-      transition: none;
+    .flip-inner.flipped { transform: rotateY(180deg); }
+    .flip-face {
+      position: absolute; inset: 0;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: 10px; overflow: hidden;
+    }
+    .flip-face.front {
+      z-index: 2;
+      background: radial-gradient(circle, #1a1a2e, #0a0a0f);
+    }
+    .flip-face.back {
+      z-index: 1; transform: rotateY(180deg);
+      display: flex; flex-direction: column;
+      padding: 0.75rem;
+      background: linear-gradient(180deg, #161625, #0d0d18);
+      border: 1px solid rgba(255,255,255,0.06);
+      overflow-y: auto;
     }
 
-    .spot-card-img-bare {
-      position: relative;
-      display: block;
-      width: min(280px, 68vw, calc((100dvh - 116px) * .716));
-      border-radius: 18px;
-      box-shadow:
-        0 50px 100px rgba(0,0,0,0.85),
-        0 0 100px var(--rarity-glow),
-        inset 0 1px 0 rgba(255,255,255,0.06);
-      cursor: pointer;
-      opacity: 1;
-      --mx: 50%;
-      --my: 50%;
-      transition: box-shadow 0.3s, --mx 0.3s ease-out, --my 0.3s ease-out;
+    .panel-card-img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+      filter: drop-shadow(0 10px 30px rgba(0,0,0,0.5));
     }
 
-    .spot-card-img-bare.has-shimmer::before {
-      content:''; position: absolute; inset: 0;
-      border-radius: 18px;
-      background:
-        radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.35) 0%, transparent 35%),
-        linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.18) 45%, var(--rarity-color) 50%, rgba(255,255,255,0.18) 55%, transparent 70%);
-      background-size: 100% 100%, 200% auto;
-      animation: cardShimmer 3s linear infinite;
-      pointer-events: none;
-      mix-blend-mode: overlay;
+    /* ── FLIP BACK CONTENT ── */
+    .back-hp {
+      font-size: 1.1rem; font-weight: 800;
+      color: #10b981;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      margin-bottom: 0.5rem;
     }
-    @keyframes cardShimmer { to { background-position: 0 0, -200% center; } }
-
-    .spot-card-img-bare.rarity-legendary::after {
-      content: ''; position: absolute; inset: -2.5px; border-radius: 20px;
-      background: conic-gradient(from var(--holo-angle, 0deg),
-        #ff0080, #ff8c00, #ffd700, #00ff00, #00ffff, #0080ff, #8000ff, #ff0080);
-      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-      mask-composite: exclude;
-      -webkit-mask-composite: xor;
-      padding: 2.5px;
-      animation: holoSpin 3s linear infinite;
-      pointer-events: none;
-      z-index: -1;
+    .back-combat-grid {
+      display: flex; flex-direction: column;
+      gap: 0.35rem;
+      margin-bottom: 0.5rem;
     }
-    @keyframes holoSpin { to { --holo-angle: 360deg; } }
-
-    .spotlight-details-panel {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      width: 100%;
-      padding: 18px;
-      border: 1px solid rgba(255,255,255,0.12);
-      border-left: 2px solid var(--rarity-color);
-      border-radius: 8px;
-      background:
-        linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.025)),
-        rgba(5,7,14,0.78);
-      box-shadow:
-        0 40px 80px rgba(0,0,0,0.55),
-        0 0 48px rgba(0,0,0,0.32),
-        inset 0 1px 0 rgba(255,255,255,0.06);
-      backdrop-filter: blur(14px);
+    .back-combat-group {
+      display: flex; align-items: baseline;
+      gap: 0.35rem;
+    }
+    .back-combat-label {
+      font-size: 0.5rem; letter-spacing: 0.1em; text-transform: uppercase;
+      color: rgba(240,232,208,0.3);
+      min-width: 44px;
+    }
+    .back-combat-val {
+      font-size: 0.65rem; font-weight: 600;
+      color: rgba(240,232,208,0.6);
     }
 
-    .detail-panel-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid rgba(255,255,255,0.09);
+    .back-attacks {
+      display: flex; flex-direction: column;
+      gap: 0.25rem;
+      padding: 0.4rem 0;
+      border-top: 1px solid rgba(255,255,255,0.04);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      margin-bottom: 0.4rem;
     }
-    .detail-panel-header h2 {
-      margin: 0;
+    .back-attack-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+    }
+    .back-attack-name {
+      font-size: 0.65rem; font-weight: 600;
       color: #f0e8d0;
-      font-family: var(--font-family-base);
-      font-size: 22px;
-      line-height: 1.15;
     }
-    .detail-number {
-      display: block;
-      margin-top: 5px;
-      color: rgba(240,232,208,0.42);
-      font-size: 10px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-    }
-    .rarity-badge {
-      flex-shrink: 0;
-      padding: 6px 10px;
-      border: 1px solid color-mix(in srgb, var(--rarity-color), white 18%);
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--rarity-color), transparent 84%);
-      color: var(--rarity-color);
-      font-family: var(--font-family-base);
-      font-size: 10px;
-      font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+    .back-attack-dmg {
+      font-size: 0.75rem; font-weight: 800;
+      color: var(--rarity-color, rgba(201,162,39,0.9));
     }
 
-    .detail-meta-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+    .back-ability {
+      display: flex; align-items: baseline;
+      gap: 0.4rem;
+      margin-bottom: 0.5rem;
     }
-    .detail-meta-item {
-      min-width: 0;
-      padding: 8px 9px;
+    .back-ability-name {
+      font-size: 0.6rem; font-weight: 600;
+      color: #a78bfa;
+    }
+    .back-ability-type {
+      font-size: 0.5rem; letter-spacing: 0.08em; text-transform: uppercase;
+      color: rgba(240,232,208,0.35);
+    }
+
+    .back-details-btn {
+      margin-top: auto;
+      padding: 0.4rem;
+      width: 100%;
+      font-size: 0.6rem; font-weight: 600; letter-spacing: 0.05em;
+      color: var(--rarity-color, rgba(201,162,39,0.8));
+      background: rgba(201,162,39,0.06);
+      border: 1px solid rgba(201,162,39,0.12);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .back-details-btn:hover {
+      background: rgba(201,162,39,0.12);
+    }
+
+    /* ── DATA PANEL ── */
+    .panel-data-section {
+      display: flex; flex-direction: column;
+      gap: 0.9rem;
+      padding: 0 1rem 2rem;
+    }
+
+    .data-section h3 {
+      margin: 0 0 0.5rem;
+      font-size: 0.6rem; font-weight: 700;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--rarity-color, rgba(201,162,39,0.8));
+    }
+    .data-stack {
+      display: flex; flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    /* Attack cards */
+    .attack-card {
+      padding: 0.75rem 0.875rem;
       border: 1px solid rgba(255,255,255,0.08);
       border-radius: 8px;
-      background: rgba(255,255,255,0.035);
+      background: rgba(0,0,0,0.25);
     }
-    .detail-meta-item span {
-      display: block;
-      margin-bottom: 4px;
-      color: rgba(240,232,208,0.42);
-      font-size: 10px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-    }
-    .detail-meta-item strong {
-      color: rgba(240,232,208,0.86);
-      font-size: 13px;
-      line-height: 1.35;
-      overflow-wrap: anywhere;
-    }
-
-    .detail-section {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-    .detail-section h3 {
-      margin: 0;
-      color: var(--rarity-color);
-      font-family: var(--font-family-base);
-      font-size: 12px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-    }
-
-    .detail-content-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
-      gap: 14px;
-    }
-
-    .attack-list,
-    .ability-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .attack-item,
-    .ability-item {
-      padding: 9px 10px;
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 8px;
-      background: rgba(0,0,0,0.2);
+    .attack-card .attack-cost {
+      display: inline-block;
+      margin-bottom: 0.3rem;
+      padding: 0.1rem 0.4rem;
+      font-size: 0.55rem; letter-spacing: 0.08em; text-transform: uppercase;
+      background: rgba(255,255,255,0.04);
+      border-radius: 4px;
+      color: rgba(240,232,208,0.45);
     }
     .attack-header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
+      display: flex; justify-content: space-between; align-items: baseline;
     }
-    .attack-header strong,
-    .ability-item strong {
+    .attack-header strong {
+      font-size: 0.875rem;
       color: #f0e8d0;
-      font-size: 13px;
     }
-    .attack-header span {
-      color: var(--rarity-color);
-      font-family: var(--font-family-base);
-      font-size: 14px;
-      font-weight: 500;
+    .attack-damage {
+      font-size: 1.05rem; font-weight: 800;
+      color: var(--rarity-color, rgba(201,162,39,0.9));
     }
-    .attack-cost,
-    .ability-item span {
-      margin-top: 4px;
-      color: rgba(240,232,208,0.5);
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .attack-item p,
-    .ability-item p {
-      margin: 6px 0 0;
-      color: rgba(240,232,208,0.68);
-      font-size: 12px;
-      line-height: 1.4;
+    .attack-desc {
+      margin: 0.5rem 0 0;
+      padding-top: 0.5rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      font-size: 0.72rem; line-height: 1.5;
+      color: rgba(240,232,208,0.6);
+      overflow-wrap: break-word; word-break: break-word;
     }
 
-    .detail-matchups {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-column: 1 / -1;
-      gap: 8px;
-    }
-    .detail-section.compact {
-      padding: 9px 10px;
+    /* Ability cards */
+    .ability-card {
+      padding: 0.75rem 0.875rem;
       border: 1px solid rgba(255,255,255,0.08);
+      border-left: 2px solid var(--rarity-color, rgba(201,162,39,0.5));
       border-radius: 8px;
-      background: rgba(255,255,255,0.03);
+      background: rgba(0,0,0,0.25);
     }
-    .matchup-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      color: rgba(240,232,208,0.7);
-      font-size: 13px;
+    .ability-header {
+      display: flex; align-items: baseline; gap: 0.5rem;
     }
-    .matchup-row strong {
-      color: var(--rarity-color);
-      font-family: var(--font-family-base);
-      font-size: 13px;
+    .ability-header strong {
+      font-size: 0.8rem;
+      color: #f0e8d0;
     }
-    .detail-empty {
-      margin: 0;
-      color: rgba(240,232,208,0.38);
-      font-size: 13px;
+    .ability-type {
+      font-size: 0.55rem; letter-spacing: 0.08em; text-transform: uppercase;
+      color: rgba(240,232,208,0.4);
+    }
+    .ability-card p {
+      margin: 0.35rem 0 0;
+      font-size: 0.72rem; line-height: 1.5;
+      color: rgba(240,232,208,0.6);
     }
 
-    .spotlight-caption {
-      font-family: var(--font-family-base); font-size: 9px;
-      letter-spacing: 0.25em; text-transform: uppercase;
-      color: rgba(240,232,208,0.3);
-      animation: ctaPulse 1.6s ease-in-out infinite;
-      text-align: center;
+    /* Collection section */
+    .collection-section {
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 0.75rem;
     }
-    .collection-count-badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border: 1px solid var(--rarity-color, rgba(201,162,39,0.6));
-      border-radius: 999px;
-      background: rgba(0,0,0,0.6);
-      color: var(--rarity-color, #e8c547);
-      font-family: 'Cinzel', serif;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      animation: ctaPulse 1.6s ease-in-out infinite;
+    .artist-row {
+      font-size: 0.75rem;
+      color: rgba(240,232,208,0.65);
+      margin-top: 0.25rem;
     }
-    @keyframes ctaPulse { 0%,100%{opacity:.4} 50%{opacity:1} }
-
-    .rarity-pulse {
-      position: absolute;
-      top: 50%; left: 50%;
-      width: 300px; height: 300px;
-      margin: -150px 0 0 -150px;
-      border-radius: 50%;
-      background: radial-gradient(circle, var(--rarity-color, rgba(201,162,39,0.7)) 0%, transparent 70%);
-      transform: scale(0);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 1;
+    .flavor-text {
+      margin: 0.4rem 0 0;
+      font-style: italic;
+      font-size: 0.7rem; line-height: 1.5;
+      color: rgba(240,232,208,0.5);
+      border-left: 2px solid var(--rarity-color, rgba(201,162,39,0.3));
+      padding: 0.15rem 0 0.15rem 0.5rem;
+    }
+    .rules-block {
+      margin-top: 0.25rem;
+    }
+    .rules-block p {
+      margin: 0.15rem 0;
+      font-size: 0.65rem; line-height: 1.4;
+      color: rgba(240,232,208,0.45);
     }
 
-    .spotlight-close {
-      position: absolute; top: 24px; right: 24px;
-      width: 42px; height: 42px;
-      border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.15);
-      background: rgba(0,0,0,0.55);
-      color: rgba(255,255,255,0.75);
-      cursor: pointer; font-size: 18px;
+    /* Shared state views */
+    .panel-state-view {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 0.75rem;
+      color: rgba(240,232,208,0.5);
+      font-size: 0.8rem;
+    }
+    .panel-state-view strong {
+      color: #f43f5e;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* ── FULLSCREEN MODE ── */
+    .card-fullscreen {
+      display: flex; flex-direction: column;
+      width: 100%; max-width: 740px;
+      height: 100dvh;
+      background: #12121a;
+      border-radius: 0;
+      overflow: hidden;
+    }
+
+    .fullscreen-header {
+      display: flex; align-items: center; gap: 1rem;
+      padding: 0.75rem 1rem;
+      flex-shrink: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .fullscreen-close-btn {
+      width: 36px; height: 36px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
-      transition: all 0.2s; z-index: 20;
-      backdrop-filter: blur(8px);
+      background: rgba(0,0,0,0.55);
+      color: rgba(255,255,255,0.65);
+      cursor: pointer; border: none; transition: all 0.2s;
+      flex-shrink: 0;
     }
-    .spotlight-close:hover { border-color: rgba(244,63,94,0.5); color: #f43f5e; background: rgba(244,63,94,0.1); }
+    .fullscreen-close-btn:hover { background: rgba(244,63,94,0.15); color: #f43f5e; }
+    .fullscreen-title { flex: 1; min-width: 0; }
+    .fullscreen-name {
+      margin: 0;
+      font-size: 1.3rem; font-weight: 700; line-height: 1.2;
+      color: #f0e8d0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .fullscreen-meta {
+      display: flex; align-items: baseline; gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .fullscreen-number {
+      font-size: 0.7rem;
+      color: rgba(240,232,208,0.35);
+      letter-spacing: 0.06em;
+    }
+    .fullscreen-type {
+      font-size: 0.72rem;
+      color: rgba(240,232,208,0.5);
+    }
+    .fullscreen-extra {
+      display: flex; align-items: center; gap: 0.5rem;
+      flex-shrink: 0;
+    }
 
-    .spotlight-state {
-      position: relative;
-      z-index: 2;
+    .fullscreen-body {
+      flex: 1; overflow-y: auto;
+      display: flex; flex-direction: column;
+      padding: 0 1.5rem 1rem;
+    }
+
+    .fullscreen-visual {
+      display: flex; justify-content: center;
+      padding: 1rem 0 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .fullscreen-card-img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+      filter: drop-shadow(0 15px 40px rgba(0,0,0,0.6));
+    }
+
+    .fullscreen-stats-row {
+      display: flex; flex-wrap: wrap; align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      flex-shrink: 0;
+    }
+    .fs-stat {
+      display: flex; align-items: baseline;
+      gap: 0.25rem;
+      padding: 0.25rem 0.6rem;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 6px;
+      background: rgba(255,255,255,0.02);
+      font-size: 0.7rem; font-weight: 600;
+      color: rgba(240,232,208,0.6);
+    }
+    .fs-stat-hp {
+      background: rgba(16,185,129,0.1);
+      border-color: rgba(16,185,129,0.2);
+      color: #10b981;
+      font-size: 0.8rem; font-weight: 700;
+    }
+    .fs-stat-label {
+      font-size: 0.5rem; letter-spacing: 0.08em; text-transform: uppercase;
+      color: rgba(240,232,208,0.3);
+    }
+
+    .fullscreen-data {
+      display: flex; flex-direction: column;
+      gap: 0.9rem;
+      padding: 1rem 0 2rem;
+    }
+
+    /* ── SPLIT MODE ── */
+    .card-split {
+      display: flex;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .split-left {
+      width: 42%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 16px;
-      min-width: min(420px, calc(100vw - 48px));
-      min-height: 220px;
-      padding: 26px;
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 8px;
-      background: rgba(5,7,14,0.78);
-      color: rgba(240,232,208,0.68);
-      backdrop-filter: blur(14px);
+      padding: 1.5rem 1.75rem 1rem;
+      gap: 0.75rem;
+      background: radial-gradient(circle at 50% 40%, rgba(var(--rarity-rgb, 201,162,39), 0.08), transparent 65%);
+      border-right: 1px solid rgba(255,255,255,0.06);
+    }
+    .sr-rarity-eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--rarity-color, rgba(201,162,39,0.8));
       text-align: center;
     }
-    .spotlight-error strong {
-      color: #f43f5e;
-      font-family: var(--font-family-base);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+    .split-card-scene {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      width: 100%;
     }
-    .spinner {
-      width: 40px;
-      height: 40px;
-      border: 3px solid rgba(201,162,39,0.2);
-      border-top-color: rgba(201,162,39,0.8);
+
+    .split-left .spot-card-tilt-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    .split-card-img {
+      max-height: 56vh;
+      width: auto;
+      max-width: 85%;
+      object-fit: contain;
+      border-radius: 10px;
+      filter: drop-shadow(0 12px 32px rgba(0,0,0,0.7)) drop-shadow(0 0 18px var(--rarity-glow, rgba(201,162,39,0.3)));
+    }
+    .sr-card-footer {
+      display: flex; gap: 0.75rem;
+      font-size: 10px;
+      color: rgba(255,255,255,0.3);
+      letter-spacing: 0.04em;
+    }
+
+    .split-right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+      padding: 1.25rem 1.5rem 1.25rem 1.25rem;
+      gap: 0.75rem;
+    }
+
+    .sr-header { display: flex; flex-direction: column; gap: 2px; }
+    .sr-name {
+      margin: 0;
+      font-size: 19px; font-weight: 500; line-height: 1.15;
+      color: #f0e8d0;
+    }
+    .sr-type-line {
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+    }
+    .sr-evolves-from {
+      font-size: 11px;
+      color: rgba(255,255,255,0.35);
+    }
+    .sr-subtype-badge {
+      display: inline-block;
+      padding: 0.15rem 0.65rem;
+      font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 4px;
+      color: rgba(255,255,255,0.55);
+    }
+
+    .sr-combat-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid rgba(201,162,39,0.18);
+    }
+    .sr-hp-badge {
+      display: flex; align-items: baseline; gap: 4px;
+      padding: 4px 12px;
+      font-size: 18px; font-weight: 500;
+      color: #4ade80;
+      background: rgba(74,222,128,0.1);
+      border: 1px solid rgba(74,222,128,0.25);
+      border-radius: 8px;
+    }
+    .sr-combat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+    }
+    .sr-combat-label {
+      font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: rgba(240,232,208,0.35);
+      margin-right: 2px;
+    }
+    .sr-combat-value {
+      font-size: 11px; font-weight: 500;
+      color: rgba(240,232,208,0.65);
+    }
+    .sr-energy-pip {
+      width: 16px; height: 16px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .sr-energy-dot {
+      width: 14px; height: 14px;
       border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+      background: rgba(200,200,200,0.5);
+      flex-shrink: 0;
     }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
+    .sr-energy-dot--colorless {
+      background: rgba(200,200,200,0.45);
     }
 
-    .spotlight-bg-common    { --rarity-bg: rgba(107,114,128,0.15); }
-    .spotlight-bg-uncommon  { --rarity-bg: rgba(16,185,129,0.20); }
-    .spotlight-bg-rare      { --rarity-bg: rgba(14,165,233,0.22); }
-    .spotlight-bg-epic      { --rarity-bg: rgba(168,85,247,0.25); }
-    .spotlight-bg-holo      { --rarity-bg: rgba(201,162,39,0.28); }
-    .spotlight-bg-legendary { --rarity-bg: rgba(245,158,11,0.32); }
-
-    .spot-rays {
-      position: absolute; top: 50%; left: 50%;
-      width: 800px; height: 800px;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      background: repeating-conic-gradient(
-        rgba(255,255,255,0.03) 0deg 10deg,
-        transparent 10deg 20deg
-      );
-      animation: raysRotate 30s linear infinite;
+    .sr-section { display: flex; flex-direction: column; gap: 0.4rem; }
+    .sr-section-title {
+      margin: 0;
+      font-size: 10px; font-weight: 500;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: rgba(201,162,39,0.75);
     }
-    @keyframes raysRotate { to { transform: translate(-50%, -50%) rotate(360deg); } }
 
-    @media (max-width: 960px) {
-      .card-spotlight-overlay {
-        align-items: flex-start;
-        justify-content: center;
-        padding: 72px 16px 20px;
+    .sr-attack-list {
+      display: flex; flex-direction: column;
+      gap: 0.4rem;
+    }
+    .sr-attack-card,
+    .sr-ability-card {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .sr-attack-card {
+      padding: 0.6rem 0.75rem;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+    }
+    .sr-attack-cost-pips {
+      display: flex; align-items: center; gap: 3px;
+      margin-bottom: 5px;
+    }
+    .sr-attack-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 8px;
+    }
+    .sr-attack-name {
+      font-size: 14px; font-weight: 500;
+      color: #f0e8d0;
+    }
+    .sr-attack-dmg {
+      font-size: 18px; font-weight: 500;
+      flex-shrink: 0;
+    }
+    .sr-attack-desc {
+      margin: 4px 0 0;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      font-size: 12px; line-height: 1.5;
+      color: rgba(240,232,208,0.6);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .sr-ability-card {
+      padding: 0.6rem 0.75rem;
+      background: rgba(167,139,250,0.07);
+      border: 1px solid rgba(167,139,250,0.18);
+      border-radius: 8px;
+    }
+    .sr-ability-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .sr-ability-header strong {
+      font-size: 13px; font-weight: 500;
+      color: #f0e8d0;
+    }
+    .sr-ability-type-badge {
+      font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 2px 6px;
+      background: rgba(167,139,250,0.15);
+      border: 1px solid rgba(167,139,250,0.25);
+      border-radius: 4px;
+      color: #a78bfa;
+    }
+    .sr-ability-card p {
+      margin: 0;
+      font-size: 12px; line-height: 1.5;
+      color: rgba(255,255,255,0.65);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .sr-effect-text {
+      margin: 0;
+      font-size: 13px; line-height: 1.6;
+      color: rgba(255,255,255,0.7);
+      display: -webkit-box;
+      -webkit-line-clamp: 6;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .sr-rules {
+      border-left: 2px solid rgba(255,255,255,0.1);
+      padding-left: 0.75rem;
+    }
+    .sr-rules p {
+      margin: 0.15rem 0;
+      font-size: 11px; line-height: 1.45;
+      color: rgba(255,255,255,0.35);
+    }
+
+    .sr-energy-type-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.5rem 1.5rem;
+      font-size: 1.2rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #fff;
+      background: rgba(255,255,255,0.07);
+      border: 2px solid var(--energy-color, rgba(255,255,255,0.2));
+      border-radius: 10px;
+      align-self: flex-start;
+    }
+
+    .sr-energy-flavor {
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(255,255,255,0.45);
+      font-style: italic;
+      margin: 0;
+    }
+
+    .sr-energy-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .sr-mini-badge {
+      padding: 3px 9px;
+      font-size: 11px; font-weight: 500;
+      color: rgba(255,255,255,0.65);
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+    }
+
+    @media (max-width: 600px) {
+      .card-split { flex-direction: column; }
+      .split-left {
+        width: 100%;
+        max-height: 38vh;
+        border-right: none;
+        border-bottom: 1px solid rgba(255,255,255,0.06);
+        padding: 1rem;
+      }
+      .split-right {
+        width: 100%;
+        padding: 1rem 1.25rem;
         overflow-y: auto;
-      }
-
-      .card-spotlight-stage {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 22px;
-        width: 100%;
-        max-height: none;
-      }
-
-      .spotlight-details-panel {
-        max-height: none;
-        width: 100%;
-      }
-
-      .detail-content-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .match-detail-overlay {
-        overflow-y: auto;
-      }
-
-      .match-detail-stage {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 16px;
-        min-height: 0;
-        width: 100%;
-      }
-
-      .match-card-shell,
-      .match-detail-panel {
-        grid-column: 1;
-      }
-
-      .match-card-img {
-        width: min(290px, 72vw);
-        max-height: 54vh;
-      }
-
-      .match-detail-panel {
-        justify-self: center;
-        width: min(430px, calc(100vw - 32px));
-        min-width: 0;
-        max-height: none;
-      }
-    }
-
-    @media (max-width: 520px) {
-      .detail-meta-grid,
-      .detail-matchups {
-        grid-template-columns: 1fr;
-      }
-
-      .match-spec-grid,
-      .match-matchups,
-      .match-legalities {
-        grid-template-columns: 1fr;
-      }
-
-      .detail-panel-header {
-        flex-direction: column;
-      }
-
-      .spot-card-img-bare {
-        width: min(250px, 78vw);
       }
     }
   `,
@@ -1179,19 +1476,28 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
 
   private flotacionTL: gsap.core.Timeline | null = null;
   private glowTL: gsap.core.Timeline | null = null;
+  private splitTL: gsap.core.Timeline | null = null;
 
   @Input({ required: true }) cardId!: string;
-  @Input() displayMode: 'collection' | 'match' = 'collection';
+  @Input() displayMode: 'collection' | 'match' | 'panel' | 'fullscreen' | 'split' = 'collection';
   @Input() collectionCount?: number;
+  @Input() cardName?: string;
   @Output() close = new EventEmitter<void>();
+
+  @ViewChild('splitCardImg') splitCardImgEl?: ElementRef<HTMLElement>;
 
   card = signal<Card | null>(null);
   isLoading = signal(false);
   error = signal('');
+  showCardBack = signal(false);
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['cardId'] && this.cardId) {
       this.loadCard(this.cardId);
+      this.showCardBack.set(false);
+    }
+    if (changes['displayMode']) {
+      this.showCardBack.set(false);
     }
   }
 
@@ -1202,7 +1508,33 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
 
   closePanel(event: Event) {
     event.stopPropagation();
+    this.showCardBack.set(false);
     this.close.emit();
+  }
+
+  scrollToData() {
+    const body = this.elRef.nativeElement.querySelector('.panel-scroll-body') as HTMLElement;
+    const data = this.elRef.nativeElement.querySelector('.panel-data-section') as HTMLElement;
+    if (body && data) {
+      const offset = data.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      body.scrollTo({ top: body.scrollTop + offset, behavior: 'smooth' });
+    }
+  }
+
+  scrollToFullscreenData() {
+    const body = this.elRef.nativeElement.querySelector('.fullscreen-body') as HTMLElement;
+    const data = this.elRef.nativeElement.querySelector('.fullscreen-data') as HTMLElement;
+    if (body && data) {
+      const offset = data.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      body.scrollTo({ top: body.scrollTop + offset, behavior: 'smooth' });
+    }
+  }
+
+  scrollToSplitData() {
+    const right = this.elRef.nativeElement.querySelector('.split-right') as HTMLElement;
+    if (right) {
+      right.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   constructor() {
@@ -1215,6 +1547,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     this.destroyRef.onDestroy(() => {
       this.anim.kill(this.flotacionTL);
       this.anim.kill(this.glowTL);
+      this.anim.kill(this.splitTL);
     });
   }
 
@@ -1225,103 +1558,110 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   }
 
   private runEntranceAnim() {
-    const img = (
-      this.elRef.nativeElement.querySelector('.spot-card-img-bare') ??
-      this.elRef.nativeElement.querySelector('.holo-card')
-    ) as HTMLElement | null;
-    const panel = this.elRef.nativeElement.querySelector('.spotlight-details-panel') as HTMLElement;
-    const eyebrow = this.elRef.nativeElement.querySelector('.spot-eyebrow') as HTMLElement;
-    const badge = this.elRef.nativeElement.querySelector('.collection-count-badge') as HTMLElement;
-    const pulse = this.elRef.nativeElement.querySelector('.rarity-pulse') as HTMLElement;
+    if (this.displayMode === 'split') {
+      setTimeout(() => this.runSplitCardAnim());
+      return;
+    }
+    const img =
+      (this.elRef.nativeElement.querySelector('.fullscreen-card-img') as HTMLElement) ??
+      (this.elRef.nativeElement.querySelector('.panel-card-img') as HTMLElement) ??
+      (this.elRef.nativeElement.querySelector('.spot-card-img-bare') as HTMLElement);
     if (!img) return;
 
     this.anim.kill(this.flotacionTL);
     this.anim.kill(this.glowTL);
 
     img.style.animation = 'none';
-
     const tl = this.anim.timeline();
 
-    if (pulse) {
-      tl.fromTo(pulse,
-        { scale: 0, opacity: 0.5 },
-        { scale: 2.5, opacity: 0, duration: 0.9, ease: 'power2.out' },
-        0,
+    if (this.displayMode === 'panel' || this.displayMode === 'fullscreen') {
+      tl.fromTo(img,
+        { opacity: 0, scale: 0.85, y: 25 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: 'back.out(1.2)' },
       );
-    }
-
-    tl.fromTo(img,
-      { opacity: 0, scale: 0.6, rotationY: -30, y: 80 },
-      { opacity: 1, scale: 1, rotationY: 0, y: 0, duration: 0.7, ease: 'back.out(1.4)' },
-    );
-
-    const extras = [eyebrow, badge].filter(Boolean);
-    if (extras.length) {
-      tl.fromTo(extras,
-        { opacity: 0, y: 12 },
-        { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out', stagger: 0.08 },
-        '-=0.2',
-      );
-    }
-
-    if (panel) {
-      tl.fromTo(panel,
-        { opacity: 0, x: 20 },
-        { opacity: 1, x: 0, duration: 0.4, ease: 'power2.out' },
-        '-=0.1',
+    } else {
+      tl.fromTo(img,
+        { opacity: 0, scale: 0.8, y: 30 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.6, ease: 'back.out(1.2)' },
       );
     }
 
     tl.call(() => this.startLoops(img));
   }
 
-  private startLoops(img: HTMLElement) {
-    const wrap = img.parentElement as HTMLElement;
-    this.flotacionTL = this.anim.timeline();
-    this.flotacionTL.to(wrap, {
-      '--float-offset': '-7px', duration: 2.8, ease: 'sine.inOut',
-      repeat: -1, yoyo: true,
+  private runSplitCardAnim(): void {
+    const el = this.splitCardImgEl?.nativeElement;
+    if (!el) return;
+
+    this.anim.kill(this.splitTL);
+    this.anim.killTweensOf(el);
+
+    this.anim.set(el, {
+      opacity: 0,
+      scale: 0.85,
+      rotateY: 15,
+      transformOrigin: 'center center',
     });
 
-    this.glowTL = this.anim.timeline();
-    this.glowTL.to(img, {
-      boxShadow: '0 50px 100px rgba(0,0,0,0.85), 0 0 120px var(--rarity-glow), inset 0 1px 0 rgba(255,255,255,0.06)',
-      duration: 2.2, ease: 'sine.inOut',
+    const tl = this.anim.timeline();
+    tl.to(el, {
+      opacity: 1,
+      scale: 1,
+      rotateY: 0,
+      duration: 0.6,
+      ease: 'back.out(1.4)',
+    });
+
+    tl.to(el, {
+      y: -10,
+      duration: 2.5,
+      ease: 'sine.inOut',
+      yoyo: true,
+      repeat: -1,
+    }, '+=0.1');
+
+    const rarityColor = el.style.getPropertyValue('--rarity-color') || 'rgba(255,255,255,0.4)';
+
+    tl.to(el, {
+      filter: `drop-shadow(0 0 28px ${rarityColor}) drop-shadow(0 8px 16px rgba(0,0,0,0.6))`,
+      duration: 1.8,
+      ease: 'sine.inOut',
+      yoyo: true,
+      repeat: -1,
+    }, '<');
+
+    this.splitTL = tl;
+  }
+
+  private startLoops(img: HTMLElement) {
+    const wrap = img.parentElement as HTMLElement;
+    if (!wrap) return;
+    this.flotacionTL = this.anim.timeline();
+    this.flotacionTL.to(wrap, {
+      '--float-offset': '-6px', duration: 3, ease: 'sine.inOut',
       repeat: -1, yoyo: true,
     });
   }
 
   onTiltMove(event: MouseEvent) {
+    if (this.showCardBack()) return;
     const el = event.currentTarget as HTMLElement;
     const rect = el.getBoundingClientRect();
     const px = (event.clientX - rect.left) / rect.width;
     const py = (event.clientY - rect.top) / rect.height;
 
-    el.classList.add('tilting');
-    el.style.transform =
-      `translateY(var(--float-offset)) perspective(900px) rotateX(${((py - 0.5) * -10).toFixed(1)}deg) rotateY(${((px - 0.5) * 10).toFixed(1)}deg) scale(1.02)`;
-
-    const img = el.querySelector('.spot-card-img-bare') as HTMLElement | null;
-    if (img) {
-      img.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
-      img.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
-    }
+    el.style.transform = `perspective(1000px) rotateX(${((py - 0.5) * -12).toFixed(1)}deg) rotateY(${((px - 0.5) * 12).toFixed(1)}deg) scale(1.03)`;
   }
 
   onTiltLeave(event: MouseEvent) {
     const el = event.currentTarget as HTMLElement;
-    el.classList.remove('tilting');
-    el.style.transform = 'translateY(var(--float-offset)) perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)';
+    el.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1)';
   }
 
   loadCard(cardId: string) {
     this.isLoading.set(true);
     this.error.set('');
     this.card.set(null);
-
-    this.anim.kill(this.flotacionTL);
-    this.anim.kill(this.glowTL);
-
     this.cardService.getCardById(cardId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: card => {
         this.card.set(card);
@@ -1350,20 +1690,67 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   hasShimmer(rk: string): boolean { return ['rare','epic','holo','legendary'].includes(rk); }
   hasCosmos(rk: string): boolean  { return ['epic','holo','legendary'].includes(rk); }
 
+  private static readonly ENERGY_ICON_MAP: Record<string, string> = {
+    'Fire':      'fire_energy_card_vector_symbol_by_biochao_dezrx2m',
+    'Water':     'water_energy_card_vector_symbol_by_biochao_dezrx5f',
+    'Grass':     'grass_energy_card_vector_symbol_by_biochao_dezrx3b',
+    'Lightning': 'electric_energy_card_vector_symbol_by_biochao_dezrx16',
+    'Psychic':   'psychic_energy_card_vector_symbol_by_biochao_dezrx4c',
+    'Fighting':  'fighting_energy_card_vector_symbol_by_biochao_dezrx1z',
+    'Darkness':  'dark_energy_card_vector_symbol_by_biochao_dezrx06',
+    'Metal':     'steel_energy_card_vector_symbol_by_biochao_dezrx4z',
+    'Fairy':     'fairy_energy_card_vector_symbol_by_biochao_dezrx1n',
+    'Colorless': 'colorless_energy_card_vector_symbol_by_biochao_dezrwzj',
+  };
+
+  private static readonly ENERGY_COLOR_MAP: Record<string, string> = {
+    'Fire':      '#ef4444',
+    'Water':     '#3b82f6',
+    'Grass':     '#22c55e',
+    'Lightning': '#eab308',
+    'Psychic':   '#a855f7',
+    'Fighting':  '#b45309',
+    'Darkness':  '#6b7280',
+    'Metal':     '#94a3b8',
+    'Fairy':     '#ec4899',
+    'Colorless': '#d1d5db',
+  };
+
+  energyIcon(type: string): string | null {
+    return CardDetailComponent.ENERGY_ICON_MAP[type] ?? null;
+  }
+
+  energyColor(type: string): string {
+    return CardDetailComponent.ENERGY_COLOR_MAP[type] ?? 'rgba(200,200,200,0.5)';
+  }
+
+  formatTypeLine(card: Card): string {
+    const parts: string[] = [];
+    const st = card.supertype;
+    if (isPokemonSupertype(st)) {
+      parts.push('Pokémon');
+      if (card.subtypes?.length) parts.push(card.subtypes.join(' / '));
+      if (card.types?.length) parts.push(card.types.join(' • '));
+    } else if (st === 'Trainer') {
+      parts.push('Trainer');
+      if (card.subtypes?.length) parts.push(card.subtypes.join(' / '));
+    } else if (st === 'Energy') {
+      parts.push('Energy');
+      if (card.subtypes?.length) parts.push(card.subtypes.join(' / '));
+    }
+    return parts.join(' — ') || '';
+  }
+
+  isPokemon(card: Card): boolean {
+    return isPokemonSupertype(card.supertype);
+  }
+
+  showRulesInPanel(card: Card): boolean {
+    return !!card.rules?.length;
+  }
+
   formatList(values?: string[]): string {
     return values?.length ? values.join(', ') : 'None';
-  }
-
-  formatNumberList(values?: number[]): string {
-    return values?.length ? values.join(', ') : 'None';
-  }
-
-  yesNo(value?: boolean): string {
-    return value ? 'Yes' : 'No';
-  }
-
-  legalitiesEntries(legalities?: Record<string, string>): { key: string; value: string }[] {
-    return Object.entries(legalities ?? {}).map(([key, value]) => ({ key, value }));
   }
 
   matchupKey(matchup: Weakness | Resistance): string {

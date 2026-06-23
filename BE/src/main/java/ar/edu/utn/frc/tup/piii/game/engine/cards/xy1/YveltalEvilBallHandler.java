@@ -6,7 +6,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 
-import java.util.List;
 import java.util.Map;
 
 public class YveltalEvilBallHandler extends Xy1CardHandler {

@@ -171,7 +171,6 @@ class CardGenerationServiceTest {
         BoosterPackCard bpc1 = BoosterPackCard.builder().id(1L).boosterPackId(1L).cardId("xy1-1").rarity("common").build();
         BoosterPackCard bpc2 = BoosterPackCard.builder().id(2L).boosterPackId(1L).cardId("xy1-2").rarity("common").build();
         Card card1 = Card.builder().id("xy1-1").build();
-        Card card2 = Card.builder().id("xy1-2").build();
         when(boosterPackCardRepository.findAll()).thenReturn(List.of(bpc1, bpc2));
         // The pool is shuffled, so either card may be picked — resolve any id.
         when(cardRepository.findById(anyString())).thenReturn(Optional.of(card1));

@@ -136,8 +136,8 @@ class RoomServiceTest {
         assertThat(response.status()).isEqualTo("ACTIVE");
         verify(gameCreationService).createGame(eq(1L), any());
 
-        @SuppressWarnings("rawtypes")
-        ArgumentCaptor<Map> event = ArgumentCaptor.forClass(Map.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> event = ArgumentCaptor.forClass(Map.class);
         verify(messagingTemplate).convertAndSend(eq("/topic/room/READY1"), event.capture());
         assertThat(event.getValue()).containsEntry("eventType", "ROOM_READY");
     }

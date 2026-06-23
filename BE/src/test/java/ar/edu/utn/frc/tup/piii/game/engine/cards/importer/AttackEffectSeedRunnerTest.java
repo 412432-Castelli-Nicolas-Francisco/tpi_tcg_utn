@@ -56,6 +56,7 @@ class AttackEffectSeedRunnerTest {
         assertThat(saved.getEffectType()).isEqualTo("APPLY_POISONED");
     }
 
+    @SuppressWarnings("unchecked")
     @Test
     void run_parses_real_card_attacks_and_saves_effects() throws Exception {
         // Given

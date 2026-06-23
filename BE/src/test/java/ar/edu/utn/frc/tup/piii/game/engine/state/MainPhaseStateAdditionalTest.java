@@ -127,14 +127,6 @@ class MainPhaseStateAdditionalTest {
             .marker(new Marker()).build();
     }
 
-    private InPlayPokemon inPlay(String cardId, String name, int hp) {
-        return InPlayPokemon.builder()
-            .instanceId(UUID.randomUUID().toString())
-            .cardId(cardId).name(name)
-            .maxHp(hp).currentHp(hp).turnsInPlay(1)
-            .marker(new Marker()).build();
-    }
-
     // -------------------------------------------------------------------------
     // handleAction — null currentTurnPlayerId
     // -------------------------------------------------------------------------

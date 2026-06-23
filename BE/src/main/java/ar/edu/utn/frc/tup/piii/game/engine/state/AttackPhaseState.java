@@ -317,6 +317,65 @@ public class AttackPhaseState extends AbstractEmptyState {
         finishAttack(ctx);
     }
 
+    private void handleSelectEnergyMove(GameContext ctx, GameAction action) {
+        if (action.type() != ActionType.SELECT_ENERGY_MOVE) {
+            fail(ctx, "You must pick the energy and bench target first");
+            return;
+        }
+        if (!action.playerId().equals(ctx.getAwaitingEnergyMovePlayerId())) {
+            fail(ctx, "You are not the player choosing the energy move");
+            return;
+        }
+        PendingEnergyMove pending = ctx.getPendingEnergyMove();
+        if (pending == null) {
+            fail(ctx, "No pending energy move to resolve");
+            return;
+        }
+        Object rawIdx = action.extra() == null ? null : action.extra().get("energyIndex");
+        if (rawIdx == null) {
+            fail(ctx, "Missing energyIndex for energy move");
+            return;
+        }
+        int energyIndex = ((Number) rawIdx).intValue();
+
+        String targetInstanceId = action.targetPokemonId();
+        if (targetInstanceId == null || targetInstanceId.isBlank()) {
+            Object rawTarget = action.extra() == null ? null : action.extra().get("targetPokemonId");
+            targetInstanceId = rawTarget == null ? null : rawTarget.toString();
+        }
+        if (targetInstanceId == null || targetInstanceId.isBlank()) {
+            fail(ctx, "Missing target bench Pokemon for energy move");
+            return;
+        }
+
+        PlayerBoard board = ctx.getPlayerBoard(action.playerId());
+        InPlayPokemon attacker = board == null ? null : board.getActive();
+        if (attacker == null || energyIndex < 0 || energyIndex >= attacker.getAttachedEnergies().size()) {
+            fail(ctx, "Invalid energy index for energy move");
+            return;
+        }
+        String actualCardId = action.extra() == null ? null : (String) action.extra().get("energyCardId");
+        String expectedCardId = attacker.getAttachedEnergies().get(energyIndex);
+        if (actualCardId != null && !actualCardId.equals(expectedCardId)) {
+            fail(ctx, "Energy card identity mismatch for energy move");
+            return;
+        }
+        if (!pending.getAvailableTargetInstanceIds().contains(targetInstanceId)) {
+            fail(ctx, "Target is not a valid energy move destination: " + safeValue(targetInstanceId));
+            return;
+        }
+
+        YveltalYCycloneHandler.moveEnergy(ctx, action.playerId(), attacker, board,
+            energyIndex, targetInstanceId, pending.getAttackName());
+
+        ctx.setAwaitingEnergyMoveSelection(false);
+        ctx.setAwaitingEnergyMovePlayerId(null);
+        ctx.setPendingEnergyMove(null);
+
+        ctx.setLastResult(GameActionResult.success(List.of()));
+        finishAttack(ctx);
+    }
+
     private void handleSelectAttachTargets(GameContext ctx, GameAction action) {
         if (action.type() != ActionType.SELECT_ATTACH_TARGETS) {
             fail(ctx, "You must pick where to attach the Energy first");
@@ -464,114 +523,6 @@ public class AttackPhaseState extends AbstractEmptyState {
         }
     }
 
-    private void handleSelectEnergyMove(GameContext ctx, GameAction action) {
-        if (action.type() != ActionType.SELECT_ENERGY_MOVE) {
-            fail(ctx, "You must choose the Energy and Benched Pokemon first");
-            return;
-        }
-        if (!Objects.equals(action.playerId(), ctx.getAwaitingEnergyMovePlayerId())) {
-            fail(ctx, "You are not the player choosing the Energy move");
-            return;
-        }
-        PendingEnergyMove pending = ctx.getPendingEnergyMove();
-        if (pending == null) {
-            fail(ctx, "No pending Energy move to resolve");
-            return;
-        }
-
-        Integer energyIndex = extractEnergyIndex(action);
-        String energyCardId = extractEnergyCardId(action);
-        String targetInstanceId = extractEnergyMoveTarget(action);
-        if (energyIndex == null || energyCardId == null || targetInstanceId == null) {
-            fail(ctx, "Energy move requires energyIndex, energyCardId and targetPokemonId");
-            return;
-        }
-
-        PlayerBoard board = ctx.getPlayerBoard(action.playerId());
-        InPlayPokemon attacker = board == null ? null : board.getActive();
-        if (attacker == null
-            || !Objects.equals(attacker.getInstanceId(), pending.getAttackerInstanceId())
-            || !Objects.equals(attacker.getCardId(), pending.getAttackerCardId())) {
-            fail(ctx, "The attacking Pokemon is no longer available");
-            return;
-        }
-        if (!pending.getAvailableEnergyIndices().contains(energyIndex)
-            || energyIndex < 0
-            || energyIndex >= attacker.getAttachedEnergies().size()
-            || !Objects.equals(attacker.getAttachedEnergies().get(energyIndex), energyCardId)) {
-            fail(ctx, "Selected Energy is not available on the attacking Pokemon");
-            return;
-        }
-        if (!pending.getAvailableTargetInstanceIds().contains(targetInstanceId)) {
-            fail(ctx, "Selected Pokemon is not an available bench target");
-            return;
-        }
-        InPlayPokemon target = board.getBench().stream()
-            .filter(pokemon -> Objects.equals(pokemon.getInstanceId(), targetInstanceId))
-            .filter(pokemon -> pokemon.getCurrentHp() > 0)
-            .findFirst()
-            .orElse(null);
-        if (target == null) {
-            fail(ctx, "Selected Pokemon is not on your bench");
-            return;
-        }
-
-        YveltalYCycloneHandler.moveEnergy(
-            ctx, action.playerId(), attacker, board, energyIndex, targetInstanceId, pending.getAttackName());
-
-        ctx.setAwaitingEnergyMoveSelection(false);
-        ctx.setAwaitingEnergyMovePlayerId(null);
-        ctx.setPendingEnergyMove(null);
-
-        PlayerBoard opponent = ctx.getOpponentBoard(action.playerId());
-        InPlayPokemon defender = opponent == null ? null : opponent.getActive();
-        AttackRequest request = AttackRequest.builder()
-            .context(ctx)
-            .attackerPlayerId(action.playerId())
-            .attacker(attacker)
-            .defender(defender)
-            .attackerCardId(pending.getAttackerCardId())
-            .attack(AttackDefinition.builder().name(pending.getAttackName()).build())
-            .build();
-        if (defender != null && Objects.equals(defender.getInstanceId(), pending.getDefenderInstanceId())) {
-            request.markDamaged(defender);
-        }
-        AttackPipeline pipeline = ctx.getAttackPipeline() != null ? ctx.getAttackPipeline() : attackPipeline;
-        pipeline.processKnockout(request);
-
-        ctx.setLastResult(GameActionResult.success(List.of()));
-        finishAttack(ctx);
-    }
-
-    private Integer extractEnergyIndex(GameAction action) {
-        if (action.extra() == null) return null;
-        Object raw = action.extra().get("energyIndex");
-        if (raw instanceof Number number) {
-            return number.intValue();
-        }
-        try {
-            return raw == null ? null : Integer.valueOf(raw.toString());
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    private String extractEnergyCardId(GameAction action) {
-        if (action.extra() == null) return null;
-        Object raw = action.extra().get("energyCardId");
-        return raw == null ? null : raw.toString();
-    }
-
-    private String extractEnergyMoveTarget(GameAction action) {
-        if (action.targetPokemonId() != null && !action.targetPokemonId().isBlank()) {
-            return action.targetPokemonId();
-        }
-        if (action.extra() == null) return null;
-        Object raw = action.extra().get("targetPokemonId");
-        return raw == null ? null : raw.toString();
-    }
-
-    @SuppressWarnings("unchecked")
     private List<String> extractSelected(GameAction action) {
         if (action.extra() == null) return List.of();
         Object raw = action.extra().get("selectedInstanceIds");

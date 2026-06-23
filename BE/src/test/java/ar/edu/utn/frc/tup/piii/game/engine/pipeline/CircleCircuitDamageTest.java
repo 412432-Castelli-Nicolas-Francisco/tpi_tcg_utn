@@ -1,7 +1,6 @@
 package ar.edu.utn.frc.tup.piii.game.engine.pipeline;
 
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
-import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.importer.AttackEffectParser;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.importer.ParsedAttackEffect;
@@ -18,7 +17,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.game.persistence.entity.AttackEffect;
 import ar.edu.utn.frc.tup.piii.shared.util.DeterministicRandomizer;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;

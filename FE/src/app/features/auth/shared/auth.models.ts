@@ -18,6 +18,7 @@ export interface User {
   experienceTotal: number;
   accountLevel: number;
   league: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | 'CRIMSON' | 'IRIDESCENT';
+  avatarUrl: string | null;
 }
 
 export interface LoginRequest {

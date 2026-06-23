@@ -15,8 +15,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
-import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind;
-import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
@@ -29,7 +27,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -602,7 +599,7 @@ class AttackPhaseStateAdditionalTest {
         state.handleAction(ctx, new GameAction(ActionType.END_TURN, P1, null, null, null, null));
 
         assertThat(ctx.getLastResult().success()).isFalse();
-        assertThat(ctx.getLastResult().error()).contains("Energy");
+        assertThat(ctx.getLastResult().error()).contains("energy");
     }
 
     @Test
@@ -657,7 +654,7 @@ class AttackPhaseStateAdditionalTest {
         state.handleAction(ctx, new GameAction(ActionType.SELECT_ENERGY_MOVE, P1, null, null, null, null));
 
         assertThat(ctx.getLastResult().success()).isFalse();
-        assertThat(ctx.getLastResult().error()).contains("requires");
+        assertThat(ctx.getLastResult().error()).contains("energyIndex");
     }
 
     // -------------------------------------------------------------------------

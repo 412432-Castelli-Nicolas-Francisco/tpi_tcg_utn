@@ -2,31 +2,32 @@ import {
   Component,
   computed,
   DestroyRef,
-  ElementRef,
   inject,
   signal,
-  ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProfileService, PublicProfile, UserProfile } from '../services/profile.service';
+import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
+import { AvatarPickerModalComponent } from '../avatar-picker-modal/avatar-picker-modal.component';
+import { AuthService } from '../../auth/shared/auth.service';
 
 @Component({
   selector: 'app-profile-info',
   templateUrl: './profile-info.component.html',
   styleUrl: './profile-info.component.css',
-  imports: [DatePipe, DecimalPipe, FormsModule, NgOptimizedImage, TranslatePipe],
+  imports: [DatePipe, DecimalPipe, FormsModule, NgOptimizedImage, TranslatePipe, LoadingSpinnerComponent, AvatarPickerModalComponent],
 })
 export class ProfileInfoComponent {
-  @ViewChild('avatarInput') avatarInput!: ElementRef<HTMLInputElement>;
-
   private readonly profileService = inject(ProfileService);
   private readonly destroyRef     = inject(DestroyRef);
   private readonly route          = inject(ActivatedRoute);
   private readonly router         = inject(Router);
+  private readonly translate      = inject(TranslateService);
+  private readonly authService    = inject(AuthService);
 
   readonly profile       = signal<UserProfile | null>(null);
   readonly publicProfile = signal<PublicProfile | null>(null);
@@ -35,8 +36,9 @@ export class ProfileInfoComponent {
   readonly error         = signal<string | null>(null);
 
   // Avatar
-  readonly avatarSaving  = signal(false);
-  readonly avatarPreview = signal<string | null>(null);
+  readonly avatarSaving   = signal(false);
+  readonly avatarPreview  = signal<string | null>(null);
+  readonly avatarModalOpen = signal(false);
 
   // Username edit
   readonly editingUsername = signal(false);
@@ -48,13 +50,39 @@ export class ProfileInfoComponent {
     this.avatarPreview() ?? this.profile()?.avatarUrl ?? null
   );
 
-  readonly leagueConfig: Record<string, { image: string; label: string }> = {
-    BRONZE:     { image: '/ranks/hex/bronze-ex-rank.png',     label: 'Bronze' },
-    SILVER:     { image: '/ranks/hex/silver-ex-rank.png',     label: 'Silver' },
-    GOLD:       { image: '/ranks/hex/gold-ex-rank.png',       label: 'Gold' },
-    DIAMOND:    { image: '/ranks/hex/diamond-ex-rank.png',    label: 'Diamond' },
-    CRIMSON:    { image: '/ranks/hex/crimson-ex-rank.png',    label: 'Crimson' },
-    IRIDESCENT: { image: '/ranks/hex/iridescent-ex-rank.png', label: 'Iridescent' },
+  readonly rankProgress = computed(() => {
+    const p = this.profile();
+    if (!p) return 0;
+    const total = p.rankingPoints + p.pointsToNextLeague;
+    return total > 0 ? Math.round((p.rankingPoints / total) * 100) : 100;
+  });
+
+  readonly filterActual = signal<'todas' | 'victoria' | 'derrota' | 'empate'>('todas');
+
+  readonly partidasFiltradas = computed(() => {
+    const p = this.profile();
+    if (!p) return [];
+    const f = this.filterActual();
+    const resultMap: Record<string, 'WIN' | 'LOSS' | 'DRAW'> = {
+      victoria: 'WIN',
+      derrota: 'LOSS',
+      empate: 'DRAW',
+    };
+    return (f === 'todas' ? p.recentGames : p.recentGames.filter(g => g.result === resultMap[f]))
+      .slice(0, 10);
+  });
+
+  cambiarFiltro(filtro: 'todas' | 'victoria' | 'derrota' | 'empate'): void {
+    this.filterActual.set(filtro);
+  }
+
+  readonly leagueConfig: Record<string, { image: string; next: string | null }> = {
+    BRONZE:     { image: '/ranks/hex/bronze-ex-rank.png',     next: 'SILVER' },
+    SILVER:     { image: '/ranks/hex/silver-ex-rank.png',     next: 'GOLD' },
+    GOLD:       { image: '/ranks/hex/gold-ex-rank.png',       next: 'DIAMOND' },
+    DIAMOND:    { image: '/ranks/hex/diamond-ex-rank.png',    next: 'CRIMSON' },
+    CRIMSON:    { image: '/ranks/hex/crimson-ex-rank.png',    next: 'IRIDESCENT' },
+    IRIDESCENT: { image: '/ranks/hex/iridescent-ex-rank.png', next: null },
   };
 
   constructor() {
@@ -71,7 +99,7 @@ export class ProfileInfoComponent {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
               next: (data) => { this.publicProfile.set(data); this.loading.set(false); },
-              error: () => { this.error.set('Could not load profile. Please try again.'); this.loading.set(false); },
+              error: () => { this.error.set(this.translate.instant('PROFILE.INFO.ERROR.LOAD')); this.loading.set(false); },
             });
         } else {
           this.isPublicMode.set(false);
@@ -79,7 +107,7 @@ export class ProfileInfoComponent {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
               next: (data) => { this.profile.set(data); this.usernameInput.set(data.username); this.loading.set(false); },
-              error: () => { this.error.set('Could not load profile. Please try again.'); this.loading.set(false); },
+              error: () => { this.error.set(this.translate.instant('PROFILE.INFO.ERROR.LOAD')); this.loading.set(false); },
             });
         }
       });
@@ -91,32 +119,36 @@ export class ProfileInfoComponent {
 
   // ── Avatar ───────────────────────────────────────────────────────────────
 
-  triggerAvatarPicker(): void {
-    this.avatarInput.nativeElement.click();
+  openAvatarPicker(): void {
+    this.avatarModalOpen.set(true);
   }
 
-  onAvatarSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result as string;
-      this.avatarPreview.set(dataUrl);
-      this.saveAvatar(dataUrl);
-    };
-    reader.readAsDataURL(file);
+  closeAvatarPicker(): void {
+    if (this.avatarSaving()) return;
+    this.avatarModalOpen.set(false);
   }
 
-  private saveAvatar(dataUrl: string): void {
+  onAvatarChosen(avatarUrl: string): void {
+    if (avatarUrl === this.profile()?.avatarUrl) {
+      this.avatarModalOpen.set(false);
+      return;
+    }
+    this.saveAvatar(avatarUrl);
+  }
+
+  private saveAvatar(avatarUrl: string): void {
     this.avatarSaving.set(true);
-    this.profileService.updateAvatar(dataUrl)
+    this.avatarPreview.set(avatarUrl);
+    this.profileService.updateAvatar(avatarUrl)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.avatarSaving.set(false);
+          this.avatarModalOpen.set(false);
           const p = this.profile();
-          if (p) this.profile.set({ ...p, avatarUrl: dataUrl });
+          if (p) this.profile.set({ ...p, avatarUrl });
+          // Reflect the new avatar in the topbar / shared user state.
+          this.authService.patchCurrentUser({ avatarUrl });
         },
         error: () => {
           this.avatarSaving.set(false);
@@ -152,13 +184,15 @@ export class ProfileInfoComponent {
         next: () => {
           const p = this.profile();
           if (p) this.profile.set({ ...p, username: value });
+          // Reflect the new name in the topbar / home greeting.
+          this.authService.patchCurrentUser({ username: value });
           this.usernameSaving.set(false);
           this.editingUsername.set(false);
         },
         error: (err) => {
           this.usernameSaving.set(false);
           this.usernameError.set(
-            err.status === 409 ? 'Username already taken.' : 'Could not save. Try again.'
+            this.translate.instant(err.status === 409 ? 'PROFILE.INFO.ERROR.TAKEN' : 'PROFILE.INFO.ERROR.SAVE')
           );
         },
       });
@@ -171,5 +205,18 @@ export class ProfileInfoComponent {
     const total = p.wins + p.losses + draws;
     if (total === 0) return '0%';
     return ((p.wins / total) * 100).toFixed(0) + '%';
+  }
+
+  winRateState(p: UserProfile | PublicProfile): 'good' | 'mid' | 'bad' {
+    const draws = 'draws' in p ? p.draws : 0;
+    const total = p.wins + p.losses + draws;
+    if (total === 0) return 'bad';
+    const pct = (p.wins / total) * 100;
+    return pct >= 50 ? 'good' : pct >= 30 ? 'mid' : 'bad';
+  }
+
+  formatUsername(name: string): string {
+  return name.replace(/_/g, ' ').toLowerCase()
+    .replace(/\b\w/g, c => c.toUpperCase());
   }
 }

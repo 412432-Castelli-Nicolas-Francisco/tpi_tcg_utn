@@ -40,8 +40,6 @@ public class SetupState extends AbstractEmptyState {
     private static final String MULLIGAN_REVEAL = "MULLIGAN_REVEAL";
     private static final String PRIZES_SET = "PRIZES_SET";
     private static final String COIN_FLIP = "COIN_FLIP";
-    private static final String GAME_START = "GAME_START";
-
     // Field names of the MULLIGAN_REVEAL event payload. Centralized here so the
     // single producer (publishMulliganReveal) and any future consumer/test stay
     // in sync; FE mirrors these in a typed interface.
@@ -249,7 +247,7 @@ public class SetupState extends AbstractEmptyState {
             drawInitialHand(context, playerId);
 
             int cumulativeCount = context.getMulliganCounts().getOrDefault(playerId, 0) + 1;
-            context.getMulliganCounts().merge(playerId, 1, Integer::sum);
+            context.getMulliganCounts().merge(playerId, 1, (a, b) -> a + b);
 
             boolean nowHasBasic = hasBasicPokemon(context, board.getHand());
 
@@ -326,7 +324,7 @@ public class SetupState extends AbstractEmptyState {
 
         pending.setAcknowledged(true);
 
-        boolean allAcked = pendings.values().stream().allMatch(PendingMulliganReveal::isAcknowledged);
+        boolean allAcked = pendings != null && pendings.values().stream().allMatch(PendingMulliganReveal::isAcknowledged);
         if (allAcked) {
             executeRedraws(context);
             advanceMulligan(context);
@@ -537,23 +535,6 @@ public class SetupState extends AbstractEmptyState {
             .eventType(COIN_FLIP)
             .gameId(context.getGameId())
             .payload(Map.of("context", "FIRST_TURN", "reason", "FIRST_TURN", "result", result.name(), "winnerPlayerId", winnerId))
-            .build());
-    }
-
-    private void publishGameStart(GameContext context, Long firstPlayerId) {
-        PlayerBoard player1Board = context.getPlayerBoard(context.getPlayer1Id());
-        PlayerBoard player2Board = context.getPlayerBoard(context.getPlayer2Id());
-        context.enqueueEvent(GameEvent.builder()
-            .eventType(GAME_START)
-            .gameId(context.getGameId())
-            .payload(Map.of(
-                "players", List.of(context.getPlayer1Id(), context.getPlayer2Id()),
-                "deckSizes", Map.of(
-                    context.getPlayer1Id(), player1Board.getDeck().size(),
-                    context.getPlayer2Id(), player2Board.getDeck().size()
-                ),
-                "firstPlayerId", firstPlayerId
-            ))
             .build());
     }
 

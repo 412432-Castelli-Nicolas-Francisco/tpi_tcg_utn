@@ -6,7 +6,7 @@
 /* ── Global CSS variables ────────────────────────────────────────────────── */
 :root {
   --font-family-base: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  --font-weight-base: 200;
+  --font-weight-base: 350;
 
   --bg-deep: #0a0a0f;
   --bg-card: #0f0f1a;
@@ -14,8 +14,8 @@
   --gold-light: #e8c547;
   --gold-dim: #8a6e1a;
   --text-primary: #f0e8d0;
-  --text-secondary: #8a8090;
-  --text-dim: #4a4456;
+  --text-secondary: #a89ab0;
+  --text-dim: #7a6a8a;
   --border: rgba(201, 162, 39, 0.2);
   --border-hover: rgba(201, 162, 39, 0.5);
   --error: #f43f5e;
@@ -719,3 +719,19 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
 @media (max-width: 520px) {
   .spot-card-tilt-wrap .holo-card { width: min(250px, 78vw); }
 }
+
+/* ── Spinner Codemon — fuente única. Imagen: assets/codemon-loader.svg ───────
+   Animación lineal para spinners chicos/inline. El componente grande
+   app-loading-spinner define su propio tamaño (160px) + spin-scale y gana por
+   especificidad de encapsulación, así que no se ve afectado por esto. */
+.codemon-spinner {
+  width: 18px;
+  height: 18px;
+  animation: spin .7s linear infinite;
+  flex-shrink: 0;
+}
+.codemon-spinner--xs { width: 14px; height: 14px; }
+.codemon-spinner--sm { width: 16px; height: 16px; }
+.codemon-spinner--md { width: 28px; height: 28px; }
+.codemon-spinner--lg { width: 40px; height: 40px; }
+@keyframes spin { to { transform: rotate(360deg); } }

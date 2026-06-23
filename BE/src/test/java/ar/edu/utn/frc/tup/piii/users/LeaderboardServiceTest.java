@@ -30,6 +30,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -90,6 +92,49 @@ class LeaderboardServiceTest {
         Page<LeaderboardEntryResponse> result = leaderboardService.getLeaderboard("all", 1, 50);
 
         assertThat(result.getContent().get(0).rank()).isEqualTo(51);
+    }
+
+    @Test
+    void getMyEntry_filterAll_retorna_entry_con_rank_global() {
+        LeaderboardViewEntry entry = buildEntry(7L, "elrubius", 1000, 0, 0, 0);
+        when(leaderboardRepository.findById(7L)).thenReturn(Optional.of(entry));
+        when(leaderboardRepository.findAllRank(1000, 7L)).thenReturn(74);
+
+        LeaderboardEntryResponse me = leaderboardService.getMyEntry(7L, "all");
+
+        assertThat(me).isNotNull();
+        assertThat(me.rank()).isEqualTo(74);
+        assertThat(me.userId()).isEqualTo(7L);
+        verify(leaderboardRepository, never()).findPvpRank(anyInt(), anyLong());
+    }
+
+    @Test
+    void getMyEntry_filterPvp_usa_findPvpRank() {
+        LeaderboardViewEntry entry = buildEntry(2L, "master", 1138, 3, 1, 0);
+        when(leaderboardRepository.findById(2L)).thenReturn(Optional.of(entry));
+        when(skillRatingRepository.findByUserId(2L)).thenReturn(Optional.of(buildSkillRating(2L, 1138, 3, 1)));
+        when(leaderboardRepository.findPvpRank(1138, 2L)).thenReturn(1);
+
+        LeaderboardEntryResponse me = leaderboardService.getMyEntry(2L, "pvp");
+
+        assertThat(me).isNotNull();
+        assertThat(me.rank()).isEqualTo(1);
+    }
+
+    @Test
+    void getMyEntry_pvp_sin_skillRating_retorna_null() {
+        LeaderboardViewEntry entry = buildEntry(5L, "noob", 1000, 0, 0, 0);
+        when(leaderboardRepository.findById(5L)).thenReturn(Optional.of(entry));
+        when(skillRatingRepository.findByUserId(5L)).thenReturn(Optional.empty());
+
+        assertThat(leaderboardService.getMyEntry(5L, "pvp")).isNull();
+    }
+
+    @Test
+    void getMyEntry_usuario_no_encontrado_retorna_null() {
+        when(leaderboardRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThat(leaderboardService.getMyEntry(99L, "all")).isNull();
     }
 
     @Test

@@ -19,6 +19,7 @@ public class CodemonMetrics {
     private final Counter usersRegistered;
     private final AtomicInteger usersInGame;
     private final RefreshTokenRepository refreshTokenRepository;
+    @SuppressWarnings("unused")
     private final PresenceService presenceService;
 
     private final Counter coinsPurchased;

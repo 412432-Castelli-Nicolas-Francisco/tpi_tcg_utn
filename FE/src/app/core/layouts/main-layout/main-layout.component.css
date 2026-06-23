@@ -42,6 +42,18 @@
   z-index: 0;
   height: 100%;
   width: 100%;
+  background:
+    radial-gradient(ellipse 80% 50% at 25% 15%, rgba(201, 162, 39, 0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 70% at 75% 85%, rgba(124, 58, 237, 0.04) 0%, transparent 60%),
+    var(--bg-deep);
+  background-size: 200% 200%;
+  animation: bgAmbient 25s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes bgAmbient {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 100% 100%; }
 }
 
 .drawer-overlay {

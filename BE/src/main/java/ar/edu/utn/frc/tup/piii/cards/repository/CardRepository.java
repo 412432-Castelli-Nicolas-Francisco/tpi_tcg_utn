@@ -6,7 +6,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
@@ -14,7 +13,6 @@ import java.util.List;
  * Spring Data JPA repository for Card entities.
  * Supports paginated search with optional filters: name (ILIKE), supertype, rarity, type (array).
  */
-@Repository
 public interface CardRepository extends JpaRepository<Card, String> {
 
     /**

@@ -21,7 +21,6 @@ import ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.UserBoosterPackRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.WalletTransactionRepository;
 import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;

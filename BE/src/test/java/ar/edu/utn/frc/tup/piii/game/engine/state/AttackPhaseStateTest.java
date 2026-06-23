@@ -270,6 +270,7 @@ class AttackPhaseStateTest {
         defender.setCurrentHp(0);
         defender.setDamage(90);
         GameContext ctx = contextAwaitingEnergyMove(attacker, bench, defender);
+        ctx.queuePrizeTaking(PLAYER_2, 1);
 
         new AttackPhaseState().handleAction(ctx, new GameAction(
             ActionType.SELECT_ENERGY_MOVE,

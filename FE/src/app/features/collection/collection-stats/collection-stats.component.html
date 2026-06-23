@@ -1,36 +1,37 @@
 <div class="collection-page">
-  <div class="collection-header">
-    <div class="coll-header-stats">
-      <div class="coll-header-stat">
-        <span class="coll-header-stat-label">{{ 'COLLECTION.UNIQUE_CARDS' | translate }}</span>
-        <span class="coll-header-stat-value">{{ collectionStats() ? ownedCount() + '/' + totalCards() : '—' }}</span>
+  <div class="collection-banner">
+    <div class="banner-stats">
+      <div class="banner-stat">
+        <span class="banner-stat-label">{{ 'COLLECTION.UNIQUE_CARDS' | translate }}</span>
+        <span class="banner-stat-value">{{ collectionStats() ? ownedCount() + '/' + totalCards() : '—' }}</span>
       </div>
-      <div class="coll-header-stat">
-        <span class="coll-header-stat-label">{{ 'COLLECTION.TOTAL_COPIES' | translate }}</span>
-        <span class="coll-header-stat-value">{{ collectionStats() ? totalCopies() : '—' }}</span>
+      <div class="banner-divider"></div>
+      <div class="banner-stat">
+        <span class="banner-stat-label">{{ 'COLLECTION.TOTAL_COPIES' | translate }}</span>
+        <span class="banner-stat-value">{{ collectionStats() ? totalCopies() : '—' }}</span>
       </div>
-      <div class="coll-header-stat coll-header-stat-progress">
-        <span class="coll-header-stat-label">{{ 'COLLECTION.PROGRESS_LABEL' | translate }}</span>
-        <div class="coll-header-stat-value-row">
-          <div class="coll-header-progress">
-            <div class="coll-header-progress-bar" [style.width.%]="collectionStats() ? completionPct() : 0"></div>
+      <div class="banner-divider"></div>
+      <div class="banner-stat banner-stat--progress">
+        <span class="banner-stat-label">{{ 'COLLECTION.PROGRESS_LABEL' | translate }}</span>
+        <div class="banner-progress-row">
+          <span class="banner-stat-value">{{ collectionStats() ? completionPct() + '%' : '—' }}</span>
+          <div class="banner-progress">
+            <div class="banner-progress-bar" [style.width.%]="collectionStats() ? completionPct() : 0"></div>
           </div>
-          <span class="coll-header-stat-value">{{ collectionStats() ? completionPct() + '%' : '—' }}</span>
         </div>
       </div>
     </div>
-    <div class="coll-header-search">
-      <ng-icon name="heroMagnifyingGlass" size="16" class="search-icon" />
+
+    <div class="banner-search">
+      <ng-icon name="heroMagnifyingGlass" size="16" class="banner-search-icon" />
       <input
         type="text"
         [placeholder]="'COLLECTION.SEARCH_PLACEHOLDER' | translate"
         (input)="setSearch($event)"
       />
     </div>
-  </div>
 
-  <div class="collection-filters">
-    <div class="filters-left">
+    <div class="banner-filters">
       <button class="filter-chip" [class.on]="showAllCards()" (click)="toggleShowAll()">
         {{ 'COLLECTION.FILTER_SHOW_ALL' | translate }}
       </button>
@@ -40,21 +41,35 @@
       <button class="filter-chip" [class.on]="activeFilterType() === 'trainer'" (click)="setFilter('trainer')">
         {{ 'COLLECTION.FILTER_TRAINER' | translate }}
       </button>
-      <button class="filter-chip" [class.on]="activeFilterType() === 'energy'" (click)="setFilter('energy')">
-        {{ 'COLLECTION.FILTER_ENERGY' | translate }}
-      </button>
-    </div>
-
-    <div class="filters-right">
-      @for (et of energyTypes; track et.type) {
+      <div class="energy-chip-wrap">
         <button
-          class="energy-type-btn"
-          [class.on]="activeEnergyType() === et.type"
-          (click)="setEnergyType(et.type)"
+          class="filter-chip energy-chip"
+          [class.on]="activeEnergyType() !== null"
+          (click)="toggleEnergyDropdown($event)"
         >
-          <img [src]="'energyTypeIconsv3/' + et.icon + '.svg'" [alt]="et.type" class="energy-type-icon" />
+          <span class="energy-preview-icons">
+            @for (et of energyTypes.slice(0, 4); track et.type) {
+              <img [src]="'/energyTypeIconsv3/' + et.icon + '.svg'" [alt]="et.type" class="energy-preview-icon" />
+            }
+          </span>
+          {{ 'COLLECTION.FILTER_ENERGY' | translate }}
+          <ng-icon name="heroChevronDown" size="11" class="energy-chevron" [class.open]="showEnergyDropdown()" />
         </button>
-      }
+
+        @if (showEnergyDropdown()) {
+          <div class="energy-dropdown-panel" (click)="$event.stopPropagation()">
+            @for (et of energyTypes; track et.type) {
+              <button
+                class="energy-type-btn"
+                [class.on]="activeEnergyType() === et.type"
+                (click)="setEnergyType(et.type); showEnergyDropdown.set(false)"
+              >
+                <img [src]="'/energyTypeIconsv3/' + et.icon + '.svg'" [alt]="et.type" class="energy-type-icon" />
+              </button>
+            }
+          </div>
+        }
+      </div>
     </div>
   </div>
 
@@ -73,7 +88,7 @@
       <p class="empty-hint">{{ 'COLLECTION.EMPTY.HINT' | translate }}</p>
     </div>
   } @else {
-    <div class="collection-grid">
+    <div class="collection-grid" (mouseenter)="showEnergyDropdown.set(false)">
       @for (item of filteredItems(); track item.card.id) {
         <app-card-item [card]="item.card" (click)="openSpotlight(item.card, item.count, $event)" />
       }
@@ -81,6 +96,16 @@
   }
 
   @if (spotlightCardId(); as id) {
-    <app-card-detail [cardId]="id" [collectionCount]="spotlightCount()" (close)="closeSpotlight()" />
+    <div class="card-detail-backdrop" (click)="closeSpotlight()" role="dialog" aria-modal="true">
+      <div class="card-detail-modal" (click)="$event.stopPropagation()">
+        <button class="card-detail-close" (click)="closeSpotlight()" aria-label="Cerrar">
+          <ng-icon name="heroXMark" size="18" />
+        </button>
+        @if (spotlightCount() > 0) {
+          <span class="card-detail-count">×{{ spotlightCount() }}</span>
+        }
+        <app-card-detail displayMode="split" [cardId]="id" (close)="closeSpotlight()" />
+      </div>
+    </div>
   }
 </div>

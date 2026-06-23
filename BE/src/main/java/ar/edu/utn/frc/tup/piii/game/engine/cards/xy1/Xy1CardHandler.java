@@ -11,7 +11,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 abstract class Xy1CardHandler implements CardHandler {

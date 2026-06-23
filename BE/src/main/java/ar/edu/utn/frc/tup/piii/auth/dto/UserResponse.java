@@ -13,5 +13,6 @@ public record UserResponse(
         int draws,
         long experienceTotal,
         int accountLevel,
-        String league
+        String league,
+        String avatarUrl
 ) {}

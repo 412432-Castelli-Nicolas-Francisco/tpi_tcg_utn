@@ -11,7 +11,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
-import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

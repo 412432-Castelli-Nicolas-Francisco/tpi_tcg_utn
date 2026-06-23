@@ -11,6 +11,8 @@ public interface LeaderboardService {
 
     Page<LeaderboardEntryResponse> getLeaderboard(String filter, int page, int size);
 
+    LeaderboardEntryResponse getMyEntry(Long userId, String filter);
+
     UserStatsResponse getUserStats(Long userId);
 
     List<RecentGameResponse> getRecentGames(Long userId);

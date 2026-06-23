@@ -30,6 +30,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.openMocks;
 
 @MockitoSettings(strictness = Strictness.LENIENT)
+@SuppressWarnings("unchecked")
 class WeeklyActivePokemonUsageServiceAdditionalTest {
 
     private static final long LOCK_ID = 2026061601L;
@@ -44,7 +45,6 @@ class WeeklyActivePokemonUsageServiceAdditionalTest {
         openMocks(this);
         service = new WeeklyActivePokemonUsageService(jdbcTemplate, transactionTemplate);
         doAnswer(invocation -> {
-            @SuppressWarnings("unchecked")
             Consumer<TransactionStatus> callback = invocation.getArgument(0, Consumer.class);
             callback.accept(mock(TransactionStatus.class));
             return null;

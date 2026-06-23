@@ -7,7 +7,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
-import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.EventPublisherPort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.MatchClosurePort;

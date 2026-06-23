@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { TopbarComponent } from '../../components/topbar/topbar.component';
 import { FriendsModalComponent } from '../../../features/friends/components/friends-modal/friends-modal.component';
@@ -29,7 +30,7 @@ import { LAUNCHER_ENTRY_KEY } from '../../../features/auth/shared/auth.service';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, TopbarComponent, FriendsDrawerComponent, FriendsModalComponent, ChatWindowComponent, ConfirmModalComponent, SettingsModalComponent],
+  imports: [RouterOutlet, TopbarComponent, FriendsDrawerComponent, FriendsModalComponent, ChatWindowComponent, ConfirmModalComponent, SettingsModalComponent, TranslatePipe],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

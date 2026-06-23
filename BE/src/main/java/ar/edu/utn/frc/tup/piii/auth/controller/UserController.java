@@ -48,7 +48,8 @@ public class UserController {
                 user.getDraws(),
                 user.getExperienceTotal(),
                 ProgressionCalculator.levelFor(user.getExperienceTotal()),
-                ProgressionCalculator.leagueFor(rating)
+                ProgressionCalculator.leagueFor(rating),
+                user.getAvatarUrl()
         ));
     }
 
@@ -72,7 +73,8 @@ public class UserController {
                 user.getWins(), user.getLosses(), user.getDraws(),
                 user.getExperienceTotal(),
                 ProgressionCalculator.levelFor(user.getExperienceTotal()),
-                ProgressionCalculator.leagueFor(rating)
+                ProgressionCalculator.leagueFor(rating),
+                user.getAvatarUrl()
         ));
     }
 

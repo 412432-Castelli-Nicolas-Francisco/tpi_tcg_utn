@@ -5,7 +5,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
-import ar.edu.utn.frc.tup.piii.game.engine.state.PendingMulliganReveal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

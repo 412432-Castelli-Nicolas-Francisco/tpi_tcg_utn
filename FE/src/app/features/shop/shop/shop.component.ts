@@ -10,7 +10,6 @@ import { ShopThemeService } from '../services/shop-theme.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { ShopTabsComponent, ShopTabId } from '../components/shop-tabs/shop-tabs.component';
-import { ShopHeroBannerComponent } from '../components/shop-hero-banner/shop-hero-banner.component';
 import { PackCarouselComponent } from '../components/pack-carousel/pack-carousel.component';
 import { ClassicPackShelfComponent } from '../components/classic-pack-shelf/classic-pack-shelf.component';
 import { ElementalPackGridComponent } from '../components/elemental-pack-grid/elemental-pack-grid.component';
@@ -44,7 +43,6 @@ function cardToRevealed(card: Card): RevealedCard {
   standalone: true,
   imports: [
     ShopTabsComponent,
-    ShopHeroBannerComponent,
     PackCarouselComponent,
     ClassicPackShelfComponent,
     ElementalPackGridComponent,
@@ -102,6 +100,16 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly openingCards = signal<RevealedCard[]>([]);
   readonly openingPackIndex = signal(0);
   readonly totalPacksToOpen = signal(0);
+
+  // Mode selection for multi-pack opening
+  readonly packOpenMode = signal<'all' | 'one-by-one' | null>(null);
+  private readonly pendingPackForMode = signal<BoosterPack | null>(null);
+  private readonly nextPackPromptPack = signal<BoosterPack | null>(null);
+
+  readonly showModeModal = computed(
+    () => this.totalPacksToOpen() > 1 && this.packOpenMode() === null && this.pendingPackForMode() !== null,
+  );
+  readonly showNextPackPrompt = computed(() => this.nextPackPromptPack() !== null);
 
   // Quantity modal
   readonly selectedPackForModal = signal<BoosterPack | null>(null);
@@ -219,10 +227,6 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.activeTab.set(tabId);
   }
 
-  onBrowsePacks(): void {
-    this.activeTab.set('packs');
-  }
-
   onPackCategoryChange(category: 'classic' | 'elemental'): void {
     this.selectedPackCategory.set(category);
   }
@@ -242,7 +246,38 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.purchasingPack.set(true);
     this.totalPacksToOpen.set(quantity);
     this.openingPackIndex.set(0);
+    this.packOpenMode.set(null);
+
+    if (quantity > 1) {
+      this.pendingPackForMode.set(pack);
+      // showModeModal becomes true — user picks mode first
+    } else {
+      this.packOpenMode.set('all');
+      this.openNextPack(pack);
+    }
+  }
+
+  onSelectOpenMode(mode: 'all' | 'one-by-one'): void {
+    const pack = this.pendingPackForMode();
+    this.pendingPackForMode.set(null);
+    if (!pack) return;
+    this.packOpenMode.set(mode);
     this.openNextPack(pack);
+  }
+
+  onContinueNextPack(): void {
+    const pack = this.nextPackPromptPack();
+    this.nextPackPromptPack.set(null);
+    if (!pack) return;
+    this.openingPackIndex.update((i) => i + 1);
+    setTimeout(() => this.openNextPack(pack), 300);
+  }
+
+  onSkipRemaining(): void {
+    this.nextPackPromptPack.set(null);
+    this.openingPackIndex.set(0);
+    this.totalPacksToOpen.set(0);
+    this.packOpenMode.set(null);
   }
 
   /** Modal cancelled */
@@ -290,13 +325,20 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.openingPack.set(null);
 
     if (pack && this.openingPackIndex() + 1 < this.totalPacksToOpen()) {
-      // More packs to open - continue sequence
-      this.openingPackIndex.update(i => i + 1);
-      setTimeout(() => this.openNextPack(pack), 300);
+      const mode = this.packOpenMode();
+      if (mode === 'all') {
+        // Continue automatically
+        this.openingPackIndex.update((i) => i + 1);
+        setTimeout(() => this.openNextPack(pack), 300);
+      } else {
+        // one-by-one: ask user before opening next pack
+        this.nextPackPromptPack.set(pack);
+      }
     } else {
       // All done
       this.openingPackIndex.set(0);
       this.totalPacksToOpen.set(0);
+      this.packOpenMode.set(null);
     }
   }
 

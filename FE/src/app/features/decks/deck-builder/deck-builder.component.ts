@@ -30,6 +30,7 @@ import { Card, DeckCardApiEntry, DeckCardEntry, ENERGY_TYPES, SUPERTYPE_ORDER, i
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
+import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 
 @Component({
   selector: 'app-deck-builder',
@@ -41,6 +42,7 @@ import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail
     ConfirmModalComponent,
     TranslatePipe,
     NgIconComponent,
+    LoadingSpinnerComponent,
   ],
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
