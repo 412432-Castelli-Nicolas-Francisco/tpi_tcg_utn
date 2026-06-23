@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, afterNextRender, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, afterNextRender, inject, viewChild, DestroyRef } from '@angular/core';
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { Card } from '../../../../shared/models/card.models';
 import { PackTheme } from '../../services/shop-theme.service';
 import { RarityService } from '../../services/rarity.service';
 import { AudioService } from '../../../../shared/services/audio.service';
+import { AnimationService } from '../../../../core/services/animation.service';
 import { CardRevealComponent } from '../card-reveal/card-reveal.component';
 import { PackSummaryComponent, SummaryCard } from '../pack-summary/pack-summary.component';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -42,8 +43,22 @@ export class PackOpeningOverlayComponent {
   readonly flipped = signal(false);
   /** Transición intro (sobre flotante) → opening (desfragmentación). */
   readonly introExiting = signal(false);
+  /** Oculta la imagen original del sobre cuando se generan los fragmentos. */
+  readonly fragmenting = signal(false);
+
+  /** Contenedor del sobre en la fase opening (donde se inyectan los fragmentos). */
+  readonly packHost = viewChild<ElementRef<HTMLElement>>('packFragmentHost');
+
+  /** Grid de fragmentos: columnas × filas. Bloques ~cuadrados en un sobre alto. */
+  private readonly FRAG_COLS = 8;
+  private readonly FRAG_ROWS = 12;
+
+  private fragTimeline: gsap.core.Timeline | null = null;
+  private fragmentLayer: HTMLElement | null = null;
 
   private readonly audioService = inject(AudioService);
+  private readonly anim = inject(AnimationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private readonly rarityService: RarityService,
@@ -53,6 +68,9 @@ export class PackOpeningOverlayComponent {
       const closeBtn = this.elementRef.nativeElement.querySelector('.pack-close') as HTMLElement | null;
       closeBtn?.focus();
     });
+
+    // Limpieza ante destrucción del componente (cambio de pack / cierre).
+    this.destroyRef.onDestroy(() => this.teardownFragments());
   }
 
   get currentCard(): RevealedCard | null {
@@ -88,8 +106,133 @@ export class PackOpeningOverlayComponent {
     this.introExiting.set(true);
     setTimeout(() => {
       this.phase.set('opening');
-      setTimeout(() => this.phase.set('reveal'), 1500);
+      // Espera a que la fase opening renderice y tenga layout para medir el sobre.
+      requestAnimationFrame(() => requestAnimationFrame(() => this.startDisintegration()));
     }, 780);
+  }
+
+  /** Decide el efecto de desfragmentación según el contexto. */
+  private startDisintegration(): void {
+    const host = this.packHost()?.nativeElement;
+
+    // Reduced motion: sin efecto, directo al reveal.
+    if (this.anim.isMotionReduced()) {
+      this.phase.set('reveal');
+      return;
+    }
+
+    // Packs con asset real → desfragmentación en cuadrícula (estilo informático).
+    if (host && this.theme().imageUrl) {
+      this.buildAndAnimateFragments(host, this.theme().imageUrl!);
+      return;
+    }
+
+    // Fallback (placeholder sin imagen): fundido simple del sobre.
+    if (host) {
+      this.anim.to(host, {
+        opacity: 0, scale: 0.9, duration: 0.6, ease: 'power2.in',
+        onComplete: () => this.phase.set('reveal'),
+      });
+      return;
+    }
+
+    this.phase.set('reveal');
+  }
+
+  /** Genera la cuadrícula de fragmentos sobre el sobre y los anima con GSAP. */
+  private buildAndAnimateFragments(host: HTMLElement, imageUrl: string): void {
+    const w = host.offsetWidth;
+    const h = host.offsetHeight;
+    const cols = this.FRAG_COLS;
+    const rows = this.FRAG_ROWS;
+    const fragW = w / cols;
+    const fragH = h / rows;
+
+    // OJO: los fragmentos se crean con createElement, así que NO reciben el
+    // atributo de encapsulación de Angular y el CSS scopeado del componente no
+    // les aplica. Por eso los estilos base se setean inline acá.
+    const layer = document.createElement('div');
+    layer.style.position = 'absolute';
+    layer.style.top = '0';
+    layer.style.left = '0';
+    layer.style.width = '100%';
+    layer.style.height = '100%';
+    layer.style.zIndex = '4';
+    layer.style.pointerEvents = 'none';
+
+    const fragments: HTMLElement[] = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const frag = document.createElement('div');
+        frag.style.position = 'absolute';
+        frag.style.width = `${fragW}px`;
+        frag.style.height = `${fragH}px`;
+        frag.style.left = `${c * fragW}px`;
+        frag.style.top = `${r * fragH}px`;
+        frag.style.backgroundImage = `url("${imageUrl}")`;
+        frag.style.backgroundRepeat = 'no-repeat';
+        frag.style.backgroundSize = `${w}px ${h}px`;
+        frag.style.backgroundPosition = `${-c * fragW}px ${-r * fragH}px`;
+        frag.style.filter = 'brightness(1) contrast(1)';
+        frag.style.boxShadow = '0 0 0 0 rgba(255, 255, 255, 0)';
+        frag.style.willChange = 'transform, opacity, filter, box-shadow';
+        frag.style.backfaceVisibility = 'hidden';
+        layer.appendChild(frag);
+        fragments.push(frag);
+      }
+    }
+
+    host.appendChild(layer);
+    this.fragmentLayer = layer;
+    // Oculta la imagen original ahora que los fragmentos la reemplazan visualmente.
+    this.fragmenting.set(true);
+
+    this.fragTimeline = this.anim.timeline({
+      onComplete: () => {
+        this.teardownFragments();
+        this.phase.set('reveal');
+      },
+    });
+
+    // Dos etapas por bloque:
+    //  1) se enciende y se convierte en un bloque de energía brillante (en el sitio);
+    //  2) vuela hacia arriba, se dispersa, encoge/rota y recién ahí desaparece.
+    // El stagger por filas (axis 'y', from 'start') hace la cascada arriba→abajo.
+    this.fragTimeline.to(fragments, {
+      keyframes: [
+        {
+          filter: 'brightness(3.5) contrast(1.8)',
+          boxShadow: '0 0 20px 5px rgba(255, 255, 255, 0.85)',
+          scale: 1.08,
+          duration: 0.45,
+          ease: 'power1.in',
+        },
+        {
+          y: () => -170 - Math.random() * 220,
+          x: () => (Math.random() - 0.5) * 170,
+          rotation: () => (Math.random() - 0.5) * 240,
+          scale: 0.12,
+          opacity: 0,
+          filter: 'brightness(6) contrast(2.2)',
+          boxShadow: '0 0 34px 12px rgba(255, 255, 255, 0.95)',
+          duration: 0.85,
+          ease: 'power2.in',
+        },
+      ],
+      stagger: { each: 0.07, grid: [rows, cols], from: 'start', axis: 'y' },
+    });
+  }
+
+  /** Mata la timeline y elimina los fragmentos del DOM. */
+  private teardownFragments(): void {
+    if (this.fragTimeline) {
+      this.fragTimeline.kill();
+      this.fragTimeline = null;
+    }
+    if (this.fragmentLayer) {
+      this.fragmentLayer.remove();
+      this.fragmentLayer = null;
+    }
   }
 
   private rarityTier(rarity: string): 'common' | 'rare' | 'epic' | 'legendary' {

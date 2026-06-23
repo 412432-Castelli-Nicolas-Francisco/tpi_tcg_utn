@@ -189,52 +189,12 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* ── Desfragmentación del sobre: barrido de máscara de arriba hacia abajo ── */
-@property --dissolve {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 0%;
-}
-
-.pack-3d.disintegrating .pack-front {
-  --dissolve: -18%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent var(--dissolve), #000 calc(var(--dissolve) + 18%));
-  mask-image: linear-gradient(to bottom, transparent var(--dissolve), #000 calc(var(--dissolve) + 18%));
-  animation: packDisintegrate 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-@keyframes packDisintegrate {
-  from { --dissolve: -18%; }
-  to   { --dissolve: 100%; }
-}
-
-/* Borde luminoso que viaja con el frente de desfragmentación. */
-.pack-3d.disintegrating::after {
-  content: '';
-  position: absolute;
-  left: -5%;
-  right: -5%;
-  top: 0;
-  height: 13%;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    var(--rarity-color, #c9a227) 35%,
-    rgba(255, 255, 255, 0.92) 50%,
-    var(--rarity-color, #c9a227) 65%,
-    transparent
-  );
-  filter: blur(7px);
-  pointer-events: none;
-  z-index: 3;
-  animation: dissolveEdge 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-@keyframes dissolveEdge {
-  0%   { top: -13%; opacity: 0; }
-  12%  { opacity: 1; }
-  88%  { opacity: 1; }
-  100% { top: 100%; opacity: 0; }
+/* ── Desfragmentación en cuadrícula (estilo informático, animada por GSAP) ──
+   La capa de fragmentos y los bloques se crean dinámicamente con createElement
+   y se estilan inline desde el TS (el CSS scopeado de Angular no les aplica). */
+/* La imagen original se oculta al instante cuando aparecen los fragmentos. */
+.pack-image.is-hidden {
+  opacity: 0;
 }
 
 .pack-front {
@@ -642,18 +602,13 @@
   animation: ctaPulse 1.4s ease-in-out infinite;
 }
 
-/* ── Reduced motion: desfragmentación simplificada a un fundido ── */
+/* ── Reduced motion ── La desfragmentación se omite desde el TS (pasa directo
+   al reveal); aquí sólo desactivamos las animaciones de la transición intro. */
 @media (prefers-reduced-motion: reduce) {
-  .pack-3d.disintegrating .pack-front {
-    animation: none;
-    -webkit-mask-image: none;
-    mask-image: none;
-    opacity: 0;
-    transition: opacity 0.6s ease;
-  }
-  .pack-3d.disintegrating::after {
-    display: none;
-  }
+  .pack-stage.exiting .pack-title-eyebrow,
+  .pack-stage.exiting .pack-title-main,
+  .pack-stage.exiting .pack-cta,
+  .pack-stage.exiting .pack-3d,
   .opening-card-stack {
     animation: none;
   }

@@ -51,8 +51,9 @@
           <img src="/card-back.png" alt="" class="opening-card-back" draggable="false" />
         </div>
 
-        <!-- Sobre desfragmentándose de arriba hacia abajo -->
-        <div class="pack-3d disintegrating"
+        <!-- Sobre desfragmentándose: los fragmentos se inyectan en este host -->
+        <div #packFragmentHost
+          class="pack-3d disintegrating relative"
           [class.has-image]="!!theme().imageUrl"
           [style.--pack-c1]="theme().packColors.c1"
           [style.--pack-c2]="theme().packColors.c2"
@@ -62,7 +63,7 @@
         >
           <div class="pack-front">
             @if (theme().imageUrl) {
-              <img class="pack-image" [src]="theme().imageUrl" [alt]="pack().name" draggable="false" />
+              <img class="pack-image" [class.is-hidden]="fragmenting()" [src]="theme().imageUrl" [alt]="pack().name" draggable="false" />
             } @else {
               <div class="pack-header">
                 <div class="pack-brand">Codemon TCG</div>
