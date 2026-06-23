@@ -27,8 +27,8 @@
 <!-- Frente C — visible warning when an action is taking longer than expected -->
 @if (warnSlowNetwork()) {
   <div class="slow-network-badge" role="status" aria-live="polite">
-    <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="" aria-hidden="true">
-    Esperando respuesta del servidor…
+    <img class="codemon-spinner codemon-spinner--xs" src="assets/codemon-loader.svg" alt="" aria-hidden="true">
+    {{ 'GAME.BOARD.WAITING_SERVER' | translate }}
   </div>
 }
 

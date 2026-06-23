@@ -1,9 +1,6 @@
 <!-- Loading -->
 @if (loading()) {
-  <div class="pi-loading">
-    <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading">
-    <span>{{ 'PROFILE.INFO.LOADING' | translate }}</span>
-  </div>
+  <app-loading-spinner [message]="'PROFILE.INFO.LOADING' | translate" />
 }
 
 <!-- Error -->

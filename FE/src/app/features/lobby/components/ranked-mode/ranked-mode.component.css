@@ -286,12 +286,6 @@
   50%       { transform: scale(1.08); }
 }
 
-.codemon-spinner {
-  width: 44px;
-  height: 44px;
-  animation: spin 0.8s linear infinite;
-}
-
 /* ═══════════════════════════════════════
    RANKED PRE-MATCH MODAL — flame bg + CSS-drawn frames
    ═══════════════════════════════════════ */
@@ -877,8 +871,6 @@
   opacity: 0.3;
   cursor: not-allowed;
 }
-
-@keyframes spin { to { transform: rotate(360deg); } }
 
 /* ── Slot content styles ──
    All sizes use cqw (% of stage width) so they scale with the modal

@@ -719,3 +719,19 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
 @media (max-width: 520px) {
   .spot-card-tilt-wrap .holo-card { width: min(250px, 78vw); }
 }
+
+/* ── Spinner Codemon — fuente única. Imagen: assets/codemon-loader.svg ───────
+   Animación lineal para spinners chicos/inline. El componente grande
+   app-loading-spinner define su propio tamaño (160px) + spin-scale y gana por
+   especificidad de encapsulación, así que no se ve afectado por esto. */
+.codemon-spinner {
+  width: 18px;
+  height: 18px;
+  animation: spin .7s linear infinite;
+  flex-shrink: 0;
+}
+.codemon-spinner--xs { width: 14px; height: 14px; }
+.codemon-spinner--sm { width: 16px; height: 16px; }
+.codemon-spinner--md { width: 28px; height: 28px; }
+.codemon-spinner--lg { width: 40px; height: 40px; }
+@keyframes spin { to { transform: rotate(360deg); } }

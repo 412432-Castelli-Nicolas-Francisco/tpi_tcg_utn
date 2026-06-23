@@ -28,7 +28,6 @@
   0% { opacity: .25; transform: translateY(10px) scale(.99); filter: blur(3px); }
   100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
-@keyframes spin { to { transform: rotate(360deg); } }
 @keyframes neon-orbit { to { --orbit-angle: 360deg; } }
 @keyframes narrative-out {
   from { opacity: 1; transform: translateY(0); filter: blur(0); }
@@ -585,7 +584,6 @@
 .submit-btn:active:not(:disabled) { transform: translateY(0) scale(.99); }
 .submit-btn:disabled { opacity: .56; cursor: not-allowed; }
 .btn-inner { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.codemon-spinner { width: 16px; height: 16px; animation: spin .7s linear infinite; }
 
 .form-actions {
   display: grid;

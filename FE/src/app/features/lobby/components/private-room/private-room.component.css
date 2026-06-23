@@ -97,12 +97,6 @@
 
 .room-waiting { font-size: 12px; color: var(--text-secondary); margin: 0; }
 
-.codemon-spinner {
-  width: 28px;
-  height: 28px;
-  animation: spin 0.8s linear infinite;
-}
-
 /* Join input */
 .code-input {
   width: 100%; padding: 12px 16px;

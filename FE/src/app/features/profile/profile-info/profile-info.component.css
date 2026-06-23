@@ -107,22 +107,6 @@
   font-size: 13px;
 }
 
-.codemon-spinner {
-  width: 22px;
-  height: 22px;
-  animation: spin 0.7s linear infinite;
-  flex-shrink: 0;
-}
-
-.codemon-spinner-sm {
-  width: 16px;
-  height: 16px;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
 /* ══ BANNER — 3 columnas balanceadas ═════════════════════ */
 
 .pi-hero {

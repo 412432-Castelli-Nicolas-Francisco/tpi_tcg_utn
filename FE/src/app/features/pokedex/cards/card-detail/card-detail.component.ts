@@ -72,7 +72,7 @@ const RARITY_LABELS: Record<string, string> = {
         
         @if (isLoading()) {
           <div class="spotlight-state" (click)="$event.stopPropagation()">
-            <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading">
+            <img class="codemon-spinner codemon-spinner--lg" src="assets/codemon-loader.svg" alt="Loading">
             <span>{{ 'POKEDEX.DETAIL.LOADING' | translate }}</span>
           </div>
         } @else if (error()) {
@@ -141,7 +141,7 @@ const RARITY_LABELS: Record<string, string> = {
 
         @if (isLoading()) {
           <div class="panel-state-view">
-            <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading">
+            <img class="codemon-spinner codemon-spinner--lg" src="assets/codemon-loader.svg" alt="Loading">
             <span>{{ 'POKEDEX.DETAIL.LOADING' | translate }}</span>
           </div>
         } @else if (error()) {
@@ -326,7 +326,7 @@ const RARITY_LABELS: Record<string, string> = {
 
         @if (isLoading()) {
           <div class="panel-state-view">
-            <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading">
+            <img class="codemon-spinner codemon-spinner--lg" src="assets/codemon-loader.svg" alt="Loading">
             <span>{{ 'POKEDEX.DETAIL.LOADING' | translate }}</span>
           </div>
         } @else if (error()) {
@@ -525,7 +525,7 @@ const RARITY_LABELS: Record<string, string> = {
 
         @if (isLoading()) {
           <div class="panel-state-view">
-            <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="Loading">
+            <img class="codemon-spinner codemon-spinner--lg" src="assets/codemon-loader.svg" alt="Loading">
             <span>{{ 'POKEDEX.DETAIL.LOADING' | translate }}</span>
           </div>
         } @else if (error()) {
@@ -1064,11 +1064,6 @@ const RARITY_LABELS: Record<string, string> = {
       text-transform: uppercase;
       letter-spacing: 0.08em;
     }
-    .codemon-spinner {
-      width: 40px; height: 40px;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ── FULLSCREEN MODE ── */
     .card-fullscreen {

@@ -74,23 +74,23 @@
 
     @if (roomCode()) {
       <div class="room-code-panel">
-        <span class="room-code-label">Room Code</span>
+        <span class="room-code-label">{{ 'PRIVATE.ROOM_CODE_LABEL' | translate }}</span>
         <div class="room-code">{{ roomCode() }}</div>
         <button type="button" class="btn-copy" (click)="onCopyCode()">
-          @if (copied()) { Copied } @else { Copy Code }
+          @if (copied()) { {{ 'PRIVATE.COPIED' | translate }} } @else { {{ 'PRIVATE.COPY_CODE' | translate }} }
         </button>
         <p class="room-waiting">
-          {{ playerCount() }}/2 players connected.
+          {{ 'PRIVATE.PLAYERS_CONNECTED' | translate: { count: playerCount() } }}
           @if (playerCount() < 2) {
-            Waiting for an opponent...
+            {{ 'PRIVATE.WAITING_OPPONENT' | translate }}
           } @else if (ownReady()) {
-            You are ready. Waiting for the other player...
+            {{ 'PRIVATE.YOU_READY_WAIT' | translate }}
           } @else {
-            Both players are here.
+            {{ 'PRIVATE.BOTH_HERE' | translate }}
           }
         </p>
         @if (playerCount() < 2 || ownReady()) {
-          <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="" aria-hidden="true">
+          <img class="codemon-spinner codemon-spinner--md" src="assets/codemon-loader.svg" alt="" aria-hidden="true">
         }
         <button
           type="button"
@@ -98,7 +98,7 @@
           [disabled]="!canMarkReady() || isMarkingReady()"
           (click)="onReady()"
         >
-          @if (isMarkingReady()) { Confirming... } @else if (ownReady()) { Ready } @else { Ready }
+          @if (isMarkingReady()) { {{ 'PRIVATE.CONFIRMING' | translate }} } @else { {{ 'PRIVATE.READY' | translate }} }
         </button>
       </div>
     }
