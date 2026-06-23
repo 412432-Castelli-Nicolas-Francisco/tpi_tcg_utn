@@ -31,6 +31,10 @@
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
+  /* Cada fila toma la altura real de la carta y se apilan desde arriba, evitando
+     que las filas colapsen/se solapen cuando el grid tiene altura acotada. */
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 14px;
   width: 100%;
   /* Ocupa el alto disponible del stage; scrollea SÓLO si el contenido no entra
