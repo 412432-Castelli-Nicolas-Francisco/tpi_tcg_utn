@@ -179,6 +179,21 @@
   z-index: 2;
 }
 
+/* Durante la desfragmentación el frente es sólo un contenedor transparente:
+   sin fondo, borde, glow ni shimmer, para que al volar los bloques no quede
+   ningún recuadro detrás y se vea sólo la carta. La especificidad extra
+   (.disintegrating.has-image) gana sobre .pack-3d.has-image .pack-front. */
+.pack-3d.disintegrating.has-image .pack-front,
+.pack-3d.disintegrating .pack-front {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+.pack-3d.disintegrating .pack-front::before {
+  display: none;
+}
+
 @keyframes packIdle {
   0%, 100% { transform: translateY(0) rotate(-2deg); }
   50% { transform: translateY(-12px) rotate(2deg); }
