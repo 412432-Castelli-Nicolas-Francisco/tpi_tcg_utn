@@ -203,19 +203,20 @@
   @if (showMobileMenu()) {
     <nav class="nav-mobile" aria-label="Mobile navigation" (click)="$event.stopPropagation()">
       @for (item of navItems; track item.id) {
-        <a
-          class="nav-mobile__item"
-          [class.nav-mobile__item--play]="item.prominent"
-          [routerLink]="item.route"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: false }"
-          (click)="showMobileMenu.set(false)"
-        >
-          @if (item.icon) {
-            <ng-icon [name]="item.icon" size="18px" aria-hidden="true" />
-          }
-          {{ item.label | translate }}
-        </a>
+        @if (!item.prominent) {
+          <a
+            class="nav-mobile__item"
+            [routerLink]="item.route"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: false }"
+            (click)="showMobileMenu.set(false)"
+          >
+            @if (item.icon) {
+              <ng-icon [name]="item.icon" size="18px" aria-hidden="true" />
+            }
+            {{ item.label | translate }}
+          </a>
+        }
       }
     </nav>
   }
