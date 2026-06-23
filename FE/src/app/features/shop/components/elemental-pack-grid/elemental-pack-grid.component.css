@@ -1,27 +1,33 @@
 .elemental-filter {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
+  width: 100%;
 }
 
 .type-pills {
+  position: absolute;
+  right: 4px;
+  top: 40%;
+  transform: translateY(-50%);
+  z-index: 5;
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 5px;
   justify-content: center;
-  padding: 8px 0 16px;
 }
 
 .pill {
   --pill-color: rgba(255, 255, 255, 0.15);
 
-  width: 70px;
-  height: 70px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
   cursor: pointer;
-  font-size: 30px;
+  font-size: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -32,14 +38,14 @@
 .pill:hover {
   border-color: rgba(255, 255, 255, 0.25);
   background: rgba(255, 255, 255, 0.07);
-  transform: translateY(-2px);
+  transform: translateX(2px);
 }
 
 .pill.active {
   border-color: var(--pill-color);
   background: color-mix(in srgb, var(--pill-color) 18%, transparent);
   box-shadow: 0 0 16px var(--pill-color), inset 0 0 8px color-mix(in srgb, var(--pill-color) 30%, transparent);
-  transform: translateY(-2px);
+  transform: translateX(2px);
   cursor: default;
   animation: pillPulse 2s ease-in-out infinite;
 }
@@ -50,8 +56,8 @@
 }
 
 .pill-skeleton {
-  width: 70px;
-  height: 70px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background: linear-gradient(
     90deg,

@@ -4,13 +4,14 @@ import { ArsCurrencyPipe } from '../../pipes/ars-currency.pipe';
 import { CoinsFormatPipe } from '../../pipes/coins-format.pipe';
 import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { CoinIconComponent } from '../coin-icon/coin-icon.component';
 
 type CoinTier = 'bronze' | 'silver' | 'platinum';
 
 @Component({
   selector: 'app-coin-package-card',
   standalone: true,
-  imports: [ArsCurrencyPipe, CoinsFormatPipe, NgIconComponent, TranslatePipe],
+  imports: [ArsCurrencyPipe, CoinsFormatPipe, NgIconComponent, TranslatePipe, CoinIconComponent],
   templateUrl: './coin-package-card.component.html',
   styleUrl: './coin-package-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
