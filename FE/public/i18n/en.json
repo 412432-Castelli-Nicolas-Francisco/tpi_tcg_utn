@@ -855,7 +855,7 @@
       "TITLE": "{{name}} opened!",
       "NEW": "NEW",
       "CLOSE": "Close",
-      "GO_COLLECTION": "🃏 Go to Collection"
+      "GO_COLLECTION": "Go to Collection"
     },
     "PACK_OVERLAY": {
       "ARIA": "Pack opening",
