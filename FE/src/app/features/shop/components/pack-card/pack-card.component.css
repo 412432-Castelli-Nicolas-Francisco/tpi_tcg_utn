@@ -126,10 +126,10 @@
 
 .pack-body-below {
   flex-shrink: 0;
-  padding: 8px 4px 0;
+  padding: 4px 4px 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .pack-body-below .pack-name {
@@ -356,7 +356,7 @@
 }
 
 .pack-card.large .buy-btn {
-  padding: 14px;
+  padding: 10px;
   font-size: 13px;
 }
 
