@@ -4,11 +4,12 @@ import { CoinPackageCardComponent } from '../coin-package-card/coin-package-card
 import { CoinsFormatPipe } from '../../pipes/coins-format.pipe';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
+import { CoinIconComponent } from '../coin-icon/coin-icon.component';
 
 @Component({
   selector: 'app-coin-package-grid',
   standalone: true,
-  imports: [CoinPackageCardComponent, CoinsFormatPipe, TranslatePipe, NgIconComponent],
+  imports: [CoinPackageCardComponent, CoinsFormatPipe, TranslatePipe, NgIconComponent, CoinIconComponent],
   templateUrl: './coin-package-grid.component.html',
   styleUrl: './coin-package-grid.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

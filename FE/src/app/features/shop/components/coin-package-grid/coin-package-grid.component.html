@@ -2,18 +2,9 @@
   <!-- Balance Header -->
   <div class="balance-header">
     <div class="balance-visual">
-      <svg viewBox="0 0 56 56" class="balance-coin-stack">
-        <defs>
-          <radialGradient id="balance-grad" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stop-color="#e8c547"/>
-            <stop offset="100%" stop-color="#8a6e1a"/>
-          </radialGradient>
-        </defs>
-        <circle cx="28" cy="22" r="18" fill="url(#balance-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1.5" opacity="0.7"/>
-        <circle cx="28" cy="28" r="18" fill="url(#balance-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1.5" opacity="0.85"/>
-        <circle cx="28" cy="34" r="18" fill="url(#balance-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1.5"/>
-        <text x="28" y="40" text-anchor="middle" font-size="14" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
-      </svg>
+      <app-coin-icon class="balance-coin balance-coin--back" />
+      <app-coin-icon class="balance-coin balance-coin--mid" />
+      <app-coin-icon class="balance-coin balance-coin--front" />
     </div>
     <div class="balance-info">
       <span class="balance-label">{{ 'SHOP.COIN_GRID.BALANCE_LABEL' | translate }}</span>

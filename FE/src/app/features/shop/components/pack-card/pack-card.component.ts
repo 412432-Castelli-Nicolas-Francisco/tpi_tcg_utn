@@ -3,6 +3,7 @@ import { BoosterPack } from '../../../../shared/models/shop.models';
 import { PackTheme } from '../../services/shop-theme.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
+import { CoinIconComponent } from '../coin-icon/coin-icon.component';
 
 const PACK_DESC_KEYS: Record<string, string> = {
   'XY1 Basic Pack': 'SHOP.PACK_DESC.XY1_BASIC',
@@ -22,7 +23,7 @@ function detectRarity(packName: string): PackRarity {
 @Component({
   selector: 'app-pack-card',
   standalone: true,
-  imports: [TranslatePipe, NgIconComponent],
+  imports: [TranslatePipe, NgIconComponent, CoinIconComponent],
   templateUrl: './pack-card.component.html',
   styleUrl: './pack-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,16 +7,12 @@
   }
 
   <div class="coin-visual">
-    <svg viewBox="0 0 48 48" class="coin-svg">
-      <defs>
-        <radialGradient [attr.id]="'coin-grad-' + pkg().id" cx="35%" cy="30%" r="70%">
-          <stop offset="0%" [attr.stop-color]="tierColorLight()" />
-          <stop offset="100%" [attr.stop-color]="tierColorDark()" />
-        </radialGradient>
-      </defs>
-      <circle cx="24" cy="24" r="20" [attr.fill]="'url(#coin-grad-' + pkg().id + ')'" [attr.stroke]="tierStrokeColor()" stroke-width="1.5"/>
-      <text x="24" y="30" text-anchor="middle" font-size="16" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
-    </svg>
+    <app-coin-icon
+      class="coin-svg"
+      [accentLight]="tierColorLight()"
+      [accentDark]="tierColorDark()"
+      [stroke]="tierStrokeColor()"
+    />
     @if (tier() === 'platinum') {
       <span class="coin-crown">
         <ng-icon name="heroCrown" size="16" class="crown-icon" />

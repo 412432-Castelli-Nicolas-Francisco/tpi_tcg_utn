@@ -30,11 +30,7 @@
         <div class="cost-row cost-row--unit">
           <span>{{ 'SHOP.QUANTITY_MODAL.UNIT_PRICE' | translate }}</span>
           <span class="unit-value">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-              <defs><radialGradient id="unit-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
-              <circle cx="12" cy="12" r="10" fill="url(#unit-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
-              <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
-            </svg>
+            <app-coin-icon style="width:12px;height:12px" />
             {{ pack().priceCoins }}
           </span>
         </div>
@@ -42,11 +38,7 @@
           <div class="cost-row">
             <span>{{ 'SHOP.QUANTITY_MODAL.TOTAL' | translate }}</span>
             <span class="cost-value">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <defs><radialGradient id="coin-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
-                <circle cx="12" cy="12" r="10" fill="url(#coin-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
-                <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
-              </svg>
+              <app-coin-icon style="width:14px;height:14px" />
               {{ totalCost() }}
             </span>
           </div>
@@ -54,22 +46,14 @@
           <div class="cost-row">
             <span>{{ 'SHOP.QUANTITY_MODAL.BALANCE' | translate }}</span>
             <span class="balance-value">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                <defs><radialGradient id="bal-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
-                <circle cx="12" cy="12" r="10" fill="url(#bal-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
-                <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
-              </svg>
+              <app-coin-icon style="width:12px;height:12px" />
               {{ balance() }}
             </span>
           </div>
           <div class="cost-row">
             <span>{{ 'SHOP.QUANTITY_MODAL.NEW_BALANCE' | translate }}</span>
             <span class="new-balance-value" [class.insufficient]="!canAfford()">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                <defs><radialGradient id="nb-grad" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e8c547"/><stop offset="100%" stop-color="#8a6e1a"/></radialGradient></defs>
-                <circle cx="12" cy="12" r="10" fill="url(#nb-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
-                <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
-              </svg>
+              <app-coin-icon style="width:12px;height:12px" />
               {{ newBalance() }}
             </span>
           </div>

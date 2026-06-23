@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { ShopThemeService, PackTheme } from '../../services/shop-theme.service';
 import { TranslatePipe } from '@ngx-translate/core';
+import { CoinIconComponent } from '../coin-icon/coin-icon.component';
 
 @Component({
   selector: 'app-quantity-selector-modal',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, CoinIconComponent],
   templateUrl: './quantity-selector-modal.component.html',
   styleUrl: './quantity-selector-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
