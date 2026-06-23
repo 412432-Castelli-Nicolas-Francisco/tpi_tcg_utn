@@ -53,8 +53,11 @@ export class WorldEngine {
     this.reducedMotion =
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-    this.renderer = new WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    // antialias:false a propósito: con EffectComposer el MSAA del canvas se
+    // descarta (se renderiza a un target propio), así que activarlo solo
+    // gastaba GPU sin verse. El borde lo da el OutlinePass.
+    this.renderer = new WebGLRenderer({ canvas, antialias: false });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
 
     this.camera = new PerspectiveCamera(60, 1, 0.1, 600);
     this.camera.position.set(0, 7, 14);
@@ -200,7 +203,9 @@ export class WorldEngine {
     const h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
     this.composer.setSize(w, h);
-    this.outlinePass.setSize(w, h);
+    // El contorno se calcula a media resolución: la detección de bordes casi no
+    // se nota a esa escala y ahorra mucho fill-rate en el pass más caro.
+    this.outlinePass.setSize(Math.round(w / 2), Math.round(h / 2));
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
