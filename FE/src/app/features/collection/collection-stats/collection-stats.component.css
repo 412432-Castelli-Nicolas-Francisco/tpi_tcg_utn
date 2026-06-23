@@ -558,17 +558,63 @@
   border-radius: 9999px;
 }
 
+/* Tablet landscape */
 @media (max-width: 1100px) {
   .collection-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 650px) {
+/* Tablet / stats wrap */
+@media (max-width: 900px) {
+  .coll-header-stats {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .coll-header-stat-value {
+    font-size: 22px;
+  }
+}
+
+/* Tablet portrait / mobile landscape */
+@media (max-width: 768px) {
+  .collection-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .collection-filters {
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .filters-left {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .filters-left::-webkit-scrollbar { display: none; }
+
+  .filters-right {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .filters-right::-webkit-scrollbar { display: none; }
+}
+
+/* Mobile portrait */
+@media (max-width: 480px) {
+  .collection-page {
+    padding: 10px 12px;
+  }
+
   .collection-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    padding: 12px 0;
+    gap: 10px;
+    padding: 10px 0;
   }
 
   .collection-tools {
@@ -616,4 +662,24 @@
 }
 
 
+/* ── Skeleton loading ── */
+.skeleton-card {
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  aspect-ratio: 245 / 342;
+  overflow: hidden;
+  position: relative;
+}
 
+.skeleton-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.07) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes skeletonShimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}

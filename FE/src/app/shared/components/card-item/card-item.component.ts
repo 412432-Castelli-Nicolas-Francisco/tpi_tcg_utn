@@ -274,6 +274,17 @@ const RARITY_GLOWS: Record<string, string> = {
       -webkit-box-orient: vertical;
     }
 
+    @media (hover: none) {
+      .card-item:hover {
+        transform: none;
+        will-change: auto;
+      }
+
+      .card-tooltip {
+        display: none;
+      }
+    }
+
     .card-info {
       padding: 4px 4px 0;
       display: flex;
