@@ -81,29 +81,31 @@
   }
 
   <!-- REVEAL -->
-  @if (phase() === 'reveal' && currentCard) {
+  @if (phase() === 'reveal') {
     <div class="cards-reveal-stage">
-      <div class="reveal-counter">
-        {{ 'SHOP.PACK_OVERLAY.REVEAL_COUNTER' | translate: {current: revealedCount() + 1, total: cards().length} }}
-      </div>
+      @if (flips() > 0) {
+        <div class="reveal-counter">
+          {{ 'SHOP.PACK_OVERLAY.REVEAL_COUNTER' | translate: {current: flips(), total: cards().length} }}
+        </div>
+      }
 
       <app-card-reveal
-        [card]="currentCard"
-        [isEpic]="currentCardIsEpic"
-        [flipped]="flipped()"
-        (flip)="flipCard()"
+        [faceA]="faceA()"
+        [faceB]="faceB()"
+        [rotation]="rotation()"
+        (flip)="advance()"
       />
 
       <div class="pending-stack">
         @for (c of cards(); track $index) {
           <div class="pending-pip"
-            [class.revealed]="$index < revealedCount()"
-            [class.current]="$index === revealedCount()"
+            [class.revealed]="$index < flips() - 1"
+            [class.current]="$index === flips() - 1"
           ></div>
         }
       </div>
       <div class="tap-hint">
-        {{ flipped() ? (isLast ? ('SHOP.PACK_OVERLAY.HINT_SUMMARY' | translate) : ('SHOP.PACK_OVERLAY.HINT_NEXT' | translate)) : ('SHOP.PACK_OVERLAY.HINT_REVEAL' | translate) }}
+        {{ (flips() === 0 ? 'SHOP.PACK_OVERLAY.HINT_REVEAL' : (flips() >= cards().length ? 'SHOP.PACK_OVERLAY.HINT_SUMMARY' : 'SHOP.PACK_OVERLAY.HINT_NEXT')) | translate }}
       </div>
     </div>
   }

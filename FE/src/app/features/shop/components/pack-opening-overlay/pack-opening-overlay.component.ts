@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, afterNextRender, inject, viewChild, DestroyRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, computed, afterNextRender, inject, viewChild, DestroyRef } from '@angular/core';
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { Card } from '../../../../shared/models/card.models';
 import { PackTheme } from '../../services/shop-theme.service';
@@ -39,10 +39,23 @@ export class PackOpeningOverlayComponent {
   readonly goToCollection = output<void>();
 
   readonly phase = signal<OpeningPhase>('intro');
-  readonly revealedCount = signal(0);
-  readonly flipped = signal(false);
+  /** Cantidad de giros realizados. 0 = dorso a la vista; n = carta n-ésima mostrada. */
+  readonly flips = signal(0);
   /** Transición intro (sobre flotante) → opening (desfragmentación). */
   readonly introExiting = signal(false);
+
+  /* ── Modelo de flip continuo: dos caras (A/B) que alternan contenido ──
+     A es visible en giros pares, B en impares. A la cara OCULTA se le precarga
+     la próxima carta, de modo que cada giro muestra la siguiente carta (nunca
+     el dorso, salvo el inicial). El contenido se maneja con signals (no
+     computed) para poder actualizar la cara saliente sólo cuando ya quedó
+     oculta y no mostrar por error la carta posterior. */
+  readonly faceA = signal<RevealedCard | null>(null);
+  readonly faceB = signal<RevealedCard | null>(null);
+  readonly rotation = computed(() => this.flips() * -180);
+
+  private readonly FLIP_MS = 800;
+  private isFlipping = false;
   /** Oculta la imagen original del sobre cuando se generan los fragmentos. */
   readonly fragmenting = signal(false);
 
@@ -73,23 +86,6 @@ export class PackOpeningOverlayComponent {
     this.destroyRef.onDestroy(() => this.teardownFragments());
   }
 
-  get currentCard(): RevealedCard | null {
-    return this.cards()[this.revealedCount()] ?? null;
-  }
-
-  get isLast(): boolean {
-    return this.revealedCount() === this.cards().length - 1;
-  }
-
-  get pendingCount(): number {
-    return this.cards().length - this.revealedCount() - 1;
-  }
-
-  get currentCardIsEpic(): boolean {
-    const card = this.currentCard;
-    return card ? this.rarityService.isEpicRarity(card.rarity) : false;
-  }
-
   startOpening(): void {
     if (this.introExiting()) return;
     this.audioService.playSfx('/audio/pack-open.mp3');
@@ -117,7 +113,7 @@ export class PackOpeningOverlayComponent {
 
     // Reduced motion: sin efecto, directo al reveal.
     if (this.anim.isMotionReduced()) {
-      this.phase.set('reveal');
+      this.enterReveal();
       return;
     }
 
@@ -131,12 +127,12 @@ export class PackOpeningOverlayComponent {
     if (host) {
       this.anim.to(host, {
         opacity: 0, scale: 0.9, duration: 0.6, ease: 'power2.in',
-        onComplete: () => this.phase.set('reveal'),
+        onComplete: () => this.enterReveal(),
       });
       return;
     }
 
-    this.phase.set('reveal');
+    this.enterReveal();
   }
 
   /** Genera la cuadrícula de fragmentos sobre el sobre y los anima con GSAP. */
@@ -190,7 +186,7 @@ export class PackOpeningOverlayComponent {
     this.fragTimeline = this.anim.timeline({
       onComplete: () => {
         this.teardownFragments();
-        this.phase.set('reveal');
+        this.enterReveal();
       },
     });
 
@@ -251,22 +247,47 @@ export class PackOpeningOverlayComponent {
     return '/audio/card-flip.m4a';
   }
 
-  flipCard(): void {
-    if (this.flipped()) {
-      if (this.isLast) {
-        setTimeout(() => this.phase.set('summary'), 400);
-      } else {
-        this.flipped.set(false);
-        this.revealedCount.update(c => c + 1);
-      }
-    } else {
-      this.flipped.set(true);
-      const card = this.currentCard;
-      if (card) {
-        const tier = this.rarityTier(card.rarity);
-        this.audioService.playSfxRarity(this.sfxForRarity(card.rarity), tier);
-      }
+  /** Inicia la fase de revelado: dorso a la vista y primera carta precargada
+   *  en la cara oculta. */
+  private enterReveal(): void {
+    this.flips.set(0);
+    this.faceA.set(null);                       // cara visible inicial: dorso
+    this.faceB.set(this.cards()[0] ?? null);    // cara oculta: 1ª carta precargada
+    this.isFlipping = false;
+    this.phase.set('reveal');
+  }
+
+  /** Cada tap gira la carta para revelar la siguiente; tras la última, summary. */
+  advance(): void {
+    if (this.isFlipping) return;
+    const total = this.cards().length;
+    const f = this.flips();
+
+    // Ya se reveló la última carta → ir al resumen.
+    if (f >= total) {
+      setTimeout(() => this.phase.set('summary'), 400);
+      return;
     }
+
+    // La carta a revelar (cards[f]) ya está precargada en la cara oculta.
+    this.isFlipping = true;
+    this.flips.set(f + 1); // dispara la rotación (rotation = flips * -180)
+
+    const card = this.cards()[f];
+    if (card) {
+      const tier = this.rarityTier(card.rarity);
+      this.audioService.playSfxRarity(this.sfxForRarity(card.rarity), tier);
+    }
+
+    // Precarga la PRÓXIMA carta en la cara que recién quedó saliente, pero sólo
+    // pasada la mitad del giro (cuando ya no es visible), para no mostrar la
+    // carta posterior durante los primeros grados de rotación.
+    const next = this.cards()[f + 1] ?? null;
+    const outgoingIsA = f % 2 === 0;
+    setTimeout(() => {
+      if (outgoingIsA) this.faceA.set(next); else this.faceB.set(next);
+    }, this.FLIP_MS * 0.55);
+    setTimeout(() => { this.isFlipping = false; }, this.FLIP_MS);
   }
 
   /** 3D tilt siguiendo el mouse sobre el sobre sin abrir (mismo gesto que
