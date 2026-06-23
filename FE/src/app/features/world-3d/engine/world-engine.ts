@@ -9,7 +9,6 @@ import { buildGlbScene } from './glb-scene-builder';
 import { getLobby, LobbyId } from './lobbies';
 import { CreatureManager } from './creatures';
 import { ExhibitManager } from './exhibits';
-import { ExhibitManagerTmr } from './exhibits-tmr';
 import { PlayerController } from './player-controller';
 import { RemotePlayerManager } from './remote-player-manager';
 import { createToonGradient } from './toon';
@@ -30,7 +29,6 @@ export class WorldEngine {
   private readonly player: PlayerController;
   private readonly creatures: CreatureManager;
   private readonly exhibits?: ExhibitManager;
-  private readonly exhibitsTmr?: ExhibitManagerTmr;
   private readonly remotePlayers: RemotePlayerManager;
 
   private readonly composer: EffectComposer;
@@ -121,11 +119,7 @@ export class WorldEngine {
       void this.exhibits.load();
     }
 
-    // Museo B: modelos TMR en el corredor paralelo (+35 X).
-    if (this.built.exhibitSpots2?.length) {
-      this.exhibitsTmr = new ExhibitManagerTmr(this.built.scene, this.built.exhibitSpots2);
-      void this.exhibitsTmr.load();
-    }
+    // Museos B/C/D: corredores vacíos listos para Gen 2/3/4 (no cargan modelos aún).
 
     this.resize();
     window.addEventListener('resize', this.onResize);
@@ -195,7 +189,6 @@ export class WorldEngine {
     this.remotePlayers.update(dt);
     this.creatures.update(dt);
     this.exhibits?.update(dt, this.camera.position);
-    this.exhibitsTmr?.update(dt, this.camera.position);
     this.built.update(elapsed);
     this.composer.render();
 
@@ -221,7 +214,6 @@ export class WorldEngine {
     this.remotePlayers.dispose();
     this.creatures.dispose();
     this.exhibits?.dispose();
-    this.exhibitsTmr?.dispose();
     this.built.dispose();
     this.gradient.dispose();
     this.composer.dispose();

@@ -71,10 +71,14 @@ const MUSEUM_END_RUN = 90;
  * con margen extra para caminar más allá del último pedestal. */
 const MUSEUM_REACH = Math.abs(MUSEUM_Z_END) + MUSEUM_END_RUN + 50;
 
-/** True si (x,z) cae dentro del corredor del museo (para excluir árboles/pasto).
- * Banda ancha a cada lado para que el museo quede despejado (sin árboles/pasto). */
+/** Desplazamiento en X de cada museo: A=Gen1, B=Gen2, C=Gen3, D=Gen4. */
+const MUSEUM_X_OFFSETS = [0, 35, 70, 105] as const;
+
+/** True si (x,z) cae dentro de cualquier corredor de museo (para excluir árboles/pasto). */
 function inMuseumCorridor(x: number, z: number): boolean {
-  return Math.abs(x) <= MUSEUM_PEDESTAL_X + 30 && z <= MUSEUM_Z_START + 2 && z >= MUSEUM_Z_END - MUSEUM_END_RUN - 4;
+  if (z > MUSEUM_Z_START + 2 || z < MUSEUM_Z_END - MUSEUM_END_RUN - 4) return false;
+  const halfBand = MUSEUM_PEDESTAL_X + 12;
+  return MUSEUM_X_OFFSETS.some(ox => Math.abs(x - ox) <= halfBand);
 }
 
 /**
@@ -92,10 +96,14 @@ export interface BuiltScene {
   obstacles: Obstacle[];
   /** Posiciones fijas donde criaturas deambulan (para world-engine). */
   trainerSpots: TrainerSpot[];
-  /** Pedestales del museo donde plantar criaturas como exhibición (mundo base). */
+  /** Pedestales del Museo A (Gen 1). */
   exhibitSpots?: ExhibitSpot[];
-  /** Pedestales del museo B (modelos TMR) para comparación. */
+  /** Pedestales del Museo B (Gen 2). */
   exhibitSpots2?: ExhibitSpot[];
+  /** Pedestales del Museo C (Gen 3). */
+  exhibitSpots3?: ExhibitSpot[];
+  /** Pedestales del Museo D (Gen 4). */
+  exhibitSpots4?: ExhibitSpot[];
   /**
    * Objeto sobre el que el jugador "sigue el terreno" (raycast hacia abajo).
    * Solo lo usan los mapas .glb con relieve; la escena procedural es plana y lo
@@ -191,15 +199,15 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   scene.add(props.group);
   disposables.push(...props.disposables);
 
-  // ── Avenida-museo A (norte): modelos SCVI dump ────────────────────────
-  const museum = buildMuseum(gradient, 0);
-  scene.add(museum.group);
-  disposables.push(...museum.disposables);
-
-  // ── Avenida-museo B (paralela, +35 en X): todos los Pokémon TMR ─────────
-  const museum2 = buildMuseum(gradient, 35, 220);
-  scene.add(museum2.group);
-  disposables.push(...museum2.disposables);
+  // ── Museos A-D al norte: corredores paralelos por generación ─────────
+  const museum  = buildMuseum(gradient, MUSEUM_X_OFFSETS[0], MUSEUM_PAIRS, 'A', 0x3a7a3a);
+  const museum2 = buildMuseum(gradient, MUSEUM_X_OFFSETS[1], MUSEUM_PAIRS, 'B', 0x2a4a8a);
+  const museum3 = buildMuseum(gradient, MUSEUM_X_OFFSETS[2], MUSEUM_PAIRS, 'C', 0x8a2a2a);
+  const museum4 = buildMuseum(gradient, MUSEUM_X_OFFSETS[3], MUSEUM_PAIRS, 'D', 0x6a2a8a);
+  for (const m of [museum, museum2, museum3, museum4]) {
+    scene.add(m.group);
+    disposables.push(...m.disposables);
+  }
 
   // ── Partículas flotantes doradas ──────────────────────────────────────
   const particles = buildParticles();
@@ -238,8 +246,10 @@ export function buildScene(gradient: DataTexture): BuiltScene {
     worldRadius,
     obstacles,
     trainerSpots,
-    exhibitSpots: museum.exhibitSpots,
+    exhibitSpots:  museum.exhibitSpots,
     exhibitSpots2: museum2.exhibitSpots,
+    exhibitSpots3: museum3.exhibitSpots,
+    exhibitSpots4: museum4.exhibitSpots,
     update,
     dispose,
   };
@@ -925,9 +935,9 @@ function buildGroundDetail(gradient: DataTexture): {
 
     const sw = 4 + rng(i * 3 + 2) * 8;
     const sl = 3 + rng(i * 7) * 7;
-    // Escalonado: cada mancha en una "capa" de altura distinta (0.02..0.09) para
-    // que dos manchas superpuestas no peleen por el mismo plano (z-fighting).
-    pp.set(px, 0.02 + (i % 8) * 0.01, pz);
+    // Cada color tiene su propia capa Y fija → dos colores superpuestos
+    // nunca comparten el mismo plano (z-fighting eliminado).
+    pp.set(px, 0.02 + (i % grassMats.length) * 0.015, pz);
     pq.setFromAxisAngle(yAxis, rng(i * 5) * Math.PI);
     psc.set(sw, 1, sl);
     pm.compose(pp, pq, psc);
@@ -1067,7 +1077,7 @@ function buildVillageProps(gradient: DataTexture): {
  * exhibición. Incluye arco de entrada con cartel "MUSEO", postes-cordón y
  * placas en cada pedestal. Devuelve los `exhibitSpots` (uno por pedestal).
  */
-function buildMuseum(gradient: DataTexture, xOffset = 0, pairs = MUSEUM_PAIRS): {
+function buildMuseum(gradient: DataTexture, xOffset = 0, pairs = MUSEUM_PAIRS, label = 'A', signColor = 0x3a7a3a): {
   group: Group;
   disposables: { dispose: () => void }[];
   exhibitSpots: ExhibitSpot[];
@@ -1088,7 +1098,7 @@ function buildMuseum(gradient: DataTexture, xOffset = 0, pairs = MUSEUM_PAIRS): 
   const ropeMat   = new MeshToonMaterial({ color: 0xc9a227, gradientMap: gradient });
   const postMat   = new MeshToonMaterial({ color: 0x6b6b78, gradientMap: gradient });
   const archMat   = new MeshToonMaterial({ color: 0xf3e6c8, gradientMap: gradient });
-  const signMat   = new MeshToonMaterial({ color: 0x3a7a3a, gradientMap: gradient });
+  const signMat   = new MeshToonMaterial({ color: signColor, gradientMap: gradient });
   const signLineMat = new MeshToonMaterial({ color: 0xf8f8e0, gradientMap: gradient });
   const placardMat  = new MeshToonMaterial({ color: 0x2d4a6a, gradientMap: gradient });
 
