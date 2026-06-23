@@ -36,10 +36,10 @@
 
 @if (logoutModalService.isOpen()) {
   <app-confirm-modal
-    [title]="logoutModalService.modalConfig.title"
-    [message]="logoutModalService.modalConfig.message"
-    [confirmLabel]="logoutModalService.modalConfig.confirmLabel"
-    [cancelLabel]="logoutModalService.modalConfig.cancelLabel"
+    [title]="logoutModalService.modalConfig.title | translate"
+    [message]="logoutModalService.modalConfig.message | translate"
+    [confirmLabel]="logoutModalService.modalConfig.confirmLabel | translate"
+    [cancelLabel]="logoutModalService.modalConfig.cancelLabel | translate"
     (confirmed)="logoutModalService.confirm()"
     (cancelled)="logoutModalService.hide()"
   />

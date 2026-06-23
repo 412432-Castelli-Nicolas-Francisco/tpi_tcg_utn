@@ -449,7 +449,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
       const response = await fetch('/terms-and-conditions.md');
       this.termsContent.set(await response.text());
     } catch {
-      this.termsContent.set('Terms and Conditions are currently unavailable.');
+      this.termsContent.set(this.translate.instant('AUTH.TERMS_UNAVAILABLE'));
     }
   }
 

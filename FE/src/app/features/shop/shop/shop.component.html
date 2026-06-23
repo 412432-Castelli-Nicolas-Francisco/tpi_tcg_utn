@@ -138,14 +138,14 @@
   <div class="multipack-backdrop" role="dialog" aria-modal="true">
     <div class="multipack-modal">
       <div class="multipack-icon">📦</div>
-      <h2 class="multipack-title">{{ totalPacksToOpen() }} sobres listos</h2>
-      <p class="multipack-subtitle">¿Cómo querés abrirlos?</p>
+      <h2 class="multipack-title">{{ 'SHOP.BATCH.READY' | translate: { count: totalPacksToOpen() } }}</h2>
+      <p class="multipack-subtitle">{{ 'SHOP.BATCH.HOW_OPEN' | translate }}</p>
       <div class="multipack-actions">
         <button class="multipack-btn multipack-btn--primary" (click)="onSelectOpenMode('all')">
-          Abrir todos
+          {{ 'SHOP.BATCH.OPEN_ALL' | translate }}
         </button>
         <button class="multipack-btn multipack-btn--secondary" (click)="onSelectOpenMode('one-by-one')">
-          Abrir uno por uno
+          {{ 'SHOP.BATCH.OPEN_ONE_BY_ONE' | translate }}
         </button>
       </div>
     </div>
@@ -157,17 +157,16 @@
   <div class="multipack-backdrop" role="dialog" aria-modal="true">
     <div class="multipack-modal">
       <div class="multipack-icon">✨</div>
-      <h2 class="multipack-title">Sobre {{ openingPackIndex() + 1 }} abierto</h2>
+      <h2 class="multipack-title">{{ 'SHOP.BATCH.PACK_OPENED' | translate: { number: openingPackIndex() + 1 } }}</h2>
       <p class="multipack-subtitle">
-        Quedan {{ totalPacksToOpen() - openingPackIndex() - 1 }} sobre{{ totalPacksToOpen() - openingPackIndex() - 1 === 1 ? '' : 's' }}.
-        ¿Abrís el siguiente?
+        {{ 'SHOP.BATCH.REMAINING' | translate: { count: totalPacksToOpen() - openingPackIndex() - 1 } }}
       </p>
       <div class="multipack-actions">
         <button class="multipack-btn multipack-btn--primary" (click)="onContinueNextPack()">
-          Abrir siguiente
+          {{ 'SHOP.BATCH.OPEN_NEXT' | translate }}
         </button>
         <button class="multipack-btn multipack-btn--secondary" (click)="onSkipRemaining()">
-          Saltar
+          {{ 'SHOP.BATCH.SKIP' | translate }}
         </button>
       </div>
     </div>

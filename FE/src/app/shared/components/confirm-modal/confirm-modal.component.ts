@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-confirm-modal',
@@ -93,10 +94,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   `],
 })
 export class ConfirmModalComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly title = input.required<string>();
   readonly message = input.required<string>();
-  readonly confirmLabel = input('Confirm');
-  readonly cancelLabel = input('Cancel');
+  readonly confirmLabel = input(this.translate.instant('COMMON.CONFIRM'));
+  readonly cancelLabel = input(this.translate.instant('COMMON.CANCEL'));
 
   readonly showCancelButton = input(true);
 

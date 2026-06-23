@@ -8,6 +8,7 @@ import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { NgIconComponent } from '@ng-icons/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService, PENDING_RESET_EMAIL_KEY } from '../shared/auth.service';
 
 @Component({
@@ -15,7 +16,7 @@ import { AuthService, PENDING_RESET_EMAIL_KEY } from '../shared/auth.service';
   templateUrl: './forgot-password.component.html',
   styleUrl: './forgot-password.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormsModule, NgIconComponent],
+  imports: [RouterLink, FormsModule, NgIconComponent, TranslatePipe],
 })
 export class ForgotPasswordComponent {
   private readonly authService = inject(AuthService);

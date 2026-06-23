@@ -13,6 +13,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from '../../../../environments/environment';
@@ -22,7 +23,7 @@ import { ChatMessage, GameChatService } from '../services/game-chat.service';
 @Component({
   selector: 'app-chat-window',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chat-window.component.html',
   styleUrl: './chat-window.component.css',
@@ -35,6 +36,7 @@ export class ChatWindowComponent implements OnInit, OnDestroy, AfterViewChecked 
   readonly gameFinished = input<boolean>(false);
   readonly botMessageReceived = output<void>();
   private readonly chatService = inject(GameChatService);
+  private readonly translate = inject(TranslateService);
 
   private readonly _messages = signal<ChatMessage[]>([]);
   readonly messages = computed(() => this._messages());
@@ -50,7 +52,7 @@ export class ChatWindowComponent implements OnInit, OnDestroy, AfterViewChecked 
         this.mergeMessages(history.messages);
         this.connectChat();
       },
-      error: () => this.error.set('Could not load chat history.'),
+      error: () => this.error.set(this.translate.instant('GAME.CHAT.LOAD_ERROR')),
     });
   }
 
@@ -98,7 +100,7 @@ export class ChatWindowComponent implements OnInit, OnDestroy, AfterViewChecked 
         this.inputText = '';
       },
       error: (err) => {
-        this.error.set(err?.error?.message ?? 'Could not send the message.');
+        this.error.set(err?.error?.message ?? this.translate.instant('GAME.CHAT.SEND_ERROR'));
       },
     });
   }

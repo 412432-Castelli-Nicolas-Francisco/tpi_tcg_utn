@@ -8,7 +8,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProfileService, PublicProfile, UserProfile } from '../services/profile.service';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
@@ -26,6 +26,7 @@ export class ProfileInfoComponent {
   private readonly destroyRef     = inject(DestroyRef);
   private readonly route          = inject(ActivatedRoute);
   private readonly router         = inject(Router);
+  private readonly translate      = inject(TranslateService);
   private readonly authService    = inject(AuthService);
 
   readonly profile       = signal<UserProfile | null>(null);
@@ -98,7 +99,7 @@ export class ProfileInfoComponent {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
               next: (data) => { this.publicProfile.set(data); this.loading.set(false); },
-              error: () => { this.error.set('Could not load profile. Please try again.'); this.loading.set(false); },
+              error: () => { this.error.set(this.translate.instant('PROFILE.INFO.ERROR.LOAD')); this.loading.set(false); },
             });
         } else {
           this.isPublicMode.set(false);
@@ -106,7 +107,7 @@ export class ProfileInfoComponent {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
               next: (data) => { this.profile.set(data); this.usernameInput.set(data.username); this.loading.set(false); },
-              error: () => { this.error.set('Could not load profile. Please try again.'); this.loading.set(false); },
+              error: () => { this.error.set(this.translate.instant('PROFILE.INFO.ERROR.LOAD')); this.loading.set(false); },
             });
         }
       });
@@ -188,7 +189,7 @@ export class ProfileInfoComponent {
         error: (err) => {
           this.usernameSaving.set(false);
           this.usernameError.set(
-            err.status === 409 ? 'Username already taken.' : 'Could not save. Try again.'
+            this.translate.instant(err.status === 409 ? 'PROFILE.INFO.ERROR.TAKEN' : 'PROFILE.INFO.ERROR.SAVE')
           );
         },
       });

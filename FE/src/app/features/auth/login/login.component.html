@@ -128,7 +128,7 @@
     @if (sessionDisplacedReason() === 'session_displaced') {
       <div class="mb-4 p-4 rounded-xl text-sm text-center"
            style="background: rgba(234,179,8,0.1); border: 1px solid rgba(234,179,8,0.3); color: #fde047;">
-        Tu sesión fue cerrada porque iniciaste sesión desde otro dispositivo.
+        {{ 'AUTH.SESSION_DISPLACED' | translate }}
       </div>
     }
 

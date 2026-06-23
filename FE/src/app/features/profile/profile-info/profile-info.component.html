@@ -205,16 +205,16 @@
           <div class="pi-history-filters">
             <button class="pi-filtro-btn"
                     [class.pi-filtro-btn--activo]="filterActual() === 'todas'"
-                    (click)="cambiarFiltro('todas')">Todas</button>
+                    (click)="cambiarFiltro('todas')">{{ 'PROFILE.INFO.FILTER_ALL' | translate }}</button>
             <button class="pi-filtro-btn"
                     [class.pi-filtro-btn--activo]="filterActual() === 'victoria'"
-                    (click)="cambiarFiltro('victoria')">Victorias</button>
+                    (click)="cambiarFiltro('victoria')">{{ 'PROFILE.INFO.WINS' | translate }}</button>
             <button class="pi-filtro-btn"
                     [class.pi-filtro-btn--activo]="filterActual() === 'derrota'"
-                    (click)="cambiarFiltro('derrota')">Derrotas</button>
+                    (click)="cambiarFiltro('derrota')">{{ 'PROFILE.INFO.LOSSES' | translate }}</button>
             <button class="pi-filtro-btn"
                     [class.pi-filtro-btn--activo]="filterActual() === 'empate'"
-                    (click)="cambiarFiltro('empate')">Empates</button>
+                    (click)="cambiarFiltro('empate')">{{ 'PROFILE.INFO.DRAWS' | translate }}</button>
           </div>
         </div>
 
@@ -268,7 +268,7 @@
                     <span class="pi-history-result" [class]="'pi-history-result--' + game.result.toLowerCase()">
                       <span style="display:inline-flex; align-items:center; gap:4px;">
                         <span>●</span>
-                        <span>{{ game.result === 'WIN' ? 'Victoria' : game.result === 'LOSS' ? 'Derrota' : 'Empate' }}</span>
+                        <span>{{ ('PROFILE.INFO.RESULT.' + game.result) | translate }}</span>
                       </span>
                     </span>
 

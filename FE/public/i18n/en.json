@@ -176,6 +176,37 @@
       "FAIR": "Fair",
       "GOOD": "Good",
       "STRONG": "Strong"
+    },
+    "SESSION_DISPLACED": "Your session was closed because you signed in from another device.",
+    "TERMS_UNAVAILABLE": "Terms and Conditions are currently unavailable.",
+    "SESSION_TAB": {
+      "TITLE": "Codemon open in another window",
+      "BODY": "Your account was opened in another tab or window. What would you like to do?",
+      "USE_HERE": "Use here",
+      "CLOSE": "Close this window"
+    },
+    "FORGOT": {
+      "TITLE": "FORGOT PASSWORD",
+      "SUBTITLE": "Enter your email to receive a reset code",
+      "SENDING": "Sending…",
+      "SUBMIT": "SEND RESET CODE",
+      "BACK_TO_LOGIN": "← Back to login"
+    },
+    "RESET": {
+      "TITLE": "RESET PASSWORD",
+      "SUBTITLE": "Enter the code sent to your email",
+      "CODE_EXPIRES": "Code expires in {{minutes}}:{{seconds}}",
+      "CODE_EXPIRED": "Code expired. Please resend.",
+      "NEW_PASSWORD": "New Password",
+      "NEW_PASSWORD_PLACEHOLDER": "Min. 8 characters",
+      "CONFIRM_PASSWORD_PLACEHOLDER": "Repeat password",
+      "RESETTING": "Resetting…",
+      "SUBMIT": "RESET PASSWORD",
+      "NO_CODE": "Didn't receive the code?",
+      "RESENDING": "Resending…",
+      "RESEND_IN": "Resend in {{seconds}}s",
+      "RESEND": "Resend code",
+      "BACK": "← Back"
     }
   },
   "HOME": {
@@ -219,7 +250,9 @@
     "UPDATE_2_TITLE": "Ranked Play",
     "UPDATE_2_TEXT": "Prove you're a Codemon master, reach the highest level.",
     "UPDATE_3_TITLE": "PvE for training",
-    "UPDATE_3_TEXT": "Test your decks against the bot at max difficulty."
+    "UPDATE_3_TEXT": "Test your decks against the bot at max difficulty.",
+    "FEATURED_PACK": "Featured Pack",
+    "GO_TO_SHOP": "Go to Shop"
   },
   "TOPBAR": {
     "HOME": "Home",
@@ -386,7 +419,8 @@
     "RULES_LABEL": "Rules:",
     "RULESET_NAME": "Pokemon TCG XY rules",
     "MATCH_STARTS": "Match starts:",
-    "BATTLE_BEGINS": "BATTLE BEGINS"
+    "BATTLE_BEGINS": "BATTLE BEGINS",
+    "GUIDE_BUTTON": "Ranked Guide"
   },
   "BATTLE": {
     "RANKED_PLAY": "Ranked Play",
@@ -418,7 +452,13 @@
     "WAITING": "Waiting for opponent to join...",
     "ROOM_CODE_LABEL": "Room Code",
     "JOINING": "Joining...",
-    "JOIN": "Join Room"
+    "JOIN": "Join Room",
+    "PLAYERS_CONNECTED": "{{count}}/2 players connected.",
+    "WAITING_OPPONENT": "Waiting for an opponent...",
+    "YOU_READY_WAIT": "You are ready. Waiting for the other player...",
+    "BOTH_HERE": "Both players are here.",
+    "READY": "Ready",
+    "CONFIRMING": "Confirming..."
   },
   "VERIFY": {
     "TITLE": "Verify Email",
@@ -472,6 +512,11 @@
       "DESC": "You will be able to see your information and statistics here soon.",
       "LOADING": "Loading profile…",
       "CHANGE_PHOTO": "Change photo",
+      "AVATAR_MODAL": {
+        "TITLE": "Choose your avatar",
+        "SUBTITLE": "Pick a trainer to represent you.",
+        "SAVING": "Saving…"
+      },
       "EDIT_USERNAME": "Edit username",
       "SAVE": "Save",
       "MEMBER_SINCE": "Member since",
@@ -491,6 +536,7 @@
       "VS": "vs.",
       "RANK_TITLE": "League",
       "PROGRESS_TO": "Progress to",
+      "RANK_REMAINING": "{{pts}} pts to rank up",
       "MAX_LEAGUE": "Top league reached",
       "NO_MATCH_HISTORY_SUB": "Your next matches will show up here.",
       "NO_MATCH_FILTER": "No matches for this filter.",
@@ -512,6 +558,12 @@
         "PVE": "Player vs CPU",
         "RANKED": "Ranked",
         "TOURNAMENT": "Tournament"
+      },
+      "FILTER_ALL": "All",
+      "ERROR": {
+        "LOAD": "Could not load profile. Please try again.",
+        "TAKEN": "Username already taken.",
+        "SAVE": "Could not save. Try again."
       }
     }
   },
@@ -529,7 +581,7 @@
       "RARE": "Rare",
       "ULTRA_RARE": "Ultra Rare"
     },
-    "LOADING": "Cards",
+    "LOADING": "Loading cards…",
     "COUNT_FILTERED": "{{filtered}} of {{total}} cards",
     "COUNT_TOTAL": "{{total}} cards",
     "EMPTY": {
@@ -743,7 +795,26 @@
     }
   },
   "LEADERBOARD": {
-    "TITLE": "Leaderboard"
+    "TITLE": "Leaderboard",
+    "LOADING": "Loading ranking…",
+    "SUBTITLE": "Top trainers ranked by skill rating",
+    "TRAINERS_COUNT": "{{count}} trainers",
+    "TRAINERS_COUNT_ONE": "{{count}} trainer",
+    "FILTER_RANKED": "PVP Ranked",
+    "FILTER_ALL": "All Modes",
+    "LOAD_ERROR": "Could not load leaderboard.",
+    "RETRY": "Retry",
+    "YOUR_POS": "Your pos.",
+    "RATING": "Rating",
+    "COL_LEAGUE": "League",
+    "COL_TRAINER": "Trainer",
+    "COL_MATCHES": "Matches",
+    "NO_MATCHES": "No matches",
+    "YOU": "(you)",
+    "EMPTY": "No players found.",
+    "GOTO_MY_POS": "Go to my position",
+    "PREV_PAGE": "Previous page",
+    "NEXT_PAGE": "Next page"
   },
   "SHOP": {
     "TITLE": "Level Up Your Collection!",
@@ -890,6 +961,16 @@
       "PENDING": "⏳ Payment pending. We'll credit your coins once confirmed.",
       "FAILURE": "❌ Payment failed. Please try again.",
       "CANCELLED": "You closed the payment window. If you paid, your balance will update shortly."
+    },
+    "BATCH": {
+      "READY": "{{count}} packs ready",
+      "HOW_OPEN": "How do you want to open them?",
+      "OPEN_ALL": "Open all",
+      "OPEN_ONE_BY_ONE": "Open one by one",
+      "PACK_OPENED": "Pack {{number}} opened",
+      "REMAINING": "{{count}} pack(s) left. Open the next one?",
+      "OPEN_NEXT": "Open next",
+      "SKIP": "Skip"
     }
   },
   "LOGOUT": {
@@ -1013,6 +1094,7 @@
       "GO_SECOND": "Go Second",
       "WAITING_COIN_FLIP": "Waiting for opponent to decide who goes first...",
       "OPPONENT_TURN_WAIT": "Opponent's turn...",
+      "WAITING_SERVER": "Waiting for server response…",
       "CURED": "Cured!",
       "BURN_REMAINS": "Burn remains",
       "WOKE_UP": "Woke up!",
@@ -1191,6 +1273,13 @@
       "EXIT_TITLE": "Exit to lobby?",
       "EXIT_MSG": "You will leave the current match and return to the lobby.",
       "CANCEL": "Cancel"
+    },
+    "CHAT": {
+      "BOT_SUFFIX": " [Bot]",
+      "PLACEHOLDER": "Type a message...",
+      "SEND": "Send",
+      "LOAD_ERROR": "Could not load chat history.",
+      "SEND_ERROR": "Could not send the message."
     },
     "MODAL": {
       "ACTION_REQUIRED": "Action required",
