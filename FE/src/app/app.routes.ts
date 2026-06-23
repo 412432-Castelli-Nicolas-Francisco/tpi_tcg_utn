@@ -88,12 +88,6 @@ export const routes: Routes = [
             .then((m) => m.LobbyPlayComponent),
       },
       {
-        path: 'cards',
-        data: { title: 'NAV.CARDS', preload: true },
-        loadComponent: () =>
-          import('./features/pokedex/cards/cards.component').then((m) => m.CardsComponent),
-      },
-      {
         path: 'shop',
         data: { title: 'NAV.SHOP' },
         loadComponent: () =>
