@@ -271,6 +271,7 @@
   }
 }
 
+.mode-picture,
 .mode-art,
 .mode-shade,
 .mode-accent {
@@ -280,8 +281,16 @@
   height: 100%;
 }
 
-.mode-art {
+.mode-picture {
   z-index: -3;
+  display: block;
+}
+
+.mode-picture--color {
+  z-index: -2;
+}
+
+.mode-art {
   object-fit: cover;
   object-position: center;
   /* Filtro gris ESTÁTICO (ya no se transiciona). El reveal a color lo hace
@@ -297,6 +306,7 @@
 
 /* Capa de color encima de la gris; aparece por opacity en hover. */
 .mode-art--color {
+  z-index: 0;
   filter: saturate(1.2) brightness(1.05) contrast(1.12);
   opacity: 0;
   transition:
@@ -537,7 +547,7 @@
 
 
 .mode-shade {
-  z-index: -2;
+  z-index: -1;
   background:
     linear-gradient(180deg, rgba(4, 5, 9, 0.46) 0%, rgba(4, 5, 9, 0.09) 38%, rgba(4, 5, 9, 0.02) 100%),
     linear-gradient(90deg, rgba(4, 5, 9, 0.21), transparent 60%);
@@ -545,7 +555,7 @@
 }
 
 .mode-accent {
-  z-index: -1;
+  z-index: 0;
   background:
     radial-gradient(circle at 50% 35%, rgba(var(--mode-accent), 0.2), transparent 48%),
     linear-gradient(180deg, transparent 50%, rgba(var(--mode-accent), 0.16));
@@ -814,7 +824,15 @@
     --mode-center-shift: 0px;
 
     width: min(460px, 100%);
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 1520 / 704;
+  }
+
+  .mode-pve-floor-breath,
+  .mode-glow,
+  .mode-pvp-wall-breath,
+  .mode-eye-shine,
+  .mode-lightning {
+    display: none;
   }
 }
 
@@ -872,7 +890,7 @@
   .mode-card {
     width: 100%;
     min-height: 132px;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 1520 / 704;
   }
 }
 
