@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpResponse } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { LeaderboardPage, UserStats, RecentGame } from '../models/leaderboard.models';
+import { LeaderboardEntry, LeaderboardPage, UserStats, RecentGame } from '../models/leaderboard.models';
 
 @Injectable({ providedIn: 'root' })
 export class LeaderboardService {
@@ -13,6 +13,12 @@ export class LeaderboardService {
     return this.http.get<LeaderboardPage>(
       `${this.apiUrl}/leaderboard?filter=${filter}&page=${page}&size=${size}`
     );
+  }
+
+  getMyEntry(filter: 'pvp' | 'all'): Observable<LeaderboardEntry | null> {
+    return this.http
+      .get<LeaderboardEntry>(`${this.apiUrl}/leaderboard/me?filter=${filter}`, { observe: 'response' })
+      .pipe(map((res: HttpResponse<LeaderboardEntry>) => res.status === 204 ? null : res.body));
   }
 
   getUserStats(userId: number): Observable<UserStats> {

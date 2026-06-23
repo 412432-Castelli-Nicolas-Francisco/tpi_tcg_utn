@@ -56,6 +56,26 @@ public class LeaderboardServiceImpl implements LeaderboardService {
     }
 
     @Override
+    public LeaderboardEntryResponse getMyEntry(Long userId, String filter) {
+        log.debug("getMyEntry userId={} filter={}", userId, filter);
+        LeaderboardViewEntry entry = leaderboardRepository.findById(userId).orElse(null);
+        if (entry == null) {
+            return null;
+        }
+
+        boolean pvp = "pvp".equalsIgnoreCase(filter);
+        if (pvp && skillRatingRepository.findByUserId(userId).isEmpty()) {
+            return null;
+        }
+
+        int rank = pvp
+                ? leaderboardRepository.findPvpRank(entry.getSkillRating(), userId)
+                : leaderboardRepository.findAllRank(entry.getSkillRating(), userId);
+
+        return toEntryResponse(entry, rank);
+    }
+
+    @Override
     public UserStatsResponse getUserStats(Long userId) {
         log.debug("getUserStats userId={}", userId);
         LeaderboardViewEntry entry = leaderboardRepository.findById(userId)
