@@ -538,19 +538,20 @@ const RARITY_LABELS: Record<string, string> = {
           <div class="split-left">
             <div class="sr-rarity-eyebrow">★ {{ rarityLabel(rk) }}</div>
             <div class="split-card-scene" #splitCardEl>
-              @if (holoMask(cardValue); as mask) {
-                <!-- Cartas EX con máscara: holograma en capas (estilo simeydotme/pokemon-cards-css),
-                     conservando el mismo tilt de inspección. El shine se enmascara con la silueta
-                     de la carta para que el holo aparezca solo en la parte blanca de la máscara. -->
+              @if (isHoloEX(cardValue)) {
+                <!-- Cartas EX: holograma en capas (estilo simeydotme/pokemon-cards-css),
+                     conservando el mismo tilt de inspección. Si la carta tiene máscara, el shine
+                     se recorta a su silueta (holo sólo en la parte blanca); si no, cubre toda la carta. -->
                 <div class="spot-card-tilt-wrap holo-tilt-wrap"
                      (mousemove)="onHoloTiltMove($event, holoCard)"
                      (mouseleave)="onHoloTiltLeave($event, holoCard)">
-                  <div class="card holo-card masked"
+                  <div class="card holo-card"
                        #holoCard
+                       [class.masked]="!!holoMask(cardValue)"
                        [attr.data-rarity]="(cardValue.rarity || '').toLowerCase()"
                        [attr.data-supertype]="cardValue.supertype"
                        [attr.data-subtypes]="(cardValue.subtypes || []).join(' ').toLowerCase()"
-                       [style.--mask]="'url(' + mask + ')'"
+                       [style.--mask]="holoMask(cardValue) ? 'url(' + holoMask(cardValue) + ')' : null"
                        [style.--rarity-color]="rarityColor(rk)"
                        [style.--rarity-glow]="rarityGlow(rk)">
                     <div class="card__translater">
@@ -1794,9 +1795,15 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     return 'Unable to load card details';
   }
 
+  /** Las cartas EX reciben el holograma (con o sin máscara). */
+  isHoloEX(card: Card): boolean {
+    return card.subtypes?.includes('EX') === true;
+  }
+
   /** Máscaras de holo por id de carta (silueta: blanco = donde se ve el holo). */
   private static readonly HOLO_MASKS: Record<string, string> = {
     'xy1-29':  'custom-cards/pokemon-ex/xy1-29_mask.png',
+    'xy1-144': 'custom-cards/pokemon-ex/xy1-144_mask.png',
     'xy1-146': 'custom-cards/pokemon-ex/xy1-146_mask.png',
   };
 
