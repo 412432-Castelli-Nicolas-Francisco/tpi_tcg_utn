@@ -652,12 +652,19 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   will-change: transform, opacity, background-image, background-size, background-position, filter;
 }
 
-/* ── v-regular (EX cards — portado de v-regular.css) ── */
-.card[data-rarity="rare holo v"]:not(.masked) .card__shine {
+/* ── v-regular (EX cards — portado de v-regular.css) ──
+   Aplica a las cartas V/EX/MEGA-EX: "rare holo v", "rare holo ex", "rare ultra". */
+.card[data-rarity="rare holo v"]:not(.masked) .card__shine,
+.card[data-rarity="rare holo ex"]:not(.masked) .card__shine,
+.card[data-rarity="rare ultra"]:not(.masked) .card__shine {
   filter: brightness(.7) contrast(2) saturate(.5);
 }
 .card[data-rarity="rare holo v"] .card__shine,
-.card[data-rarity="rare holo v"] .card__shine:after {
+.card[data-rarity="rare holo v"] .card__shine:after,
+.card[data-rarity="rare holo ex"] .card__shine,
+.card[data-rarity="rare holo ex"] .card__shine:after,
+.card[data-rarity="rare ultra"] .card__shine,
+.card[data-rarity="rare ultra"] .card__shine:after {
   --space: 5%;
   --angle: 133deg;
   --imgsize: 500px;
@@ -689,7 +696,9 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
     var(--background-x) var(--background-y);
   filter: brightness(.8) contrast(2.95) saturate(.65);
 }
-.card[data-rarity="rare holo v"] .card__shine:after {
+.card[data-rarity="rare holo v"] .card__shine:after,
+.card[data-rarity="rare holo ex"] .card__shine:after,
+.card[data-rarity="rare ultra"] .card__shine:after {
   content: "";
   background-position:
     center,
@@ -700,7 +709,9 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   filter: brightness(1) contrast(2.5) saturate(1.75);
   mix-blend-mode: soft-light;
 }
-.card[data-rarity="rare holo v"] .card__glare {
+.card[data-rarity="rare holo v"] .card__glare,
+.card[data-rarity="rare holo ex"] .card__glare,
+.card[data-rarity="rare ultra"] .card__glare {
   background-image: radial-gradient(
     farthest-corner circle at var(--pointer-x) var(--pointer-y),
     hsl(0,0%,100%) 0%, hsla(210,3%,54%,.33) 45%, hsla(0,0%,20%,.9) 130%
@@ -718,6 +729,17 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
 
 @media (max-width: 520px) {
   .spot-card-tilt-wrap .holo-card { width: min(250px, 78vw); }
+}
+
+/* Holo EX dentro del modal de inspección (modo split): limitar por alto del modal. */
+.split-left .spot-card-tilt-wrap.holo-tilt-wrap {
+  perspective: 1000px;
+}
+.split-left .holo-card {
+  width: min(230px, 80%, calc(46vh * .716));
+}
+@media (max-width: 600px) {
+  .split-left .holo-card { width: min(200px, 60%, calc(30vh * .716)); }
 }
 
 /* ── Spinner Codemon — fuente única. Imagen: assets/codemon-loader.svg ───────

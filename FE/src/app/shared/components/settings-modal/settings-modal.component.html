@@ -228,6 +228,73 @@
           <p class="feedback feedback--error">{{ errorMessage() }}</p>
         }
       </div>
+
+      <!-- About Card -->
+      <div class="settings-card">
+        <div class="card-header">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="28" stroke="#c58b5c" stroke-width="1" opacity="0.3"/>
+              <circle cx="16" cy="24" r="6" fill="#c58b5c" opacity="0.8"/>
+              <circle cx="32" cy="20" r="6" fill="#c58b5c" opacity="0.8"/>
+              <circle cx="48" cy="24" r="6" fill="#c58b5c" opacity="0.8"/>
+              <circle cx="24" cy="40" r="6" fill="#c58b5c" opacity="0.6"/>
+              <circle cx="40" cy="40" r="6" fill="#c58b5c" opacity="0.6"/>
+              <path d="M10 48 Q16 34 22 40" stroke="#c58b5c" stroke-width="1" fill="none" opacity="0.5"/>
+              <path d="M26 40 Q32 30 38 40" stroke="#c58b5c" stroke-width="1" fill="none" opacity="0.5"/>
+              <path d="M42 40 Q48 34 54 48" stroke="#c58b5c" stroke-width="1" fill="none" opacity="0.5"/>
+            </svg>
+          </div>
+          <h3 class="card-title">{{ 'ABOUT.TITLE' | translate }}</h3>
+        </div>
+
+        <!-- Project description -->
+        <div class="about-section">
+          <p class="about-section-label">{{ 'ABOUT.PROJECT_LABEL' | translate }}</p>
+          <p class="about-section-text">{{ 'ABOUT.PROJECT_DESC' | translate }}</p>
+        </div>
+
+        <!-- Tech stack -->
+        <div class="about-section">
+          <p class="about-section-label">{{ 'ABOUT.TECH_LABEL' | translate }}</p>
+          <p class="about-section-text">{{ 'ABOUT.TECH_DESC' | translate }}</p>
+        </div>
+
+        <!-- Team -->
+        <div class="about-section">
+          <p class="about-section-label">{{ 'ABOUT.TEAM_LABEL' | translate }}</p>
+          <p class="about-section-text">{{ 'ABOUT.TEAM_DESC' | translate }}</p>
+
+          <div class="about-team-grid">
+            <a href="https://github.com/facundosoria" target="_blank" rel="noopener noreferrer" class="about-member">
+              <img src="https://github.com/facundosoria.png" width="40" height="40" alt="Facundo Soria" class="about-avatar" loading="lazy" />
+              <span class="about-member-name">{{ 'ABOUT.MEMBER_FACU' | translate }}</span>
+            </a>
+            <a href="https://github.com/Brf93" target="_blank" rel="noopener noreferrer" class="about-member">
+              <img src="https://github.com/Brf93.png" width="40" height="40" alt="Franco Brizzio" class="about-avatar" loading="lazy" />
+              <span class="about-member-name">{{ 'ABOUT.MEMBER_FRANCO' | translate }}</span>
+            </a>
+            <a href="https://github.com/421498-1w1-Fernandez-Gonzalo" target="_blank" rel="noopener noreferrer" class="about-member">
+              <img src="https://github.com/421498-1w1-Fernandez-Gonzalo.png" width="40" height="40" alt="Gonzalo Fernández" class="about-avatar" loading="lazy" />
+              <span class="about-member-name">{{ 'ABOUT.MEMBER_GONZA' | translate }}</span>
+            </a>
+            <a href="https://github.com/zamjoaco" target="_blank" rel="noopener noreferrer" class="about-member">
+              <img src="https://github.com/zamjoaco.png" width="40" height="40" alt="Joaquín Zambrano" class="about-avatar" loading="lazy" />
+              <span class="about-member-name">{{ 'ABOUT.MEMBER_JOACO' | translate }}</span>
+            </a>
+            <a href="https://github.com/412432-Castelli-Nicolas-Francisco" target="_blank" rel="noopener noreferrer" class="about-member">
+              <img src="https://github.com/412432-Castelli-Nicolas-Francisco.png" width="40" height="40" alt="Nicolás Castelli" class="about-avatar" loading="lazy" />
+              <span class="about-member-name">{{ 'ABOUT.MEMBER_NICO' | translate }}</span>
+            </a>
+            <a href="https://github.com/Rafacastro421272" target="_blank" rel="noopener noreferrer" class="about-member">
+              <img src="https://github.com/Rafacastro421272.png" width="40" height="40" alt="Rafael Castro" class="about-avatar" loading="lazy" />
+              <span class="about-member-name">{{ 'ABOUT.MEMBER_RAFA' | translate }}</span>
+            </a>
+          </div>
+        </div>
+
+        <p class="about-year">{{ 'ABOUT.YEAR' | translate }}</p>
+      </div>
     </div>
   </div>
 }

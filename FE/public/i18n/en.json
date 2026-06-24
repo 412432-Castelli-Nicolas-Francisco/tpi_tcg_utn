@@ -1436,5 +1436,21 @@
     "HINT": "WASD or arrows to move",
     "SELECT_TITLE": "Choose your lobby",
     "SELECT_SUBTITLE": "Each lobby is a different map to explore"
+  },
+  "ABOUT": {
+    "TITLE": "About the Project",
+    "PROJECT_LABEL": "The Project",
+    "PROJECT_DESC": "Codemon TCG is an online collectible card game inspired by Pokémon TCG, built as the Integrative Practical Work for Programming 3 at the UTN FRC Associate Degree in Computer Programming, 2W2-2026.",
+    "TECH_LABEL": "Tech Stack",
+    "TECH_DESC": "Java 21 · Spring Boot 3 · Angular 21 · PostgreSQL · Redis · MinIO · WebSocket STOMP · Tailwind CSS · Docker",
+    "TEAM_LABEL": "The Team",
+    "TEAM_DESC": "We are six programming students who built this fullstack application from the ground up.",
+    "MEMBER_FACU": "Facundo Soria",
+    "MEMBER_FRANCO": "Franco Brizzio",
+    "MEMBER_GONZA": "Gonzalo Fernández",
+    "MEMBER_JOACO": "Joaquín Zambrano",
+    "MEMBER_NICO": "Nicolás Castelli",
+    "MEMBER_RAFA": "Rafael Castro",
+    "YEAR": "UTN FRC · Programming 3 · 2026"
   }
 }
