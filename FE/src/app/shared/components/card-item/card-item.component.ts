@@ -156,16 +156,18 @@ const RARITY_GLOWS: Record<string, string> = {
       background: rgba(10, 11, 16, 0.92);
       border: 1px solid var(--rarity-color);
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 14px var(--rarity-glow);
-      backdrop-filter: blur(8px);
       opacity: 0;
       pointer-events: none;
       transition: opacity 180ms ease, transform 200ms ease;
       font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
     }
+    /* El backdrop-filter es muy caro en GPU; sólo se activa en el tooltip visible
+       (hover). Antes vivía en las ~146 tarjetas a la vez, repintándose por frame. */
     .card-item:hover .card-tooltip {
       opacity: 1;
       transform: translate(0, -50%);
       transition-delay: 200ms;
+      backdrop-filter: blur(8px);
     }
 
     .card-item.tooltip-left .card-tooltip {

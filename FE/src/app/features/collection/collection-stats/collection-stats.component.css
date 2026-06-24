@@ -182,16 +182,18 @@
   content: '';
   position: absolute;
   top: 0;
-  left: -100%;
+  left: 0;
   width: 60%;
   height: 100%;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
   animation: progressShimmer 2.5s ease-in-out infinite;
+  will-change: transform;
 }
 
+/* Anima transform (compositor) en vez de `left` (layout+repaint por frame). */
 @keyframes progressShimmer {
-  0% { left: -60%; }
-  100% { left: 100%; }
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(320%); }
 }
 
 /* ── Banner hero ── */
@@ -274,11 +276,12 @@
   content: '';
   position: absolute;
   top: 0;
-  left: -60%;
+  left: 0;
   width: 50%;
   height: 100%;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
   animation: progressShimmer 2.5s ease-in-out infinite;
+  will-change: transform;
 }
 
 /* ── Banner search ── */
