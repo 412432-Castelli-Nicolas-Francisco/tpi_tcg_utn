@@ -577,8 +577,10 @@ const RARITY_LABELS: Record<string, string> = {
                          [style.--rarity-glow]="rarityGlow(rk)"
                          draggable="false"
                          #splitCardImg />
+                    <!-- Glare común (efecto "basic"): brillo radial suave bajo el puntero. -->
+                    <div class="split-card-glare" aria-hidden="true"></div>
                     <!-- Dorso (mismo que el mazo en partida): visible al girar la carta. -->
-                    <img class="card-back-face" src="/card-back.png" alt="" aria-hidden="true" draggable="false" />
+                    <img class="split-card-back" src="/card-back.png" alt="" aria-hidden="true" draggable="false" />
                   </div>
                 </div>
               }
@@ -1239,6 +1241,7 @@ const RARITY_LABELS: Record<string, string> = {
     }
 
     .split-left .spot-card-tilt-wrap {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1247,26 +1250,57 @@ const RARITY_LABELS: Record<string, string> = {
       transform-style: preserve-3d;
     }
 
-    /* Contenedor de flip para la carta plana (no holo): sostiene frente + dorso. */
+    /* Contenedor de flip de la carta plana: con el aspecto exacto de la carta (rompe la
+       circularidad del max-width). Frente, glare y dorso lo llenan por igual → sin franjas. */
     .split-flip {
       position: relative;
-      display: flex;
+      width: min(85%, calc(56vh * 0.7168));
+      aspect-ratio: 734 / 1024;
       transform-style: preserve-3d;
     }
 
     .split-card-img {
-      max-height: 56vh;
-      width: auto;
-      max-width: 85%;
+      width: 100%;
+      height: 100%;
       object-fit: contain;
       border-radius: 10px;
       filter: drop-shadow(0 12px 32px rgba(0,0,0,0.7)) drop-shadow(0 0 18px var(--rarity-glow, rgba(201,162,39,0.3)));
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
     }
-    /* El dorso de la carta plana usa border-radius fijo (la plana no tiene --card-radius). */
-    .split-flip .card-back-face {
+
+    /* Dorso: la caja ya tiene el aspecto exacto de la carta, así que object-fit cover la llena
+       por completo (recorte imperceptible, ~0.5%) y el dorso queda del mismo tamaño que el frente. */
+    .split-card-back {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       border-radius: 10px;
+      transform: rotateY(180deg);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Glare común (efecto "basic"): brillo radial que sigue el puntero, sólo en hover/arrastre. */
+    .split-card-glare {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      background-image: radial-gradient(
+        farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+        hsla(0, 0%, 100%, 0.4) 6%,
+        hsla(0, 0%, 100%, 0.12) 24%,
+        transparent 52%
+      );
+      mix-blend-mode: overlay;
+      opacity: var(--glare-o, 0);
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
     .sr-card-footer {
       display: flex; gap: 0.75rem;
@@ -1772,6 +1806,16 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
               holo.style.setProperty('--background-x', '50%');
               holo.style.setProperty('--background-y', '50%');
             }
+          } else {
+            // Carta plana (común): glare radial suave que sigue el puntero (efecto "basic").
+            const active = hovering || dragging;
+            if (active) {
+              wrap.style.setProperty('--pointer-x', `${Math.min(Math.max(px * 100, 0), 100).toFixed(1)}%`);
+              wrap.style.setProperty('--pointer-y', `${Math.min(Math.max(py * 100, 0), 100).toFixed(1)}%`);
+              wrap.style.setProperty('--glare-o', '1');
+            } else {
+              wrap.style.setProperty('--glare-o', '0');
+            }
           }
         };
 
@@ -1974,7 +2018,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
 
   /** Efectos holo especiales por id de carta (rareza forzada, fuera de la lógica EX). */
   private static readonly HOLO_FX: Record<string, string> = {
-    'xy1-42': 'amazing rare',   // Pikachu → estallido radial + rayos arcoíris
+    'xy1-42': 'rare holo',   // Pikachu → holofoil rare clásico (regular-holo)
   };
 
   /**

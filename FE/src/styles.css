@@ -894,6 +894,79 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   mix-blend-mode: saturation;
 }
 
+/* ── regular-holo / Holofoil Rare (portado de regular-holo.css) ──
+   Hook data-rarity="rare holo". Bandas arcoíris a 110° + scanlines (shine), barras
+   verticales (:before) y highlight radial (:after). Se omite el clip-path var(--clip)
+   (el recorte lo hace la máscara) y las capas de .card__glare (que no usamos). */
+.card[data-rarity="rare holo"] .card__shine {
+  --scanlines-space: 1px;
+  --scanlines-light: #666;
+  --scanlines-dark: black;
+  background-image:
+    repeating-linear-gradient(110deg,
+      var(--violet), var(--blue), var(--green), var(--yellow), var(--red),
+      var(--violet), var(--blue), var(--green), var(--yellow), var(--red),
+      var(--violet), var(--blue), var(--green), var(--yellow), var(--red)
+    ),
+    repeating-linear-gradient(90deg,
+      var(--scanlines-dark) calc(var(--scanlines-space) * 0), var(--scanlines-dark) calc(var(--scanlines-space) * 2),
+      var(--scanlines-light) calc(var(--scanlines-space) * 2), var(--scanlines-light) calc(var(--scanlines-space) * 4)
+    );
+  background-position:
+    calc(((50% - var(--background-x)) * 2.6) + 50%) calc(((50% - var(--background-y)) * 3.5) + 50%),
+    center center;
+  background-size: 400% 400%, cover;
+  background-blend-mode: overlay;
+  /* `screen` en vez de `color-dodge`: sobre fondo oscuro, color-dodge anula el color (→ negro),
+     mientras que screen muestra el COLOR de las bandas directamente (sin reventar a blanco).
+     Así se ven las líneas verticales de colores aunque la zona enmascarada sea oscura. */
+  filter: brightness(1) contrast(1.15) saturate(1.5);
+  mix-blend-mode: screen;
+}
+.card[data-rarity="rare holo"] .card__shine:before {
+  content: "";
+  --bars: 3%;
+  --bar-color: hsla(0, 0%, 70%, 1);
+  --bar-bg: hsla(0, 0%, 0%, 1);
+  background-image:
+    repeating-linear-gradient(90deg,
+      var(--bar-bg) calc(var(--bars)*2),
+      var(--bar-color) calc(var(--bars)*3),
+      var(--bar-bg) calc(var(--bars)*3.5),
+      var(--bar-color) calc(var(--bars)*4),
+      var(--bar-bg) calc(var(--bars)*5),
+      var(--bar-bg) calc(var(--bars)*14)
+    ),
+    repeating-linear-gradient(90deg,
+      var(--bar-bg) calc(var(--bars)*2),
+      var(--bar-color) calc(var(--bars)*3),
+      var(--bar-bg) calc(var(--bars)*3.5),
+      var(--bar-color) calc(var(--bars)*4),
+      var(--bar-bg) calc(var(--bars)*5),
+      var(--bar-bg) calc(var(--bars)*10)
+    );
+  background-position:
+    calc((((50% - var(--background-x)) * 1.65) + 50%) + (var(--background-y) * 0.5)) var(--background-x),
+    calc((((50% - var(--background-x)) * -0.9) + 50%) - (var(--background-y) * 0.75)) var(--background-y);
+  background-size: 200% 200%, 200% 200%;
+  background-blend-mode: screen;
+  filter: brightness(1.15) contrast(1.1);
+  mix-blend-mode: hard-light;
+}
+.card[data-rarity="rare holo"] .card__shine:after {
+  content: "";
+  background-image: radial-gradient(
+    farthest-corner circle at var(--pointer-x) var(--pointer-y),
+    hsla(0, 0%, 90%, 0.8) 0%,
+    hsla(0, 0%, 78%, 0.1) 25%,
+    hsl(0, 0%, 0%) 90%
+  );
+  background-position: center center;
+  background-size: cover;
+  mix-blend-mode: luminosity;
+  filter: brightness(0.6) contrast(4);
+}
+
 /* ── Holo enmascarado por carta ──
    El shine se recorta a la silueta de la máscara (máscara alfa: zona opaca = visible,
    transparente = oculto), de modo que el holo aparece sólo en la parte blanca original. */
@@ -923,19 +996,27 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   -webkit-backface-visibility: hidden;
 }
 
-/* Dorso de la carta (imagen del mazo). Cubre la cara y se muestra sólo desde atrás. */
+/* El motor original empuja el contenido del frente 150px en Z (--card-scale*150px) para el
+   "pop-up" activo. Con el wrap en preserve-3d (necesario para el flip del dorso) ese Z separa
+   el frente del resto de la carta. Lo anulamos: todo el contenido queda coplanar. */
+.holo-card .card__translater {
+  transform: translate3d(var(--translate-x), var(--translate-y), 0.01px) scale(var(--card-scale));
+}
+
+/* Dorso de la carta (imagen del mazo). Se muestra sólo desde atrás. `cover` para que llene
+   la carta por completo (mismo tamaño que el frente), con recorte imperceptible. */
 .card-back-face {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  background: #0a0a0f;
   border-radius: var(--card-radius, 4.55% / 3.5%);
-  transform: rotateY(180deg) translateZ(0.6px);
+  transform: rotateY(180deg) translateZ(-0.5px);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   pointer-events: none;
-  z-index: 4;
 }
 
 @media (max-width: 520px) {
@@ -946,11 +1027,9 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
 .split-left .spot-card-tilt-wrap.holo-tilt-wrap {
   perspective: 1000px;
 }
+/* Mismo tamaño que las cartas planas (.split-flip) para que holo y comunes se vean iguales. */
 .split-left .holo-card {
-  width: min(230px, 80%, calc(46vh * .716));
-}
-@media (max-width: 600px) {
-  .split-left .holo-card { width: min(200px, 60%, calc(30vh * .716)); }
+  width: min(85%, calc(56vh * 0.7168));
 }
 
 /* ── Spinner Codemon — fuente única. Imagen: assets/codemon-loader.svg ───────
