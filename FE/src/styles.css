@@ -721,6 +721,21 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   filter: brightness(.9) contrast(1.75);
 }
 
+/* ── Holo enmascarado por carta ──
+   El shine se recorta a la silueta de la máscara (luminancia: blanco = visible,
+   negro = oculto), de modo que el holo aparece sólo en la parte blanca. */
+.card.masked .card__shine {
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center center;
+  mask-position: center center;
+  mask-mode: luminance;
+}
+
 /* Tamaño del holo-card dentro del spotlight */
 .spot-card-tilt-wrap .holo-card {
   width: min(280px, 68vw, calc((100dvh - 116px) * .716));

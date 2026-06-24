@@ -538,17 +538,19 @@ const RARITY_LABELS: Record<string, string> = {
           <div class="split-left">
             <div class="sr-rarity-eyebrow">★ {{ rarityLabel(rk) }}</div>
             <div class="split-card-scene" #splitCardEl>
-              @if (isHoloEX(cardValue)) {
-                <!-- Cartas EX: holograma en capas (estilo simeydotme/pokemon-cards-css),
-                     conservando el mismo tilt de inspección sobre el contenedor. -->
+              @if (holoMask(cardValue); as mask) {
+                <!-- Cartas EX con máscara: holograma en capas (estilo simeydotme/pokemon-cards-css),
+                     conservando el mismo tilt de inspección. El shine se enmascara con la silueta
+                     de la carta para que el holo aparezca solo en la parte blanca de la máscara. -->
                 <div class="spot-card-tilt-wrap holo-tilt-wrap"
                      (mousemove)="onHoloTiltMove($event, holoCard)"
                      (mouseleave)="onHoloTiltLeave($event, holoCard)">
-                  <div class="card holo-card"
+                  <div class="card holo-card masked"
                        #holoCard
                        [attr.data-rarity]="(cardValue.rarity || '').toLowerCase()"
                        [attr.data-supertype]="cardValue.supertype"
                        [attr.data-subtypes]="(cardValue.subtypes || []).join(' ').toLowerCase()"
+                       [style.--mask]="'url(' + mask + ')'"
                        [style.--rarity-color]="rarityColor(rk)"
                        [style.--rarity-glow]="rarityGlow(rk)">
                     <div class="card__translater">
@@ -558,7 +560,6 @@ const RARITY_LABELS: Record<string, string> = {
                              [alt]="cardName || cardValue.name"
                              draggable="false" />
                         <div class="card__shine"></div>
-                        <div class="card__glare"></div>
                       </div>
                     </div>
                   </div>
@@ -1793,8 +1794,17 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     return 'Unable to load card details';
   }
 
-  isHoloEX(card: Card): boolean {
-    return card.subtypes?.includes('EX') === true;
+  /** Máscaras de holo por id de carta (silueta: blanco = donde se ve el holo). */
+  private static readonly HOLO_MASKS: Record<string, string> = {
+    'xy1-29':  'custom-cards/pokemon-ex/xy1-29_mask.png',
+    'xy1-146': 'custom-cards/pokemon-ex/xy1-146_mask.png',
+  };
+
+  /** Devuelve la URL de la máscara holo para la carta, o null si no tiene. */
+  holoMask(card: Card): string | null {
+    return CardDetailComponent.HOLO_MASKS[card.id]
+      ?? CardDetailComponent.HOLO_MASKS[card.cardId ?? '']
+      ?? null;
   }
 
   /**
