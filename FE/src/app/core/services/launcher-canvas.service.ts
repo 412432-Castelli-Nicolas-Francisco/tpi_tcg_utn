@@ -200,6 +200,10 @@ export class LauncherCanvasService {
   private frameTimer: ReturnType<typeof setTimeout> | null = null;
   private frame = 0;
   private resizeHandler?: () => void;
+  /** El loop está corriendo. Evita apilar dos cadenas de draw() al reanudar. */
+  private running = false;
+  /** Pausado por la app (ej. ruta tapada). Distinto de destroy(): conserva estado. */
+  private paused = false;
   /** Fondo decorativo autónomo: 18fps baja el costo sin perder identidad visual. */
   private readonly frameIntervalMs = 1000 / 18;
   /** true si el usuario pidió menos animación a nivel SO. */
@@ -241,20 +245,50 @@ export class LauncherCanvasService {
       return;
     }
 
-    this.draw();
+    this.startLoop();
   }
 
   destroy(): void {
+    this.stopLoop();
+    this.glowSpriteCache.clear();
+    if (this.resizeHandler) {
+      window.removeEventListener('resize', this.resizeHandler);
+      this.resizeHandler = undefined;
+    }
+  }
+
+  /**
+   * Pausa el redibujado (ej. rutas con mucho contenido que tapan el fondo, como
+   * collection/decks/shop). Conserva el estado para reanudar sin reinicializar.
+   */
+  pause(): void {
+    this.paused = true;
+    this.stopLoop();
+  }
+
+  /** Reanuda el redibujado si estaba pausado. */
+  resume(): void {
+    this.paused = false;
+    if (!this.reducedMotion) {
+      this.startLoop();
+    }
+  }
+
+  private startLoop(): void {
+    if (this.running || this.paused || this.reducedMotion || !this.canvas || !this.ctx) {
+      return;
+    }
+    this.running = true;
+    this.draw();
+  }
+
+  private stopLoop(): void {
+    this.running = false;
     cancelAnimationFrame(this.rafId);
     this.rafId = 0;
     if (this.frameTimer) {
       clearTimeout(this.frameTimer);
       this.frameTimer = null;
-    }
-    this.glowSpriteCache.clear();
-    if (this.resizeHandler) {
-      window.removeEventListener('resize', this.resizeHandler);
-      this.resizeHandler = undefined;
     }
   }
 
@@ -300,7 +334,7 @@ export class LauncherCanvasService {
   }
 
   private draw(): void {
-    if (!this.canvas || !this.ctx) {
+    if (!this.running || !this.canvas || !this.ctx) {
       return;
     }
 

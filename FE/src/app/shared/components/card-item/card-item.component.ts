@@ -130,9 +130,9 @@ const RARITY_GLOWS: Record<string, string> = {
       height: 100%;
       object-fit: contain;
       display: block;
-      filter:
-        drop-shadow(0 16px 22px rgba(0, 0, 0, 0.55))
-        drop-shadow(0 0 10px rgba(0, 0, 0, 0.3));
+      /* Una sola drop-shadow en reposo: con 146 cartas, cada drop-shadow extra es
+         una pasada de blur offscreen que se recompone sobre el fondo animado. */
+      filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.6));
       transition: filter 0.25s ease;
     }
 
