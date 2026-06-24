@@ -9,11 +9,17 @@ import { CardRevealComponent } from '../card-reveal/card-reveal.component';
 import { PackSummaryComponent, SummaryCard } from '../pack-summary/pack-summary.component';
 import { TranslatePipe } from '@ngx-translate/core';
 
-export type OpeningPhase = 'intro' | 'opening' | 'reveal' | 'summary';
+export type OpeningPhase = 'intro' | 'selector' | 'opening' | 'reveal' | 'pack-summary' | 'total-summary';
 
 interface RevealedCard {
   id: string; name: string; emoji: string; type: string; typeIcon: string;
   rarity: string; hp: string | number; isNew: boolean; imageUrl: string;
+}
+
+export interface OpeningBatchItem {
+  pack: BoosterPack;
+  theme: PackTheme;
+  cards: RevealedCard[];
 }
 
 @Component({
@@ -29,14 +35,37 @@ interface RevealedCard {
   },
 })
 export class PackOpeningOverlayComponent {
-  readonly pack = input.required<BoosterPack>();
-  readonly theme = input.required<PackTheme>();
-  readonly cards = input.required<RevealedCard[]>();
-  readonly packIndex = input<number>(0);
-  readonly totalPacks = input<number>(1);
+  /** Todos los sobres comprados (ya abiertos en el backend). */
+  readonly batch = input.required<OpeningBatchItem[]>();
 
   readonly close = output<void>();
   readonly goToCollection = output<void>();
+
+  // ── Secuencia multi-sobre ──
+  /** Índices del batch aún sin abrir. */
+  readonly remaining = signal<number[]>([]);
+  /** Índice (en batch) del sobre que se está abriendo (null en el selector). */
+  readonly currentIndex = signal<number | null>(null);
+  private _initialized = false;
+
+  readonly isMulti = computed(() => this.batch().length > 1);
+  readonly seqTotal = computed(() => this.batch().length);
+  readonly seqCurrent = computed(() => this.batch().length - this.remaining().length + 1);
+
+  /** Sobre actual y derivados (mantienen la API interna pack()/theme()/cards()). */
+  readonly current = computed<OpeningBatchItem | null>(() => {
+    const i = this.currentIndex();
+    return i !== null ? this.batch()[i] ?? null : null;
+  });
+  readonly pack = computed<BoosterPack>(() => this.current()?.pack ?? this.batch()[0].pack);
+  readonly theme = computed<PackTheme>(() => this.current()?.theme ?? this.batch()[0].theme);
+  readonly cards = computed<RevealedCard[]>(() => this.current()?.cards ?? []);
+  /** Todas las cartas de todos los sobres (para el summary total). */
+  readonly allCards = computed<RevealedCard[]>(() => this.batch().flatMap(b => b.cards));
+
+  // ── Estado del selector 3D (coverflow) ──
+  readonly selectedRingIndex = signal(0);
+  readonly remainingItems = computed(() => this.remaining().map(i => this.batch()[i]));
 
   readonly phase = signal<OpeningPhase>('intro');
   /** Cantidad de giros realizados. 0 = dorso a la vista; n = carta n-ésima mostrada. */
@@ -102,6 +131,21 @@ export class PackOpeningOverlayComponent {
       closeBtn?.focus();
     });
 
+    // Inicializa la secuencia según la cantidad de sobres comprados.
+    effect(() => {
+      const b = this.batch();
+      if (this._initialized || b.length === 0) return;
+      this._initialized = true;
+      if (b.length > 1) {
+        this.remaining.set(b.map((_, i) => i));
+        this.phase.set('selector');
+      } else {
+        this.currentIndex.set(0);
+        this.remaining.set([0]);
+        this.phase.set('intro');
+      }
+    });
+
     // Arranca/detiene los fuegos según haya o no una carta holo ex a la vista.
     effect(() => {
       const on = this.showFireworks();
@@ -144,6 +188,95 @@ export class PackOpeningOverlayComponent {
       // Espera a que la fase opening renderice y tenga layout para medir el sobre.
       requestAnimationFrame(() => requestAnimationFrame(() => this.startDisintegration()));
     }, 780);
+  }
+
+  // ── Selector 3D (multi-sobre) ──
+
+  private goSelector(): void {
+    this.selectedRingIndex.set(0);
+    this.currentIndex.set(null);
+    this.phase.set('selector');
+  }
+
+  /** Offset (con wrap circular) de un sobre respecto del que está al frente. */
+  private ringOffset(i: number): number {
+    const n = this.remainingItems().length;
+    let o = i - this.selectedRingIndex();
+    if (o > n / 2) o -= n;
+    if (o < -n / 2) o += n;
+    return o;
+  }
+
+  /** Transform coverflow: el central al frente, los vecinos en abanico a los lados. */
+  selectorTransform(i: number): string {
+    const o = this.ringOffset(i);
+    const x = o * 150;
+    const z = -Math.abs(o) * 90;
+    const ry = o * -38;
+    const sc = Math.max(0.6, 1 - Math.abs(o) * 0.12);
+    return `translateX(${x}px) translateZ(${z}px) rotateY(${ry}deg) scale(${sc})`;
+  }
+
+  /** Sólo se ven el central y dos vecinos a cada lado. */
+  selectorOpacity(i: number): number {
+    return Math.abs(this.ringOffset(i)) > 2 ? 0 : 1;
+  }
+
+  selectorZ(i: number): number {
+    return 100 - Math.abs(this.ringOffset(i));
+  }
+
+  selectorPrev(): void {
+    const n = this.remainingItems().length;
+    this.selectedRingIndex.set((this.selectedRingIndex() - 1 + n) % n);
+  }
+
+  selectorNext(): void {
+    const n = this.remainingItems().length;
+    this.selectedRingIndex.set((this.selectedRingIndex() + 1) % n);
+  }
+
+  /** Click en un sobre: si es el del frente lo abre, si no lo trae al frente. */
+  onSelectorPackClick(ringIndex: number): void {
+    if (ringIndex === this.selectedRingIndex()) {
+      this.selectPack(this.remaining()[ringIndex]);
+    } else {
+      this.selectedRingIndex.set(ringIndex);
+    }
+  }
+
+  /** Abre un sobre del batch: va directo a la desfragmentación. */
+  selectPack(batchIndex: number): void {
+    this.audioService.playSfx('/audio/pack-open.mp3');
+    this.currentIndex.set(batchIndex);
+    this.phase.set('opening');
+    requestAnimationFrame(() => requestAnimationFrame(() => this.startDisintegration()));
+  }
+
+  /** Salta toda la secuencia → summary total de todos los sobres. */
+  skipAll(): void {
+    this.phase.set('total-summary');
+  }
+
+  /** Tras revelar todas las cartas del sobre actual. */
+  private finishReveal(): void {
+    this.phase.set(this.isMulti() ? 'pack-summary' : 'total-summary');
+  }
+
+  /** Continuar desde el summary individual de un sobre. */
+  onPackContinue(): void {
+    const idx = this.currentIndex();
+    if (idx !== null) {
+      this.remaining.update(r => r.filter(i => i !== idx));
+    }
+    const rem = this.remaining();
+    if (rem.length === 0) {
+      this.phase.set('total-summary');
+    } else if (rem.length === 1) {
+      this.selectPack(rem[0]); // último sobre: se abre automáticamente
+    } else {
+      this.goSelector();
+    }
   }
 
   /** Decide el efecto de desfragmentación según el contexto. */
@@ -389,7 +522,7 @@ export class PackOpeningOverlayComponent {
 
     // Ya se reveló la última carta → ir al resumen.
     if (f >= total) {
-      setTimeout(() => this.phase.set('summary'), 400);
+      setTimeout(() => this.finishReveal(), 400);
       return;
     }
 
@@ -414,9 +547,9 @@ export class PackOpeningOverlayComponent {
     setTimeout(() => { this.isFlipping = false; }, this.FLIP_MS);
   }
 
-  /** Salta la apertura y va directo al resumen. */
+  /** Salta el revelado del sobre actual y va a su resumen. */
   skipToSummary(): void {
-    this.phase.set('summary');
+    this.finishReveal();
   }
 
   /** 3D tilt siguiendo el mouse sobre el sobre sin abrir (mismo gesto que
@@ -443,7 +576,7 @@ export class PackOpeningOverlayComponent {
   }
 
   onEsc(): void {
-    if (this.phase() === 'summary') {
+    if (this.phase() === 'total-summary') {
       this.close.emit();
     }
   }
@@ -456,8 +589,8 @@ export class PackOpeningOverlayComponent {
     this.goToCollection.emit();
   }
 
-  toSummaryCards(): SummaryCard[] {
-    return this.cards().map(c => ({
+  toSummaryCards(list: RevealedCard[]): SummaryCard[] {
+    return list.map(c => ({
       id: c.id,
       name: c.name,
       emoji: c.emoji,

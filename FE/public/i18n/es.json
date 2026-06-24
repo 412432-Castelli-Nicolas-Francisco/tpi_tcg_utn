@@ -853,8 +853,10 @@
     },
     "PACK_SUMMARY": {
       "TITLE": "¡{{name}} abierto!",
+      "TITLE_TOTAL": "Todas tus cartas",
       "NEW": "NUEVO",
       "CLOSE": "Cerrar",
+      "CONTINUE": "Continuar",
       "GO_COLLECTION": "Ir a Colección"
     },
     "PACK_OVERLAY": {
@@ -869,7 +871,12 @@
       "HINT_NEXT": "Hacé clic para la siguiente",
       "HINT_SUMMARY": "Ver resumen",
       "FLIPBOOK_HINT": "Deslizá para ver todas las cartas",
-      "SKIP": "Saltar apertura"
+      "SKIP": "Saltar apertura",
+      "SELECTOR_TITLE": "Elegí un sobre",
+      "SELECTOR_HINT": "Girá y hacé clic en el sobre para abrirlo",
+      "SELECTOR_PREV": "Sobre anterior",
+      "SELECTOR_NEXT": "Sobre siguiente",
+      "SKIP_ALL": "Saltar apertura"
     },
     "ELEMENTAL_GRID": {
       "ARIA": "Sobres de fuerzas elementales",

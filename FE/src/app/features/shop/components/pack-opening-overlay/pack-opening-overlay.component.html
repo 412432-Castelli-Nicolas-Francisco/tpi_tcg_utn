@@ -12,10 +12,50 @@
 
   <button class="pack-close" (click)="onClose()" type="button" [attr.aria-label]="'SHOP.PACK_OVERLAY.ARIA_CLOSE' | translate">✕</button>
 
-  <!-- Pack counter for multiple packs -->
-  @if (totalPacks() > 1) {
+  <!-- Pack counter for multiple packs (oculto en el summary total) -->
+  @if (isMulti() && phase() !== 'total-summary') {
     <div class="pack-counter">
-      {{ 'SHOP.PACK_OVERLAY.COUNTER' | translate: {current: packIndex() + 1, total: totalPacks()} }}
+      {{ 'SHOP.PACK_OVERLAY.COUNTER' | translate: {current: seqCurrent(), total: seqTotal()} }}
+    </div>
+  }
+
+  <!-- SELECTOR 3D (multi-sobre) -->
+  @if (phase() === 'selector') {
+    <div class="selector-stage">
+      <div class="selector-title">{{ 'SHOP.PACK_OVERLAY.SELECTOR_TITLE' | translate }}</div>
+
+      <div class="selector-viewport">
+        <div class="selector-ring">
+          @for (item of remainingItems(); track $index; let i = $index) {
+            <div class="selector-pack"
+              [class.front]="i === selectedRingIndex()"
+              [style.transform]="selectorTransform(i)"
+              [style.opacity]="selectorOpacity(i)"
+              [style.zIndex]="selectorZ(i)"
+              [style.--pack-glow]="item.theme.packColors.glow"
+              (click)="onSelectorPackClick(i)"
+            >
+              @if (item.theme.imageUrl) {
+                <img class="selector-pack-img" [src]="item.theme.imageUrl" [alt]="item.pack.name" draggable="false" />
+              } @else {
+                <div class="selector-pack-fallback" [style.--pack-c1]="item.theme.packColors.c1" [style.--pack-c2]="item.theme.packColors.c2">
+                  <span>{{ item.theme.emoji }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="selector-controls">
+        <button class="nav-arrow" type="button" (click)="selectorPrev()" [attr.aria-label]="'SHOP.PACK_OVERLAY.SELECTOR_PREV' | translate">‹</button>
+        <div class="selector-hint">{{ 'SHOP.PACK_OVERLAY.SELECTOR_HINT' | translate }}</div>
+        <button class="nav-arrow" type="button" (click)="selectorNext()" [attr.aria-label]="'SHOP.PACK_OVERLAY.SELECTOR_NEXT' | translate">›</button>
+      </div>
+
+      <button class="skip-btn" type="button" (click)="skipAll()">
+        {{ 'SHOP.PACK_OVERLAY.SKIP_ALL' | translate }}
+      </button>
     </div>
   }
 
@@ -128,11 +168,22 @@
     </div>
   }
 
-  <!-- SUMMARY -->
-  @if (phase() === 'summary') {
+  <!-- SUMMARY individual de un sobre (en secuencia multi) -->
+  @if (phase() === 'pack-summary') {
     <app-pack-summary
-      [cards]="toSummaryCards()"
+      [cards]="toSummaryCards(cards())"
       [packName]="pack().name"
+      [continueMode]="true"
+      (next)="onPackContinue()"
+    />
+  }
+
+  <!-- SUMMARY total (fin de la secuencia / sobre único / skip) -->
+  @if (phase() === 'total-summary') {
+    <app-pack-summary
+      [cards]="toSummaryCards(allCards())"
+      [packName]="pack().name"
+      [isTotal]="isMulti()"
       (close)="onClose()"
       (goToCollection)="onGoToCollection()"
     />

@@ -788,6 +788,108 @@ app-pack-summary {
   background: rgba(201, 162, 39, 0.1);
 }
 
+/* ── Selector 3D de sobres (multi-apertura) ── */
+.selector-stage {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.selector-title {
+  font-family: var(--font-family-base);
+  font-size: 22px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 4px 20px rgba(201, 162, 39, 0.4));
+}
+
+.selector-viewport {
+  position: relative;
+  width: min(80vw, 640px);
+  height: min(58vh, 440px);
+  perspective: 1400px;
+}
+
+.selector-ring {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+}
+
+.selector-pack {
+  grid-area: 1 / 1;
+  height: min(52vh, 400px);
+  width: auto;
+  aspect-ratio: 672 / 1279;
+  cursor: pointer;
+  filter: brightness(0.55);
+  transition: transform 0.5s cubic-bezier(0.25, 1, 0.3, 1), filter 0.35s ease, opacity 0.4s ease;
+  will-change: transform;
+}
+
+.selector-pack.front {
+  filter: brightness(1) drop-shadow(0 0 38px var(--pack-glow, rgba(201, 162, 39, 0.5)));
+}
+
+.selector-pack-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.selector-pack-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 90px;
+  background: linear-gradient(165deg, var(--pack-c1, #1a1530), var(--pack-c2, #0a0816));
+  border: 2px solid rgba(201, 162, 39, 0.4);
+}
+
+.selector-controls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.selector-controls .nav-arrow {
+  border: none;
+  background: none;
+  padding: 0 4px;
+  line-height: 1;
+  font-size: 28px;
+  color: #c9a227;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.selector-controls .nav-arrow:hover {
+  color: #e8c547;
+  transform: scale(1.2);
+}
+
+.selector-hint {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(240, 232, 208, 0.5);
+}
+
 /* ── Reduced motion ── La desfragmentación se omite desde el TS (pasa directo
    al reveal); aquí sólo desactivamos las animaciones de la transición intro. */
 @media (prefers-reduced-motion: reduce) {
@@ -797,5 +899,8 @@ app-pack-summary {
   .pack-stage.exiting .pack-3d,
   .opening-card-stack {
     animation: none;
+  }
+  .selector-pack {
+    transition: opacity 0.3s ease;
   }
 }

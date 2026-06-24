@@ -115,13 +115,9 @@
 </div>
 
 <!-- Pack Opening Overlay -->
-@if (openingPack()) {
+@if (openingBatch().length) {
   <app-pack-opening-overlay
-    [pack]="openingPack()!"
-    [theme]="getOpeningTheme()!"
-    [cards]="openingCards()"
-    [packIndex]="openingPackIndex()"
-    [totalPacks]="totalPacksToOpen()"
+    [batch]="openingBatch()"
     (close)="onCloseOverlay()"
     (goToCollection)="onGoToCollection()"
   />
@@ -138,42 +134,3 @@
   />
 }
 
-<!-- Multi-pack mode selection modal -->
-@if (showModeModal()) {
-  <div class="multipack-backdrop" role="dialog" aria-modal="true">
-    <div class="multipack-modal">
-      <div class="multipack-icon">📦</div>
-      <h2 class="multipack-title">{{ 'SHOP.BATCH.READY' | translate: { count: totalPacksToOpen() } }}</h2>
-      <p class="multipack-subtitle">{{ 'SHOP.BATCH.HOW_OPEN' | translate }}</p>
-      <div class="multipack-actions">
-        <button class="multipack-btn multipack-btn--primary" (click)="onSelectOpenMode('all')">
-          {{ 'SHOP.BATCH.OPEN_ALL' | translate }}
-        </button>
-        <button class="multipack-btn multipack-btn--secondary" (click)="onSelectOpenMode('one-by-one')">
-          {{ 'SHOP.BATCH.OPEN_ONE_BY_ONE' | translate }}
-        </button>
-      </div>
-    </div>
-  </div>
-}
-
-<!-- Next pack prompt (one-by-one mode) -->
-@if (showNextPackPrompt()) {
-  <div class="multipack-backdrop" role="dialog" aria-modal="true">
-    <div class="multipack-modal">
-      <div class="multipack-icon">✨</div>
-      <h2 class="multipack-title">{{ 'SHOP.BATCH.PACK_OPENED' | translate: { number: openingPackIndex() + 1 } }}</h2>
-      <p class="multipack-subtitle">
-        {{ 'SHOP.BATCH.REMAINING' | translate: { count: totalPacksToOpen() - openingPackIndex() - 1 } }}
-      </p>
-      <div class="multipack-actions">
-        <button class="multipack-btn multipack-btn--primary" (click)="onContinueNextPack()">
-          {{ 'SHOP.BATCH.OPEN_NEXT' | translate }}
-        </button>
-        <button class="multipack-btn multipack-btn--secondary" (click)="onSkipRemaining()">
-          {{ 'SHOP.BATCH.SKIP' | translate }}
-        </button>
-      </div>
-    </div>
-  </div>
-}

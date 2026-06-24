@@ -1,5 +1,7 @@
 <div class="summary-stage">
-  <div class="summary-title">{{ 'SHOP.PACK_SUMMARY.TITLE' | translate: {name: packName()} }}</div>
+  <div class="summary-title">
+    {{ (isTotal() ? 'SHOP.PACK_SUMMARY.TITLE_TOTAL' : 'SHOP.PACK_SUMMARY.TITLE') | translate: {name: packName()} }}
+  </div>
 
   <div class="summary-grid" [class.ten]="cards().length === 10" [class.twelve]="cards().length === 12">
     @for (c of cards(); track c.id; let i = $index) {
@@ -26,7 +28,11 @@
   </div>
 
   <div class="summary-actions">
-    <button class="summary-btn" type="button" (click)="close.emit()">{{ 'SHOP.PACK_SUMMARY.CLOSE' | translate }}</button>
-    <button class="summary-btn primary" type="button" (click)="goToCollection.emit()">{{ 'SHOP.PACK_SUMMARY.GO_COLLECTION' | translate }}</button>
+    @if (continueMode()) {
+      <button class="summary-btn primary" type="button" (click)="next.emit()">{{ 'SHOP.PACK_SUMMARY.CONTINUE' | translate }}</button>
+    } @else {
+      <button class="summary-btn" type="button" (click)="close.emit()">{{ 'SHOP.PACK_SUMMARY.CLOSE' | translate }}</button>
+      <button class="summary-btn primary" type="button" (click)="goToCollection.emit()">{{ 'SHOP.PACK_SUMMARY.GO_COLLECTION' | translate }}</button>
+    }
   </div>
 </div>

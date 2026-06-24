@@ -18,9 +18,14 @@ export interface SummaryCard {
 export class PackSummaryComponent {
   readonly cards = input.required<SummaryCard[]>();
   readonly packName = input.required<string>();
+  /** Resumen individual dentro de una secuencia: muestra un único botón "Continuar". */
+  readonly continueMode = input<boolean>(false);
+  /** Resumen total de todos los sobres: usa el título "Todas tus cartas". */
+  readonly isTotal = input<boolean>(false);
 
   readonly close = output<void>();
   readonly goToCollection = output<void>();
+  readonly next = output<void>();
 
   constructor(private readonly rarityService: RarityService) {}
 
