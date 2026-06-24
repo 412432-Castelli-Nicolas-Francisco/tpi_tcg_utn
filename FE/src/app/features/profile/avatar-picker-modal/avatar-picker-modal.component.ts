@@ -67,6 +67,7 @@ import { TranslatePipe } from '@ngx-translate/core';
       padding: 24px;
       max-width: 440px;
       width: 100%;
+      overflow: hidden;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
     }
 
@@ -86,18 +87,25 @@ import { TranslatePipe } from '@ngx-translate/core';
 
     .ap-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
+      width: 100%;
+      min-width: 0;
     }
 
     .ap-option {
       position: relative;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      min-width: 0;
       aspect-ratio: 1;
       border-radius: 12px;
       border: 2px solid var(--border);
       background: rgba(255, 255, 255, 0.04);
       cursor: pointer;
       padding: 6px;
+      overflow: hidden;
       transition: border-color 0.15s, transform 0.15s, background 0.15s;
     }
 
@@ -115,8 +123,11 @@ import { TranslatePipe } from '@ngx-translate/core';
     }
 
     .ap-option-img {
-      width: 100%;
-      height: 100%;
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 82%;
+      max-height: 82%;
       object-fit: contain;
       border-radius: 8px;
     }

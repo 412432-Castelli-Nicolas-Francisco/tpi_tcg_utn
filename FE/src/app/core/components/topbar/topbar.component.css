@@ -1,6 +1,6 @@
 :host {
   position: relative;
-  z-index: 20;
+  z-index: 1000;
   display: block;
   flex-shrink: 0;
 }
@@ -46,6 +46,32 @@
   width: 1px;
   background: var(--border);
   pointer-events: none;
+}
+
+.hamburger-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.hamburger-btn:hover,
+.hamburger-btn.open {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+.hamburger-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .topbar-right {
@@ -113,6 +139,31 @@
   align-items: center;
   gap: 6px;
   justify-content: center;
+}
+
+.nav-mobile {
+  display: none;
+}
+
+.nav-mobile__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.nav-mobile__item:hover,
+.nav-mobile__item.active {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
 }
 
 .nav-item {
@@ -616,3 +667,65 @@
   50%       { box-shadow: 0 0 12px rgba(201, 162, 39, 0.4); border-color: rgba(232, 197, 71, 0.85); }
 }
 
+@media (max-width: 820px) {
+  .topbar {
+    grid-template-columns: 1fr auto;
+    padding: 0 16px;
+  }
+
+  .hamburger-btn {
+    display: flex;
+  }
+
+  .nav-desktop {
+    display: none;
+  }
+
+  .topbar-left::after,
+  .topbar-right::before {
+    display: none;
+  }
+
+  .nav-mobile {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 12px;
+    right: 12px;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(13, 13, 22, 0.97);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    animation: fadeUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar {
+    height: 58px;
+    padding: 0 10px;
+  }
+
+  .topbar-left {
+    gap: 8px;
+  }
+
+  .nav-play-btn {
+    padding: 7px 10px;
+    font-size: 10px;
+    letter-spacing: 1.4px;
+  }
+
+  .coin-counter {
+    padding: 5px 8px;
+  }
+
+  .coin-amount {
+    min-width: 34px;
+    font-size: 12px;
+  }
+}

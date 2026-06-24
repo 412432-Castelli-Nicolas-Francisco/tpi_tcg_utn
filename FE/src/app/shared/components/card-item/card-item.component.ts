@@ -130,16 +130,20 @@ const RARITY_GLOWS: Record<string, string> = {
       height: 100%;
       object-fit: contain;
       display: block;
-      filter:
-        drop-shadow(0 16px 22px rgba(0, 0, 0, 0.55))
-        drop-shadow(0 0 10px rgba(0, 0, 0, 0.3));
-      transition: filter 0.25s ease;
+      /* box-shadow en vez de filter:drop-shadow: la sombra de un filtro convierte
+         cada carta en su propia capa GPU (con 146 cartas son 146 capas que se
+         recomponen en cada frame). box-shadow es mucho más barato y NO promueve
+         capa por carta. El border-radius hace que la sombra siga las esquinas
+         redondeadas de la carta (≈ radio estándar TCG 5% / 3.6%). */
+      border-radius: 5% / 3.6%;
+      box-shadow: 0 14px 20px rgba(0, 0, 0, 0.6);
+      transition: box-shadow 0.25s ease;
     }
 
     .card-item:hover .card-image-wrapper img {
-      filter:
-        drop-shadow(0 22px 28px rgba(0, 0, 0, 0.6))
-        drop-shadow(0 0 18px var(--rarity-glow));
+      box-shadow:
+        0 22px 28px rgba(0, 0, 0, 0.6),
+        0 0 18px var(--rarity-glow);
     }
 
     /* ── Hover tooltip (always to the right) ── */
@@ -156,16 +160,18 @@ const RARITY_GLOWS: Record<string, string> = {
       background: rgba(10, 11, 16, 0.92);
       border: 1px solid var(--rarity-color);
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 14px var(--rarity-glow);
-      backdrop-filter: blur(8px);
       opacity: 0;
       pointer-events: none;
       transition: opacity 180ms ease, transform 200ms ease;
       font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
     }
+    /* El backdrop-filter es muy caro en GPU; sólo se activa en el tooltip visible
+       (hover). Antes vivía en las ~146 tarjetas a la vez, repintándose por frame. */
     .card-item:hover .card-tooltip {
       opacity: 1;
       transform: translate(0, -50%);
       transition-delay: 200ms;
+      backdrop-filter: blur(8px);
     }
 
     .card-item.tooltip-left .card-tooltip {
@@ -272,6 +278,17 @@ const RARITY_GLOWS: Record<string, string> = {
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
+    }
+
+    @media (hover: none) {
+      .card-item:hover {
+        transform: none;
+        will-change: auto;
+      }
+
+      .card-tooltip {
+        display: none;
+      }
     }
 
     .card-info {

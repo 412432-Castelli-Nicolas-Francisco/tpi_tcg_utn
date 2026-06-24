@@ -170,28 +170,9 @@
 }
 
 .coll-header-progress-bar {
-  position: relative;
   height: 100%;
   background: linear-gradient(90deg,#8a6e1a,#e8c547);
-  box-shadow: 0 0 10px rgba(201,162,39,0.6);
   transition: width 0.4s;
-  overflow: hidden;
-}
-
-.coll-header-progress-bar::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
-  animation: progressShimmer 2.5s ease-in-out infinite;
-}
-
-@keyframes progressShimmer {
-  0% { left: -60%; }
-  100% { left: 100%; }
 }
 
 /* ── Banner hero ── */
@@ -262,23 +243,10 @@
 }
 
 .banner-progress-bar {
-  position: relative;
   height: 100%;
   background: linear-gradient(90deg, #8a6e1a, #e8c547);
   border-radius: 999px;
   transition: width 0.4s ease;
-  overflow: hidden;
-}
-
-.banner-progress-bar::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -60%;
-  width: 50%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
-  animation: progressShimmer 2.5s ease-in-out infinite;
 }
 
 /* ── Banner search ── */
@@ -547,6 +515,17 @@
   max-width: 1280px;
   margin: 0 auto;
   align-content: start;
+  /* Aísla layout/pintado del resto de la página y permite saltar cartas
+     fuera del viewport del contenedor de scroll. */
+  contain: layout paint style;
+  content-visibility: auto;
+  contain-intrinsic-size: 720px;
+}
+
+.collection-grid app-card-item {
+  display: block;
+  content-visibility: auto;
+  contain-intrinsic-size: 180px 252px;
 }
 
 .collection-grid::-webkit-scrollbar {
@@ -558,12 +537,54 @@
   border-radius: 9999px;
 }
 
+/* Tablet landscape */
 @media (max-width: 1100px) {
   .collection-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
+/* Tablet / stats wrap */
+@media (max-width: 900px) {
+  .coll-header-stats {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .coll-header-stat-value {
+    font-size: 22px;
+  }
+}
+
+/* Tablet portrait / mobile landscape */
+@media (max-width: 768px) {
+  .collection-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .collection-filters {
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .filters-left {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .filters-left::-webkit-scrollbar { display: none; }
+
+  .filters-right {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .filters-right::-webkit-scrollbar { display: none; }
+}
+
+/* Mobile portrait — grid 2 cols (original breakpoint restaurado) */
 @media (max-width: 650px) {
   .collection-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -579,6 +600,13 @@
 
   .coll-header-search {
     width: 100%;
+  }
+}
+
+/* Mobile pequeño — padding ajustado */
+@media (max-width: 480px) {
+  .collection-page {
+    padding: 10px 12px;
   }
 }
 
@@ -616,4 +644,24 @@
 }
 
 
+/* ── Skeleton loading ── */
+.skeleton-card {
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  aspect-ratio: 245 / 342;
+  overflow: hidden;
+  position: relative;
+}
 
+.skeleton-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.07) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.8s ease-in-out 3;
+}
+
+@keyframes skeletonShimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}

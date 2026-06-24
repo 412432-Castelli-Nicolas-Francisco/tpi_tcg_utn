@@ -42,6 +42,38 @@ const AVATARS = [
 
     .frame--top    .nametag { color: #fecaca; }
     .frame--bottom .nametag { color: #bfdbfe; }
+
+    @media (max-width: 640px) {
+      .frame {
+        gap: .35rem;
+        max-width: 100%;
+        padding: .2rem .42rem;
+        border-width: 1px;
+      }
+
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-width: 1px;
+      }
+
+      .nametag {
+        min-width: 0;
+        padding-right: 0;
+      }
+
+      .nick {
+        max-width: 5.8rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: .68rem;
+      }
+
+      .turn-pill {
+        font-size: .52rem;
+      }
+    }
   `],
   host: { class: 'block' },
 })

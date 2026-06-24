@@ -594,3 +594,17 @@
     letter-spacing: 1px;
   }
 }
+
+/* ─── Mobile: legible title sizes for narrow viewports ─── */
+
+@media (max-width: 768px) {
+  .welcome-title {
+    font-size: clamp(13px, 3.5vw, 20px);
+    padding: 0 20px;
+    max-width: 90vw;
+  }
+
+  .welcome-name {
+    font-size: clamp(32px, 9vw, 56px);
+  }
+}

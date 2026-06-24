@@ -726,10 +726,284 @@
   .rd-two-col     { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 560px) {
-  .rd-ranks-grid  { grid-template-columns: repeat(2, 1fr); }
-  .rd-body        { padding: 20px; }
-  .rd-header      { padding: 18px 20px 16px; }
+@media (max-width: 640px) {
+  .rd-backdrop {
+    align-items: stretch;
+    justify-content: stretch;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.62);
+  }
+
+  .rd-modal {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .rd-embers {
+    display: none;
+  }
+
+  .rd-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    align-items: flex-start;
+    padding: max(14px, env(safe-area-inset-top)) 14px 12px;
+    gap: 12px;
+    background:
+      linear-gradient(135deg, rgba(201, 162, 39, 0.12), rgba(220, 38, 38, 0.06) 48%, transparent),
+      rgba(8, 9, 15, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .rd-header-left {
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .rd-header-sword {
+    display: none;
+  }
+
+  .rd-title {
+    font-size: clamp(17px, 5.2vw, 22px);
+    line-height: 1.08;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+
+  .rd-subtitle {
+    margin-top: 6px;
+    font-size: 8px;
+    line-height: 1.35;
+    letter-spacing: 0.1em;
+  }
+
+  .rd-close {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+  }
+
+  .rd-body {
+    padding: 18px 14px max(24px, env(safe-area-inset-bottom));
+    gap: 28px;
+  }
+
+  .rd-section {
+    gap: 14px;
+  }
+
+  .rd-section-title {
+    gap: 8px;
+    font-size: 9px;
+    line-height: 1.35;
+    letter-spacing: 0.13em;
+    white-space: normal;
+  }
+
+  .rd-section-title > span:not(.rd-section-line) {
+    min-width: 0;
+    text-align: center;
+  }
+
+  .rd-section-line {
+    min-width: 22px;
+  }
+
+  .rd-section-desc {
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .rd-ranks-grid {
+    display: flex;
+    gap: 10px;
+    margin-inline: -14px;
+    padding: 2px 14px 10px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .rd-ranks-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rd-rank-card {
+    flex: 0 0 min(42vw, 150px);
+    scroll-snap-align: start;
+    padding: 8px 8px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .rd-rank-card:hover {
+    transform: none;
+  }
+
+  .rd-rank-img {
+    max-height: 96px;
+  }
+
+  .rd-rank-name {
+    font-size: 10px;
+    letter-spacing: 0.07em;
+  }
+
+  .rd-rank-elo,
+  .rd-rank-gap {
+    font-size: 9px;
+  }
+
+  .rd-two-col,
+  .rd-col-stack {
+    gap: 22px;
+  }
+
+  .rd-info-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .rd-info-card {
+    padding: 12px;
+    border-radius: 10px;
+  }
+
+  .rd-info-value {
+    font-size: 23px;
+  }
+
+  .rd-info-value--sm {
+    font-size: 16px;
+    line-height: 1.2;
+  }
+
+  .rd-elo-row {
+    gap: 9px;
+    padding: 10px 11px;
+  }
+
+  .rd-elo-row p,
+  .rd-rule {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .rd-badge {
+    padding: 3px 7px;
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .rd-xp-table {
+    table-layout: fixed;
+    font-size: 11px;
+  }
+
+  .rd-xp-table th,
+  .rd-xp-table td {
+    padding: 8px 6px;
+  }
+
+  .rd-xp-table th {
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .rd-result {
+    padding-inline: 6px;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+
+  .rd-ko-block {
+    padding: 12px;
+  }
+
+  .rd-ko-sub {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .rd-ko-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .rd-ko-card-bottom {
+    align-items: flex-start;
+  }
+
+  .rd-level-track {
+    margin-inline: -14px;
+    padding: 22px 14px 8px;
+  }
+
+  .rd-level-node {
+    width: 42px;
+    height: 42px;
+  }
+
+  .rd-level-seg {
+    min-width: 56px;
+  }
+
+  .rd-zoom-backdrop {
+    gap: 18px;
+    padding: max(22px, env(safe-area-inset-top)) 14px max(22px, env(safe-area-inset-bottom));
+  }
+
+  .rd-zoom-card {
+    max-width: 100%;
+    padding: 20px 12px 14px;
+  }
+
+  .rd-zoom-img {
+    width: min(78vw, 300px);
+    height: auto;
+    max-height: 42vh;
+  }
+
+  .rd-zoom-name {
+    font-size: 17px;
+    line-height: 1.2;
+    letter-spacing: 0.12em;
+    text-align: center;
+  }
+
+  .rd-zoom-hint {
+    font-size: 9px;
+    line-height: 1.4;
+    text-align: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .rd-body {
+    padding-inline: 10px;
+  }
+
+  .rd-ranks-grid,
+  .rd-level-track {
+    margin-inline: -10px;
+    padding-inline: 10px;
+  }
+
+  .rd-rank-card {
+    flex-basis: 138px;
+  }
+
+  .rd-xp-table th,
+  .rd-xp-table td {
+    padding-inline: 4px;
+  }
 }
 
 /* ── Rank card clickable hint ─────────────────────────── */

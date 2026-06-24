@@ -53,16 +53,19 @@ export class LobbyPlayComponent implements OnInit, OnDestroy {
       id: 'pve',
       title: 'LOBBY.MODE.PVE.TITLE',
       imageUrl: '/lobby-modes/pve-play-vs-bot.jpg',
+      mobileImageUrl: '/lobby-modes/pve-mobile.jpg',
     },
     {
       id: 'private',
       title: 'LOBBY.MODE.PRIVATE.TITLE',
       imageUrl: '/lobby-modes/private-room-versus.jpg',
+      mobileImageUrl: '/lobby-modes/pvp-mobile.jpg',
     },
     {
       id: 'ranked',
       title: 'LOBBY.MODE.RANKED.TITLE',
       imageUrl: '/lobby-modes/ranked-play.jpg',
+      mobileImageUrl: '/lobby-modes/ranked-mobile.jpg',
     },
   ];
 

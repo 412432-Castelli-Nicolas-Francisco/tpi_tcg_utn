@@ -252,6 +252,52 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     /* Opponent: stack visually reads top-down (label below, badge above). */
     .dd--opponent .pile { flex-direction: column-reverse; }
     .dd--opponent .badge { bottom: auto; top: -6px; }
+
+    @media (max-width: 640px) {
+      .dd {
+        gap: .12rem;
+        padding: .12rem;
+      }
+
+      .pile {
+        gap: .12rem;
+      }
+
+      .pile::after {
+        display: none;
+      }
+
+      .pile__label {
+        max-width: 3.6rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: .43rem;
+        letter-spacing: .06em;
+      }
+
+      .dd:not(.dd--opponent) .pile__label {
+        transform: none;
+      }
+
+      .card-back {
+        border-width: 1px;
+        border-radius: 6px;
+      }
+
+      .card-img,
+      .card-empty {
+        border-radius: 5px;
+      }
+
+      .badge {
+        right: -6px;
+        bottom: -5px;
+        min-width: 22px;
+        padding: 1px 5px;
+        font-size: .62rem;
+      }
+    }
   `],
   host: { class: 'block' },
 })

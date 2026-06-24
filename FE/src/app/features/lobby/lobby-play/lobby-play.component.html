@@ -86,8 +86,14 @@
               (click)="selectMode(mode.id)"
               (animationend)="completeModeTransition(mode.id, $event)"
             >
-              <img class="mode-art" [src]="mode.imageUrl" alt="" aria-hidden="true" />
-              <img class="mode-art mode-art--color" [src]="mode.imageUrl" alt="" aria-hidden="true" />
+              <picture class="mode-picture" aria-hidden="true">
+                <source media="(max-width: 820px)" [srcset]="mode.mobileImageUrl" />
+                <img class="mode-art" [src]="mode.imageUrl" alt="" />
+              </picture>
+              <picture class="mode-picture mode-picture--color" aria-hidden="true">
+                <source media="(max-width: 820px)" [srcset]="mode.mobileImageUrl" />
+                <img class="mode-art mode-art--color" [src]="mode.imageUrl" alt="" />
+              </picture>
               <span class="mode-shade" aria-hidden="true"></span>
               <span class="mode-accent" aria-hidden="true"></span>
               <span class="mode-transition-sweep" aria-hidden="true"></span>

@@ -114,6 +114,40 @@ import { ChatWindowComponent } from '../../chat-window/chat-window.component';
         height: min(240px, calc(100dvh - 80px));
       }
     }
+
+    @media (max-width: 640px) {
+      .toggle {
+        width: 42px;
+        height: 42px;
+        font-size: 1.15rem;
+        border-width: 1px;
+      }
+
+      .panel {
+        left: .5rem;
+        right: .5rem;
+        bottom: calc(var(--hand-zone-h, 112px) + 3.5rem + max(.45rem, env(safe-area-inset-bottom)));
+        width: auto;
+        height: min(36dvh, 18rem);
+        border: 1px solid rgba(255, 255, 255, .14);
+        border-radius: 12px;
+        opacity: 0;
+        transform: translateY(12px);
+        pointer-events: none;
+        transition: opacity .18s ease, transform .18s ease;
+      }
+
+      .panel--open {
+        left: .5rem;
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+
+      .panel__header {
+        min-height: 44px;
+      }
+    }
   `],
   host: { class: 'block' },
 })

@@ -7,6 +7,7 @@ import {
   EventEmitter,
   HostListener,
   Input,
+  NgZone,
   OnChanges,
   Output,
   SimpleChanges,
@@ -116,7 +117,7 @@ const RARITY_LABELS: Record<string, string> = {
             <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
               <div class="spotlight-card-column">
                 <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
-                <div class="spot-card-tilt-wrap" (mousemove)="onTiltMove($event)" (mouseleave)="onTiltLeave($event)">
+                <div class="spot-card-tilt-wrap">
                   <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name" class="spot-card-img-bare" 
                        [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')" />
                 </div>
@@ -184,7 +185,7 @@ const RARITY_LABELS: Record<string, string> = {
                 <div class="flip-inner" [class.flipped]="showCardBack()">
 
                   <div class="flip-face front">
-                    <div class="spot-card-tilt-wrap" (mousemove)="onTiltMove($event)" (mouseleave)="onTiltLeave($event)">
+                    <div class="spot-card-tilt-wrap">
                       <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name"
                            class="panel-card-img"
                            [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
@@ -365,7 +366,7 @@ const RARITY_LABELS: Record<string, string> = {
               <div class="card-flip-wrapper" (click)="showCardBack.set(!showCardBack())">
                 <div class="flip-inner" [class.flipped]="showCardBack()">
                   <div class="flip-face front">
-                    <div class="spot-card-tilt-wrap" (mousemove)="onTiltMove($event)" (mouseleave)="onTiltLeave($event)">
+                    <div class="spot-card-tilt-wrap">
                       <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name"
                            class="fullscreen-card-img"
                            [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
@@ -538,18 +539,51 @@ const RARITY_LABELS: Record<string, string> = {
           <div class="split-left">
             <div class="sr-rarity-eyebrow">★ {{ rarityLabel(rk) }}</div>
             <div class="split-card-scene" #splitCardEl>
-              <div class="spot-card-tilt-wrap"
-                   (mousemove)="onTiltMove($event)"
-                   (mouseleave)="onTiltLeave($event)">
-                <img [src]="cardValue.imageLargeUrl"
-                     [alt]="cardName || cardValue.name"
-                     class="split-card-img"
-                     [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
-                     [style.--rarity-color]="rarityColor(rk)"
-                     [style.--rarity-glow]="rarityGlow(rk)"
-                     draggable="false"
-                     #splitCardImg />
-              </div>
+              @if (holoRarity(cardValue); as holoRk) {
+                <!-- Holograma en capas (estilo simeydotme/pokemon-cards-css), conservando el
+                     mismo tilt de inspección. Si la carta tiene máscara, el shine se recorta a
+                     su silueta (holo sólo en la parte blanca); si no, cubre toda la carta. -->
+                <div class="spot-card-tilt-wrap holo-tilt-wrap">
+                  <div class="card holo-card"
+                       #holoCard
+                       [class.masked]="!!holoMask(cardValue)"
+                       [attr.data-rarity]="holoRk"
+                       [attr.data-supertype]="cardValue.supertype"
+                       [attr.data-subtypes]="(cardValue.subtypes || []).join(' ').toLowerCase()"
+                       [style.--mask]="holoMask(cardValue) ? 'url(' + holoMask(cardValue) + ')' : null"
+                       [style.--rarity-color]="rarityColor(rk)"
+                       [style.--rarity-glow]="rarityGlow(rk)">
+                    <div class="card__translater">
+                      <div class="card__rotator">
+                        <img class="card__front"
+                             [src]="cardValue.imageLargeUrl"
+                             [alt]="cardName || cardValue.name"
+                             draggable="false" />
+                        <div class="card__shine"></div>
+                      </div>
+                    </div>
+                    <!-- Dorso (mismo que el mazo en partida): visible al girar la carta. -->
+                    <img class="card-back-face" src="/card-back.png" alt="" aria-hidden="true" draggable="false" />
+                  </div>
+                </div>
+              } @else {
+                <div class="spot-card-tilt-wrap">
+                  <div class="split-flip">
+                    <img [src]="cardValue.imageLargeUrl"
+                         [alt]="cardName || cardValue.name"
+                         class="split-card-img"
+                         [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
+                         [style.--rarity-color]="rarityColor(rk)"
+                         [style.--rarity-glow]="rarityGlow(rk)"
+                         draggable="false"
+                         #splitCardImg />
+                    <!-- Glare común (efecto "basic"): brillo radial suave bajo el puntero. -->
+                    <div class="split-card-glare" aria-hidden="true"></div>
+                    <!-- Dorso (mismo que el mazo en partida): visible al girar la carta. -->
+                    <img class="split-card-back" src="/card-back.png" alt="" aria-hidden="true" draggable="false" />
+                  </div>
+                </div>
+              }
             </div>
             <div class="sr-card-footer">
               @if (cardValue.artist) { <span>{{ cardValue.artist }}</span> }
@@ -1202,23 +1236,71 @@ const RARITY_LABELS: Record<string, string> = {
       justify-content: center;
       flex: 1;
       width: 100%;
+      /* Escena 3D para el flip/giro: la perspectiva va en el padre y el wrap es el "flipper". */
+      perspective: 1000px;
     }
 
     .split-left .spot-card-tilt-wrap {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       width: 100%;
       height: 100%;
+      transform-style: preserve-3d;
+    }
+
+    /* Contenedor de flip de la carta plana: con el aspecto exacto de la carta (rompe la
+       circularidad del max-width). Frente, glare y dorso lo llenan por igual → sin franjas. */
+    .split-flip {
+      position: relative;
+      width: min(85%, calc(56vh * 0.7168));
+      aspect-ratio: 734 / 1024;
+      transform-style: preserve-3d;
     }
 
     .split-card-img {
-      max-height: 56vh;
-      width: auto;
-      max-width: 85%;
+      width: 100%;
+      height: 100%;
       object-fit: contain;
       border-radius: 10px;
       filter: drop-shadow(0 12px 32px rgba(0,0,0,0.7)) drop-shadow(0 0 18px var(--rarity-glow, rgba(201,162,39,0.3)));
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Dorso: la caja ya tiene el aspecto exacto de la carta, así que object-fit cover la llena
+       por completo (recorte imperceptible, ~0.5%) y el dorso queda del mismo tamaño que el frente. */
+    .split-card-back {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px;
+      transform: rotateY(180deg);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Glare común (efecto "basic"): brillo radial que sigue el puntero, sólo en hover/arrastre. */
+    .split-card-glare {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      background-image: radial-gradient(
+        farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+        hsla(0, 0%, 100%, 0.4) 6%,
+        hsla(0, 0%, 100%, 0.12) 24%,
+        transparent 52%
+      );
+      mix-blend-mode: overlay;
+      opacity: var(--glare-o, 0);
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
     .sr-card-footer {
       display: flex; gap: 0.75rem;
@@ -1473,10 +1555,14 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   private readonly anim = inject(AnimationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly elRef = inject(ElementRef);
+  private readonly zone = inject(NgZone);
 
   private flotacionTL: gsap.core.Timeline | null = null;
   private glowTL: gsap.core.Timeline | null = null;
   private splitTL: gsap.core.Timeline | null = null;
+
+  /** Cleanups de los listeners de tilt (registrados fuera de la zona de Angular). */
+  private tiltCleanups: (() => void)[] = [];
 
   @Input({ required: true }) cardId!: string;
   @Input() displayMode: 'collection' | 'match' | 'panel' | 'fullscreen' | 'split' = 'collection';
@@ -1485,6 +1571,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   @Output() close = new EventEmitter<void>();
 
   @ViewChild('splitCardImg') splitCardImgEl?: ElementRef<HTMLElement>;
+  @ViewChild('holoCard') holoCardEl?: ElementRef<HTMLElement>;
 
   card = signal<Card | null>(null);
   isLoading = signal(false);
@@ -1548,6 +1635,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
       this.anim.kill(this.flotacionTL);
       this.anim.kill(this.glowTL);
       this.anim.kill(this.splitTL);
+      this.detachTiltListeners();
     });
   }
 
@@ -1558,6 +1646,9 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   }
 
   private runEntranceAnim() {
+    // Re-engancha los listeners de tilt sobre las cartas ya renderizadas.
+    this.attachTiltListeners();
+
     if (this.displayMode === 'split') {
       setTimeout(() => this.runSplitCardAnim());
       return;
@@ -1590,7 +1681,15 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   }
 
   private runSplitCardAnim(): void {
-    const el = this.splitCardImgEl?.nativeElement;
+    // Se anima el CONTENEDOR que tiene frente + dorso (no la imagen sola), para que ambas caras
+    // floten/escalen juntas y queden idénticas: la holo-card en EX, o el .split-flip en planas.
+    const holoEl = this.holoCardEl?.nativeElement ?? null;
+    const isHolo = !!holoEl;
+    const el =
+      holoEl ??
+      (this.splitCardImgEl?.nativeElement?.closest('.split-flip') as HTMLElement | null) ??
+      this.splitCardImgEl?.nativeElement ??
+      null;
     if (!el) return;
 
     this.anim.kill(this.splitTL);
@@ -1620,15 +1719,15 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
       repeat: -1,
     }, '+=0.1');
 
-    const rarityColor = el.style.getPropertyValue('--rarity-color') || 'rgba(255,255,255,0.4)';
-
-    tl.to(el, {
-      filter: `drop-shadow(0 0 28px ${rarityColor}) drop-shadow(0 8px 16px rgba(0,0,0,0.6))`,
-      duration: 1.8,
-      ease: 'sine.inOut',
-      yoyo: true,
-      repeat: -1,
-    }, '<');
+    // Glow estático sólo para holo (la holo-card no tiene sombra CSS propia). Se usa box-shadow
+    // y NO filter, porque filter aplana el contexto preserve-3d y rompería el flip del dorso.
+    // Las planas ya tienen su drop-shadow en .split-card-img.
+    if (isHolo) {
+      const rarityColor = el.style.getPropertyValue('--rarity-color') || 'rgba(255,255,255,0.4)';
+      this.anim.set(el, {
+        boxShadow: `0 0 22px ${rarityColor}, 0 8px 16px rgba(0,0,0,0.55)`,
+      });
+    }
 
     this.splitTL = tl;
   }
@@ -1643,19 +1742,176 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     });
   }
 
-  onTiltMove(event: MouseEvent) {
-    if (this.showCardBack()) return;
-    const el = event.currentTarget as HTMLElement;
-    const rect = el.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width;
-    const py = (event.clientY - rect.top) / rect.height;
+  /**
+   * Engancha el tilt de inspección (y el movimiento del holo en cartas EX) directamente
+   * sobre los `.spot-card-tilt-wrap` ya renderizados. Los listeners corren FUERA de la zona
+   * de Angular (sin disparar change-detection por cada mousemove), las escrituras al DOM se
+   * coalescen con requestAnimationFrame (1 por frame) y el rect se cachea por sesión de hover.
+   * El efecto visual es idéntico al de los handlers anteriores.
+   */
+  private attachTiltListeners(): void {
+    this.detachTiltListeners();
 
-    el.style.transform = `perspective(1000px) rotateX(${((py - 0.5) * -12).toFixed(1)}deg) rotateY(${((px - 0.5) * 12).toFixed(1)}deg) scale(1.03)`;
+    this.zone.runOutsideAngular(() => {
+      const wraps = this.elRef.nativeElement.querySelectorAll(
+        '.spot-card-tilt-wrap',
+      ) as NodeListOf<HTMLElement>;
+
+      // El giro 360° por arrastre sólo se habilita en el detalle (split).
+      const dragEnabled = this.displayMode === 'split';
+      const DRAG_SENSITIVITY = 0.5; // grados por píxel arrastrado
+
+      wraps.forEach((wrap) => {
+        const holo = wrap.querySelector('.holo-card') as HTMLElement | null;
+        let rect: DOMRect | null = null;
+        let rafId = 0;
+        let lastX = 0;
+        let lastY = 0;
+        let frame = 0;
+        // Rotación acumulada por arrastre (persiste tras soltar). El tilt de hover se suma encima.
+        let baseRotX = 0;
+        let baseRotY = 0;
+        let hovering = false;
+        let dragging = false;
+        let dragPrevX = 0;
+        let dragPrevY = 0;
+
+        const apply = (): void => {
+          rafId = 0;
+          if (!rect) return;
+          const px = (lastX - rect.left) / rect.width;
+          const py = (lastY - rect.top) / rect.height;
+
+          // Tilt suave de hover (±12°), que se suma a la rotación de arrastre. Transform puro.
+          const tiltX = hovering ? (py - 0.5) * -12 : 0;
+          const tiltY = hovering ? (px - 0.5) * 12 : 0;
+          const scale = hovering ? 1.03 : 1;
+          // En split la perspectiva la da la escena (.split-card-scene) para que el flip 3D del
+          // dorso funcione; en el resto va inline en el propio transform.
+          const persp = dragEnabled ? '' : 'perspective(1000px) ';
+          wrap.style.transform =
+            `${persp}rotateY(${(baseRotY + tiltY).toFixed(1)}deg) ` +
+            `rotateX(${(baseRotX + tiltX).toFixed(1)}deg) scale(${scale})`;
+
+          // El holo cambia background-position → fuerza repaint de una capa con blend+filter+máscara.
+          // Se actualiza a ~30fps (1 de cada 2 frames): imperceptible en la iridiscencia, mitad de paint.
+          if (holo) {
+            const active = hovering || dragging;
+            if (active && (frame++ & 1) === 0) {
+              const pxPct = Math.min(Math.max(px * 100, 0), 100);
+              const pyPct = Math.min(Math.max(py * 100, 0), 100);
+              const fromCenter = Math.min(Math.hypot(px - 0.5, py - 0.5) / 0.5, 1);
+              holo.style.setProperty('--pointer-x', `${pxPct.toFixed(1)}%`);
+              holo.style.setProperty('--pointer-y', `${pyPct.toFixed(1)}%`);
+              holo.style.setProperty('--pointer-from-left', Math.min(Math.max(px, 0), 1).toFixed(2));
+              holo.style.setProperty('--pointer-from-top', Math.min(Math.max(py, 0), 1).toFixed(2));
+              holo.style.setProperty('--pointer-from-center', fromCenter.toFixed(2));
+              holo.style.setProperty('--background-x', `${(37 + (pxPct / 100) * 26).toFixed(1)}%`);
+              holo.style.setProperty('--background-y', `${(33 + (pyPct / 100) * 34).toFixed(1)}%`);
+              holo.style.setProperty('--card-opacity', '1');
+            } else if (!active) {
+              holo.style.setProperty('--card-opacity', '0');
+              holo.style.setProperty('--pointer-from-center', '0');
+              holo.style.setProperty('--background-x', '50%');
+              holo.style.setProperty('--background-y', '50%');
+            }
+          } else {
+            // Carta plana (común): glare radial suave que sigue el puntero (efecto "basic").
+            const active = hovering || dragging;
+            if (active) {
+              wrap.style.setProperty('--pointer-x', `${Math.min(Math.max(px * 100, 0), 100).toFixed(1)}%`);
+              wrap.style.setProperty('--pointer-y', `${Math.min(Math.max(py * 100, 0), 100).toFixed(1)}%`);
+              wrap.style.setProperty('--glare-o', '1');
+            } else {
+              wrap.style.setProperty('--glare-o', '0');
+            }
+          }
+        };
+
+        const schedule = (): void => {
+          if (!rafId) rafId = requestAnimationFrame(apply);
+        };
+
+        const onMove = (event: MouseEvent): void => {
+          if (dragging || this.showCardBack()) return;
+          hovering = true;
+          if (!rect) rect = wrap.getBoundingClientRect();
+          lastX = event.clientX;
+          lastY = event.clientY;
+          schedule();
+        };
+
+        const onLeave = (): void => {
+          if (dragging) return;
+          hovering = false;
+          schedule();
+        };
+
+        // ── Arrastre para girar 360° (sólo split) ──
+        const onDragMove = (event: MouseEvent): void => {
+          baseRotY += (event.clientX - dragPrevX) * DRAG_SENSITIVITY;
+          baseRotX -= (event.clientY - dragPrevY) * DRAG_SENSITIVITY;
+          dragPrevX = event.clientX;
+          dragPrevY = event.clientY;
+          lastX = event.clientX;
+          lastY = event.clientY;
+          schedule();
+        };
+
+        const onUp = (): void => {
+          dragging = false;
+          wrap.style.cursor = 'grab';
+          window.removeEventListener('mousemove', onDragMove);
+          window.removeEventListener('mouseup', onUp);
+          schedule();
+        };
+
+        const onDown = (event: MouseEvent): void => {
+          if (this.showCardBack()) return;
+          dragging = true;
+          hovering = false; // sin tilt mientras se arrastra
+          dragPrevX = event.clientX;
+          dragPrevY = event.clientY;
+          if (!rect) rect = wrap.getBoundingClientRect();
+          wrap.style.cursor = 'grabbing';
+          window.addEventListener('mousemove', onDragMove);
+          window.addEventListener('mouseup', onUp);
+          event.preventDefault();
+        };
+
+        // Doble click: vuelve al frente con una transición suave.
+        const onDblClick = (): void => {
+          baseRotX = 0;
+          baseRotY = 0;
+          wrap.style.transition = 'transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1)';
+          schedule();
+          window.setTimeout(() => { wrap.style.transition = ''; }, 480);
+        };
+
+        wrap.addEventListener('mousemove', onMove);
+        wrap.addEventListener('mouseleave', onLeave);
+        if (dragEnabled) {
+          wrap.addEventListener('mousedown', onDown);
+          wrap.addEventListener('dblclick', onDblClick);
+          wrap.style.cursor = 'grab';
+        }
+
+        this.tiltCleanups.push(() => {
+          wrap.removeEventListener('mousemove', onMove);
+          wrap.removeEventListener('mouseleave', onLeave);
+          wrap.removeEventListener('mousedown', onDown);
+          wrap.removeEventListener('dblclick', onDblClick);
+          window.removeEventListener('mousemove', onDragMove);
+          window.removeEventListener('mouseup', onUp);
+          if (rafId) cancelAnimationFrame(rafId);
+        });
+      });
+    });
   }
 
-  onTiltLeave(event: MouseEvent) {
-    const el = event.currentTarget as HTMLElement;
-    el.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1)';
+  private detachTiltListeners(): void {
+    this.tiltCleanups.forEach((fn) => fn());
+    this.tiltCleanups = [];
   }
 
   loadCard(cardId: string) {
@@ -1764,30 +2020,50 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     return 'Unable to load card details';
   }
 
+  /** Las cartas EX reciben el holograma (con o sin máscara). */
   isHoloEX(card: Card): boolean {
     return card.subtypes?.includes('EX') === true;
   }
 
-  onHoloPointerMove(event: PointerEvent, cardEl: HTMLElement): void {
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const px = Math.min(Math.max(((event.clientX - rect.left) / rect.width) * 100, 0), 100);
-    const py = Math.min(Math.max(((event.clientY - rect.top) / rect.height) * 100, 0), 100);
-    const cx = px - 50;
-    const cy = py - 50;
-    cardEl.style.setProperty('--pointer-x', `${px.toFixed(1)}%`);
-    cardEl.style.setProperty('--pointer-y', `${py.toFixed(1)}%`);
-    cardEl.style.setProperty('--background-x', `${(37 + (px / 100) * 26).toFixed(1)}%`);
-    cardEl.style.setProperty('--background-y', `${(33 + (py / 100) * 34).toFixed(1)}%`);
-    cardEl.style.setProperty('--rotate-x', `${(-cx / 3.5).toFixed(1)}deg`);
-    cardEl.style.setProperty('--rotate-y', `${(cy / 3.5).toFixed(1)}deg`);
-    cardEl.style.setProperty('--card-opacity', '1');
+  /** Efectos holo especiales por id de carta (rareza forzada, fuera de la lógica EX). */
+  private static readonly HOLO_FX: Record<string, string> = {
+    'xy1-42': 'rare holo',   // Pikachu → holofoil rare clásico (regular-holo)
+  };
+
+  /**
+   * Rareza (data-rarity) con la que se pinta el holo de esta carta, o null si no lleva holo.
+   * Las EX usan su rareza real; las cartas con efecto especial usan su hook dedicado.
+   */
+  holoRarity(card: Card): string | null {
+    const fx = CardDetailComponent.HOLO_FX[card.id] ?? CardDetailComponent.HOLO_FX[card.cardId ?? ''];
+    if (fx) return fx;
+    if (this.isHoloEX(card)) return (card.rarity || '').toLowerCase();
+    return null;
   }
 
-  onHoloPointerLeave(cardEl: HTMLElement): void {
-    cardEl.style.setProperty('--rotate-x', '0deg');
-    cardEl.style.setProperty('--rotate-y', '0deg');
-    cardEl.style.setProperty('--card-opacity', '0');
-    cardEl.style.setProperty('--background-x', '50%');
-    cardEl.style.setProperty('--background-y', '50%');
+  /** Máscaras de holo por id de carta (silueta: blanco = donde se ve el holo). */
+  private static readonly HOLO_MASKS: Record<string, string> = {
+    'xy1-1':   'custom-cards/pokemon-ex/xy1-1_mask.png',
+    'xy1-42':  'custom-cards/pokemon-ex/xy1-42_mask.png',
+    'xy1-2':   'custom-cards/pokemon-ex/xy1-2_mask.png',
+    'xy1-29':  'custom-cards/pokemon-ex/xy1-29_mask.png',
+    'xy1-30':  'custom-cards/pokemon-ex/xy1-30_mask.png',
+    'xy1-46':  'custom-cards/pokemon-ex/xy1-46_mask.png',
+    'xy1-79':  'custom-cards/pokemon-ex/xy1-79_mask.png',
+    'xy1-80':  'custom-cards/pokemon-ex/xy1-80_mask.png',
+    'xy1-97':  'custom-cards/pokemon-ex/xy1-97_mask.png',
+    'xy1-141': 'custom-cards/pokemon-ex/xy1-141_mask.png',
+    'xy1-143': 'custom-cards/pokemon-ex/xy1-143_mask.png',
+    'xy1-142': 'custom-cards/pokemon-ex/xy1-142_mask.png',
+    'xy1-144': 'custom-cards/pokemon-ex/xy1-144_mask.png',
+    'xy1-145': 'custom-cards/pokemon-ex/xy1-145_mask.png',
+    'xy1-146': 'custom-cards/pokemon-ex/xy1-146_mask.png',
+  };
+
+  /** Devuelve la URL de la máscara holo para la carta, o null si no tiene. */
+  holoMask(card: Card): string | null {
+    return CardDetailComponent.HOLO_MASKS[card.id]
+      ?? CardDetailComponent.HOLO_MASKS[card.cardId ?? '']
+      ?? null;
   }
 }

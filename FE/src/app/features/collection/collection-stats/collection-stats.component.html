@@ -89,8 +89,12 @@
     </div>
   } @else {
     <div class="collection-grid" (mouseenter)="showEnergyDropdown.set(false)">
-      @for (item of filteredItems(); track item.card.id) {
-        <app-card-item [card]="item.card" (click)="openSpotlight(item.card, item.count, $event)" />
+      @for (item of filteredItems(); track item.card.id; let i = $index) {
+        <app-card-item
+          [card]="item.card"
+          [index]="i"
+          (click)="openSpotlight(item.card, item.count, $event)"
+        />
       }
     </div>
   }

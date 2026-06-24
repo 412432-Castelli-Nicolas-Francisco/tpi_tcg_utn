@@ -58,4 +58,5 @@ export interface ModeCard {
   id: MatchmakingMode;
   title: string;
   imageUrl: string;
+  mobileImageUrl: string;
 }

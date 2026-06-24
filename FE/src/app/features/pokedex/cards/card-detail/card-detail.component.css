@@ -441,3 +441,14 @@
     height: min(368px, 115vw);
   }
 }
+
+@media (max-width: 390px) {
+  .spotlight-close {
+    top: 12px;
+    right: 12px;
+  }
+
+  .card-spotlight-overlay {
+    padding: 60px 10px 16px;
+  }
+}

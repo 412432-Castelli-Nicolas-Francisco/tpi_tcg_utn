@@ -510,6 +510,30 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
 }
 
 /* ═══════════════════════════════════════════════════════════════════
+   THROTTLE DE ANIMACIONES AMBIENTALES EN RUTAS DENSAS (collection/decks/shop)
+   Una animación `infinite` mantiene el compositor generando frames a 60fps;
+   con cientos de capas con sombra eso clava la GPU. Acá NO se apagan: se bajan
+   a ~30fps con `steps()` (cada step = duración_anim × 30). Siguen visibles pero
+   producen la mitad de frames → ~mitad de GPU. En home/world quedan a 60fps.
+   ═══════════════════════════════════════════════════════════════════ */
+.layout-container.fx-reduced .logo-orb {
+  animation-timing-function: steps(120) !important;   /* 4s   → ~30fps */
+}
+.layout-container.fx-reduced .nav-play-btn {
+  animation-timing-function: steps(78) !important;    /* 2.6s → ~30fps */
+}
+.layout-container.fx-reduced .nav-play-btn::after {
+  animation-timing-function: steps(96) !important;    /* 3.2s → ~30fps */
+}
+.layout-container.fx-reduced .active-game-pulse {
+  animation-timing-function: steps(60) !important;    /* 2s   → ~30fps */
+}
+.layout-container.fx-reduced .banner-progress-bar::after,
+.layout-container.fx-reduced .coll-header-progress-bar::after {
+  animation-timing-function: steps(75) !important;    /* 2.5s → ~30fps */
+}
+
+/* ═══════════════════════════════════════════════════════════════════
    POKÉMON HOLO CARD EFFECTS
    Portado de simeydotme/pokemon-cards-css (MIT) — crédito: @simeydotme
    ═══════════════════════════════════════════════════════════════════ */
@@ -527,6 +551,12 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
 /* Defaults del contenedor .card — estado inicial sin efecto visible */
 .card {
   --grain: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+  /* Glitter para efectos tipo rainbow/swsh-pikachu (textura generada en el proyecto). */
+  --glitter: url('/custom-cards/fx/glitter.png');
+  --glittersize: 25%;
+  --shift: 8%;
+  --pointer-from-left: 0.5;
+  --pointer-from-top: 0.5;
   --space: 5%;
   --angle: 133deg;
   --imgsize: cover;
@@ -652,12 +682,16 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   will-change: transform, opacity, background-image, background-size, background-position, filter;
 }
 
-/* ── v-regular (EX cards — portado de v-regular.css) ── */
-.card[data-rarity="rare holo v"]:not(.masked) .card__shine {
+/* ── v-regular (EX básicas — portado de v-regular.css) ──
+   Aplica a "rare holo v" y "rare holo ex". Las "rare ultra" (full-art) usan v-full-art (más abajo). */
+.card[data-rarity="rare holo v"]:not(.masked) .card__shine,
+.card[data-rarity="rare holo ex"]:not(.masked) .card__shine {
   filter: brightness(.7) contrast(2) saturate(.5);
 }
 .card[data-rarity="rare holo v"] .card__shine,
-.card[data-rarity="rare holo v"] .card__shine:after {
+.card[data-rarity="rare holo v"] .card__shine:after,
+.card[data-rarity="rare holo ex"] .card__shine,
+.card[data-rarity="rare holo ex"] .card__shine:after {
   --space: 5%;
   --angle: 133deg;
   --imgsize: 500px;
@@ -689,7 +723,8 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
     var(--background-x) var(--background-y);
   filter: brightness(.8) contrast(2.95) saturate(.65);
 }
-.card[data-rarity="rare holo v"] .card__shine:after {
+.card[data-rarity="rare holo v"] .card__shine:after,
+.card[data-rarity="rare holo ex"] .card__shine:after {
   content: "";
   background-position:
     center,
@@ -700,7 +735,8 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   filter: brightness(1) contrast(2.5) saturate(1.75);
   mix-blend-mode: soft-light;
 }
-.card[data-rarity="rare holo v"] .card__glare {
+.card[data-rarity="rare holo v"] .card__glare,
+.card[data-rarity="rare holo ex"] .card__glare {
   background-image: radial-gradient(
     farthest-corner circle at var(--pointer-x) var(--pointer-y),
     hsl(0,0%,100%) 0%, hsla(210,3%,54%,.33) 45%, hsla(0,0%,20%,.9) 130%
@@ -710,14 +746,290 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   filter: brightness(.9) contrast(1.75);
 }
 
+/* ── v-full-art (Rare Ultra / full-art EX — portado de v-full-art.css) ──
+   Foil angular que cubre toda la carta. Selector adaptado a data-rarity="rare ultra"
+   (sin el qualifier de supertype del upstream, porque acá el holo ya está acotado a
+   las EX con máscara). --foil → var(--grain) (no usamos textura de foil propia). */
+.card[data-rarity="rare ultra"] .card__shine,
+.card[data-rarity="rare ultra"] .card__shine:after {
+  --space: 5%;
+  --angle: 133deg;
+  --imgsize: cover;
+  background-image:
+    var(--grain),
+    repeating-linear-gradient(0deg,
+      var(--sunpillar-clr-1) calc(var(--space)*1),
+      var(--sunpillar-clr-2) calc(var(--space)*2),
+      var(--sunpillar-clr-3) calc(var(--space)*3),
+      var(--sunpillar-clr-4) calc(var(--space)*4),
+      var(--sunpillar-clr-5) calc(var(--space)*5),
+      var(--sunpillar-clr-6) calc(var(--space)*6),
+      var(--sunpillar-clr-1) calc(var(--space)*7)
+    ),
+    repeating-linear-gradient(var(--angle),
+      #0e152e 0%, hsl(180,10%,60%) 3.8%, hsl(180,29%,66%) 4.5%,
+      hsl(180,10%,60%) 5.2%, #0e152e 10%, #0e152e 12%
+    ),
+    radial-gradient(
+      farthest-corner circle at var(--pointer-x) var(--pointer-y),
+      hsla(0,0%,0%,.1) 12%, hsla(0,0%,0%,.15) 20%, hsla(0,0%,0%,.25) 120%
+    );
+  background-position:
+    center center,
+    0% var(--background-y),
+    calc(var(--background-x) + (var(--background-y) * 0.2)) var(--background-y),
+    var(--background-x) var(--background-y);
+  background-blend-mode: soft-light, hue, hard-light;
+  background-size: var(--imgsize), 200% 700%, 300% 100%, 200% 100%;
+  filter: brightness(calc((var(--pointer-from-center) * 0.4) + .4)) contrast(1.4) saturate(2.25);
+}
+.card[data-rarity="rare ultra"] .card__shine:after {
+  content: "";
+  background-position:
+    center center,
+    0% var(--background-y),
+    calc((var(--background-x) + (var(--background-y) * 0.2)) * -1) calc(var(--background-y) * -1),
+    var(--background-x) var(--background-y);
+  background-size: var(--imgsize), 200% 400%, 195% 100%, 200% 100%;
+  filter: brightness(calc((var(--pointer-from-center) * .4) + .8)) contrast(1.5) saturate(1.25);
+  mix-blend-mode: exclusion;
+}
+.card[data-rarity="rare ultra"] .card__shine:before {
+  content: "";
+  background-image: radial-gradient(
+    farthest-corner circle at var(--pointer-x) var(--pointer-y),
+    hsl(0,0%,100%) 0%, hsla(0,0%,0%,0) 40%
+  );
+  background-position: center;
+  background-size: cover;
+  mix-blend-mode: overlay;
+  opacity: 0.75;
+  z-index: 1;
+}
+
+/* ── swsh-pikachu (rainbow secret holo — portado de swsh-pikachu.css) ──
+   Rainbow glitter de toda la carta. Hook propio data-rarity="swsh-pikachu" (la rareza
+   real de Pikachu es "common"). --foil del :before del upstream se omite (no tenemos esa
+   textura); el glitter usa la textura generada en /custom-cards/fx/glitter.png. */
+.card[data-rarity="swsh-pikachu"] .card__shine {
+  --r-clr-1: hsl(0, 57%, 37%);
+  --r-clr-2: hsl(40, 53%, 39%);
+  --r-clr-3: hsl(90, 60%, 35%);
+  --r-clr-4: hsl(180, 60%, 35%);
+  --r-clr-5: hsl(180, 60%, 35%);
+  --r-clr-6: hsl(210, 57%, 39%);
+  --r-clr-7: hsl(280, 55%, 31%);
+  background-image:
+    linear-gradient(-45deg, var(--r-clr-1), var(--r-clr-5)),
+    var(--glitter),
+    linear-gradient(-30deg,
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1)
+    );
+  background-blend-mode: luminosity, soft-light;
+  background-size: 200% 200%, var(--glittersize) var(--glittersize), 400% 400%;
+  background-position:
+    calc(25% + (50% * var(--pointer-from-left))) calc(25% + (50% * var(--pointer-from-top))),
+    calc(50% - ((var(--shift)*2) * var(--pointer-from-left)) + var(--shift)) calc(50% - ((var(--shift)*2) * var(--pointer-from-top)) + var(--shift)),
+    calc(25% + (var(--pointer-x) / 2)) calc(25% + (var(--pointer-y) / 2));
+  filter: brightness(calc((var(--pointer-from-center)*0.5) + .75)) contrast(2) saturate(1);
+}
+.card[data-rarity="swsh-pikachu"] .card__shine:after {
+  content: "";
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  background-image:
+    var(--glitter),
+    linear-gradient(-60deg,
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1)
+    );
+  background-blend-mode: soft-light;
+  background-size: var(--glittersize) var(--glittersize), 400% 400%;
+  background-position:
+    calc(50% - ((var(--shift)*2) * var(--pointer-from-left)) - var(--shift)) calc(50% - ((var(--shift)*2) * var(--pointer-from-top)) - var(--shift)),
+    var(--pointer-x) var(--pointer-y);
+  filter: brightness(calc((var(--pointer-from-center)*0.35) + 0.35)) contrast(2) saturate(1);
+  mix-blend-mode: exclusion;
+}
+
+/* ── amazing-rare (estallido radial + rayos arcoíris — portado de amazing-rare.css) ──
+   Hook data-rarity="amazing rare". Se omiten el :before (--foil) y las capas de glare
+   (no usamos .card__glare). El recorte por máscara lo aplica .card.masked .card__shine. */
+.card[data-rarity="amazing rare"] .card__shine {
+  background-image:
+    var(--glitter),
+    var(--glitter),
+    radial-gradient(
+      farthest-corner circle at var(--pointer-x) var(--pointer-y),
+      hsla(150, 20%, 10%, 1) 10%,
+      hsla(177, 22%, 80%, 0.1) 50%,
+      hsla(0, 0%, 95%, .98) 90%
+    );
+  background-size: var(--glittersize) var(--glittersize), var(--glittersize) var(--glittersize), cover;
+  background-position: 40% 45%, 55% 55%, center center;
+  background-blend-mode: soft-light, color-burn;
+  filter: brightness(1) contrast(1) saturate(.9);
+}
+.card[data-rarity="amazing rare"] .card__shine:after {
+  content: "";
+  background-image:
+    repeating-linear-gradient(calc(var(--angle)),
+      var(--sunpillar-clr-1) calc(var(--space)*1),
+      var(--sunpillar-clr-2) calc(var(--space)*2),
+      var(--sunpillar-clr-3) calc(var(--space)*3),
+      var(--sunpillar-clr-4) calc(var(--space)*4),
+      var(--sunpillar-clr-5) calc(var(--space)*5),
+      var(--sunpillar-clr-6) calc(var(--space)*6),
+      var(--sunpillar-clr-1) calc(var(--space)*7)
+    );
+  background-size: 400% 800%;
+  background-position:
+    calc(50% + (50% - (var(--background-x))) * 3) calc(50% + (50% - (var(--background-y))) * 3);
+  filter: brightness(calc(0.75 - (var(--pointer-from-center) * 0.5))) contrast(1) saturate(1);
+  mix-blend-mode: saturation;
+}
+
+/* ── regular-holo / Holofoil Rare (portado de regular-holo.css) ──
+   Hook data-rarity="rare holo". Bandas arcoíris a 110° + scanlines (shine), barras
+   verticales (:before) y highlight radial (:after). Se omite el clip-path var(--clip)
+   (el recorte lo hace la máscara) y las capas de .card__glare (que no usamos). */
+.card[data-rarity="rare holo"] .card__shine {
+  --scanlines-space: 1px;
+  --scanlines-light: #666;
+  --scanlines-dark: black;
+  background-image:
+    repeating-linear-gradient(110deg,
+      var(--violet), var(--blue), var(--green), var(--yellow), var(--red),
+      var(--violet), var(--blue), var(--green), var(--yellow), var(--red),
+      var(--violet), var(--blue), var(--green), var(--yellow), var(--red)
+    ),
+    repeating-linear-gradient(90deg,
+      var(--scanlines-dark) calc(var(--scanlines-space) * 0), var(--scanlines-dark) calc(var(--scanlines-space) * 2),
+      var(--scanlines-light) calc(var(--scanlines-space) * 2), var(--scanlines-light) calc(var(--scanlines-space) * 4)
+    );
+  background-position:
+    calc(((50% - var(--background-x)) * 2.6) + 50%) calc(((50% - var(--background-y)) * 3.5) + 50%),
+    center center;
+  background-size: 400% 400%, cover;
+  background-blend-mode: overlay;
+  /* `screen` en vez de `color-dodge`: sobre fondo oscuro, color-dodge anula el color (→ negro),
+     mientras que screen muestra el COLOR de las bandas directamente (sin reventar a blanco).
+     Así se ven las líneas verticales de colores aunque la zona enmascarada sea oscura. */
+  filter: brightness(1) contrast(1.15) saturate(1.5);
+  mix-blend-mode: screen;
+}
+.card[data-rarity="rare holo"] .card__shine:before {
+  content: "";
+  --bars: 3%;
+  --bar-color: hsla(0, 0%, 70%, 1);
+  --bar-bg: hsla(0, 0%, 0%, 1);
+  background-image:
+    repeating-linear-gradient(90deg,
+      var(--bar-bg) calc(var(--bars)*2),
+      var(--bar-color) calc(var(--bars)*3),
+      var(--bar-bg) calc(var(--bars)*3.5),
+      var(--bar-color) calc(var(--bars)*4),
+      var(--bar-bg) calc(var(--bars)*5),
+      var(--bar-bg) calc(var(--bars)*14)
+    ),
+    repeating-linear-gradient(90deg,
+      var(--bar-bg) calc(var(--bars)*2),
+      var(--bar-color) calc(var(--bars)*3),
+      var(--bar-bg) calc(var(--bars)*3.5),
+      var(--bar-color) calc(var(--bars)*4),
+      var(--bar-bg) calc(var(--bars)*5),
+      var(--bar-bg) calc(var(--bars)*10)
+    );
+  background-position:
+    calc((((50% - var(--background-x)) * 1.65) + 50%) + (var(--background-y) * 0.5)) var(--background-x),
+    calc((((50% - var(--background-x)) * -0.9) + 50%) - (var(--background-y) * 0.75)) var(--background-y);
+  background-size: 200% 200%, 200% 200%;
+  background-blend-mode: screen;
+  filter: brightness(1.15) contrast(1.1);
+  mix-blend-mode: hard-light;
+}
+.card[data-rarity="rare holo"] .card__shine:after {
+  content: "";
+  background-image: radial-gradient(
+    farthest-corner circle at var(--pointer-x) var(--pointer-y),
+    hsla(0, 0%, 90%, 0.8) 0%,
+    hsla(0, 0%, 78%, 0.1) 25%,
+    hsl(0, 0%, 0%) 90%
+  );
+  background-position: center center;
+  background-size: cover;
+  mix-blend-mode: luminosity;
+  filter: brightness(0.6) contrast(4);
+}
+
+/* ── Holo enmascarado por carta ──
+   El shine se recorta a la silueta de la máscara (máscara alfa: zona opaca = visible,
+   transparente = oculto), de modo que el holo aparece sólo en la parte blanca original. */
+.card.masked .card__shine {
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center center;
+  mask-position: center center;
+}
+
 /* Tamaño del holo-card dentro del spotlight */
 .spot-card-tilt-wrap .holo-card {
   width: min(280px, 68vw, calc((100dvh - 116px) * .716));
 }
-.spot-card-tilt-wrap .card__rotator { cursor: pointer; }
+/* Hereda el cursor del wrap (grab/grabbing en el detalle, para el giro por arrastre). */
+.spot-card-tilt-wrap .card__rotator { cursor: inherit; }
+
+/* Flip 3D: las capas del frente se ocultan al ver la carta desde atrás (>90°),
+   y entonces aparece el dorso (.card-back-face, rotado 180°). */
+.holo-card .card__front,
+.holo-card .card__shine {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* El motor original empuja el contenido del frente 150px en Z (--card-scale*150px) para el
+   "pop-up" activo. Con el wrap en preserve-3d (necesario para el flip del dorso) ese Z separa
+   el frente del resto de la carta. Lo anulamos: todo el contenido queda coplanar. */
+.holo-card .card__translater {
+  transform: translate3d(var(--translate-x), var(--translate-y), 0.01px) scale(var(--card-scale));
+}
+
+/* Dorso de la carta (imagen del mazo). Se muestra sólo desde atrás. `cover` para que llene
+   la carta por completo (mismo tamaño que el frente), con recorte imperceptible. */
+.card-back-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #0a0a0f;
+  border-radius: var(--card-radius, 4.55% / 3.5%);
+  transform: rotateY(180deg) translateZ(-0.5px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+}
 
 @media (max-width: 520px) {
   .spot-card-tilt-wrap .holo-card { width: min(250px, 78vw); }
+}
+
+/* Holo EX dentro del modal de inspección (modo split): limitar por alto del modal. */
+.split-left .spot-card-tilt-wrap.holo-tilt-wrap {
+  perspective: 1000px;
+}
+/* Mismo tamaño que las cartas planas (.split-flip) para que holo y comunes se vean iguales. */
+.split-left .holo-card {
+  width: min(85%, calc(56vh * 0.7168));
 }
 
 /* ── Spinner Codemon — fuente única. Imagen: assets/codemon-loader.svg ───────

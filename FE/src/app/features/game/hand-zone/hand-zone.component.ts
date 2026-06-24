@@ -435,6 +435,122 @@ interface HandCardGroup {
       50% { opacity: .52; }
     }
     .empty-label { color: #6b7280; font-size: 0.8rem; align-self: center; padding-bottom: 1rem; }
+
+    @media (max-width: 820px) {
+      .hand-zone {
+        overflow: visible;
+        --hand-rest-y: calc(var(--hand-card-w, 94px) * .74);
+      }
+
+      .hand-card {
+        margin-inline: -8px;
+        border-radius: 5px;
+      }
+
+      .hand-zone:not(.hand-zone--dragging) .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder).playable:hover,
+      .hand-zone:not(.hand-zone--dragging) .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder):not(.playable):hover {
+        transform: translateY(calc(var(--hand-rest-y) - 12px)) rotate(var(--fan-angle, 0deg)) scale(1.02);
+      }
+
+      .hand-hover-preview-fixed {
+        display: none;
+      }
+
+      .hand-actions {
+        bottom: calc(100% + 5px);
+        gap: 3px;
+        max-width: min(300px, 92vw);
+        padding: 4px;
+      }
+
+      .hand-action {
+        min-height: 32px;
+        padding-inline: 9px;
+        font-size: .58rem;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hand-zone {
+        justify-content: flex-start;
+        align-items: flex-end;
+        height: var(--hand-zone-h, 120px);
+        min-width: 0;
+        max-width: 100vw;
+        padding: .45rem .7rem .3rem;
+        box-sizing: border-box;
+        overflow-x: auto;
+        overflow-y: visible;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        --hand-rest-y: calc(var(--hand-card-w, 78px) * .54);
+      }
+
+      .hand-zone::-webkit-scrollbar {
+        display: none;
+      }
+
+      .hand-card {
+        flex-basis: var(--hand-card-w, 78px);
+        margin-inline: -4px;
+        scroll-snap-align: center;
+        touch-action: pan-x;
+        transform: translateY(var(--hand-rest-y)) rotate(0deg);
+      }
+
+      .hand-zone:not(.hand-zone--dragging) .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder).playable:hover,
+      .hand-zone:not(.hand-zone--dragging) .hand-card:not(.cdk-drag-preview):not(.cdk-drag-placeholder):not(.playable):hover {
+        transform: translateY(calc(var(--hand-rest-y) - 8px)) rotate(0deg) scale(1.01);
+      }
+
+      .hand-actions {
+        position: fixed;
+        left: .75rem;
+        right: .75rem;
+        bottom: calc(var(--hand-zone-h, 120px) + 7.1rem + max(.45rem, env(safe-area-inset-bottom)));
+        z-index: 10001;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: auto;
+        max-width: none;
+        padding: .42rem;
+        transform: none;
+        border-radius: 12px;
+        background: rgba(4, 8, 18, .92);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+
+      .hand-action {
+        flex: 1 1 calc(50% - 4px);
+        min-width: 7.2rem;
+        min-height: 44px;
+        padding: 0 .7rem;
+        border-radius: 10px;
+        font-size: .64rem;
+      }
+
+      .hand-card-count {
+        top: -8px;
+        min-width: 26px;
+        height: 22px;
+        padding-inline: 6px;
+        font-size: .62rem;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .hand-card {
+        margin-inline: -5px;
+      }
+
+      .hand-action {
+        min-width: 6.6rem;
+        font-size: .58rem;
+      }
+    }
   `],
   host: { class: 'block' },
 })

@@ -201,6 +201,33 @@ import { TranslatePipe } from '@ngx-translate/core';
       }
     }
 
+    @media (max-width: 820px) {
+      .end-turn-fixed {
+        right: .65rem;
+        bottom: calc(var(--hand-zone-h, 124px) + 1.6rem);
+        transform: scale(.78);
+      }
+
+      .rail {
+        align-items: flex-end;
+        padding-bottom: 0;
+        gap: .38rem;
+      }
+
+      .btn {
+        min-width: 140px;
+        min-height: 42px;
+        padding: .52rem .72rem;
+        font-size: .72rem;
+      }
+
+      .hint {
+        max-width: 150px;
+        padding: .45rem .6rem;
+        font-size: .66rem;
+      }
+    }
+
     /* ── Secondary action buttons ─────────────────────────────────── */
     .btn {
       position: relative;
@@ -372,6 +399,163 @@ import { TranslatePipe } from '@ngx-translate/core';
       box-shadow: 0 12px 28px rgba(0,0,0,.5);
       backdrop-filter: blur(10px);
       z-index: var(--z-overlays);
+    }
+
+    @media (max-width: 640px) {
+      .end-turn-fixed {
+        top: auto;
+        left: 50%;
+        right: auto;
+        bottom: calc(var(--hand-zone-h, 112px) + max(.45rem, env(safe-area-inset-bottom)));
+        width: min(11.5rem, 42vw);
+        height: 46px;
+        transform: translateX(-50%);
+        transform-origin: center bottom;
+        z-index: calc(var(--z-overlays, 30) + 3);
+      }
+
+      .rail {
+        position: fixed;
+        left: .5rem;
+        right: .5rem;
+        bottom: calc(var(--hand-zone-h, 112px) + 3.55rem + max(.45rem, env(safe-area-inset-bottom)));
+        z-index: calc(var(--z-overlays, 30) + 2);
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: center;
+        gap: .38rem;
+        min-height: 0;
+        max-width: calc(100vw - 1rem);
+        padding: .32rem;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        border: 1px solid rgba(255, 255, 255, .11);
+        border-radius: 12px;
+        background: rgba(4, 8, 18, .76);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .46);
+        backdrop-filter: blur(10px) saturate(1.08);
+        -webkit-backdrop-filter: blur(10px) saturate(1.08);
+        pointer-events: auto;
+      }
+
+      .rail::-webkit-scrollbar {
+        display: none;
+      }
+
+      .btn-hex {
+        width: 100%;
+        height: 46px;
+        min-height: 46px;
+        clip-path: none;
+        border-width: 1px;
+        border-radius: 12px;
+        gap: 0;
+        font-size: .78rem;
+        letter-spacing: .05em;
+        box-shadow:
+          0 10px 24px rgba(0, 0, 0, .48),
+          0 0 0 1px rgba(255,255,255,.24) inset;
+      }
+
+      .btn-hex:hover {
+        transform: none;
+      }
+
+      .btn-hex .line1 {
+        font-size: .62rem;
+      }
+
+      .btn-hex .line2 {
+        font-size: .82rem;
+      }
+
+      .btn {
+        flex: 0 0 auto;
+        min-width: 8.2rem;
+        min-height: 44px;
+        padding: .5rem .62rem;
+        border-radius: 10px;
+        font-size: .68rem;
+        white-space: nowrap;
+      }
+
+      .btn:hover:not(:disabled) {
+        transform: none;
+      }
+
+      .btn__icon {
+        font-size: .86rem;
+      }
+
+      .hint {
+        max-width: none;
+        min-height: 44px;
+        padding: .52rem .68rem;
+        font-size: .62rem;
+        text-align: center;
+      }
+
+      .overlay {
+        top: auto;
+        left: .5rem;
+        right: .5rem;
+        bottom: calc(var(--hand-zone-h, 112px) + 6.8rem + max(.45rem, env(safe-area-inset-bottom)));
+        width: auto;
+        transform: none;
+      }
+
+      .card-panel {
+        min-width: 0;
+        width: 100%;
+        max-width: none;
+        max-height: min(36dvh, 18rem);
+        overflow: auto;
+        padding: .78rem .85rem;
+        border-radius: 12px;
+      }
+
+      .card-panel .row {
+        flex-direction: column;
+        gap: .5rem;
+      }
+
+      .btn-primary {
+        width: 100%;
+      }
+
+      .opp-turn-pill {
+        top: max(.65rem, env(safe-area-inset-top));
+        max-width: calc(100vw - 6.2rem);
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: .42rem .62rem;
+        font-size: .58rem;
+        text-align: center;
+        white-space: normal;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .end-turn-fixed {
+        width: min(10.2rem, 44vw);
+      }
+
+      .btn {
+        min-width: 7.35rem;
+        min-height: 42px;
+        padding-inline: .45rem;
+        font-size: .58rem;
+      }
+
+      .btn__label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {

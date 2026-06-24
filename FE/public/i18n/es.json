@@ -1436,5 +1436,21 @@
     "HINT": "WASD o flechas para moverte",
     "SELECT_TITLE": "Elegí tu lobby",
     "SELECT_SUBTITLE": "Cada lobby es un mapa distinto para explorar"
+  },
+  "ABOUT": {
+    "TITLE": "Acerca del Proyecto",
+    "PROJECT_LABEL": "El Proyecto",
+    "PROJECT_DESC": "Codemon TCG es un juego de cartas coleccionables online inspirado en Pokémon TCG, desarrollado como Trabajo Práctico Integrador de Programación 3 de la Tecnicatura Universitaria en Programación de la UTN FRC, 2W2-2026.",
+    "TECH_LABEL": "Tecnologías",
+    "TECH_DESC": "Java 21 · Spring Boot 3 · Angular 21 · PostgreSQL · Redis · MinIO · WebSocket STOMP · Tailwind CSS · Docker",
+    "TEAM_LABEL": "El Equipo",
+    "TEAM_DESC": "Somos seis estudiantes de programación que construimos esta aplicación fullstack de principio a fin.",
+    "MEMBER_FACU": "Facundo Soria",
+    "MEMBER_FRANCO": "Franco Brizzio",
+    "MEMBER_GONZA": "Gonzalo Fernández",
+    "MEMBER_JOACO": "Joaquín Zambrano",
+    "MEMBER_NICO": "Nicolás Castelli",
+    "MEMBER_RAFA": "Rafael Castro",
+    "YEAR": "UTN FRC · Programación 3 · 2026"
   }
 }

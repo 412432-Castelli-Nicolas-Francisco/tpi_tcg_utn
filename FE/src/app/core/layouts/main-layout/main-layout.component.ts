@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   OnDestroy,
   OnInit,
@@ -9,7 +10,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, startWith } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { TopbarComponent } from '../../components/topbar/topbar.component';
@@ -46,6 +49,10 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   readonly settingsModalService = inject(SettingsModalService);
   private readonly socialNotificationService = inject(SocialNotificationService);
   readonly showEntryTransition = signal(false);
+  /** En rutas con contenido denso se throttlean las animaciones ambientales (topbar, shimmers)
+      a ~30fps: siguen visibles pero generan la mitad de frames, así la GPU no se clava
+      recomponiendo cientos de capas con sombra en cada vsync. */
+  readonly fxReduced = signal(false);
   readonly entryParticles = Array.from({ length: 22 }, (_, index) => index);
   private entryTransitionTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -58,6 +65,11 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
 
   private readonly _ = inject(RouteMusicService);
   private readonly shopService = inject(ShopService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Rutas con mucho contenido que tapan el fondo: ahí se pausa el canvas animado. */
+  private static readonly CANVAS_PAUSED_ROUTES = ['/collection', '/decks', '/shop'];
 
   ngOnInit(): void {
     if (sessionStorage.getItem(LAUNCHER_ENTRY_KEY) === 'true') {
@@ -72,6 +84,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     (this.launcherCanvasService as any).initialize?.(this.canvasRef.nativeElement);
     this.shopService.getBalance().subscribe({ error: () => {} });
     this.launcherCanvasService.init(this.canvasRef.nativeElement);
+    this.syncCanvasWithRoute();
     this.friendService.loadFriends();
     this.friendService.loadPendingRequests();
     this.chatService.loadUnreadCounts();
@@ -82,5 +95,25 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     if (this.entryTransitionTimer) clearTimeout(this.entryTransitionTimer);
     this.socialNotificationService.disconnect();
     this.launcherCanvasService.destroy();
+  }
+
+  /** Pausa el canvas en rutas con contenido denso; lo reanuda en el resto. */
+  private syncCanvasWithRoute(): void {
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        startWith(null),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        const url = this.router.url;
+        const covered = MainLayoutComponent.CANVAS_PAUSED_ROUTES.some(r => url.startsWith(r));
+        this.fxReduced.set(covered);
+        if (covered) {
+          this.launcherCanvasService.pause();
+        } else {
+          this.launcherCanvasService.resume();
+        }
+      });
   }
 }
