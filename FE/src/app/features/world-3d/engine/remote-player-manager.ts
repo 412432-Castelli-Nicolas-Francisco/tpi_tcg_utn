@@ -2,82 +2,24 @@ import {
   AnimationAction,
   AnimationClip,
   AnimationMixer,
-  CanvasTexture,
   Color,
   CylinderGeometry,
   DataTexture,
   Group,
-  LinearFilter,
   Mesh,
   MeshToonMaterial,
-  Object3D,
   Scene,
   SphereGeometry,
-  Sprite,
-  SpriteMaterial,
   Vector3,
 } from 'three';
 import { loadGltf, modelUrl } from './asset-loader';
 import { playerColor } from './player-color';
+import { BubbleHandle, makeNameTag, makeSpeechBubble } from './bubble';
 
 const TIMEOUT_MS = 6000;
 const CHAR_HEIGHT = 4;
 /** Tiempo sin movimiento para pasar de walking a idle (s). */
 const IDLE_POSE_TIME = 0.53;
-
-function makeNameLabel(text: string, color: string): Sprite {
-  const font = 48; const padX = 28; const padY = 16;
-  const tmp = document.createElement('canvas').getContext('2d')!;
-  tmp.font = `bold ${font}px system-ui, sans-serif`;
-  const tw = tmp.measureText(text).width;
-  const cv = document.createElement('canvas');
-  cv.width = Math.ceil(tw + padX * 2); cv.height = font + padY * 2;
-  const c = cv.getContext('2d')!;
-  c.font = `bold ${font}px system-ui, sans-serif`;
-  c.textBaseline = 'middle';
-  const r = cv.height / 2;
-  c.fillStyle = color + '44'; c.strokeStyle = color + 'cc'; c.lineWidth = 3;
-  c.beginPath();
-  c.moveTo(r, 0); c.arcTo(cv.width, 0, cv.width, cv.height, r);
-  c.arcTo(cv.width, cv.height, 0, cv.height, r);
-  c.arcTo(0, cv.height, 0, 0, r); c.arcTo(0, 0, cv.width, 0, r);
-  c.closePath(); c.fill(); c.stroke();
-  c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 5;
-  c.fillStyle = '#ffffff';
-  c.fillText(text, padX, cv.height / 2 + 2);
-  const tex = new CanvasTexture(cv); tex.minFilter = LinearFilter;
-  const mat = new SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-  const s = new Sprite(mat);
-  const h = 0.9; s.scale.set(h * (cv.width / cv.height), h, 1);
-  s.renderOrder = 999;
-  return s;
-}
-
-function makeChatBubbleSprite(text: string, color: string): Sprite {
-  const font = 46; const padX = 26; const padY = 16; const maxW = 480;
-  const tmp = document.createElement('canvas').getContext('2d')!;
-  tmp.font = `bold ${font}px system-ui, sans-serif`;
-  const rawW = tmp.measureText(text).width;
-  const cv = document.createElement('canvas');
-  cv.width = Math.ceil(Math.min(rawW, maxW) + padX * 2); cv.height = font + padY * 2;
-  const c = cv.getContext('2d')!;
-  c.font = `bold ${font}px system-ui, sans-serif`; c.textBaseline = 'middle';
-  const r = cv.height / 2;
-  c.fillStyle = color + '55'; c.strokeStyle = color + 'cc'; c.lineWidth = 3;
-  c.beginPath();
-  c.moveTo(r, 0); c.arcTo(cv.width, 0, cv.width, cv.height, r);
-  c.arcTo(cv.width, cv.height, 0, cv.height, r);
-  c.arcTo(0, cv.height, 0, 0, r); c.arcTo(0, 0, cv.width, 0, r);
-  c.closePath(); c.fill(); c.stroke();
-  c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 6; c.fillStyle = '#ffffff';
-  c.fillText(rawW > maxW ? text.slice(0, 28) + '…' : text, padX, cv.height / 2 + 2);
-  const tex = new CanvasTexture(cv); tex.minFilter = LinearFilter;
-  const mat = new SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-  const s = new Sprite(mat);
-  const h = 1.05; s.scale.set(h * (cv.width / cv.height), h, 1);
-  s.renderOrder = 1000;
-  return s;
-}
 
 class RemotePlayerEntry {
   readonly body = new Group();
@@ -85,10 +27,9 @@ class RemotePlayerEntry {
   targetHeading = 0;
   lastSeen = Date.now();
 
-  private chatBubble?: Sprite;
+  private chatBubble?: BubbleHandle;
   private chatBubbleTimer = 0;
-  private readonly label: Sprite;
-  private readonly labelMat: SpriteMaterial;
+  private readonly label: BubbleHandle;
 
   // GLB animation
   private mixer?: AnimationMixer;
@@ -127,10 +68,9 @@ class RemotePlayerEntry {
     this.body.add(this.placeholder);
 
     // Label de nombre
-    this.label = makeNameLabel(username, color);
-    this.label.position.y = this.charHeight + 0.5 * s;
-    this.labelMat = this.label.material as SpriteMaterial;
-    this.body.add(this.label);
+    this.label = makeNameTag(username, color);
+    this.label.sprite.position.y = this.charHeight + 0.5 * s;
+    this.body.add(this.label.sprite);
 
     scene.add(this.body);
   }
@@ -175,17 +115,16 @@ class RemotePlayerEntry {
   showBubble(text: string): void {
     this.removeBubble();
     const color = playerColor(this.username);
-    this.chatBubble = makeChatBubbleSprite(text, color);
-    this.chatBubble.position.y = this.charHeight + 1.8 * this.entityScale;
-    this.body.add(this.chatBubble);
+    this.chatBubble = makeSpeechBubble(text, { color });
+    this.chatBubble.sprite.position.y = this.charHeight + 1.8 * this.entityScale;
+    this.body.add(this.chatBubble.sprite);
     this.chatBubbleTimer = Math.max(4, text.length * 0.12);
   }
 
   private removeBubble(): void {
     if (!this.chatBubble) return;
-    this.body.remove(this.chatBubble);
-    (this.chatBubble.material as SpriteMaterial).map?.dispose();
-    (this.chatBubble.material as SpriteMaterial).dispose();
+    this.body.remove(this.chatBubble.sprite);
+    this.chatBubble.dispose();
     this.chatBubble = undefined;
     this.chatBubbleTimer = 0;
   }
@@ -221,8 +160,7 @@ class RemotePlayerEntry {
     if (this.placeholder) {
       for (const d of this.placeholderDisposables) d.dispose();
     }
-    this.labelMat.map?.dispose();
-    this.labelMat.dispose();
+    this.label.dispose();
     this.scene.remove(this.body);
   }
 }

@@ -39,8 +39,16 @@ export interface Obstacle {
 export interface TrainerSpot {
   x: number;
   z: number;
-  creatureType: 'pikachu' | 'horse' | 'bird' | 'bulbasaur' | 'squirtle' | 'charmander';
+  creatureType: 'pikachu' | 'bird' | 'bulbasaur' | 'squirtle' | 'charmander';
   wanderRadius: number;
+}
+
+/** Entrada (arco) de un museo: dónde se planta el entrenador-guía. */
+export interface MuseumEntrance {
+  x: number;
+  z: number;
+  /** Índice de generación (0=Gen1 … 3=Gen4). */
+  genIndex: number;
 }
 
 /** Pedestal del museo: dónde se planta una criatura como exhibición estática. */
@@ -54,22 +62,29 @@ export interface ExhibitSpot {
 }
 
 // ── Avenida-museo (mundo base): corredor norte con pedestales a los lados ──
-// El largo se deriva de MUSEUM_PAIRS: subí ese número al sumar Pokémon y el
-// camino, las losas, el cordón y el radio del mundo crecen solos.
+// El largo de cada museo se deriva de cuántos Pokémon tiene su generación
+// (buildScene recibe los conteos y dimensiona cada corredor + el mundo a medida,
+// sin pedestales sobrantes). Antes era fijo en 340 pares (680 pedestales) por
+// museo, lo que generaba geometría y mundo enormes al pedo.
 const MUSEUM_X_HALF = 5;        // medio ancho del camino pavimentado
 const MUSEUM_Z_START = -40;     // entrada (junto al Centro Pokémon)
-const MUSEUM_PAIRS = 340;       // pedestales POR LADO (total = x2) — suficiente para los 675 modelos SCVI
-const MUSEUM_ROW_GAP = 13;      // separación entre filas de pedestales
+const MUSEUM_PAIRS_FALLBACK = 8; // pares por defecto si no se pasan conteos
+const MUSEUM_ROW_GAP = 18;      // separación entre filas de pedestales (holgada
+                                // para que un Pokémon grande no roce al vecino)
 const MUSEUM_PEDESTAL_X = 9;    // separación lateral de los pedestales
 const MUSEUM_PEDESTAL_TOP = 1.4;
 const MUSEUM_FIRST_Z = MUSEUM_Z_START - 10;                         // primer pedestal
-const MUSEUM_Z_END = MUSEUM_FIRST_Z - (MUSEUM_PAIRS - 1) * MUSEUM_ROW_GAP - 10;
 /** Tramo de camino abierto (sin pedestales) más allá del último, para poder
  * seguir caminando un poco más allá del museo. */
 const MUSEUM_END_RUN = 90;
-/** Radio jugable mínimo para que el museo entero quede dentro del mundo,
- * con margen extra para caminar más allá del último pedestal. */
-const MUSEUM_REACH = Math.abs(MUSEUM_Z_END) + MUSEUM_END_RUN + 50;
+/** Cantidad de pares (pedestales por lado) que necesita una generación con
+ * `count` Pokémon: 2 por par (izq+der), +1 par de margen, mínimo 2. */
+function pairsForCount(count: number): number {
+  return count > 0 ? Math.max(2, Math.ceil(count / 2) + 1) : 2;
+}
+// Largo/alcance del mundo: se RECALCULAN en buildScene según el museo más largo.
+let MUSEUM_Z_END = MUSEUM_FIRST_Z - (MUSEUM_PAIRS_FALLBACK - 1) * MUSEUM_ROW_GAP - 10;
+let MUSEUM_REACH = Math.abs(MUSEUM_Z_END) + MUSEUM_END_RUN + 50;
 
 /** Desplazamiento en X de cada museo: A=Gen1, B=Gen2, C=Gen3, D=Gen4. */
 const MUSEUM_X_OFFSETS = [0, 35, 70, 105] as const;
@@ -78,6 +93,13 @@ const MUSEUM_X_OFFSETS = [0, 35, 70, 105] as const;
 function inMuseumCorridor(x: number, z: number): boolean {
   if (z > MUSEUM_Z_START + 2 || z < MUSEUM_Z_END - MUSEUM_END_RUN - 4) return false;
   const halfBand = MUSEUM_PEDESTAL_X + 12;
+  return MUSEUM_X_OFFSETS.some(ox => Math.abs(x - ox) <= halfBand);
+}
+
+/** Zona ampliada alrededor del museo: excluye árboles cerca de la entrada y sus laterales. */
+function inMuseumArea(x: number, z: number): boolean {
+  if (z > MUSEUM_Z_START + 25 || z < MUSEUM_Z_END - MUSEUM_END_RUN - 4) return false;
+  const halfBand = MUSEUM_PEDESTAL_X + 32;
   return MUSEUM_X_OFFSETS.some(ox => Math.abs(x - ox) <= halfBand);
 }
 
@@ -104,6 +126,8 @@ export interface BuiltScene {
   exhibitSpots3?: ExhibitSpot[];
   /** Pedestales del Museo D (Gen 4). */
   exhibitSpots4?: ExhibitSpot[];
+  /** Entradas de cada museo (para plantar un entrenador-guía). */
+  museumEntrances: MuseumEntrance[];
   /**
    * Objeto sobre el que el jugador "sigue el terreno" (raycast hacia abajo).
    * Solo lo usan los mapas .glb con relieve; la escena procedural es plana y lo
@@ -119,10 +143,23 @@ const SKY    = 0xbfe3f0;
 const SKY_TOP = 0x7bbde8;  // azul más saturado en el cénit
 const GROUND  = 0x8fc46a;
 
-export function buildScene(gradient: DataTexture): BuiltScene {
+export function buildScene(
+  gradient: DataTexture,
+  museumExhibitCounts?: readonly number[],
+): BuiltScene {
   const scene = new Scene();
   scene.background = new Color(SKY);
   scene.fog = new FogExp2(SKY, 0.006);
+
+  // Dimensionar cada museo (A/B/C/D) según cuántos Pokémon tiene su generación,
+  // sin pedestales sobrantes. El mundo (radio/suelo/zona de exclusión) se limita
+  // al museo MÁS LARGO. Si no se pasan conteos, se usa el fallback.
+  const museumPairs = [0, 1, 2, 3].map((i) =>
+    pairsForCount(museumExhibitCounts?.[i] ?? MUSEUM_PAIRS_FALLBACK * 2),
+  );
+  const maxPairs = Math.max(...museumPairs);
+  MUSEUM_Z_END = MUSEUM_FIRST_Z - (maxPairs - 1) * MUSEUM_ROW_GAP - 10;
+  MUSEUM_REACH = Math.abs(MUSEUM_Z_END) + MUSEUM_END_RUN + 50;
 
   // El radio crece para que toda la avenida-museo (al norte) quede jugable.
   const worldRadius = Math.max(140, MUSEUM_REACH);
@@ -200,10 +237,10 @@ export function buildScene(gradient: DataTexture): BuiltScene {
   disposables.push(...props.disposables);
 
   // ── Museos A-D al norte: corredores paralelos por generación ─────────
-  const museum  = buildMuseum(gradient, MUSEUM_X_OFFSETS[0], MUSEUM_PAIRS, 'A', 0x3a7a3a);
-  const museum2 = buildMuseum(gradient, MUSEUM_X_OFFSETS[1], MUSEUM_PAIRS, 'B', 0x2a4a8a);
-  const museum3 = buildMuseum(gradient, MUSEUM_X_OFFSETS[2], MUSEUM_PAIRS, 'C', 0x8a2a2a);
-  const museum4 = buildMuseum(gradient, MUSEUM_X_OFFSETS[3], MUSEUM_PAIRS, 'D', 0x6a2a8a);
+  const museum  = buildMuseum(gradient, MUSEUM_X_OFFSETS[0], museumPairs[0], 'A', 0x3a7a3a);
+  const museum2 = buildMuseum(gradient, MUSEUM_X_OFFSETS[1], museumPairs[1], 'B', 0x2a4a8a);
+  const museum3 = buildMuseum(gradient, MUSEUM_X_OFFSETS[2], museumPairs[2], 'C', 0x8a2a2a);
+  const museum4 = buildMuseum(gradient, MUSEUM_X_OFFSETS[3], museumPairs[3], 'D', 0x6a2a8a);
   for (const m of [museum, museum2, museum3, museum4]) {
     scene.add(m.group);
     disposables.push(...m.disposables);
@@ -241,6 +278,13 @@ export function buildScene(gradient: DataTexture): BuiltScene {
 
   const obstacles = [...village.obstacles, pokeMart.obstacle, gym.obstacle];
   const trainerSpots = buildTrainerSpots();
+  // El entrenador-guía se planta unos metros al sur del arco, mirando al jugador
+  // que llega desde el spawn (heading 0 = mira hacia +z).
+  const museumEntrances: MuseumEntrance[] = MUSEUM_X_OFFSETS.map((ox, genIndex) => ({
+    x: ox,
+    z: MUSEUM_Z_START + 6,
+    genIndex,
+  }));
   return {
     scene,
     worldRadius,
@@ -250,6 +294,7 @@ export function buildScene(gradient: DataTexture): BuiltScene {
     exhibitSpots2: museum2.exhibitSpots,
     exhibitSpots3: museum3.exhibitSpots,
     exhibitSpots4: museum4.exhibitSpots,
+    museumEntrances,
     update,
     dispose,
   };
@@ -360,12 +405,12 @@ function buildTrees(worldRadius: number, gradient: DataTexture): {
     // el museo): mantiene la densidad alrededor del pueblo.
     const fieldR = Math.min(worldRadius, 150);
     let angle = 0, dist = 0, x = 0, z = 0;
-    for (let tries = 0; tries < 8; tries++) {
+    for (let tries = 0; tries < 12; tries++) {
       angle = Math.random() * Math.PI * 2;
-      dist = 20 + Math.random() * (fieldR - 22);
+      dist = 60 + Math.random() * (fieldR - 62);
       x = Math.cos(angle) * dist;
       z = Math.sin(angle) * dist;
-      if (!inMuseumCorridor(x, z)) break;
+      if (!inMuseumArea(x, z)) break;
     }
     const s = 0.8 + Math.random() * 0.9;
 
@@ -669,17 +714,12 @@ function buildGym(gradient: DataTexture): {
     group.add(col);
   }
 
-  // Badge en fachada: 8 cajas en octágono dorado
-  const badgePartGeo = new BoxGeometry(0.6, 1.5, 0.12);
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2;
-    const bp = new Mesh(badgePartGeo, badgeMat);
-    bp.position.set(Math.cos(angle) * 1.8, 4.5 + Math.sin(angle) * 1.8, 5.57);
-    bp.rotation.z = angle;
-    group.add(bp);
-  }
-  // Centro del badge
-  const badgeCenterGeo = new BoxGeometry(0.8, 0.8, 0.12);
+  // Badge en fachada: estrella de 4 puntas (dos cajas en cruz dorada)
+  const badgePartGeo = new BoxGeometry(0.5, 2.2, 0.12);
+  const badgeCenterGeo = new BoxGeometry(2.2, 0.5, 0.12);
+  const badgeV = new Mesh(badgePartGeo, badgeMat);
+  badgeV.position.set(0, 4.5, 5.57);
+  group.add(badgeV);
   const badgeCenter = new Mesh(badgeCenterGeo, badgeMat);
   badgeCenter.position.set(0, 4.5, 5.57);
   group.add(badgeCenter);
@@ -1077,7 +1117,7 @@ function buildVillageProps(gradient: DataTexture): {
  * exhibición. Incluye arco de entrada con cartel "MUSEO", postes-cordón y
  * placas en cada pedestal. Devuelve los `exhibitSpots` (uno por pedestal).
  */
-function buildMuseum(gradient: DataTexture, xOffset = 0, pairs = MUSEUM_PAIRS, label = 'A', signColor = 0x3a7a3a): {
+function buildMuseum(gradient: DataTexture, xOffset = 0, pairs = MUSEUM_PAIRS_FALLBACK, label = 'A', signColor = 0x3a7a3a): {
   group: Group;
   disposables: { dispose: () => void }[];
   exhibitSpots: ExhibitSpot[];

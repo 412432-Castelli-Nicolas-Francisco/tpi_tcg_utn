@@ -3,22 +3,20 @@ import {
   AnimationClip,
   AnimationMixer,
   Box3,
-  CanvasTexture,
   Group,
-  LinearFilter,
   LoopRepeat,
   Object3D,
   PerspectiveCamera,
   Raycaster,
   Scene,
   Sprite,
-  SpriteMaterial,
   Vector3,
 } from 'three';
 
 import { loadGltf, modelUrl } from './asset-loader';
 import { Obstacle } from './scene-builder';
 import { playerColor } from './player-color';
+import { BubbleHandle, makeNameTag, makeSpeechBubble } from './bubble';
 
 /**
  * Avatares de entrenador disponibles. Para agregar uno nuevo:
@@ -140,9 +138,10 @@ export class PlayerController {
   private groundY = 0; // última altura de suelo conocida (suaviza saltos)
 
   private nameLabel?: Sprite;
+  private nameLabelHandle?: BubbleHandle;
 
   // ── Chat bubble ───────────────────────────────────────────────────────
-  private chatBubble?: Sprite;
+  private chatBubble?: BubbleHandle;
   private chatBubbleTimer = 0;
   private chatActive = false;
   /** Color asignado a este jugador (determinístico por nombre). */
@@ -231,9 +230,11 @@ export class PlayerController {
       this.charFootY = char.position.y;
 
       // Cartel de nombre flotando sobre la cabeza.
-      this.nameLabel = this.makeNameLabel(this.playerName);
+      this.nameLabelHandle = makeNameTag(this.playerName, this.color);
+      this.nameLabel = this.nameLabelHandle.sprite;
       this.nameLabel.position.y = this.charHeight + 1;
       this.body.add(this.nameLabel);
+      this.disposables.push(this.nameLabelHandle);
 
       this.mixer = new AnimationMixer(char);
       // El clip "Idle" de este modelo está roto (mantiene la pose-T). Usamos
@@ -251,45 +252,6 @@ export class PlayerController {
     } catch {
       // Si el modelo falla, el mundo sigue navegable sin personaje visible.
     }
-  }
-
-  /** Crea un sprite-billboard con el nombre dentro de una "píldora" oscura. */
-  private makeNameLabel(text: string): Sprite {
-    const font = 56;
-    const padX = 32;
-    const padY = 20;
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-    ctx.font = `bold ${font}px system-ui, sans-serif`;
-    const textW = ctx.measureText(text).width;
-    canvas.width = Math.ceil(textW + padX * 2);
-    canvas.height = font + padY * 2;
-
-    const c = canvas.getContext('2d') as CanvasRenderingContext2D;
-    c.font = `bold ${font}px system-ui, sans-serif`;
-    c.textBaseline = 'middle';
-    const r = canvas.height / 2;
-    c.fillStyle = 'rgba(21,17,12,0.74)';
-    c.beginPath();
-    c.moveTo(r, 0);
-    c.arcTo(canvas.width, 0, canvas.width, canvas.height, r);
-    c.arcTo(canvas.width, canvas.height, 0, canvas.height, r);
-    c.arcTo(0, canvas.height, 0, 0, r);
-    c.arcTo(0, 0, canvas.width, 0, r);
-    c.closePath();
-    c.fill();
-    c.fillStyle = '#ffffff';
-    c.fillText(text, padX, canvas.height / 2 + 2);
-
-    const tex = new CanvasTexture(canvas);
-    tex.minFilter = LinearFilter;
-    const mat = new SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-    const sprite = new Sprite(mat);
-    const h = 0.95;
-    sprite.scale.set(h * (canvas.width / canvas.height), h, 1);
-    sprite.renderOrder = 999;
-    this.disposables.push(tex, mat);
-    return sprite;
   }
 
   private makeAction(clips: AnimationClip[], name: string): AnimationAction | undefined {
@@ -325,76 +287,20 @@ export class PlayerController {
   showChatBubble(text: string): void {
     this.removeChatBubble();
     if (!text.trim() || !this.nameLabel) return;
-    this.chatBubble = this.makeChatBubble(text, this.color);
-    this.chatBubble.position.y = this.charHeight + 2.8;
-    this.body.add(this.chatBubble);
+    this.chatBubble = makeSpeechBubble(text, { color: this.color });
+    this.chatBubble.sprite.position.y = this.charHeight + 2.8;
+    this.body.add(this.chatBubble.sprite);
     // mínimo 4 s, más ~120 ms por carácter
     this.chatBubbleTimer = Math.max(4, text.length * 0.12);
   }
 
   private removeChatBubble(): void {
     if (this.chatBubble) {
-      this.body.remove(this.chatBubble);
-      (this.chatBubble.material as SpriteMaterial).map?.dispose();
-      (this.chatBubble.material as SpriteMaterial).dispose();
+      this.body.remove(this.chatBubble.sprite);
+      this.chatBubble.dispose();
       this.chatBubble = undefined;
       this.chatBubbleTimer = 0;
     }
-  }
-
-  private makeChatBubble(text: string, color: string): Sprite {
-    const font = 48;
-    const padX = 28;
-    const padY = 18;
-    const maxW = 520;
-
-    // Primero medimos el texto para saber el ancho real
-    const tmp = document.createElement('canvas').getContext('2d')!;
-    tmp.font = `bold ${font}px system-ui, sans-serif`;
-    const rawW = tmp.measureText(text).width;
-    const textW = Math.min(rawW, maxW);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.ceil(textW + padX * 2);
-    canvas.height = font + padY * 2;
-
-    const c = canvas.getContext('2d')!;
-    c.font = `bold ${font}px system-ui, sans-serif`;
-    c.textBaseline = 'middle';
-
-    // Fondo redondeado semitransparente en el color del jugador
-    const r = canvas.height / 2;
-    c.fillStyle = color + '55'; // ~33% opacidad
-    c.strokeStyle = color + 'cc';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(r, 0);
-    c.arcTo(canvas.width, 0, canvas.width, canvas.height, r);
-    c.arcTo(canvas.width, canvas.height, 0, canvas.height, r);
-    c.arcTo(0, canvas.height, 0, 0, r);
-    c.arcTo(0, 0, canvas.width, 0, r);
-    c.closePath();
-    c.fill();
-    c.stroke();
-
-    // Texto blanco con sombra suave para legibilidad
-    c.shadowColor = 'rgba(0,0,0,0.7)';
-    c.shadowBlur = 6;
-    c.fillStyle = '#ffffff';
-    // Recortar texto si supera maxW
-    const displayText = rawW > maxW
-      ? c.measureText(text).width > maxW ? text.slice(0, 30) + '…' : text
-      : text;
-    c.fillText(displayText, padX, canvas.height / 2 + 2);
-
-    const tex = new CanvasTexture(canvas);
-    tex.minFilter = LinearFilter;
-    const mat = new SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-    const sprite = new Sprite(mat);
-    const h = 1.1;
-    sprite.scale.set(h * (canvas.width / canvas.height), h, 1);
-    sprite.renderOrder = 1000;
-    return sprite;
   }
 
   private setKey(e: KeyboardEvent, down: boolean): void {

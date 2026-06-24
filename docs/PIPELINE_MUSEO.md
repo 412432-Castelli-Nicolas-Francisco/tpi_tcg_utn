@@ -35,7 +35,7 @@ Obsoletos (NO usar): `bake_pokemon.py`, `bake_pokemon_pbr.py`, `add_pokemon.sh`,
 Contexto: poblar el "Museo A" (Gen 1) del mundo 3D con Pokémon animados. El pipeline
 YA está armado y validado; NO lo reinventes ni cambies los scripts, solo ejecutalo.
 Rama de trabajo: feat/world-gen1-pokemon (sale de develop, que ya tiene la base).
-El PR a develop lo hago YO; vos solo commiteás y pusheás a feat/world-gen1-pokemon.
+El push y el PR los hago YO. Vos solo COMMITEÁS en local (NO pushees).
 
 Rutas (absolutas):
 - Repo: /Users/facundosoria/Dev/Utn/Programacion-3/Proyecto_Pokemon/tpi-pokemon-2w2-08
@@ -80,11 +80,10 @@ PASOS:
 
 5) Pedestales: si el museo no alcanza para ~220, AVISÁ antes de tocar scene-builder.
 
-6) Commit final + push:
+6) Commit final del registro (NO pushear):
      git add FE/src/assets/models/creature-*.glb FE/src/app/features/world-3d/engine/exhibits.ts
      git commit -m "feat(world): Museo A Gen 1 completo animado (Biochao)"
-     git push
 
-REGLAS: commits SIN "Co-Authored-By"; modelo que falla QA queda afuera y avisás;
-no toques los scripts del pipeline.
+REGLAS: commits SIN "Co-Authored-By"; NO hagas git push (lo hago yo); modelo que
+falla QA queda afuera y avisás; no toques los scripts del pipeline.
 ```

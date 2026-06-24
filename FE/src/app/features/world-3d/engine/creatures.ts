@@ -38,7 +38,6 @@ const HOP_DIST = 1.8;
 const HOP_DUR = 0.5;
 
 const SPECS: CreatureSpec[] = [
-  { url: 'creature-horse.glb', count: 2, flying: false, targetSize: 4, speed: 5, yawOffset: Math.PI / 2, wander: 18 },
   { url: 'creature-parrot.glb', count: 4, flying: true, targetSize: 2, speed: 9, yawOffset: Math.PI / 2, wander: 26 },
   { url: 'creature-flamingo.glb', count: 2, flying: true, targetSize: 3, speed: 8, yawOffset: Math.PI / 2, wander: 26 },
   // Pokémon libres: por ahora NINGUNO (foco en el museo). Se agregan acá los .glb
