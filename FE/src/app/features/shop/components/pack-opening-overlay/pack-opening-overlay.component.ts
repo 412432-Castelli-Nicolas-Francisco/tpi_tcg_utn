@@ -171,7 +171,7 @@ export class PackOpeningOverlayComponent {
 
   startOpening(): void {
     if (this.introExiting()) return;
-    this.audioService.playSfx('/audio/pack-open.mp3');
+    this.audioService.playSfx('/audio/pack-opening.mp3');
 
     // Resetea cualquier tilt activo para que el sobre quede plano antes de salir.
     const front = this.elementRef.nativeElement.querySelector('.pack-3d .pack-front') as HTMLElement | null;
@@ -247,7 +247,7 @@ export class PackOpeningOverlayComponent {
 
   /** Abre un sobre del batch: va directo a la desfragmentación. */
   selectPack(batchIndex: number): void {
-    this.audioService.playSfx('/audio/pack-open.mp3');
+    this.audioService.playSfx('/audio/pack-opening.mp3');
     this.currentIndex.set(batchIndex);
     this.phase.set('opening');
     requestAnimationFrame(() => requestAnimationFrame(() => this.startDisintegration()));
@@ -501,7 +501,7 @@ export class PackOpeningOverlayComponent {
     if (tier === 'legendary') return '/audio/card-reveal-legendary.mp3';
     if (tier === 'epic')      return '/audio/card-reveal-rare.mp3';
     if (tier === 'rare')      return '/audio/card-reveal-rare-tier.mp3';
-    return '/audio/card-flip.m4a';
+    return '/audio/card-change.mp3';
   }
 
   /** Inicia la fase de revelado: dorso a la vista y primera carta precargada
