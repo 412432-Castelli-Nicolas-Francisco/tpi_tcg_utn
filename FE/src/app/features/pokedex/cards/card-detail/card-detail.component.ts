@@ -1868,7 +1868,9 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
 
   /** Máscaras de holo por id de carta (silueta: blanco = donde se ve el holo). */
   private static readonly HOLO_MASKS: Record<string, string> = {
+    'xy1-2':   'custom-cards/pokemon-ex/xy1-2_mask.png',
     'xy1-29':  'custom-cards/pokemon-ex/xy1-29_mask.png',
+    'xy1-30':  'custom-cards/pokemon-ex/xy1-30_mask.png',
     'xy1-144': 'custom-cards/pokemon-ex/xy1-144_mask.png',
     'xy1-146': 'custom-cards/pokemon-ex/xy1-146_mask.png',
   };
