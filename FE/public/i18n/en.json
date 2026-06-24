@@ -562,25 +562,10 @@
     }
   },
   "POKEDEX": {
-    "TITLE": "Card Catalog",
-    "SEARCH_PLACEHOLDER": "Search cards...",
     "FILTER": {
-      "ALL_TYPES": "All Types",
       "POKEMON": "Pokemon",
       "TRAINER": "Trainer",
-      "ENERGY": "Energy",
-      "ALL_RARITIES": "All Rarities",
-      "COMMON": "Common",
-      "UNCOMMON": "Uncommon",
-      "RARE": "Rare",
-      "ULTRA_RARE": "Ultra Rare"
-    },
-    "LOADING": "Loading cards…",
-    "COUNT_FILTERED": "{{filtered}} of {{total}} cards",
-    "COUNT_TOTAL": "{{total}} cards",
-    "EMPTY": {
-      "TITLE": "No cards found",
-      "HINT": "Try changing the filters or searching a different name."
+      "ENERGY": "Energy"
     },
     "DETAIL": {
       "LOADING": "Loading card details...",

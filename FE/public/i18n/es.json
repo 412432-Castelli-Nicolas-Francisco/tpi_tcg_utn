@@ -562,25 +562,10 @@
     }
   },
   "POKEDEX": {
-    "TITLE": "Catálogo de Cartas",
-    "SEARCH_PLACEHOLDER": "Buscar cartas...",
     "FILTER": {
-      "ALL_TYPES": "Todos los Tipos",
       "POKEMON": "Pokemon",
       "TRAINER": "Entrenador",
-      "ENERGY": "Energía",
-      "ALL_RARITIES": "Todas las Rarezas",
-      "COMMON": "Común",
-      "UNCOMMON": "Poco Común",
-      "RARE": "Rara",
-      "ULTRA_RARE": "Ultra Rara"
-    },
-    "LOADING": "Cargando cartas…",
-    "COUNT_FILTERED": "{{filtered}} de {{total}} cartas",
-    "COUNT_TOTAL": "{{total}} cartas",
-    "EMPTY": {
-      "TITLE": "No se encontraron cartas",
-      "HINT": "Probá cambiando los filtros o buscando otro nombre."
+      "ENERGY": "Energía"
     },
     "DETAIL": {
       "LOADING": "Cargando detalles de la carta...",
