@@ -1681,8 +1681,15 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   }
 
   private runSplitCardAnim(): void {
-    // Cartas EX usan la estructura holo (.holo-card); el resto, la imagen plana.
-    const el = this.splitCardImgEl?.nativeElement ?? this.holoCardEl?.nativeElement;
+    // Se anima el CONTENEDOR que tiene frente + dorso (no la imagen sola), para que ambas caras
+    // floten/escalen juntas y queden idénticas: la holo-card en EX, o el .split-flip en planas.
+    const holoEl = this.holoCardEl?.nativeElement ?? null;
+    const isHolo = !!holoEl;
+    const el =
+      holoEl ??
+      (this.splitCardImgEl?.nativeElement?.closest('.split-flip') as HTMLElement | null) ??
+      this.splitCardImgEl?.nativeElement ??
+      null;
     if (!el) return;
 
     this.anim.kill(this.splitTL);
@@ -1712,13 +1719,15 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
       repeat: -1,
     }, '+=0.1');
 
-    const rarityColor = el.style.getPropertyValue('--rarity-color') || 'rgba(255,255,255,0.4)';
-
-    // Glow estático con box-shadow (NO filter: `filter` aplana el contexto preserve-3d y
-    // rompería el flip del dorso). box-shadow respeta el border-radius de la carta.
-    this.anim.set(el, {
-      boxShadow: `0 0 22px ${rarityColor}, 0 8px 16px rgba(0,0,0,0.55)`,
-    });
+    // Glow estático sólo para holo (la holo-card no tiene sombra CSS propia). Se usa box-shadow
+    // y NO filter, porque filter aplana el contexto preserve-3d y rompería el flip del dorso.
+    // Las planas ya tienen su drop-shadow en .split-card-img.
+    if (isHolo) {
+      const rarityColor = el.style.getPropertyValue('--rarity-color') || 'rgba(255,255,255,0.4)';
+      this.anim.set(el, {
+        boxShadow: `0 0 22px ${rarityColor}, 0 8px 16px rgba(0,0,0,0.55)`,
+      });
+    }
 
     this.splitTL = tl;
   }
