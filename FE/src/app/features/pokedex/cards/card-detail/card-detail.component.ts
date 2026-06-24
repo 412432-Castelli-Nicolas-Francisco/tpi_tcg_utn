@@ -7,6 +7,7 @@ import {
   EventEmitter,
   HostListener,
   Input,
+  NgZone,
   OnChanges,
   Output,
   SimpleChanges,
@@ -116,7 +117,7 @@ const RARITY_LABELS: Record<string, string> = {
             <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
               <div class="spotlight-card-column">
                 <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
-                <div class="spot-card-tilt-wrap" (mousemove)="onTiltMove($event)" (mouseleave)="onTiltLeave($event)">
+                <div class="spot-card-tilt-wrap">
                   <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name" class="spot-card-img-bare" 
                        [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')" />
                 </div>
@@ -184,7 +185,7 @@ const RARITY_LABELS: Record<string, string> = {
                 <div class="flip-inner" [class.flipped]="showCardBack()">
 
                   <div class="flip-face front">
-                    <div class="spot-card-tilt-wrap" (mousemove)="onTiltMove($event)" (mouseleave)="onTiltLeave($event)">
+                    <div class="spot-card-tilt-wrap">
                       <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name"
                            class="panel-card-img"
                            [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
@@ -365,7 +366,7 @@ const RARITY_LABELS: Record<string, string> = {
               <div class="card-flip-wrapper" (click)="showCardBack.set(!showCardBack())">
                 <div class="flip-inner" [class.flipped]="showCardBack()">
                   <div class="flip-face front">
-                    <div class="spot-card-tilt-wrap" (mousemove)="onTiltMove($event)" (mouseleave)="onTiltLeave($event)">
+                    <div class="spot-card-tilt-wrap">
                       <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name"
                            class="fullscreen-card-img"
                            [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
@@ -542,9 +543,7 @@ const RARITY_LABELS: Record<string, string> = {
                 <!-- Cartas EX: holograma en capas (estilo simeydotme/pokemon-cards-css),
                      conservando el mismo tilt de inspección. Si la carta tiene máscara, el shine
                      se recorta a su silueta (holo sólo en la parte blanca); si no, cubre toda la carta. -->
-                <div class="spot-card-tilt-wrap holo-tilt-wrap"
-                     (mousemove)="onHoloTiltMove($event, holoCard)"
-                     (mouseleave)="onHoloTiltLeave($event, holoCard)">
+                <div class="spot-card-tilt-wrap holo-tilt-wrap">
                   <div class="card holo-card"
                        #holoCard
                        [class.masked]="!!holoMask(cardValue)"
@@ -566,9 +565,7 @@ const RARITY_LABELS: Record<string, string> = {
                   </div>
                 </div>
               } @else {
-                <div class="spot-card-tilt-wrap"
-                     (mousemove)="onTiltMove($event)"
-                     (mouseleave)="onTiltLeave($event)">
+                <div class="spot-card-tilt-wrap">
                   <img [src]="cardValue.imageLargeUrl"
                        [alt]="cardName || cardValue.name"
                        class="split-card-img"
@@ -1502,10 +1499,14 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   private readonly anim = inject(AnimationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly elRef = inject(ElementRef);
+  private readonly zone = inject(NgZone);
 
   private flotacionTL: gsap.core.Timeline | null = null;
   private glowTL: gsap.core.Timeline | null = null;
   private splitTL: gsap.core.Timeline | null = null;
+
+  /** Cleanups de los listeners de tilt (registrados fuera de la zona de Angular). */
+  private tiltCleanups: (() => void)[] = [];
 
   @Input({ required: true }) cardId!: string;
   @Input() displayMode: 'collection' | 'match' | 'panel' | 'fullscreen' | 'split' = 'collection';
@@ -1578,6 +1579,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
       this.anim.kill(this.flotacionTL);
       this.anim.kill(this.glowTL);
       this.anim.kill(this.splitTL);
+      this.detachTiltListeners();
     });
   }
 
@@ -1588,6 +1590,9 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   }
 
   private runEntranceAnim() {
+    // Re-engancha los listeners de tilt sobre las cartas ya renderizadas.
+    this.attachTiltListeners();
+
     if (this.displayMode === 'split') {
       setTimeout(() => this.runSplitCardAnim());
       return;
@@ -1653,13 +1658,11 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
 
     const rarityColor = el.style.getPropertyValue('--rarity-color') || 'rgba(255,255,255,0.4)';
 
-    tl.to(el, {
-      filter: `drop-shadow(0 0 28px ${rarityColor}) drop-shadow(0 8px 16px rgba(0,0,0,0.6))`,
-      duration: 1.8,
-      ease: 'sine.inOut',
-      yoyo: true,
-      repeat: -1,
-    }, '<');
+    // Glow estático (antes era un drop-shadow animado en loop infinito → repaint
+    // continuo de la capa holo). Se fija una sola vez: mismo aspecto en reposo, sin coste por frame.
+    this.anim.set(el, {
+      filter: `drop-shadow(0 0 22px ${rarityColor}) drop-shadow(0 8px 16px rgba(0,0,0,0.55))`,
+    });
 
     this.splitTL = tl;
   }
@@ -1674,19 +1677,82 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     });
   }
 
-  onTiltMove(event: MouseEvent) {
-    if (this.showCardBack()) return;
-    const el = event.currentTarget as HTMLElement;
-    const rect = el.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width;
-    const py = (event.clientY - rect.top) / rect.height;
+  /**
+   * Engancha el tilt de inspección (y el movimiento del holo en cartas EX) directamente
+   * sobre los `.spot-card-tilt-wrap` ya renderizados. Los listeners corren FUERA de la zona
+   * de Angular (sin disparar change-detection por cada mousemove), las escrituras al DOM se
+   * coalescen con requestAnimationFrame (1 por frame) y el rect se cachea por sesión de hover.
+   * El efecto visual es idéntico al de los handlers anteriores.
+   */
+  private attachTiltListeners(): void {
+    this.detachTiltListeners();
 
-    el.style.transform = `perspective(1000px) rotateX(${((py - 0.5) * -12).toFixed(1)}deg) rotateY(${((px - 0.5) * 12).toFixed(1)}deg) scale(1.03)`;
+    this.zone.runOutsideAngular(() => {
+      const wraps = this.elRef.nativeElement.querySelectorAll(
+        '.spot-card-tilt-wrap',
+      ) as NodeListOf<HTMLElement>;
+
+      wraps.forEach((wrap) => {
+        const holo = wrap.querySelector('.holo-card') as HTMLElement | null;
+        let rect: DOMRect | null = null;
+        let rafId = 0;
+        let lastX = 0;
+        let lastY = 0;
+
+        const apply = (): void => {
+          rafId = 0;
+          if (!rect) return;
+          const px = (lastX - rect.left) / rect.width;
+          const py = (lastY - rect.top) / rect.height;
+
+          wrap.style.transform =
+            `perspective(1000px) rotateX(${((py - 0.5) * -12).toFixed(1)}deg) ` +
+            `rotateY(${((px - 0.5) * 12).toFixed(1)}deg) scale(1.03)`;
+
+          if (holo) {
+            const pxPct = Math.min(Math.max(px * 100, 0), 100);
+            const pyPct = Math.min(Math.max(py * 100, 0), 100);
+            holo.style.setProperty('--pointer-x', `${pxPct.toFixed(1)}%`);
+            holo.style.setProperty('--pointer-y', `${pyPct.toFixed(1)}%`);
+            holo.style.setProperty('--background-x', `${(37 + (pxPct / 100) * 26).toFixed(1)}%`);
+            holo.style.setProperty('--background-y', `${(33 + (pyPct / 100) * 34).toFixed(1)}%`);
+            holo.style.setProperty('--card-opacity', '1');
+          }
+        };
+
+        const onMove = (event: MouseEvent): void => {
+          if (this.showCardBack()) return;
+          if (!rect) rect = wrap.getBoundingClientRect();
+          lastX = event.clientX;
+          lastY = event.clientY;
+          if (!rafId) rafId = requestAnimationFrame(apply);
+        };
+
+        const onLeave = (): void => {
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+          rect = null;
+          wrap.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1)';
+          if (holo) {
+            holo.style.setProperty('--card-opacity', '0');
+            holo.style.setProperty('--background-x', '50%');
+            holo.style.setProperty('--background-y', '50%');
+          }
+        };
+
+        wrap.addEventListener('mousemove', onMove);
+        wrap.addEventListener('mouseleave', onLeave);
+        this.tiltCleanups.push(() => {
+          wrap.removeEventListener('mousemove', onMove);
+          wrap.removeEventListener('mouseleave', onLeave);
+          if (rafId) cancelAnimationFrame(rafId);
+        });
+      });
+    });
   }
 
-  onTiltLeave(event: MouseEvent) {
-    const el = event.currentTarget as HTMLElement;
-    el.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1)';
+  private detachTiltListeners(): void {
+    this.tiltCleanups.forEach((fn) => fn());
+    this.tiltCleanups = [];
   }
 
   loadCard(cardId: string) {
@@ -1812,46 +1878,5 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     return CardDetailComponent.HOLO_MASKS[card.id]
       ?? CardDetailComponent.HOLO_MASKS[card.cardId ?? '']
       ?? null;
-  }
-
-  /**
-   * Tilt de la carta EX. Conserva exactamente el mismo movimiento de inspección
-   * que onTiltMove (rotateX/rotateY + scale sobre el contenedor) y, además,
-   * desplaza el holograma siguiendo el puntero vía custom properties en .holo-card.
-   */
-  onHoloTiltMove(event: MouseEvent, holo: HTMLElement): void {
-    if (this.showCardBack()) return;
-    const el = event.currentTarget as HTMLElement;
-    const rect = el.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width;
-    const py = (event.clientY - rect.top) / rect.height;
-
-    // Mismo tilt que la inspección estándar (onTiltMove).
-    el.style.transform =
-      `perspective(1000px) rotateX(${((py - 0.5) * -12).toFixed(1)}deg) ` +
-      `rotateY(${((px - 0.5) * 12).toFixed(1)}deg) scale(1.03)`;
-
-    // Holograma: seguir el puntero (clamp 0–100).
-    if (!holo) return;
-    const pxPct = Math.min(Math.max(px * 100, 0), 100);
-    const pyPct = Math.min(Math.max(py * 100, 0), 100);
-    const fromCenter = Math.min(Math.hypot(px - 0.5, py - 0.5) / 0.5, 1);
-    holo.style.setProperty('--pointer-x', `${pxPct.toFixed(1)}%`);
-    holo.style.setProperty('--pointer-y', `${pyPct.toFixed(1)}%`);
-    holo.style.setProperty('--pointer-from-center', fromCenter.toFixed(2));
-    holo.style.setProperty('--background-x', `${(37 + (pxPct / 100) * 26).toFixed(1)}%`);
-    holo.style.setProperty('--background-y', `${(33 + (pyPct / 100) * 34).toFixed(1)}%`);
-    holo.style.setProperty('--card-opacity', '1');
-  }
-
-  onHoloTiltLeave(event: MouseEvent, holo: HTMLElement): void {
-    const el = event.currentTarget as HTMLElement;
-    el.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1)';
-
-    if (!holo) return;
-    holo.style.setProperty('--card-opacity', '0');
-    holo.style.setProperty('--pointer-from-center', '0');
-    holo.style.setProperty('--background-x', '50%');
-    holo.style.setProperty('--background-y', '50%');
   }
 }
