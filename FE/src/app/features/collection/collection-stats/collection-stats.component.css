@@ -170,30 +170,9 @@
 }
 
 .coll-header-progress-bar {
-  position: relative;
   height: 100%;
   background: linear-gradient(90deg,#8a6e1a,#e8c547);
-  box-shadow: 0 0 10px rgba(201,162,39,0.6);
   transition: width 0.4s;
-  overflow: hidden;
-}
-
-.coll-header-progress-bar::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
-  animation: progressShimmer 2.5s ease-in-out infinite;
-  will-change: transform;
-}
-
-/* Anima transform (compositor) en vez de `left` (layout+repaint por frame). */
-@keyframes progressShimmer {
-  0% { transform: translateX(-120%); }
-  100% { transform: translateX(320%); }
 }
 
 /* ── Banner hero ── */
@@ -264,24 +243,10 @@
 }
 
 .banner-progress-bar {
-  position: relative;
   height: 100%;
   background: linear-gradient(90deg, #8a6e1a, #e8c547);
   border-radius: 999px;
   transition: width 0.4s ease;
-  overflow: hidden;
-}
-
-.banner-progress-bar::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 50%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
-  animation: progressShimmer 2.5s ease-in-out infinite;
-  will-change: transform;
 }
 
 /* ── Banner search ── */
@@ -550,10 +515,17 @@
   max-width: 1280px;
   margin: 0 auto;
   align-content: start;
-  /* Aísla el pintado de la grilla del resto de la página: un repaint del topbar
-     no invalida ni recompone la grilla (ya era contenedor de scroll, esto lo
-     hace explícito y deja que el navegador la cachee mejor). */
-  contain: content;
+  /* Aísla layout/pintado del resto de la página y permite saltar cartas
+     fuera del viewport del contenedor de scroll. */
+  contain: layout paint style;
+  content-visibility: auto;
+  contain-intrinsic-size: 720px;
+}
+
+.collection-grid app-card-item {
+  display: block;
+  content-visibility: auto;
+  contain-intrinsic-size: 180px 252px;
 }
 
 .collection-grid::-webkit-scrollbar {
@@ -686,7 +658,7 @@
   inset: 0;
   background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.07) 50%, transparent 100%);
   background-size: 200% 100%;
-  animation: skeletonShimmer 1.8s ease-in-out infinite;
+  animation: skeletonShimmer 1.8s ease-in-out 3;
 }
 
 @keyframes skeletonShimmer {
