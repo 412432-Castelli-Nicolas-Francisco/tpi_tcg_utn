@@ -35,6 +35,7 @@ describe('RankedModeComponent', () => {
     id: 7,
     email: 'misty@codemon.test',
     username: 'Misty',
+    avatarUrl: null,
     emailVerified: true,
     twoFactorEnabled: false,
     virtualCurrencyBalance: 0,

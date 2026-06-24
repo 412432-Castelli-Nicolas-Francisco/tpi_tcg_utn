@@ -221,6 +221,8 @@ public class GameEngine {
             snapshotRepo.save(gameId, ctx);
             syncMulliganRevealTimers(gameId, ctx);
 
+            resolvePveBotSetupCeremony(gameId, ctx);
+
             // PVE fast-path: if the game just entered AWAIT_FIRST_PLAYER_CHOICE and the bot won
             // the coin flip, resolve the choice synchronously while we still hold the lock.
             // This avoids the async driveBot timing window that can leave the game stuck.
@@ -726,6 +728,58 @@ public class GameEngine {
                 null
             ))
             .orElse(null);
+    }
+
+    /**
+     * Setup ceremony actions are UI acknowledgements, not tactical choices. In PVE the bot should
+     * press them immediately so the human never waits for the 30s mulligan reveal safety timer.
+     */
+    private void resolvePveBotSetupCeremony(Long gameId, GameContext ctx) {
+        if (!"PVE".equals(ctx.getMatchType())
+            || !"SETUP".equals(ctx.getCurrentStateName())
+            || ctx.getPlayer2Id() == null) {
+            return;
+        }
+
+        Long botId = ctx.getPlayer2Id();
+        int guard = 0;
+        boolean acted;
+        do {
+            acted = false;
+            if (SetupSubPhase.AWAITING_CLIENT_READY.equals(ctx.getSetupSubPhase())
+                && !ctx.getClientReadyPlayerIds().contains(botId)) {
+                ctx.handleAction(new GameAction(ActionType.CLIENT_READY, botId, null, null, null, null));
+                ctx.drainEvents().forEach(eventPublisher::publish);
+                snapshotRepo.save(gameId, ctx);
+                syncMulliganRevealTimers(gameId, ctx);
+                acted = true;
+            }
+
+            if (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())
+                && ackPendingMulliganRevealsForBot(ctx, botId)) {
+                ctx.drainEvents().forEach(eventPublisher::publish);
+                snapshotRepo.save(gameId, ctx);
+                syncMulliganRevealTimers(gameId, ctx);
+                acted = true;
+            }
+        } while (acted && ++guard < 20);
+    }
+
+    private boolean ackPendingMulliganRevealsForBot(GameContext ctx, Long botId) {
+        if (ctx.getPendingMulliganReveals() == null || ctx.getPendingMulliganReveals().isEmpty()) {
+            return false;
+        }
+        boolean acted = false;
+        for (PendingMulliganReveal pending : List.copyOf(ctx.getPendingMulliganReveals().values())) {
+            if (!pending.isAcknowledged() && botId.equals(ctx.getOpponentId(pending.getPlayerId()))) {
+                ctx.handleAction(new GameAction(
+                    ActionType.MULLIGAN_ACK, botId, null, null, null,
+                    Map.of("revealId", pending.getRevealId())
+                ));
+                acted = true;
+            }
+        }
+        return acted;
     }
 
     /**

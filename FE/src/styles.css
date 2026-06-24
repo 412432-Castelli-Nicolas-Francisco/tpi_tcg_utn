@@ -1003,7 +1003,7 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   transform: translate3d(var(--translate-x), var(--translate-y), 0.01px) scale(var(--card-scale));
 }
 
-/* Dorso de la carta (imagen del mazo). Se muestra sólo desde atrás. `cover` para que llene
+/* Dorso de la carta (imagen del mazo). Se muestra sólo desde atrás. object-fit cover llena
    la carta por completo (mismo tamaño que el frente), con recorte imperceptible. */
 .card-back-face {
   position: absolute;
@@ -1011,9 +1011,8 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: #0a0a0f;
   border-radius: var(--card-radius, 4.55% / 3.5%);
-  transform: rotateY(180deg) translateZ(-0.5px);
+  transform: rotateY(180deg);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   pointer-events: none;

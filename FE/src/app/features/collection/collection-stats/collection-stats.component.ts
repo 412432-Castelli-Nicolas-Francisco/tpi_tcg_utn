@@ -15,7 +15,7 @@ import { finalize, forkJoin } from 'rxjs';
 import { CardItemComponent } from '../../../shared/components/card-item/card-item.component';
 import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
 import { AnimationService } from '../../../core/services/animation.service';
-import { CardService } from '../../../shared/services/card.service';
+import { CardService, CollectibleCard } from '../../../shared/services/card.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { Card, ENERGY_TYPES } from '../../../shared/models/card.models';
 import { CollectionItem, CollectionStats } from '../../../shared/models/collection.models';
@@ -32,6 +32,7 @@ interface CollCard { card: Card; count: number; typeKey: string; }
 })
 export class CollectionStatsComponent implements OnInit {
   private readonly collectionService = inject(CollectionService);
+  private readonly cardService = inject(CardService);
   private readonly anim = inject(AnimationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly audioService = inject(AudioService);
@@ -107,6 +108,12 @@ export class CollectionStatsComponent implements OnInit {
   activeEnergyType = signal<string | null>(null);
   showEnergyDropdown = signal(false);
 
+  // Non-playable collectible cards: shown ONLY here when this view is active,
+  // never mixed with the owned/playable collection nor available for deck building.
+  showCollectible = signal(false);
+  collectibleCards = signal<CollectibleCard[]>([]);
+  collectibleLoaded = signal(false);
+
   readonly energyTypes = ENERGY_TYPES;
   searchQuery = signal('');
   spotlightCardId = signal<string | null>(null);
@@ -171,6 +178,22 @@ export class CollectionStatsComponent implements OnInit {
   setSearch(event: Event) {
     const value = (event.target as HTMLInputElement).value;
     this.searchQuery.set(value);
+  }
+
+  toggleCollectible() {
+    this.audioService.playSfx('/audio/button-click.m4a');
+    const next = !this.showCollectible();
+    this.showCollectible.set(next);
+    this.showEnergyDropdown.set(false);
+    if (next && !this.collectibleLoaded()) {
+      this.cardService
+        .getCollectibleCards()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(cards => {
+          this.collectibleCards.set(cards);
+          this.collectibleLoaded.set(true);
+        });
+    }
   }
 
   openSpotlight(card: Card, count: number, event: MouseEvent) {

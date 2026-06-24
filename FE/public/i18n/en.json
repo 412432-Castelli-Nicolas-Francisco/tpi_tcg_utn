@@ -333,12 +333,10 @@
     "SUBTITLE": "Ranked rules · Tiers · Progression · ELO",
     "ZOOM_ARIA": "Zoom emblem",
     "ZOOM_HINT": "Click anywhere to close",
-
     "TIERS_TITLE": "🏆 Rank Tiers",
     "TIERS_DESC": "All players start at <strong>1 000 ELO</strong>. Win ranked matches to climb. Each tier has a unique emblem that displays on your profile.",
     "STARTING_RANK": "Starting rank",
     "STARTING_ELO_BASE": "1 000 ELO base",
-
     "ELO_TITLE": "ELO System",
     "K_FACTOR": "K-Factor",
     "K_FACTOR_NOTE": "Max swing / game",
@@ -353,7 +351,6 @@
     "LOSS_DESC": "Lose more ELO to a weaker opponent, less to a stronger one.",
     "BADGE_QUIT": "QUIT",
     "QUIT_DESC": "Abandon or disconnect → <strong>0 XP</strong> + full ELO penalty.",
-
     "XP_TITLE": "⚡ XP Rewards",
     "XP_DESC": "Daily cap: <strong class=\"rd-cap\">1 000 XP</strong>. Used for leveling your account profile.",
     "COL_MODE": "Mode",
@@ -376,17 +373,14 @@
     "KO_NOTE_MEGA": "Highest XP per KO",
     "PRIZE_CARD": "prize card",
     "PRIZE_CARDS": "prize cards",
-
     "LEVEL_TITLE": "🌟 Level Progression",
     "LEVEL_DESC": "Levels require ever-increasing XP. Shown on your profile and leaderboard.",
-
     "RULES_TITLE": "📋 Ranked Rules",
     "RULE_DECK": "Deck of <strong>exactly 60 cards</strong> required to enter queue.",
     "RULE_ELO": "ELO updates <strong>after every match</strong>, win or loss.",
     "RULE_ABANDON": "Abandoning grants <strong>0 XP</strong> + full ELO loss penalty.",
     "RULE_DISCONNECT": "Disconnection or timeout counts as a forfeit.",
     "RULE_PROMOTION": "Promotions apply <strong>in real time</strong> — no end-of-season resets.",
-
     "RANK_GAP_BRONZE": "—",
     "RANK_GAP_SILVER": "+100 from start",
     "RANK_GAP_GOLD": "+150 from Silver",
@@ -739,6 +733,7 @@
     "FILTER_POKEMON": "Pokemon",
     "FILTER_TRAINER": "Trainer",
     "FILTER_ENERGY": "Energy",
+    "FILTER_COLLECTIBLE": "Collectible",
     "FILTER_SHOW_ALL": "Show All",
     "SEARCH_PLACEHOLDER": "Search card...",
     "LOADING": "Collection",
@@ -755,7 +750,8 @@
     "SPOTLIGHT_NOT_DISCOVERED": "Not discovered",
     "SPOTLIGHT_TYPE": "Type · {{type}}",
     "SPOTLIGHT_COPIES": "Copies · {{count}}",
-    "SPOTLIGHT_CAPTION_LOCKED": "Open packs to discover · Esc to close"
+    "SPOTLIGHT_CAPTION_LOCKED": "Open packs to discover · Esc to close",
+    "COLLECTIBLE_EMPTY": "No collectible cards yet."
   },
   "FRIENDS": {
     "TITLE": "Friends",
@@ -908,9 +904,6 @@
       "COL_STATUS": "Status",
       "COL_DATE": "Date",
       "ARIA_PREV": "Previous page",
-      "PREV": "Previous",
-      "PAGE_INFO": "Page {{current}} of {{total}}",
-      "ARIA_NEXT": "Next page",
       "PREV": "Previous",
       "PAGE_INFO": "Page {{current}} of {{total}}",
       "ARIA_NEXT": "Next page",
@@ -1264,8 +1257,11 @@
       "CARD_COUNT": "{{count}} / 60 cards"
     },
     "CHAT": {
+      "BOT_SUFFIX": " [Bot]",
       "PLACEHOLDER": "Type a message...",
-      "SEND": "Send"
+      "SEND": "Send",
+      "LOAD_ERROR": "Could not load chat history.",
+      "SEND_ERROR": "Could not send the message."
     },
     "SETTINGS": {
       "MATCH": "Match",
@@ -1281,13 +1277,6 @@
       "EXIT_TITLE": "Exit to lobby?",
       "EXIT_MSG": "You will leave the current match and return to the lobby.",
       "CANCEL": "Cancel"
-    },
-    "CHAT": {
-      "BOT_SUFFIX": " [Bot]",
-      "PLACEHOLDER": "Type a message...",
-      "SEND": "Send",
-      "LOAD_ERROR": "Could not load chat history.",
-      "SEND_ERROR": "Could not send the message."
     },
     "MODAL": {
       "ACTION_REQUIRED": "Action required",

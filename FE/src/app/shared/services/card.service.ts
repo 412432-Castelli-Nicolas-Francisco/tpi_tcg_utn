@@ -17,14 +17,40 @@ export interface CardSummaryPage {
   totalPages: number;
 }
 
+/**
+ * Non-playable collectible card. Deliberately kept separate from {@link Card}:
+ * these are only ever shown in the dedicated "Collectible cards" section, never
+ * in the playable catalog, the collection, or deck building.
+ */
+export interface CollectibleCard {
+  id: number;
+  name: string;
+  imageUrl: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CardService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/cards`;
 
+  private collectibleCards$?: Observable<CollectibleCard[]>;
+
   private allCards$?: Observable<Card[]>;
   private allCardsSummary$?: Observable<Card[]>;
   private cardById$ = new Map<string, Observable<Card>>();
+
+  /**
+   * Catalog of non-playable collectible cards. Cached for the session.
+   * These are surfaced only in the dedicated "Collectible cards" section.
+   */
+  getCollectibleCards(): Observable<CollectibleCard[]> {
+    if (!this.collectibleCards$) {
+      this.collectibleCards$ = this.http
+        .get<CollectibleCard[]>(`${this.apiUrl}/collectible`)
+        .pipe(shareReplay({ bufferSize: 1, refCount: false }));
+    }
+    return this.collectibleCards$;
+  }
 
   getAllCards(): Observable<Card[]> {
     if (!this.allCards$) {

@@ -333,12 +333,10 @@
     "SUBTITLE": "Reglas clasificatorias · Rangos · Progresión · ELO",
     "ZOOM_ARIA": "Ver emblema",
     "ZOOM_HINT": "Hacé clic en cualquier lugar para cerrar",
-
     "TIERS_TITLE": "🏆 Rangos",
     "TIERS_DESC": "Todos los jugadores comienzan con <strong>1 000 ELO</strong>. Ganá partidas para escalar. Cada rango tiene un emblema único que se muestra en tu perfil.",
     "STARTING_RANK": "Rango inicial",
     "STARTING_ELO_BASE": "1 000 ELO base",
-
     "ELO_TITLE": "Sistema ELO",
     "K_FACTOR": "Factor K",
     "K_FACTOR_NOTE": "Máx. variación / partida",
@@ -353,7 +351,6 @@
     "LOSS_DESC": "Perdés más ELO contra un oponente más débil, menos contra uno más fuerte.",
     "BADGE_QUIT": "ABANDONO",
     "QUIT_DESC": "Abandonar o desconectarse → <strong>0 XP</strong> + penalidad completa de ELO.",
-
     "XP_TITLE": "⚡ Recompensas XP",
     "XP_DESC": "Límite diario: <strong class=\"rd-cap\">1 000 XP</strong>. Usado para subir de nivel en tu perfil.",
     "COL_MODE": "Modo",
@@ -376,17 +373,14 @@
     "KO_NOTE_MEGA": "Mayor XP por KO",
     "PRIZE_CARD": "carta premio",
     "PRIZE_CARDS": "cartas premio",
-
     "LEVEL_TITLE": "🌟 Progresión de Nivel",
     "LEVEL_DESC": "Los niveles requieren cada vez más XP. Se muestra en tu perfil y en el marcador.",
-
     "RULES_TITLE": "📋 Reglas Clasificatorias",
     "RULE_DECK": "Se requiere un mazo de <strong>exactamente 60 cartas</strong> para entrar en cola.",
     "RULE_ELO": "El ELO se actualiza <strong>después de cada partida</strong>, ganes o pierdas.",
     "RULE_ABANDON": "Abandonar otorga <strong>0 XP</strong> + penalidad completa de ELO.",
     "RULE_DISCONNECT": "La desconexión o tiempo agotado cuenta como abandono.",
     "RULE_PROMOTION": "Los ascensos se aplican <strong>en tiempo real</strong> — sin reinicios de temporada.",
-
     "RANK_GAP_BRONZE": "—",
     "RANK_GAP_SILVER": "+100 desde el inicio",
     "RANK_GAP_GOLD": "+150 desde Silver",
@@ -739,6 +733,7 @@
     "FILTER_POKEMON": "Pokemon",
     "FILTER_TRAINER": "Trainer",
     "FILTER_ENERGY": "Energy",
+    "FILTER_COLLECTIBLE": "Coleccionables",
     "FILTER_SHOW_ALL": "Mostrar Todo",
     "SEARCH_PLACEHOLDER": "Buscar carta...",
     "LOADING": "Colección",
@@ -755,7 +750,8 @@
     "SPOTLIGHT_NOT_DISCOVERED": "No descubierta",
     "SPOTLIGHT_TYPE": "Tipo · {{type}}",
     "SPOTLIGHT_COPIES": "Copias · {{count}}",
-    "SPOTLIGHT_CAPTION_LOCKED": "Abrí sobres para descubrir · Esc para cerrar"
+    "SPOTLIGHT_CAPTION_LOCKED": "Abrí sobres para descubrir · Esc para cerrar",
+    "COLLECTIBLE_EMPTY": "No hay cartas coleccionables todavía."
   },
   "FRIENDS": {
     "TITLE": "Amigos",
@@ -908,9 +904,6 @@
       "COL_STATUS": "Estado",
       "COL_DATE": "Fecha",
       "ARIA_PREV": "Página anterior",
-      "PREV": "Anterior",
-      "PAGE_INFO": "Página {{current}} de {{total}}",
-      "ARIA_NEXT": "Página siguiente",
       "PREV": "Anterior",
       "PAGE_INFO": "Página {{current}} de {{total}}",
       "ARIA_NEXT": "Página siguiente",
@@ -1264,8 +1257,11 @@
       "CARD_COUNT": "{{count}} / 60 cartas"
     },
     "CHAT": {
+      "BOT_SUFFIX": " [Bot]",
       "PLACEHOLDER": "Escribí un mensaje...",
-      "SEND": "Enviar"
+      "SEND": "Enviar",
+      "LOAD_ERROR": "No se pudo cargar el historial del chat.",
+      "SEND_ERROR": "No se pudo enviar el mensaje."
     },
     "SETTINGS": {
       "MATCH": "Partida",
@@ -1281,13 +1277,6 @@
       "EXIT_TITLE": "¿Salir al lobby?",
       "EXIT_MSG": "Vas a abandonar la partida actual y volver al lobby.",
       "CANCEL": "Cancelar"
-    },
-    "CHAT": {
-      "BOT_SUFFIX": " [Bot]",
-      "PLACEHOLDER": "Escribí un mensaje...",
-      "SEND": "Enviar",
-      "LOAD_ERROR": "No se pudo cargar el historial del chat.",
-      "SEND_ERROR": "No se pudo enviar el mensaje."
     },
     "MODAL": {
       "ACTION_REQUIRED": "Acción requerida",

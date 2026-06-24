@@ -80,7 +80,8 @@ export class AuthService {
         if (
           event.key === SESSION_ID_KEY &&
           event.newValue !== null &&
-          this.getCurrentUser() !== null
+          this.getCurrentUser() !== null &&
+          this.isActiveDocument()
         ) {
           this.sessionDisplacedByTab.set(true);
         }
@@ -131,7 +132,8 @@ export class AuthService {
     return this.currentUserSubject.getValue();
   }
 
-  claimSession(): void {
+  claimSession(force = false): void {
+    if (!force && !this.isActiveDocument()) return;
     localStorage.setItem(SESSION_ID_KEY, generateSessionId());
   }
 
@@ -150,7 +152,7 @@ export class AuthService {
           }
           localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
           localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
-          localStorage.setItem(SESSION_ID_KEY, generateSessionId());
+          this.claimSession(true);
           this.scheduleProactiveRefresh();
           return this.getMe().pipe(
             tap((user) => this.currentUserSubject.next(user)),
@@ -168,7 +170,7 @@ export class AuthService {
         tap((r) => {
           localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
           localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
-          localStorage.setItem(SESSION_ID_KEY, generateSessionId());
+          this.claimSession(true);
           this.scheduleProactiveRefresh();
         }),
         switchMap((r) =>
@@ -189,6 +191,7 @@ export class AuthService {
         tap((r) => {
           localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
           localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
+          this.claimSession(true);
           this.scheduleProactiveRefresh();
         }),
         switchMap((r) =>
@@ -323,7 +326,12 @@ export class AuthService {
     ).subscribe();
     this.sessionDisplacedByTab.set(false);
     // Escribir nuevo session ID desplaza la otra pestaña que inició este evento
-    localStorage.setItem(SESSION_ID_KEY, generateSessionId());
+    this.claimSession(true);
+  }
+
+  private isActiveDocument(): boolean {
+    if (typeof document === 'undefined') return true;
+    return document.visibilityState === 'visible' && document.hasFocus();
   }
 
   dismissTabSession(): void {

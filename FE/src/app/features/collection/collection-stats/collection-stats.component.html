@@ -70,10 +70,41 @@
           </div>
         }
       </div>
+
+      <button
+        class="filter-chip collectible-chip"
+        [class.on]="showCollectible()"
+        (click)="toggleCollectible()"
+      >
+        <ng-icon name="heroSparkles" size="13" />
+        {{ 'COLLECTION.FILTER_COLLECTIBLE' | translate }}
+      </button>
     </div>
   </div>
 
-  @if (isLoading()) {
+  @if (showCollectible()) {
+    @if (!collectibleLoaded()) {
+      <div class="collection-grid skeleton-grid" aria-busy="true" aria-label="Loading">
+        @for (s of skeletonSlots; track s) {
+          <div class="coll-card skeleton-card"><div class="skeleton-shimmer"></div></div>
+        }
+      </div>
+    } @else if (collectibleCards().length === 0) {
+      <div class="cards-empty">
+        <ng-icon name="heroSparkles" size="32" class="empty-icon" />
+        <p class="empty-title">{{ 'COLLECTION.COLLECTIBLE_EMPTY' | translate }}</p>
+      </div>
+    } @else {
+      <div class="collection-grid collectible-grid">
+        @for (cc of collectibleCards(); track cc.id) {
+          <figure class="collectible-card">
+            <img [src]="cc.imageUrl" [alt]="cc.name" loading="lazy" draggable="false" />
+            <figcaption>{{ cc.name }}</figcaption>
+          </figure>
+        }
+      </div>
+    }
+  } @else if (isLoading()) {
     <div class="collection-grid skeleton-grid" aria-busy="true" aria-label="Loading">
       @for (s of skeletonSlots; track s) {
         <div class="coll-card skeleton-card">
