@@ -1698,6 +1698,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
         let rafId = 0;
         let lastX = 0;
         let lastY = 0;
+        let frame = 0;
 
         const apply = (): void => {
           rafId = 0;
@@ -1705,15 +1706,16 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
           const px = (lastX - rect.left) / rect.width;
           const py = (lastY - rect.top) / rect.height;
 
+          // El tilt es transform puro (sólo compositing) → se actualiza cada frame.
           wrap.style.transform =
             `perspective(1000px) rotateX(${((py - 0.5) * -12).toFixed(1)}deg) ` +
             `rotateY(${((px - 0.5) * 12).toFixed(1)}deg) scale(1.03)`;
 
-          if (holo) {
+          // El holo cambia background-position → fuerza repaint de una capa con blend+filter+máscara.
+          // Se actualiza a ~30fps (1 de cada 2 frames): imperceptible en la iridiscencia, mitad de paint.
+          if (holo && (frame++ & 1) === 0) {
             const pxPct = Math.min(Math.max(px * 100, 0), 100);
             const pyPct = Math.min(Math.max(py * 100, 0), 100);
-            holo.style.setProperty('--pointer-x', `${pxPct.toFixed(1)}%`);
-            holo.style.setProperty('--pointer-y', `${pyPct.toFixed(1)}%`);
             holo.style.setProperty('--background-x', `${(37 + (pxPct / 100) * 26).toFixed(1)}%`);
             holo.style.setProperty('--background-y', `${(33 + (pyPct / 100) * 34).toFixed(1)}%`);
             holo.style.setProperty('--card-opacity', '1');
@@ -1871,6 +1873,8 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     'xy1-2':   'custom-cards/pokemon-ex/xy1-2_mask.png',
     'xy1-29':  'custom-cards/pokemon-ex/xy1-29_mask.png',
     'xy1-30':  'custom-cards/pokemon-ex/xy1-30_mask.png',
+    'xy1-46':  'custom-cards/pokemon-ex/xy1-46_mask.png',
+    'xy1-79':  'custom-cards/pokemon-ex/xy1-79_mask.png',
     'xy1-144': 'custom-cards/pokemon-ex/xy1-144_mask.png',
     'xy1-146': 'custom-cards/pokemon-ex/xy1-146_mask.png',
   };
