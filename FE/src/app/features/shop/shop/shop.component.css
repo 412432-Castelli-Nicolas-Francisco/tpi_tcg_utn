@@ -57,6 +57,7 @@
   align-items: center;
   width: 100%;
   gap: clamp(14px, 2.4vw, 28px);
+  margin-top: clamp(8px, 2vw, 20px);
 }
 
 .shop-title-rail {
