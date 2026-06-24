@@ -130,16 +130,20 @@ const RARITY_GLOWS: Record<string, string> = {
       height: 100%;
       object-fit: contain;
       display: block;
-      /* Una sola drop-shadow en reposo: con 146 cartas, cada drop-shadow extra es
-         una pasada de blur offscreen que se recompone sobre el fondo animado. */
-      filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.6));
-      transition: filter 0.25s ease;
+      /* box-shadow en vez de filter:drop-shadow: la sombra de un filtro convierte
+         cada carta en su propia capa GPU (con 146 cartas son 146 capas que se
+         recomponen en cada frame). box-shadow es mucho más barato y NO promueve
+         capa por carta. El border-radius hace que la sombra siga las esquinas
+         redondeadas de la carta (≈ radio estándar TCG 5% / 3.6%). */
+      border-radius: 5% / 3.6%;
+      box-shadow: 0 14px 20px rgba(0, 0, 0, 0.6);
+      transition: box-shadow 0.25s ease;
     }
 
     .card-item:hover .card-image-wrapper img {
-      filter:
-        drop-shadow(0 22px 28px rgba(0, 0, 0, 0.6))
-        drop-shadow(0 0 18px var(--rarity-glow));
+      box-shadow:
+        0 22px 28px rgba(0, 0, 0, 0.6),
+        0 0 18px var(--rarity-glow);
     }
 
     /* ── Hover tooltip (always to the right) ── */

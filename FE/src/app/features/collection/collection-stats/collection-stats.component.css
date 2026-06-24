@@ -550,6 +550,10 @@
   max-width: 1280px;
   margin: 0 auto;
   align-content: start;
+  /* Aísla el pintado de la grilla del resto de la página: un repaint del topbar
+     no invalida ni recompone la grilla (ya era contenedor de scroll, esto lo
+     hace explícito y deja que el navegador la cachee mejor). */
+  contain: content;
 }
 
 .collection-grid::-webkit-scrollbar {

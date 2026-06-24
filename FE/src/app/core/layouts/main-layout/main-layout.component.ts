@@ -49,6 +49,10 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   readonly settingsModalService = inject(SettingsModalService);
   private readonly socialNotificationService = inject(SocialNotificationService);
   readonly showEntryTransition = signal(false);
+  /** En rutas con contenido denso se throttlean las animaciones ambientales (topbar, shimmers)
+      a ~30fps: siguen visibles pero generan la mitad de frames, así la GPU no se clava
+      recomponiendo cientos de capas con sombra en cada vsync. */
+  readonly fxReduced = signal(false);
   readonly entryParticles = Array.from({ length: 22 }, (_, index) => index);
   private entryTransitionTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -104,6 +108,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       .subscribe(() => {
         const url = this.router.url;
         const covered = MainLayoutComponent.CANVAS_PAUSED_ROUTES.some(r => url.startsWith(r));
+        this.fxReduced.set(covered);
         if (covered) {
           this.launcherCanvasService.pause();
         } else {

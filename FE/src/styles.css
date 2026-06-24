@@ -510,6 +510,30 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
 }
 
 /* ═══════════════════════════════════════════════════════════════════
+   THROTTLE DE ANIMACIONES AMBIENTALES EN RUTAS DENSAS (collection/decks/shop)
+   Una animación `infinite` mantiene el compositor generando frames a 60fps;
+   con cientos de capas con sombra eso clava la GPU. Acá NO se apagan: se bajan
+   a ~30fps con `steps()` (cada step = duración_anim × 30). Siguen visibles pero
+   producen la mitad de frames → ~mitad de GPU. En home/world quedan a 60fps.
+   ═══════════════════════════════════════════════════════════════════ */
+.layout-container.fx-reduced .logo-orb {
+  animation-timing-function: steps(120) !important;   /* 4s   → ~30fps */
+}
+.layout-container.fx-reduced .nav-play-btn {
+  animation-timing-function: steps(78) !important;    /* 2.6s → ~30fps */
+}
+.layout-container.fx-reduced .nav-play-btn::after {
+  animation-timing-function: steps(96) !important;    /* 3.2s → ~30fps */
+}
+.layout-container.fx-reduced .active-game-pulse {
+  animation-timing-function: steps(60) !important;    /* 2s   → ~30fps */
+}
+.layout-container.fx-reduced .banner-progress-bar::after,
+.layout-container.fx-reduced .coll-header-progress-bar::after {
+  animation-timing-function: steps(75) !important;    /* 2.5s → ~30fps */
+}
+
+/* ═══════════════════════════════════════════════════════════════════
    POKÉMON HOLO CARD EFFECTS
    Portado de simeydotme/pokemon-cards-css (MIT) — crédito: @simeydotme
    ═══════════════════════════════════════════════════════════════════ */
