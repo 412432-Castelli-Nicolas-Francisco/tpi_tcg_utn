@@ -106,7 +106,7 @@ export function buildGlbScene(gradient: DataTexture, def: LobbyDef): BuiltScene 
   ];
 
   // El jugador sigue el relieve del mapa con raycast hacia abajo (player-controller).
-  return { scene, worldRadius, obstacles, trainerSpots, ground: mapGroup, update, dispose };
+  return { scene, worldRadius, obstacles, trainerSpots, museumEntrances: [], ground: mapGroup, update, dispose };
 }
 
 /** Descarga el .glb, lo auto-escala/centra sobre y=0 y lo agrega a mapGroup. */

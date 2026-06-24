@@ -1,4 +1,4 @@
-import { DataTexture, PerspectiveCamera, Vector2, WebGLRenderer } from 'three';
+import { DataTexture, PerspectiveCamera, Vector2, Vector3, WebGLRenderer } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { OutlinePass } from 'three/examples/jsm/postprocessing/OutlinePass.js';
@@ -11,7 +11,22 @@ import { CreatureManager } from './creatures';
 import { EXHIBITS_BY_GEN, ExhibitManager } from './exhibits';
 import { PlayerController } from './player-controller';
 import { RemotePlayerManager } from './remote-player-manager';
+import { NpcManager, NpcSpec } from './npcs';
 import { createToonGradient } from './toon';
+
+/**
+ * Datos de cada generación para el cartel del entrenador-guía de su museo.
+ * IMPORTANTE: solo se usan modelos de entrenador con OJOS bien horneados (iris).
+ * Varios bakes quedaron con el globo ocular blanco (p. ej. principal, senior,
+ * junior, league, friend); esos NO se usan acá. Modelos con ojos verificados:
+ * dragon, esper, electricity, ice, tnursing, tbattle, mr, bbmr, bbmetal.
+ */
+const MUSEUM_GUIDES = [
+  { region: 'Kanto',  gen: 1, model: 'character-trainer-dragon.glb',      color: '#4caf50' },
+  { region: 'Johto',  gen: 2, model: 'character-trainer-esper.glb',       color: '#5b8def' },
+  { region: 'Hoenn',  gen: 3, model: 'character-trainer-electricity.glb', color: '#e25c5c' },
+  { region: 'Sinnoh', gen: 4, model: 'character-trainer-ice.glb',         color: '#b06ad6' },
+] as const;
 
 /**
  * Orquesta la escena 3D: renderer, cámara, post-proceso (contorno cel), loop,
@@ -30,6 +45,8 @@ export class WorldEngine {
   private readonly creatures: CreatureManager;
   private readonly exhibits: ExhibitManager[] = [];
   private readonly remotePlayers: RemotePlayerManager;
+  private readonly npcs: NpcManager;
+  private readonly playerPos = new Vector3();
 
   private readonly composer: EffectComposer;
   private readonly outlinePass: OutlinePass;
@@ -66,7 +83,7 @@ export class WorldEngine {
     const lobby = getLobby(lobbyId);
     this.built =
       lobby.kind === 'procedural'
-        ? buildScene(this.gradient)
+        ? buildScene(this.gradient, EXHIBITS_BY_GEN.map((defs) => defs.length))
         : buildGlbScene(this.gradient, lobby);
 
     // Post-proceso: contorno "tinta" sobre el personaje (estética cel).
@@ -132,6 +149,32 @@ export class WorldEngine {
       void mgr.load();
     });
 
+    // Entrenadores fijos: un guía en la entrada de cada museo con su generación,
+    // más un anfitrión junto al spawn que explica el lobby. Solo en el mundo
+    // procedural (los mapas .glb no tienen museos).
+    const npcSpecs: NpcSpec[] = [];
+    if (lobby.kind === 'procedural') {
+      npcSpecs.push({
+        x: 6, z: 6, heading: -2.4,
+        name: 'Anfitrión',
+        message: '¡Bienvenido! Este es el lobby: el lugar para conocer gente nueva y hacer amigos. Caminá hacia el norte para visitar los museos.',
+        model: 'character-trainer-tnursing.glb',
+        color: '#ffcf3f',
+      });
+      for (const entrance of this.built.museumEntrances) {
+        const guide = MUSEUM_GUIDES[entrance.genIndex];
+        if (!guide || !EXHIBITS_BY_GEN[entrance.genIndex]?.length) continue;
+        npcSpecs.push({
+          x: entrance.x, z: entrance.z, heading: 0,
+          name: `Guía Gen ${guide.gen}`,
+          message: `Estás en el Museo de la Generación ${guide.gen} (región ${guide.region}). Adentro vas a encontrar a los Pokémon de esta generación. ¡Disfrutá la visita!`,
+          model: guide.model,
+          color: guide.color,
+        });
+      }
+    }
+    this.npcs = new NpcManager(this.built.scene, npcSpecs, lobby.entityScale ?? 1);
+
     this.resize();
     window.addEventListener('resize', this.onResize);
     document.addEventListener('visibilitychange', this.onVisibility);
@@ -140,6 +183,13 @@ export class WorldEngine {
   /** Bloquea/desbloquea el movimiento para el input de chat. */
   setChatActive(active: boolean): void {
     this.player.setChatActive(active);
+    this.npcs.setBlocked(active);
+  }
+
+  /** Copia la posición actual del jugador a un Vector3 reutilizable. */
+  private syncPlayerPos(): Vector3 {
+    const s = this.player.getState();
+    return this.playerPos.set(s.x, s.y, s.z);
   }
 
   /** Muestra el mensaje como globo sobre el jugador. */
@@ -175,6 +225,7 @@ export class WorldEngine {
     if (this.reducedMotion) {
       this.player.update(0);
       this.creatures.update(0);
+      this.npcs.update(0, this.syncPlayerPos());
       for (const ex of this.exhibits) ex.update(0, this.camera.position);
       this.built.update(0);
       this.composer.render();
@@ -199,6 +250,7 @@ export class WorldEngine {
     this.player.update(dt);
     this.remotePlayers.update(dt);
     this.creatures.update(dt);
+    this.npcs.update(dt, this.syncPlayerPos());
     for (const ex of this.exhibits) ex.update(dt, this.camera.position);
     this.built.update(elapsed);
     this.composer.render();
@@ -225,6 +277,7 @@ export class WorldEngine {
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.player.dispose();
     this.remotePlayers.dispose();
+    this.npcs.dispose();
     this.creatures.dispose();
     for (const ex of this.exhibits) ex.dispose();
     this.exhibits.length = 0;
