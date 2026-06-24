@@ -562,18 +562,24 @@ const RARITY_LABELS: Record<string, string> = {
                         <div class="card__shine"></div>
                       </div>
                     </div>
+                    <!-- Dorso (mismo que el mazo en partida): visible al girar la carta. -->
+                    <img class="card-back-face" src="/card-back.png" alt="" aria-hidden="true" draggable="false" />
                   </div>
                 </div>
               } @else {
                 <div class="spot-card-tilt-wrap">
-                  <img [src]="cardValue.imageLargeUrl"
-                       [alt]="cardName || cardValue.name"
-                       class="split-card-img"
-                       [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
-                       [style.--rarity-color]="rarityColor(rk)"
-                       [style.--rarity-glow]="rarityGlow(rk)"
-                       draggable="false"
-                       #splitCardImg />
+                  <div class="split-flip">
+                    <img [src]="cardValue.imageLargeUrl"
+                         [alt]="cardName || cardValue.name"
+                         class="split-card-img"
+                         [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
+                         [style.--rarity-color]="rarityColor(rk)"
+                         [style.--rarity-glow]="rarityGlow(rk)"
+                         draggable="false"
+                         #splitCardImg />
+                    <!-- Dorso (mismo que el mazo en partida): visible al girar la carta. -->
+                    <img class="card-back-face" src="/card-back.png" alt="" aria-hidden="true" draggable="false" />
+                  </div>
                 </div>
               }
             </div>
@@ -1228,6 +1234,8 @@ const RARITY_LABELS: Record<string, string> = {
       justify-content: center;
       flex: 1;
       width: 100%;
+      /* Escena 3D para el flip/giro: la perspectiva va en el padre y el wrap es el "flipper". */
+      perspective: 1000px;
     }
 
     .split-left .spot-card-tilt-wrap {
@@ -1236,6 +1244,14 @@ const RARITY_LABELS: Record<string, string> = {
       justify-content: center;
       width: 100%;
       height: 100%;
+      transform-style: preserve-3d;
+    }
+
+    /* Contenedor de flip para la carta plana (no holo): sostiene frente + dorso. */
+    .split-flip {
+      position: relative;
+      display: flex;
+      transform-style: preserve-3d;
     }
 
     .split-card-img {
@@ -1245,6 +1261,12 @@ const RARITY_LABELS: Record<string, string> = {
       object-fit: contain;
       border-radius: 10px;
       filter: drop-shadow(0 12px 32px rgba(0,0,0,0.7)) drop-shadow(0 0 18px var(--rarity-glow, rgba(201,162,39,0.3)));
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    /* El dorso de la carta plana usa border-radius fijo (la plana no tiene --card-radius). */
+    .split-flip .card-back-face {
+      border-radius: 10px;
     }
     .sr-card-footer {
       display: flex; gap: 0.75rem;
@@ -1658,10 +1680,10 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
 
     const rarityColor = el.style.getPropertyValue('--rarity-color') || 'rgba(255,255,255,0.4)';
 
-    // Glow estático (antes era un drop-shadow animado en loop infinito → repaint
-    // continuo de la capa holo). Se fija una sola vez: mismo aspecto en reposo, sin coste por frame.
+    // Glow estático con box-shadow (NO filter: `filter` aplana el contexto preserve-3d y
+    // rompería el flip del dorso). box-shadow respeta el border-radius de la carta.
     this.anim.set(el, {
-      filter: `drop-shadow(0 0 22px ${rarityColor}) drop-shadow(0 8px 16px rgba(0,0,0,0.55))`,
+      boxShadow: `0 0 22px ${rarityColor}, 0 8px 16px rgba(0,0,0,0.55)`,
     });
 
     this.splitTL = tl;
@@ -1721,8 +1743,11 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
           const tiltX = hovering ? (py - 0.5) * -12 : 0;
           const tiltY = hovering ? (px - 0.5) * 12 : 0;
           const scale = hovering ? 1.03 : 1;
+          // En split la perspectiva la da la escena (.split-card-scene) para que el flip 3D del
+          // dorso funcione; en el resto va inline en el propio transform.
+          const persp = dragEnabled ? '' : 'perspective(1000px) ';
           wrap.style.transform =
-            `perspective(1000px) rotateY(${(baseRotY + tiltY).toFixed(1)}deg) ` +
+            `${persp}rotateY(${(baseRotY + tiltY).toFixed(1)}deg) ` +
             `rotateX(${(baseRotX + tiltX).toFixed(1)}deg) scale(${scale})`;
 
           // El holo cambia background-position → fuerza repaint de una capa con blend+filter+máscara.
@@ -1949,7 +1974,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
 
   /** Efectos holo especiales por id de carta (rareza forzada, fuera de la lógica EX). */
   private static readonly HOLO_FX: Record<string, string> = {
-    'xy1-42': 'swsh-pikachu',   // Pikachu → rainbow glitter
+    'xy1-42': 'amazing rare',   // Pikachu → estallido radial + rayos arcoíris
   };
 
   /**
@@ -1966,6 +1991,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   /** Máscaras de holo por id de carta (silueta: blanco = donde se ve el holo). */
   private static readonly HOLO_MASKS: Record<string, string> = {
     'xy1-1':   'custom-cards/pokemon-ex/xy1-1_mask.png',
+    'xy1-42':  'custom-cards/pokemon-ex/xy1-42_mask.png',
     'xy1-2':   'custom-cards/pokemon-ex/xy1-2_mask.png',
     'xy1-29':  'custom-cards/pokemon-ex/xy1-29_mask.png',
     'xy1-30':  'custom-cards/pokemon-ex/xy1-30_mask.png',

@@ -1,6 +1,6 @@
 :host {
   position: relative;
-  z-index: 20;
+  z-index: 1000;
   display: block;
   flex-shrink: 0;
 }
