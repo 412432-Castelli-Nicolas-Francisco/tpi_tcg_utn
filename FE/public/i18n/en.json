@@ -934,11 +934,11 @@
     "ELEMENTAL_GRID": {
       "ARIA": "Elemental forces packs",
       "ARIA_PILL": "{{type}} packs",
-      "TITLE": "⚡ Elementals"
+      "TITLE": "Elementals"
     },
     "CLASSIC_SHELF": {
       "ARIA": "Classic series packs",
-      "TITLE": "⚔️ Classic Series"
+      "TITLE": "Classic Series"
     },
     "QUANTITY_MODAL": {
       "ARIA": "Select quantity",

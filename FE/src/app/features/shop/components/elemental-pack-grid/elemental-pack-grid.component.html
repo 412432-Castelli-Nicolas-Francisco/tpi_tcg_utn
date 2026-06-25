@@ -1,6 +1,9 @@
 <section class="elemental-shelf" [attr.aria-label]="'SHOP.ELEMENTAL_GRID.ARIA' | translate">
   <div class="shelf-header">
-    <h2 class="shelf-title">{{ 'SHOP.ELEMENTAL_GRID.TITLE' | translate }}</h2>
+    <h2 class="shelf-title">
+      <ng-icon name="heroBolt" size="16" aria-hidden="true" />
+      {{ 'SHOP.ELEMENTAL_GRID.TITLE' | translate }}
+    </h2>
   </div>
 
   @if (loading()) {

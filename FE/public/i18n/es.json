@@ -934,11 +934,11 @@
     "ELEMENTAL_GRID": {
       "ARIA": "Sobres de fuerzas elementales",
       "ARIA_PILL": "Sobres {{type}}",
-      "TITLE": "⚡ Elementales"
+      "TITLE": "Elementales"
     },
     "CLASSIC_SHELF": {
       "ARIA": "Sobres de series clásicas",
-      "TITLE": "⚔️ Series Clásicas"
+      "TITLE": "Series Clásicas"
     },
     "QUANTITY_MODAL": {
       "ARIA": "Seleccionar cantidad",
