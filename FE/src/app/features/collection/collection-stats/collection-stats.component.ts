@@ -206,6 +206,7 @@ export class CollectionStatsComponent implements OnInit {
    */
   private static readonly COLLECTIBLE_HOLO: Record<string, { rarity: string; mask: string }> = {
     'sr-hernan': { rarity: 'rare secret', mask: '/custom-cards/collectible/sr-hernan_mask.png' },
+    'torosan':   { rarity: 'rare secret', mask: '/custom-cards/collectible/torosan_mask.png' },
   };
 
   holoFor(cc: CollectibleCard): { rarity: string; mask: string } | null {
