@@ -1349,3 +1349,9 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
 .codemon-spinner--md { width: 28px; height: 28px; }
 .codemon-spinner--lg { width: 40px; height: 40px; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Body scroll lock cuando se inspecciona una carta ──────────────────── */
+body:has(.card-detail-backdrop),
+body:has(.collectible-inspect-backdrop) {
+  overflow: hidden;
+}
