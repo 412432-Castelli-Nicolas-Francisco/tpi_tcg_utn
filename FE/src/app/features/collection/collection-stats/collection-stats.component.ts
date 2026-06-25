@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   HostListener,
+  ViewChild,
   computed,
   inject,
   signal,
@@ -193,6 +195,186 @@ export class CollectionStatsComponent implements OnInit {
           this.collectibleCards.set(cards);
           this.collectibleLoaded.set(true);
         });
+    }
+  }
+
+  /**
+   * Efecto holo foil por carta coleccionable. Clave = nombre del archivo de imagen
+   * (sin extensión). `rarity` se mapea al data-rarity del motor holo (styles.css) y
+   * `mask` es la silueta (blanco = donde se ve el holo). Sólo las cartas listadas aquí
+   * reciben el efecto; el resto se rinde como <img> plana.
+   */
+  private static readonly COLLECTIBLE_HOLO: Record<string, { rarity: string; mask: string }> = {
+    'sr-hernan': { rarity: 'rare secret', mask: '/custom-cards/collectible/sr-hernan_mask.png' },
+  };
+
+  holoFor(cc: CollectibleCard): { rarity: string; mask: string } | null {
+    const key = (cc.imageUrl || '').split('/').pop()?.replace(/\.(png|jpe?g|webp)$/i, '') ?? '';
+    return CollectionStatsComponent.COLLECTIBLE_HOLO[key] ?? null;
+  }
+
+  /** Mueve las custom properties del motor holo y el tilt 3D según el puntero. */
+  onHoloMove(event: PointerEvent) {
+    const card = (event.currentTarget as HTMLElement).closest('.card') as HTMLElement | null;
+    if (!card) return;
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+    const pxPct = Math.min(Math.max(px * 100, 0), 100);
+    const pyPct = Math.min(Math.max(py * 100, 0), 100);
+    const fromCenter = Math.min(Math.hypot(px - 0.5, py - 0.5) / 0.5, 1);
+    card.style.setProperty('--pointer-x', `${pxPct.toFixed(1)}%`);
+    card.style.setProperty('--pointer-y', `${pyPct.toFixed(1)}%`);
+    card.style.setProperty('--pointer-from-left', Math.min(Math.max(px, 0), 1).toFixed(2));
+    card.style.setProperty('--pointer-from-top', Math.min(Math.max(py, 0), 1).toFixed(2));
+    card.style.setProperty('--pointer-from-center', fromCenter.toFixed(2));
+    card.style.setProperty('--background-x', `${(37 + (pxPct / 100) * 26).toFixed(1)}%`);
+    card.style.setProperty('--background-y', `${(33 + (pyPct / 100) * 34).toFixed(1)}%`);
+    card.style.setProperty('--card-opacity', '1');
+    card.style.setProperty('--rotate-x', `${((px - 0.5) * 22).toFixed(1)}deg`);
+    card.style.setProperty('--rotate-y', `${((py - 0.5) * -22).toFixed(1)}deg`);
+  }
+
+  /** Apaga el holo y devuelve la carta a su posición de reposo al salir el puntero. */
+  onHoloLeave(event: PointerEvent) {
+    const card = (event.currentTarget as HTMLElement).closest('.card') as HTMLElement | null;
+    if (!card) return;
+    card.style.setProperty('--card-opacity', '0');
+    card.style.setProperty('--pointer-from-center', '0');
+    card.style.setProperty('--background-x', '50%');
+    card.style.setProperty('--background-y', '50%');
+    card.style.setProperty('--rotate-x', '0deg');
+    card.style.setProperty('--rotate-y', '0deg');
+  }
+
+  // ── Inspección 360° (igual que en colecciones: arrastrar para girar, dorso, dblclick reset) ──
+  @ViewChild('inspectCard') private inspectCardEl?: ElementRef<HTMLElement>;
+  inspecting = signal<{ rarity: string; mask: string; imageUrl: string; name: string } | null>(null);
+  private insRotY = 0;        // rotación acumulada eje Y (arrastre horizontal) → --rotate-x
+  private insRotX = 0;        // rotación acumulada eje X (arrastre vertical)   → --rotate-y
+  private insDragging = false;
+  private insHovering = false;
+  private insHx = 0.5;        // posición de hover normalizada (para tilt + shine)
+  private insHy = 0.5;
+  private insPrevX = 0;
+  private insPrevY = 0;
+  private insRaf = 0;
+  private insMoved = false;  // hubo arrastre real → no cerrar con el click posterior
+
+  /** Abre la inspección 360° de una coleccionable con holo. */
+  openInspect(cc: CollectibleCard, holo: { rarity: string; mask: string } | null) {
+    if (!holo) return;
+    this.audioService.playSfx('/audio/card-flip.m4a');
+    this.insRotX = 0;
+    this.insRotY = 0;
+    this.insDragging = false;
+    this.insHovering = false;
+    this.insHx = 0.5;
+    this.insHy = 0.5;
+    this.inspecting.set({ ...holo, imageUrl: cc.imageUrl, name: cc.name });
+  }
+
+  closeInspect() {
+    this.audioService.playSfx('/audio/button-click.m4a');
+    if (this.insRaf) cancelAnimationFrame(this.insRaf);
+    this.insRaf = 0;
+    this.inspecting.set(null);
+  }
+
+  /** Click en el fondo: cierra, salvo que venga de soltar un arrastre. */
+  onInspectBackdrop() {
+    if (this.insMoved) { this.insMoved = false; return; }
+    this.closeInspect();
+  }
+
+  /** Inicio del arrastre (sobre el .card__rotator). */
+  onInspectDown(event: MouseEvent) {
+    const rot = this.inspectCardEl?.nativeElement.querySelector('.card__rotator') as HTMLElement | null;
+    if (rot) rot.style.transition = '';
+    this.insDragging = true;
+    this.insHovering = false;
+    this.insMoved = false;
+    this.insPrevX = event.clientX;
+    this.insPrevY = event.clientY;
+    event.preventDefault();
+  }
+
+  /** Movimiento de arrastre (sobre el backdrop, para no perder el giro al salir de la carta). */
+  onInspectDrag(event: MouseEvent) {
+    if (!this.insDragging) return;
+    this.insMoved = true;
+    this.insRotY += (event.clientX - this.insPrevX) * 0.5;
+    this.insRotX -= (event.clientY - this.insPrevY) * 0.5;
+    this.insPrevX = event.clientX;
+    this.insPrevY = event.clientY;
+    this.scheduleInspect();
+  }
+
+  onInspectUp() {
+    this.insDragging = false;
+    this.scheduleInspect();
+  }
+
+  /** Hover sobre el rotador: tilt suave + holo sigue al puntero. */
+  onInspectHover(event: MouseEvent) {
+    if (this.insDragging) return;
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    this.insHx = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1);
+    this.insHy = Math.min(Math.max((event.clientY - rect.top) / rect.height, 0), 1);
+    this.insHovering = true;
+    this.scheduleInspect();
+  }
+
+  onInspectHoverEnd() {
+    if (this.insDragging) return;
+    this.insHovering = false;
+    this.scheduleInspect();
+  }
+
+  /** Doble click: vuelve al frente con transición suave. */
+  onInspectReset() {
+    const rot = this.inspectCardEl?.nativeElement.querySelector('.card__rotator') as HTMLElement | null;
+    this.insRotX = 0;
+    this.insRotY = 0;
+    this.insHovering = false;
+    if (rot) {
+      rot.style.transition = 'transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1)';
+      setTimeout(() => { if (rot) rot.style.transition = ''; }, 480);
+    }
+    this.scheduleInspect();
+  }
+
+  private scheduleInspect() {
+    if (!this.insRaf) this.insRaf = requestAnimationFrame(() => this.applyInspect());
+  }
+
+  private applyInspect() {
+    this.insRaf = 0;
+    const card = this.inspectCardEl?.nativeElement;
+    if (!card) return;
+    const active = this.insHovering || this.insDragging;
+    // Tilt de hover (±16°) sumado a la rotación acumulada por arrastre.
+    const tiltX = this.insHovering ? (this.insHx - 0.5) * 16 : 0;
+    const tiltY = this.insHovering ? (this.insHy - 0.5) * -16 : 0;
+    card.style.setProperty('--rotate-x', `${(this.insRotY + tiltX).toFixed(1)}deg`);
+    card.style.setProperty('--rotate-y', `${(this.insRotX + tiltY).toFixed(1)}deg`);
+    if (active) {
+      const pxPct = this.insHx * 100;
+      const pyPct = this.insHy * 100;
+      const fromCenter = Math.min(Math.hypot(this.insHx - 0.5, this.insHy - 0.5) / 0.5, 1);
+      card.style.setProperty('--pointer-x', `${pxPct.toFixed(1)}%`);
+      card.style.setProperty('--pointer-y', `${pyPct.toFixed(1)}%`);
+      card.style.setProperty('--pointer-from-left', this.insHx.toFixed(2));
+      card.style.setProperty('--pointer-from-top', this.insHy.toFixed(2));
+      card.style.setProperty('--pointer-from-center', fromCenter.toFixed(2));
+      card.style.setProperty('--background-x', `${(37 + this.insHx * 26).toFixed(1)}%`);
+      card.style.setProperty('--background-y', `${(33 + this.insHy * 34).toFixed(1)}%`);
+      card.style.setProperty('--card-opacity', '1');
+    } else {
+      card.style.setProperty('--card-opacity', '0');
+      card.style.setProperty('--pointer-from-center', '0');
+      card.style.setProperty('--background-x', '50%');
+      card.style.setProperty('--background-y', '50%');
     }
   }
 

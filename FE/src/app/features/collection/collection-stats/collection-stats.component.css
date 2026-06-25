@@ -430,6 +430,71 @@
   transform: translateY(-4px) scale(1.02);
 }
 
+/* Carta coleccionable con holo foil: la .card del motor (styles.css) ocupa la celda.
+   Aspect exacto de la imagen (1060x1484) para que la máscara calce. */
+.collectible-card .card.holo-collectible {
+  width: 100%;
+  --card-aspect: 0.7143;
+  --card-radius: 4.55% / 3.5%;
+}
+.collectible-card .card.holo-collectible .card__rotator {
+  cursor: pointer;
+}
+/* Fundido suave del holograma al entrar/salir el puntero. */
+.holo-collectible .card__shine {
+  transition: opacity 0.3s ease;
+}
+
+/* ── Overlay de inspección 360° ── */
+.collectible-inspect-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 7, 4, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: inspect-fade 0.2s ease;
+}
+@keyframes inspect-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.collectible-inspect-wrap {
+  perspective: 1200px;
+}
+.collectible-inspect-wrap .holo-card {
+  width: min(380px, 86vw, calc((100dvh - 140px) * 0.7143));
+  --card-aspect: 0.7143;
+}
+.collectible-inspect-wrap .card__rotator {
+  cursor: grab;
+}
+.collectible-inspect-wrap .card__rotator:active {
+  cursor: grabbing;
+}
+
+.collectible-inspect-close {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(240, 232, 208, 0.9);
+  cursor: pointer;
+  z-index: 1001;
+  transition: background 0.2s ease;
+}
+.collectible-inspect-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
 .collectible-card figcaption {
   font-size: 0.8rem;
   letter-spacing: 0.05em;
