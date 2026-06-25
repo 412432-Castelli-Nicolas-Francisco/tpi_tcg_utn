@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { Subject, catchError, concat, exhaustMap, filter, interval, map, of, take, takeUntil, toArray } from 'rxjs';
+import { Subject, catchError, concat, debounceTime, exhaustMap, filter, fromEvent, interval, map, of, take, takeUntil, toArray } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShopService } from '../../../shared/services/shop.service';
 import { CollectionService } from '../../../shared/services/collection.service';
@@ -97,7 +97,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly historyLoading = signal(true);
   readonly historyPage = signal<PageResponse<PaymentHistory> | null>(null);
   readonly currentPage = signal(0);
-  readonly pageSize = signal(10);
+  readonly pageSize = signal(this.calcPageSize(window.innerHeight));
 
   // Multi-pack opening: todos los sobres comprados se abren al confirmar y se
   // pasan como batch al overlay, que maneja selector → apertura → summary total.
@@ -109,12 +109,30 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly isOpening = computed(() => this.openingBatch().length > 0);
   readonly isModalOpen = computed(() => this.selectedPackForModal() !== null);
 
+  private calcPageSize(vh: number): number {
+    const reserved = 200;
+    const rowHeight = 62;
+    return Math.max(3, Math.floor((vh - reserved) / rowHeight));
+  }
+
   ngOnInit() {
     const hasPaymentCallback = !!this.route.snapshot.queryParamMap.get('payment');
     this.loadPacks(hasPaymentCallback);
     this.loadCoinPackages();
-    this.loadHistory();
+    this.loadHistory(0, this.pageSize());
     this.handlePaymentCallback();
+
+    fromEvent(window, 'resize').pipe(
+      debounceTime(300),
+      takeUntil(this.destroy$),
+    ).subscribe(() => {
+      const newSize = this.calcPageSize(window.innerHeight);
+      if (newSize !== this.pageSize()) {
+        this.pageSize.set(newSize);
+        this.currentPage.set(0);
+        this.loadHistory(0, newSize);
+      }
+    });
 
     const initialTab = this.route.snapshot.queryParamMap.get('tab') as ShopTabId | null;
     if (initialTab && (['featured', 'packs', 'coins', 'history'] as const).includes(initialTab)) {
@@ -139,7 +157,7 @@ export class ShopComponent implements OnInit, OnDestroy {
     });
   }
 
-  private loadHistory(page = 0, size = 10): void {
+  private loadHistory(page = 0, size = this.pageSize()): void {
     this.historyLoading.set(true);
     this.shopService.getPaymentHistory(page, size).subscribe({
       next: page => {

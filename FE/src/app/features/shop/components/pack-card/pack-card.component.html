@@ -17,7 +17,10 @@
     [style.--pack-border-width.px]="borderWidth()"
   >
     @if (theme().hot) {
-      <span class="hot-badge"><span class="hot-text">HOT • HOT • HOT • HOT • HOT •</span></span>
+      <span class="hot-badge">
+        <span class="hot-text" aria-hidden="true">HOT &bull;</span>
+        <span class="hot-text" aria-hidden="true">HOT &bull;</span>
+      </span>
     }
     @if (rarityLabel()) {
       <span class="rarity-badge">{{ rarityLabel() }}</span>
