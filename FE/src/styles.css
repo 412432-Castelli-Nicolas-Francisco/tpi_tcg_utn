@@ -1088,6 +1088,182 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   mix-blend-mode: darken;
 }
 
+/* ── cosmos-holo / Cosmos Holo (portado de cosmos-holo.css) ──
+   Hook por capa: .card__shine[data-fx="cosmos"]. Galaxia (texturas en /custom-cards/fx/) +
+   barrido arcoíris. Tres niveles (shine, :before, :after) apilan las capas cosmos. */
+.card__shine[data-fx="cosmos"] {
+  --space: 4%;
+  --cosmosbg: center center;
+  background-image:
+    url('/custom-cards/fx/cosmos-bottom.png'),
+    repeating-linear-gradient(82deg,
+      hsl(53, 65%, 60%) calc(var(--space)*1), hsl(93, 56%, 50%) calc(var(--space)*2),
+      hsl(176, 54%, 49%) calc(var(--space)*3), hsl(228, 59%, 55%) calc(var(--space)*4),
+      hsl(283, 60%, 55%) calc(var(--space)*5), hsl(326, 59%, 51%) calc(var(--space)*6),
+      hsl(326, 59%, 51%) calc(var(--space)*7), hsl(283, 60%, 55%) calc(var(--space)*8),
+      hsl(228, 59%, 55%) calc(var(--space)*9), hsl(176, 54%, 49%) calc(var(--space)*10),
+      hsl(93, 56%, 50%) calc(var(--space)*11), hsl(53, 65%, 60%) calc(var(--space)*12)
+    ),
+    radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),
+      hsla(180, 100%, 89%, 0.5) 5%, hsla(180, 14%, 57%, 0.3) 40%, hsl(0, 0%, 0%) 130%);
+  background-blend-mode: color-burn, multiply;
+  background-position:
+    var(--cosmosbg),
+    calc(10% + (var(--pointer-from-left) * 80%)) calc(10% + (var(--pointer-from-top) * 80%)),
+    center center;
+  background-size: cover, 400% 900%, cover;
+  filter: brightness(1) contrast(1) saturate(.8);
+  mix-blend-mode: color-dodge;
+}
+.card__shine[data-fx="cosmos"]:before {
+  content: "";
+  z-index: 2;
+  background-image:
+    url('/custom-cards/fx/cosmos-middle-trans.png'),
+    repeating-linear-gradient(82deg,
+      hsl(53, 65%, 60%) calc(var(--space)*1), hsl(93, 56%, 50%) calc(var(--space)*2),
+      hsl(176, 54%, 49%) calc(var(--space)*3), hsl(228, 59%, 55%) calc(var(--space)*4),
+      hsl(283, 60%, 55%) calc(var(--space)*5), hsl(326, 59%, 51%) calc(var(--space)*6),
+      hsl(326, 59%, 51%) calc(var(--space)*7), hsl(283, 60%, 55%) calc(var(--space)*8),
+      hsl(228, 59%, 55%) calc(var(--space)*9), hsl(176, 54%, 49%) calc(var(--space)*10),
+      hsl(93, 56%, 50%) calc(var(--space)*11), hsl(53, 65%, 60%) calc(var(--space)*12)
+    );
+  background-blend-mode: lighten, multiply;
+  background-position:
+    var(--cosmosbg),
+    calc(15% + (var(--pointer-from-left) * 70%)) calc(15% + (var(--pointer-from-top) * 70%)),
+    center center;
+  background-size: cover, 400% 900%, cover;
+  filter: brightness(1.25) contrast(1.75) saturate(.8);
+  mix-blend-mode: overlay;
+}
+.card__shine[data-fx="cosmos"]:after {
+  content: "";
+  z-index: 3;
+  background-image:
+    url('/custom-cards/fx/cosmos-top-trans.png'),
+    repeating-linear-gradient(82deg,
+      hsl(53, 65%, 60%) calc(var(--space)*1), hsl(93, 56%, 50%) calc(var(--space)*2),
+      hsl(176, 54%, 49%) calc(var(--space)*3), hsl(228, 59%, 55%) calc(var(--space)*4),
+      hsl(283, 60%, 55%) calc(var(--space)*5), hsl(326, 59%, 51%) calc(var(--space)*6),
+      hsl(326, 59%, 51%) calc(var(--space)*7), hsl(283, 60%, 55%) calc(var(--space)*8),
+      hsl(228, 59%, 55%) calc(var(--space)*9), hsl(176, 54%, 49%) calc(var(--space)*10),
+      hsl(93, 56%, 50%) calc(var(--space)*11), hsl(53, 65%, 60%) calc(var(--space)*12)
+    );
+  background-blend-mode: multiply, multiply;
+  background-position:
+    var(--cosmosbg),
+    calc(20% + (var(--pointer-from-left) * 60%)) calc(20% + (var(--pointer-from-top) * 60%)),
+    center center;
+  background-size: cover, 400% 900%, cover;
+  filter: brightness(1.25) contrast(1.75) saturate(.8);
+  mix-blend-mode: multiply;
+}
+
+/* ── radiant-holo / Radiant Rare (portado de radiant-holo.css) ──
+   Hook por capa: .card__shine[data-fx="radiant"]. Prisma cruzado 45/-45 + arcoíris pastel +
+   glitter. --foil → var(--grain). Efecto autosuficiente (sin texturas externas). */
+.card__shine[data-fx="radiant"] {
+  --barwidth: 1.2%;
+  --space: 200px;
+  background-image:
+    radial-gradient(farthest-corner ellipse at calc((var(--pointer-x)) * 0.5 + 25%) calc((var(--pointer-y)) * 0.5 + 25%),
+      hsl(0, 0%, 95%) 20%, var(--card-glow) 130%),
+    repeating-linear-gradient(45deg,
+      hsl(0,0%,10%) 0%, hsl(0,0%,10%) 1%, hsl(0,0%,10%) var(--barwidth),
+      hsl(0,0%,20%) calc(var(--barwidth) + 0.01%), hsl(0,0%,20%) calc(var(--barwidth) * 2),
+      hsl(0,0%,35%) calc(var(--barwidth) * 2 + 0.01%), hsl(0,0%,35%) calc(var(--barwidth) * 3),
+      hsl(0,0%,42.5%) calc(var(--barwidth) * 3 + 0.01%), hsl(0,0%,42.5%) calc(var(--barwidth) * 4),
+      hsl(0,0%,50%) calc(var(--barwidth) * 4 + 0.01%), hsl(0,0%,50%) calc(var(--barwidth) * 5),
+      hsl(0,0%,42.5%) calc(var(--barwidth) * 5 + 0.01%), hsl(0,0%,42.5%) calc(var(--barwidth) * 6),
+      hsl(0,0%,35%) calc(var(--barwidth) * 6 + 0.01%), hsl(0,0%,35%) calc(var(--barwidth) * 7),
+      hsl(0,0%,20%) calc(var(--barwidth) * 7 + 0.01%), hsl(0,0%,20%) calc(var(--barwidth) * 8),
+      hsl(0,0%,10%) calc(var(--barwidth) * 8 + 0.01%), hsl(0,0%,10%) calc(var(--barwidth) * 9),
+      hsl(0,0%,0%) calc(var(--barwidth) * 9 + 0.01%), hsl(0,0%,0%) calc(var(--barwidth) * 10)
+    ),
+    repeating-linear-gradient(-45deg,
+      hsl(0,0%,10%) 0%, hsl(0,0%,10%) 1%, hsl(0,0%,10%) var(--barwidth),
+      hsl(0,0%,20%) calc(var(--barwidth) + 0.01%), hsl(0,0%,20%) calc(var(--barwidth) * 2),
+      hsl(0,0%,35%) calc(var(--barwidth) * 2 + 0.01%), hsl(0,0%,35%) calc(var(--barwidth) * 3),
+      hsl(0,0%,42.5%) calc(var(--barwidth) * 3 + 0.01%), hsl(0,0%,42.5%) calc(var(--barwidth) * 4),
+      hsl(0,0%,50%) calc(var(--barwidth) * 4 + 0.01%), hsl(0,0%,50%) calc(var(--barwidth) * 5),
+      hsl(0,0%,42.5%) calc(var(--barwidth) * 5 + 0.01%), hsl(0,0%,42.5%) calc(var(--barwidth) * 6),
+      hsl(0,0%,35%) calc(var(--barwidth) * 6 + 0.01%), hsl(0,0%,35%) calc(var(--barwidth) * 7),
+      hsl(0,0%,20%) calc(var(--barwidth) * 7 + 0.01%), hsl(0,0%,20%) calc(var(--barwidth) * 8),
+      hsl(0,0%,10%) calc(var(--barwidth) * 8 + 0.01%), hsl(0,0%,10%) calc(var(--barwidth) * 9),
+      hsl(0,0%,0%) calc(var(--barwidth) * 9 + 0.01%), hsl(0,0%,0%) calc(var(--barwidth) * 10)
+    );
+  background-size: cover, 210% 210%, 210% 210%;
+  background-position:
+    center,
+    calc(((var(--background-x) - 50%) * 1.5) + 50%) calc(((var(--background-y) - 50%) * 1.5) + 50%),
+    calc(((var(--background-x) - 50%) * 1.5) + 50%) calc(((var(--background-y) - 50%) * 1.5) + 50%);
+  background-blend-mode: exclusion, darken, color-dodge;
+  filter: brightness(.5) contrast(2) saturate(1.75);
+  mix-blend-mode: color-dodge;
+}
+.card__shine[data-fx="radiant"]:after {
+  content: "";
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  background-image:
+    var(--grain),
+    repeating-linear-gradient(55deg,
+      hsl(3, 95%, 85%) calc(var(--space)*1), hsl(207, 100%, 84%) calc(var(--space)*2),
+      hsl(29, 100%, 85%) calc(var(--space)*3), hsl(160, 100%, 86%) calc(var(--space)*4),
+      hsl(309, 94%, 87%) calc(var(--space)*5), hsl(188, 95%, 85%) calc(var(--space)*6),
+      hsl(3, 95%, 85%) calc(var(--space)*7)
+    );
+  background-size: cover, 400% 100%;
+  background-position: center, calc(((var(--background-x) - 50%) * -2.5) + 50%) calc(((var(--background-y) - 50%) * -2.5) + 50%);
+  filter: brightness(.6) contrast(3) saturate(2);
+  mix-blend-mode: color-dodge;
+  background-blend-mode: hard-light;
+}
+.card__shine[data-fx="radiant"]:before {
+  content: "";
+  z-index: 2;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  background-image:
+    var(--glitter),
+    radial-gradient(farthest-corner ellipse at calc((var(--pointer-x)) * 0.5 + 25%) calc((var(--pointer-y)) * 0.5 + 25%),
+      hsla(0, 0%, 58%, 0.8) 10%, hsla(0, 0%, 20%, 0.9) 20%, hsla(0, 0%, 20%, 0.5) 50%);
+  background-position: center;
+  background-size: 15% 15%, 350% 350%;
+  background-blend-mode: color-dodge;
+  mix-blend-mode: overlay;
+  filter: brightness(.66) contrast(2) saturate(.5);
+}
+
+/* ── Shimmer en reposo ──
+   Sin mover el mouse, el holo barre solo. Se registran las custom props como <number>/<percentage>
+   para que las keyframes puedan interpolarlas. Sólo afecta a .holo-collectible; durante la
+   interacción el JS pone animation:none y toma el control con el puntero. */
+@property --background-x { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+@property --background-y { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+@property --pointer-x { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+@property --pointer-y { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+@property --pointer-from-center { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --card-opacity { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+/* El highlight (--pointer-x/y) y el foil (--background-x/y) recorren la carta en bucle,
+   con opacidad alta, para que el holo se vea claramente sin tocar el mouse. */
+@keyframes holo-idle {
+  0%   { --pointer-x: 20%; --pointer-y: 15%; --background-x: 34%; --background-y: 30%; --pointer-from-center: 0.7; --card-opacity: 1; }
+  20%  { --pointer-x: 80%; --pointer-y: 25%; --background-x: 64%; --background-y: 40%; --pointer-from-center: 0.9; --card-opacity: 1; }
+  40%  { --pointer-x: 85%; --pointer-y: 75%; --background-x: 62%; --background-y: 66%; --pointer-from-center: 0.5; --card-opacity: 1; }
+  60%  { --pointer-x: 30%; --pointer-y: 85%; --background-x: 38%; --background-y: 64%; --pointer-from-center: 0.9; --card-opacity: 1; }
+  80%  { --pointer-x: 15%; --pointer-y: 45%; --background-x: 34%; --background-y: 44%; --pointer-from-center: 0.6; --card-opacity: 1; }
+  100% { --pointer-x: 20%; --pointer-y: 15%; --background-x: 34%; --background-y: 30%; --pointer-from-center: 0.7; --card-opacity: 1; }
+}
+.holo-collectible {
+  animation: holo-idle 5s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo-collectible { animation: none; }
+}
+
 /* ── Holo enmascarado por carta ──
    El shine se recorta a la silueta de la máscara (máscara alfa: zona opaca = visible,
    transparente = oculto), de modo que el holo aparece sólo en la parte blanca original. */

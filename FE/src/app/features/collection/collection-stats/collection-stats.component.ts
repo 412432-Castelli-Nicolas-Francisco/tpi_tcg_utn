@@ -212,6 +212,7 @@ export class CollectionStatsComponent implements OnInit {
     ],
     'torosan': [
       { fx: 'rare secret',  mask: '/custom-cards/collectible/torosan_mask.png' },
+      { fx: 'rare rainbow', mask: '/custom-cards/collectible/torosan_mask-rainbow.png' },
     ],
     'rami-dev': [
       { fx: 'rare secret',  mask: '/custom-cards/collectible/rami-dev_mask.png' },
@@ -227,6 +228,10 @@ export class CollectionStatsComponent implements OnInit {
       { fx: 'rare secret',  mask: '/custom-cards/collectible/juanse_mask.png' },
       { fx: 'rare rainbow', mask: '/custom-cards/collectible/juanse_mask-rainbow.png' },
     ],
+    'prof-tincho': [
+      { fx: 'rare secret',  mask: '/custom-cards/collectible/prof-tincho_mask.png' },
+      { fx: 'rare rainbow', mask: '/custom-cards/collectible/prof-tincho_mask-rainbow.png' },
+    ],
   };
 
   holoLayersFor(cc: CollectibleCard): { fx: string; mask: string }[] | null {
@@ -238,6 +243,7 @@ export class CollectionStatsComponent implements OnInit {
   onHoloMove(event: PointerEvent) {
     const card = (event.currentTarget as HTMLElement).closest('.card') as HTMLElement | null;
     if (!card) return;
+    card.style.animation = 'none'; // el puntero toma el control (pausa el shimmer en reposo)
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const px = (event.clientX - rect.left) / rect.width;
     const py = (event.clientY - rect.top) / rect.height;
@@ -260,12 +266,11 @@ export class CollectionStatsComponent implements OnInit {
   onHoloLeave(event: PointerEvent) {
     const card = (event.currentTarget as HTMLElement).closest('.card') as HTMLElement | null;
     if (!card) return;
-    card.style.setProperty('--card-opacity', '0');
-    card.style.setProperty('--pointer-from-center', '0');
-    card.style.setProperty('--background-x', '50%');
-    card.style.setProperty('--background-y', '50%');
+    card.style.setProperty('--pointer-x', '50%');
+    card.style.setProperty('--pointer-y', '50%');
     card.style.setProperty('--rotate-x', '0deg');
     card.style.setProperty('--rotate-y', '0deg');
+    card.style.animation = ''; // reanuda el shimmer en reposo (retoma el control de los vars)
   }
 
   // ── Inspección 360° (igual que en colecciones: arrastrar para girar, dorso, dblclick reset) ──
@@ -374,6 +379,8 @@ export class CollectionStatsComponent implements OnInit {
     const card = this.inspectCardEl?.nativeElement;
     if (!card) return;
     const active = this.insHovering || this.insDragging;
+    // Durante la interacción el puntero controla el holo; en reposo vuelve el shimmer.
+    card.style.animation = active ? 'none' : '';
     // Tilt de hover (±16°) sumado a la rotación acumulada por arrastre.
     const tiltX = this.insHovering ? (this.insHx - 0.5) * 16 : 0;
     const tiltY = this.insHovering ? (this.insHy - 0.5) * -16 : 0;
