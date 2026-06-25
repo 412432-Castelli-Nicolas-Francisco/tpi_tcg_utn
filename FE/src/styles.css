@@ -968,11 +968,12 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
 }
 
 /* ── secret-rare / Gold Secret Rare (portado de secret-rare.css) ──
-   Hook data-rarity="rare secret". Glitter dorado + barrido cónico sunpillar (shine),
-   foil dorado en :before y glitter de realce en :after. El recorte lo hace la máscara
-   (.card.masked .card__shine). Se omite .card__glare (no lo usamos en cartas enmascaradas).
+   Hook por capa: .card__shine[data-fx="rare secret"] (no por data-rarity de la .card), para
+   permitir varias capas holo con máscaras distintas en la misma carta. Glitter dorado +
+   barrido cónico sunpillar (shine), foil dorado en :before y glitter de realce en :after.
+   El recorte lo hace la máscara propia de la capa (.card.masked .card__shine con --mask inline).
    --foil → var(--grain) (no tenemos textura geométrica propia, igual que el resto del port). */
-.card[data-rarity="rare secret"] .card__shine {
+.card__shine[data-fx="rare secret"] {
   --shift: 1px;
   background-image:
     var(--glitter),
@@ -995,7 +996,7 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   mix-blend-mode: color-dodge;
   filter: brightness(calc(0.4 + (var(--pointer-from-center) * 0.2))) contrast(1) saturate(2.7);
 }
-.card[data-rarity="rare secret"] .card__shine:before {
+.card__shine[data-fx="rare secret"]:before {
   content: "";
   -webkit-mask-image: none !important;
   mask-image: none !important;
@@ -1014,7 +1015,7 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   filter: brightness(1.25) contrast(1.25) saturate(0.35);
   opacity: .8;
 }
-.card[data-rarity="rare secret"] .card__shine:after {
+.card__shine[data-fx="rare secret"]:after {
   content: "";
   -webkit-mask-image: none !important;
   mask-image: none !important;
@@ -1025,6 +1026,66 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
     calc(50% - ((var(--shift)*2) * var(--pointer-from-top)) + var(--shift));
   filter: brightness(calc((var(--pointer-from-center)*0.6) + 0.6)) contrast(1.5);
   mix-blend-mode: overlay;
+}
+
+/* ── rainbow-holo / Rainbow Secret (portado de rainbow-holo.css) ──
+   Hook por capa: .card__shine[data-fx="rare rainbow"]. Bandas iridiscentes + glitter, foil en
+   :before y barrido rainbow en :after. La capa se recorta a su propia máscara (--mask inline).
+   --foil → var(--grain). El brillo rainbow se ve sobre los píxeles claros del frente bajo la
+   máscara (texto/logo), no sobre negro puro (color-dodge). */
+.card__shine[data-fx="rare rainbow"] {
+  --r-clr-1: hsl(0, 70%, 50%);
+  --r-clr-2: hsl(40, 75%, 52%);
+  --r-clr-3: hsl(90, 70%, 47%);
+  --r-clr-4: hsl(180, 70%, 47%);
+  --r-clr-5: hsl(195, 75%, 50%);
+  --r-clr-6: hsl(240, 70%, 55%);
+  --r-clr-7: hsl(290, 70%, 50%);
+  background-image:
+    linear-gradient(-45deg, var(--r-clr-1), var(--r-clr-5)),
+    var(--glitter),
+    linear-gradient(-30deg,
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1)
+    );
+  background-blend-mode: luminosity, soft-light;
+  background-size: 200% 200%, var(--glittersize) var(--glittersize), 400% 400%;
+  background-position:
+    calc(25% + (50% * var(--pointer-from-left))) calc(25% + (50% * var(--pointer-from-top))),
+    center center,
+    calc(25% + (var(--pointer-x) / 2)) calc(25% + (var(--pointer-y) / 2));
+  filter: brightness(calc((var(--pointer-from-center)*0.25) + 0.7)) contrast(2.2) saturate(1.1);
+  mix-blend-mode: color-dodge;
+}
+.card__shine[data-fx="rare rainbow"]:after {
+  content: "";
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  background-image:
+    var(--glitter),
+    linear-gradient(-60deg,
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1), var(--r-clr-2), var(--r-clr-3), var(--r-clr-4), var(--r-clr-5), var(--r-clr-6), var(--r-clr-7),
+      var(--r-clr-1)
+    );
+  background-blend-mode: soft-light;
+  background-size: var(--glittersize) var(--glittersize), 400% 400%;
+  background-position: center center, var(--pointer-x) var(--pointer-y);
+  filter: brightness(calc((var(--pointer-from-center)*0.3) + 0.6)) contrast(2) saturate(1.2);
+  mix-blend-mode: color-dodge;
+}
+.card__shine[data-fx="rare rainbow"]:before {
+  content: "";
+  background-image: var(--grain);
+  background-size: var(--imgsize);
+  background-position: center center;
+  filter: brightness(2.5) contrast(1);
+  opacity: calc((var(--pointer-from-center) + 0.4) * 0.6);
+  background-blend-mode: difference;
+  mix-blend-mode: darken;
 }
 
 /* ── Holo enmascarado por carta ──

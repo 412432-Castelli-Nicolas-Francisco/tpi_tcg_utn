@@ -200,16 +200,26 @@ export class CollectionStatsComponent implements OnInit {
 
   /**
    * Efecto holo foil por carta coleccionable. Clave = nombre del archivo de imagen
-   * (sin extensión). `rarity` se mapea al data-rarity del motor holo (styles.css) y
-   * `mask` es la silueta (blanco = donde se ve el holo). Sólo las cartas listadas aquí
-   * reciben el efecto; el resto se rinde como <img> plana.
+   * (sin extensión). Cada carta puede llevar VARIAS capas; cada capa tiene su propio
+   * efecto (`fx` → .card__shine[data-fx]) y su máscara (blanco = donde se ve el holo).
+   * Las capas se apilan en orden (la última pinta encima). Sólo las cartas listadas aquí
+   * reciben efecto; el resto se rinde como <img> plana.
    */
-  private static readonly COLLECTIBLE_HOLO: Record<string, { rarity: string; mask: string }> = {
-    'sr-hernan': { rarity: 'rare secret', mask: '/custom-cards/collectible/sr-hernan_mask.png' },
-    'torosan':   { rarity: 'rare secret', mask: '/custom-cards/collectible/torosan_mask.png' },
+  private static readonly COLLECTIBLE_HOLO: Record<string, { fx: string; mask: string }[]> = {
+    'sr-hernan': [
+      { fx: 'rare secret',  mask: '/custom-cards/collectible/sr-hernan_mask.png' },
+      { fx: 'rare rainbow', mask: '/custom-cards/collectible/sr-hernan_mask-rainbow.png' },
+    ],
+    'torosan': [
+      { fx: 'rare secret',  mask: '/custom-cards/collectible/torosan_mask.png' },
+    ],
+    'prof-joaco': [
+      { fx: 'rare secret',  mask: '/custom-cards/collectible/prof-joaco_mask.png' },
+      { fx: 'rare rainbow', mask: '/custom-cards/collectible/prof-joaco_mask-rainbow.png' },
+    ],
   };
 
-  holoFor(cc: CollectibleCard): { rarity: string; mask: string } | null {
+  holoLayersFor(cc: CollectibleCard): { fx: string; mask: string }[] | null {
     const key = (cc.imageUrl || '').split('/').pop()?.replace(/\.(png|jpe?g|webp)$/i, '') ?? '';
     return CollectionStatsComponent.COLLECTIBLE_HOLO[key] ?? null;
   }
@@ -250,7 +260,7 @@ export class CollectionStatsComponent implements OnInit {
 
   // ── Inspección 360° (igual que en colecciones: arrastrar para girar, dorso, dblclick reset) ──
   @ViewChild('inspectCard') private inspectCardEl?: ElementRef<HTMLElement>;
-  inspecting = signal<{ rarity: string; mask: string; imageUrl: string; name: string } | null>(null);
+  inspecting = signal<{ layers: { fx: string; mask: string }[]; imageUrl: string; name: string } | null>(null);
   private insRotY = 0;        // rotación acumulada eje Y (arrastre horizontal) → --rotate-x
   private insRotX = 0;        // rotación acumulada eje X (arrastre vertical)   → --rotate-y
   private insDragging = false;
@@ -263,8 +273,8 @@ export class CollectionStatsComponent implements OnInit {
   private insMoved = false;  // hubo arrastre real → no cerrar con el click posterior
 
   /** Abre la inspección 360° de una coleccionable con holo. */
-  openInspect(cc: CollectibleCard, holo: { rarity: string; mask: string } | null) {
-    if (!holo) return;
+  openInspect(cc: CollectibleCard, layers: { fx: string; mask: string }[] | null) {
+    if (!layers?.length) return;
     this.audioService.playSfx('/audio/card-flip.m4a');
     this.insRotX = 0;
     this.insRotY = 0;
@@ -272,7 +282,7 @@ export class CollectionStatsComponent implements OnInit {
     this.insHovering = false;
     this.insHx = 0.5;
     this.insHy = 0.5;
-    this.inspecting.set({ ...holo, imageUrl: cc.imageUrl, name: cc.name });
+    this.inspecting.set({ layers, imageUrl: cc.imageUrl, name: cc.name });
   }
 
   closeInspect() {
