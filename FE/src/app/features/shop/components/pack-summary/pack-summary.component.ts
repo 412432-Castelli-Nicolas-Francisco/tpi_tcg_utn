@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RarityService } from '../../services/rarity.service';
 import { CardDetailComponent } from '../../../pokedex/cards/card-detail/card-detail.component';
+import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
 export interface SummaryCard {
@@ -16,7 +17,7 @@ export interface GroupedSummaryCard extends SummaryCard {
 @Component({
   selector: 'app-pack-summary',
   standalone: true,
-  imports: [TranslatePipe, CardDetailComponent],
+  imports: [TranslatePipe, CardDetailComponent, NgIconComponent],
   templateUrl: './pack-summary.component.html',
   styleUrl: './pack-summary.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
