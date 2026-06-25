@@ -275,16 +275,15 @@
                       }
                     </span>
 
-                    <span class="pi-history-result" [class]="'pi-history-result--' + game.result.toLowerCase()">
-                      <span style="display:inline-flex; align-items:center; gap:4px;">
+                    <div class="pi-history-verse">
+                      <span class="pi-history-result" [class]="'pi-history-result--' + game.result.toLowerCase()">
                         <span>●</span>
                         <span>{{ ('PROFILE.INFO.RESULT.' + game.result) | translate }}</span>
                       </span>
-                    </span>
-
-                    <div class="pi-history-opponent">
-                      <span class="pi-history-vs">{{ 'PROFILE.INFO.VS' | translate }}</span>
-                      <strong class="pi-history-name">{{ formatUsername(game.opponentUsername) }}</strong>
+                      <div class="pi-history-opponent">
+                        <span class="pi-history-vs">{{ 'PROFILE.INFO.VS' | translate }}</span>
+                        <strong class="pi-history-name">{{ formatUsername(game.opponentUsername) }}</strong>
+                      </div>
                     </div>
 
                     <div class="pi-history-deck">
@@ -292,6 +291,7 @@
                         <rect x="2" y="3" width="20" height="14" rx="2"/>
                         <path d="M8 21h8M12 17v4"/>
                       </svg>
+                      <span class="pi-deck-label">{{ 'PROFILE.INFO.YOU' | translate }}</span>
                       <span>{{ game.deckName }}</span>
                     </div>
 

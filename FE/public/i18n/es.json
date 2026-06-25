@@ -528,6 +528,7 @@
       "MATCH_HISTORY_UNAVAILABLE": "El historial de partidas no está disponible en el perfil público.",
       "BACK_TO_MY_PROFILE": "Volver a mi perfil",
       "VS": "vs.",
+      "YOU": "Tú:",
       "RANK_TITLE": "Liga",
       "PROGRESS_TO": "Progreso a",
       "RANK_REMAINING": "Faltan {{pts}} pts para ascender",
@@ -551,6 +552,8 @@
         "PVP": "Jugador vs Jugador",
         "PVE": "Jugador vs CPU",
         "RANKED": "Clasificatoria",
+        "QUEUE": "Partida Rápida",
+        "ROOM": "Sala Privada",
         "TOURNAMENT": "Torneo"
       },
       "FILTER_ALL": "Todas",

@@ -528,6 +528,7 @@
       "MATCH_HISTORY_UNAVAILABLE": "Match history is not available on public profiles.",
       "BACK_TO_MY_PROFILE": "Back to my profile",
       "VS": "vs.",
+      "YOU": "You:",
       "RANK_TITLE": "League",
       "PROGRESS_TO": "Progress to",
       "RANK_REMAINING": "{{pts}} pts to rank up",
@@ -551,6 +552,8 @@
         "PVP": "Player vs Player",
         "PVE": "Player vs CPU",
         "RANKED": "Ranked",
+        "QUEUE": "Quick Match",
+        "ROOM": "Private Room",
         "TOURNAMENT": "Tournament"
       },
       "FILTER_ALL": "All",
