@@ -784,7 +784,7 @@
         },
         "TOROSAN": {
           "A1_NAME": "Esto no es para pobres",
-          "A1_TEXT": "Lanzá una moneda. Si sale cara, este ataque hace 999 de daño y te están estafando y estás quebrado. Si sale cruz, lo esquivaste... por ahora.",
+          "A1_TEXT": "Lanzá una moneda. Si sale cara, este ataque hace 999 de daño, además sos cornudo y pobre. Si sale cruz, lo esquivaste... por ahora.",
           "A2_NAME": "No quedan tokens",
           "A2_TEXT": "Si no quedan tokens, este ataque hace 50 de daño extra cada turno. La falta de recursos sólo lo hace más fuerte."
         }
