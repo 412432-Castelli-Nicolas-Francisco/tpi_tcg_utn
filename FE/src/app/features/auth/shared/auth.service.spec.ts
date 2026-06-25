@@ -7,7 +7,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { Router } from '@angular/router';
 
-import { AuthService, ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, REMEMBERED_USERNAME_KEY } from './auth.service';
+import { AuthService, ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, REMEMBERED_USERNAME_KEY, SESSION_ID_KEY } from './auth.service';
 import { AuthResponse, LoginResponse, LoginResponseChallenge, LoginResponseTokens, User } from './auth.models';
 
 function buildMockToken(expOffset = 3600): string {
@@ -21,6 +21,7 @@ const MOCK_USER: User = {
   id: 1,
   username: 'hernan',
   email: 'hernan@codemon.com',
+  avatarUrl: null,
   emailVerified: true,
   twoFactorEnabled: false,
   virtualCurrencyBalance: 500,
@@ -59,6 +60,7 @@ describe('AuthService', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
 
     TestBed.configureTestingModule({
       providers: [
@@ -77,6 +79,7 @@ describe('AuthService', () => {
   afterEach(() => {
     httpMock.match(() => true);
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   // ── login_persiste_token_en_localStorage ─────────────────────────────────
@@ -145,7 +148,40 @@ describe('AuthService', () => {
 
     // Then
     expect(currentUser?.username).toBe('hernan');
+    expect(localStorage.getItem(SESSION_ID_KEY)).not.toBeNull();
   }));
+
+  it('storage_session_id_no_muestra_modal_si_documento_no_tiene_foco', () => {
+    // Given
+    service.setCurrentUser(MOCK_USER);
+    spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
+    spyOn(document, 'hasFocus').and.returnValue(false);
+
+    // When
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: SESSION_ID_KEY,
+      newValue: 'otra-sesion',
+    }));
+
+    // Then
+    expect(service.sessionDisplacedByTab()).toBeFalse();
+  });
+
+  it('storage_session_id_muestra_modal_si_documento_esta_activo', () => {
+    // Given
+    service.setCurrentUser(MOCK_USER);
+    spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
+    spyOn(document, 'hasFocus').and.returnValue(true);
+
+    // When
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: SESSION_ID_KEY,
+      newValue: 'otra-sesion',
+    }));
+
+    // Then
+    expect(service.sessionDisplacedByTab()).toBeTrue();
+  });
 
   // ── login_mantiene_sesion_si_getMe_falla ─────────────────────────────────
 

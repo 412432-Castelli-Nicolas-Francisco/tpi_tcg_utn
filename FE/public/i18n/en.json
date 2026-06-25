@@ -333,12 +333,10 @@
     "SUBTITLE": "Ranked rules · Tiers · Progression · ELO",
     "ZOOM_ARIA": "Zoom emblem",
     "ZOOM_HINT": "Click anywhere to close",
-
     "TIERS_TITLE": "🏆 Rank Tiers",
     "TIERS_DESC": "All players start at <strong>1 000 ELO</strong>. Win ranked matches to climb. Each tier has a unique emblem that displays on your profile.",
     "STARTING_RANK": "Starting rank",
     "STARTING_ELO_BASE": "1 000 ELO base",
-
     "ELO_TITLE": "ELO System",
     "K_FACTOR": "K-Factor",
     "K_FACTOR_NOTE": "Max swing / game",
@@ -353,7 +351,6 @@
     "LOSS_DESC": "Lose more ELO to a weaker opponent, less to a stronger one.",
     "BADGE_QUIT": "QUIT",
     "QUIT_DESC": "Abandon or disconnect → <strong>0 XP</strong> + full ELO penalty.",
-
     "XP_TITLE": "⚡ XP Rewards",
     "XP_DESC": "Daily cap: <strong class=\"rd-cap\">1 000 XP</strong>. Used for leveling your account profile.",
     "COL_MODE": "Mode",
@@ -376,17 +373,14 @@
     "KO_NOTE_MEGA": "Highest XP per KO",
     "PRIZE_CARD": "prize card",
     "PRIZE_CARDS": "prize cards",
-
     "LEVEL_TITLE": "🌟 Level Progression",
     "LEVEL_DESC": "Levels require ever-increasing XP. Shown on your profile and leaderboard.",
-
     "RULES_TITLE": "📋 Ranked Rules",
     "RULE_DECK": "Deck of <strong>exactly 60 cards</strong> required to enter queue.",
     "RULE_ELO": "ELO updates <strong>after every match</strong>, win or loss.",
     "RULE_ABANDON": "Abandoning grants <strong>0 XP</strong> + full ELO loss penalty.",
     "RULE_DISCONNECT": "Disconnection or timeout counts as a forfeit.",
     "RULE_PROMOTION": "Promotions apply <strong>in real time</strong> — no end-of-season resets.",
-
     "RANK_GAP_BRONZE": "—",
     "RANK_GAP_SILVER": "+100 from start",
     "RANK_GAP_GOLD": "+150 from Silver",
@@ -568,25 +562,10 @@
     }
   },
   "POKEDEX": {
-    "TITLE": "Card Catalog",
-    "SEARCH_PLACEHOLDER": "Search cards...",
     "FILTER": {
-      "ALL_TYPES": "All Types",
       "POKEMON": "Pokemon",
       "TRAINER": "Trainer",
-      "ENERGY": "Energy",
-      "ALL_RARITIES": "All Rarities",
-      "COMMON": "Common",
-      "UNCOMMON": "Uncommon",
-      "RARE": "Rare",
-      "ULTRA_RARE": "Ultra Rare"
-    },
-    "LOADING": "Loading cards…",
-    "COUNT_FILTERED": "{{filtered}} of {{total}} cards",
-    "COUNT_TOTAL": "{{total}} cards",
-    "EMPTY": {
-      "TITLE": "No cards found",
-      "HINT": "Try changing the filters or searching a different name."
+      "ENERGY": "Energy"
     },
     "DETAIL": {
       "LOADING": "Loading card details...",
@@ -739,6 +718,7 @@
     "FILTER_POKEMON": "Pokemon",
     "FILTER_TRAINER": "Trainer",
     "FILTER_ENERGY": "Energy",
+    "FILTER_COLLECTIBLE": "Collectible",
     "FILTER_SHOW_ALL": "Show All",
     "SEARCH_PLACEHOLDER": "Search card...",
     "LOADING": "Collection",
@@ -755,7 +735,61 @@
     "SPOTLIGHT_NOT_DISCOVERED": "Not discovered",
     "SPOTLIGHT_TYPE": "Type · {{type}}",
     "SPOTLIGHT_COPIES": "Copies · {{count}}",
-    "SPOTLIGHT_CAPTION_LOCKED": "Open packs to discover · Esc to close"
+    "SPOTLIGHT_CAPTION_LOCKED": "Open packs to discover · Esc to close",
+    "COLLECTIBLE_EMPTY": "No collectible cards yet.",
+    "COLLECTIBLE": {
+      "EYEBROW": "Collectible card",
+      "DESC": "Non-playable piece from the Codemon collection. Hover to activate the hologram or drag to rotate it 360°.",
+      "ATTACKS": "Attacks",
+      "RARITY_ULTRA": "Ultra Rare",
+      "RARITY_SECRET": "Secret Rare",
+      "RARITY_LEGEND": "Legend",
+      "RARITY_MEGA": "Mega",
+      "CARDS": {
+        "SR_HERNAN": {
+          "A1_NAME": "You should know that",
+          "A1_TEXT": "If the Defending opponent fails to answer how to handle an error in Java, put 5 damage counters on it. It must return to the bench to study. Seriously, you should know that.",
+          "A2_NAME": "Big O Nightmare",
+          "A2_TEXT": "Your opponent must identify whether the algorithm runs in O(n), O(n²), or O(log n). If they fail, their brain enters an infinite loop and this attack does 100 more damage."
+        },
+        "RAMI_DEV": {
+          "A1_NAME": "I memorized all the code",
+          "A1_TEXT": "Your opponent must recite the entire code required to solve a complex search algorithm. If they fail, this attack does double damage.",
+          "A2_NAME": "This is overengineering",
+          "A2_TEXT": "For this midterm, you must overengineer twice as hard. This attack damages your mental stability."
+        },
+        "JUANSE": {
+          "A1_NAME": "Walking into punches",
+          "A1_TEXT": "The Active Pokémon takes 20 damage, and in addition, this Pokémon does 10 damage to itself due to the impact taken to its face.",
+          "A2_NAME": "Engineering Thesis",
+          "A2_TEXT": "As an engineering student, this Pokémon must prioritize its thesis documentation. Move all Energy from this Pokémon to 1 of your Benched Pokémon. Then, switch this Pokémon with that Benched Pokémon so it can retreat to write."
+        },
+        "PROF_FABIO": {
+          "A1_NAME": "Read before class",
+          "A1_TEXT": "The study material is uploaded ahead of time. If your opponent does not read it before class, this attack does double damage.",
+          "A2_NAME": "Belgrano ICE",
+          "A2_TEXT": "This attack does absolutely nothing. No damage, no effect, no purpose."
+        },
+        "PROF_JOACO": {
+          "A1_NAME": "Fabio's Work Exploitation",
+          "A1_TEXT": "Fabio forces you to work unpaid overtime. Your opponent loses 2 Energy cards and questions their career choices.",
+          "A2_NAME": "Eternal if err != nil",
+          "A2_TEXT": "A relentless barrage of repetitive error checks overwhelms your opponent's processing power."
+        },
+        "PROF_TINCHO": {
+          "A1_NAME": "I graded your exam",
+          "A1_TEXT": "Your opponent's exam is a complete disaster. For every mistake found, this attack does 50 more damage.",
+          "A2_NAME": "War room",
+          "A2_TEXT": "This attack does 50 extra damage for each pointless question asked in class. After using this attack, this card goes to the War Room for the entire night and is removed from play."
+        },
+        "TOROSAN": {
+          "A1_NAME": "This ain't for broke people",
+          "A1_TEXT": "Flip a coin. If heads, this attack does 999 damage and you're getting cheated on and broke. If tails, you dodged it... for now.",
+          "A2_NAME": "No tokens left",
+          "A2_TEXT": "If there are no tokens left, this attack does 50 more damage each turn. Lack of resources only makes it stronger."
+        }
+      }
+    }
   },
   "FRIENDS": {
     "TITLE": "Friends",
@@ -908,9 +942,6 @@
       "COL_STATUS": "Status",
       "COL_DATE": "Date",
       "ARIA_PREV": "Previous page",
-      "PREV": "Previous",
-      "PAGE_INFO": "Page {{current}} of {{total}}",
-      "ARIA_NEXT": "Next page",
       "PREV": "Previous",
       "PAGE_INFO": "Page {{current}} of {{total}}",
       "ARIA_NEXT": "Next page",
@@ -1264,8 +1295,11 @@
       "CARD_COUNT": "{{count}} / 60 cards"
     },
     "CHAT": {
+      "BOT_SUFFIX": " [Bot]",
       "PLACEHOLDER": "Type a message...",
-      "SEND": "Send"
+      "SEND": "Send",
+      "LOAD_ERROR": "Could not load chat history.",
+      "SEND_ERROR": "Could not send the message."
     },
     "SETTINGS": {
       "MATCH": "Match",
@@ -1281,13 +1315,6 @@
       "EXIT_TITLE": "Exit to lobby?",
       "EXIT_MSG": "You will leave the current match and return to the lobby.",
       "CANCEL": "Cancel"
-    },
-    "CHAT": {
-      "BOT_SUFFIX": " [Bot]",
-      "PLACEHOLDER": "Type a message...",
-      "SEND": "Send",
-      "LOAD_ERROR": "Could not load chat history.",
-      "SEND_ERROR": "Could not send the message."
     },
     "MODAL": {
       "ACTION_REQUIRED": "Action required",

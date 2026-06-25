@@ -2,7 +2,9 @@ package ar.edu.utn.frc.tup.piii.cards.controller;
 
 import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
 import ar.edu.utn.frc.tup.piii.cards.dto.CardSummaryResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CollectibleCardResponse;
 import ar.edu.utn.frc.tup.piii.cards.service.CardService;
+import ar.edu.utn.frc.tup.piii.cards.service.CollectibleCardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -20,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.context.request.WebRequest;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import java.net.URI;
@@ -41,6 +44,26 @@ public class CardController {
     private static final int MAX_PAGE_SIZE = 500;
 
     private final CardService cardService;
+    private final CollectibleCardService collectibleCardService;
+
+    /**
+     * Returns the catalog of non-playable collectible cards.
+     *
+     * <p>These cards exist only here: they are deliberately excluded from the
+     * playable card catalog, the user collection, and deck building.
+     *
+     * @return list of collectible cards, ordered by name
+     */
+    @Operation(summary = "List non-playable collectible cards")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Success")
+    })
+    @GetMapping("/collectible")
+    public ResponseEntity<List<CollectibleCardResponse>> getCollectibleCards() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=3600")
+                .body(collectibleCardService.getCatalog());
+    }
 
     /**
      * Returns a paginated and optionally filtered list of cards.

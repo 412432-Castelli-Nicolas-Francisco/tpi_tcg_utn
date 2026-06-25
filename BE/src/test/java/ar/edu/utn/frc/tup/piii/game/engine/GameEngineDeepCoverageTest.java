@@ -2247,6 +2247,28 @@ class GameEngineDeepCoverageTest {
         }
 
         @Test
+        void pveSetup_clientReadyMakesBotAckHumanMulliganRevealImmediately() {
+            GameContext ctx = pveCtx("SETUP");
+            ctx.setCurrentTurnPlayerId(null);
+            ctx.setSetupSubPhase(SetupSubPhase.AWAITING_CLIENT_READY);
+            ctx.getClientReadyPlayerIds().clear();
+            stubLoadAndGame(ctx);
+
+            GameActionResult result = engine.processAction(
+                GAME_ID,
+                P1,
+                new GameAction(ActionType.CLIENT_READY, P1, null, null, null, null)
+            );
+
+            assertThat(result.success()).isTrue();
+            assertThat(ctx.getSetupSubPhase()).isEqualTo(SetupSubPhase.MULLIGAN_REVEAL_PENDING);
+            assertThat(ctx.getClientReadyPlayerIds()).contains(P1, P2);
+            assertThat(ctx.getPendingMulliganReveals()).containsKeys(P1, P2);
+            assertThat(ctx.getPendingMulliganReveals().get(P1).isAcknowledged()).isTrue();
+            assertThat(ctx.getPendingMulliganReveals().get(P2).isAcknowledged()).isFalse();
+        }
+
+        @Test
         void validTimeout_nullAckerId_noOp() {
             GameContext ctx = minCtx("SETUP");
             ctx.setCurrentTurnPlayerId(null);

@@ -539,51 +539,36 @@ const RARITY_LABELS: Record<string, string> = {
           <div class="split-left">
             <div class="sr-rarity-eyebrow">★ {{ rarityLabel(rk) }}</div>
             <div class="split-card-scene" #splitCardEl>
-              @if (holoRarity(cardValue); as holoRk) {
-                <!-- Holograma en capas (estilo simeydotme/pokemon-cards-css), conservando el
-                     mismo tilt de inspección. Si la carta tiene máscara, el shine se recorta a
-                     su silueta (holo sólo en la parte blanca); si no, cubre toda la carta. -->
-                <div class="spot-card-tilt-wrap holo-tilt-wrap">
-                  <div class="card holo-card"
-                       #holoCard
-                       [class.masked]="!!holoMask(cardValue)"
-                       [attr.data-rarity]="holoRk"
-                       [attr.data-supertype]="cardValue.supertype"
-                       [attr.data-subtypes]="(cardValue.subtypes || []).join(' ').toLowerCase()"
-                       [style.--mask]="holoMask(cardValue) ? 'url(' + holoMask(cardValue) + ')' : null"
-                       [style.--rarity-color]="rarityColor(rk)"
-                       [style.--rarity-glow]="rarityGlow(rk)">
-                    <div class="card__translater">
-                      <div class="card__rotator">
-                        <img class="card__front"
-                             [src]="cardValue.imageLargeUrl"
-                             [alt]="cardName || cardValue.name"
-                             draggable="false" />
-                        <div class="card__shine"></div>
-                      </div>
+              <!-- Estructura ÚNICA para TODAS las cartas (estilo simeydotme/pokemon-cards-css):
+                   mismo contenedor, tamaño, tilt, giro 360° y dorso. El holo es sólo la capa
+                   .card__shine, que se activa por data-rarity (holo) o queda inactiva (común).
+                   Las comunes muestran además un .card__glare (efecto "basic"). -->
+              <div class="spot-card-tilt-wrap holo-tilt-wrap">
+                <div class="card holo-card"
+                     #holoCard
+                     [class.masked]="!!holoMask(cardValue)"
+                     [attr.data-rarity]="cardDataRarity(cardValue)"
+                     [attr.data-supertype]="cardValue.supertype"
+                     [attr.data-subtypes]="(cardValue.subtypes || []).join(' ').toLowerCase()"
+                     [style.--mask]="holoMask(cardValue) ? 'url(' + holoMask(cardValue) + ')' : null"
+                     [style.--rarity-color]="rarityColor(rk)"
+                     [style.--rarity-glow]="rarityGlow(rk)">
+                  <div class="card__translater">
+                    <div class="card__rotator">
+                      <img class="card__front"
+                           [src]="cardValue.imageLargeUrl"
+                           [alt]="cardName || cardValue.name"
+                           draggable="false" />
+                      <div class="card__shine"></div>
+                      @if (!holoRarity(cardValue)) {
+                        <div class="card__glare"></div>
+                      }
                     </div>
-                    <!-- Dorso (mismo que el mazo en partida): visible al girar la carta. -->
-                    <img class="card-back-face" src="/card-back.png" alt="" aria-hidden="true" draggable="false" />
                   </div>
+                  <!-- Dorso (mazo): versión sin el margen negro horneado del card-back.png original. -->
+                  <img class="card-back-face" src="/custom-cards/fx/card-back-bleed.png" alt="" aria-hidden="true" draggable="false" />
                 </div>
-              } @else {
-                <div class="spot-card-tilt-wrap">
-                  <div class="split-flip">
-                    <img [src]="cardValue.imageLargeUrl"
-                         [alt]="cardName || cardValue.name"
-                         class="split-card-img"
-                         [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')"
-                         [style.--rarity-color]="rarityColor(rk)"
-                         [style.--rarity-glow]="rarityGlow(rk)"
-                         draggable="false"
-                         #splitCardImg />
-                    <!-- Glare común (efecto "basic"): brillo radial suave bajo el puntero. -->
-                    <div class="split-card-glare" aria-hidden="true"></div>
-                    <!-- Dorso (mismo que el mazo en partida): visible al girar la carta. -->
-                    <img class="split-card-back" src="/card-back.png" alt="" aria-hidden="true" draggable="false" />
-                  </div>
-                </div>
-              }
+              </div>
             </div>
             <div class="sr-card-footer">
               @if (cardValue.artist) { <span>{{ cardValue.artist }}</span> }
@@ -765,8 +750,171 @@ const RARITY_LABELS: Record<string, string> = {
       display: flex; align-items: center; justify-content: center; padding: 28px;
       background: radial-gradient(ellipse at center, var(--rarity-bg, rgba(201,162,39,0.15)) 0%, rgba(0,0,0,0.94) 75%);
       backdrop-filter: blur(24px); animation: spotIn 0.35s ease both; perspective: 1500px;
+      overflow: hidden;
     }
     @keyframes spotIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* ── MATCH INSPECTION MODE ── */
+    .match-detail-overlay {
+      padding: clamp(16px, 3vw, 32px);
+    }
+
+    .match-detail-stage {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(190px, 300px) minmax(0, 440px);
+      align-items: stretch;
+      gap: clamp(18px, 3vw, 30px);
+      width: min(100%, 820px);
+      max-height: min(82dvh, 620px);
+      animation: spotStageIn 0.5s 0.15s ease both;
+    }
+
+    @keyframes spotStageIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .match-card-shell {
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      min-height: 0;
+      padding: clamp(10px, 2vw, 16px);
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 10px;
+      background:
+        radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--rarity-color), transparent 74%), transparent 56%),
+        rgba(5,7,14,0.58);
+      box-shadow:
+        0 34px 70px rgba(0,0,0,0.66),
+        0 0 56px var(--rarity-glow);
+      overflow: hidden;
+    }
+
+    .match-card-img {
+      display: block;
+      width: min(100%, calc((82dvh - 48px) * 0.7168));
+      max-width: 270px;
+      max-height: calc(82dvh - 48px);
+      height: auto;
+      object-fit: contain;
+      border-radius: 10px;
+      box-shadow: 0 18px 34px rgba(0,0,0,0.55);
+    }
+
+    .match-detail-panel {
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+      padding: clamp(16px, 2.4vw, 22px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-left: 2px solid var(--rarity-color);
+      border-radius: 10px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.065), rgba(255,255,255,0.025)),
+        rgba(5,7,14,0.82);
+      box-shadow:
+        0 34px 70px rgba(0,0,0,0.58),
+        inset 0 1px 0 rgba(255,255,255,0.06);
+      backdrop-filter: blur(14px);
+      scrollbar-color: var(--rarity-color) transparent;
+    }
+
+    .match-detail-header {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.09);
+    }
+
+    .match-detail-header h2 {
+      margin: 0;
+      color: #f0e8d0;
+      font-family: var(--font-family-base);
+      font-size: clamp(20px, 3vw, 28px);
+      line-height: 1.08;
+    }
+
+    .match-detail-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .match-detail-tags span {
+      min-width: 0;
+      padding: 6px 10px;
+      border: 1px solid color-mix(in srgb, var(--rarity-color), white 18%);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--rarity-color), transparent 84%);
+      color: var(--rarity-color);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      line-height: 1.2;
+      text-transform: uppercase;
+    }
+
+    .match-spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .match-spec {
+      min-width: 0;
+      padding: 11px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.035);
+    }
+
+    .match-spec--wide {
+      grid-column: 1 / -1;
+    }
+
+    .match-spec span {
+      display: block;
+      margin-bottom: 5px;
+      color: rgba(240,232,208,0.44);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      line-height: 1.2;
+      text-transform: uppercase;
+    }
+
+    .match-spec strong {
+      color: rgba(240,232,208,0.88);
+      font-size: 14px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .match-rule {
+      margin-top: 12px;
+      padding: 13px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.22);
+    }
+
+    .match-rule strong {
+      display: block;
+      color: #f0e8d0;
+      font-size: 14px;
+      line-height: 1.25;
+    }
+
+    .match-rule p {
+      margin: 7px 0 0;
+      color: rgba(240,232,208,0.68);
+      font-size: 13px;
+      line-height: 1.45;
+    }
 
     /* ── PANEL CONTAINER ── */
     .card-spotlight-panel {
@@ -1250,58 +1398,6 @@ const RARITY_LABELS: Record<string, string> = {
       transform-style: preserve-3d;
     }
 
-    /* Contenedor de flip de la carta plana: con el aspecto exacto de la carta (rompe la
-       circularidad del max-width). Frente, glare y dorso lo llenan por igual → sin franjas. */
-    .split-flip {
-      position: relative;
-      width: min(85%, calc(56vh * 0.7168));
-      aspect-ratio: 734 / 1024;
-      transform-style: preserve-3d;
-    }
-
-    .split-card-img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      border-radius: 10px;
-      filter: drop-shadow(0 12px 32px rgba(0,0,0,0.7)) drop-shadow(0 0 18px var(--rarity-glow, rgba(201,162,39,0.3)));
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-    }
-
-    /* Dorso: la caja ya tiene el aspecto exacto de la carta, así que object-fit cover la llena
-       por completo (recorte imperceptible, ~0.5%) y el dorso queda del mismo tamaño que el frente. */
-    .split-card-back {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: 10px;
-      transform: rotateY(180deg);
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      pointer-events: none;
-    }
-
-    /* Glare común (efecto "basic"): brillo radial que sigue el puntero, sólo en hover/arrastre. */
-    .split-card-glare {
-      position: absolute;
-      inset: 0;
-      border-radius: 10px;
-      background-image: radial-gradient(
-        farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
-        hsla(0, 0%, 100%, 0.4) 6%,
-        hsla(0, 0%, 100%, 0.12) 24%,
-        transparent 52%
-      );
-      mix-blend-mode: overlay;
-      opacity: var(--glare-o, 0);
-      transition: opacity 0.2s ease;
-      pointer-events: none;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-    }
     .sr-card-footer {
       display: flex; gap: 0.75rem;
       font-size: 10px;
@@ -1534,6 +1630,35 @@ const RARITY_LABELS: Record<string, string> = {
     }
 
     @media (max-width: 600px) {
+      .match-detail-overlay {
+        align-items: flex-start;
+        padding: 68px 12px 18px;
+        overflow-y: auto;
+      }
+
+      .match-detail-stage {
+        grid-template-columns: minmax(0, 1fr);
+        width: min(100%, 440px);
+        max-height: none;
+      }
+
+      .match-card-shell {
+        padding: 12px;
+      }
+
+      .match-card-img {
+        width: min(220px, 68vw);
+        max-height: 42dvh;
+      }
+
+      .match-detail-panel {
+        max-height: none;
+      }
+
+      .match-spec-grid {
+        grid-template-columns: 1fr;
+      }
+
       .card-split { flex-direction: column; }
       .split-left {
         width: 100%;
@@ -1570,7 +1695,6 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   @Input() cardName?: string;
   @Output() close = new EventEmitter<void>();
 
-  @ViewChild('splitCardImg') splitCardImgEl?: ElementRef<HTMLElement>;
   @ViewChild('holoCard') holoCardEl?: ElementRef<HTMLElement>;
 
   card = signal<Card | null>(null);
@@ -1681,15 +1805,9 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   }
 
   private runSplitCardAnim(): void {
-    // Se anima el CONTENEDOR que tiene frente + dorso (no la imagen sola), para que ambas caras
-    // floten/escalen juntas y queden idénticas: la holo-card en EX, o el .split-flip en planas.
-    const holoEl = this.holoCardEl?.nativeElement ?? null;
-    const isHolo = !!holoEl;
-    const el =
-      holoEl ??
-      (this.splitCardImgEl?.nativeElement?.closest('.split-flip') as HTMLElement | null) ??
-      this.splitCardImgEl?.nativeElement ??
-      null;
+    // Estructura única: TODAS las cartas usan la .holo-card (contiene frente + dorso), así ambas
+    // caras flotan/escalan juntas y quedan idénticas en tamaño y posición.
+    const el = this.holoCardEl?.nativeElement;
     if (!el) return;
 
     this.anim.kill(this.splitTL);
@@ -1719,15 +1837,12 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
       repeat: -1,
     }, '+=0.1');
 
-    // Glow estático sólo para holo (la holo-card no tiene sombra CSS propia). Se usa box-shadow
-    // y NO filter, porque filter aplana el contexto preserve-3d y rompería el flip del dorso.
-    // Las planas ya tienen su drop-shadow en .split-card-img.
-    if (isHolo) {
-      const rarityColor = el.style.getPropertyValue('--rarity-color') || 'rgba(255,255,255,0.4)';
-      this.anim.set(el, {
-        boxShadow: `0 0 22px ${rarityColor}, 0 8px 16px rgba(0,0,0,0.55)`,
-      });
-    }
+    // Glow/sombra estático con box-shadow (NO filter: filter aplana el contexto preserve-3d y
+    // rompería el flip del dorso). box-shadow respeta el border-radius de la carta.
+    const rarityColor = el.style.getPropertyValue('--rarity-color') || 'rgba(255,255,255,0.4)';
+    this.anim.set(el, {
+      boxShadow: `0 0 22px ${rarityColor}, 0 8px 16px rgba(0,0,0,0.55)`,
+    });
 
     this.splitTL = tl;
   }
@@ -1815,16 +1930,6 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
               holo.style.setProperty('--background-x', '50%');
               holo.style.setProperty('--background-y', '50%');
             }
-          } else {
-            // Carta plana (común): glare radial suave que sigue el puntero (efecto "basic").
-            const active = hovering || dragging;
-            if (active) {
-              wrap.style.setProperty('--pointer-x', `${Math.min(Math.max(px * 100, 0), 100).toFixed(1)}%`);
-              wrap.style.setProperty('--pointer-y', `${Math.min(Math.max(py * 100, 0), 100).toFixed(1)}%`);
-              wrap.style.setProperty('--glare-o', '1');
-            } else {
-              wrap.style.setProperty('--glare-o', '0');
-            }
           }
         };
 
@@ -1863,6 +1968,11 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
           wrap.style.cursor = 'grab';
           window.removeEventListener('mousemove', onDragMove);
           window.removeEventListener('mouseup', onUp);
+          // Al soltar, la carta vuelve suavemente a su frente (rotación 360 acumulada → 0).
+          baseRotX = 0;
+          baseRotY = 0;
+          wrap.style.transition = 'transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1)';
+          window.setTimeout(() => { wrap.style.transition = ''; }, 480);
           schedule();
         };
 
@@ -1870,6 +1980,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
           if (this.showCardBack()) return;
           dragging = true;
           hovering = false; // sin tilt mientras se arrastra
+          wrap.style.transition = ''; // arrastre instantáneo (corta cualquier retorno en curso)
           dragPrevX = event.clientX;
           dragPrevY = event.clientY;
           if (!rect) rect = wrap.getBoundingClientRect();
@@ -2039,6 +2150,16 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     if (fx) return fx;
     if (this.isHoloEX(card)) return (card.rarity || '').toLowerCase();
     return null;
+  }
+
+  /**
+   * data-rarity con el que se pinta la carta en la estructura única. Si lleva holo asignado
+   * (EX o HOLO_FX), devuelve su rareza holo; si NO, devuelve "basic" (inerte: no matchea ningún
+   * selector holo → shine apagado). NO se usa la rareza real porque, p. ej., "rare holo" sin
+   * máscara matchearía el regular-holo y se prendería el efecto donde no corresponde.
+   */
+  cardDataRarity(card: Card): string {
+    return this.holoRarity(card) ?? 'basic';
   }
 
   /** Máscaras de holo por id de carta (silueta: blanco = donde se ve el holo). */
