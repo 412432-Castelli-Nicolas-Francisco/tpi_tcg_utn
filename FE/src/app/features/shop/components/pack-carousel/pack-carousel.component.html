@@ -7,18 +7,9 @@
     </div>
   } @else {
     <div class="gallery">
-      <button
-        class="nav-arrow nav-prev"
-        type="button"
-        [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA_PREV' | translate"
-        (click)="prev()"
-      >
-        <ng-icon name="heroChevronLeft" size="24" />
-      </button>
-
       <ul class="cards">
         @for (pack of repeatedPacks; track $index; let i = $index) {
-          <li>
+          <li (click)="onCardFocus(i)">
             <app-pack-card
               [pack]="pack"
               [theme]="getTheme(pack, packIndex(i))"
@@ -30,19 +21,18 @@
         }
       </ul>
 
-      <button
-        class="nav-arrow nav-next"
-        type="button"
-        [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA_NEXT' | translate"
-        (click)="next()"
-      >
-        <ng-icon name="heroChevronRight" size="24" />
-      </button>
     </div>
 
     <div class="drag-proxy"></div>
 
     <div class="carousel-dots">
+      <button
+        class="nav-arrow nav-prev"
+        type="button"
+        [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA_PREV' | translate"
+        (click)="prev()"
+      >‹</button>
+
       @for (pack of carouselPacks; track pack.id; let i = $index) {
         <button
           type="button"
@@ -52,6 +42,13 @@
           [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA_GOTO' | translate: {index: i + 1}"
         ></button>
       }
+
+      <button
+        class="nav-arrow nav-next"
+        type="button"
+        [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA_NEXT' | translate"
+        (click)="next()"
+      >›</button>
     </div>
   }
 </section>

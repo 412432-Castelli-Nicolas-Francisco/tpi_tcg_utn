@@ -4,7 +4,9 @@
   align-items: center;
   gap: 28px;
   width: 100%;
-  max-width: min(700px, 92vw);
+  max-width: min(1100px, 92vw);
+  /* Acota la altura al viewport: el grid scrollea sólo si el contenido no entra. */
+  max-height: calc(100dvh - 32px);
   padding: 28px;
   animation: fadeIn 0.5s ease both;
 }
@@ -18,6 +20,7 @@
   font-family: var(--font-family-base);
   font-size: 22px;
   font-weight: 700;
+  flex-shrink: 0;
   background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -28,8 +31,30 @@
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
+  /* Cada fila toma la altura real de la carta y se apilan desde arriba, evitando
+     que las filas colapsen/se solapen cuando el grid tiene altura acotada. */
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 14px;
   width: 100%;
+  /* Ocupa el alto disponible del stage; scrollea SÓLO si el contenido no entra
+     (no fuerza scroll con una sola fila, sea cual sea la altura del viewport). */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 162, 39, 0.4) transparent;
+}
+
+.summary-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.summary-grid::-webkit-scrollbar-thumb {
+  background: rgba(201, 162, 39, 0.35);
+  border-radius: 99px;
 }
 
 .summary-grid.ten {
@@ -137,9 +162,34 @@
   font-weight: 500;
 }
 
+/* Badge de cantidad de copias (mismo estilo que el del deck builder). */
+.summary-qty {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  z-index: 4;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #0a0a0f;
+  border: 2px solid #c9a227;
+  box-shadow: 0 0 0 1px rgba(201, 162, 39, 0.25);
+  color: #e8c547;
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
 .summary-actions {
   display: flex;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .summary-btn {

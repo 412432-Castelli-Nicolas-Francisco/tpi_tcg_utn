@@ -853,9 +853,11 @@
     },
     "PACK_SUMMARY": {
       "TITLE": "{{name}} opened!",
+      "TITLE_TOTAL": "All your cards",
       "NEW": "NEW",
       "CLOSE": "Close",
-      "GO_COLLECTION": "🃏 Go to Collection"
+      "CONTINUE": "Continue",
+      "GO_COLLECTION": "Go to Collection"
     },
     "PACK_OVERLAY": {
       "ARIA": "Pack opening",
@@ -868,7 +870,13 @@
       "HINT_REVEAL": "Click to reveal",
       "HINT_NEXT": "Click for next",
       "HINT_SUMMARY": "See summary",
-      "FLIPBOOK_HINT": "Swipe to see all cards"
+      "FLIPBOOK_HINT": "Swipe to see all cards",
+      "SKIP": "Skip opening",
+      "SELECTOR_TITLE": "Choose a pack",
+      "SELECTOR_HINT": "Rotate and click a pack to open it",
+      "SELECTOR_PREV": "Previous pack",
+      "SELECTOR_NEXT": "Next pack",
+      "SKIP_ALL": "Skip opening"
     },
     "ELEMENTAL_GRID": {
       "ARIA": "Elemental forces packs",

@@ -1,34 +1,91 @@
-<div class="pack-overlay" (click)="onOverlayClick($event)" role="dialog" aria-modal="true" [attr.aria-label]="'SHOP.PACK_OVERLAY.ARIA' | translate">
+<div class="pack-overlay" role="dialog" aria-modal="true" [attr.aria-label]="'SHOP.PACK_OVERLAY.ARIA' | translate">
+  <!-- Grid de papel cuadriculado de fondo (todas las etapas) -->
+  <div class="pack-grid" aria-hidden="true"></div>
   <div class="pack-cosmos"></div>
+
+  <!-- Fondo teñido por la rareza de la carta revelada (cubre todo el overlay) -->
+  @if (phase() === 'reveal') {
+    <div [class]="'reveal-aura reveal-bg-' + revealRarity()" aria-hidden="true">
+      <div class="reveal-pulse"></div>
+    </div>
+  }
+
   <button class="pack-close" (click)="onClose()" type="button" [attr.aria-label]="'SHOP.PACK_OVERLAY.ARIA_CLOSE' | translate">✕</button>
 
-  <!-- Pack counter for multiple packs -->
-  @if (totalPacks() > 1) {
+  <!-- Pack counter for multiple packs (oculto en el summary total) -->
+  @if (isMulti() && phase() !== 'total-summary') {
     <div class="pack-counter">
-      {{ 'SHOP.PACK_OVERLAY.COUNTER' | translate: {current: packIndex() + 1, total: totalPacks()} }}
+      {{ 'SHOP.PACK_OVERLAY.COUNTER' | translate: {current: seqCurrent(), total: seqTotal()} }}
+    </div>
+  }
+
+  <!-- SELECTOR 3D (multi-sobre) -->
+  @if (phase() === 'selector') {
+    <div class="selector-stage">
+      <div class="selector-title">{{ 'SHOP.PACK_OVERLAY.SELECTOR_TITLE' | translate }}</div>
+
+      <div class="selector-viewport">
+        <div class="selector-ring">
+          @for (item of remainingItems(); track $index; let i = $index) {
+            <div class="selector-pack"
+              [class.front]="i === selectedRingIndex()"
+              [style.transform]="selectorTransform(i)"
+              [style.opacity]="selectorOpacity(i)"
+              [style.zIndex]="selectorZ(i)"
+              [style.--pack-glow]="item.theme.packColors.glow"
+              (click)="onSelectorPackClick(i)"
+            >
+              @if (item.theme.imageUrl) {
+                <img class="selector-pack-img" [src]="item.theme.imageUrl" [alt]="item.pack.name" draggable="false" />
+              } @else {
+                <div class="selector-pack-fallback" [style.--pack-c1]="item.theme.packColors.c1" [style.--pack-c2]="item.theme.packColors.c2">
+                  <span>{{ item.theme.emoji }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="selector-controls">
+        <button class="nav-arrow" type="button" (click)="selectorPrev()" [attr.aria-label]="'SHOP.PACK_OVERLAY.SELECTOR_PREV' | translate">‹</button>
+        <div class="selector-hint">{{ 'SHOP.PACK_OVERLAY.SELECTOR_HINT' | translate }}</div>
+        <button class="nav-arrow" type="button" (click)="selectorNext()" [attr.aria-label]="'SHOP.PACK_OVERLAY.SELECTOR_NEXT' | translate">›</button>
+      </div>
+
+      <button class="skip-btn" type="button" (click)="skipAll()">
+        {{ 'SHOP.PACK_OVERLAY.SKIP_ALL' | translate }}
+      </button>
     </div>
   }
 
   <!-- INTRO -->
   @if (phase() === 'intro') {
-    <div class="pack-stage" (click)="startOpening()">
+    <div class="pack-stage" [class.exiting]="introExiting()" (click)="startOpening()">
       <div class="pack-title-eyebrow">{{ 'SHOP.PACK_OVERLAY.INTRO_EYEBROW' | translate }}</div>
       <div class="pack-title-main">{{ pack().name }}</div>
       <div class="pack-3d"
+        [class.has-image]="!!theme().imageUrl"
+        (mousemove)="onPackTilt($event)"
+        (mouseleave)="onPackTiltLeave($event)"
         [style.--pack-c1]="theme().packColors.c1"
         [style.--pack-c2]="theme().packColors.c2"
         [style.--pack-border]="theme().packColors.border"
         [style.--pack-glow]="theme().packColors.glow"
       >
         <div class="pack-front">
-          <div class="pack-header">
-            <div class="pack-brand">Codemon TCG</div>
-            <div class="pack-name-big">{{ pack().name }}</div>
-          </div>
-          <div class="pack-art">{{ theme().emoji }}</div>
-          <div class="pack-footer">
-            <div class="pack-seal">{{ 'SHOP.PACK_OVERLAY.SEAL' | translate: {count: pack().cardsPerPack} }}</div>
-          </div>
+          @if (theme().imageUrl) {
+            <img class="pack-image" [src]="theme().imageUrl" [alt]="pack().name" draggable="false" />
+          } @else {
+            <div class="pack-header">
+              <div class="pack-brand">Codemon TCG</div>
+              <div class="pack-name-big">{{ pack().name }}</div>
+            </div>
+            <div class="pack-art">{{ theme().emoji }}</div>
+            <div class="pack-footer">
+              <div class="pack-seal">{{ 'SHOP.PACK_OVERLAY.SEAL' | translate: {count: pack().cardsPerPack} }}</div>
+            </div>
+          }
         </div>
       </div>
       <div class="pack-cta">{{ 'SHOP.PACK_OVERLAY.CTA' | translate }}</div>
@@ -38,61 +95,95 @@
   <!-- OPENING -->
   @if (phase() === 'opening') {
     <div class="pack-stage">
-      <div class="pack-3d tearing"
-        [style.--pack-c1]="theme().packColors.c1"
-        [style.--pack-c2]="theme().packColors.c2"
-        [style.--pack-border]="theme().packColors.border"
-        [style.--pack-glow]="theme().packColors.glow"
-        [style.--rarity-color]="theme().themeColor"
-      >
-        <div class="pack-front">
-          <div class="pack-header">
-            <div class="pack-brand">Codemon TCG</div>
-            <div class="pack-name-big">{{ pack().name }}</div>
-          </div>
-          <div class="pack-art">{{ theme().emoji }}</div>
-          <div class="pack-footer">
-            <div class="pack-seal">{{ 'SHOP.PACK_OVERLAY.SEAL' | translate: {count: pack().cardsPerPack} }}</div>
+      <div class="opening-scene" [style.--rarity-color]="theme().themeColor">
+        <!-- Carta lista debajo, revelada a medida que el sobre se desfragmenta -->
+        <div class="opening-card-stack">
+          <img src="/card-back.png" alt="" class="opening-card-back" draggable="false" />
+        </div>
+
+        <!-- Sobre desfragmentándose: los fragmentos se inyectan en este host -->
+        <div #packFragmentHost
+          class="pack-3d disintegrating relative"
+          [class.has-image]="!!theme().imageUrl"
+          [style.--pack-c1]="theme().packColors.c1"
+          [style.--pack-c2]="theme().packColors.c2"
+          [style.--pack-border]="theme().packColors.border"
+          [style.--pack-glow]="theme().packColors.glow"
+          [style.--rarity-color]="theme().themeColor"
+        >
+          <div class="pack-front">
+            @if (theme().imageUrl) {
+              <img class="pack-image" [class.is-hidden]="fragmenting()" [src]="theme().imageUrl" [alt]="pack().name" draggable="false" />
+            } @else {
+              <div class="pack-header">
+                <div class="pack-brand">Codemon TCG</div>
+                <div class="pack-name-big">{{ pack().name }}</div>
+              </div>
+              <div class="pack-art">{{ theme().emoji }}</div>
+              <div class="pack-footer">
+                <div class="pack-seal">{{ 'SHOP.PACK_OVERLAY.SEAL' | translate: {count: pack().cardsPerPack} }}</div>
+              </div>
+            }
           </div>
         </div>
       </div>
-      <div class="pack-burst active" [style.--rarity-color]="theme().themeColor"></div>
     </div>
   }
 
   <!-- REVEAL -->
-  @if (phase() === 'reveal' && currentCard) {
+  @if (phase() === 'reveal') {
+    <canvas #fireworksCanvas class="fireworks-canvas" aria-hidden="true"></canvas>
     <div class="cards-reveal-stage">
-      <div class="reveal-counter">
-        {{ 'SHOP.PACK_OVERLAY.REVEAL_COUNTER' | translate: {current: revealedCount() + 1, total: cards().length} }}
-      </div>
+      @if (flips() > 0) {
+        <div class="reveal-counter">
+          {{ 'SHOP.PACK_OVERLAY.REVEAL_COUNTER' | translate: {current: flips(), total: cards().length} }}
+        </div>
+      }
 
       <app-card-reveal
-        [card]="currentCard"
-        [isEpic]="currentCardIsEpic"
-        [flipped]="flipped()"
-        (flip)="flipCard()"
+        [faceA]="faceA()"
+        [faceB]="faceB()"
+        [rotation]="rotation()"
+        (flip)="advance()"
       />
 
       <div class="pending-stack">
         @for (c of cards(); track $index) {
           <div class="pending-pip"
-            [class.revealed]="$index < revealedCount()"
-            [class.current]="$index === revealedCount()"
+            [class.revealed]="$index < flips() - 1"
+            [class.current]="$index === flips() - 1"
           ></div>
         }
       </div>
+    </div>
+
+    <!-- Pie fijo: hint + saltar apertura -->
+    <div class="reveal-footer">
       <div class="tap-hint">
-        {{ flipped() ? (isLast ? ('SHOP.PACK_OVERLAY.HINT_SUMMARY' | translate) : ('SHOP.PACK_OVERLAY.HINT_NEXT' | translate)) : ('SHOP.PACK_OVERLAY.HINT_REVEAL' | translate) }}
+        {{ (flips() === 0 ? 'SHOP.PACK_OVERLAY.HINT_REVEAL' : (flips() >= cards().length ? 'SHOP.PACK_OVERLAY.HINT_SUMMARY' : 'SHOP.PACK_OVERLAY.HINT_NEXT')) | translate }}
       </div>
+      <button class="skip-btn" type="button" (click)="skipToSummary()">
+        {{ 'SHOP.PACK_OVERLAY.SKIP' | translate }}
+      </button>
     </div>
   }
 
-  <!-- SUMMARY -->
-  @if (phase() === 'summary') {
+  <!-- SUMMARY individual de un sobre (en secuencia multi) -->
+  @if (phase() === 'pack-summary') {
     <app-pack-summary
-      [cards]="toSummaryCards()"
+      [cards]="toSummaryCards(cards())"
       [packName]="pack().name"
+      [continueMode]="true"
+      (next)="onPackContinue()"
+    />
+  }
+
+  <!-- SUMMARY total (fin de la secuencia / sobre único / skip) -->
+  @if (phase() === 'total-summary') {
+    <app-pack-summary
+      [cards]="toSummaryCards(allCards())"
+      [packName]="pack().name"
+      [isTotal]="isMulti()"
       (close)="onClose()"
       (goToCollection)="onGoToCollection()"
     />

@@ -1,4 +1,4 @@
-.reveal-card-stack {
+.flip-stage {
   position: relative;
   width: 220px;
   height: 320px;
@@ -6,15 +6,14 @@
   cursor: pointer;
 }
 
-.reveal-card-3d {
+.flip-card {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
   will-change: transform;
 }
 
-.reveal-back,
-.reveal-face {
+.flip-face {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
@@ -22,262 +21,33 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  border: 0;
-  padding: 0;
 }
 
-/* ─── BACK FACE ─── */
-.reveal-back {
-  animation: cardBackFloat 3s ease-in-out infinite;
-}
-
-.reveal-back-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-  pointer-events: none;
-  border-radius: 12px;
-  filter:
-    drop-shadow(0 22px 28px rgba(0, 0, 0, 0.7))
-    drop-shadow(0 0 14px rgba(201, 162, 39, 0.18));
-}
-
-.reveal-back-border {
-  position: absolute;
-  inset: 6px;
-  border: 1px solid rgba(201, 162, 39, 0.18);
-  border-radius: 10px;
-  pointer-events: none;
-}
-
-.reveal-back-inner {
-  position: absolute;
-  inset: 10px;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.reveal-back-pattern {
-  position: absolute;
-  inset: 0;
-  border-radius: 8px;
-  opacity: 0.12;
-  background:
-    repeating-linear-gradient(45deg, transparent, transparent 8px, rgba(201, 162, 39, 0.08) 8px, rgba(201, 162, 39, 0.08) 9px),
-    repeating-linear-gradient(-45deg, transparent, transparent 8px, rgba(201, 162, 39, 0.08) 8px, rgba(201, 162, 39, 0.08) 9px);
-  pointer-events: none;
-}
-
-.reveal-back-emblem {
-  position: relative;
-  width: 90px;
-  height: 90px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1;
-}
-
-.reveal-emblem-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2.5px solid rgba(201, 162, 39, 0.5);
-  background: radial-gradient(circle at 40% 35%, rgba(201, 162, 39, 0.15), transparent 60%);
-  animation: backLogoSpin 10s linear infinite;
-}
-
-@keyframes backLogoSpin {
-  to { transform: rotate(360deg); }
-}
-
-.reveal-emblem-dot {
-  position: absolute;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 55% 45%, rgba(232, 197, 71, 0.9), rgba(201, 162, 39, 0.4));
-  box-shadow: 0 0 30px rgba(201, 162, 39, 0.3);
-}
-
-.reveal-emblem-core {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #f0e8d0, #e8c547);
-  box-shadow: 0 0 20px rgba(232, 197, 71, 0.6), inset 0 -2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.reveal-emblem-flare {
-  position: absolute;
-  top: 12px;
-  left: 14px;
-  width: 14px;
-  height: 10px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.5), transparent);
-  transform: rotate(-25deg);
-  pointer-events: none;
-}
-
-.reveal-back-brand {
-  font-family: var(--font-family-base);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.35em;
-  color: rgba(201, 162, 39, 0.5);
-  text-transform: uppercase;
-  text-shadow: 0 0 20px rgba(201, 162, 39, 0.15);
-  z-index: 1;
-}
-
-.reveal-back-shine {
-  position: absolute;
-  inset: 0;
-  border-radius: 14px;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.05) 0%,
-    transparent 40%,
-    transparent 60%,
-    rgba(255, 255, 255, 0.03) 100%
-  );
-  pointer-events: none;
-}
-
-@keyframes cardBackFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-
-/* ─── FRONT FACE ─── */
-.reveal-face {
-  --rarity-color: #c9a227;
-  --rarity-glow: rgba(201, 162, 39, 0.4);
-
+/* La cara B arranca girada 180°, así al rotar la carta queda de frente. */
+.flip-face--b {
   transform: rotateY(180deg);
 }
 
-.reveal-face.has-shimmer::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.18) 45%,
-    var(--rarity-color) 50%,
-    rgba(255, 255, 255, 0.18) 55%,
-    transparent 70%
-  );
-  background-size: 200% auto;
-  animation: shimmer 3s linear infinite;
-  pointer-events: none;
-  mix-blend-mode: overlay;
-  border-radius: 12px;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.reveal-face.has-shimmer.shimmer-active::before {
-  opacity: 1;
-}
-
-@keyframes shimmer {
-  0% { background-position: -100% center; }
-  100% { background-position: 200% center; }
-}
-
-.reveal-card-img {
+.flip-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   display: block;
   border-radius: 12px;
-  animation: cardArtFloat 2.5s ease-in-out infinite;
+  pointer-events: none;
   filter:
     drop-shadow(0 24px 32px rgba(0, 0, 0, 0.7))
     drop-shadow(0 0 22px var(--rarity-glow, rgba(201, 162, 39, 0.45)));
 }
 
-.reveal-card-emoji {
-  font-size: 120px;
-  line-height: 1;
-  animation: cardArtFloat 2.5s ease-in-out infinite;
-  filter: drop-shadow(0 0 28px var(--rarity-color, rgba(201, 162, 39, 0.4)));
+.flip-back {
+  filter:
+    drop-shadow(0 22px 28px rgba(0, 0, 0, 0.7))
+    drop-shadow(0 0 14px rgba(201, 162, 39, 0.18));
 }
 
-@keyframes cardArtFloat {
-  0%, 100% { transform: scale(1) translateY(0); }
-  50% { transform: scale(1.03) translateY(-4px); }
-}
-
-/* ─── RARITY BURST ─── */
-.rarity-burst {
-  position: absolute;
-  inset: -100px;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: rarityBurst 1.2s ease-out both;
-}
-
-.rarity-burst::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, var(--rarity-color, #c9a227) 0%, transparent 60%);
-  border-radius: 50%;
-  opacity: 0.5;
-}
-
-@keyframes rarityBurst {
-  0% { opacity: 0; transform: scale(0); }
-  30% { opacity: 1; transform: scale(1.2); }
-  100% { opacity: 0; transform: scale(1.8); }
-}
-
-/* ─── LEGENDARY PARTICLES ─── */
-.legendary-particle {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  will-change: transform, opacity;
-  animation: legParticle 1.5s ease-out both;
-}
-
-@keyframes legParticle {
-  0% { opacity: 0; transform: translate(0, 0) scale(0); }
-  40% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1); }
-  100% { opacity: 0; transform: translate(calc(var(--tx) * 1.5), calc(var(--ty) * 1.5)) scale(0.5); }
-}
-
-/* ─── REDUCED MOTION ─── */
 @media (prefers-reduced-motion: reduce) {
-  .reveal-card-stack {
-    perspective: none;
-  }
-  .reveal-card-3d {
+  .flip-card {
     transition: none;
-  }
-  .reveal-back,
-  .reveal-face {
-    animation: none;
-  }
-  .reveal-card-img,
-  .reveal-card-emoji {
-    animation: none;
-  }
-  .rarity-burst,
-  .legendary-particle {
-    display: none;
   }
 }

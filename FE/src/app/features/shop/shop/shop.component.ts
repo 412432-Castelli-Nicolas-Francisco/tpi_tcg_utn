@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { Subject, catchError, exhaustMap, filter, interval, map, of, take, takeUntil } from 'rxjs';
+import { Subject, catchError, concat, exhaustMap, filter, interval, map, of, take, takeUntil, toArray } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShopService } from '../../../shared/services/shop.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { AudioService } from '../../../shared/services/audio.service';
 import { BoosterPack, CoinPackage, PageResponse, PaymentHistory } from '../../../shared/models/shop.models';
 import { Card } from '../../../shared/models/card.models';
-import { ShopThemeService } from '../services/shop-theme.service';
+import { ShopThemeService, PackTheme } from '../services/shop-theme.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { ShopTabsComponent, ShopTabId } from '../components/shop-tabs/shop-tabs.component';
@@ -22,6 +22,12 @@ import { QuantitySelectorModalComponent } from '../components/quantity-selector-
 interface RevealedCard {
   id: string; name: string; emoji: string; type: string; typeIcon: string;
   rarity: string; hp: string | number; isNew: boolean; imageUrl: string;
+}
+
+interface OpeningBatchItem {
+  pack: BoosterPack;
+  theme: PackTheme;
+  cards: RevealedCard[];
 }
 
 function cardToRevealed(card: Card): RevealedCard {
@@ -93,28 +99,14 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly currentPage = signal(0);
   readonly pageSize = signal(10);
 
-  readonly coinDelta = signal<number | null>(null);
-
-  // Multi-pack opening state
-  readonly openingPack = signal<BoosterPack | null>(null);
-  readonly openingCards = signal<RevealedCard[]>([]);
-  readonly openingPackIndex = signal(0);
-  readonly totalPacksToOpen = signal(0);
-
-  // Mode selection for multi-pack opening
-  readonly packOpenMode = signal<'all' | 'one-by-one' | null>(null);
-  private readonly pendingPackForMode = signal<BoosterPack | null>(null);
-  private readonly nextPackPromptPack = signal<BoosterPack | null>(null);
-
-  readonly showModeModal = computed(
-    () => this.totalPacksToOpen() > 1 && this.packOpenMode() === null && this.pendingPackForMode() !== null,
-  );
-  readonly showNextPackPrompt = computed(() => this.nextPackPromptPack() !== null);
+  // Multi-pack opening: todos los sobres comprados se abren al confirmar y se
+  // pasan como batch al overlay, que maneja selector → apertura → summary total.
+  readonly openingBatch = signal<OpeningBatchItem[]>([]);
 
   // Quantity modal
   readonly selectedPackForModal = signal<BoosterPack | null>(null);
   readonly purchasingPack = signal(false);
-  readonly isOpening = computed(() => this.openingPack() !== null);
+  readonly isOpening = computed(() => this.openingBatch().length > 0);
   readonly isModalOpen = computed(() => this.selectedPackForModal() !== null);
 
   ngOnInit() {
@@ -236,48 +228,37 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.selectedPackForModal.set(pack);
   }
 
-  /** Modal confirmed with quantity */
+  /** Modal confirmed with quantity: abre los N sobres y arma el batch. */
   onModalConfirm(quantity: number): void {
     const pack = this.selectedPackForModal();
     if (!pack) return;
 
-    // Keep the modal open with its confirm button spinning until the first
-    // pack resolves; openNextPack clears both on success/error.
     this.purchasingPack.set(true);
-    this.totalPacksToOpen.set(quantity);
-    this.openingPackIndex.set(0);
-    this.packOpenMode.set(null);
+    this.errorMsg.set('');
 
-    if (quantity > 1) {
-      this.pendingPackForMode.set(pack);
-      // showModeModal becomes true — user picks mode first
-    } else {
-      this.packOpenMode.set('all');
-      this.openNextPack(pack);
-    }
-  }
+    const index = this.packs().findIndex(p => p.id === pack.id);
+    const theme = this.themeService.getTheme(pack, index);
 
-  onSelectOpenMode(mode: 'all' | 'one-by-one'): void {
-    const pack = this.pendingPackForMode();
-    this.pendingPackForMode.set(null);
-    if (!pack) return;
-    this.packOpenMode.set(mode);
-    this.openNextPack(pack);
-  }
-
-  onContinueNextPack(): void {
-    const pack = this.nextPackPromptPack();
-    this.nextPackPromptPack.set(null);
-    if (!pack) return;
-    this.openingPackIndex.update((i) => i + 1);
-    setTimeout(() => this.openNextPack(pack), 300);
-  }
-
-  onSkipRemaining(): void {
-    this.nextPackPromptPack.set(null);
-    this.openingPackIndex.set(0);
-    this.totalPacksToOpen.set(0);
-    this.packOpenMode.set(null);
+    const opens = Array.from({ length: quantity }, () => this.shopService.openPack(pack.id));
+    concat(...opens).pipe(toArray(), takeUntil(this.destroy$)).subscribe({
+      next: (results) => {
+        this.collectionService.invalidateAll();
+        const batch: OpeningBatchItem[] = results.map(r => ({
+          pack,
+          theme,
+          cards: r.cards.map(cardToRevealed),
+        }));
+        this.openingBatch.set(batch);
+        this.selectedPackForModal.set(null);
+        this.purchasingPack.set(false);
+      },
+      error: (err) => {
+        const msg = err?.error?.message ?? err?.message ?? this.translate.instant('SHOP.ERROR.OPEN_PACK');
+        this.errorMsg.set(msg);
+        this.selectedPackForModal.set(null);
+        this.purchasingPack.set(false);
+      },
+    });
   }
 
   /** Modal cancelled */
@@ -286,66 +267,13 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.selectedPackForModal.set(null);
   }
 
-  /** Open one pack in the sequence */
-  private openNextPack(pack: BoosterPack): void {
-    const index = this.openingPackIndex();
-    if (index >= this.totalPacksToOpen()) {
-      // All packs opened
-      this.openingPack.set(null);
-      this.openingPackIndex.set(0);
-      this.totalPacksToOpen.set(0);
-      return;
-    }
-
-    this.shopService.openPack(pack.id).subscribe({
-      next: result => {
-        this.collectionService.invalidateAll();
-        this.coinDelta.set(-pack.priceCoins);
-        setTimeout(() => this.coinDelta.set(null), 1400);
-        this.openingPack.set(pack);
-        this.openingCards.set(result.cards.map(cardToRevealed));
-        this.openingPackIndex.set(index);
-        // First pack opened: dismiss the (spinning) quantity modal.
-        this.selectedPackForModal.set(null);
-        this.purchasingPack.set(false);
-      },
-      error: (err) => {
-        const msg = err?.error?.message ?? err?.message ?? this.translate.instant('SHOP.ERROR.OPEN_PACK');
-        this.errorMsg.set(msg);
-        this.openingPack.set(null);
-        this.selectedPackForModal.set(null);
-        this.purchasingPack.set(false);
-      },
-    });
-  }
-
-  /** User closed the overlay after viewing a pack */
+  /** Overlay cerrado (desde el summary total). */
   onCloseOverlay(): void {
-    const pack = this.openingPack();
-    this.openingPack.set(null);
-
-    if (pack && this.openingPackIndex() + 1 < this.totalPacksToOpen()) {
-      const mode = this.packOpenMode();
-      if (mode === 'all') {
-        // Continue automatically
-        this.openingPackIndex.update((i) => i + 1);
-        setTimeout(() => this.openNextPack(pack), 300);
-      } else {
-        // one-by-one: ask user before opening next pack
-        this.nextPackPromptPack.set(pack);
-      }
-    } else {
-      // All done
-      this.openingPackIndex.set(0);
-      this.totalPacksToOpen.set(0);
-      this.packOpenMode.set(null);
-    }
+    this.openingBatch.set([]);
   }
 
   onGoToCollection(): void {
-    this.openingPack.set(null);
-    this.openingPackIndex.set(0);
-    this.totalPacksToOpen.set(0);
+    this.openingBatch.set([]);
     this.router.navigate(['/launcher/collection']);
   }
 
@@ -439,13 +367,6 @@ export class ShopComponent implements OnInit, OnDestroy {
         }
       }
     });
-  }
-
-  getOpeningTheme() {
-    const pack = this.openingPack();
-    if (!pack) return null;
-    const index = this.packs().findIndex(p => p.id === pack.id);
-    return this.themeService.getTheme(pack, index);
   }
 
   getPackTheme(pack: BoosterPack): ReturnType<typeof this.themeService.getTheme> {

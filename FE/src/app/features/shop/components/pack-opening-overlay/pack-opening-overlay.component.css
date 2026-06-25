@@ -23,6 +23,129 @@
   overflow: hidden;
 }
 
+/* ── Grid de papel cuadriculado (fondo de la apertura) ──
+   Capa TRANSPARENTE (solo líneas) por encima del gradiente de rareza pero
+   debajo del contenido. Líneas menores + mayores (cada 5) + puntos en las
+   intersecciones mayores. Adaptado al tema oscuro/dorado. */
+.pack-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+
+  --grid-hue: 45;
+  --grid-gap: 26px;
+  --grid-opacity: 0.22;
+  --grid-minor: hsl(var(--grid-hue) 60% 80% / calc(var(--grid-opacity) * 0.16));
+  --grid-major: hsl(var(--grid-hue) 60% 80% / calc(var(--grid-opacity) * 0.40));
+  --grid-dot: hsl(var(--grid-hue) 60% 85% / var(--grid-opacity));
+
+  background-color: transparent;
+  background-image:
+    radial-gradient(circle at center, var(--grid-dot) 0 1.5px, transparent 2.2px),
+    linear-gradient(var(--grid-major) 0 1px, transparent 1px calc(var(--grid-gap) * 5)),
+    linear-gradient(to right, var(--grid-major) 0 1px, transparent 1px calc(var(--grid-gap) * 5)),
+    linear-gradient(var(--grid-minor) 0 1px, transparent 1px var(--grid-gap)),
+    linear-gradient(to right, var(--grid-minor) 0 1px, transparent 1px var(--grid-gap));
+  background-size:
+    calc(var(--grid-gap) * 5) calc(var(--grid-gap) * 5),
+    calc(var(--grid-gap) * 5) calc(var(--grid-gap) * 5),
+    calc(var(--grid-gap) * 5) calc(var(--grid-gap) * 5),
+    var(--grid-gap) var(--grid-gap),
+    var(--grid-gap) var(--grid-gap);
+  background-position:
+    calc(var(--grid-gap) * -2.5) calc(var(--grid-gap) * -2.5),
+    0 0, 0 0, 0 0, 0 0;
+  background-repeat: repeat;
+  animation: gridFadeIn 0.5s ease both;
+}
+
+@keyframes gridFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── Fondo del reveal: gradiente lineal animado, teñido por rareza ──
+   Cubre todo el overlay. Un gradiente ancho (4 colores contrastados de la
+   familia de la rareza) que se DESPLAZA de lado a lado para que el movimiento
+   se note. Encima, un velo radial oscuro (más fuerte en los bordes) que da
+   contraste a la carta. Common queda estático y oscuro. */
+/* Paleta tipada como <color> para poder interpolarla: al cambiar de rareza,
+   los 4 stops del gradiente morfean suavemente en vez de saltar. */
+@property --pal-a { syntax: '<color>'; inherits: false; initial-value: #0a0514; }
+@property --pal-b { syntax: '<color>'; inherits: false; initial-value: #06030e; }
+@property --pal-c { syntax: '<color>'; inherits: false; initial-value: #100a1a; }
+@property --pal-d { syntax: '<color>'; inherits: false; initial-value: #000000; }
+
+/* Canvas de fuegos artificiales (sólo activo con carta holo ex). Cubre todo
+   el overlay, sobre la carta, sin capturar clicks. */
+.fireworks-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.reveal-aura {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.74) 82%),
+    linear-gradient(115deg, var(--pal-a), var(--pal-b), var(--pal-c), var(--pal-d));
+  background-size: 100% 100%, 220% 100%;
+  background-repeat: no-repeat;
+  background-position: 0 0, 0% 50%;
+  /* Barrido continuo (posición) + morph suave de color al cambiar de rareza. */
+  transition: --pal-a 0.6s ease, --pal-b 0.6s ease, --pal-c 0.6s ease, --pal-d 0.6s ease;
+  animation: auraFade 0.5s ease both, revealGradientShift 9s ease-in-out infinite alternate;
+}
+
+@keyframes auraFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Desplaza el gradiente ancho de un lado al otro (vaivén). */
+@keyframes revealGradientShift {
+  from { background-position: 0 0, 0% 50%; }
+  to   { background-position: 0 0, 100% 50%; }
+}
+
+/* Paletas por rareza: 4 tonos contrastados (oscuro↔claro) de cada familia.
+   Common usa tonos casi negros (movimiento imperceptible, fondo neutro). */
+.reveal-bg-common    { --pal-a: #0a0514; --pal-b: #06030e; --pal-c: #100a1a; --pal-d: #000000; }
+.reveal-bg-uncommon  { --pal-a: #022c22; --pal-b: #10b981; --pal-c: #6ee7b7; --pal-d: #15803d; }
+.reveal-bg-rare      { --pal-a: #082f49; --pal-b: #0ea5e9; --pal-c: #7dd3fc; --pal-d: #1d4ed8; }
+.reveal-bg-epic      { --pal-a: #2e1065; --pal-b: #a855f7; --pal-c: #e879f9; --pal-d: #6d28d9; }
+.reveal-bg-holo      { --pal-a: #422006; --pal-b: #c9a227; --pal-c: #fcd34d; --pal-d: #b45309; }
+.reveal-bg-legendary { --pal-a: #431407; --pal-b: #f59e0b; --pal-c: #fdba74; --pal-d: #ea580c; }
+
+
+/* Aura que late (sólo legendary). */
+.reveal-pulse {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 760px;
+  height: 760px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.22) 0%, transparent 60%);
+  opacity: 0;
+}
+
+.reveal-bg-legendary .reveal-pulse {
+  opacity: 1;
+  animation: revealPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes revealPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1);    opacity: 0.45; }
+  50%      { transform: translate(-50%, -50%) scale(1.15); opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-aura  { animation: auraFade 0.5s ease both; }
+  .reveal-pulse { animation: none; }
+}
+
 .pack-cosmos::before,
 .pack-cosmos::after {
   content: '';
@@ -108,6 +231,38 @@
   animation: fadeUp 0.6s 0.2s both;
 }
 
+/* ── Transición intro → desfragmentación (secuenciada) ──
+   1) Los textos hacen fade out.
+   2) Luego el sobre se desplaza hacia arriba (a su posición centrada de la
+      fase de desfragmentación).
+   Usamos animaciones keyframe (no transition) porque no se puede transicionar
+   saliendo de la animación de entrada: el fade no se dispararía. */
+.pack-stage.exiting .pack-title-eyebrow,
+.pack-stage.exiting .pack-title-main,
+.pack-stage.exiting .pack-cta {
+  animation: introTextOut 0.3s ease forwards;
+  pointer-events: none;
+}
+
+.pack-stage.exiting .pack-3d {
+  /* Espera a que el texto se desvanezca (delay 0.3s) y luego sube. */
+  animation: packLiftToFrag 0.45s cubic-bezier(0.34, 1.1, 0.64, 1) 0.3s forwards;
+}
+
+.pack-stage.exiting .pack-front {
+  transform: none !important;
+}
+
+@keyframes introTextOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-10px); }
+}
+
+@keyframes packLiftToFrag {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-28px); }
+}
+
 .pack-title-main {
   font-family: var(--font-family-base);
   font-size: 28px;
@@ -140,9 +295,26 @@
   transform-style: preserve-3d;
 }
 
-.pack-3d.tearing {
-  animation: packTear 1.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+.pack-3d.disintegrating {
   pointer-events: none;
+  /* El sobre queda quieto mientras se desfragmenta (sin float idle ni entrance). */
+  animation: none;
+  z-index: 2;
+}
+
+/* Durante la desfragmentación el frente es sólo un contenedor transparente:
+   sin fondo, borde, glow ni shimmer, para que al volar los bloques no quede
+   ningún recuadro detrás y se vea sólo la carta. La especificidad extra
+   (.disintegrating.has-image) gana sobre .pack-3d.has-image .pack-front. */
+.pack-3d.disintegrating.has-image .pack-front,
+.pack-3d.disintegrating .pack-front {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+.pack-3d.disintegrating .pack-front::before {
+  display: none;
 }
 
 @keyframes packIdle {
@@ -155,11 +327,12 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes packTear {
-  0% { transform: scale(1) rotate(0); filter: brightness(1); }
-  20% { transform: scale(1.1) rotate(-3deg); filter: brightness(1.3) drop-shadow(0 0 40px var(--rarity-color)); }
-  60% { transform: scale(1.15) rotate(3deg); filter: brightness(1.8) drop-shadow(0 0 80px var(--rarity-color)); }
-  100% { transform: scale(2.5); opacity: 0; filter: brightness(3); }
+/* ── Desfragmentación en cuadrícula (estilo informático, animada por GSAP) ──
+   La capa de fragmentos y los bloques se crean dinámicamente con createElement
+   y se estilan inline desde el TS (el CSS scopeado de Angular no les aplica). */
+/* La imagen original se oculta al instante cuando aparecen los fragmentos. */
+.pack-image.is-hidden {
+  opacity: 0;
 }
 
 .pack-front {
@@ -197,6 +370,54 @@
 @keyframes packShimmer {
   0%, 100% { background-position: -100% center; }
   50% { background-position: 200% center; }
+}
+
+/* When a real pack asset is present, let the asset's aspect ratio drive the
+   container size instead of the fixed placeholder box. */
+.pack-3d.has-image {
+  width: auto;
+  height: min(70vh, 440px);
+  aspect-ratio: 672 / 1279;
+}
+
+.pack-3d.has-image .pack-front {
+  background: none;
+  border: none;
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    0 0 60px var(--pack-glow);
+  transition: transform 0.35s ease-out, box-shadow 0.25s ease;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Tilt 3D siguiendo el mouse (mismo gesto que el spotlight de Collection):
+   mientras se inclina, el JS controla el transform sin transición para que
+   siga al cursor en tiempo real. */
+.pack-3d.has-image .pack-front.tilting {
+  transition: box-shadow 0.25s ease;
+}
+
+/* Pausa el float idle al pasar el mouse para que el tilt se sienta limpio. */
+.pack-3d.has-image:hover {
+  animation-play-state: paused;
+}
+
+/* Glow intensificado al pasar el mouse. */
+.pack-3d.has-image:hover .pack-front {
+  box-shadow:
+    0 38px 92px rgba(0, 0, 0, 0.65),
+    0 0 90px var(--pack-glow);
+}
+
+.pack-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 16px;
+  z-index: 0;
 }
 
 .pack-header {
@@ -282,63 +503,80 @@
   50% { opacity: 1; color: #e8c547; }
 }
 
-.pack-burst {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 0;
-  height: 0;
-  pointer-events: none;
-  z-index: 6;
-}
-
-.pack-burst.active::before,
-.pack-burst.active::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  animation: lightBurst 1.5s ease-out both;
-}
-
-.pack-burst.active::before {
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, var(--rarity-color, #c9a227) 0%, transparent 70%);
-  opacity: 0;
-}
-
-.pack-burst.active::after {
-  width: 800px;
-  height: 800px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, transparent 60%);
-  opacity: 0;
-}
-
-@keyframes lightBurst {
-  0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
-  40% { transform: translate(-50%, -50%) scale(0.8); opacity: 1; }
-  100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
-}
-
-/* ─── Flipbook Stage ─────────────────────────────────────────────── */
-.flipbook-stage {
+/* ── Escena de apertura: sobre encima, cartas listas debajo ── */
+.opening-scene {
   position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.opening-card-stack {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  animation: stackReveal 1.5s ease-out both;
+}
+
+/* Mismo tamaño y dorso que la carta del reveal, para empalmar sin salto. */
+.opening-card-back {
+  width: 220px;
+  height: 320px;
+  object-fit: contain;
+  border-radius: 12px;
+  filter:
+    drop-shadow(0 22px 28px rgba(0, 0, 0, 0.7))
+    drop-shadow(0 0 14px rgba(201, 162, 39, 0.18));
+  animation: openingBackFloat 3s ease-in-out infinite;
+}
+
+/* La carta asoma a medida que el sobre se desfragmenta. */
+@keyframes stackReveal {
+  0%   { opacity: 0; }
+  40%  { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes openingBackFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* ─── Reveal Stage ─────────────────────────────────────────────── */
+.cards-reveal-stage {
+  position: relative;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
-  animation: fadeIn 0.5s ease both;
+  gap: 24px;
   width: 100%;
-  z-index: 5;
+  max-width: min(650px, 92vw);
+  padding: 0 24px;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+/* La carta real entra asentándose (sin parpadeo de opacidad desde 0), para
+   empalmar de forma continua con el dorso que dejó ver el sobre. */
+.cards-reveal-stage app-card-reveal {
+  display: block;
+  animation: revealCardSettle 0.55s cubic-bezier(0.34, 1.2, 0.64, 1) both;
+}
+
+@keyframes revealCardSettle {
+  from { transform: translateY(-14px) scale(1.05); }
+  to   { transform: translateY(0) scale(1); }
+}
+
+/* El texto/indicadores aparecen con un leve fundido, después de la carta. */
+.cards-reveal-stage .reveal-counter,
+.cards-reveal-stage .pending-stack {
+  animation: revealChromeIn 0.5s 0.2s ease both;
+}
+
+@keyframes revealChromeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .reveal-counter {
@@ -502,4 +740,167 @@
   color: rgba(240, 232, 208, 0.5);
   text-transform: uppercase;
   animation: ctaPulse 1.4s ease-in-out infinite;
+}
+
+/* El resumen va por encima del grid de fondo. */
+app-pack-summary {
+  position: relative;
+  z-index: 5;
+}
+
+/* Pie fijo de la fase reveal: hint + botón saltar, anclados abajo. */
+.reveal-footer {
+  position: absolute;
+  bottom: 28px;
+  left: 0;
+  right: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.reveal-footer .skip-btn {
+  pointer-events: auto;
+}
+
+/* Botón "saltar apertura" → directo al resumen. */
+.skip-btn {
+  padding: 8px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 39, 0.3);
+  background: rgba(0, 0, 0, 0.35);
+  font-family: var(--font-family-base);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(240, 232, 208, 0.6);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.skip-btn:hover {
+  border-color: rgba(201, 162, 39, 0.55);
+  color: #f0e8d0;
+  background: rgba(201, 162, 39, 0.1);
+}
+
+/* ── Selector 3D de sobres (multi-apertura) ── */
+.selector-stage {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+.selector-title {
+  font-family: var(--font-family-base);
+  font-size: 22px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 4px 20px rgba(201, 162, 39, 0.4));
+}
+
+.selector-viewport {
+  position: relative;
+  width: min(80vw, 640px);
+  height: min(58vh, 440px);
+  perspective: 1400px;
+}
+
+.selector-ring {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+}
+
+.selector-pack {
+  grid-area: 1 / 1;
+  height: min(52vh, 400px);
+  width: auto;
+  aspect-ratio: 672 / 1279;
+  cursor: pointer;
+  filter: brightness(0.55);
+  transition: transform 0.5s cubic-bezier(0.25, 1, 0.3, 1), filter 0.35s ease, opacity 0.4s ease;
+  will-change: transform;
+}
+
+.selector-pack.front {
+  filter: brightness(1) drop-shadow(0 0 38px var(--pack-glow, rgba(201, 162, 39, 0.5)));
+}
+
+.selector-pack-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.selector-pack-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 90px;
+  background: linear-gradient(165deg, var(--pack-c1, #1a1530), var(--pack-c2, #0a0816));
+  border: 2px solid rgba(201, 162, 39, 0.4);
+}
+
+.selector-controls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.selector-controls .nav-arrow {
+  border: none;
+  background: none;
+  padding: 0 4px;
+  line-height: 1;
+  font-size: 28px;
+  color: #c9a227;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.selector-controls .nav-arrow:hover {
+  color: #e8c547;
+  transform: scale(1.2);
+}
+
+.selector-hint {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(240, 232, 208, 0.5);
+}
+
+/* ── Reduced motion ── La desfragmentación se omite desde el TS (pasa directo
+   al reveal); aquí sólo desactivamos las animaciones de la transición intro. */
+@media (prefers-reduced-motion: reduce) {
+  .pack-stage.exiting .pack-title-eyebrow,
+  .pack-stage.exiting .pack-title-main,
+  .pack-stage.exiting .pack-cta,
+  .pack-stage.exiting .pack-3d,
+  .opening-card-stack {
+    animation: none;
+  }
+  .selector-pack {
+    transition: opacity 0.3s ease;
+  }
 }
