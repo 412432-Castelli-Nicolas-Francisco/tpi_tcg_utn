@@ -1968,6 +1968,11 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
           wrap.style.cursor = 'grab';
           window.removeEventListener('mousemove', onDragMove);
           window.removeEventListener('mouseup', onUp);
+          // Al soltar, la carta vuelve suavemente a su frente (rotación 360 acumulada → 0).
+          baseRotX = 0;
+          baseRotY = 0;
+          wrap.style.transition = 'transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1)';
+          window.setTimeout(() => { wrap.style.transition = ''; }, 480);
           schedule();
         };
 
@@ -1975,6 +1980,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
           if (this.showCardBack()) return;
           dragging = true;
           hovering = false; // sin tilt mientras se arrastra
+          wrap.style.transition = ''; // arrastre instantáneo (corta cualquier retorno en curso)
           dragPrevX = event.clientX;
           dragPrevY = event.clientY;
           if (!rect) rect = wrap.getBoundingClientRect();

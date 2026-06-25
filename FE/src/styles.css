@@ -751,7 +751,9 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
    (sin el qualifier de supertype del upstream, porque acá el holo ya está acotado a
    las EX con máscara). --foil → var(--grain) (no usamos textura de foil propia). */
 .card[data-rarity="rare ultra"] .card__shine,
-.card[data-rarity="rare ultra"] .card__shine:after {
+.card[data-rarity="rare ultra"] .card__shine:after,
+.card__shine[data-fx="rare ultra"],
+.card__shine[data-fx="rare ultra"]:after {
   --space: 5%;
   --angle: 133deg;
   --imgsize: cover;
@@ -783,7 +785,8 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   background-size: var(--imgsize), 200% 700%, 300% 100%, 200% 100%;
   filter: brightness(calc((var(--pointer-from-center) * 0.4) + .4)) contrast(1.4) saturate(2.25);
 }
-.card[data-rarity="rare ultra"] .card__shine:after {
+.card[data-rarity="rare ultra"] .card__shine:after,
+.card__shine[data-fx="rare ultra"]:after {
   content: "";
   background-position:
     center center,
@@ -794,7 +797,8 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   filter: brightness(calc((var(--pointer-from-center) * .4) + .8)) contrast(1.5) saturate(1.25);
   mix-blend-mode: exclusion;
 }
-.card[data-rarity="rare ultra"] .card__shine:before {
+.card[data-rarity="rare ultra"] .card__shine:before,
+.card__shine[data-fx="rare ultra"]:before {
   content: "";
   background-image: radial-gradient(
     farthest-corner circle at var(--pointer-x) var(--pointer-y),
@@ -860,7 +864,8 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
 /* ── amazing-rare (estallido radial + rayos arcoíris — portado de amazing-rare.css) ──
    Hook data-rarity="amazing rare". Se omiten el :before (--foil) y las capas de glare
    (no usamos .card__glare). El recorte por máscara lo aplica .card.masked .card__shine. */
-.card[data-rarity="amazing rare"] .card__shine {
+.card[data-rarity="amazing rare"] .card__shine,
+.card__shine[data-fx="amazing rare"] {
   background-image:
     var(--glitter),
     var(--glitter),
@@ -875,7 +880,8 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   background-blend-mode: soft-light, color-burn;
   filter: brightness(1) contrast(1) saturate(.9);
 }
-.card[data-rarity="amazing rare"] .card__shine:after {
+.card[data-rarity="amazing rare"] .card__shine:after,
+.card__shine[data-fx="amazing rare"]:after {
   content: "";
   background-image:
     repeating-linear-gradient(calc(var(--angle)),
@@ -898,7 +904,8 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
    Hook data-rarity="rare holo". Bandas arcoíris a 110° + scanlines (shine), barras
    verticales (:before) y highlight radial (:after). Se omite el clip-path var(--clip)
    (el recorte lo hace la máscara) y las capas de .card__glare (que no usamos). */
-.card[data-rarity="rare holo"] .card__shine {
+.card[data-rarity="rare holo"] .card__shine,
+.card__shine[data-fx="rare holo"] {
   --scanlines-space: 1px;
   --scanlines-light: #666;
   --scanlines-dark: black;
@@ -923,7 +930,8 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   filter: brightness(1) contrast(1.15) saturate(1.5);
   mix-blend-mode: screen;
 }
-.card[data-rarity="rare holo"] .card__shine:before {
+.card[data-rarity="rare holo"] .card__shine:before,
+.card__shine[data-fx="rare holo"]:before {
   content: "";
   --bars: 3%;
   --bar-color: hsla(0, 0%, 70%, 1);
@@ -953,7 +961,8 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   filter: brightness(1.15) contrast(1.1);
   mix-blend-mode: hard-light;
 }
-.card[data-rarity="rare holo"] .card__shine:after {
+.card[data-rarity="rare holo"] .card__shine:after,
+.card__shine[data-fx="rare holo"]:after {
   content: "";
   background-image: radial-gradient(
     farthest-corner circle at var(--pointer-x) var(--pointer-y),
@@ -1257,12 +1266,9 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
   80%  { --pointer-x: 15%; --pointer-y: 45%; --background-x: 34%; --background-y: 44%; --pointer-from-center: 0.6; --card-opacity: 1; }
   100% { --pointer-x: 20%; --pointer-y: 15%; --background-x: 34%; --background-y: 30%; --pointer-from-center: 0.7; --card-opacity: 1; }
 }
-.holo-collectible {
-  animation: holo-idle 5s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .holo-collectible { animation: none; }
-}
+/* El shimmer en reposo se aplica SOLO a la carta del inspect (una sola carta) para no
+   repintar gradientes en toda la grilla (alto costo de GPU / parpadeos). La regla vive en
+   collection-stats.component.css apuntando a .collectible-inspect-wrap. */
 
 /* ── Holo enmascarado por carta ──
    El shine se recorta a la silueta de la máscara (máscara alfa: zona opaca = visible,

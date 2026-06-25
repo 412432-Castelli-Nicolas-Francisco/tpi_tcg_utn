@@ -460,12 +460,148 @@
 }
 @keyframes inspect-fade { from { opacity: 0; } to { opacity: 1; } }
 
+/* Layout split: carta pegada a la izquierda (95vh de alto) + info a la derecha. */
+.collectible-inspect-layout {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(24px, 4vw, 64px);
+  width: 100%;
+  height: 100%;
+  padding: 0 clamp(20px, 5vw, 80px);
+  box-sizing: border-box;
+}
 .collectible-inspect-wrap {
-  perspective: 1200px;
+  perspective: 1400px;
+  flex: 0 0 auto;
 }
 .collectible-inspect-wrap .holo-card {
-  width: min(380px, 86vw, calc((100dvh - 140px) * 0.7143));
+  height: 95vh;
+  width: calc(95vh * 0.7143);
+  max-width: 60vw;
   --card-aspect: 0.7143;
+}
+/* Shimmer en reposo SOLO en la carta del inspect (no en la grilla). Las keyframes/@property
+   están en styles.css (globales). El JS pone animation:none mientras se interactúa. */
+.collectible-inspect-wrap .holo-collectible {
+  animation: holo-idle 5s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .collectible-inspect-wrap .holo-collectible { animation: none; }
+}
+
+/* Panel de información a la derecha. */
+.collectible-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: rgba(240, 232, 208, 0.92);
+}
+.collectible-info-eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(201, 162, 39, 0.85);
+}
+.collectible-info-name {
+  margin: 0;
+  font-size: clamp(1.8rem, 3.4vw, 2.8rem);
+  line-height: 1.05;
+  font-weight: 700;
+}
+.collectible-info-tags {
+  display: flex;
+  gap: 8px;
+}
+.collectible-rarity-badge {
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #1a160a;
+  background: linear-gradient(120deg, #f6d365, #c9a227);
+  box-shadow: 0 4px 16px rgba(201, 162, 39, 0.35);
+}
+.collectible-info-desc {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: rgba(240, 232, 208, 0.7);
+}
+.collectible-info-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.collectible-info-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(240, 232, 208, 0.5);
+}
+.collectible-attacks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.collectible-attack {
+  border-top: 1px solid rgba(201, 162, 39, 0.22);
+  padding-top: 12px;
+}
+.collectible-attack-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.collectible-attack-name {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: rgba(246, 232, 200, 0.96);
+}
+.collectible-attack-dmg {
+  flex: 0 0 auto;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #f6d365;
+  font-variant-numeric: tabular-nums;
+}
+.collectible-attack-text {
+  margin: 5px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: rgba(240, 232, 208, 0.68);
+}
+
+/* En pantallas chicas/altas, apilar: carta arriba, info abajo. */
+@media (max-width: 760px) {
+  .collectible-inspect-layout {
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    padding: 56px 20px 24px;
+    overflow-y: auto;
+  }
+  .collectible-inspect-wrap .holo-card {
+    height: auto;
+    width: min(78vw, calc(62vh * 0.7143));
+    max-width: 78vw;
+  }
+  .collectible-info {
+    max-width: 90vw;
+    align-items: center;
+    text-align: center;
+  }
+  .collectible-attacks { text-align: left; width: 100%; max-width: 420px; }
 }
 .collectible-inspect-wrap .card__rotator {
   cursor: grab;

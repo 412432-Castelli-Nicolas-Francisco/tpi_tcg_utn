@@ -736,7 +736,60 @@
     "SPOTLIGHT_TYPE": "Type · {{type}}",
     "SPOTLIGHT_COPIES": "Copies · {{count}}",
     "SPOTLIGHT_CAPTION_LOCKED": "Open packs to discover · Esc to close",
-    "COLLECTIBLE_EMPTY": "No collectible cards yet."
+    "COLLECTIBLE_EMPTY": "No collectible cards yet.",
+    "COLLECTIBLE": {
+      "EYEBROW": "Collectible card",
+      "DESC": "Non-playable piece from the Codemon collection. Hover to activate the hologram or drag to rotate it 360°.",
+      "ATTACKS": "Attacks",
+      "RARITY_ULTRA": "Ultra Rare",
+      "RARITY_SECRET": "Secret Rare",
+      "RARITY_LEGEND": "Legend",
+      "RARITY_MEGA": "Mega",
+      "CARDS": {
+        "SR_HERNAN": {
+          "A1_NAME": "You should know that",
+          "A1_TEXT": "If the Defending opponent fails to answer how to handle an error in Java, put 5 damage counters on it. It must return to the bench to study. Seriously, you should know that.",
+          "A2_NAME": "Big O Nightmare",
+          "A2_TEXT": "Your opponent must identify whether the algorithm runs in O(n), O(n²), or O(log n). If they fail, their brain enters an infinite loop and this attack does 100 more damage."
+        },
+        "RAMI_DEV": {
+          "A1_NAME": "I memorized all the code",
+          "A1_TEXT": "Your opponent must recite the entire code required to solve a complex search algorithm. If they fail, this attack does double damage.",
+          "A2_NAME": "This is overengineering",
+          "A2_TEXT": "For this midterm, you must overengineer twice as hard. This attack damages your mental stability."
+        },
+        "JUANSE": {
+          "A1_NAME": "Walking into punches",
+          "A1_TEXT": "The Active Pokémon takes 20 damage, and in addition, this Pokémon does 10 damage to itself due to the impact taken to its face.",
+          "A2_NAME": "Engineering Thesis",
+          "A2_TEXT": "As an engineering student, this Pokémon must prioritize its thesis documentation. Move all Energy from this Pokémon to 1 of your Benched Pokémon. Then, switch this Pokémon with that Benched Pokémon so it can retreat to write."
+        },
+        "PROF_FABIO": {
+          "A1_NAME": "Read before class",
+          "A1_TEXT": "The study material is uploaded ahead of time. If your opponent does not read it before class, this attack does double damage.",
+          "A2_NAME": "Belgrano ICE",
+          "A2_TEXT": "This attack does absolutely nothing. No damage, no effect, no purpose."
+        },
+        "PROF_JOACO": {
+          "A1_NAME": "Fabio's Work Exploitation",
+          "A1_TEXT": "Fabio forces you to work unpaid overtime. Your opponent loses 2 Energy cards and questions their career choices.",
+          "A2_NAME": "Eternal if err != nil",
+          "A2_TEXT": "A relentless barrage of repetitive error checks overwhelms your opponent's processing power."
+        },
+        "PROF_TINCHO": {
+          "A1_NAME": "I graded your exam",
+          "A1_TEXT": "Your opponent's exam is a complete disaster. For every mistake found, this attack does 50 more damage.",
+          "A2_NAME": "War room",
+          "A2_TEXT": "This attack does 50 extra damage for each pointless question asked in class. After using this attack, this card goes to the War Room for the entire night and is removed from play."
+        },
+        "TOROSAN": {
+          "A1_NAME": "This ain't for broke people",
+          "A1_TEXT": "Flip a coin. If heads, this attack does 999 damage and you're getting cheated on and broke. If tails, you dodged it... for now.",
+          "A2_NAME": "No tokens left",
+          "A2_TEXT": "If there are no tokens left, this attack does 50 more damage each turn. Lack of resources only makes it stronger."
+        }
+      }
+    }
   },
   "FRIENDS": {
     "TITLE": "Friends",

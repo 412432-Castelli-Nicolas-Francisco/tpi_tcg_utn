@@ -205,31 +205,33 @@ export class CollectionStatsComponent implements OnInit {
    * Las capas se apilan en orden (la última pinta encima). Sólo las cartas listadas aquí
    * reciben efecto; el resto se rinde como <img> plana.
    */
+  // Marco/sujeto: rare ultra (full-art) en TODAS. Las máscaras extra (texto LEGEND/ULTRA RARE)
+  // llevan otro efecto distinto: rainbow vívido (rare rainbow).
   private static readonly COLLECTIBLE_HOLO: Record<string, { fx: string; mask: string }[]> = {
     'sr-hernan': [
-      { fx: 'rare secret',  mask: '/custom-cards/collectible/sr-hernan_mask.png' },
+      { fx: 'rare ultra',   mask: '/custom-cards/collectible/sr-hernan_mask.png' },
       { fx: 'rare rainbow', mask: '/custom-cards/collectible/sr-hernan_mask-rainbow.png' },
     ],
     'torosan': [
-      { fx: 'rare secret',  mask: '/custom-cards/collectible/torosan_mask.png' },
+      { fx: 'rare ultra',   mask: '/custom-cards/collectible/torosan_mask.png' },
       { fx: 'rare rainbow', mask: '/custom-cards/collectible/torosan_mask-rainbow.png' },
     ],
     'rami-dev': [
-      { fx: 'rare secret',  mask: '/custom-cards/collectible/rami-dev_mask.png' },
+      { fx: 'rare ultra',   mask: '/custom-cards/collectible/rami-dev_mask.png' },
     ],
     'prof-fabio': [
-      { fx: 'rare secret',  mask: '/custom-cards/collectible/prof-fabio_mask.png' },
+      { fx: 'rare ultra',   mask: '/custom-cards/collectible/prof-fabio_mask.png' },
     ],
     'prof-joaco': [
-      { fx: 'rare secret',  mask: '/custom-cards/collectible/prof-joaco_mask.png' },
+      { fx: 'rare ultra',   mask: '/custom-cards/collectible/prof-joaco_mask.png' },
       { fx: 'rare rainbow', mask: '/custom-cards/collectible/prof-joaco_mask-rainbow.png' },
     ],
     'juanse': [
-      { fx: 'rare secret',  mask: '/custom-cards/collectible/juanse_mask.png' },
+      { fx: 'rare ultra',   mask: '/custom-cards/collectible/juanse_mask.png' },
       { fx: 'rare rainbow', mask: '/custom-cards/collectible/juanse_mask-rainbow.png' },
     ],
     'prof-tincho': [
-      { fx: 'rare secret',  mask: '/custom-cards/collectible/prof-tincho_mask.png' },
+      { fx: 'rare ultra',   mask: '/custom-cards/collectible/prof-tincho_mask.png' },
       { fx: 'rare rainbow', mask: '/custom-cards/collectible/prof-tincho_mask-rainbow.png' },
     ],
   };
@@ -237,6 +239,61 @@ export class CollectionStatsComponent implements OnInit {
   holoLayersFor(cc: CollectibleCard): { fx: string; mask: string }[] | null {
     const key = (cc.imageUrl || '').split('/').pop()?.replace(/\.(png|jpe?g|webp)$/i, '') ?? '';
     return CollectionStatsComponent.COLLECTIBLE_HOLO[key] ?? null;
+  }
+
+  /** Clave i18n de la rareza impresa en cada carta (no hay dato en el back). */
+  private static readonly COLLECTIBLE_RARITY: Record<string, string> = {
+    'sr-hernan':   'COLLECTION.COLLECTIBLE.RARITY_SECRET',
+    'rami-dev':    'COLLECTION.COLLECTIBLE.RARITY_ULTRA',
+    'juanse':      'COLLECTION.COLLECTIBLE.RARITY_ULTRA',
+    'prof-fabio':  'COLLECTION.COLLECTIBLE.RARITY_MEGA',
+    'prof-joaco':  'COLLECTION.COLLECTIBLE.RARITY_ULTRA',
+    'prof-tincho': 'COLLECTION.COLLECTIBLE.RARITY_ULTRA',
+    'torosan':     'COLLECTION.COLLECTIBLE.RARITY_LEGEND',
+  };
+
+  inspectRarity(key: string): string {
+    return CollectionStatsComponent.COLLECTIBLE_RARITY[key] ?? 'COLLECTION.COLLECTIBLE.RARITY_SECRET';
+  }
+
+  /**
+   * Ataques de cada carta coleccionable. Las coleccionables no tienen datos en el back
+   * (sólo name + imageUrl), así que el texto de los ataques (impreso en la imagen) se
+   * transcribe acá referenciando claves i18n (es/en). `damage` es el número impreso (no se traduce).
+   */
+  private static readonly COLLECTIBLE_ATTACKS: Record<string, { nameKey: string; textKey: string; damage: string }[]> = {
+    'sr-hernan': [
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.SR_HERNAN.A1_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.SR_HERNAN.A1_TEXT', damage: '999' },
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.SR_HERNAN.A2_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.SR_HERNAN.A2_TEXT', damage: '450' },
+    ],
+    'rami-dev': [
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.RAMI_DEV.A1_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.RAMI_DEV.A1_TEXT', damage: '350' },
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.RAMI_DEV.A2_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.RAMI_DEV.A2_TEXT', damage: '220' },
+    ],
+    'juanse': [
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.JUANSE.A1_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.JUANSE.A1_TEXT', damage: '250' },
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.JUANSE.A2_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.JUANSE.A2_TEXT', damage: '50' },
+    ],
+    'prof-fabio': [
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_FABIO.A1_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_FABIO.A1_TEXT', damage: '700' },
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_FABIO.A2_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_FABIO.A2_TEXT', damage: '000' },
+    ],
+    'prof-joaco': [
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_JOACO.A1_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_JOACO.A1_TEXT', damage: '190' },
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_JOACO.A2_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_JOACO.A2_TEXT', damage: '300' },
+    ],
+    'prof-tincho': [
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_TINCHO.A1_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_TINCHO.A1_TEXT', damage: '300' },
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_TINCHO.A2_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.PROF_TINCHO.A2_TEXT', damage: '100' },
+    ],
+    'torosan': [
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.TOROSAN.A1_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.TOROSAN.A1_TEXT', damage: '999' },
+      { nameKey: 'COLLECTION.COLLECTIBLE.CARDS.TOROSAN.A2_NAME', textKey: 'COLLECTION.COLLECTIBLE.CARDS.TOROSAN.A2_TEXT', damage: '300' },
+    ],
+  };
+
+  attacksFor(key: string): { nameKey: string; textKey: string; damage: string }[] {
+    return CollectionStatsComponent.COLLECTIBLE_ATTACKS[key] ?? [];
   }
 
   /** Mueve las custom properties del motor holo y el tilt 3D según el puntero. */
@@ -275,7 +332,7 @@ export class CollectionStatsComponent implements OnInit {
 
   // ── Inspección 360° (igual que en colecciones: arrastrar para girar, dorso, dblclick reset) ──
   @ViewChild('inspectCard') private inspectCardEl?: ElementRef<HTMLElement>;
-  inspecting = signal<{ layers: { fx: string; mask: string }[]; imageUrl: string; name: string } | null>(null);
+  inspecting = signal<{ key: string; layers: { fx: string; mask: string }[]; imageUrl: string; name: string } | null>(null);
   private insRotY = 0;        // rotación acumulada eje Y (arrastre horizontal) → --rotate-x
   private insRotX = 0;        // rotación acumulada eje X (arrastre vertical)   → --rotate-y
   private insDragging = false;
@@ -297,7 +354,8 @@ export class CollectionStatsComponent implements OnInit {
     this.insHovering = false;
     this.insHx = 0.5;
     this.insHy = 0.5;
-    this.inspecting.set({ layers, imageUrl: cc.imageUrl, name: cc.name });
+    const key = (cc.imageUrl || '').split('/').pop()?.replace(/\.(png|jpe?g|webp)$/i, '') ?? '';
+    this.inspecting.set({ key, layers, imageUrl: cc.imageUrl, name: cc.name });
   }
 
   closeInspect() {
@@ -337,7 +395,16 @@ export class CollectionStatsComponent implements OnInit {
   }
 
   onInspectUp() {
+    if (!this.insDragging) return;
     this.insDragging = false;
+    // Al soltar, la carta vuelve suavemente a su frente (rotación 360 acumulada → 0).
+    const rot = this.inspectCardEl?.nativeElement.querySelector('.card__rotator') as HTMLElement | null;
+    this.insRotX = 0;
+    this.insRotY = 0;
+    if (rot) {
+      rot.style.transition = 'transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1)';
+      setTimeout(() => { if (rot) rot.style.transition = ''; }, 520);
+    }
     this.scheduleInspect();
   }
 

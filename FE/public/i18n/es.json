@@ -736,7 +736,60 @@
     "SPOTLIGHT_TYPE": "Tipo · {{type}}",
     "SPOTLIGHT_COPIES": "Copias · {{count}}",
     "SPOTLIGHT_CAPTION_LOCKED": "Abrí sobres para descubrir · Esc para cerrar",
-    "COLLECTIBLE_EMPTY": "No hay cartas coleccionables todavía."
+    "COLLECTIBLE_EMPTY": "No hay cartas coleccionables todavía.",
+    "COLLECTIBLE": {
+      "EYEBROW": "Carta coleccionable",
+      "DESC": "Pieza no jugable de la colección Codemon. Pasá el cursor para activar el holograma o arrastrá para girarla 360°.",
+      "ATTACKS": "Ataques",
+      "RARITY_ULTRA": "Ultra Rara",
+      "RARITY_SECRET": "Secreta Rara",
+      "RARITY_LEGEND": "Leyenda",
+      "RARITY_MEGA": "Mega",
+      "CARDS": {
+        "SR_HERNAN": {
+          "A1_NAME": "Deberías saber eso",
+          "A1_TEXT": "Si el oponente Defensor no sabe cómo manejar un error en Java, ponle 5 contadores de daño. Debe volver a la banca a estudiar. En serio, deberías saber eso.",
+          "A2_NAME": "Pesadilla Big O",
+          "A2_TEXT": "Tu oponente debe identificar si el algoritmo corre en O(n), O(n²) u O(log n). Si falla, su cerebro entra en un bucle infinito y este ataque hace 100 de daño extra."
+        },
+        "RAMI_DEV": {
+          "A1_NAME": "Me memoricé todo el código",
+          "A1_TEXT": "Tu oponente debe recitar todo el código necesario para resolver un algoritmo de búsqueda complejo. Si falla, este ataque hace el doble de daño.",
+          "A2_NAME": "Esto es sobreingeniería",
+          "A2_TEXT": "Para este parcial, tenés que sobreingenierizar el doble de duro. Este ataque daña tu estabilidad mental."
+        },
+        "JUANSE": {
+          "A1_NAME": "Caminar hacia los golpes",
+          "A1_TEXT": "El Pokémon Activo recibe 20 de daño y, además, este Pokémon se hace 10 de daño a sí mismo por el impacto recibido en la cara.",
+          "A2_NAME": "Tesis de Ingeniería",
+          "A2_TEXT": "Como estudiante de ingeniería, este Pokémon debe priorizar la documentación de su tesis. Mové toda la Energía de este Pokémon a 1 de tus Pokémon en banca. Luego, cambiá este Pokémon por ese Pokémon en banca para que pueda retirarse a escribir."
+        },
+        "PROF_FABIO": {
+          "A1_NAME": "Leé antes de clase",
+          "A1_TEXT": "El material de estudio se sube con anticipación. Si tu oponente no lo lee antes de clase, este ataque hace el doble de daño.",
+          "A2_NAME": "Belgrano ICE",
+          "A2_TEXT": "Este ataque no hace absolutamente nada. Sin daño, sin efecto, sin propósito."
+        },
+        "PROF_JOACO": {
+          "A1_NAME": "Explotación Laboral de Fabio",
+          "A1_TEXT": "Fabio te obliga a trabajar horas extra sin pago. Tu oponente pierde 2 cartas de Energía y cuestiona sus decisiones de carrera.",
+          "A2_NAME": "Eternal if err != nil",
+          "A2_TEXT": "Una andanada implacable de chequeos de error repetitivos satura el poder de procesamiento de tu oponente."
+        },
+        "PROF_TINCHO": {
+          "A1_NAME": "Corregí tu examen",
+          "A1_TEXT": "El examen de tu oponente es un desastre total. Por cada error encontrado, este ataque hace 50 de daño extra.",
+          "A2_NAME": "War room",
+          "A2_TEXT": "Este ataque hace 50 de daño extra por cada pregunta sin sentido hecha en clase. Después de usar este ataque, esta carta va a la War Room toda la noche y se retira del juego."
+        },
+        "TOROSAN": {
+          "A1_NAME": "Esto no es para pobres",
+          "A1_TEXT": "Lanzá una moneda. Si sale cara, este ataque hace 999 de daño y te están estafando y estás quebrado. Si sale cruz, lo esquivaste... por ahora.",
+          "A2_NAME": "No quedan tokens",
+          "A2_TEXT": "Si no quedan tokens, este ataque hace 50 de daño extra cada turno. La falta de recursos sólo lo hace más fuerte."
+        }
+      }
+    }
   },
   "FRIENDS": {
     "TITLE": "Amigos",
