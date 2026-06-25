@@ -87,6 +87,15 @@ management:
         http.server.requests: true
       slo:
         http.server.requests: 50ms, 100ms, 200ms, 500ms, 1s, 2s
+  tracing:
+    sampling:
+      # 100% de los requests se trazan. Para una demo/defensa es lo que querés ver;
+      # en un entorno de alto tráfico se baja (ej. 0.1) para no saturar Tempo.
+      probability: ${TRACING_SAMPLING:1.0}
+  otlp:
+    tracing:
+      # Endpoint OTLP/HTTP de Tempo. En Docker se resuelve por nombre de servicio "tempo".
+      endpoint: ${OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
   endpoint:
     health:
       show-details: always

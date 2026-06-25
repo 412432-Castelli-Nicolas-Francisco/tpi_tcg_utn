@@ -11,13 +11,15 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
 public class CodemonMetrics {
 
     private final Counter usersRegistered;
-    private final AtomicInteger usersInGame;
+    private final Set<String> activeWsSessions = ConcurrentHashMap.newKeySet();
     private final RefreshTokenRepository refreshTokenRepository;
     @SuppressWarnings("unused")
     private final PresenceService presenceService;
@@ -59,9 +61,8 @@ public class CodemonMetrics {
             .description("Usuarios con la app abierta pero inactivos ≥ 1 min y NO en partida")
             .register(registry);
 
-        this.usersInGame = new AtomicInteger(0);
-        Gauge.builder("codemon.users.in_game", usersInGame, AtomicInteger::get)
-            .description("Usuarios dentro de una partida (WebSocket activo)")
+        Gauge.builder("codemon.users.in_game", activeWsSessions, Set::size)
+            .description("Conexiones WebSocket activas ahora mismo (sesiones STOMP abiertas)")
             .register(registry);
 
         Gauge.builder("codemon.users.logged_in", this,
@@ -132,8 +133,8 @@ public class CodemonMetrics {
 
     public void recordUserRegistered()           { usersRegistered.increment(); }
 
-    public void recordUserConnected()            { usersInGame.incrementAndGet(); }
-    public void recordUserDisconnected()         { usersInGame.decrementAndGet(); }
+    public void recordUserConnected(String sessionId)    { activeWsSessions.add(sessionId); }
+    public void recordUserDisconnected(String sessionId) { activeWsSessions.remove(sessionId); }
 
     public void recordCoinsPurchased(long coins) { coinsPurchased.increment(coins); }
     public void recordRevenueArs(double amount)  { revenueArs.increment(amount); }
