@@ -79,7 +79,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly balance = computed(() => this.shopService.balance());
 
   readonly classicPacks = computed(() => this.packs().filter(p => !p.elementType));
-  readonly elementalPacks = computed(() => this.packs().filter(p => !!p.elementType));
+  readonly elementalPacks = computed(() => this.packs().filter(p => !!p.elementType && p.elementType !== 'Colorless'));
 
   readonly errorMsg = signal('');
 
