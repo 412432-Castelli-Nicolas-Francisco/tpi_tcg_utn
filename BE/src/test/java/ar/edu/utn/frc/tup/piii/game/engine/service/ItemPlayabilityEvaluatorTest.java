@@ -192,4 +192,93 @@ class ItemPlayabilityEvaluatorTest {
 
         assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup)).doesNotContain("mr");
     }
+
+    @Test
+    void potion_unplayable_when_no_damaged_pokemon() {
+        Card potion = item("pot", "Potion");
+        PlayerBoard pb = PlayerBoard.builder().userId(1L).hand(new ArrayList<>(List.of("pot")))
+            .deck(new ArrayList<>()).discardPile(new ArrayList<>()).bench(new ArrayList<>())
+            .active(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon.builder()
+                .instanceId("pika-iid").cardId("pika").name("Pikachu").maxHp(100).currentHp(100).build())
+            .build();
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pot", potion))).contains("pot");
+    }
+
+    @Test
+    void potion_playable_when_active_is_damaged() {
+        Card potion = item("pot", "Potion");
+        ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon active =
+            ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon.builder()
+                .instanceId("pika-iid").cardId("pika").name("Pikachu").maxHp(100).currentHp(70).damage(30).build();
+        PlayerBoard pb = PlayerBoard.builder().userId(1L).hand(new ArrayList<>(List.of("pot")))
+            .deck(new ArrayList<>()).discardPile(new ArrayList<>()).bench(new ArrayList<>())
+            .active(active).build();
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pot", potion))).doesNotContain("pot");
+    }
+
+    @Test
+    void super_potion_unplayable_when_no_damaged_pokemon_with_energy() {
+        Card sp = item("sp", "Super Potion");
+        ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon active =
+            ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon.builder()
+                .instanceId("pika-iid").cardId("pika").name("Pikachu").maxHp(100).currentHp(70).damage(30).build();
+        // damaged but no attached energies
+        PlayerBoard pb = PlayerBoard.builder().userId(1L).hand(new ArrayList<>(List.of("sp")))
+            .deck(new ArrayList<>()).discardPile(new ArrayList<>()).bench(new ArrayList<>())
+            .active(active).build();
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("sp", sp))).contains("sp");
+    }
+
+    @Test
+    void super_potion_playable_when_damaged_pokemon_has_energy() {
+        Card sp = item("sp", "Super Potion");
+        ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon active =
+            ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon.builder()
+                .instanceId("pika-iid").cardId("pika").name("Pikachu").maxHp(100).currentHp(70).damage(30)
+                .attachedEnergies(new java.util.ArrayList<>(List.of("fire-energy"))).build();
+        PlayerBoard pb = PlayerBoard.builder().userId(1L).hand(new ArrayList<>(List.of("sp")))
+            .deck(new ArrayList<>()).discardPile(new ArrayList<>()).bench(new ArrayList<>())
+            .active(active).build();
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("sp", sp))).doesNotContain("sp");
+    }
+
+    @Test
+    void evosoda_playable_when_deck_has_mega_evolution() {
+        Card evosoda = item("evo", "Evosoda");
+        Card mega = card("mega-pika", "M Pikachu-EX", "Pokémon", "MEGA");
+        PlayerBoard pb = board(List.of("evo"), List.of("mega-pika"), List.of());
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("evo", evosoda, "mega-pika", mega)))
+            .doesNotContain("evo");
+    }
+
+    @Test
+    void non_trainer_card_is_not_unplayable() {
+        // Item check only applies to Trainer/Item cards; a Pokémon card should never appear
+        Card poke = card("pika", "Pikachu", "Pokémon", "Basic");
+        PlayerBoard pb = board(List.of("pika"), List.of(), List.of());
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pika", poke))).doesNotContain("pika");
+    }
+
+    @Test
+    void trainer_without_item_subtype_is_not_unplayable() {
+        Card supporter = card("prof", "Professor Sycamore", "Trainer", "Supporter");
+        PlayerBoard pb = board(List.of("prof"), List.of(), List.of());
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("prof", supporter))).doesNotContain("prof");
+    }
+
+    @Test
+    void unknown_card_name_is_always_playable() {
+        Card item = item("mystery", "Mystery Item");
+        PlayerBoard pb = board(List.of("mystery"), List.of(), List.of());
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("mystery", item))).doesNotContain("mystery");
+    }
+
+    @Test
+    void basic_energy_with_null_subtypes_is_valid_basic_energy() {
+        Card energy = card("basic-fire", "Fire Energy", "Energy"); // no subtypes
+        Card pl = item("pl", "Professor's Letter");
+        PlayerBoard pb = board(List.of("pl"), List.of("basic-fire"), List.of());
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pl", pl, "basic-fire", energy)))
+            .doesNotContain("pl");
+    }
 }

@@ -136,4 +136,26 @@ describe('CardDetailComponent', () => {
 
     expect(component.close.emit).toHaveBeenCalledTimes(2);
   }));
+
+  it('card signal is null before cardId input is set', () => {
+    expect(component.card()).toBeNull();
+  });
+
+  it('loading signal starts true', () => {
+    expect(component.isLoading()).toBeTrue();
+  });
+
+  it('card() resolves when cardId is set', fakeAsync(() => {
+    fixture.componentRef.setInput('cardId', detailCard.id);
+    fixture.detectChanges();
+    tick();
+    expect(component.card()).toEqual(detailCard);
+  }));
+
+  it('loading() becomes false after card loads', fakeAsync(() => {
+    fixture.componentRef.setInput('cardId', detailCard.id);
+    fixture.detectChanges();
+    tick();
+    expect(component.isLoading()).toBeFalse();
+  }));
 });

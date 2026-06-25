@@ -44,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
@@ -308,5 +309,90 @@ class MatchmakingServiceTest {
             .id(userId).userId(userId).deckId(deckId)
             .skillRating(skillRating).joinTime(LocalDateTime.now())
             .status(status).build();
+    }
+
+    // -------------------------------------------------------------------------
+    // getStatus
+    // -------------------------------------------------------------------------
+
+    @Test
+    void getStatus_returns_in_queue_when_waiting_entry_exists() {
+        QueueEntry e = entry(1L, 10L, 1200, "WAITING");
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(1L, "WAITING"))
+            .thenReturn(Optional.of(e));
+        when(zSetOps.rank(anyString(), anyString())).thenReturn(0L);
+        when(valueOps.get(anyString())).thenReturn(null);
+
+        var result = service.getStatus(1L);
+        assertThat(result.queued()).isTrue();
+    }
+
+    @Test
+    void getStatus_returns_not_in_queue_when_no_entry() {
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(1L, "WAITING"))
+            .thenReturn(Optional.empty());
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(1L, "MATCHED"))
+            .thenReturn(Optional.empty());
+
+        var result = service.getStatus(1L);
+        assertThat(result.queued()).isFalse();
+        assertThat(result.matched()).isFalse();
+    }
+
+    @Test
+    void getStatus_returns_match_found_when_active_game_exists_as_player1() {
+        QueueEntry matched = entry(1L, 10L, 1200, "MATCHED");
+        matched.setGameId(99L);
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(1L, "WAITING"))
+            .thenReturn(Optional.empty());
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(1L, "MATCHED"))
+            .thenReturn(Optional.of(matched));
+        ar.edu.utn.frc.tup.piii.game.entity.Game game = new ar.edu.utn.frc.tup.piii.game.entity.Game();
+        game.setPlayer1Id(1L);
+        game.setPlayer2Id(2L);
+        game.setStatus("ACTIVE");
+        when(gameRepository.findById(99L)).thenReturn(Optional.of(game));
+        when(skillRatingRepo.findByUserId(2L)).thenReturn(Optional.of(rating(2L, 1150)));
+
+        var result = service.getStatus(1L);
+        assertThat(result.matched()).isTrue();
+        assertThat(result.gameId()).isEqualTo(99L);
+    }
+
+    @Test
+    void getStatus_returns_match_found_when_active_game_exists_as_player2() {
+        QueueEntry matched = entry(2L, 10L, 1200, "MATCHED");
+        matched.setGameId(99L);
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(2L, "WAITING"))
+            .thenReturn(Optional.empty());
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(2L, "MATCHED"))
+            .thenReturn(Optional.of(matched));
+        ar.edu.utn.frc.tup.piii.game.entity.Game game = new ar.edu.utn.frc.tup.piii.game.entity.Game();
+        game.setPlayer1Id(1L);
+        game.setPlayer2Id(2L);
+        game.setStatus("ACTIVE");
+        when(gameRepository.findById(99L)).thenReturn(Optional.of(game));
+        when(skillRatingRepo.findByUserId(1L)).thenReturn(Optional.empty());
+
+        var result = service.getStatus(2L);
+        assertThat(result.matched()).isTrue();
+    }
+
+    @Test
+    void getStatus_returns_no_match_when_game_not_active() {
+        QueueEntry matched = entry(1L, 10L, 1200, "MATCHED");
+        matched.setGameId(99L);
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(1L, "WAITING"))
+            .thenReturn(Optional.empty());
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(1L, "MATCHED"))
+            .thenReturn(Optional.of(matched));
+        ar.edu.utn.frc.tup.piii.game.entity.Game game = new ar.edu.utn.frc.tup.piii.game.entity.Game();
+        game.setPlayer1Id(1L);
+        game.setPlayer2Id(2L);
+        game.setStatus("FINISHED"); // not ACTIVE or SETUP
+        when(gameRepository.findById(99L)).thenReturn(Optional.of(game));
+
+        var result = service.getStatus(1L);
+        assertThat(result.matched()).isFalse();
     }
 }

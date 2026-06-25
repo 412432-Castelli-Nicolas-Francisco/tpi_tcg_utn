@@ -339,6 +339,101 @@ class EndPhaseStateTest {
             .build();
     }
 
+    // ── Branch coverage: onEnter / advanceToOpponentTurnIfReady / handleAction ──
+
+    @Test
+    void on_enter_is_noop_when_context_null() {
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        state.onEnter(null); // should not throw
+    }
+
+    @Test
+    void on_enter_is_noop_when_board_null() {
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        GameContext ctx = new GameContext();
+        state.onEnter(ctx); // board is null → no-op
+    }
+
+    @Test
+    void advance_skips_when_game_is_finished() {
+        GameContext ctx = context(pokemon("a"), pokemon("b"), List.of("card1"));
+        ctx.setFinished(true);
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        state.onEnter(ctx);
+        // Finished: does not transition to DrawPhase
+        assertThat(ctx.getCurrentState()).isNull();
+    }
+
+    @Test
+    void advance_skips_when_awaiting_replacement() {
+        GameContext ctx = context(pokemon("a"), pokemon("b"), List.of("card1"));
+        ctx.setAwaitingReplacement(true);
+        ctx.setAwaitingReplacementPlayerId(PLAYER_1);
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        state.onEnter(ctx);
+        // Still awaiting → did not transition
+        assertThat(ctx.getCurrentState()).isNull();
+    }
+
+    @Test
+    void advance_skips_player_switch_when_current_player_null() {
+        GameContext ctx = context(pokemon("a"), pokemon("b"), List.of("card1"));
+        ctx.setCurrentTurnPlayerId(null);
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        state.onEnter(ctx);
+        // transitioned to DrawPhaseState, but without switching player
+        assertThat(ctx.getCurrentTurnPlayerId()).isNull();
+    }
+
+    @Test
+    void handle_action_ignores_non_replacement_action() {
+        GameContext ctx = context(pokemon("a"), pokemon("b"), List.of("card1"));
+        ctx.setAwaitingReplacement(true);
+        ctx.setAwaitingReplacementPlayerId(PLAYER_1);
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        // A different action type → falls through to super.handleAction (rejected)
+        GameAction action = new GameAction(ActionType.END_TURN, PLAYER_1, null, null, null, null);
+        state.handleAction(ctx, action);
+        // game should not crash
+    }
+
+    @Test
+    void resolve_replacement_activates_next_pending_replacement() {
+        InPlayPokemon bench1 = pokemon("bench-kos");
+        bench1 = InPlayPokemon.builder()
+            .instanceId("bench1-inst").cardId("bench1-card").name("bench1")
+            .maxHp(100).currentHp(100).build();
+        InPlayPokemon bench2 = pokemon("bench2");
+        bench2 = InPlayPokemon.builder()
+            .instanceId("bench2-inst").cardId("bench2-card").name("bench2")
+            .maxHp(100).currentHp(100).build();
+
+        PlayerBoard p1 = PlayerBoard.builder().userId(PLAYER_1)
+            .active(null)
+            .bench(new ArrayList<>(List.of(bench1))).deck(new ArrayList<>()).prizesCount(0).build();
+        PlayerBoard p2 = PlayerBoard.builder().userId(PLAYER_2)
+            .active(null)
+            .bench(new ArrayList<>(List.of(bench2))).deck(new ArrayList<>()).prizesCount(0).build();
+        GameContext ctx = GameContext.builder().gameId(1L).player1Id(PLAYER_1).player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1).turnNumber(1)
+            .randomizer(new DeterministicRandomizer())
+            .board(GameBoard.builder().player1Board(p1).player2Board(p2).build()).build();
+
+        ctx.setAwaitingReplacement(true);
+        ctx.setAwaitingReplacementPlayerId(PLAYER_1);
+        // Queue P2 as next replacement
+        ctx.queuePendingReplacement(PLAYER_2);
+
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        GameAction action = new GameAction(ActionType.REPLACE_ACTIVE_AFTER_KO,
+            PLAYER_1, null, bench1.getInstanceId(), null, null);
+        state.handleAction(ctx, action);
+
+        // P2 replacement should now be active
+        assertThat(ctx.isAwaitingReplacement()).isTrue();
+        assertThat(ctx.getAwaitingReplacementPlayerId()).isEqualTo(PLAYER_2);
+    }
+
     private List<GameEvent> events(GameContext context, String eventType) {
         return context.getPendingEvents().stream()
             .filter(event -> eventType.equals(event.getEventType()))

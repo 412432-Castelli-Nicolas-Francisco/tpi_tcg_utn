@@ -732,6 +732,74 @@ class BotEasyStrategyTest {
         assertThat(actions).isEmpty();
     }
 
+    // ── deckSearchSelectionActions ────────────────────────────────────────────
+
+    @Test
+    void getAvailableActions_awaitingDeckSearch_withEligibleCard_returnsSelection() {
+        InPlayPokemon active = pokemon("active", 100, List.of());
+        PlayerBoard botBoard = board(active);
+        GameContext ctx = context(botBoard);
+        ctx.setAwaitingDeckSearchSelection(true);
+        ctx.setAwaitingDeckSearchPlayerId(BOT_ID);
+        ctx.setPendingDeckSearch(
+            ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch.builder()
+                .eligibleCardIds(new ArrayList<>(List.of("chosen-card")))
+                .build());
+
+        List<GameAction> actions = new BotEasyStrategy().getAvailableActions(ctx);
+
+        assertThat(actions).hasSize(1);
+        assertThat(actions.get(0).type()).isEqualTo(ActionType.SELECT_DECK_SEARCH_TARGET);
+        assertThat(actions.get(0).cardId()).isEqualTo("chosen-card");
+    }
+
+    @Test
+    void getAvailableActions_awaitingDeckSearch_emptyEligible_returnsEmptyPickAction() {
+        InPlayPokemon active = pokemon("active", 100, List.of());
+        PlayerBoard botBoard = board(active);
+        GameContext ctx = context(botBoard);
+        ctx.setAwaitingDeckSearchSelection(true);
+        ctx.setAwaitingDeckSearchPlayerId(BOT_ID);
+        ctx.setPendingDeckSearch(
+            ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch.builder()
+                .eligibleCardIds(new ArrayList<>())
+                .build());
+
+        List<GameAction> actions = new BotEasyStrategy().getAvailableActions(ctx);
+
+        assertThat(actions).hasSize(1);
+        assertThat(actions.get(0).cardId()).isEmpty();
+    }
+
+    @Test
+    void getAvailableActions_awaitingDeckSearch_nullPlayer_returnsEmpty() {
+        InPlayPokemon active = pokemon("active", 100, List.of());
+        PlayerBoard botBoard = board(active);
+        GameContext ctx = context(botBoard);
+        ctx.setAwaitingDeckSearchSelection(true);
+        ctx.setAwaitingDeckSearchPlayerId(null); // null → deckSearch returns empty
+        ctx.setPendingDeckSearch(null);
+
+        List<GameAction> actions = new BotEasyStrategy().getAvailableActions(ctx);
+        assertThat(actions).isEmpty();
+    }
+
+    @Test
+    void getAvailableActions_pokemon_with_blank_evolvesFrom_counted_as_basic() {
+        InPlayPokemon active = pokemon("a", 100, List.of());
+        PlayerBoard botBoard = board(active);
+        GameContext ctx = context(botBoard);
+        // Card with blank evolvesFrom should be treated as basic
+        ctx.getCardLookup().put("blank-evo", Card.builder()
+            .id("blank-evo").name("Blank Evo").supertype("Pokémon")
+            .subtypes(List.of("Basic")).evolvesFrom("").build());
+        botBoard.getHand().add("blank-evo");
+
+        List<GameAction> actions = new BotEasyStrategy().getAvailableActions(ctx);
+        assertThat(actions).anyMatch(a -> a.type() == ActionType.PLAY_BASIC_POKEMON
+            && "blank-evo".equals(a.cardId()));
+    }
+
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------

@@ -235,6 +235,61 @@ class StatusEffectManagerTest {
         assertThat(active.getStatusConditions()).doesNotContain(StatusCondition.POISONED);
     }
 
+    @Test
+    void processBetweenTurns_null_context_does_not_throw() {
+        manager().processBetweenTurns(null);
+    }
+
+    @Test
+    void applyStatus_null_ctx_does_not_enqueue_event() {
+        InPlayPokemon target = pokemon("t");
+        manager().applyStatus(target, StatusCondition.POISONED, null);
+        assertThat(target.getStatusConditions()).contains(StatusCondition.POISONED);
+    }
+
+    @Test
+    void applyStatus_paralyzed_with_null_ctx_does_not_throw() {
+        InPlayPokemon target = pokemon("t");
+        manager().applyStatus(target, StatusCondition.PARALYZED, null);
+        assertThat(target.getStatusConditions()).contains(StatusCondition.PARALYZED);
+    }
+
+    @Test
+    void applyStatus_with_null_ctx_skips_handler_invocation_and_applies_status() {
+        // ctx == null → handler loop is skipped, status is applied directly (not blocked)
+        InPlayPokemon target = pokemon("t");
+        StatusEffectManager mgr = new StatusEffectManager(
+            new DeterministicRandomizer(),
+            new CardHandlerRegistry(List.of(blockingHandler()))
+        );
+        mgr.applyStatus(target, StatusCondition.POISONED, null);
+        // no handler runs → not blocked → status IS applied
+        assertThat(target.getStatusConditions()).contains(StatusCondition.POISONED);
+    }
+
+    @Test
+    void processBetweenTurns_paralyzed_not_current_turn_keeps_condition() {
+        InPlayPokemon active = pokemon("p");
+        active.getStatusConditions().add(StatusCondition.PARALYZED);
+        GameContext ctx = context(active);
+        ctx.setTurnNumber(5);
+        // paralyzed was applied on turn 3 (not current turn 5) → keep
+        ctx.getParalyzedOnTurn().put(active.getInstanceId(), 3);
+        manager().processBetweenTurns(ctx);
+        assertThat(active.getStatusConditions()).contains(StatusCondition.PARALYZED);
+    }
+
+    @Test
+    void processBetweenTurns_paralyzed_not_tracked_in_map_keeps_condition() {
+        InPlayPokemon active = pokemon("p");
+        active.getStatusConditions().add(StatusCondition.PARALYZED);
+        GameContext ctx = context(active);
+        ctx.setTurnNumber(5);
+        // NOT in paralyzedOnTurn map → appliedTurn is null → keeps condition
+        manager().processBetweenTurns(ctx);
+        assertThat(active.getStatusConditions()).contains(StatusCondition.PARALYZED);
+    }
+
     private StatusEffectManager manager(CoinResult... results) {
         return new StatusEffectManager(
             new DeterministicRandomizer(results),

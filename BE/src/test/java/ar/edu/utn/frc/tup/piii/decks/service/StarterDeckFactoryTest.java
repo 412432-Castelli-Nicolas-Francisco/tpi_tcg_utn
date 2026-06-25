@@ -199,6 +199,92 @@ class StarterDeckFactoryTest {
         verify(deckCardRepository).saveAll(any());
     }
 
+    // ---- addCappedCards empty / remaining paths ----
+
+    @Test
+    void createAndPersist_handles_empty_card_pool_gracefully() {
+        // Empty pool → warns and may not reach 60 cards, should not throw
+        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> {
+            Deck d = inv.getArgument(0); d.setId(1L); return d;
+        });
+        starterDeckFactory.createAndPersist(1L, List.of());
+        verify(deckRepository, times(3)).save(any(Deck.class));
+    }
+
+    @Test
+    void createAndPersist_with_only_one_pokemon_name_hits_remaining_warning() {
+        // Only 1 distinct name for 20 pokemon slots → max 4 copies, remaining > 0 → warn
+        List<Card> cards = new ArrayList<>();
+        cards.add(Card.builder().id("p1").name("Single Pokemon").supertype("Pokémon")
+            .subtypes(List.of("Basic")).types(List.of("Grass")).build());
+        cards.add(Card.builder().id("e1").name("Grass Energy").supertype("Energy")
+            .subtypes(List.of("Basic")).build());
+        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> {
+            Deck d = inv.getArgument(0); d.setId(1L); return d;
+        });
+        starterDeckFactory.createAndPersist(1L, cards);
+        verify(deckRepository, times(3)).save(any(Deck.class));
+    }
+
+    @Test
+    void createAndPersist_pokemon_with_null_supertype_not_included() {
+        // Card with null supertype should be skipped (isPokemon returns false)
+        List<Card> base = buildCardPool();
+        base.add(Card.builder().id("bad-card").name("Unknown").supertype(null).build());
+        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> {
+            Deck d = inv.getArgument(0); d.setId(1L); return d;
+        });
+        starterDeckFactory.createAndPersist(1L, base);
+        verify(deckRepository, times(3)).save(any(Deck.class));
+    }
+
+    @Test
+    void createAndPersist_pokemon_with_alternative_supertype_spelling_is_included() {
+        // "Pokemon" without accent should also be counted as Pokémon
+        List<Card> cards = new ArrayList<>();
+        for (int i = 0; i < 25; i++) {
+            cards.add(Card.builder().id("p" + i).name("Pokemon " + i)
+                .supertype("Pokemon").subtypes(List.of("Basic")).types(List.of("Fire")).build());
+        }
+        for (int i = 0; i < 25; i++) {
+            cards.add(Card.builder().id("t" + i).name("Trainer " + i)
+                .supertype("Trainer").subtypes(List.of("Item")).build());
+        }
+        cards.add(Card.builder().id("e1").name("Fire Energy").supertype("Energy")
+            .subtypes(List.of("Basic")).build());
+        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> {
+            Deck d = inv.getArgument(0); d.setId(1L); return d;
+        });
+        starterDeckFactory.createAndPersist(1L, cards);
+        ArgumentCaptor<List<DeckCard>> captor = ArgumentCaptor.forClass(List.class);
+        verify(deckCardRepository, times(3)).saveAll(captor.capture());
+        // Verify at least one Fire deck was built with the "Pokemon" spelling
+        boolean hasPokemon = captor.getAllValues().stream()
+            .flatMap(List::stream)
+            .anyMatch(dc -> dc.getCardId() != null && dc.getCardId().startsWith("p"));
+        assertThat(hasPokemon).isTrue();
+    }
+
+    @Test
+    void createAndPersist_ace_spec_trainers_excluded() {
+        List<Card> cards = new ArrayList<>();
+        cards.add(Card.builder().id("ace1").name("ACE SPEC Card").supertype("Trainer")
+            .subtypes(List.of("Item", "ACE SPEC")).build());
+        cards.add(Card.builder().id("e1").name("Fire Energy").supertype("Energy")
+            .subtypes(List.of("Basic")).build());
+        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> {
+            Deck d = inv.getArgument(0); d.setId(1L); return d;
+        });
+        starterDeckFactory.createAndPersist(1L, cards);
+        // ACE SPEC card should not appear in any deck cards
+        ArgumentCaptor<List<DeckCard>> captor = ArgumentCaptor.forClass(List.class);
+        verify(deckCardRepository, times(3)).saveAll(captor.capture());
+        boolean hasAce = captor.getAllValues().stream()
+            .flatMap(List::stream)
+            .anyMatch(dc -> "ace1".equals(dc.getCardId()));
+        assertThat(hasAce).isFalse();
+    }
+
     // ---- CONFIGS ----
 
     @Test

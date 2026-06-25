@@ -149,6 +149,28 @@ describe('DeckBuilderComponent', () => {
     expect(card.classList.contains('tooltip-left')).toBeTrue();
   });
 
+  it('activeFilterType starts null', () => {
+    expect(component.activeFilterType()).toBeNull();
+  });
+
+  it('isValid() is true when deck has cards and a name', () => {
+    component.ngOnInit();
+    expect(component.isValid()).toBeTrue();
+  });
+
+  it('deckDescription() is set from loaded deck', () => {
+    component.ngOnInit();
+    expect(component.deckDescription()).toBe('Aggressive deck');
+  });
+
+  it('isReadOnly starts false', () => {
+    expect(component.isReadOnly()).toBe(false);
+  });
+
+  it('selectedViewerCard starts null', () => {
+    expect(component.selectedViewerCard()).toBeNull();
+  });
+
   it('should keep the tooltip on the right when it fits inside the builder pane', () => {
     const pane = document.createElement('div');
     pane.classList.add('builder-pane');

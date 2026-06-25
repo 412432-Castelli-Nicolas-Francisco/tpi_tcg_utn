@@ -7,7 +7,7 @@ import {
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 
 import { VerifyEmailComponent } from './verify-email.component';
@@ -74,5 +74,52 @@ describe('VerifyEmailComponent', () => {
 
     // Then: countdown should NOT have changed after destroy
     expect(component.resendCountdown()).toBe(countdownBefore);
+  }));
+
+  it('6 digit signals are defined', () => {
+    fixture.detectChanges();
+    expect(component.digits.length).toBe(6);
+    component.ngOnDestroy();
+  });
+
+  it('errorMessage starts empty', () => {
+    fixture.detectChanges();
+    expect(component.errorMessage()).toBe('');
+    component.ngOnDestroy();
+  });
+
+  it('isLoading starts false', () => {
+    fixture.detectChanges();
+    expect(component.isLoading()).toBe(false);
+    component.ngOnDestroy();
+  });
+
+  it('isResending starts false', () => {
+    fixture.detectChanges();
+    expect(component.isResending()).toBe(false);
+    component.ngOnDestroy();
+  });
+
+  it('expiryMinutes() and expirySeconds() compute correctly', fakeAsync(() => {
+    fixture.detectChanges();
+    expect(component.expiryMinutes()).toBe(30);
+    expect(typeof component.expirySeconds()).toBe('string');
+    component.ngOnDestroy();
+  }));
+
+  it('email is loaded from sessionStorage if set', fakeAsync(() => {
+    sessionStorage.setItem('codemon_pending_verification_email', 'test@example.com');
+    fixture.detectChanges();
+    expect(component.email()).toBe('test@example.com');
+    sessionStorage.removeItem('codemon_pending_verification_email');
+    component.ngOnDestroy();
+  }));
+
+  it('email is loaded from currentUser if not in sessionStorage', fakeAsync(() => {
+    sessionStorage.removeItem('codemon_pending_verification_email');
+    authServiceSpy.getCurrentUser.and.returnValue({ email: 'user@ex.com' } as any);
+    fixture.detectChanges();
+    expect(component.email()).toBe('user@ex.com');
+    component.ngOnDestroy();
   }));
 });

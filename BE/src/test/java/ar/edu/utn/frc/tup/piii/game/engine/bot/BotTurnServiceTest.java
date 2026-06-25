@@ -404,4 +404,131 @@ class BotTurnServiceTest {
 
         verify(mockDelay).delay(anyLong());
     }
+
+    // ── deckSearch selection path ──────────────────────────────────────────
+
+    @Test
+    void executeBotTurn_prioritizesDeckSearchSelection() {
+        BotTurnService service = createService();
+        GameContext context = GameContext.builder()
+            .currentTurnPlayerId(BOT_ID).finished(false)
+            .awaitingDeckSearchSelection(true).awaitingDeckSearchPlayerId(BOT_ID).build();
+
+        GameAction deckSearch = new GameAction(ActionType.SELECT_DECK_SEARCH_TARGET, BOT_ID, "card1", null, null, null);
+        GameAction endTurn = new GameAction(ActionType.END_TURN, BOT_ID, null, null, null, null);
+        when(strategy.getAvailableActions(context))
+            .thenReturn(List.of(deckSearch, endTurn))
+            .thenReturn(List.of(endTurn));
+        when(executor.execute(any(), any())).thenReturn(GameActionResult.success(List.of()));
+
+        GameActionResult result = service.executeBotTurn(context);
+        assertThat(result.success()).isTrue();
+    }
+
+    // ── selectNextAction: trainer/tool/stadium/attack paths ───────────────
+
+    @Test
+    void executeBotTurn_selectsPlayItemWhenNoHigherPriority() {
+        BotTurnService service = createService();
+        GameContext context = GameContext.builder()
+            .currentTurnPlayerId(BOT_ID).finished(false).build();
+
+        GameAction item = new GameAction(ActionType.PLAY_ITEM, BOT_ID, "potion", null, null, null);
+        GameAction endTurn = new GameAction(ActionType.END_TURN, BOT_ID, null, null, null, null);
+        when(strategy.getAvailableActions(context))
+            .thenReturn(List.of(item, endTurn))
+            .thenReturn(List.of(endTurn));
+        when(executor.execute(context, item)).thenReturn(GameActionResult.success(List.of()));
+        when(executor.execute(context, endTurn)).thenReturn(GameActionResult.success(List.of()));
+
+        service.executeBotTurn(context);
+        verify(executor).execute(context, item);
+    }
+
+    @Test
+    void executeBotTurn_selectsPlaySupporterWhenNoHigherPriority() {
+        BotTurnService service = createService();
+        GameContext context = GameContext.builder()
+            .currentTurnPlayerId(BOT_ID).finished(false).build();
+
+        GameAction supporter = new GameAction(ActionType.PLAY_SUPPORTER, BOT_ID, "syc", null, null, null);
+        GameAction endTurn = new GameAction(ActionType.END_TURN, BOT_ID, null, null, null, null);
+        when(strategy.getAvailableActions(context))
+            .thenReturn(List.of(supporter, endTurn))
+            .thenReturn(List.of(endTurn));
+        when(executor.execute(context, supporter)).thenReturn(GameActionResult.success(List.of()));
+        when(executor.execute(context, endTurn)).thenReturn(GameActionResult.success(List.of()));
+
+        service.executeBotTurn(context);
+        verify(executor).execute(context, supporter);
+    }
+
+    @Test
+    void executeBotTurn_selectsPlayToolWhenNoHigherPriority() {
+        BotTurnService service = createService();
+        GameContext context = GameContext.builder()
+            .currentTurnPlayerId(BOT_ID).finished(false).build();
+
+        GameAction tool = new GameAction(ActionType.PLAY_TOOL, BOT_ID, "band", null, null, null);
+        GameAction endTurn = new GameAction(ActionType.END_TURN, BOT_ID, null, null, null, null);
+        when(strategy.getAvailableActions(context))
+            .thenReturn(List.of(tool, endTurn))
+            .thenReturn(List.of(endTurn));
+        when(executor.execute(context, tool)).thenReturn(GameActionResult.success(List.of()));
+        when(executor.execute(context, endTurn)).thenReturn(GameActionResult.success(List.of()));
+
+        service.executeBotTurn(context);
+        verify(executor).execute(context, tool);
+    }
+
+    @Test
+    void executeBotTurn_selectsPlayStadiumWhenNoHigherPriority() {
+        BotTurnService service = createService();
+        GameContext context = GameContext.builder()
+            .currentTurnPlayerId(BOT_ID).finished(false).build();
+
+        GameAction stadium = new GameAction(ActionType.PLAY_STADIUM, BOT_ID, "sc", null, null, null);
+        GameAction endTurn = new GameAction(ActionType.END_TURN, BOT_ID, null, null, null, null);
+        when(strategy.getAvailableActions(context))
+            .thenReturn(List.of(stadium, endTurn))
+            .thenReturn(List.of(endTurn));
+        when(executor.execute(context, stadium)).thenReturn(GameActionResult.success(List.of()));
+        when(executor.execute(context, endTurn)).thenReturn(GameActionResult.success(List.of()));
+
+        service.executeBotTurn(context);
+        verify(executor).execute(context, stadium);
+    }
+
+    @Test
+    void executeBotTurn_selectsAttackWhenOnlyAttackAndEndTurnAvailable() {
+        BotTurnService service = createService();
+        GameContext context = GameContext.builder()
+            .currentTurnPlayerId(BOT_ID).finished(false).build();
+
+        GameAction attack = new GameAction(ActionType.DECLARE_ATTACK, BOT_ID, null, null, "Tackle", null);
+        GameAction endTurn = new GameAction(ActionType.END_TURN, BOT_ID, null, null, null, null);
+        when(strategy.getAvailableActions(context))
+            .thenReturn(List.of(attack, endTurn))
+            .thenReturn(List.of(endTurn));
+        when(executor.execute(any(), any())).thenReturn(GameActionResult.success(List.of()));
+
+        service.executeBotTurn(context);
+        verify(executor, times(2)).execute(any(), any());
+    }
+
+    // ── isBotsTurn: awaitingDeckSearch branch ─────────────────────────────
+
+    @Test
+    void executeBotTurn_stopsWhenDeckSearchTurnPassesToOpponent() {
+        BotTurnService service = createService();
+        GameContext context = GameContext.builder()
+            .currentTurnPlayerId(BOT_ID).finished(false)
+            .awaitingDeckSearchSelection(true).awaitingDeckSearchPlayerId(1L) // opponent's deck search
+            .build();
+
+        when(strategy.getAvailableActions(context)).thenReturn(List.of());
+
+        GameActionResult result = service.executeBotTurn(context);
+        assertThat(result.success()).isFalse();
+    }
 }

@@ -90,4 +90,44 @@ class EnergyProfileMapperTest {
     void buildLookup_handles_null_map() {
         assertThat(EnergyProfileMapper.buildLookup(null)).isEmpty();
     }
+
+    @Test
+    void forCard_returns_null_for_null_card() {
+        assertThat(EnergyProfileMapper.forCard(null)).isNull();
+    }
+
+    @Test
+    void forCard_returns_null_for_json_null_profile() throws Exception {
+        Card card = Card.builder().id("x").name("x").energyProfile(mapper.readTree("null")).build();
+        assertThat(EnergyProfileMapper.forCard(card)).isNull();
+    }
+
+    @Test
+    void buildLookup_skips_null_card_in_map() {
+        Map<String, Card> map = new java.util.HashMap<>();
+        map.put("xy1-1", null);
+        assertThat(EnergyProfileMapper.buildLookup(map)).isEmpty();
+    }
+
+    @Test
+    void buildLookup_skips_card_with_null_profile_node() {
+        Card card = Card.builder().id("xy1-1").name("x").supertype("Energy").build();
+        Map<String, Card> map = new java.util.HashMap<>();
+        map.put("xy1-1", card);
+        assertThat(EnergyProfileMapper.buildLookup(map)).isEmpty();
+    }
+
+    @Test
+    void buildLookup_returns_empty_for_empty_map() {
+        assertThat(EnergyProfileMapper.buildLookup(Map.of())).isEmpty();
+    }
+
+    @Test
+    void buildLookup_provides_array_with_blank_entry_is_skipped() throws Exception {
+        Card card = cardWithProfile("xy1-200",
+            "{\"kind\":\"BASIC\",\"provides\":[\"\",\"Fire\"],\"units\":1,\"attachToAny\":false,\"providesAny\":false,\"onAttachDamage\":0}");
+        Map<String, EnergyProfile> lookup = EnergyProfileMapper.buildLookup(Map.of("xy1-200", card));
+        EnergyProfile p = lookup.get("xy1-200");
+        assertThat(p.provides()).containsExactly("Fire");
+    }
 }
