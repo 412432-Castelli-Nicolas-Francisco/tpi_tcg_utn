@@ -4,12 +4,11 @@
   flex: 1;
   justify-content: flex-start;
   gap: 14px;
-  padding: 16px 0;
 }
 
 /* How it works Section */
 .how-section {
-  padding: 14px 20px;
+  padding: 8px 16px;
   border-radius: 16px;
   background: rgba(22, 22, 34, 0.5);
   border: 1px solid rgba(201, 162, 39, 0.2);
@@ -146,5 +145,20 @@
 
 .security-sep {
   color: rgba(240, 232, 208, 0.2);
+}
+
+/* Pantallas grandes: contenedor al 65% centrado */
+@media (min-width: 1280px) {
+  .grid-section {
+    max-width: 65%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media (min-width: 1600px) {
+  .grid-section {
+    max-width: 60%;
+  }
 }
 
