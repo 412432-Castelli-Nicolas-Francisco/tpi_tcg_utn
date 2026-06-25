@@ -62,15 +62,19 @@
 
 /* Table layout */
 .history-table-wrapper {
+  display: flex;
+  flex-direction: column;
   max-width: min(800px, 96vw);
   margin: 0 auto;
   width: 100%;
+  gap: 0;
 }
 
 .history-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding-top: 8px;
 }
 
 .history-row {

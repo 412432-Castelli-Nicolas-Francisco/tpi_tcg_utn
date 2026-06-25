@@ -14,15 +14,15 @@
     </div>
   } @else {
     <div class="history-table-wrapper">
-      <div class="history-list">
-        <div class="history-row header-row">
-          <span class="col-type"></span>
-          <span class="col-desc">{{ 'SHOP.HISTORY.COL_DESC' | translate }}</span>
-          <span class="col-amount">{{ 'SHOP.HISTORY.COL_AMOUNT' | translate }}</span>
-          <span class="col-status">{{ 'SHOP.HISTORY.COL_STATUS' | translate }}</span>
-          <span class="col-date">{{ 'SHOP.HISTORY.COL_DATE' | translate }}</span>
-        </div>
+      <div class="history-row header-row">
+        <span class="col-type"></span>
+        <span class="col-desc">{{ 'SHOP.HISTORY.COL_DESC' | translate }}</span>
+        <span class="col-amount">{{ 'SHOP.HISTORY.COL_AMOUNT' | translate }}</span>
+        <span class="col-status">{{ 'SHOP.HISTORY.COL_STATUS' | translate }}</span>
+        <span class="col-date">{{ 'SHOP.HISTORY.COL_DATE' | translate }}</span>
+      </div>
 
+      <div class="history-list">
         @for (item of history(); track item.paymentId) {
           <div class="history-row" [class.dimmed]="isFailedStatus(item.status)">
             <span class="col-type">
