@@ -13,7 +13,6 @@ import { ShopTabsComponent, ShopTabId } from '../components/shop-tabs/shop-tabs.
 import { PackCarouselComponent } from '../components/pack-carousel/pack-carousel.component';
 import { ClassicPackShelfComponent } from '../components/classic-pack-shelf/classic-pack-shelf.component';
 import { ElementalPackGridComponent } from '../components/elemental-pack-grid/elemental-pack-grid.component';
-import { PackCategorySelectorComponent } from '../components/pack-category-selector/pack-category-selector.component';
 import { CoinPackageGridComponent } from '../components/coin-package-grid/coin-package-grid.component';
 import { PurchaseHistoryComponent } from '../components/purchase-history/purchase-history.component';
 import { PackOpeningOverlayComponent } from '../components/pack-opening-overlay/pack-opening-overlay.component';
@@ -52,7 +51,6 @@ function cardToRevealed(card: Card): RevealedCard {
     PackCarouselComponent,
     ClassicPackShelfComponent,
     ElementalPackGridComponent,
-    PackCategorySelectorComponent,
     CoinPackageGridComponent,
     PurchaseHistoryComponent,
     PackOpeningOverlayComponent,
@@ -82,8 +80,6 @@ export class ShopComponent implements OnInit, OnDestroy {
 
   readonly classicPacks = computed(() => this.packs().filter(p => !p.elementType));
   readonly elementalPacks = computed(() => this.packs().filter(p => !!p.elementType));
-
-  readonly selectedPackCategory = signal<'classic' | 'elemental'>('classic');
 
   readonly errorMsg = signal('');
 
@@ -235,10 +231,6 @@ export class ShopComponent implements OnInit, OnDestroy {
 
   onTabChange(tabId: ShopTabId): void {
     this.activeTab.set(tabId);
-  }
-
-  onPackCategoryChange(category: 'classic' | 'elemental'): void {
-    this.selectedPackCategory.set(category);
   }
 
   /** Called from carousel or grid when user clicks BUY */
