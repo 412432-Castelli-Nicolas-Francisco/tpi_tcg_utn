@@ -77,6 +77,9 @@
   transform: translateY(-50%);
   padding: 5px 14px;
   border-radius: 0 0 10px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: var(--font-family-base);
   font-size: 9px;
   font-weight: 600;
@@ -125,16 +128,37 @@
   align-items: center;
 }
 
+.coin-old-price-ars {
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(240, 232, 208, 0.45);
+  text-decoration: line-through;
+}
+
 .coin-total {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font-family: var(--font-family-base);
   font-size: 18px;
   font-weight: 700;
   color: #e8c547;
-  text-align: center;
   line-height: 1.1;
 }
 
+.coin-total-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
 .coin-price {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
   font-size: 15px;
   color: #f0e8d0;
   text-align: center;
@@ -180,34 +204,44 @@
 }
 
 .mp-btn {
+  position: relative;
   width: 100%;
-  padding: 6px 10px;
+  padding: 10px;
   border: none;
-  border-radius: 10px;
+  border-radius: 8px;
   background: linear-gradient(135deg, #009ee3 0%, #0075c4 100%);
   font-family: var(--font-family-base);
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.08em;
   color: #fff;
   cursor: pointer;
-  transition: all 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   text-transform: uppercase;
+  transition: all 0.2s ease;
+  animation: buyGlow 2s ease-in-out infinite;
+  overflow: hidden;
 }
 
 .mp-btn:hover:not(:disabled) {
   filter: brightness(1.15);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 158, 227, 0.3);
+  transform: translateY(-1px);
+  animation: none;
+  box-shadow: 0 0 20px rgba(0, 158, 227, 0.5);
 }
 
 .mp-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+  animation: none;
+}
+
+@keyframes buyGlow {
+  0%, 100% { box-shadow: 0 0 4px rgba(0, 158, 227, 0.3); }
+  50%       { box-shadow: 0 0 12px rgba(0, 158, 227, 0.6), 0 0 20px rgba(0, 117, 196, 0.2); }
 }
 
 .mp-logo {

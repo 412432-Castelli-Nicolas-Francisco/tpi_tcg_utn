@@ -986,8 +986,8 @@
       "STEP_3": "Receive your coins",
       "SECURE": "Secure payments with Mercado Pago",
       "INSTANT": "Instant delivery",
-      "BEST_VALUE": "⭐ BEST VALUE",
-      "MOST_POPULAR": "🔥 MOST POPULAR"
+      "BEST_VALUE": "BEST VALUE",
+      "MOST_POPULAR": "MOST POPULAR"
     },
     "COIN_CARD": {
       "FREE": "+{{percent}}% FREE",

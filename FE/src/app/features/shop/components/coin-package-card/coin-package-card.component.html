@@ -1,6 +1,11 @@
 <article class="coin-card" [class]="'tier-' + tier()" [class.featured]="featured()">
   @if (badge()) {
-    <span class="tier-badge">{{ badge() }}</span>
+    <span class="tier-badge">
+      @if (badgeIcon()) {
+        <ng-icon [name]="badgeIcon()!" size="12" aria-hidden="true" />
+      }
+      {{ badge() }}
+    </span>
   }
   @if (extraPercent() !== null) {
     <span class="bonus-tag-flotante">{{ 'SHOP.COIN_CARD.FREE' | translate: {percent: extraPercent()} }}</span>
@@ -21,19 +26,22 @@
   </div>
 
   <div class="coin-main">
-    <div class="coin-total">{{ totalCoinsWithBonus() | coinsFormat }}</div>
+    <div class="coin-total">
+      <app-coin-icon
+        class="coin-total-icon"
+        [accentLight]="tierColorLight()"
+        [accentDark]="tierColorDark()"
+        [stroke]="tierStrokeColor()"
+      />
+      <span>{{ pkg().coins | coinsFormat }}</span>
+    </div>
   </div>
 
-  <div class="coin-price">{{ pkg().priceArs | arsCurrency }}</div>
-
-  <div class="coin-economics">
-    <span class="ppk-value">${{ pricePerThousand() }}</span>
-    <span class="ppk-sep">/</span>
-    <span class="ppk-label">1000</span>
-    @if (savingsPercent() !== null) {
-      <span class="eco-sep">·</span>
-      <span class="savings-value">⬇ {{ savingsPercent() }}%</span>
+  <div class="coin-price">
+    @if (tier() === 'platinum') {
+      <span class="coin-old-price-ars">{{ platinumOldPriceArs | arsCurrency }}</span>
     }
+    <span>{{ pkg().priceArs | arsCurrency }}</span>
   </div>
 
   <button

@@ -986,8 +986,8 @@
       "STEP_3": "Recibí tus monedas",
       "SECURE": "Pagos seguros con Mercado Pago",
       "INSTANT": "Entrega inmediata",
-      "BEST_VALUE": "⭐ MEJOR VALOR",
-      "MOST_POPULAR": "🔥 MÁS POPULAR"
+      "BEST_VALUE": "MEJOR VALOR",
+      "MOST_POPULAR": "MÁS POPULAR"
     },
     "COIN_CARD": {
       "FREE": "+{{percent}}% GRATIS",
