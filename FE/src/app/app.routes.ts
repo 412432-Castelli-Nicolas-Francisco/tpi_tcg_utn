@@ -127,15 +127,6 @@ export const routes: Routes = [
     ],
   },
   {
-    path: 'world',
-    data: { title: 'NAV.WORLD' },
-    canActivate: [authGuard, emailVerifiedGuard],
-    loadComponent: () =>
-      import('./features/world-3d/world-3d.component').then(
-        (m) => m.World3dComponent
-      ),
-  },
-  {
     path: 'preview/arena',
     data: { title: 'NAV.ARENA_PREVIEW' },
     loadComponent: () =>
