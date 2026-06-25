@@ -9,6 +9,7 @@ import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.cards.entity.UserCollection;
 import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
 import ar.edu.utn.frc.tup.piii.cards.repository.UserCollectionRepository;
+import ar.edu.utn.frc.tup.piii.shop.dto.BatchPackOpenResult;
 import ar.edu.utn.frc.tup.piii.shop.dto.BoosterPackResponse;
 import ar.edu.utn.frc.tup.piii.shop.dto.PackOpenResult;
 import ar.edu.utn.frc.tup.piii.shop.dto.UserPaymentResponse;
@@ -115,6 +116,59 @@ public class ShopServiceImpl implements ShopService {
         metrics.recordBoosterBought();
         log.info("User {} opened pack {} — {} cards, new balance {}", userId, packId, selectedCards.size(), newBalance);
         return new PackOpenResult(selectedCards, newBalance);
+    }
+
+    @Override
+    @Transactional
+    public BatchPackOpenResult openPacks(Long packId, Long userId, int quantity) {
+        BoosterPack pack = boosterPackRepository.findById(packId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pack not found: " + packId));
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId));
+
+        long totalCost = (long) pack.getPriceCoins() * quantity;
+        if (user.getVirtualCurrencyBalance() < totalCost) {
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "Insufficient coins");
+        }
+
+        long newBalance = user.getVirtualCurrencyBalance() - totalCost;
+        user.setVirtualCurrencyBalance(newBalance);
+        userRepository.save(user);
+
+        walletTransactionRepository.save(WalletTransaction.builder()
+                .userId(userId)
+                .delta(-totalCost)
+                .reason(REASON_PACK_PURCHASE)
+                .refTable("booster_packs")
+                .refId(packId)
+                .balanceAfter(newBalance)
+                .description("Opened " + quantity + "x " + pack.getName())
+                .build());
+
+        LocalDateTime now = LocalDateTime.now();
+        List<PackOpenResult> packs = new ArrayList<>();
+        for (int i = 0; i < quantity; i++) {
+            List<CardResponse> cards = pack.getElementType() != null
+                    ? selectElementCards(pack)
+                    : selectCards(pack);
+
+            upsertCollection(userId, cards);
+
+            userBoosterPackRepository.save(UserBoosterPack.builder()
+                    .userId(userId)
+                    .boosterPackId(packId)
+                    .obtainedAt(now)
+                    .openedAt(now)
+                    .obtainedFrom("PURCHASE")
+                    .build());
+
+            metrics.recordBoosterBought();
+            packs.add(new PackOpenResult(cards, newBalance));
+        }
+
+        log.info("User {} opened {}x pack {} — new balance {}", userId, quantity, packId, newBalance);
+        return new BatchPackOpenResult(packs, newBalance);
     }
 
     @Override

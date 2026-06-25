@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { HttpParams } from '@angular/common/http';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { BoosterPack, CoinPackage, PackOpenResult, PageResponse, PaymentHistory } from '../models/shop.models';
+import { BatchPackOpenResult, BoosterPack, CoinPackage, PackOpenResult, PageResponse, PaymentHistory } from '../models/shop.models';
 
 @Injectable({ providedIn: 'root' })
 export class ShopService {
@@ -26,9 +26,9 @@ export class ShopService {
     return this.http.get<BoosterPack[]>(`${this.baseUrl}/shop/packs`);
   }
 
-  openPack(id: number): Observable<PackOpenResult> {
-    return this.http.post<PackOpenResult>(`${this.baseUrl}/shop/packs/${id}/open`, {})
-      .pipe(tap(r => this.updateBalance(r.newBalance)));
+  openPacks(id: number, quantity: number): Observable<PackOpenResult[]> {
+    return this.http.post<BatchPackOpenResult>(`${this.baseUrl}/shop/packs/${id}/open`, { quantity })
+      .pipe(tap(r => this.updateBalance(r.newBalance)), map(r => r.packs));
   }
 
   getBalance(): Observable<number> {

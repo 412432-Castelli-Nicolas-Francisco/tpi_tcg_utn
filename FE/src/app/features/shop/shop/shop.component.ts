@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { Subject, catchError, concat, debounceTime, exhaustMap, filter, fromEvent, interval, map, of, take, takeUntil, toArray } from 'rxjs';
+import { Subject, catchError, debounceTime, exhaustMap, filter, fromEvent, interval, map, of, take, takeUntil } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShopService } from '../../../shared/services/shop.service';
 import { CollectionService } from '../../../shared/services/collection.service';
@@ -238,7 +238,7 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.selectedPackForModal.set(pack);
   }
 
-  /** Modal confirmed with quantity: abre los N sobres y arma el batch. */
+  /** Modal confirmed with quantity: compra N sobres en una sola transacción y arma el batch. */
   onModalConfirm(quantity: number): void {
     const pack = this.selectedPackForModal();
     if (!pack) return;
@@ -249,8 +249,7 @@ export class ShopComponent implements OnInit, OnDestroy {
     const index = this.packs().findIndex(p => p.id === pack.id);
     const theme = this.themeService.getTheme(pack, index);
 
-    const opens = Array.from({ length: quantity }, () => this.shopService.openPack(pack.id));
-    concat(...opens).pipe(toArray(), takeUntil(this.destroy$)).subscribe({
+    this.shopService.openPacks(pack.id, quantity).pipe(takeUntil(this.destroy$)).subscribe({
       next: (results) => {
         this.collectionService.invalidateAll();
         const batch: OpeningBatchItem[] = results.map(r => ({
