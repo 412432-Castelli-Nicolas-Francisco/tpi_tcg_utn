@@ -31,6 +31,7 @@ const MOCK_USER: User = {
   experienceTotal: 0,
   accountLevel: 1,
   league: 'BRONZE',
+  avatarUrl: null,
 };
 
 const MOCK_AUTH_RESPONSE: AuthResponse = {

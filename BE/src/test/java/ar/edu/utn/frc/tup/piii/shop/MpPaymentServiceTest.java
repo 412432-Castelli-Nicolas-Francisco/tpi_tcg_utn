@@ -18,9 +18,19 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import ar.edu.utn.frc.tup.piii.shop.dto.CoinPackageResponse;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.web.server.ResponseStatusException;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -36,6 +46,9 @@ class MpPaymentServiceTest {
 
     @Mock
     private ShopService shopService;
+
+    @Mock
+    private CodemonMetrics metrics;
 
     @InjectMocks
     private MpPaymentServiceImpl mpPaymentService;
@@ -135,5 +148,95 @@ class MpPaymentServiceTest {
         // Then: no se acreditan coins ni se persiste nada
         verify(shopService, never()).addMpCoins(anyLong(), anyLong(), anyLong());
         verify(mpPaymentRepository, never()).save(any());
+    }
+
+    @Test
+    void getCoinPackages_maps_active_packages() {
+        CoinPackage pkg = new CoinPackage();
+        pkg.setId("starter"); pkg.setName("Starter"); pkg.setCoins(100L); pkg.setPriceArs(BigDecimal.TEN);
+        when(coinPackageRepository.findAllByActiveTrue()).thenReturn(List.of(pkg));
+
+        List<CoinPackageResponse> result = mpPaymentService.getCoinPackages();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).id()).isEqualTo("starter");
+        assertThat(result.get(0).coins()).isEqualTo(100L);
+    }
+
+    @Test
+    void getCoinPackages_returns_empty_when_no_active_packages() {
+        when(coinPackageRepository.findAllByActiveTrue()).thenReturn(List.of());
+        assertThat(mpPaymentService.getCoinPackages()).isEmpty();
+    }
+
+    @Test
+    void getPaymentHistory_pageable_returns_page_of_history() {
+        Long userId = 1L;
+        Pageable pageable = PageRequest.of(0, 10);
+        CoinPackage pkg = new CoinPackage();
+        pkg.setId("starter"); pkg.setName("Starter");
+        MpPayment payment = MpPayment.builder()
+            .id(1L).userId(userId).coinPackageId("starter")
+            .status("APPROVED").coinsAmount(100L)
+            .priceArs(BigDecimal.TEN).build();
+        org.springframework.test.util.ReflectionTestUtils.setField(payment, "createdAt",
+            LocalDateTime.of(2025, 1, 1, 0, 0));
+        when(coinPackageRepository.findAll()).thenReturn(List.of(pkg));
+        when(mpPaymentRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, "APPROVED", pageable))
+            .thenReturn(new PageImpl<>(List.of(payment)));
+
+        Page<PaymentHistoryResponse> result = mpPaymentService.getPaymentHistory(userId, pageable);
+
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getContent().get(0).packageName()).isEqualTo("Starter");
+    }
+
+    @Test
+    void confirmByExternalRef_returns_early_when_already_approved() {
+        Long userId = 1L; Long localId = 5L;
+        MpPayment approved = MpPayment.builder().id(localId).userId(userId)
+            .status("APPROVED").coinPackageId("starter").coinsAmount(100L)
+            .priceArs(BigDecimal.TEN).build();
+        when(mpPaymentRepository.findById(localId)).thenReturn(Optional.of(approved));
+
+        mpPaymentService.confirmByExternalRef(userId, localId);
+
+        verify(mpPaymentRepository, never()).save(any());
+    }
+
+    @Test
+    void confirmByExternalRef_throws_not_found_when_payment_missing() {
+        when(mpPaymentRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> mpPaymentService.confirmByExternalRef(1L, 99L))
+            .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void confirmByExternalRef_throws_not_found_when_wrong_user() {
+        MpPayment other = MpPayment.builder().id(1L).userId(99L).status("PENDING")
+            .coinPackageId("starter").coinsAmount(100L).priceArs(BigDecimal.TEN).build();
+        when(mpPaymentRepository.findById(1L)).thenReturn(Optional.of(other));
+
+        assertThatThrownBy(() -> mpPaymentService.confirmByExternalRef(1L, 1L))
+            .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void createPreference_throws_not_found_when_package_inactive() {
+        CoinPackage pkg = new CoinPackage();
+        pkg.setId("inactive"); pkg.setActive(false);
+        when(coinPackageRepository.findById("inactive")).thenReturn(Optional.of(pkg));
+
+        assertThatThrownBy(() -> mpPaymentService.createPreference(1L, "inactive"))
+            .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void createPreference_throws_not_found_when_package_missing() {
+        when(coinPackageRepository.findById("missing")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> mpPaymentService.createPreference(1L, "missing"))
+            .isInstanceOf(ResponseStatusException.class);
     }
 }

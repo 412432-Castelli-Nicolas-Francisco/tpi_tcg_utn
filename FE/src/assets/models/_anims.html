@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><style>
+  html,body{margin:0;background:#5a6b7a;overflow:hidden;font:13px system-ui,sans-serif}
+  #ui{position:fixed;top:10px;left:10px;color:#fff;text-shadow:0 1px 2px #000;z-index:10}
+  select{font:14px system-ui;padding:6px 8px;border-radius:6px;max-width:320px}
+  #info{margin-top:6px;white-space:pre}
+  #list{margin-top:8px;max-height:60vh;overflow:auto;background:rgba(0,0,0,.35);
+        padding:6px 8px;border-radius:6px}
+  #list div{padding:2px 4px;cursor:pointer;border-radius:4px}
+  #list div:hover{background:rgba(255,255,255,.15)}
+  #list div.on{background:#ffe89a;color:#222;font-weight:bold}
+</style></head>
+<body>
+<div id="ui">
+  <div><b>Animación:</b> <select id="sel"></select></div>
+  <div id="info">cargando…</div>
+  <div id="list"></div>
+</div>
+<script type="importmap">{"imports":{
+  "three":"https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const file = new URLSearchParams(location.search).get('m') || '_allanims-bulbasaur.glb';
+const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.01, 100);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.2));
+const dir = new THREE.DirectionalLight(0xffffff, 1.5); dir.position.set(2,4,3); scene.add(dir);
+const controls = new OrbitControls(cam, renderer.domElement);
+
+let mixer = null, clips = [], current = -1;
+const sel = document.getElementById('sel');
+const info = document.getElementById('info');
+const list = document.getElementById('list');
+
+function play(i){
+  if(!mixer || !clips[i]) return;
+  mixer.stopAllAction();
+  const a = mixer.clipAction(clips[i]); a.reset().play();
+  current = i;
+  sel.value = String(i);
+  [...list.children].forEach((d,k)=>d.classList.toggle('on', k===i));
+  info.textContent = `#${i+1}/${clips.length}  ${clips[i].name}\n${clips[i].duration.toFixed(2)}s`;
+}
+window.__play = play;            // para automatizar desde fuera
+window.__clips = () => clips.map(c=>c.name);
+
+new GLTFLoader().load(file, (g)=>{
+  const root = g.scene;
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const maxd = Math.max(size.x, size.y, size.z);
+  root.position.sub(c);
+  scene.add(root);
+  cam.position.set(0, size.y*0.15, maxd*2.2);
+  controls.target.set(0,0,0); controls.update();
+
+  mixer = new THREE.AnimationMixer(root);
+  clips = g.animations.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  clips.forEach((cl,i)=>{
+    const o = document.createElement('option'); o.value=i; o.textContent = `${i+1}. ${cl.name}`;
+    sel.appendChild(o);
+    const d = document.createElement('div'); d.textContent = `${i+1}. ${cl.name}`;
+    d.onclick = ()=>play(i); list.appendChild(d);
+  });
+  sel.onchange = ()=>play(+sel.value);
+  // arranca en un "wait/idle" si existe
+  let start = clips.findIndex(c=>/wait|idle/i.test(c.name));
+  play(start<0?0:start);
+  window.__loaded = true;
+}, undefined, (e)=>{ info.textContent = 'ERROR: '+e; });
+
+const clock = new THREE.Clock();
+(function loop(){ requestAnimationFrame(loop); if(mixer) mixer.update(clock.getDelta()); renderer.render(scene, cam); })();
+addEventListener('resize', ()=>{ renderer.setSize(innerWidth,innerHeight); cam.aspect=innerWidth/innerHeight; cam.updateProjectionMatrix(); });
+</script>
+</body></html>

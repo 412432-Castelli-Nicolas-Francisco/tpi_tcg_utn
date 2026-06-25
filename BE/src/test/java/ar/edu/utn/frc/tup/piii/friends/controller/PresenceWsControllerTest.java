@@ -1,0 +1,55 @@
+package ar.edu.utn.frc.tup.piii.friends.controller;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+@ExtendWith(MockitoExtension.class)
+class PresenceWsControllerTest {
+
+    @Mock
+    private ar.edu.utn.frc.tup.piii.friends.service.PresenceService friendsPresenceService;
+    @Mock
+    private ar.edu.utn.frc.tup.piii.shared.presence.PresenceService dashboardPresence;
+
+    @Test
+    void heartbeat_updates_presence_with_active_state() {
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence);
+        controller.heartbeat(() -> "1", new PresenceWsController.HeartbeatPayload("active"));
+
+        verify(friendsPresenceService).renewPresence(1L);
+        verify(dashboardPresence).recordHeartbeat(1L, "active");
+    }
+
+    @Test
+    void heartbeat_uses_default_state_when_payload_is_null() {
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence);
+        controller.heartbeat(() -> "2", null);
+
+        verify(friendsPresenceService).renewPresence(2L);
+        verify(dashboardPresence).recordHeartbeat(2L, "active");
+    }
+
+    @Test
+    void heartbeat_does_nothing_when_principal_is_null() {
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence);
+        controller.heartbeat(null, null);
+
+        verify(friendsPresenceService, never()).renewPresence(anyLong());
+        verify(dashboardPresence, never()).recordHeartbeat(anyLong(), anyString());
+    }
+
+    @Test
+    void heartbeat_does_nothing_when_principal_name_is_not_numeric() {
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence);
+        controller.heartbeat(() -> "not-a-number", null);
+
+        verify(friendsPresenceService, never()).renewPresence(anyLong());
+    }
+}

@@ -35,6 +35,7 @@ describe('RankedModeComponent', () => {
     experienceTotal: 0,
     accountLevel: 1,
     league: 'SILVER',
+    avatarUrl: null,
   };
   const authServiceMock = {
     getCurrentUser: jasmine.createSpy('getCurrentUser').and.returnValue(currentUser),

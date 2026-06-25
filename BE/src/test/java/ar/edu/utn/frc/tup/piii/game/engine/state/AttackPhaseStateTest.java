@@ -399,6 +399,102 @@ class AttackPhaseStateTest {
         return ctx;
     }
 
+    // ── handleSelectDeckSearchTarget ──────────────────────────────────────────
+
+    @Test
+    void deck_search_wrong_action_type_is_rejected() {
+        GameContext ctx = contextAwaitingDeckSearch(List.of("xy1-1"));
+        new AttackPhaseState().handleAction(ctx,
+            new GameAction(ActionType.END_TURN, PLAYER_1, null, null, null, null));
+        assertThat(ctx.getLastResult().success()).isFalse();
+    }
+
+    @Test
+    void deck_search_wrong_player_is_rejected() {
+        GameContext ctx = contextAwaitingDeckSearch(List.of("xy1-1"));
+        new AttackPhaseState().handleAction(ctx,
+            new GameAction(ActionType.SELECT_DECK_SEARCH_TARGET, PLAYER_2, "xy1-1", null, null, null));
+        assertThat(ctx.getLastResult().success()).isFalse();
+    }
+
+    @Test
+    void deck_search_card_not_eligible_is_rejected() {
+        GameContext ctx = contextAwaitingDeckSearch(List.of("xy1-1"));
+        new AttackPhaseState().handleAction(ctx,
+            new GameAction(ActionType.SELECT_DECK_SEARCH_TARGET, PLAYER_1, "xy1-99", null, null, null));
+        assertThat(ctx.getLastResult().success()).isFalse();
+    }
+
+    @Test
+    void deck_search_skip_with_empty_card_resolves_and_shuffles() {
+        GameContext ctx = contextAwaitingDeckSearch(List.of("xy1-1"));
+        new AttackPhaseState().handleAction(ctx,
+            new GameAction(ActionType.SELECT_DECK_SEARCH_TARGET, PLAYER_1, "", null, null, null));
+        assertThat(ctx.isAwaitingDeckSearchSelection()).isFalse();
+        assertThat(ctx.getLastResult().success()).isTrue();
+    }
+
+    @Test
+    void deck_search_valid_pick_takes_card_and_resolves() {
+        GameContext ctx = contextAwaitingDeckSearch(List.of("xy1-1"));
+        // "xy1-1" is in eligible list AND in deck
+        new AttackPhaseState().handleAction(ctx,
+            new GameAction(ActionType.SELECT_DECK_SEARCH_TARGET, PLAYER_1, "xy1-1", null, null, null));
+        assertThat(ctx.isAwaitingDeckSearchSelection()).isFalse();
+        assertThat(ctx.getPlayerBoard(PLAYER_1).getHand()).contains("xy1-1");
+    }
+
+    private GameContext contextAwaitingDeckSearch(List<String> eligibleCardIds) {
+        PlayerBoard p1 = PlayerBoard.builder()
+            .userId(PLAYER_1).active(pokemon("attacker"))
+            .deck(new ArrayList<>(eligibleCardIds))
+            .prizesCount(1).build();
+        PlayerBoard p2 = PlayerBoard.builder()
+            .userId(PLAYER_2).active(pokemon("defender"))
+            .deck(new ArrayList<>(List.of("p2-card"))).prizesCount(1).build();
+        GameContext ctx = GameContext.builder()
+            .gameId(1L).player1Id(PLAYER_1).player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1)
+            .randomizer(new DeterministicRandomizer(CoinResult.HEADS))
+            .board(GameBoard.builder().player1Board(p1).player2Board(p2).build())
+            .build();
+        ctx.setAwaitingDeckSearchSelection(true);
+        ctx.setAwaitingDeckSearchPlayerId(PLAYER_1);
+        ctx.setPendingDeckSearch(ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch.builder()
+            .eligibleCardIds(new ArrayList<>(eligibleCardIds))
+            .attackName("Great Ball")
+            .shuffleAfter(true)
+            .build());
+        ctx.setCurrentState(new AttackPhaseState());
+        return ctx;
+    }
+
+    // ── handleSelectBenchTargets: extra validation paths ─────────────────────
+
+    @Test
+    void select_bench_targets_wrong_action_type_is_rejected() {
+        PlayerBoard p1 = PlayerBoard.builder()
+            .userId(PLAYER_1).active(pokemon("attacker"))
+            .deck(new ArrayList<>(List.of())).prizesCount(1).build();
+        p1.getBench().add(pokemon("bench1"));
+        PlayerBoard p2 = PlayerBoard.builder()
+            .userId(PLAYER_2).active(pokemon("defender"))
+            .deck(new ArrayList<>(List.of())).prizesCount(1).build();
+        GameContext ctx = GameContext.builder()
+            .gameId(1L).player1Id(PLAYER_1).player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1)
+            .board(GameBoard.builder().player1Board(p1).player2Board(p2).build()).build();
+        ctx.setAwaitingBenchSelection(true);
+        ctx.setAwaitingBenchSelectionPlayerId(PLAYER_1);
+        ctx.setPendingBenchDamage(
+            ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage.builder().count(1).build());
+        ctx.setCurrentState(new AttackPhaseState());
+
+        new AttackPhaseState().handleAction(ctx,
+            new GameAction(ActionType.END_TURN, PLAYER_1, null, null, null, null));
+        assertThat(ctx.getLastResult().success()).isFalse();
+    }
+
     private GameContext contextTwoSwitches(InPlayPokemon p1Active, InPlayPokemon p1Bench,
                                            InPlayPokemon p2Active, InPlayPokemon p2Bench) {
         PlayerBoard player1 = PlayerBoard.builder()

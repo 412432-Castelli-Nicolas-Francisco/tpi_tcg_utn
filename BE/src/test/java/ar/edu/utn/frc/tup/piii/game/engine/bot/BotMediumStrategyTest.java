@@ -701,6 +701,130 @@ class BotMediumStrategyTest {
             .isEmpty();
     }
 
+    // ── deckSearchSelectionActions ─────────────────────────────────────────────
+
+    @Test
+    void getAvailableActions_awaitingDeckSearch_withEligibleCard_returnsSelection() {
+        BotMediumStrategy strategy = new BotMediumStrategy(new Random(42));
+        InPlayPokemon active = pokemon("active", 100, List.of());
+        PlayerBoard botBoard = board(active);
+        GameContext ctx = context(botBoard);
+        ctx.setAwaitingDeckSearchSelection(true);
+        ctx.setAwaitingDeckSearchPlayerId(BOT_ID);
+        ctx.setPendingDeckSearch(
+            ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch.builder()
+                .eligibleCardIds(new ArrayList<>(List.of("xy1-1")))
+                .build());
+
+        List<GameAction> actions = strategy.getAvailableActions(ctx);
+
+        assertThat(actions).hasSize(1);
+        assertThat(actions.get(0).type()).isEqualTo(ActionType.SELECT_DECK_SEARCH_TARGET);
+        assertThat(actions.get(0).cardId()).isEqualTo("xy1-1");
+    }
+
+    @Test
+    void getAvailableActions_awaitingDeckSearch_emptyEligible_picksEmptyString() {
+        BotMediumStrategy strategy = new BotMediumStrategy(new Random(42));
+        InPlayPokemon active = pokemon("active", 100, List.of());
+        PlayerBoard botBoard = board(active);
+        GameContext ctx = context(botBoard);
+        ctx.setAwaitingDeckSearchSelection(true);
+        ctx.setAwaitingDeckSearchPlayerId(BOT_ID);
+        ctx.setPendingDeckSearch(
+            ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch.builder()
+                .eligibleCardIds(new ArrayList<>())
+                .build());
+
+        List<GameAction> actions = strategy.getAvailableActions(ctx);
+
+        assertThat(actions).hasSize(1);
+        assertThat(actions.get(0).cardId()).isEmpty();
+    }
+
+    @Test
+    void getAvailableActions_awaitingDeckSearch_nullPending_returnsEmpty() {
+        BotMediumStrategy strategy = new BotMediumStrategy(new Random(42));
+        InPlayPokemon active = pokemon("active", 100, List.of());
+        GameContext ctx = context(board(active));
+        ctx.setAwaitingDeckSearchSelection(true);
+        ctx.setAwaitingDeckSearchPlayerId(null);
+        ctx.setPendingDeckSearch(null);
+
+        assertThat(strategy.getAvailableActions(ctx)).isEmpty();
+    }
+
+    // ── benchSelectionActions (happy path) ─────────────────────────────────────
+
+    @Test
+    void benchSelectionActions_picksLowestHpBench() {
+        BotMediumStrategy strategy = new BotMediumStrategy(new Random(42));
+        InPlayPokemon active = pokemon("active", 100, List.of());
+        PlayerBoard botBoard = board(active);
+        GameContext ctx = context(botBoard);
+
+        // Opponent board with two bench pokemon
+        InPlayPokemon low = pokemon("low", 30, List.of());
+        InPlayPokemon high = pokemon("high", 80, List.of());
+        ctx.getPlayerBoard(HUMAN_ID).getBench().add(low);
+        ctx.getPlayerBoard(HUMAN_ID).getBench().add(high);
+
+        ctx.setAwaitingBenchSelection(true);
+        ctx.setAwaitingBenchSelectionPlayerId(BOT_ID);
+        ctx.setPendingBenchDamage(
+            ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage.builder()
+                .count(1)
+                .build());
+
+        List<GameAction> actions = strategy.getAvailableActions(ctx);
+        assertThat(actions).hasSize(1);
+        assertThat(actions.get(0).type()).isEqualTo(ActionType.SELECT_BENCH_TARGETS);
+        @SuppressWarnings("unchecked")
+        var selected = (List<String>) actions.get(0).extra().get("selectedInstanceIds");
+        assertThat(selected).containsExactly(low.getInstanceId());
+    }
+
+    // ── attachSelectionActions (happy path) ────────────────────────────────────
+
+    @Test
+    void attachSelectionActions_picksLowestHpBench() {
+        BotMediumStrategy strategy = new BotMediumStrategy(new Random(42));
+        InPlayPokemon active = pokemon("active", 100, List.of());
+        InPlayPokemon benchLow = pokemon("bench-low", 20, List.of());
+        InPlayPokemon benchHigh = pokemon("bench-high", 90, List.of());
+        PlayerBoard botBoard = board(active, benchLow, benchHigh);
+        GameContext ctx = context(botBoard);
+        ctx.setAwaitingAttachSelection(true);
+        ctx.setAwaitingAttachSelectionPlayerId(BOT_ID);
+        ctx.setPendingDiscardEnergyAttach(
+            ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach.builder()
+                .count(1)
+                .build());
+
+        List<GameAction> actions = strategy.getAvailableActions(ctx);
+        assertThat(actions).hasSize(1);
+        assertThat(actions.get(0).type()).isEqualTo(ActionType.SELECT_ATTACH_TARGETS);
+        @SuppressWarnings("unchecked")
+        var selected = (List<String>) actions.get(0).extra().get("selectedInstanceIds");
+        assertThat(selected).containsExactly(benchLow.getInstanceId());
+    }
+
+    // ── attackActions: no opponent active ─────────────────────────────────────
+
+    @Test
+    void attackActions_nullOpponentActive_noAttackActions() {
+        BotMediumStrategy strategy = new BotMediumStrategy(new Random(42));
+        AttackDefinition atk = attack("Tackle", List.of());
+        InPlayPokemon active = pokemon("active", 100, List.of(atk));
+        PlayerBoard botBoard = board(active);
+        GameContext ctx = context(botBoard);
+        // Remove human active
+        ctx.getPlayerBoard(HUMAN_ID).setActive(null);
+
+        List<GameAction> actions = strategy.getAvailableActions(ctx);
+        assertThat(actions.stream().filter(a -> a.type() == ActionType.DECLARE_ATTACK)).isEmpty();
+    }
+
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------

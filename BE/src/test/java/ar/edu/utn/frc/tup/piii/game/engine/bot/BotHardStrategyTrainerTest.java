@@ -384,6 +384,77 @@ class BotHardStrategyTrainerTest {
         assertThat(chosen.cardId()).isEqualTo("gb");
     }
 
+    // ── Shauna ───────────────────────────────────────────────────────────────
+
+    @Test
+    void hard_plays_shauna_when_hand_is_small() {
+        GameContext ctx = baseContext();
+        PlayerBoard pb = ctx.getPlayerBoard(BOT_ID);
+        addTrainerToHand(ctx, pb, "shauna", "Shauna", "Supporter");
+        // Only Shauna in hand (0 other cards) — below threshold of 3
+
+        List<GameAction> actions = new BotHardStrategy().getAvailableActions(ctx);
+        assertThat(trainerActions(actions)).anyMatch(a -> "shauna".equals(a.cardId()));
+    }
+
+    @Test
+    void hard_skips_shauna_when_hand_is_large() {
+        GameContext ctx = baseContext();
+        PlayerBoard pb = ctx.getPlayerBoard(BOT_ID);
+        addTrainerToHand(ctx, pb, "shauna", "Shauna", "Supporter");
+        for (int i = 0; i < 4; i++) addTrainerToHand(ctx, pb, "fill" + i, "filler", null);
+
+        List<GameAction> actions = new BotHardStrategy().getAvailableActions(ctx);
+        assertThat(trainerActions(actions)).noneMatch(a -> "shauna".equals(a.cardId()));
+    }
+
+    // ── trainerActions null-guard ─────────────────────────────────────────────
+
+    @Test
+    void trainerActions_null_ctx_returns_empty() {
+        List<GameAction> result = new BotHardStrategy().trainerActions(null, PlayerBoard.builder().userId(1L).build(), 1L);
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void trainerActions_null_playerId_returns_empty() {
+        GameContext ctx = baseContext();
+        PlayerBoard pb = ctx.getPlayerBoard(BOT_ID);
+        List<GameAction> result = new BotHardStrategy().trainerActions(ctx, pb, null);
+        assertThat(result).isEmpty();
+    }
+
+    // ── greatBall fallback paths ──────────────────────────────────────────────
+
+    @Test
+    void hard_great_ball_falls_back_to_any_evolution_when_none_match_in_play() {
+        // Deck has an evolution card but it doesn't evolve from anything in play
+        GameContext ctx = baseContext();
+        PlayerBoard pb = ctx.getPlayerBoard(BOT_ID);
+        addTrainerToHand(ctx, pb, "gb", "Great Ball", "Item");
+        // Add an evolution card in top 7 of deck (not matching anything in play)
+        registerCardWithEvo(ctx, "charmeleon", "Charmeleon", "Pokémon",
+            List.of("Stage 1"), "Charmander");
+        for (int i = 0; i < 6; i++) pb.getDeck().add(0, "charmeleon");
+        pb.getDeck().add(0, "charmeleon");
+
+        List<GameAction> actions = new BotHardStrategy().getAvailableActions(ctx);
+        assertThat(trainerActions(actions)).anyMatch(a -> "gb".equals(a.cardId()));
+    }
+
+    @Test
+    void hard_great_ball_falls_back_to_any_basic_pokemon_when_no_evolution_in_top7() {
+        // Deck top-7 has a basic Pokémon but no evolution cards
+        GameContext ctx = baseContext();
+        PlayerBoard pb = ctx.getPlayerBoard(BOT_ID);
+        addTrainerToHand(ctx, pb, "gb", "Great Ball", "Item");
+        registerCard(ctx, "pika", "Pikachu", "Pokémon", List.of("Basic"));
+        for (int i = 0; i < 7; i++) pb.getDeck().add(0, "pika");
+
+        List<GameAction> actions = new BotHardStrategy().getAvailableActions(ctx);
+        assertThat(trainerActions(actions)).anyMatch(a -> "gb".equals(a.cardId()));
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     private static List<GameAction> trainerActions(List<GameAction> actions) {

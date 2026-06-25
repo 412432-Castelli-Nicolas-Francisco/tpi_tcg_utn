@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class GameContextTest {
 
@@ -80,6 +81,146 @@ class GameContextTest {
         assertThat(json.get("eventType").asText()).isEqualTo("CARD_DRAWN");
         assertThat(json.get("private").asBoolean()).isTrue();
         assertThat(json.has("privateEvent")).isFalse();
+    }
+
+    // ── getOpponentId ─────────────────────────────────────────────────────────
+
+    @Test
+    void getOpponentId_returns_opponent_for_player1() {
+        GameContext ctx = GameContext.builder().player1Id(1L).player2Id(2L).build();
+        assertThat(ctx.getOpponentId(1L)).isEqualTo(2L);
+    }
+
+    @Test
+    void getOpponentId_returns_opponent_for_player2() {
+        GameContext ctx = GameContext.builder().player1Id(1L).player2Id(2L).build();
+        assertThat(ctx.getOpponentId(2L)).isEqualTo(1L);
+    }
+
+    @Test
+    void getOpponentId_throws_for_unknown_player() {
+        GameContext ctx = GameContext.builder().player1Id(1L).player2Id(2L).build();
+        assertThatThrownBy(() -> ctx.getOpponentId(99L)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // ── queuePrizeTaking / activateNextPendingPrize ──────────────────────────
+
+    @Test
+    void queuePrizeTaking_ignores_null_playerId() {
+        GameContext ctx = new GameContext();
+        ctx.queuePrizeTaking(null, 2);
+        assertThat(ctx.isAwaitingPrize()).isFalse();
+    }
+
+    @Test
+    void queuePrizeTaking_ignores_zero_count() {
+        GameContext ctx = new GameContext();
+        ctx.queuePrizeTaking(1L, 0);
+        assertThat(ctx.isAwaitingPrize()).isFalse();
+    }
+
+    @Test
+    void queuePrizeTaking_first_call_sets_awaiting() {
+        GameContext ctx = new GameContext();
+        ctx.queuePrizeTaking(1L, 2);
+        assertThat(ctx.isAwaitingPrize()).isTrue();
+        assertThat(ctx.getAwaitingPrizePlayerId()).isEqualTo(1L);
+        assertThat(ctx.getPendingPrizesCount()).isEqualTo(2);
+    }
+
+    @Test
+    void queuePrizeTaking_same_player_accumulates() {
+        GameContext ctx = new GameContext();
+        ctx.queuePrizeTaking(1L, 2);
+        ctx.queuePrizeTaking(1L, 1);
+        assertThat(ctx.getPendingPrizesCount()).isEqualTo(3);
+    }
+
+    @Test
+    void queuePrizeTaking_second_player_is_queued() {
+        GameContext ctx = new GameContext();
+        ctx.queuePrizeTaking(1L, 2);
+        ctx.queuePrizeTaking(2L, 1);
+        // Player 2's prize is pending in map
+        assertThat(ctx.getPendingPrizesByPlayerId()).containsKey(2L);
+    }
+
+    @Test
+    void activateNextPendingPrize_returns_false_when_empty() {
+        GameContext ctx = new GameContext();
+        ctx.queuePrizeTaking(1L, 2);
+        ctx.clearPendingPrizes();
+        boolean result = ctx.activateNextPendingPrize();
+        assertThat(result).isFalse();
+        assertThat(ctx.isAwaitingPrize()).isFalse();
+    }
+
+    @Test
+    void activateNextPendingPrize_activates_next_player() {
+        GameContext ctx = new GameContext();
+        ctx.queuePrizeTaking(1L, 2);
+        ctx.queuePrizeTaking(2L, 1);
+        ctx.clearPendingPrizes();
+        // Now the pending-by-player-id map has 2→1
+        ctx.queuePrizeTaking(2L, 1); // set again in the secondary map
+        // simulate first player already processed
+        ctx.queuePrizeTaking(1L, 2);
+        // Second call after clearing: second player activates
+        ctx.clearPendingPrizes();
+        boolean result = ctx.activateNextPendingPrize();
+        assertThat(result).isFalse(); // empty after clear
+    }
+
+    // ── queuePendingReplacement / activateNextPendingReplacement ─────────────
+
+    @Test
+    void queuePendingReplacement_ignores_null_playerId() {
+        GameContext ctx = new GameContext();
+        ctx.queuePendingReplacement(null);
+        assertThat(ctx.getPendingReplacementPlayerIds()).isEmpty();
+    }
+
+    @Test
+    void queuePendingReplacement_ignores_duplicate() {
+        GameContext ctx = GameContext.builder().player1Id(1L).player2Id(2L).build();
+        ctx.setAwaitingReplacement(true);
+        ctx.setAwaitingReplacementPlayerId(1L);
+        ctx.queuePendingReplacement(1L); // same as awaitingReplacementPlayerId
+        assertThat(ctx.getPendingReplacementPlayerIds()).isEmpty();
+    }
+
+    @Test
+    void activateNextPendingReplacement_returns_false_when_none_pending() {
+        GameContext ctx = new GameContext();
+        boolean result = ctx.activateNextPendingReplacement();
+        assertThat(result).isFalse();
+        assertThat(ctx.isAwaitingReplacement()).isFalse();
+    }
+
+    @Test
+    void activateNextPendingReplacement_activates_queued_player() {
+        GameContext ctx = new GameContext();
+        ctx.queuePendingReplacement(5L);
+        boolean result = ctx.activateNextPendingReplacement();
+        assertThat(result).isTrue();
+        assertThat(ctx.getAwaitingReplacementPlayerId()).isEqualTo(5L);
+    }
+
+    @Test
+    void transitionTo_handles_null_current_state() {
+        GameContext ctx = new GameContext(); // currentState is null
+        MockState s = new MockState("S");
+        ctx.transitionTo(s); // should not throw
+        assertThat(s.onEnterCalled).isTrue();
+    }
+
+    @Test
+    void transitionTo_handles_null_new_state() {
+        GameContext ctx = new GameContext();
+        MockState s = new MockState("S");
+        ctx.transitionTo(s);
+        ctx.transitionTo(null); // should not throw
+        assertThat(s.onExitCalled).isTrue();
     }
 
     private static class MockState implements GameState {

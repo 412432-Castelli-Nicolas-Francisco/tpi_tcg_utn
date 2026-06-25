@@ -199,4 +199,75 @@ class EnergyRequirementValidatorTest {
         List<String> attached = List.of("fire-energy", "water-energy");
         assertThat(validator.validateEnergyIndices(List.of(0, 1), 2, attached, profiles)).isTrue();
     }
+
+    @Test
+    void validate_empty_indices_allowed_when_retreat_cost_zero() {
+        List<String> attached = List.of("fire-energy");
+        assertThat(validator.validateEnergyIndices(List.of(), 0, attached, profiles)).isTrue();
+    }
+
+    @Test
+    void validate_empty_indices_not_allowed_when_retreat_cost_nonzero() {
+        List<String> attached = List.of("fire-energy");
+        assertThat(validator.validateEnergyIndices(List.of(), 1, attached, profiles)).isFalse();
+    }
+
+    @Test
+    void validate_null_indices_allowed_when_retreat_cost_zero() {
+        List<String> attached = List.of("fire-energy");
+        assertThat(validator.validateEnergyIndices(null, 0, attached, profiles)).isTrue();
+    }
+
+    @Test
+    void validate_null_indices_not_allowed_when_retreat_cost_nonzero() {
+        List<String> attached = List.of("fire-energy");
+        assertThat(validator.validateEnergyIndices(null, 1, attached, profiles)).isFalse();
+    }
+
+    @Test
+    void validate_negative_index_returns_false() {
+        List<String> attached = List.of("fire-energy");
+        assertThat(validator.validateEnergyIndices(List.of(-1), 1, attached, profiles)).isFalse();
+    }
+
+    @Test
+    void validate_out_of_bounds_index_returns_false() {
+        List<String> attached = List.of("fire-energy");
+        assertThat(validator.validateEnergyIndices(List.of(5), 1, attached, profiles)).isFalse();
+    }
+
+    @Test
+    void validate_duplicate_index_returns_false() {
+        List<String> attached = List.of("fire-energy", "water-energy");
+        assertThat(validator.validateEnergyIndices(List.of(0, 0), 2, attached, profiles)).isFalse();
+    }
+
+    @Test
+    void provided_units_with_null_profile_lookup() {
+        assertThat(validator.providedUnits("any-id", null)).isEqualTo(1);
+    }
+
+    @Test
+    void unmet_cost_with_null_cost() {
+        assertThat(validator.unmetCostCount(null, List.of("fire-energy"), profiles)).isEqualTo(0);
+    }
+
+    @Test
+    void unmet_cost_with_colorless_deficit() {
+        // Only fire energy but cost requires 2 colorless
+        assertThat(validator.unmetCostCount(
+            List.of("Colorless", "Colorless"), List.of("fire-energy"), profiles)).isEqualTo(1);
+    }
+
+    @Test
+    void unmet_cost_with_specific_deficit() {
+        // Water energy but cost requires Fire
+        assertThat(validator.unmetCostCount(
+            List.of("Fire"), List.of("water-energy"), profiles)).isEqualTo(1);
+    }
+
+    @Test
+    void can_afford_with_null_attached_energies() {
+        assertThat(validator.canAfford(List.of("Fire"), null, profiles)).isFalse();
+    }
 }

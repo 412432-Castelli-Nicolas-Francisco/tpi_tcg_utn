@@ -129,6 +129,74 @@ class SwitchSelfWithBenchStrategyTest {
         return new EffectContext(req, params, null, null);
     }
 
+    @Test
+    void apply_with_null_game_context_does_not_throw() {
+        // ctx.game() == null → early return
+        ObjectNode params = mapper.createObjectNode().put("forceOpponentSwitch", false);
+        AttackRequest req = AttackRequest.builder()
+            .context(null).attackerPlayerId(P1).attacker(pkmn("a")).defender(pkmn("d"))
+            .attackerCardId("xy1-29")
+            .attack(AttackDefinition.builder().name("Rapid Spin").build()).build();
+        EffectContext ec = new EffectContext(req, params, null, null);
+        new SwitchSelfWithBenchStrategy().apply(ec); // should not throw
+    }
+
+    @Test
+    void skip_self_true_with_attacker_bench_only_defender_queued() {
+        InPlayPokemon attacker = pkmn("attacker");
+        InPlayPokemon atkBench = pkmn("atk-bench");
+        InPlayPokemon defender = pkmn("defender");
+        InPlayPokemon defBench = pkmn("def-bench");
+
+        GameContext game = ctxWith(attacker, atkBench, defender, defBench);
+        ObjectNode params = mapper.createObjectNode()
+            .put("forceOpponentSwitch", true)
+            .put("skipSelf", true);
+        AttackRequest req = AttackRequest.builder()
+            .context(game).attackerPlayerId(P1).attacker(attacker).defender(defender)
+            .attackerCardId("xy1-29")
+            .attack(AttackDefinition.builder().name("Rapid Spin").build()).build();
+        EffectContext ec = new EffectContext(req, params, null, null);
+        new SwitchSelfWithBenchStrategy().apply(ec);
+
+        // skipSelf=true → attacker not queued; defenderCanSwitch=true → defender queued
+        assertThat(game.getPendingSwitches()).hasSize(1);
+        assertThat(game.getPendingSwitches().peek().getPlayerId()).isEqualTo(P2);
+    }
+
+    @Test
+    void skip_self_true_and_defender_has_no_bench_is_noop() {
+        InPlayPokemon attacker = pkmn("attacker");
+        InPlayPokemon defender = pkmn("defender");
+        InPlayPokemon bench = pkmn("bench");
+        bench.setCurrentHp(0); // KO'd bench
+
+        GameContext game = ctxWith(attacker, null, defender, null);
+        ObjectNode params = mapper.createObjectNode()
+            .put("forceOpponentSwitch", false)
+            .put("skipSelf", true);
+        AttackRequest req = AttackRequest.builder()
+            .context(game).attackerPlayerId(P1).attacker(attacker).defender(defender)
+            .attackerCardId("xy1-29")
+            .attack(AttackDefinition.builder().name("Rapid Spin").build()).build();
+        EffectContext ec = new EffectContext(req, params, null, null);
+        new SwitchSelfWithBenchStrategy().apply(ec);
+        assertThat(game.isAwaitingSwitchSelection()).isFalse();
+    }
+
+    @Test
+    void bench_pokemon_with_zero_hp_not_counted_as_available() {
+        InPlayPokemon attacker = pkmn("attacker");
+        InPlayPokemon bench = pkmn("bench");
+        bench.setCurrentHp(0);
+        InPlayPokemon defender = pkmn("defender");
+
+        GameContext game = ctxWith(attacker, null, defender, null);
+        EffectContext ec = context(game, attacker, defender, false);
+        new SwitchSelfWithBenchStrategy().apply(ec);
+        assertThat(game.isAwaitingSwitchSelection()).isFalse();
+    }
+
     private InPlayPokemon pkmn(String name) {
         return InPlayPokemon.builder()
             .instanceId(name + "-iid")
