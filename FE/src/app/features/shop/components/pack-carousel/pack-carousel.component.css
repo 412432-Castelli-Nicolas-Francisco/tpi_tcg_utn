@@ -46,14 +46,23 @@
 
 /* ─── Float animation ─────────────────────────────────── */
 
-.cards li app-pack-card {
-  display: block;
+.cards li ::ng-deep .pack-card {
   animation: packFloat 3.5s ease-in-out infinite;
+}
+
+/* buy-btn inside pack-card (non-image packs) counter-floats to stay static */
+.cards li ::ng-deep .pack-card .buy-btn {
+  animation: packFloatCounter 3.5s ease-in-out infinite;
 }
 
 @keyframes packFloat {
   0%, 100% { transform: translateY(0px); }
   50%       { transform: translateY(-10px); }
+}
+
+@keyframes packFloatCounter {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(10px); }
 }
 
 /* ─── Nav arrows ──────────────────────────────────────── */
