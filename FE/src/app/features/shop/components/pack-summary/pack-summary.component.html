@@ -6,10 +6,15 @@
   <div class="summary-grid" [class.ten]="groupedCards().length === 10" [class.twelve]="groupedCards().length === 12">
     @for (c of groupedCards(); track c.id; let i = $index) {
       <div class="summary-card"
+        role="button"
+        tabindex="0"
         [class.has-shimmer]="isHighRarity(c.rarity)"
         [style.--rarity-color]="getRarityColor(c.rarity)"
         [style.--rarity-glow]="getRarityGlow(c.rarity)"
         [style.animation-delay]="(i * 0.08) + 's'"
+        (click)="openSpotlight(c)"
+        (keydown.enter)="openSpotlight(c)"
+        (keydown.space)="$event.preventDefault(); openSpotlight(c)"
       >
         @if (c.isNew) {
           <span class="new-badge">{{ 'SHOP.PACK_SUMMARY.NEW' | translate }}</span>
@@ -39,3 +44,7 @@
     }
   </div>
 </div>
+
+@if (spotlightCard(); as card) {
+  <app-card-detail [cardId]="card.id" (close)="closeSpotlight()" />
+}
