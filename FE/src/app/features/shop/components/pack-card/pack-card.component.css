@@ -102,12 +102,12 @@
 
 .hot-text {
   display: inline-block;
-  animation: hotSlide 2s linear infinite;
+  animation: hotSlide 1s linear infinite;
 }
 
 @keyframes hotSlide {
-  0%   { transform: translateX(70px); }
-  100% { transform: translateX(-70px); }
+  0%   { transform: translateX(100px); }
+  100% { transform: translateX(-100px); }
 }
 
 .pack-art {
