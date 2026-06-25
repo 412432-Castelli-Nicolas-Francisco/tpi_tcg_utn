@@ -3,8 +3,8 @@
     {{ (isTotal() ? 'SHOP.PACK_SUMMARY.TITLE_TOTAL' : 'SHOP.PACK_SUMMARY.TITLE') | translate: {name: packName()} }}
   </div>
 
-  <div class="summary-grid" [class.ten]="cards().length === 10" [class.twelve]="cards().length === 12">
-    @for (c of cards(); track c.id; let i = $index) {
+  <div class="summary-grid" [class.ten]="groupedCards().length === 10" [class.twelve]="groupedCards().length === 12">
+    @for (c of groupedCards(); track c.id; let i = $index) {
       <div class="summary-card"
         [class.has-shimmer]="isHighRarity(c.rarity)"
         [style.--rarity-color]="getRarityColor(c.rarity)"
@@ -13,6 +13,9 @@
       >
         @if (c.isNew) {
           <span class="new-badge">{{ 'SHOP.PACK_SUMMARY.NEW' | translate }}</span>
+        }
+        @if (c.count > 1) {
+          <span class="summary-qty">×{{ c.count }}</span>
         }
         <div class="summary-art">
           @if (c.imageUrl) {
