@@ -213,9 +213,19 @@ export class CollectionStatsComponent implements OnInit {
     'torosan': [
       { fx: 'rare secret',  mask: '/custom-cards/collectible/torosan_mask.png' },
     ],
+    'rami-dev': [
+      { fx: 'rare secret',  mask: '/custom-cards/collectible/rami-dev_mask.png' },
+    ],
+    'prof-fabio': [
+      { fx: 'rare secret',  mask: '/custom-cards/collectible/prof-fabio_mask.png' },
+    ],
     'prof-joaco': [
       { fx: 'rare secret',  mask: '/custom-cards/collectible/prof-joaco_mask.png' },
       { fx: 'rare rainbow', mask: '/custom-cards/collectible/prof-joaco_mask-rainbow.png' },
+    ],
+    'juanse': [
+      { fx: 'rare secret',  mask: '/custom-cards/collectible/juanse_mask.png' },
+      { fx: 'rare rainbow', mask: '/custom-cards/collectible/juanse_mask-rainbow.png' },
     ],
   };
 
