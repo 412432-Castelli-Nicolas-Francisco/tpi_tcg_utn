@@ -1,8 +1,18 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { signal } from '@angular/core';
+import { Component, Input, signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { RankedModeComponent } from './ranked-mode.component';
+import { FlameCanvasComponent } from './flame-canvas/flame-canvas.component';
+
+// Stub del fondo WebGL: el real crea un THREE.WebGLRenderer que no se puede
+// inicializar en Chrome headless (sin GPU) y rompía los specs. Mismo selector
+// e inputs, template vacío.
+@Component({ selector: 'app-flame-canvas', template: '', standalone: true })
+class FlameCanvasStubComponent {
+  @Input() color1: [number, number, number] = [0, 0, 0];
+  @Input() color2: [number, number, number] = [0, 0, 0];
+}
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { DeckService } from '../../../../shared/services/deck.service';
 import { LeaderboardService } from '../../../../shared/services/leaderboard.service';
@@ -112,7 +122,12 @@ describe('RankedModeComponent', () => {
         { provide: AuthService, useValue: authServiceMock },
         { provide: LeaderboardService, useValue: leaderboardServiceMock },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(RankedModeComponent, {
+        remove: { imports: [FlameCanvasComponent] },
+        add: { imports: [FlameCanvasStubComponent] },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(RankedModeComponent);
     component = fixture.componentInstance;

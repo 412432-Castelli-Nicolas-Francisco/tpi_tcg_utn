@@ -73,29 +73,33 @@ describe('CardDetailComponent', () => {
   });
 
   it('should render the large image and full attributes', fakeAsync(() => {
+    fixture.componentRef.setInput('displayMode', 'panel');
     fixture.componentRef.setInput('cardId', detailCard.id);
     fixture.detectChanges();
     tick();
     fixture.detectChanges();
 
-    const img = fixture.debugElement.query(By.css('.spot-card-img-bare')).nativeElement as HTMLImageElement;
+    const img = fixture.debugElement.query(By.css('.panel-card-img')).nativeElement as HTMLImageElement;
     const text = fixture.nativeElement.textContent;
 
     expect(img.getAttribute('src')).toBe(detailCard.imageLargeUrl);
+    expect(text).toContain('#31');
     expect(text).toContain('POKEDEX.DETAIL.ATTACKS');
     expect(text).toContain('Circle Circuit');
     expect(text).toContain('POKEDEX.DETAIL.WEAKNESSES');
     expect(text).toContain('Fighting');
     expect(text).toContain('POKEDEX.DETAIL.RESISTANCES');
     expect(text).toContain('Metal');
-    expect(text).toContain('POKEDEX.DETAIL.RETREAT_COST');
+    expect(text).toContain('POKEDEX.DETAIL.RETREAT');
     expect(text).toContain('Colorless');
-    expect(text).toContain('POKEDEX.DETAIL.NUMBER');
   }));
 
   it('should render None for empty attribute arrays', fakeAsync(() => {
+    // El modo "match" muestra siempre Types y Retreat con formatList(),
+    // que devuelve "None" para arreglos vacíos.
     cardService.response$ = of({
       ...detailCard,
+      types: [],
       attacks: [],
       abilities: [],
       weaknesses: [],
@@ -104,6 +108,7 @@ describe('CardDetailComponent', () => {
       convertedRetreatCost: undefined,
     });
 
+    fixture.componentRef.setInput('displayMode', 'match');
     fixture.componentRef.setInput('cardId', detailCard.id);
     fixture.detectChanges();
     tick();
@@ -141,8 +146,8 @@ describe('CardDetailComponent', () => {
     expect(component.card()).toBeNull();
   });
 
-  it('loading signal starts true', () => {
-    expect(component.isLoading()).toBeTrue();
+  it('loading signal starts false before any card is requested', () => {
+    expect(component.isLoading()).toBeFalse();
   });
 
   it('card() resolves when cardId is set', fakeAsync(() => {
