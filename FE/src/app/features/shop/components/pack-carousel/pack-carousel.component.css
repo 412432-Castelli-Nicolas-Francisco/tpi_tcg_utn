@@ -44,6 +44,18 @@
   cursor: pointer;
 }
 
+/* ─── Float animation ─────────────────────────────────── */
+
+.cards li app-pack-card {
+  display: block;
+  animation: packFloat 3.5s ease-in-out infinite;
+}
+
+@keyframes packFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-10px); }
+}
+
 /* ─── Nav arrows ──────────────────────────────────────── */
 
 .nav-arrow {
