@@ -514,7 +514,7 @@ app-active-pokemon .active-empty .cdk-drag-placeholder {
    Una animación `infinite` mantiene el compositor generando frames a 60fps;
    con cientos de capas con sombra eso clava la GPU. Acá NO se apagan: se bajan
    a ~30fps con `steps()` (cada step = duración_anim × 30). Siguen visibles pero
-   producen la mitad de frames → ~mitad de GPU. En home/world quedan a 60fps.
+   producen la mitad de frames → ~mitad de GPU. En home quedan a 60fps.
    ═══════════════════════════════════════════════════════════════════ */
 .layout-container.fx-reduced .logo-orb {
   animation-timing-function: steps(120) !important;   /* 4s   → ~30fps */
