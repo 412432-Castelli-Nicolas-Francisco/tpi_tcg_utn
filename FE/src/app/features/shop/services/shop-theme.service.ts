@@ -52,7 +52,7 @@ const ELEMENT_IMAGE_MAP: Record<string, string> = {
 };
 
 const CLASSIC_IMAGE_MAP: Record<string, string> = {
-  'XY1 Basic Pack': 'assets/packshots/XY1_Booster_Blastoise.webp',
+  'XY1 Basic Pack': 'assets/packshots/XY1_Booster_Bulbasuar.jpeg',
   'XY1 Holo Pack':  'assets/packshots/XY1_Booster_Venusaur.webp',
   'XY1 EX Pack':    'assets/packshots/XY1_Booster_Yveltal.webp',
 };
