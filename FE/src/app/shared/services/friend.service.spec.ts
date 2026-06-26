@@ -19,6 +19,7 @@ describe('FriendService', () => {
     originalUseMocks = environment.useMocks;
     chatServiceSpy = jasmine.createSpyObj('ChatService', ['appendIncoming'], {
       totalUnreadCount: jasmine.createSpy().and.returnValue(0),
+      activeFriendshipId: jasmine.createSpy().and.returnValue(null),
     });
 
     TestBed.configureTestingModule({
@@ -72,6 +73,13 @@ describe('FriendService', () => {
     req.flush([{ friendshipId: 10, friend: { username: 'Ash', presenceStatus: 'ONLINE', avatarUrl: null } }]);
     expect(service.friends()[0].username).toBe('Ash');
     expect(service.friends()[0].status).toBe('online');
+  });
+
+  it('loadFriends() maps PLAYING presenceStatus to in-game (no mode)', () => {
+    service.loadFriends();
+    http.expectOne(BASE).flush([{ friendshipId: 1, friend: { username: 'X', presenceStatus: 'PLAYING', avatarUrl: null } }]);
+    expect(service.friends()[0].status).toBe('in-game');
+    expect(service.friends()[0].gameMode).toBeUndefined();
   });
 
   it('loadFriends() maps PLAYING_ROOM presenceStatus to in-game/room', () => {
@@ -150,10 +158,16 @@ describe('FriendService', () => {
   });
 
   it('updateFriendPresence() updates status for matching username', () => {
-    service.friends.set([{ id: 1, username: 'Ash', status: 'offline', avatarInitials: 'AS' }]);
-    service.updateFriendPresence('Ash', { status: 'in-game', gameMode: 'pve' });
+    service.friends.set([{ id: 1, username: 'Ash', status: 'offline', avatarInitials: 'AS', avatarUrl: null }]);
+    service.updateFriendPresence('Ash', 'online');
+    expect(service.friends()[0].status).toBe('online');
+  });
+
+  it('updateFriendPresence() sets in-game status with game mode', () => {
+    service.friends.set([{ id: 1, username: 'Ash', status: 'offline', avatarInitials: 'AS', avatarUrl: null }]);
+    service.updateFriendPresence('Ash', 'in-game', 'ranked');
     expect(service.friends()[0].status).toBe('in-game');
-    expect(service.friends()[0].gameMode).toBe('pve');
+    expect(service.friends()[0].gameMode).toBe('ranked');
   });
 
   it('acceptInvitation() removes invitation by id', () => {

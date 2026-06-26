@@ -25,6 +25,7 @@ describe('FriendsDrawerComponent', () => {
 
     friendSpy = jasmine.createSpyObj('FriendService', [
       'closeDrawer', 'acceptInvitation', 'declineInvitation', 'removeFriend', 'sendRequest',
+      'openContextMenu', 'closeContextMenu',
     ], {
       friends: friendsSignal,
       requests: pendingSignal,
@@ -35,6 +36,7 @@ describe('FriendsDrawerComponent', () => {
     chatSpy = jasmine.createSpyObj('ChatService', ['openChat'], {
       unreadByFriendship: computed(() => ({})),
       conversations: computed(() => ({})),
+      activeFriendshipId: signal(null),
     });
 
     await TestBed.configureTestingModule({
@@ -90,19 +92,17 @@ describe('FriendsDrawerComponent', () => {
     Object.defineProperty(event, 'preventDefault', { value: jasmine.createSpy() });
     Object.defineProperty(event, 'stopPropagation', { value: jasmine.createSpy() });
     component.onContextMenu(event, friend as any);
-    expect(component.contextMenuFriendId()).toBe(friend.id);
-    expect(component.contextMenuX()).toBe(100);
-    expect(component.contextMenuY()).toBe(200);
+    expect(friendSpy.openContextMenu).toHaveBeenCalledWith(friend as any, 100, 200);
   });
 
-  it('closeContextMenu() clears contextMenuFriendId', () => {
+  it('onContextMenu() prevents the default browser menu', () => {
     const friend = makeFriend();
     const event = new MouseEvent('contextmenu', { clientX: 100, clientY: 200 });
-    Object.defineProperty(event, 'preventDefault', { value: jasmine.createSpy() });
+    const preventDefault = jasmine.createSpy();
+    Object.defineProperty(event, 'preventDefault', { value: preventDefault });
     Object.defineProperty(event, 'stopPropagation', { value: jasmine.createSpy() });
     component.onContextMenu(event, friend as any);
-    component.closeContextMenu();
-    expect(component.contextMenuFriendId()).toBeNull();
+    expect(preventDefault).toHaveBeenCalled();
   });
 
   it('openChat() calls chatService.openChat()', () => {
@@ -110,16 +110,16 @@ describe('FriendsDrawerComponent', () => {
     expect(chatSpy.openChat).toHaveBeenCalledWith(42);
   });
 
-  it('removeFriend() sets pendingRemoveFriend', () => {
-    const friend = makeFriend();
-    component.removeFriend(friend as any);
-    expect(component.pendingRemoveFriend()).toBe(friend as any);
+  it('statusText() returns the plain status label when not in-game', () => {
+    const friend = { ...makeFriend(), status: 'online' };
+    expect(component.statusText(friend as any)).toBe(component.statusLabel['online']);
   });
 
-  it('onCancelRemoveFriend() clears pendingRemoveFriend', () => {
-    component.pendingRemoveFriend.set(makeFriend() as any);
-    component.onCancelRemoveFriend();
-    expect(component.pendingRemoveFriend()).toBeNull();
+  it('statusText() appends the game mode for in-game friends', () => {
+    const friend = { ...makeFriend(), status: 'in-game', gameMode: 'ranked' };
+    const text = component.statusText(friend as any);
+    expect(text).toContain(component.statusLabel['in-game']);
+    expect(text).toContain('·');
   });
 
   it('isDismissing() returns false initially', () => {

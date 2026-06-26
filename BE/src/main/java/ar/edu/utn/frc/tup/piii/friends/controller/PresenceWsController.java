@@ -41,7 +41,7 @@ public class PresenceWsController {
             dashboardPresence.recordHeartbeat(userId, state);
 
             if ("in_game".equals(state) && !"in_game".equals(previousState)) {
-                friendsService.broadcastPresenceToFriends(userId, "PLAYING");
+                friendsService.broadcastPresenceToFriends(userId, friendsService.resolvePlayingStatus(userId));
             } else if (!"in_game".equals(state) && "in_game".equals(previousState)) {
                 friendsService.broadcastPresenceToFriends(userId, "ONLINE");
             }

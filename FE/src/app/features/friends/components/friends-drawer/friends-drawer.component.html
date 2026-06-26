@@ -297,7 +297,7 @@
       </div>
       <div class="friend-info">
         <span class="friend-name">{{ friend.username }}</span>
-        <span class="friend-status-text">{{ statusLabel[friend.status] }}</span>
+        <span class="friend-status-text">{{ statusText(friend) }}</span>
       </div>
       @if (unreadByFriendship()[friend.id]) {
         <span class="unread-badge">

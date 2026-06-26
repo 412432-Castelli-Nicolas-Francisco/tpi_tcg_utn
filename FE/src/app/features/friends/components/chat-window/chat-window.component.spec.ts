@@ -14,8 +14,10 @@ describe('ChatWindowComponent (friends)', () => {
   let chatSpy: jasmine.SpyObj<ChatService>;
 
   beforeEach(async () => {
-    chatSpy = jasmine.createSpyObj('ChatService', ['openChat', 'sendMessage', 'closeChat'], {
+    chatSpy = jasmine.createSpyObj('ChatService', ['openChat', 'sendMessage', 'closeChat', 'toggleMinimize'], {
       conversations: computed(() => ({ 7: [] })),
+      isChatMinimized: signal(false),
+      hasNewWhileMinimized: signal(false),
     });
 
     const authSpy = jasmine.createSpyObj('AuthService', ['getCurrentUser'], {
@@ -56,16 +58,13 @@ describe('ChatWindowComponent (friends)', () => {
     expect(component.inputText).toBe('');
   });
 
-  it('isDragging starts false', () => {
-    expect(component.isDragging).toBe(false);
+  it('isMinimized reflects the chat service state', () => {
+    expect(component.isMinimized()).toBe(false);
   });
 
-  it('hostLeft returns null when not dragging', () => {
-    expect(component.hostLeft).toBeNull();
-  });
-
-  it('endDrag() does not throw', () => {
-    expect(() => component.endDrag()).not.toThrow();
+  it('minimize() toggles minimize on the chat service', () => {
+    component.minimize();
+    expect(chatSpy.toggleMinimize).toHaveBeenCalled();
   });
 
   it('sendMessage() does nothing when inputText is empty', () => {
@@ -98,16 +97,7 @@ describe('ChatWindowComponent (friends)', () => {
     expect(emitted).toBe(1);
   });
 
-  it('hostLeft/hostTop/hostRight/hostBottom return null when position is not set', () => {
-    expect(component.hostLeft).toBeNull();
-    expect(component.hostTop).toBeNull();
-    expect(component.hostRight).toBeNull();
-    expect(component.hostBottom).toBeNull();
-  });
-
-  it('onDrag() does nothing when not dragging', () => {
-    const event = { clientX: 100, clientY: 100 } as MouseEvent;
-    component.onDrag(event);
-    expect(component.isDragging).toBeFalse();
+  it('hasNewWhileMinimized reflects the chat service state', () => {
+    expect(component.hasNewWhileMinimized()).toBe(false);
   });
 });

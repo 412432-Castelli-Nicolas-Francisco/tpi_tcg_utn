@@ -820,6 +820,11 @@
       "OFFLINE": "Offline",
       "PLAYING": "Playing"
     },
+    "GAME_MODE": {
+      "PVE": "PvE",
+      "RANKED": "Ranked",
+      "ROOM": "Private room"
+    },
     "ACTIONS": {
       "VIEW_PROFILE": "View profile",
       "REMOVE": "Remove",
