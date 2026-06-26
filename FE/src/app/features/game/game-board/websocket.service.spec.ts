@@ -259,4 +259,43 @@ describe('WebSocketService', () => {
     expect(optimistic.rollback).toHaveBeenCalledWith('tx-null');
     expect(gameService.getState).not.toHaveBeenCalled();
   });
+
+  // ── connect() ramas ───────────────────────────────────────────────────────
+
+  it('connect() llama disconnect cuando el cliente ya está activo', () => {
+    (service as any).client = { active: true, deactivate: jasmine.createSpy('deactivate') };
+    spyOn(service, 'disconnect').and.callThrough();
+    const optimistic = TestBed.inject(OptimisticGameStore);
+    spyOn(optimistic, 'setServerState');
+    spyOn(optimistic, 'clearAllOverlays');
+    service.connect(99);
+    expect(service.disconnect).toHaveBeenCalled();
+  });
+
+  // ── applyDamage / applyKO / applyStatusTick / applyStatusApplied / applyHeal con payload undefined ─
+
+  it('applyDamage() con payload undefined usa defaults', () => {
+    (service as any).applyDamage({ payload: undefined });
+    expect(service.lastDamage()?.finalDamage).toBe(0);
+  });
+
+  it('applyKO() con payload undefined usa defaults', () => {
+    (service as any).applyKO({ payload: undefined });
+    expect(service.lastKO()?.targetInstanceId).toBe('');
+  });
+
+  it('applyStatusTick() con payload undefined usa defaults', () => {
+    (service as any).applyStatusTick({ payload: undefined });
+    expect(service.lastStatusTick()?.targetInstanceId).toBe('');
+  });
+
+  it('applyStatusApplied() con payload undefined usa defaults', () => {
+    (service as any).applyStatusApplied({ payload: undefined });
+    expect(service.lastStatusApplied()?.targetInstanceId).toBe('');
+  });
+
+  it('applyHeal() con payload undefined usa defaults', () => {
+    (service as any).applyHeal({ payload: undefined });
+    expect(service.lastHeal()?.pokemonInstanceId).toBe('');
+  });
 });

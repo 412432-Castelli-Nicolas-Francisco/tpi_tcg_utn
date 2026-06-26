@@ -54,6 +54,10 @@ public class Game {
     @Column(name = "bot_personality", length = 10)
     private String botPersonality;
 
+    @Column(name = "bot_language", length = 2)
+    @Builder.Default
+    private String botLanguage = "es";
+
     @Column(nullable = false, length = 15)
     @Builder.Default
     private String status = "WAITING";

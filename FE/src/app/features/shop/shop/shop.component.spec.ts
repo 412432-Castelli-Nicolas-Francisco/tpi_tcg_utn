@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick, discardPeriodicTasks } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
@@ -22,7 +22,7 @@ describe('ShopComponent', () => {
   beforeEach(async () => {
     shopSpy = jasmine.createSpyObj(
       'ShopService',
-      ['getPacks', 'getCoinPackages', 'getBalance', 'getPaymentHistory', 'createPreference', 'confirmPending', 'confirmPayment'],
+      ['getPacks', 'getCoinPackages', 'getBalance', 'getPaymentHistory', 'createPreference', 'confirmPending', 'confirmPayment', 'openPacks'],
       { balance: signal<number | null>(1000), coinDelta: signal<number | null>(null) }
     );
 
@@ -30,6 +30,7 @@ describe('ShopComponent', () => {
     shopSpy.getCoinPackages.and.returnValue(of([]));
     shopSpy.getBalance.and.returnValue(of(1000));
     shopSpy.getPaymentHistory.and.returnValue(of(EMPTY_PAGE as any));
+    shopSpy.openPacks.and.returnValue(of([]));
 
     const themeSpy = jasmine.createSpyObj('ShopThemeService', ['getTheme']);
     themeSpy.getTheme.and.returnValue({});
@@ -305,5 +306,206 @@ describe('ShopComponent', () => {
 
     // Then
     expect(component.buyingPackageId()).toBeNull();
+  }));
+
+  // ── onBuyCoins — buyingPackageId ya seteado (guard) ──────────────────────
+
+  it('onBuyCoins no hace nada si ya hay compra en proceso', fakeAsync(() => {
+    component.buyingPackageId.set('other');
+    component.onBuyCoins(MOCK_PKG as any);
+    tick();
+    expect(shopSpy.createPreference).not.toHaveBeenCalled();
+  }));
+
+  // ── onModalConfirm ────────────────────────────────────────────────────────
+
+  it('onModalConfirm() sin pack seleccionado no hace nada', () => {
+    component.selectedPackForModal.set(null);
+    expect(() => component.onModalConfirm(1)).not.toThrow();
+    expect(shopSpy.openPacks).not.toHaveBeenCalled();
+  });
+
+  it('onModalConfirm() con pack abre sobres y arma el batch', fakeAsync(() => {
+    const pack = { id: 1, name: 'Starter', packImageUrl: '', price: 100 } as any;
+    component.packs.set([pack]);
+    component.selectedPackForModal.set(pack);
+    shopSpy.openPacks.and.returnValue(of([
+      { cards: [{ id: 'c1', name: 'Pikachu', types: ['Lightning'], rarity: 'Common', hp: 60, supertype: 'Pokémon', imageSmallUrl: '' }] }
+    ] as any));
+
+    component.onModalConfirm(1);
+    tick();
+
+    expect(component.openingBatch().length).toBe(1);
+    expect(component.openingBatch()[0].cards.length).toBe(1);
+    expect(component.purchasingPack()).toBeFalse();
+    expect(component.selectedPackForModal()).toBeNull();
+  }));
+
+  it('onModalConfirm() maneja error de openPacks', fakeAsync(() => {
+    const pack = { id: 1, name: 'Starter', packImageUrl: '', price: 100 } as any;
+    component.packs.set([pack]);
+    component.selectedPackForModal.set(pack);
+    shopSpy.openPacks.and.returnValue(throwError(() => ({ error: { message: 'sin coins' } })));
+
+    component.onModalConfirm(1);
+    tick();
+
+    expect(component.errorMsg()).toBe('sin coins');
+    expect(component.purchasingPack()).toBeFalse();
+    expect(component.selectedPackForModal()).toBeNull();
+  }));
+
+  // ── onGoToCollection ──────────────────────────────────────────────────────
+
+  it('onGoToCollection() limpia el batch y navega a colección', () => {
+    const router = TestBed.inject(Router);
+    const navSpy = spyOn(router, 'navigate');
+    component.openingBatch.set([{ pack: {} as any, theme: {} as any, cards: [] }]);
+    component.onGoToCollection();
+    expect(component.openingBatch()).toEqual([]);
+    expect(navSpy).toHaveBeenCalledWith(['/launcher/collection']);
+  });
+
+  // ── getPackTheme ──────────────────────────────────────────────────────────
+
+  it('getPackTheme() retorna el tema del pack', () => {
+    const pack = { id: 1, name: 'Starter' } as any;
+    component.packs.set([pack]);
+    const result = component.getPackTheme(pack);
+    expect(result).toBeDefined();
+  });
+
+  // ── loadPacks error ───────────────────────────────────────────────────────
+
+  it('loadPacks error setea errorMsg', fakeAsync(() => {
+    shopSpy.getPacks.and.returnValue(throwError(() => new Error('fail')));
+    (component as any).loadPacks(true);
+    tick();
+    expect(component.errorMsg()).toBe('SHOP.ERROR.LOAD_PACKS');
+    expect(component.packsLoading()).toBeFalse();
+  }));
+
+  // ── loadCoinPackages error ────────────────────────────────────────────────
+
+  it('loadCoinPackages error setea coinPackagesLoading a false', fakeAsync(() => {
+    shopSpy.getCoinPackages.and.returnValue(throwError(() => new Error('fail')));
+    (component as any).loadCoinPackages();
+    tick();
+    expect(component.coinPackagesLoading()).toBeFalse();
+  }));
+
+  // ── loadHistory error ─────────────────────────────────────────────────────
+
+  it('loadHistory error setea historyLoading a false', fakeAsync(() => {
+    shopSpy.getPaymentHistory.and.returnValue(throwError(() => new Error('fail')));
+    (component as any).loadHistory(0, 10);
+    tick();
+    expect((component as any).historyLoading()).toBeFalse();
+  }));
+
+  // ── handlePaymentCallback ─────────────────────────────────────────────────
+
+  it('handlePaymentCallback success con payment_id llama confirmPayment', fakeAsync(() => {
+    shopSpy.confirmPayment.and.returnValue(of(undefined as any));
+    const route = TestBed.inject(ActivatedRoute);
+    (route.snapshot.queryParamMap as any).get = (key: string) => {
+      if (key === 'payment') return 'success';
+      if (key === 'payment_id') return '123';
+      return null;
+    };
+    (component as any).handlePaymentCallback();
+    tick();
+    expect(shopSpy.confirmPayment).toHaveBeenCalledWith('123');
+    discardPeriodicTasks();
+  }));
+
+  it('handlePaymentCallback success sin payment_id llama getBalance', fakeAsync(() => {
+    shopSpy.getBalance.and.returnValue(of(1200));
+    const route = TestBed.inject(ActivatedRoute);
+    (route.snapshot.queryParamMap as any).get = (key: string) =>
+      key === 'payment' ? 'success' : null;
+    (component as any).handlePaymentCallback();
+    tick();
+    expect(shopSpy.getBalance).toHaveBeenCalled();
+    discardPeriodicTasks();
+  }));
+
+  it('handlePaymentCallback payment=pending setea paymentStatus', fakeAsync(() => {
+    const route = TestBed.inject(ActivatedRoute);
+    (route.snapshot.queryParamMap as any).get = (key: string) =>
+      key === 'payment' ? 'pending' : null;
+    (component as any).handlePaymentCallback();
+    expect(component.paymentStatus()).toBe('pending');
+    discardPeriodicTasks();
+  }));
+
+  // ── checkPendingPayment ───────────────────────────────────────────────────
+
+  it('checkPendingPayment sin pendingId no llama confirmPending', () => {
+    sessionStorage.removeItem('pendingMpPaymentId');
+    (component as any).checkPendingPayment();
+    expect(shopSpy.confirmPending).not.toHaveBeenCalled();
+  });
+
+  it('checkPendingPayment con pendingId llama confirmPending y setea success', fakeAsync(() => {
+    sessionStorage.setItem('pendingMpPaymentId', '55');
+    shopSpy.confirmPending.and.returnValue(of(undefined));
+    shopSpy.getBalance.and.returnValue(of(1100));
+    (component as any).checkPendingPayment();
+    tick();
+    expect(component.paymentStatus()).toBe('success');
+    sessionStorage.removeItem('pendingMpPaymentId');
+    discardPeriodicTasks();
+  }));
+
+  it('checkPendingPayment con pendingId error limpia sessionStorage', fakeAsync(() => {
+    sessionStorage.setItem('pendingMpPaymentId', '55');
+    shopSpy.confirmPending.and.returnValue(throwError(() => new Error('fail')));
+    shopSpy.getBalance.and.returnValue(of(1000));
+    (component as any).checkPendingPayment();
+    tick();
+    expect(sessionStorage.getItem('pendingMpPaymentId')).toBeNull();
+  }));
+
+  // ── queryParam tab ────────────────────────────────────────────────────────
+
+  it('queryParam tab=coins activa tab de coins al iniciar', async () => {
+    const routeSpy = jasmine.createSpyObj('ActivatedRoute', [], {
+      snapshot: { queryParamMap: { get: (k: string) => k === 'tab' ? 'coins' : null } }
+    });
+    shopSpy.confirmPayment.and.returnValue(of(undefined as any));
+    await TestBed.resetTestingModule().configureTestingModule({
+      imports: [ShopComponent, TranslateModule.forRoot()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ShopService, useValue: shopSpy },
+        { provide: ShopThemeService, useValue: jasmine.createSpyObj('ShopThemeService', { getTheme: {} }) },
+        { provide: ActivatedRoute, useValue: routeSpy },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+    const f = TestBed.createComponent(ShopComponent);
+    f.detectChanges();
+    expect(f.componentInstance.activeTab()).toBe('coins');
+    f.destroy();
+  });
+
+  // ── confirmPayment error ──────────────────────────────────────────────────
+
+  it('handlePaymentCallback success con payment_id error en confirmPayment setea errorMsg', fakeAsync(() => {
+    shopSpy.confirmPayment.and.returnValue(throwError(() => new Error('fail')));
+    shopSpy.getBalance.and.returnValue(of(1000));
+    const route = TestBed.inject(ActivatedRoute);
+    (route.snapshot.queryParamMap as any).get = (key: string) => {
+      if (key === 'payment') return 'success';
+      if (key === 'payment_id') return '999';
+      return null;
+    };
+    (component as any).handlePaymentCallback();
+    tick();
+    expect(component.errorMsg()).toBe('SHOP.ERROR.PAYMENT_CREDIT');
+    discardPeriodicTasks();
   }));
 });

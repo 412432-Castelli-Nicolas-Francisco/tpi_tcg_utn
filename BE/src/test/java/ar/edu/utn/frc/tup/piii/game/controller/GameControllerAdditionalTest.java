@@ -48,7 +48,7 @@ class GameControllerAdditionalTest {
     void createGame_delegatesToCreationService() {
         User user = new User();
         user.setId(10L);
-        CreateGameRequest request = new CreateGameRequest(1L, "PVE", "EASY", null, null, null);
+        CreateGameRequest request = new CreateGameRequest(1L, "PVE", "EASY", null, null, null, null);
         CreateGameResponse expected = new CreateGameResponse(100L, "ACTIVE");
         when(gameCreationService.createGame(10L, request)).thenReturn(expected);
 
@@ -66,7 +66,7 @@ class GameControllerAdditionalTest {
                 .password("pass")
                 .authorities("ROLE_USER")
                 .build();
-        CreateGameRequest request = new CreateGameRequest(1L, "PVE", "EASY", null, null, null);
+        CreateGameRequest request = new CreateGameRequest(1L, "PVE", "EASY", null, null, null, null);
         CreateGameResponse expected = new CreateGameResponse(200L, "ACTIVE");
         when(gameCreationService.createGame(55L, request)).thenReturn(expected);
 

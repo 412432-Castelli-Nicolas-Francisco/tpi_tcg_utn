@@ -9,6 +9,7 @@ package ar.edu.utn.frc.tup.piii.game.dto;
  * @param player2Id      required when matchType=ROOM: second human player's user id
  * @param player2DeckId  required when matchType=ROOM: second human player's deck id
  * @param roomCode       required when matchType=ROOM: the 6-char room code
+ * @param language       optional UI language for PVE bot chat: "es" (default) or "en"
  */
 public record CreateGameRequest(
     Long deckId,
@@ -16,5 +17,6 @@ public record CreateGameRequest(
     String botDifficulty,
     Long player2Id,
     Long player2DeckId,
-    String roomCode
+    String roomCode,
+    String language
 ) {}

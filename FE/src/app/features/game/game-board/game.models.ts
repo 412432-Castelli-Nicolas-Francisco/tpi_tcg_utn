@@ -269,6 +269,8 @@ export interface CreateGameRequest {
   deckId: number;
   matchType: 'PVE' | 'PVP';
   botDifficulty?: 'EASY' | 'MEDIUM' | 'HARD';
+  /** UI language for PVE bot chat, sourced from in-game Settings. */
+  language?: 'es' | 'en';
 }
 
 export interface CreateGameResponse {

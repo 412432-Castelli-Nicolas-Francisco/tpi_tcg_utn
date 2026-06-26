@@ -157,6 +157,27 @@ class BotChatServiceAdditionalTest {
         assertThat(BotChatService.phrasesFor("HERNAN", "UNKNOWN_TRIGGER")).isNull();
     }
 
+    @Test
+    void phrasesFor_englishLanguage_returnsEnglishPhrases() {
+        assertThat(BotChatService.phrasesFor("en", "HERNAN", "WELCOME"))
+            .isNotEmpty()
+            .isNotEqualTo(BotChatService.phrasesFor("es", "HERNAN", "WELCOME"));
+    }
+
+    @Test
+    void phrasesFor_spanishAndNullLanguage_returnLegacyPhrases() {
+        assertThat(BotChatService.phrasesFor("es", "HERNAN", "WELCOME"))
+            .isEqualTo(BotChatService.phrasesFor("HERNAN", "WELCOME"));
+        assertThat(BotChatService.phrasesFor(null, "HERNAN", "WELCOME"))
+            .isEqualTo(BotChatService.phrasesFor("HERNAN", "WELCOME"));
+    }
+
+    @Test
+    void phrasesFor_englishUnknownPersonality_fallsBackToHernan() {
+        assertThat(BotChatService.phrasesFor("en", "UNKNOWN_PERSON", "WELCOME"))
+            .isEqualTo(BotChatService.phrasesFor("en", "HERNAN", "WELCOME"));
+    }
+
     // -------------------------------------------------------------------------
     // onGameEvent filters
     // -------------------------------------------------------------------------

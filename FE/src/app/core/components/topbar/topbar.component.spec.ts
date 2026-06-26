@@ -7,10 +7,10 @@ import { CollectionService } from '../../../shared/services/collection.service';
 import { LogoutModalService } from '../../services/logout-modal.service';
 import { SettingsModalService } from '../../services/settings-modal.service';
 import { GameService } from '../../../features/game/game-board/game.service';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { signal, computed } from '@angular/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 
@@ -28,15 +28,19 @@ describe('TopbarComponent', () => {
       isDrawerOpen: signal(false),
       pendingRequestsCount: computed(() => 0),
       totalBadgeCount: computed(() => 0),
+      requests: computed(() => []),
+      invitations: computed(() => []),
+      unseenRequestsCount: computed(() => 0),
+      pendingInvitationsCount: computed(() => 0),
     });
     const shopSpy = jasmine.createSpyObj('ShopService', ['getBalance'], {
       balance: signal(500),
       coinDelta: signal(0),
     });
-    const collectionSpy = jasmine.createSpyObj('CollectionService', ['getStats']);
+    const collectionSpy = jasmine.createSpyObj('CollectionService', ['getStats', 'getCollectionView', 'getMyCollection']);
     const logoutSpy = jasmine.createSpyObj('LogoutModalService', ['show']);
     const settingsSpy = jasmine.createSpyObj('SettingsModalService', ['show']);
-    const gameSpy = jasmine.createSpyObj('GameService', ['loadActiveGame', 'clearActiveGame'], {
+    const gameSpy = jasmine.createSpyObj('GameService', ['loadActiveGame', 'clearActiveGame', 'processAction'], {
       activeGame: signal(null),
     });
 
@@ -218,5 +222,121 @@ describe('TopbarComponent', () => {
     component.toggleMobileMenu(e);
     expect(component.showMobileMenu()).toBeTrue();
     expect(component.showUserMenu()).toBeFalse();
+  });
+
+  // ── prefetchRoute ──────────────────────────────────────────────────────────
+
+  it('prefetchRoute collection llama getCollectionView', () => {
+    const collectionSvc = TestBed.inject(CollectionService) as jasmine.SpyObj<CollectionService>;
+    collectionSvc.getCollectionView.and.returnValue(of({} as any));
+    component.prefetchRoute('collection');
+    expect(collectionSvc.getCollectionView).toHaveBeenCalled();
+  });
+
+  it('prefetchRoute decks llama getMyCollection', () => {
+    const collectionSvc = TestBed.inject(CollectionService) as jasmine.SpyObj<CollectionService>;
+    collectionSvc.getMyCollection.and.returnValue(of([] as any));
+    component.prefetchRoute('decks');
+    expect(collectionSvc.getMyCollection).toHaveBeenCalled();
+  });
+
+  it('prefetchRoute otro id no llama nada', () => {
+    const collectionSvc = TestBed.inject(CollectionService) as jasmine.SpyObj<CollectionService>;
+    component.prefetchRoute('home');
+    expect(collectionSvc.getCollectionView).not.toHaveBeenCalled();
+    expect(collectionSvc.getMyCollection).not.toHaveBeenCalled();
+  });
+
+  // ── goToShopCoins ─────────────────────────────────────────────────────────
+
+  it('goToShopCoins() navega al shop con tab=coins', () => {
+    const router = TestBed.inject(Router);
+    const navSpy = spyOn(router, 'navigate');
+    component.goToShopCoins();
+    expect(navSpy).toHaveBeenCalledWith(['/launcher/shop'], { queryParams: { tab: 'coins' } });
+  });
+
+  // ── toggleFriendsDrawer ───────────────────────────────────────────────────
+
+  it('toggleFriendsDrawer() llama friendService.toggleDrawer', () => {
+    const friendSvc = TestBed.inject(FriendService) as jasmine.SpyObj<FriendService>;
+    component.showNotificationsDropdown.set(true);
+    component.showUserMenu.set(true);
+    const e = { stopPropagation: () => {} } as MouseEvent;
+    component.toggleFriendsDrawer(e);
+    expect(friendSvc.toggleDrawer).toHaveBeenCalled();
+    expect(component.showNotificationsDropdown()).toBeFalse();
+    expect(component.showUserMenu()).toBeFalse();
+  });
+
+  // ── dismissActiveGame ─────────────────────────────────────────────────────
+
+  it('dismissActiveGame() limpia el active game y cierra menú', () => {
+    const gameSvc = TestBed.inject(GameService) as jasmine.SpyObj<GameService>;
+    component.showActiveGameMenu.set(true);
+    component.showFinalizeConfirm.set(true);
+    component.dismissActiveGame();
+    expect(gameSvc.clearActiveGame).toHaveBeenCalled();
+    expect(component.showActiveGameMenu()).toBeFalse();
+    expect(component.showFinalizeConfirm()).toBeFalse();
+  });
+
+  // ── openSettings / logout ─────────────────────────────────────────────────
+
+  it('openSettings() muestra el modal de settings y cierra user menu', () => {
+    const settingsSvc = TestBed.inject(SettingsModalService) as jasmine.SpyObj<SettingsModalService>;
+    component.showUserMenu.set(true);
+    component.openSettings();
+    expect(settingsSvc.show).toHaveBeenCalled();
+    expect(component.showUserMenu()).toBeFalse();
+  });
+
+  it('logout() muestra el modal de logout y cierra user menu', () => {
+    const logoutSvc = TestBed.inject(LogoutModalService) as jasmine.SpyObj<LogoutModalService>;
+    component.showUserMenu.set(true);
+    component.logout();
+    expect(logoutSvc.show).toHaveBeenCalled();
+    expect(component.showUserMenu()).toBeFalse();
+  });
+
+  // ── resumeActiveGame ──────────────────────────────────────────────────────
+
+  it('resumeActiveGame() navega al juego activo', () => {
+    const gameSvc = TestBed.inject(GameService) as jasmine.SpyObj<GameService>;
+    const router = TestBed.inject(Router);
+    const navSpy = spyOn(router, 'navigate');
+    (gameSvc.activeGame as any).set({ gameId: 42 });
+    component.resumeActiveGame();
+    expect(navSpy).toHaveBeenCalledWith(['/game', 42]);
+    (gameSvc.activeGame as any).set(null);
+  });
+
+  // ── confirmFinalize() success / error ─────────────────────────────────────
+
+  it('confirmFinalize() success limpia el juego activo', (done) => {
+    const gameSvc = TestBed.inject(GameService) as jasmine.SpyObj<GameService>;
+    (gameSvc.activeGame as any).set({ gameId: 99 });
+    gameSvc.processAction.and.returnValue(of({} as any));
+    component.confirmFinalize();
+    setTimeout(() => {
+      expect(component.isFinalizing()).toBeFalse();
+      expect(component.showFinalizeConfirm()).toBeFalse();
+      expect(gameSvc.clearActiveGame).toHaveBeenCalled();
+      (gameSvc.activeGame as any).set(null);
+      done();
+    });
+  });
+
+  it('confirmFinalize() error setea finalizeError', (done) => {
+    const gameSvc = TestBed.inject(GameService) as jasmine.SpyObj<GameService>;
+    (gameSvc.activeGame as any).set({ gameId: 99 });
+    gameSvc.processAction.and.returnValue(throwError(() => ({ error: { message: 'ya terminó' } })));
+    component.confirmFinalize();
+    setTimeout(() => {
+      expect(component.isFinalizing()).toBeFalse();
+      expect(component.finalizeError()).toBe('ya terminó');
+      (gameSvc.activeGame as any).set(null);
+      done();
+    });
   });
 });

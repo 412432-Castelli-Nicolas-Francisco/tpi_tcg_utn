@@ -539,4 +539,56 @@ describe('optimistic-predictors', () => {
       expect(predictReplaceActiveAfterKO(1, makeAction({ targetPokemonId: 'missing' }))(state)).toBe(state);
     });
   });
+
+  // ── player2 como actor ───────────────────────────────────────────────────
+
+  describe('player2 actions update p2 board', () => {
+    it('predictPlaceBench con player2 agrega carta al bench de player2', () => {
+      const state = makeState({
+        player2: makeBoard({ userId: 2, hand: ['card-p2'], bench: [] }),
+        currentTurnPlayerId: 2,
+      });
+      const next = predictPlaceBench(2, makeAction({ type: ActionType.PLACE_BENCH, cardId: 'card-p2' }))(state);
+      expect(next.player2?.bench?.length).toBe(1);
+      expect(next.player2?.hand).not.toContain('card-p2');
+    });
+
+    it('predictPlaceActive con player2 pone carta como active de player2', () => {
+      const state = makeState({
+        player2: makeBoard({ userId: 2, hand: ['act-p2'], active: null }),
+        currentTurnPlayerId: 2,
+      });
+      const next = predictPlaceActive(2, makeAction({ type: ActionType.PLACE_ACTIVE, cardId: 'act-p2' }))(state);
+      expect(next.player2?.active).not.toBeNull();
+      expect(next.player2?.hand).not.toContain('act-p2');
+    });
+
+    it('predictAttachEnergy con player2 adjunta energía al active de player2', () => {
+      const active = makePokemon('p2-active');
+      const state = makeState({
+        player2: makeBoard({ userId: 2, hand: ['energy-p2'], active }),
+        energyAttachedThisTurn: false,
+        currentTurnPlayerId: 2,
+      });
+      const next = predictAttachEnergy(2, makeAction({ type: ActionType.ATTACH_ENERGY, cardId: 'energy-p2', targetPokemonId: 'p2-active' }))(state);
+      expect(next.player2?.active?.attachedEnergies).toContain('energy-p2');
+    });
+
+    it('predictEndTurn con player2 cambia el turno a player1', () => {
+      const state = makeState({ currentTurnPlayerId: 2 });
+      const next = predictEndTurn(2, makeAction({ type: ActionType.END_TURN }))(state);
+      expect(next.currentTurnPlayerId).toBe(1);
+    });
+
+    it('predictTakePrize con player2 decrementa prizesCount de player2', () => {
+      const state = makeState({
+        player2: makeBoard({ userId: 2, prizesCount: 3, handCount: 5 }),
+        currentTurnPlayerId: 2,
+        awaitingPrize: true,
+        awaitingPrizePlayerId: 2,
+      });
+      const next = predictTakePrize(2, makeAction({ type: ActionType.TAKE_PRIZE }))(state);
+      expect(next.player2?.prizesCount).toBe(2);
+    });
+  });
 });

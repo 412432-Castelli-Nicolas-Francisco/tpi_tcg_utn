@@ -173,7 +173,7 @@ export const appConfig: ApplicationConfig = {
             ? authService.getMe().pipe(
                 tap((user) => {
                   authService.setCurrentUser(user);
-                  authService.claimSession();
+                  authService.adoptOrClaimSession();
                 }),
                 catchError(() => of(null))
               )

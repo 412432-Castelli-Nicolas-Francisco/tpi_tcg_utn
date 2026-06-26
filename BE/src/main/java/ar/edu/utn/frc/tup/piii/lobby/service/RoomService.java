@@ -214,7 +214,7 @@ public class RoomService {
             creator.getUserId(),
             new CreateGameRequest(
                 creator.getDeckId(), "ROOM", null,
-                joiner.getUserId(), joiner.getDeckId(), room.getRoomCode()
+                joiner.getUserId(), joiner.getDeckId(), room.getRoomCode(), null
             )
         );
         room.setGameId(game.gameId());

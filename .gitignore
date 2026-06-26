@@ -73,3 +73,6 @@ PERFORMANCE_REPORT.md
 
 # ── PDFs generados del handoff ────────────────────────────────
 docs/09-handoff/*.pdf
+
+# Playwright artifacts (root-level stray runs)
+/test-results/

@@ -450,4 +450,56 @@ describe('CollectionStatsComponent', () => {
     component.onInspectUp();
     expect((component as any).insDragging).toBeFalse();
   });
+
+  // ── onInspectHover / onInspectHoverEnd ────────────────────────────────────
+
+  it('onInspectHover() no hace nada cuando está arrastrando', () => {
+    (component as any).insDragging = true;
+    component.onInspectHover({ clientX: 100, clientY: 100, currentTarget: document.createElement('div') } as any);
+    expect((component as any).insHovering).toBeFalse();
+  });
+
+  it('onInspectHover() actualiza hovering cuando no está arrastrando', () => {
+    spyOn(window, 'requestAnimationFrame').and.returnValue(1 as any);
+    (component as any).insDragging = false;
+    const div = document.createElement('div');
+    spyOn(div, 'getBoundingClientRect').and.returnValue({ left: 0, top: 0, width: 200, height: 300 } as DOMRect);
+    component.onInspectHover({ clientX: 50, clientY: 50, currentTarget: div } as any);
+    expect((component as any).insHovering).toBeTrue();
+  });
+
+  it('onInspectHoverEnd() no hace nada cuando está arrastrando', () => {
+    (component as any).insDragging = true;
+    (component as any).insHovering = true;
+    component.onInspectHoverEnd();
+    expect((component as any).insHovering).toBeTrue();
+  });
+
+  it('onInspectHoverEnd() limpia hovering cuando no está arrastrando', () => {
+    spyOn(window, 'requestAnimationFrame').and.returnValue(1 as any);
+    (component as any).insDragging = false;
+    (component as any).insHovering = true;
+    component.onInspectHoverEnd();
+    expect((component as any).insHovering).toBeFalse();
+  });
+
+  // ── onInspectReset ────────────────────────────────────────────────────────
+
+  it('onInspectReset() resetea la rotación a 0', () => {
+    spyOn(window, 'requestAnimationFrame').and.returnValue(1 as any);
+    (component as any).insRotX = 30;
+    (component as any).insRotY = 30;
+    component.onInspectReset();
+    expect((component as any).insRotX).toBe(0);
+    expect((component as any).insRotY).toBe(0);
+  });
+
+  // ── closeInspect con insRaf activo ───────────────────────────────────────
+
+  it('closeInspect() cancela insRaf si hay uno activo', () => {
+    spyOn(window, 'cancelAnimationFrame');
+    (component as any).insRaf = 42;
+    (component as any).closeInspect();
+    expect(window.cancelAnimationFrame).toHaveBeenCalledWith(42);
+  });
 });
