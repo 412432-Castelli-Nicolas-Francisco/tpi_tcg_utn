@@ -1,257 +1,310 @@
 <div class="drawer">
-  <!-- Header -->
-  <div class="drawer-header">
-    <div class="drawer-header-left">
-      <div class="drawer-header-icon" aria-hidden="true">
-        <ng-icon name="heroUsers" size="16" />
+  @if (addFriendOpen()) {
+    <!-- ── Add Friend Subpanel ── -->
+    <div class="subpanel-header">
+      <button type="button" class="back-btn" (click)="toggleAddFriend()">
+        <ng-icon name="heroChevronLeft" size="14" />
+        {{ 'FRIENDS.BACK' | translate }}
+      </button>
+      <span class="subpanel-title">{{ 'FRIENDS.ADD_FRIEND' | translate }}</span>
+      <button type="button" class="drawer-close" (click)="close()" aria-label="Close">
+        <ng-icon name="heroXMark" size="14" />
+      </button>
+    </div>
+
+    <div class="subpanel-body">
+      <p class="subpanel-desc">{{ 'FRIENDS.ADD_DESC' | translate }}</p>
+      <div class="add-friend-row">
+        <input
+          class="add-friend-input"
+          type="text"
+          [placeholder]="'FRIENDS.ADD_PLACEHOLDER' | translate"
+          [formControl]="addFriendControl"
+          (keydown.enter)="sendRequest()"
+          autocomplete="off"
+          autofocus
+        />
+        <button
+          type="button"
+          class="add-friend-send"
+          [disabled]="addFriendControl.invalid || addFriendStatus() === 'loading'"
+          (click)="sendRequest()"
+        >
+          <ng-icon name="heroPaperAirplane" size="13" />
+        </button>
       </div>
-      <h2 class="drawer-title">{{ 'FRIENDS.TITLE' | translate }}</h2>
-    </div>
-    <div class="drawer-header-actions">
-      <button type="button" class="header-btn add-btn" (click)="openModal()">
-        <ng-icon name="heroUserPlus" size="14" />
-        {{ 'FRIENDS.ADD_FRIEND' | translate }}
-      </button>
-    </div>
-  </div>
-
-  <!-- Pending Requests Zone -->
-  @if (pendingRequestsCount() > 0) {
-    <div class="notifications-zone requests-zone">
-      <button type="button" class="invitation-card requests-banner" (click)="openModal()">
-        <span class="inv-avatar requests-avatar">
-          <ng-icon name="heroUserPlus" size="14" />
+      @if (addFriendStatus() === 'success') {
+        <span class="add-feedback add-feedback--success">
+          <ng-icon name="heroCheckCircle" size="12" />
+          {{ 'FRIENDS.ADD_SUCCESS' | translate }}
         </span>
-        <div class="inv-info">
-          <span class="inv-name">{{ 'FRIENDS.REQUESTS_TITLE' | translate }}</span>
-          <span class="inv-mode">{{ pendingRequestsCount() }} {{ 'FRIENDS.PENDING' | translate }}</span>
-        </div>
-        <ng-icon name="heroChevronRight" size="14" class="banner-chevron" />
-      </button>
-    </div>
-  }
-
-  <!-- Game Invitations Zone -->
-  @if (visibleInvitations().length > 0) {
-    <div class="notifications-zone invitations-zone">
-      @for (inv of visibleInvitations(); track inv.id) {
-        <div class="invitation-card" [class.dismissing]="isDismissing(inv.id)">
-          <span class="inv-avatar">{{ inv.fromInitials }}</span>
-          <div class="inv-info">
-            <span class="inv-name">{{ inv.fromUsername }}</span>
-            <span class="inv-mode">{{ inv.mode }}</span>
-          </div>
-          <div class="inv-actions">
-            <button type="button" class="action-btn accept" aria-label="Aceptar" (click)="acceptInvitation(inv.id)">
-              <ng-icon name="heroCheck" size="13" />
-            </button>
-            <button type="button" class="action-btn decline" aria-label="Rechazar" (click)="declineInvitation(inv.id)">
-              <ng-icon name="heroXMark" size="13" />
-            </button>
-          </div>
-        </div>
+      }
+      @if (addFriendStatus() === 'error') {
+        <span class="add-feedback add-feedback--error">{{ addFriendError() }}</span>
       }
     </div>
-  }
 
-  <!-- Unread Messages Zone -->
-  @if (unreadConversations().length > 0) {
-    <div class="notifications-zone messages-zone">
-      @for (item of unreadConversations(); track item.friend.id) {
-        <button type="button" class="invitation-card message-card" (click)="openChat(item.friend.id)">
-          <span class="inv-avatar message-avatar">{{ item.friend.avatarInitials }}</span>
-          <div class="inv-info">
-            <span class="inv-name">{{ item.friend.username }}</span>
-            @if (item.lastMessage) {
-              <span class="inv-mode message-preview">{{ item.lastMessage.content }}</span>
+    <div class="sent-requests-zone">
+      <div class="sent-requests-header">
+        <ng-icon name="heroEnvelope" size="12" />
+        <span class="sent-requests-label">{{ 'FRIENDS.SENT_REQUESTS' | translate }}</span>
+      </div>
+      <div class="sent-requests-empty">
+        <ng-icon name="heroUserGroup" size="20" />
+        <span>{{ 'FRIENDS.SENT_REQUESTS_EMPTY' | translate }}</span>
+      </div>
+    </div>
+
+  } @else {
+    <!-- ── Header ── -->
+    <div class="drawer-header">
+      <div class="drawer-header-left">
+        <div class="drawer-header-icon" aria-hidden="true">
+          <ng-icon name="heroUsers" size="16" />
+        </div>
+        <h2 class="drawer-title">{{ 'FRIENDS.TITLE' | translate }}</h2>
+      </div>
+      <div class="drawer-header-actions">
+        <button
+          type="button"
+          class="folder-create-btn"
+          [class.active]="creatingFolder()"
+          (click)="startCreateFolder()"
+          [attr.title]="'FRIENDS.FOLDERS.NEW' | translate"
+        >
+          <ng-icon name="heroRectangleStack" size="13" />
+        </button>
+        <button type="button" class="header-btn add-btn" (click)="toggleAddFriend()">
+          <ng-icon name="heroUserPlus" size="14" />
+          {{ 'FRIENDS.ADD_FRIEND' | translate }}
+        </button>
+        <button type="button" class="drawer-close" (click)="close()" aria-label="Close">
+          <ng-icon name="heroXMark" size="14" />
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Search Bar ── -->
+    <div class="search-bar">
+      <ng-icon name="heroMagnifyingGlass" size="14" class="search-icon" />
+      <input
+        class="search-input"
+        type="text"
+        [placeholder]="'FRIENDS.SEARCH_PLACEHOLDER' | translate"
+        [value]="searchQuery()"
+        (input)="onSearchInput($event)"
+        autocomplete="off"
+      />
+    </div>
+
+    <!-- ── Create Folder Inline Form ── -->
+    @if (creatingFolder()) {
+      <div class="create-folder-form">
+        <ng-icon name="heroRectangleStack" size="11" class="folder-form-icon" />
+        <input
+          class="folder-form-input"
+          type="text"
+          [placeholder]="'FRIENDS.FOLDERS.PLACEHOLDER' | translate"
+          [formControl]="newFolderControl"
+          (keydown.enter)="confirmCreateFolder()"
+          (keydown.escape)="cancelCreateFolder()"
+          autofocus
+        />
+        <button
+          type="button"
+          class="folder-form-confirm"
+          [disabled]="newFolderControl.invalid"
+          (click)="confirmCreateFolder()"
+        >
+          <ng-icon name="heroCheck" size="11" />
+        </button>
+        <button type="button" class="folder-form-cancel" (click)="cancelCreateFolder()">
+          <ng-icon name="heroXMark" size="11" />
+        </button>
+      </div>
+    }
+
+    <!-- ── Notifications ── -->
+    @if (hasAnyRequests()) {
+      <div class="notifications-zone requests-zone">
+        @for (req of requests(); track req.id) {
+          <div class="invitation-card requests-card" [class.dismissing]="isDismissing(req.friendshipId)">
+            <span class="inv-avatar requests-avatar">{{ req.fromInitials }}</span>
+            <div class="inv-info">
+              <span class="inv-name">{{ req.fromUsername }}</span>
+              <span class="inv-mode">{{ 'FRIENDS.REQUESTS_TITLE' | translate }}</span>
+            </div>
+            <div class="inv-actions">
+              <button type="button" class="action-btn accept" [attr.aria-label]="'FRIENDS.ARIA_ACCEPT' | translate" (click)="acceptRequest(req.friendshipId)">
+                <ng-icon name="heroCheck" size="13" />
+              </button>
+              <button type="button" class="action-btn decline" [attr.aria-label]="'FRIENDS.ARIA_DECLINE' | translate" (click)="declineRequest(req.friendshipId)">
+                <ng-icon name="heroXMark" size="13" />
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    @if (visibleInvitations().length > 0) {
+      <div class="notifications-zone invitations-zone">
+        @for (inv of visibleInvitations(); track inv.id) {
+          <div class="invitation-card" [class.dismissing]="isDismissing(inv.id)">
+            <span class="inv-avatar">{{ inv.fromInitials }}</span>
+            <div class="inv-info">
+              <span class="inv-name">{{ inv.fromUsername }}</span>
+              <span class="inv-mode">{{ inv.mode }}</span>
+            </div>
+            <div class="inv-actions">
+              <button type="button" class="action-btn accept" aria-label="Aceptar" (click)="acceptInvitation(inv.id)">
+                <ng-icon name="heroCheck" size="13" />
+              </button>
+              <button type="button" class="action-btn decline" aria-label="Rechazar" (click)="declineInvitation(inv.id)">
+                <ng-icon name="heroXMark" size="13" />
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ── Body ── -->
+    <div class="drawer-body">
+
+      <!-- AMIGOS (unassigned, non-offline friends) -->
+      <div
+        class="section"
+        [class.drop-target]="isDropTarget('__amigos__')"
+        (dragover)="onDragOver($event, '__amigos__')"
+        (dragleave)="onDragLeave($event, '__amigos__')"
+        (drop)="onDrop($event, null)"
+      >
+        <button type="button" class="section-toggle" (click)="amigosCollapsed.update(v => !v)">
+          <ng-icon [name]="amigosCollapsed() ? 'heroChevronRight' : 'heroChevronDown'" size="9" class="section-chevron" />
+          <span class="section-name">{{ 'FRIENDS.FOLDERS.DEFAULT_SECTION' | translate | uppercase }}</span>
+          <span class="section-count">{{ unassignedFriends().length }}</span>
+          @if (isDropTarget('__amigos__')) {
+            <span class="drop-hint">
+              <ng-icon name="heroArrowRight" size="9" />
+              {{ 'FRIENDS.FOLDERS.DROP_HERE' | translate }}
+            </span>
+          }
+        </button>
+        @if (!amigosCollapsed()) {
+          <div class="section-body">
+            @for (friend of unassignedFriends(); track friend.id) {
+              <ng-container [ngTemplateOutlet]="friendRowTpl" [ngTemplateOutletContext]="{$implicit: friend}" />
             }
           </div>
-          <span class="message-badge">{{ item.count }}</span>
-        </button>
+        }
+      </div>
+
+      <!-- Custom Folders -->
+      @for (folder of folders(); track folder.id) {
+        <div
+          class="section"
+          [class.drop-target]="isDropTarget(folder.id)"
+          (dragover)="onDragOver($event, folder.id)"
+          (dragleave)="onDragLeave($event, folder.id)"
+          (drop)="onDrop($event, folder.id)"
+        >
+          <div class="section-header-wrap">
+            <button type="button" class="section-toggle" (click)="toggleFolderCollapsed(folder.id)">
+              <ng-icon [name]="isFolderCollapsed(folder.id) ? 'heroChevronRight' : 'heroChevronDown'" size="9" class="section-chevron" />
+              <span class="section-name section-name--folder">{{ folder.name | uppercase }}</span>
+              <span class="section-count">{{ onlineFriendsInFolder(folder) }}/{{ folder.memberIds.length }}</span>
+              @if (isDropTarget(folder.id)) {
+                <span class="drop-hint">
+                  <ng-icon name="heroArrowRight" size="9" />
+                  {{ 'FRIENDS.FOLDERS.DROP_HERE' | translate }}
+                </span>
+              }
+            </button>
+            <button
+              type="button"
+              class="folder-delete-btn"
+              (click)="deleteFolder(folder.id)"
+              [attr.aria-label]="'FRIENDS.FOLDERS.DELETE' | translate"
+            >
+              <ng-icon name="heroXMark" size="9" />
+            </button>
+          </div>
+          @if (!isFolderCollapsed(folder.id)) {
+            <div class="section-body">
+              @for (friend of friendsInFolder(folder); track friend.id) {
+                <ng-container [ngTemplateOutlet]="friendRowTpl" [ngTemplateOutletContext]="{$implicit: friend}" />
+              } @empty {
+                <div class="section-empty">{{ 'FRIENDS.FOLDERS.FOLDER_EMPTY' | translate }}</div>
+              }
+            </div>
+          }
+        </div>
       }
+
+      <!-- DESCONECTADO (all offline, collapsed by default) -->
+      @if (allOfflineFriends().length > 0) {
+        <div class="section">
+          <button type="button" class="section-toggle" (click)="offlineCollapsed.update(v => !v)">
+            <ng-icon [name]="offlineCollapsed() ? 'heroChevronRight' : 'heroChevronDown'" size="9" class="section-chevron" />
+            <span class="section-name">{{ 'FRIENDS.FOLDERS.OFFLINE_SECTION' | translate | uppercase }}</span>
+            <span class="section-count">{{ allOfflineFriends().length }}</span>
+          </button>
+          @if (!offlineCollapsed()) {
+            <div class="section-body">
+              @for (friend of allOfflineFriends(); track friend.id) {
+                <ng-container [ngTemplateOutlet]="friendRowTpl" [ngTemplateOutletContext]="{$implicit: friend}" />
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Empty State -->
+      @if (!hasAnyFriends()) {
+        <div class="empty-state">
+          <ng-icon name="heroUserGroup" size="32" />
+          <p>{{ 'FRIENDS.EMPTY' | translate }}</p>
+        </div>
+      }
+
     </div>
   }
-
-  <!-- Body -->
-  <div class="drawer-body">
-    <!-- Online Friends -->
-    @if (onlineFriends().length > 0) {
-      <div class="section">
-        <div class="section-header">
-          <span class="section-label">{{ 'FRIENDS.STATUS.ONLINE' | translate | uppercase }}</span>
-          <span class="section-count">{{ onlineFriends().length }}</span>
-        </div>
-        <div class="section-body">
-          @for (friend of onlineFriends(); track friend.id) {
-            <div class="friend-item" [class.dismissing]="isDismissing(friend.id)">
-              <div class="row status-online" (click)="toggleFriendActions(friend.id)">
-                <span class="row-avatar">{{ friend.avatarInitials }}</span>
-                <div class="row-info">
-                  <span class="row-name">{{ friend.username }}</span>
-                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
-                </div>
-                <span class="status-dot online"></span>
-              </div>
-              @if (expandedFriendId() === friend.id) {
-                <div class="friend-actions">
-                  <button class="friend-action-btn friend-action-btn--profile" (click)="viewProfile(friend.username)">
-                    <ng-icon name="heroUser" size="13" />
-                    {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
-                  </button>
-                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
-                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
-                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
-                  </button>
-                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend)">
-                    <ng-icon name="heroUserMinus" size="13" />
-                    {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
-                  </button>
-                </div>
-              }
-            </div>
-          }
-        </div>
-      </div>
-    }
-
-    <!-- In Game Friends -->
-    @if (inGameFriends().length > 0) {
-      <div class="section">
-        <div class="section-header">
-          <span class="section-label">{{ 'FRIENDS.STATUS.IN_GAME' | translate | uppercase }}</span>
-          <span class="section-count">{{ inGameFriends().length }}</span>
-        </div>
-        <div class="section-body">
-          @for (friend of inGameFriends(); track friend.id) {
-            <div class="friend-item" [class.dismissing]="isDismissing(friend.id)">
-              <div class="row status-in-game" (click)="toggleFriendActions(friend.id)">
-                <span class="row-avatar">{{ friend.avatarInitials }}</span>
-                <div class="row-info">
-                  <span class="row-name">{{ friend.username }}</span>
-                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
-                </div>
-                <span class="status-dot in-game"></span>
-              </div>
-              @if (expandedFriendId() === friend.id) {
-                <div class="friend-actions">
-                  <button class="friend-action-btn friend-action-btn--profile" (click)="viewProfile(friend.username)">
-                    <ng-icon name="heroUser" size="13" />
-                    {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
-                  </button>
-                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
-                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
-                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
-                  </button>
-                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend)">
-                    <ng-icon name="heroUserMinus" size="13" />
-                    {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
-                  </button>
-                </div>
-              }
-            </div>
-          }
-        </div>
-      </div>
-    }
-
-    <!-- Away Friends -->
-    @if (awayFriends().length > 0) {
-      <div class="section">
-        <div class="section-header">
-          <span class="section-label">{{ 'FRIENDS.STATUS.AWAY' | translate | uppercase }}</span>
-          <span class="section-count">{{ awayFriends().length }}</span>
-        </div>
-        <div class="section-body">
-          @for (friend of awayFriends(); track friend.id) {
-            <div class="friend-item" [class.dismissing]="isDismissing(friend.id)">
-              <div class="row status-away" (click)="toggleFriendActions(friend.id)">
-                <span class="row-avatar">{{ friend.avatarInitials }}</span>
-                <div class="row-info">
-                  <span class="row-name">{{ friend.username }}</span>
-                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
-                </div>
-                <span class="status-dot away"></span>
-              </div>
-              @if (expandedFriendId() === friend.id) {
-                <div class="friend-actions">
-                  <button class="friend-action-btn friend-action-btn--profile" (click)="viewProfile(friend.username)">
-                    <ng-icon name="heroUser" size="13" />
-                    {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
-                  </button>
-                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
-                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
-                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
-                  </button>
-                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend)">
-                    <ng-icon name="heroUserMinus" size="13" />
-                    {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
-                  </button>
-                </div>
-              }
-            </div>
-          }
-        </div>
-      </div>
-    }
-
-    <!-- Offline Friends -->
-    @if (offlineFriends().length > 0) {
-      <div class="section">
-        <div class="section-header">
-          <span class="section-label">{{ 'FRIENDS.STATUS.OFFLINE' | translate | uppercase }}</span>
-          <span class="section-count">{{ offlineFriends().length }}</span>
-        </div>
-        <div class="section-body">
-          @for (friend of offlineFriends(); track friend.id) {
-            <div class="friend-item" [class.dismissing]="isDismissing(friend.id)">
-              <div class="row status-offline" (click)="toggleFriendActions(friend.id)">
-                <span class="row-avatar">{{ friend.avatarInitials }}</span>
-                <div class="row-info">
-                  <span class="row-name">{{ friend.username }}</span>
-                  <span class="row-meta">{{ statusLabel[friend.status] }}</span>
-                </div>
-                <span class="status-dot offline"></span>
-              </div>
-              @if (expandedFriendId() === friend.id) {
-                <div class="friend-actions">
-                  <button class="friend-action-btn friend-action-btn--profile" (click)="viewProfile(friend.username)">
-                    <ng-icon name="heroUser" size="13" />
-                    {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
-                  </button>
-                  <button class="friend-action-btn friend-action-btn--chat" (click)="openChat(friend.id)">
-                    <ng-icon name="heroChatBubbleLeftRight" size="13" />
-                    {{ 'FRIENDS.ACTIONS.CHAT' | translate }}
-                  </button>
-                  <button class="friend-action-btn friend-action-btn--remove" (click)="removeFriend(friend)">
-                    <ng-icon name="heroUserMinus" size="13" />
-                    {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
-                  </button>
-                </div>
-              }
-            </div>
-          }
-        </div>
-      </div>
-    }
-
-    <!-- Empty State -->
-    @if (!hasAnyFriends()) {
-      <div class="empty-state">
-        <ng-icon name="heroUserGroup" size="32" />
-        <p>{{ 'FRIENDS.EMPTY' | translate }}</p>
-      </div>
-    }
-  </div>
-
 </div>
 
-@if (pendingRemoveFriend()) {
-  <app-confirm-modal
-    [title]="'FRIENDS.REMOVE_CONFIRM.TITLE' | translate"
-    [message]="'FRIENDS.REMOVE_CONFIRM.MESSAGE' | translate:{name: pendingRemoveFriend()!.username}"
-    [confirmLabel]="'COMMON.DELETE' | translate"
-    [cancelLabel]="'COMMON.CANCEL' | translate"
-    (confirmed)="onConfirmRemoveFriend()"
-    (cancelled)="onCancelRemoveFriend()"
-  />
-}
+<!-- ── Friend Row Template ── -->
+<ng-template #friendRowTpl let-friend>
+  <div class="friend-item" [class.dismissing]="isDismissing(friend.id)">
+    <div
+      [class]="rowClass(friend.status)"
+      [class.dragging]="isDragging(friend.id)"
+      draggable="true"
+      (dragstart)="onDragStart($event, friend.id)"
+      (dragend)="onDragEnd()"
+      (click)="openChat(friend.id)"
+      (contextmenu)="onContextMenu($event, friend)"
+    >
+      <span class="drag-handle">
+        <ng-icon name="heroBars3" size="11" />
+      </span>
+      <span [class]="barClass(friend.status)"></span>
+      <div [class]="avatarClass(friend.status)">
+        @if (friend.avatarUrl) {
+          <img [src]="friend.avatarUrl" [alt]="friend.username" class="friend-avatar-img" />
+        } @else {
+          {{ friend.avatarInitials }}
+        }
+      </div>
+      <div class="friend-info">
+        <span class="friend-name">{{ friend.username }}</span>
+        <span class="friend-status-text">{{ statusLabel[friend.status] }}</span>
+      </div>
+      @if (unreadByFriendship()[friend.id]) {
+        <span class="unread-badge">
+          {{ unreadByFriendship()[friend.id] > 9 ? '9+' : unreadByFriendship()[friend.id] }}
+        </span>
+      }
+    </div>
+  </div>
+</ng-template>
+

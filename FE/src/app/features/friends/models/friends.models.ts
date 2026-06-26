@@ -3,6 +3,7 @@ export interface Friend {
   username: string;
   status: 'online' | 'playing' | 'in-game' | 'away' | 'offline';
   avatarInitials: string;
+  avatarUrl: string | null;
 }
 
 export interface FriendRequest {
@@ -28,6 +29,7 @@ export interface ApiFriendSummary {
   username: string;
   skillRating: number;
   presenceStatus: string;
+  avatarUrl?: string | null;
 }
 
 export interface PresenceChangedNotification {

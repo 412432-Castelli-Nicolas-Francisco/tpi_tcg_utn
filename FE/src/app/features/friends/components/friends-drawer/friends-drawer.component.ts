@@ -1,17 +1,28 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { UpperCasePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet, UpperCasePipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
-import { Router } from '@angular/router';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { ChatService } from '../../../../shared/services/chat.service';
 import { FriendService } from '../../../../shared/services/friend.service';
-import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal.component';
 import { DirectMessage, Friend } from '../../models/friends.models';
+
+interface FriendFolder {
+  id: string;
+  name: string;
+  memberIds: number[];
+}
+
+const STATUS_ORDER: Record<string, number> = { online: 0, 'in-game': 1, playing: 1, away: 2, offline: 3 };
+
+function sortByStatus(friends: Friend[]): Friend[] {
+  return [...friends].sort((a, b) => (STATUS_ORDER[a.status] ?? 3) - (STATUS_ORDER[b.status] ?? 3));
+}
 
 @Component({
   selector: 'app-friends-drawer',
-  imports: [NgIconComponent, TranslatePipe, UpperCasePipe, ConfirmModalComponent],
+  imports: [NgIconComponent, TranslatePipe, UpperCasePipe, NgTemplateOutlet, ReactiveFormsModule],
   templateUrl: './friends-drawer.component.html',
   styleUrl: './friends-drawer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,24 +31,27 @@ export class FriendsDrawerComponent {
   private readonly friendService = inject(FriendService);
   private readonly chatService = inject(ChatService);
   private readonly translate = inject(TranslateService);
-  private readonly router = inject(Router);
 
+  private readonly FOLDERS_KEY = 'codemon_friend_folders';
+
+  readonly searchQuery = this.friendService.searchQuery;
+  readonly requests = computed(() => this.friendService.requests());
   readonly friends = computed(() => this.friendService.friends());
-  readonly pendingRequestsCount = computed(() => this.friendService.pendingRequestsCount());
+  readonly unreadByFriendship = computed(() => this.chatService.unreadByFriendship());
   readonly visibleInvitations = computed(() => this.friendService.invitations().slice(0, 3));
 
-  readonly onlineFriends = computed(() => this.friends().filter(f => f.status === 'online'));
-  readonly inGameFriends = computed(() => this.friends().filter(f => f.status === 'in-game'));
-  readonly awayFriends = computed(() => this.friends().filter(f => f.status === 'away'));
-  readonly offlineFriends = computed(() => this.friends().filter(f => f.status === 'offline'));
+  private readonly filtered = computed(() => {
+    const q = this.searchQuery().toLowerCase().trim();
+    return q ? this.friends().filter(f => f.username.toLowerCase().includes(q)) : this.friends();
+  });
 
   readonly hasAnyFriends = computed(() => this.friends().length > 0);
+  readonly hasAnyRequests = computed(() => this.requests().length > 0);
 
   readonly unreadConversations = computed(() => {
     const unread = this.chatService.unreadByFriendship();
     const conversations = this.chatService.conversations();
     const friends = this.friends();
-
     return Object.entries(unread)
       .filter(([, count]) => count > 0)
       .map(([friendshipIdStr, count]) => {
@@ -50,16 +64,197 @@ export class FriendsDrawerComponent {
       .filter((entry): entry is { friend: Friend; count: number; lastMessage: DirectMessage } => entry !== null);
   });
 
-  readonly dismissingIds = signal<Set<number>>(new Set());
-  readonly expandedFriendId = signal<number | null>(null);
-  readonly pendingRemoveFriend = signal<Friend | null>(null);
+  // Folders
+  readonly folders = signal<FriendFolder[]>(this.loadFolders());
+  readonly collapsedFolderIds = signal<Set<string>>(new Set());
+  readonly amigosCollapsed = signal(false);
+  readonly offlineCollapsed = signal(true);
+  readonly creatingFolder = signal(false);
+  readonly newFolderControl = new FormControl('', [Validators.required, Validators.minLength(1)]);
 
+  // Unassigned = friends not in any folder, excluding offline (they go to DESCONECTADO)
+  readonly unassignedFriends = computed(() => {
+    const assignedIds = new Set(this.folders().flatMap(f => f.memberIds));
+    return sortByStatus(
+      this.filtered().filter(f => !assignedIds.has(f.id) && f.status !== 'offline')
+    );
+  });
+
+  // All offline friends regardless of folder (for DESCONECTADO section)
+  readonly allOfflineFriends = computed(() =>
+    this.filtered().filter(f => f.status === 'offline')
+  );
+
+  // Drag & drop — 'amigos' sentinel for the AMIGOS drop zone
+  readonly draggingFriendId = signal<number | null>(null);
+  readonly dragOverTarget = signal<string | null>(null);
+
+  // UI state
+  readonly dismissingIds = signal<Set<number>>(new Set());
+  readonly addFriendOpen = signal(false);
+  readonly addFriendControl = new FormControl('', [Validators.required, Validators.minLength(3)]);
+  readonly addFriendStatus = signal<'idle' | 'loading' | 'success' | 'error'>('idle');
+  readonly addFriendError = signal('');
+
+  // ── Folder methods ───────────────────────────────────────────────────────────
+
+  private loadFolders(): FriendFolder[] {
+    try {
+      const raw = localStorage.getItem(this.FOLDERS_KEY);
+      return raw ? (JSON.parse(raw) as FriendFolder[]) : [];
+    } catch { return []; }
+  }
+
+  private saveFolders(folders: FriendFolder[]): void {
+    localStorage.setItem(this.FOLDERS_KEY, JSON.stringify(folders));
+  }
+
+  startCreateFolder(): void {
+    this.creatingFolder.set(true);
+    this.newFolderControl.reset();
+  }
+
+  cancelCreateFolder(): void {
+    this.creatingFolder.set(false);
+    this.newFolderControl.reset();
+  }
+
+  confirmCreateFolder(): void {
+    const name = this.newFolderControl.value?.trim();
+    if (!name) return;
+    const folder: FriendFolder = { id: `f-${Date.now()}`, name, memberIds: [] };
+    this.folders.update(fs => {
+      const updated = [...fs, folder];
+      this.saveFolders(updated);
+      return updated;
+    });
+    this.creatingFolder.set(false);
+    this.newFolderControl.reset();
+  }
+
+  deleteFolder(id: string): void {
+    this.folders.update(fs => {
+      const updated = fs.filter(f => f.id !== id);
+      this.saveFolders(updated);
+      return updated;
+    });
+  }
+
+  toggleFolderCollapsed(id: string): void {
+    this.collapsedFolderIds.update(s => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+  }
+
+  isFolderCollapsed(id: string): boolean {
+    return this.collapsedFolderIds().has(id);
+  }
+
+  friendsInFolder(folder: FriendFolder): Friend[] {
+    return sortByStatus(this.filtered().filter(f => folder.memberIds.includes(f.id)));
+  }
+
+  onlineFriendsInFolder(folder: FriendFolder): number {
+    return this.filtered().filter(f => folder.memberIds.includes(f.id) && f.status !== 'offline').length;
+  }
+
+  moveFriendToFolder(friendId: number, folderId: string | null): void {
+    this.folders.update(fs => {
+      const updated = fs.map(f => ({ ...f, memberIds: f.memberIds.filter(id => id !== friendId) }));
+      if (folderId) {
+        const target = updated.find(f => f.id === folderId);
+        if (target) target.memberIds.push(friendId);
+      }
+      this.saveFolders(updated);
+      return updated;
+    });
+  }
+
+  // ── Drag & drop ──────────────────────────────────────────────────────────────
+
+  onDragStart(event: DragEvent, friendId: number): void {
+    this.draggingFriendId.set(friendId);
+    event.dataTransfer?.setData('text/plain', String(friendId));
+  }
+
+  onDragEnd(): void {
+    this.draggingFriendId.set(null);
+    this.dragOverTarget.set(null);
+  }
+
+  onDragOver(event: DragEvent, target: string): void {
+    event.preventDefault();
+    this.dragOverTarget.set(target);
+  }
+
+  onDragLeave(event: DragEvent, target: string): void {
+    const rel = event.relatedTarget as Node | null;
+    const curr = event.currentTarget as HTMLElement;
+    if (!rel || !curr.contains(rel)) {
+      if (this.dragOverTarget() === target) this.dragOverTarget.set(null);
+    }
+  }
+
+  onDrop(event: DragEvent, folderId: string | null): void {
+    event.preventDefault();
+    const friendId = Number(event.dataTransfer?.getData('text/plain'));
+    if (friendId) this.moveFriendToFolder(friendId, folderId);
+    this.draggingFriendId.set(null);
+    this.dragOverTarget.set(null);
+  }
+
+  isDragging(id: number): boolean { return this.draggingFriendId() === id; }
+  isDropTarget(target: string): boolean { return this.dragOverTarget() === target && this.draggingFriendId() !== null; }
+
+  rowClass(status: string): string { return `friend-row friend-row--${status}`; }
+  avatarClass(status: string): string { return `friend-avatar friend-avatar--${status}`; }
+  barClass(status: string): string { return `status-bar status-bar--${status}`; }
+
+  // ── Existing methods ─────────────────────────────────────────────────────────
+
+  @HostListener('document:keydown.escape')
   close(): void {
+    if (this.chatService.activeFriendshipId()) return;
     this.friendService.closeDrawer();
   }
 
-  openModal(): void {
-    this.friendService.toggleFriendsModal();
+  toggleAddFriend(): void {
+    this.addFriendOpen.update(v => !v);
+    if (!this.addFriendOpen()) {
+      this.addFriendControl.reset();
+      this.addFriendStatus.set('idle');
+    }
+  }
+
+  sendRequest(): void {
+    const username = this.addFriendControl.value?.trim();
+    if (!username || this.addFriendControl.invalid) return;
+    this.addFriendStatus.set('loading');
+    this.friendService.sendRequest(username).subscribe({
+      next: () => {
+        this.addFriendStatus.set('success');
+        this.addFriendControl.reset();
+        setTimeout(() => this.addFriendStatus.set('idle'), 2000);
+      },
+      error: (err) => {
+        this.addFriendStatus.set('error');
+        this.addFriendError.set(err?.error?.message ?? 'Error sending request');
+      },
+    });
+  }
+
+  onSearchInput(event: Event): void {
+    this.friendService.searchQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  acceptRequest(friendshipId: number): void {
+    this.animateDismiss(friendshipId, () => this.friendService.acceptRequest(friendshipId));
+  }
+
+  declineRequest(friendshipId: number): void {
+    this.animateDismiss(friendshipId, () => this.friendService.declineRequest(friendshipId));
   }
 
   acceptInvitation(id: number): void {
@@ -70,39 +265,16 @@ export class FriendsDrawerComponent {
     this.animateDismiss(id, () => this.friendService.declineInvitation(id));
   }
 
-  isDismissing(id: number): boolean {
-    return this.dismissingIds().has(id);
-  }
+  isDismissing(id: number): boolean { return this.dismissingIds().has(id); }
 
-  toggleFriendActions(id: number): void {
-    this.expandedFriendId.update(current => current === id ? null : id);
+  onContextMenu(event: MouseEvent, friend: Friend): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.friendService.openContextMenu(friend, event.clientX, event.clientY);
   }
 
   openChat(friendshipId: number): void {
-    this.expandedFriendId.set(null);
     this.chatService.openChat(friendshipId);
-  }
-
-  viewProfile(username: string): void {
-    this.expandedFriendId.set(null);
-    this.router.navigate(['/launcher/profile/info'], { queryParams: { user: username } });
-    this.friendService.closeDrawer();
-  }
-
-  removeFriend(friend: Friend): void {
-    this.expandedFriendId.set(null);
-    this.pendingRemoveFriend.set(friend);
-  }
-
-  onConfirmRemoveFriend(): void {
-    const friend = this.pendingRemoveFriend();
-    if (!friend) return;
-    this.pendingRemoveFriend.set(null);
-    this.animateDismiss(friend.id, () => this.friendService.removeFriend(friend.id));
-  }
-
-  onCancelRemoveFriend(): void {
-    this.pendingRemoveFriend.set(null);
   }
 
   private animateDismiss(id: number, action: () => void): void {
@@ -117,6 +289,7 @@ export class FriendsDrawerComponent {
     return {
       online: this.translate.instant('FRIENDS.STATUS.ONLINE'),
       'in-game': this.translate.instant('FRIENDS.STATUS.IN_GAME'),
+      playing: this.translate.instant('FRIENDS.STATUS.PLAYING'),
       away: this.translate.instant('FRIENDS.STATUS.AWAY'),
       offline: this.translate.instant('FRIENDS.STATUS.OFFLINE'),
     };

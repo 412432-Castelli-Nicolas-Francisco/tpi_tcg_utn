@@ -20,10 +20,10 @@ import { environment } from '../../../environments/environment';
 import { ChatService } from './chat.service';
 
 const MOCK_FRIENDS: Friend[] = [
-  { id: 1, username: 'AshKetchum', status: 'in-game', avatarInitials: 'AK' },
-  { id: 2, username: 'Misty', status: 'online', avatarInitials: 'MI' },
-  { id: 3, username: 'Brock', status: 'offline', avatarInitials: 'BR' },
-  { id: 4, username: 'Gary', status: 'offline', avatarInitials: 'GA' },
+  { id: 1, username: 'AshKetchum', status: 'in-game', avatarInitials: 'AK', avatarUrl: null },
+  { id: 2, username: 'Misty', status: 'online', avatarInitials: 'MI', avatarUrl: null },
+  { id: 3, username: 'Brock', status: 'offline', avatarInitials: 'BR', avatarUrl: null },
+  { id: 4, username: 'Gary', status: 'offline', avatarInitials: 'GA', avatarUrl: null },
 ];
 
 const MOCK_REQUESTS: FriendRequest[] = [
@@ -41,7 +41,6 @@ const MOCK_REQUESTS: FriendRequest[] = [
 @Injectable({ providedIn: 'root' })
 export class FriendService {
   readonly isDrawerOpen = signal(false);
-  readonly isFriendsModalOpen = signal(false);
   readonly searchQuery = signal('');
 
   private readonly http = inject(HttpClient);
@@ -61,20 +60,24 @@ export class FriendService {
   readonly unseenRequestsCount = computed(() => this.requests().filter(r => !r.isSeen).length);
   readonly unseenInvitationsCount = computed(() => this.invitations().filter(i => !i.isSeen).length);
 
+  readonly contextMenuState = signal<{ friend: Friend; x: number; y: number } | null>(null);
+  readonly pendingContextRemoveFriend = signal<Friend | null>(null);
+
+  openContextMenu(friend: Friend, x: number, y: number): void {
+    this.contextMenuState.set({ friend, x, y });
+  }
+
+  closeContextMenu(): void {
+    this.contextMenuState.set(null);
+  }
+
   toggleDrawer(): void {
+    if (this.isDrawerOpen() && this.chatService.activeFriendshipId()) return;
     this.isDrawerOpen.update((v) => !v);
   }
 
   closeDrawer(): void {
     this.isDrawerOpen.set(false);
-  }
-
-  toggleFriendsModal(): void {
-    this.isFriendsModalOpen.update((v) => !v);
-  }
-
-  closeFriendsModal(): void {
-    this.isFriendsModalOpen.set(false);
     this.searchQuery.set('');
   }
 
@@ -190,6 +193,7 @@ export class FriendService {
       username: summary.username,
       status,
       avatarInitials: summary.username.substring(0, 2).toUpperCase(),
+      avatarUrl: summary.avatarUrl ?? null,
     };
   }
 

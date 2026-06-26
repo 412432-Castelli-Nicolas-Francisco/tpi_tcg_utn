@@ -50,6 +50,7 @@ import {
   heroChatBubbleLeftRight,
   heroPaperAirplane,
   heroBars3,
+  heroChevronDown,
 } from '@ng-icons/heroicons/outline';
 import { lucideHandCoins, lucideBoxes } from '@ng-icons/lucide';
 
@@ -133,6 +134,7 @@ export const appConfig: ApplicationConfig = {
       heroChatBubbleLeftRight,
       heroPaperAirplane,
       heroBars3,
+      heroChevronDown,
       lucideHandCoins,
       lucideBoxes,
     }),

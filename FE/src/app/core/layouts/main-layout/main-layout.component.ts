@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -14,11 +15,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, startWith } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
+import { NgIconComponent } from '@ng-icons/core';
 
 import { TopbarComponent } from '../../components/topbar/topbar.component';
-import { FriendsModalComponent } from '../../../features/friends/components/friends-modal/friends-modal.component';
 import { FriendsDrawerComponent } from '../../../features/friends/components/friends-drawer/friends-drawer.component';
 import { ChatWindowComponent } from '../../../features/friends/components/chat-window/chat-window.component';
+import { MessageNotificationComponent } from '../../../features/friends/components/message-notification/message-notification.component';
 import { LauncherCanvasService } from '../../services/launcher-canvas.service';
 import { LogoutModalService } from '../../services/logout-modal.service';
 import { SettingsModalService } from '../../services/settings-modal.service';
@@ -33,7 +35,7 @@ import { LAUNCHER_ENTRY_KEY } from '../../../features/auth/shared/auth.service';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, TopbarComponent, FriendsDrawerComponent, FriendsModalComponent, ChatWindowComponent, ConfirmModalComponent, SettingsModalComponent, TranslatePipe],
+  imports: [RouterOutlet, TopbarComponent, FriendsDrawerComponent, ChatWindowComponent, MessageNotificationComponent, ConfirmModalComponent, SettingsModalComponent, TranslatePipe, NgIconComponent],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,6 +96,37 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.entryTransitionTimer) clearTimeout(this.entryTransitionTimer);
     this.launcherCanvasService.destroy();
+  }
+
+  @HostListener('document:click')
+  closeContextMenu(): void {
+    this.friendService.closeContextMenu();
+  }
+
+  contextMenuViewProfile(): void {
+    const state = this.friendService.contextMenuState();
+    if (!state) return;
+    this.friendService.closeContextMenu();
+    this.router.navigate(['/launcher/profile/info'], { queryParams: { user: state.friend.username } });
+    this.friendService.closeDrawer();
+  }
+
+  contextMenuRemove(): void {
+    const state = this.friendService.contextMenuState();
+    if (!state) return;
+    this.friendService.pendingContextRemoveFriend.set(state.friend);
+    this.friendService.closeContextMenu();
+  }
+
+  confirmContextRemove(): void {
+    const friend = this.friendService.pendingContextRemoveFriend();
+    if (!friend) return;
+    this.friendService.pendingContextRemoveFriend.set(null);
+    this.friendService.removeFriend(friend.id);
+  }
+
+  cancelContextRemove(): void {
+    this.friendService.pendingContextRemoveFriend.set(null);
   }
 
   /** Pausa el canvas en rutas con contenido denso; lo reanuda en el resto. */
