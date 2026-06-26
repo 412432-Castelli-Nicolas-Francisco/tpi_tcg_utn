@@ -16,6 +16,14 @@ import {
 export const ACCESS_TOKEN_KEY = 'codemon_access_token';
 export const REFRESH_TOKEN_KEY = 'codemon_refresh_token';
 export const SESSION_ID_KEY = 'codemon_session_id';
+/**
+ * Identificador de sesión propio de ESTA pestaña, guardado en `sessionStorage`.
+ * A diferencia de `localStorage`, `sessionStorage` sobrevive a un reload (hard
+ * refresh) pero NO se comparte entre pestañas. Esto permite distinguir un reload
+ * de la pestaña dueña de la sesión (no debe desplazar a nadie) de una pestaña
+ * nueva (sí debe reclamar la sesión y desplazar a las demás).
+ */
+export const TAB_SESSION_KEY = 'codemon_tab_session_id';
 export const REMEMBERED_USERNAME_KEY = 'codemon_remembered_username';
 export const PENDING_VERIFICATION_EMAIL_KEY = 'codemon_pending_verification_email';
 export const PENDING_2FA_TOKEN_KEY = 'codemon_pending_2fa_token';
@@ -137,7 +145,39 @@ export class AuthService {
 
   claimSession(force = false): void {
     if (!force && !this.isActiveDocument()) return;
-    localStorage.setItem(SESSION_ID_KEY, generateSessionId());
+    const sessionId = generateSessionId();
+    localStorage.setItem(SESSION_ID_KEY, sessionId);
+    // Recordar que ESTA pestaña es la dueña de la sesión, para que un futuro
+    // reload no la confunda con una pestaña nueva y vuelva a reclamarla.
+    try {
+      sessionStorage.setItem(TAB_SESSION_KEY, sessionId);
+    } catch {
+      /* sessionStorage no disponible: degradar sin romper el login */
+    }
+  }
+
+  /**
+   * Se invoca al inicializar la app con una sesión ya existente (token válido).
+   * Si esta pestaña ya era la dueña de la sesión (su id de `sessionStorage`
+   * coincide con el de `localStorage`), se trata de un reload: NO reclama una
+   * sesión nueva, así no dispara un `storage` event que desplazaría a las demás
+   * pestañas. En cambio, una pestaña nueva (sin id propio o con id desactualizado)
+   * sí reclama la sesión para desplazar a las anteriores.
+   */
+  adoptOrClaimSession(): void {
+    let tabSessionId: string | null = null;
+    try {
+      tabSessionId = sessionStorage.getItem(TAB_SESSION_KEY);
+    } catch {
+      /* sessionStorage no disponible */
+    }
+    const currentSessionId = localStorage.getItem(SESSION_ID_KEY);
+    if (tabSessionId !== null && tabSessionId === currentSessionId) {
+      // Reload de la pestaña dueña: conservar la sesión, no desplazar a nadie.
+      return;
+    }
+    // Pestaña nueva (o reclamada por otra): reclamar y desplazar a las demás.
+    this.claimSession(true);
   }
 
   login(request: LoginRequest): Observable<LoginResponse> {

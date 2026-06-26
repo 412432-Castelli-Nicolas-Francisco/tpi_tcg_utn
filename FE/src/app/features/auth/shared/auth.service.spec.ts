@@ -594,4 +594,23 @@ describe('AuthService', () => {
     service.claimSession(false);
     expect(localStorage.getItem(SESSION_ID_KEY)).toBeNull();
   });
+
+  // ── adoptOrClaimSession ─────────────────────────────────────────────────────
+
+  it('adoptOrClaimSession_reload_de_la_pestana_duena_no_genera_nuevo_session_id', () => {
+    // Simula que esta pestaña ya era dueña de la sesión (login previo).
+    service.claimSession(true);
+    const ownedId = localStorage.getItem(SESSION_ID_KEY);
+    // Un reload no debe reclamar una sesión nueva (no desplazar a otras pestañas).
+    service.adoptOrClaimSession();
+    expect(localStorage.getItem(SESSION_ID_KEY)).toBe(ownedId);
+  });
+
+  it('adoptOrClaimSession_pestana_nueva_reclama_la_sesion', () => {
+    // Otra pestaña ya tenía la sesión; ésta no tiene id propio en sessionStorage.
+    localStorage.setItem(SESSION_ID_KEY, 'sesion-de-otra-pestana');
+    service.adoptOrClaimSession();
+    expect(localStorage.getItem(SESSION_ID_KEY)).not.toBe('sesion-de-otra-pestana');
+    expect(localStorage.getItem(SESSION_ID_KEY)).not.toBeNull();
+  });
 });
