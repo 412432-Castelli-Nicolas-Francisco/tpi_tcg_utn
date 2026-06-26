@@ -18,6 +18,7 @@ export class RouteMusicService {
     '/audio/bg_music/bg_music_04.mp3',
   ];
   private readonly playTrack = '/audio/phoenix-rising.m4a';
+  private readonly shopTrack = '/audio/shop-theme.mp3';
   private readonly fadeDurationMs = 400;
   private readonly gameTransitionMs = 1500;
 
@@ -45,9 +46,14 @@ export class RouteMusicService {
     } else if (url.startsWith('/game/')) {
       this.audioService.fadeOutAndStop(this.gameTransitionMs);
     } else if (url.startsWith('/launcher/play')) {
-      this.audioService.playOverlay(this.playTrack, this.fadeDurationMs);
+      // Sección play: tema propio (Phoenix Rising) en loop con crossfade.
+      this.audioService.playMusic(this.playTrack, true, this.fadeDurationMs, this.fadeDurationMs);
+    } else if (url.startsWith('/launcher/shop')) {
+      // Tienda: tema propio en loop con crossfade.
+      this.audioService.playMusic(this.shopTrack, true, this.fadeDurationMs, this.fadeDurationMs);
     } else if (url.startsWith('/launcher/')) {
-      // La tienda (/launcher/shop) cae acá: usa el bg default como el resto.
+      // Resto del launcher (home, decks, colección, perfil, etc.): bg default
+      // en playlist; no se reinicia al navegar entre estas rutas.
       this.audioService.playPlaylist(this.menuPlaylist, this.fadeDurationMs);
     }
   }
