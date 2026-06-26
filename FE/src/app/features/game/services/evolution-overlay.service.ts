@@ -40,12 +40,15 @@ export class EvolutionOverlayService implements OnDestroy {
    * @param baseCardUrl  Image URL for the base pokemon card.
    * @param evoCardUrl   Image URL for the evolution card.
    * @param pokemonName  Display name shown in the label (optional).
+   * @param evoSubtypes   Evolution-card subtypes, currently used only to keep
+   *                      callers compatible while the animation stays generic.
    */
   start(
     targetEl: HTMLElement,
     baseCardUrl: string,
     evoCardUrl: string,
     pokemonName?: string,
+    evoSubtypes: readonly string[] = [],
   ): EvolutionController {
     if (this.reducedMotion) return this.noopController();
 
@@ -74,7 +77,8 @@ export class EvolutionOverlayService implements OnDestroy {
 
     // Build overlay elements.
     const backdrop = this.buildBackdrop();
-    const eyebrow = this.buildEyebrow('EVOLVING...');
+    const isMega = evoSubtypes.some(subtype => subtype.toLowerCase() === 'mega');
+    const eyebrow = this.buildEyebrow(isMega ? 'MEGA EVOLVING...' : 'EVOLVING...');
     const baseCard = this.buildCardEl(baseCardUrl, cardW, cardH, cardLeft, cardTop);
     const evoCard = this.buildCardEl(evoCardUrl, cardW, cardH, cardLeft, cardTop);
     const label = this.buildLabel(pokemonName ?? '');
@@ -216,7 +220,9 @@ export class EvolutionOverlayService implements OnDestroy {
               ease: 'power2.in',
             })
             .to(backdrop, { autoAlpha: 0, duration: 0.26, ease: 'sine.in' }, '-=0.18')
-            .to([eyebrow, label], { autoAlpha: 0, duration: 0.18, ease: 'sine.in' }, '<');
+            .to([eyebrow, label], { autoAlpha: 0, duration: 0.18, ease: 'sine.in' }, '<')
+            // Purple glow on the card slot once the overlay clears.
+            .add(() => { this.emitCardGlow(targetEl); });
         }),
 
       reject: () =>
@@ -270,6 +276,50 @@ export class EvolutionOverlayService implements OnDestroy {
         teardown();
       },
     };
+  }
+
+  /**
+   * Purple fire glow overlaid on the evolved card slot, fades out over 2s.
+   * Positioned via a fixed div on the card-flight-layer so it sits above the
+   * board without touching the slot element's own styles.
+   */
+  private emitCardGlow(el: HTMLElement): void {
+    const layer = document.getElementById(LAYER_ID);
+    if (!layer) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    const pad = 14;
+    const glow = document.createElement('div');
+    glow.style.cssText = [
+      'position:fixed',
+      `left:${rect.left - pad}px`,
+      `top:${rect.top - pad}px`,
+      `width:${rect.width + pad * 2}px`,
+      `height:${rect.height + pad * 2}px`,
+      'border-radius:16px',
+      'pointer-events:none',
+      'will-change:opacity',
+      'box-shadow:' +
+        '0 0 18px 8px rgba(168,85,247,0.95),' +
+        '0 0 42px 18px rgba(126,34,206,0.80),' +
+        '0 0 80px 30px rgba(109,40,217,0.55),' +
+        'inset 0 0 16px 4px rgba(216,180,254,0.35)',
+      'border:1px solid rgba(192,132,252,0.55)',
+    ].join(';');
+    layer.appendChild(glow);
+
+    this.ctx.add(() => {
+      gsap.timeline({ onComplete: () => glow.remove() })
+        // Quick flicker burst simulating fire ignition
+        .fromTo(glow, { opacity: 0 }, { opacity: 1,   duration: 0.08, ease: 'power2.out' })
+        .to(glow,                       { opacity: 0.6, duration: 0.10, ease: 'sine.inOut' })
+        .to(glow,                       { opacity: 1,   duration: 0.10, ease: 'sine.inOut' })
+        .to(glow,                       { opacity: 0.7, duration: 0.12, ease: 'sine.inOut' })
+        .to(glow,                       { opacity: 1,   duration: 0.10, ease: 'sine.inOut' })
+        // Smooth 2s fade to nothing
+        .to(glow,                       { opacity: 0,   duration: 1.9,  ease: 'power2.in'  });
+    });
   }
 
   ngOnDestroy(): void {

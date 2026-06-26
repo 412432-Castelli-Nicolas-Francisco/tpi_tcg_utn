@@ -43,7 +43,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
           @if (deckSize() > 0) {
             @for (i of deckLayers(); track i) {
               <div class="card-back"
-                   [class.card-back--draw]="isDrawAnimating() && i === topLayerIndex()"
                    [class.card-back--shuffle]="isShuffleAnimating()"
                    [style.--i]="i"
                    [style.--delay]="i * 35 + 'ms'">
@@ -173,16 +172,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       --card-edge-shadow: -3px -3px 0 rgba(0,0,0,.50);
     }
 
-    @keyframes draw-card-off {
-      0%   { transform: translateY(var(--layer-y)) scale(1);           opacity: 1; }
-      35%  { transform: translateY(calc(var(--layer-y) - 14px)) scale(1); opacity: 1; }
-      100% { transform: translateY(calc(var(--layer-y) + var(--draw-lift))) scale(1); opacity: 0; }
-    }
-    .card-back--draw {
-      animation: draw-card-off 520ms cubic-bezier(.22,.61,.36,1) forwards;
-      z-index: 10;
-    }
-
     /* Casino shuffle: 3 riffle peaks with progressive amplification + rotation
        jitter on each pass. Each peak spreads the cards further than the last
        before snapping back, reading as 3 fast riffles like a dealer working
@@ -309,13 +298,10 @@ export class DeckDiscardComponent {
   /** Backwards-compat: callers that only know the size. */
   readonly discardSize = input<number | null>(null);
   readonly side = input<'player' | 'opponent'>('player');
-  /** Increment each time a card is drawn — triggers the draw animation. */
-  readonly drawTrigger = input<number>(0);
   /** Increment each time the deck is shuffled (mulligan/effect) — triggers shuffle animation. */
   readonly shuffleTrigger = input<number>(0);
 
   private readonly imgFailed = signal(false);
-  readonly isDrawAnimating = signal(false);
   readonly isShuffleAnimating = signal(false);
 
   readonly resolvedDiscardSize = computed(() =>
@@ -348,12 +334,6 @@ export class DeckDiscardComponent {
   readonly deckSettleYPx = computed(() => (1 - this.deckFillRatio()) * 10);
 
   constructor() {
-    effect(() => {
-      if (this.drawTrigger() === 0) return;
-      this.isDrawAnimating.set(true);
-      setTimeout(() => this.isDrawAnimating.set(false), 450);
-    });
-
     effect(() => {
       if (this.shuffleTrigger() === 0) return;
       this.isShuffleAnimating.set(true);

@@ -18,7 +18,7 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
 import { Card, Weakness, Resistance, isPokemonSupertype } from '../../../../shared/models/card.models';
 import { AnimationService } from '../../../../core/services/animation.service';
@@ -100,16 +100,28 @@ const RARITY_LABELS: Record<string, string> = {
                 </header>
                 <section class="match-spec-grid">
                   @if (inPlayPokemon) {
-                    <div class="match-spec"><span>Current HP</span><strong>{{ inPlayPokemon.currentHp }} / {{ inPlayPokemon.maxHp }}</strong></div>
+                    <div class="match-spec"><span>{{ 'POKEDEX.DETAIL.MATCH.CURRENT_HP' | translate }}</span><strong>{{ inPlayPokemon.currentHp }} / {{ inPlayPokemon.maxHp }}</strong></div>
                   } @else {
-                    <div class="match-spec"><span>HP</span><strong>{{ cardValue.hp }}</strong></div>
+                    <div class="match-spec"><span>{{ 'POKEDEX.DETAIL.MATCH.HP' | translate }}</span><strong>{{ cardValue.hp }}</strong></div>
                   }
-                  <div class="match-spec"><span>Types</span><strong>{{ formatList(cardValue.types) }}</strong></div>
-                  <div class="match-spec match-spec--wide"><span>Retreat</span><strong>{{ formatList(cardValue.retreatCost) }}</strong></div>
+                  
+                  @if (cardValue.types?.length) {
+                    <div class="match-spec">
+                      <span>{{ 'POKEDEX.DETAIL.MATCH.TYPES' | translate }}</span>
+                      <strong>{{ translatedTypes(cardValue.types) }}</strong>
+                    </div>
+                  }
+                  
+                  @if (cardValue.retreatCost) {
+                    <div class="match-spec match-spec--wide">
+                      <span>{{ 'POKEDEX.DETAIL.MATCH.RETREAT' | translate }}</span>
+                      <strong>{{ translatedRetreatCost(cardValue.retreatCost) }}</strong>
+                    </div>
+                  }
                   
                   @if (inPlayPokemon?.attachedEnergies?.length) {
                     <div class="match-spec match-spec--wide">
-                      <span>Attached Energies</span>
+                      <span>{{ 'POKEDEX.DETAIL.MATCH.ATTACHED_ENERGIES' | translate }}</span>
                       <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px;">
                         @for (e of inPlayPokemon!.attachedEnergies; track $index) {
                           <img [src]="energyIconUrl(e)" alt="" style="width: 16px; height: 16px; border-radius: 50%;" />
@@ -120,21 +132,34 @@ const RARITY_LABELS: Record<string, string> = {
                   
                   @if (inPlayPokemon?.damage) {
                     <div class="match-spec">
-                      <span>Damage</span>
+                      <span>{{ 'POKEDEX.DETAIL.MATCH.DAMAGE' | translate }}</span>
                       <strong style="color: #ef4444;">{{ inPlayPokemon!.damage }}</strong>
+                    </div>
+                  }
+                  
+                  @if (inPlayPokemon?.statusConditions?.length) {
+                    <div class="match-spec match-spec--wide">
+                      <span>{{ 'POKEDEX.DETAIL.MATCH.STATUS' | translate }}</span>
+                      <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px;">
+                        @for (s of inPlayPokemon!.statusConditions; track s) {
+                          <span style="font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 4px; color: white; background-color: {{statusColor(s)}}">
+                            {{ statusLabel(s) }}
+                          </span>
+                        }
+                      </div>
                     </div>
                   }
                 </section>
                 @if (cardValue.attacks?.length) {
-                  @for (attack of cardValue.attacks; track attack.name) {
+                  @for (attack of cardValue.attacks; track attack.name; let attackIndex = $index) {
                     <article class="match-rule">
                       <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                        <strong>{{ attack.name }}</strong>
+                        <strong>{{ translatedAttackName(cardValue, attackIndex, attack.name) }}</strong>
                         @if (attack.damage) {
                           <span style="font-weight: 800; font-size: 1.1em; color: #f0e8d0;">{{ attack.damage }}</span>
                         }
                       </div>
-                      <p>{{ attack.text }}</p>
+                      <p>{{ translatedAttackText(cardValue, attackIndex, attack.text) }}</p>
                     </article>
                   }
                 }
@@ -613,7 +638,7 @@ const RARITY_LABELS: Record<string, string> = {
                 <div class="sr-type-line">{{ formatTypeLine(cardValue) }}</div>
               }
               @if (cardValue.evolvesFrom) {
-                <div class="sr-evolves-from">↗ Evoluciona de {{ cardValue.evolvesFrom }}</div>
+                <div class="sr-evolves-from">↗ {{ 'POKEDEX.DETAIL.EVOLVES_FROM' | translate }} {{ cardValue.evolvesFrom }}</div>
               }
             </div>
 
@@ -625,7 +650,7 @@ const RARITY_LABELS: Record<string, string> = {
                 }
                 @if (cardValue.weaknesses?.length) {
                   <div class="sr-combat-pill">
-                    <span class="sr-combat-label">WEAK</span>
+                    <span class="sr-combat-label">{{ 'POKEDEX.DETAIL.WEAK_SHORT' | translate }}</span>
                     @for (w of cardValue.weaknesses; track matchupKey(w)) {
                       @if (energyIcon(w.type); as icon) {
                         <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="w.type" class="sr-energy-pip" />
@@ -638,7 +663,7 @@ const RARITY_LABELS: Record<string, string> = {
                 }
                 @if (cardValue.resistances?.length) {
                   <div class="sr-combat-pill">
-                    <span class="sr-combat-label">RES</span>
+                    <span class="sr-combat-label">{{ 'POKEDEX.DETAIL.RESIST_SHORT' | translate }}</span>
                     @for (r of cardValue.resistances; track matchupKey(r)) {
                       @if (energyIcon(r.type); as icon) {
                         <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="r.type" class="sr-energy-pip" />
@@ -651,7 +676,7 @@ const RARITY_LABELS: Record<string, string> = {
                 }
                 @if (cardValue.retreatCost?.length) {
                   <div class="sr-combat-pill">
-                    <span class="sr-combat-label">RETREAT</span>
+                    <span class="sr-combat-label">{{ 'POKEDEX.DETAIL.RETREAT' | translate }}</span>
                     @for (c of cardValue.retreatCost; track $index) {
                       @if (energyIcon(c); as icon) {
                         <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="c" class="sr-energy-pip" />
@@ -665,9 +690,9 @@ const RARITY_LABELS: Record<string, string> = {
 
               @if (cardValue.attacks?.length) {
                 <section class="sr-section">
-                  <h3 class="sr-section-title">ATAQUES</h3>
+                  <h3 class="sr-section-title">{{ 'POKEDEX.DETAIL.ATTACKS' | translate }}</h3>
                   <div class="sr-attack-list">
-                    @for (attack of cardValue.attacks; track attack.name) {
+                    @for (attack of cardValue.attacks; track attack.name; let attackIndex = $index) {
                       <article class="sr-attack-card">
                         @if (attack.cost.length) {
                           <div class="sr-attack-cost-pips">
@@ -681,13 +706,13 @@ const RARITY_LABELS: Record<string, string> = {
                           </div>
                         }
                         <div class="sr-attack-row">
-                          <strong class="sr-attack-name">{{ attack.name }}</strong>
+                          <strong class="sr-attack-name">{{ translatedAttackName(cardValue, attackIndex, attack.name) }}</strong>
                           @if (attack.damage) {
                             <span class="sr-attack-dmg" [style.color]="rarityColor(rk)">{{ attack.damage }}</span>
                           }
                         </div>
                         @if (attack.text) {
-                          <p class="sr-attack-desc">{{ attack.text }}</p>
+                          <p class="sr-attack-desc">{{ translatedAttackText(cardValue, attackIndex, attack.text) }}</p>
                         }
                       </article>
                     }
@@ -697,14 +722,14 @@ const RARITY_LABELS: Record<string, string> = {
 
               @if (cardValue.abilities?.length) {
                 <section class="sr-section">
-                  <h3 class="sr-section-title">HABILIDADES</h3>
-                  @for (ability of cardValue.abilities; track ability.name) {
+                  <h3 class="sr-section-title">{{ 'POKEDEX.DETAIL.ABILITIES' | translate }}</h3>
+                  @for (ability of cardValue.abilities; track ability.name; let abilityIndex = $index) {
                     <article class="sr-ability-card">
                       <div class="sr-ability-header">
-                        <strong>{{ ability.name }}</strong>
-                        <span class="sr-ability-type-badge">ABILITY</span>
+                        <strong>{{ translatedAbilityName(cardValue, abilityIndex, ability.name) }}</strong>
+                        <span class="sr-ability-type-badge">{{ translatedAbilityType(cardValue, abilityIndex, ability.type) }}</span>
                       </div>
-                      <p>{{ ability.text }}</p>
+                      <p>{{ translatedAbilityText(cardValue, abilityIndex, ability.text) }}</p>
                     </article>
                   }
                 </section>
@@ -713,8 +738,8 @@ const RARITY_LABELS: Record<string, string> = {
               @if (showRulesInPanel(cardValue)) {
                 <section class="sr-section">
                   <div class="sr-rules">
-                    @for (rule of cardValue.rules; track rule) {
-                      <p>{{ rule }}</p>
+                    @for (rule of cardValue.rules; track rule; let ruleIndex = $index) {
+                      <p>{{ translatedRule(cardValue, ruleIndex, rule) }}</p>
                     }
                   </div>
                 </section>
@@ -728,8 +753,8 @@ const RARITY_LABELS: Record<string, string> = {
 
               @if (cardValue.rules?.length) {
                 <section class="sr-section">
-                  @for (rule of cardValue.rules; track rule) {
-                    <p class="sr-effect-text">{{ rule }}</p>
+                  @for (rule of cardValue.rules; track rule; let ruleIndex = $index) {
+                    <p class="sr-effect-text">{{ translatedRule(cardValue, ruleIndex, rule) }}</p>
                   }
                 </section>
               }
@@ -743,13 +768,13 @@ const RARITY_LABELS: Record<string, string> = {
 
               @if (cardValue.rules?.length) {
                 <section class="sr-section">
-                  @for (rule of cardValue.rules; track rule) {
-                    <p class="sr-effect-text">{{ rule }}</p>
+                  @for (rule of cardValue.rules; track rule; let ruleIndex = $index) {
+                    <p class="sr-effect-text">{{ translatedRule(cardValue, ruleIndex, rule) }}</p>
                   }
                 </section>
               } @else {
                 <p class="sr-energy-flavor">
-                  Provides {{ cardValue.types?.[0] ?? '' }} Energy when attached to a Pokémon.
+                  {{ 'POKEDEX.DETAIL.PROVIDES_ENERGY' | translate:{ type: cardValue.types?.[0] ?? '' } }}
                 </p>
               }
 
@@ -1704,6 +1729,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly elRef = inject(ElementRef);
   private readonly zone = inject(NgZone);
+  private readonly translate = inject(TranslateService);
 
   private flotacionTL: gsap.core.Timeline | null = null;
   private glowTL: gsap.core.Timeline | null = null;
@@ -1728,6 +1754,17 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
       case 'ASLEEP': return '#6366f1';
       case 'CONFUSED': return '#ec4899';
       default: return '#666';
+    }
+  }
+
+  statusLabel(s: string): string {
+    switch (s) {
+      case 'POISONED': return 'PSN';
+      case 'BURNED': return 'BRN';
+      case 'PARALYZED': return 'PAR';
+      case 'ASLEEP': return 'SLP';
+      case 'CONFUSED': return 'CNF';
+      default: return s.substring(0, 3).toUpperCase();
     }
   }
 
@@ -1790,6 +1827,12 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     effect(() => {
       if (this.card()) {
         setTimeout(() => this.runEntranceAnim());
+      }
+    });
+
+    this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.cardId) {
+        this.loadCard(this.cardId);
       }
     });
 
@@ -2146,6 +2189,16 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     return parts.join(' — ') || '';
   }
 
+  translatedTypes(types: string[] | undefined): string {
+    if (!types || !types.length) return '';
+    return types.map(t => this.translate.instant(`POKEDEX.TYPES_LIST.${t.toUpperCase()}`)).join(', ');
+  }
+
+  translatedRetreatCost(costs: string[] | undefined): string {
+    if (!costs || !costs.length) return '-';
+    return costs.map(c => this.translate.instant(`POKEDEX.TYPES_LIST.${c.toUpperCase()}`)).join(', ');
+  }
+
   isPokemon(card: Card): boolean {
     return isPokemonSupertype(card.supertype);
   }
@@ -2154,8 +2207,32 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     return !!card.rules?.length;
   }
 
+  translatedAttackName(card: Card, index: number, fallback: string): string {
+    return this.translatedCardText(card, `ATTACKS.${index}.NAME`, fallback);
+  }
+
+  translatedAttackText(card: Card, index: number, fallback: string): string {
+    return this.translatedCardText(card, `ATTACKS.${index}.TEXT`, fallback);
+  }
+
+  translatedAbilityName(card: Card, index: number, fallback: string): string {
+    return this.translatedCardText(card, `ABILITIES.${index}.NAME`, fallback);
+  }
+
+  translatedAbilityText(card: Card, index: number, fallback: string): string {
+    return this.translatedCardText(card, `ABILITIES.${index}.TEXT`, fallback);
+  }
+
+  translatedAbilityType(card: Card, index: number, fallback?: string): string {
+    return this.translatedCardText(card, `ABILITIES.${index}.TYPE`, fallback || this.translate.instant('POKEDEX.DETAIL.ABILITY'));
+  }
+
+  translatedRule(card: Card, index: number, fallback: string): string {
+    return this.translatedCardText(card, `RULES.${index}`, fallback);
+  }
+
   formatList(values?: string[]): string {
-    return values?.length ? values.join(', ') : 'None';
+    return values?.length ? values.join(', ') : this.translate.instant('COMMON.NONE');
   }
 
   matchupKey(matchup: Weakness | Resistance): string {
@@ -2167,6 +2244,16 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
       return 'Card not found';
     }
     return 'Unable to load card details';
+  }
+
+  private translatedCardText(card: Card, path: string, fallback: string): string {
+    const key = `CARD_TEXT.${this.cardTextId(card)}.${path}`;
+    const translated = this.translate.instant(key);
+    return translated && translated !== key ? translated : fallback;
+  }
+
+  private cardTextId(card: Card): string {
+    return (card.cardId || card.id).toUpperCase().replace(/-/g, '_');
   }
 
   /** Las cartas EX reciben el holograma (con o sin máscara). */

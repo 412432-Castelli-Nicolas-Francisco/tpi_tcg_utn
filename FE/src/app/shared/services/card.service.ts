@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map, shareReplay } from 'rxjs/operators';
+import { TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../environments/environment';
 import { Card } from '../models/card.models';
 
@@ -31,7 +32,15 @@ export interface CollectibleCard {
 @Injectable({ providedIn: 'root' })
 export class CardService {
   private readonly http = inject(HttpClient);
+  private readonly translate = inject(TranslateService);
   private readonly apiUrl = `${environment.apiUrl}/cards`;
+
+  constructor() {
+    this.translate.onLangChange.subscribe(() => {
+      this.invalidateAllCards();
+      this.invalidateCardById();
+    });
+  }
 
   private collectibleCards$?: Observable<CollectibleCard[]>;
 

@@ -1,12 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  inject,
   input,
   output,
   signal,
 } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { GameModalComponent } from '../game-modal/game-modal.component';
+import { SettingsService } from '../../../../shared/services/settings.service';
 
 @Component({
   selector: 'app-settings-menu',
@@ -28,6 +30,25 @@ import { GameModalComponent } from '../game-modal/game-modal.component';
             <span class="item__icon">💬</span>
             <span class="item__label">{{ 'GAME.SETTINGS.CHAT' | translate }}</span>
           </button>
+
+          <div class="music-control" role="group" aria-label="Language">
+            <div class="music-control__row">
+              <span class="item__icon">🌐</span>
+              <span class="item__label">{{ 'SETTINGS.LANGUAGE' | translate }}</span>
+              <div class="language-toggle">
+                <button
+                  type="button"
+                  class="lang-btn"
+                  [class.active]="settingsService.language() === 'es'"
+                  (click)="onLanguageChange('es')">ES</button>
+                <button
+                  type="button"
+                  class="lang-btn"
+                  [class.active]="settingsService.language() === 'en'"
+                  (click)="onLanguageChange('en')">EN</button>
+              </div>
+            </div>
+          </div>
 
           <div class="music-control" role="group" aria-label="Music">
             <div class="music-control__row">
@@ -368,10 +389,37 @@ import { GameModalComponent } from '../game-modal/game-modal.component';
       border-top: 1px solid rgba(255, 255, 255, .07);
       margin: .2rem 0;
     }
+
+    .language-toggle {
+      display: flex;
+      gap: 4px;
+      margin-left: auto;
+    }
+    .lang-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid transparent;
+      color: #94a3b8;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .lang-btn.active {
+      background: rgba(251, 191, 36, 0.15);
+      color: #facc15;
+      border-color: rgba(251, 191, 36, 0.4);
+    }
   `],
   host: { class: 'block' },
 })
 export class SettingsMenuComponent {
+  readonly settingsService = inject(SettingsService);
+  readonly translateService = inject(TranslateService);
+
   readonly open = input<boolean>(false);
   readonly gameFinished = input<boolean>(false);
   readonly musicEnabled = input<boolean>(true);
@@ -390,6 +438,11 @@ export class SettingsMenuComponent {
 
   readonly showConcedeConfirm = signal(false);
   readonly showExitConfirm = signal(false);
+
+  onLanguageChange(lang: 'es' | 'en'): void {
+    this.settingsService.setLanguage(lang);
+    this.translateService.use(lang);
+  }
 
   onConcede(): void {
     this.showConcedeConfirm.set(true);

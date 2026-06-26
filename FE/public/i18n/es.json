@@ -570,6 +570,19 @@
       "TRAINER": "Entrenador",
       "ENERGY": "Energía"
     },
+    "TYPES_LIST": {
+      "GRASS": "Planta",
+      "FIRE": "Fuego",
+      "WATER": "Agua",
+      "LIGHTNING": "Rayo",
+      "FIGHTING": "Lucha",
+      "PSYCHIC": "Psíquico",
+      "DARKNESS": "Oscura",
+      "METAL": "Metálica",
+      "FAIRY": "Hada",
+      "DRAGON": "Dragón",
+      "COLORLESS": "Incolora"
+    },
     "DETAIL": {
       "LOADING": "Cargando detalles de la carta",
       "ERROR_HINT": "Cerrá este panel y probá con otra carta.",
