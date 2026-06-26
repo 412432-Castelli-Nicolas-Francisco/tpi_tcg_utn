@@ -8,28 +8,25 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Orchestrates online/offline transitions: updates the Redis presence key and
- * notifies the {@link GameEngine} for the player's current ACTIVE game.
+ * Notifies the {@link GameEngine} when a player's STOMP session disconnects,
+ * so it can start the grace window and handle potential reconnection.
  *
- * Called from {@link WebSocketSessionListener} for STOMP CONNECT / DISCONNECT.
+ * Called from {@link WebSocketSessionListener} for STOMP DISCONNECT.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ConnectionService {
 
-    private final PresenceService presenceService;
     private final GameRepository gameRepository;
     private final GameEngine gameEngine;
 
     public void onConnect(Long userId) {
         if (userId == null) return;
-        presenceService.markOnline(userId);
     }
 
     public void onDisconnect(Long userId) {
         if (userId == null) return;
-        presenceService.markOffline(userId);
 
         gameRepository
             .findFirstByStatusAndPlayer1IdOrStatusAndPlayer2IdOrderByStartedAtDescIdDesc(
