@@ -13,30 +13,38 @@ describe('ArrayToDatePipe', () => {
     expect(pipe.transform('')).toBeNull();
   });
 
-  it('converts a [year, month, day] array to Date', () => {
+  it('converts a [year, month, day] array to Date (hora AR)', () => {
     const result = pipe.transform([2024, 3, 15] as any);
     expect(result).toBeInstanceOf(Date);
-    expect(result!.getFullYear()).toBe(2024);
-    expect(result!.getMonth()).toBe(2); // 0-indexed
-    expect(result!.getDate()).toBe(15);
+    // [2024, 3, 15] en AR = 2024-03-15T03:00:00Z
+    expect(result!.getUTCFullYear()).toBe(2024);
+    expect(result!.getUTCMonth()).toBe(2);
+    expect(result!.getUTCDate()).toBe(15);
+    expect(result!.getUTCHours()).toBe(3);
   });
 
-  it('converts a full [y, m, d, h, min, s] array', () => {
+  it('converts a full [y, m, d, h, min, s] array (hora AR)', () => {
     const result = pipe.transform([2024, 1, 1, 10, 30, 45] as any);
-    expect(result!.getHours()).toBe(10);
-    expect(result!.getMinutes()).toBe(30);
-    expect(result!.getSeconds()).toBe(45);
+    // [2024, 1, 1, 10, 30, 45] en AR = 2024-01-01T13:30:45Z
+    expect(result!.getUTCFullYear()).toBe(2024);
+    expect(result!.getUTCMonth()).toBe(0);
+    expect(result!.getUTCDate()).toBe(1);
+    expect(result!.getUTCHours()).toBe(13);
+    expect(result!.getUTCMinutes()).toBe(30);
+    expect(result!.getUTCSeconds()).toBe(45);
   });
 
-  it('defaults hour/minute/second to 0 when not provided', () => {
+  it('defaults hour/minute/second to 0 when not provided (hora AR)', () => {
     const result = pipe.transform([2024, 6, 24] as any);
-    expect(result!.getHours()).toBe(0);
-    expect(result!.getMinutes()).toBe(0);
-    expect(result!.getSeconds()).toBe(0);
+    // [2024, 6, 24] en AR = 2024-06-24T03:00:00Z
+    expect(result!.getUTCHours()).toBe(3);
+    expect(result!.getUTCMinutes()).toBe(0);
+    expect(result!.getUTCSeconds()).toBe(0);
   });
 
-  it('converts an ISO string to Date', () => {
+  it('converts an ISO string without timezone to AR date', () => {
     const result = pipe.transform('2024-03-15T10:00:00' as any);
     expect(result).toBeInstanceOf(Date);
+    expect(result!.getUTCHours()).toBe(13); // +3h por offset AR
   });
 });
