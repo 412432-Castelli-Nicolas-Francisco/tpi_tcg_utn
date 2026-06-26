@@ -604,6 +604,57 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       100% { opacity: 0; }
     }
 
+    /* ── Evolution Glow (CSS Animation adapter) ───────────────────────── */
+    .bench-slot.evolution-glow-fx::before {
+      content: '';
+      position: absolute;
+      inset: -14px;
+      border-radius: 12px;
+      pointer-events: none;
+      z-index: -1;
+      border: 1px solid rgba(192, 132, 252, 0);
+      box-shadow: 
+        0 0 18px 8px rgba(168, 85, 247, 0),
+        0 0 42px 18px rgba(126, 34, 206, 0),
+        0 0 80px 30px rgba(109, 40, 217, 0),
+        inset 0 0 16px 4px rgba(216, 180, 254, 0);
+      animation: bench-evolution-glow-pulse 2.4s ease-out both;
+    }
+
+    @keyframes bench-evolution-glow-pulse {
+      0% {
+        opacity: 0;
+        box-shadow: 
+          0 0 18px 8px rgba(168, 85, 247, 0),
+          0 0 42px 18px rgba(126, 34, 206, 0),
+          0 0 80px 30px rgba(109, 40, 217, 0),
+          inset 0 0 16px 4px rgba(216, 180, 254, 0);
+        border-color: rgba(192, 132, 252, 0);
+      }
+      3% {
+        opacity: 1;
+        box-shadow: 
+          0 0 18px 8px rgba(168, 85, 247, 0.95),
+          0 0 42px 18px rgba(126, 34, 206, 0.80),
+          0 0 80px 30px rgba(109, 40, 217, 0.55),
+          inset 0 0 16px 4px rgba(216, 180, 254, 0.35);
+        border-color: rgba(192, 132, 252, 0.8);
+      }
+      7% { opacity: 0.6; }
+      11% { opacity: 1; }
+      16% { opacity: 0.7; }
+      20% { opacity: 1; }
+      100% {
+        opacity: 0;
+        box-shadow: 
+          0 0 18px 8px rgba(168, 85, 247, 0.95),
+          0 0 42px 18px rgba(126, 34, 206, 0.80),
+          0 0 80px 30px rgba(109, 40, 217, 0.55),
+          inset 0 0 16px 4px rgba(216, 180, 254, 0.35);
+        border-color: rgba(192, 132, 252, 0.55);
+      }
+    }
+
     .bench-status-applied-banner {
       --status-accent: var(--gold, #c9a227);
       position: absolute;

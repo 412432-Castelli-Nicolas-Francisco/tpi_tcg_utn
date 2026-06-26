@@ -148,7 +148,6 @@
       side="opponent"
       [deckSize]="opponentBoard()?.deckSize ?? 0"
       [discardPile]="opponentBoard()?.discardPile ?? []"
-      [drawTrigger]="oppDrawTrigger()"
       [shuffleTrigger]="oppShuffleTrigger()"
     />
   </div>
@@ -182,6 +181,7 @@
     />
     <div class="bench-stadium-divider"></div>
     <app-stadium-zone
+      #oppStadiumAnchor
       side="opponent"
       [ownerLabel]="opponentLabel()"
       [cardId]="opponentStadiumCardId()"
@@ -291,12 +291,32 @@
     />
     <div class="bench-stadium-divider"></div>
     <app-stadium-zone
+      #myStadiumAnchor
       side="player"
       [ownerLabel]="yourStadiumLabel"
       [cardId]="myStadiumCardId()"
       (zoomRequested)="onZoomCard($event)"
     />
   </div>
+
+  @if (stadiumSweep(); as sweep) {
+    <div
+      slot="overlays"
+      class="stadium-sweep"
+      [class.stadium-sweep--opponent]="sweep.side === 'opponent'"
+      [style.--stadium-sweep-x]="sweep.x + 'px'"
+      [style.--stadium-sweep-y]="sweep.y + 'px'"
+      [style.--stadium-sweep-edge]="sweep.edge + 'px'"
+      [attr.data-sweep-id]="sweep.id"
+      aria-hidden="true"
+    >
+      <span class="stadium-sweep__core"></span>
+      <span class="stadium-sweep__ring stadium-sweep__ring--one"></span>
+      <span class="stadium-sweep__ring stadium-sweep__ring--two"></span>
+      <span class="stadium-sweep__wing stadium-sweep__wing--left"></span>
+      <span class="stadium-sweep__wing stadium-sweep__wing--right"></span>
+    </div>
+  }
 
   <!-- My prizes -->
   <div slot="my-prizes" #myPrizesAnchor class="board-slot-anchor">
@@ -336,7 +356,6 @@
       side="player"
       [deckSize]="myBoard()?.deckSize ?? 0"
       [discardPile]="myBoard()?.discardPile ?? []"
-      [drawTrigger]="myDrawTrigger()"
       [shuffleTrigger]="myShuffleTrigger()"
     />
   </div>
@@ -356,6 +375,7 @@
       [prizeCardIds]="prizeCardIds()"
       [flightLandedCardIds]="flightLandedCardIds()"
       [unplayableCardIds]="myUnplayableItemIds()"
+      [activeStadiumCardId]="gameState()?.activeStadiumCardId ?? null"
       (actionEmitted)="onHandAction($event)"
       (cardClicked)="onHandCardClicked($event)"
       (zoomRequested)="onZoomCard($event)"

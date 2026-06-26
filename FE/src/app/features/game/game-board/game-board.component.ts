@@ -108,6 +108,7 @@ const HAND_CARD_FALLBACK_WIDTH = 122;
 const HAND_CARD_OVERLAP_PX = 20;
 const CARD_FLIGHT_LAND_MS = 1012;
 const CARD_FLIGHT_TOTAL_MS = 1120;
+const PVE_MULLIGAN_REVEAL_AUTO_ACK_MS = 1800;
 const MUSIC_TRACKS = [
   {
     id: 'shredder-neozoic',
@@ -187,6 +188,14 @@ interface DrawFlight {
   deltaY: number;
   midX: number;
   midY: number;
+}
+
+interface StadiumSweep {
+  id: number;
+  side: 'player' | 'opponent';
+  x: number;
+  y: number;
+  edge: number;
 }
 
 interface MatchIntroInfo {
@@ -270,6 +279,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('oppPrizesAnchor', { read: ElementRef })
   private oppPrizesAnchor?: ElementRef<HTMLElement>;
 
+  @ViewChild('myStadiumAnchor', { read: ElementRef })
+  private myStadiumAnchor?: ElementRef<HTMLElement>;
+
+  @ViewChild('oppStadiumAnchor', { read: ElementRef })
+  private oppStadiumAnchor?: ElementRef<HTMLElement>;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly gameService = inject(GameService);
@@ -300,7 +315,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    * EVOLVE branch inside onAction can resolve the flight origin without
    * looking up a hand-card element that the predictor has already removed.
    */
-  private _pendingEvolveFromInfo: { fromRect: DOMRect; imageUrl: string; imageLargeUrl?: string } | null = null;
+  private _pendingEvolveFromInfo: { fromRect: DOMRect; imageUrl: string; imageLargeUrl?: string; subtypes?: string[] } | null = null;
 
   // GSAP iter 6 — track prize-count transitions per side so we only trigger
   // the deck → prize stack flights once, when the count first jumps from 0 to
@@ -317,6 +332,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Resolve fn for the current MULLIGAN_REVEAL event Promise (held by EventSequencer). */
   private _mulliganRevealResolve?: () => void;
   private _mulliganRevealTimer?: ReturnType<typeof setTimeout>;
+  private _mulliganRevealAutoAckTimer?: ReturnType<typeof setTimeout>;
+  private _mulliganRevealAutoAckRevealId?: string;
   /** Cursor for the accumulating wsService.events() array — guarantees no
    * event is missed even when several arrive synchronously (Angular effects
    * batch on signal writes; reading `lastEvent()` only captures the latest). */
@@ -621,12 +638,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly showSettings = signal(false);
   readonly chatToggleTick = signal(0);
 
-  readonly myDrawTrigger     = signal(0);
   readonly myShuffleTrigger  = signal(0);
   readonly oppDrawTrigger    = signal(0);
   readonly oppShuffleTrigger = signal(0);
   readonly myDrawFlights = signal<DrawFlight[]>([]);
   readonly myPrizeFlights = signal<DrawFlight[]>([]);
+  readonly stadiumSweep = signal<StadiumSweep | null>(null);
   readonly prizeCardIds = signal<Set<string>>(new Set());
   readonly flightLandedCardIds = signal<Set<string>>(new Set());
 
@@ -648,6 +665,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   private _timerHandle: ReturnType<typeof setInterval> | null = null;
   private _turnTimerKey: string | null = null;
   private _drawFlightHandles: ReturnType<typeof setTimeout>[] = [];
+  private _stadiumSweepTimer: ReturnType<typeof setTimeout> | null = null;
+  private _stadiumSweepId = 0;
+  private _stadiumSweepInitialized = false;
+  private _lastStadiumKey: string | null = null;
   private _drawFlightId = 0;
   private _nextAddFromPrize = false;
   private _lastHandSyncKey = '';
@@ -1199,6 +1220,23 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.syncHandFromState(state, uid);
     });
     effect(() => {
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
+      const cardId = state.activeStadiumCardId ?? null;
+      const ownerId = state.activeStadiumOwnerId ?? null;
+      const key = cardId && ownerId != null ? `${ownerId}:${cardId}` : null;
+      if (!this._stadiumSweepInitialized) {
+        this._stadiumSweepInitialized = true;
+        this._lastStadiumKey = key;
+        return;
+      }
+      if (key === this._lastStadiumKey) return;
+      this._lastStadiumKey = key;
+      if (!cardId || ownerId == null) return;
+      this.queueStadiumSweep(ownerId === uid ? 'player' : 'opponent');
+    });
+    effect(() => {
       const selected = this.selectedActivePokemon();
       const active = this.myBoard()?.active ?? null;
       if (!selected) return;
@@ -1429,6 +1467,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           mulliganCount: oppReveal.mulliganCount,
           deadlineEpochMs: oppReveal.deadlineEpochMs,
         });
+        this.schedulePveMulliganRevealAutoAck(oppReveal.revealId);
       }
     });
 
@@ -1457,10 +1496,13 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       const state = this.gameState();
       const uid = this.myUserId();
       if (!state || uid === null) return;
+      const activeRevealId = this.mulliganRevealData()?.revealId;
       const stillPending = state.setupSubPhase === 'MULLIGAN_REVEAL_PENDING'
-        && (state.pendingMulliganReveals ?? []).some(r => r.playerId === uid);
+        && (state.pendingMulliganReveals ?? []).some(r =>
+          r.playerId === uid || (activeRevealId != null && r.revealId === activeRevealId));
       if (stillPending) return;
       clearTimeout(this._mulliganRevealTimer);
+      this.clearMulliganRevealAutoAckTimer();
       this.mulliganRevealData.set(null);
       this.mulliganWaitingData.set(null);
       this._mulliganRevealResolve();
@@ -1786,6 +1828,14 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
           if (isMyReveal) {
             this.mulliganWaitingData.set({ deadlineEpochMs });
+            if (this.isPveGame()) {
+              clearTimeout(this._mulliganRevealTimer);
+              this._mulliganRevealTimer = setTimeout(() => {
+                this.mulliganWaitingData.set(null);
+                resolve();
+                this._mulliganRevealResolve = undefined;
+              }, PVE_MULLIGAN_REVEAL_AUTO_ACK_MS);
+            }
           } else {
             this.mulliganRevealData.set({
               revealId,
@@ -1793,6 +1843,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
               mulliganCount: (p['mulliganCount'] as number) ?? 1,
               deadlineEpochMs,
             });
+            this.schedulePveMulliganRevealAutoAck(revealId);
           }
         });
       }
@@ -1843,9 +1894,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         // During the initial deal the ceremony owns the deck pulse — its
         // per-card flights drive the animation. Skip the trigger here.
         if (this._initialDealRunning || this._awaitingInitialDeal) return;
-        if (playerId === this.myUserId()) {
-          this.myDrawTrigger.update(n => n + 1);
-        } else if (playerId != null) {
+        if (playerId != null && playerId !== this.myUserId()) {
           this.oppDrawTrigger.update(n => n + 1);
         }
         return;
@@ -1930,6 +1979,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this._drawFlightHandles.forEach((handle) => clearTimeout(handle));
     this._drawFlightHandles = [];
+    if (this._stadiumSweepTimer !== null) {
+      clearTimeout(this._stadiumSweepTimer);
+      this._stadiumSweepTimer = null;
+    }
+    clearTimeout(this._mulliganRevealTimer);
+    this.clearMulliganRevealAutoAckTimer();
     this._lastClientReadySubPhase = null;
     this.mulliganCeremony.reset();
     this.matchStartOverlay.reset();
@@ -1937,6 +1992,37 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.coinFlipOverlay.reset();
     this.eventSequencer.reset();
     this.eventSequencer.setDispatcher(null);
+  }
+
+  private queueStadiumSweep(side: 'player' | 'opponent'): void {
+    if (typeof requestAnimationFrame !== 'function') {
+      this.showStadiumSweep(side);
+      return;
+    }
+    requestAnimationFrame(() => this.showStadiumSweep(side));
+  }
+
+  private showStadiumSweep(side: 'player' | 'opponent'): void {
+    const anchor = side === 'player'
+      ? this.myStadiumAnchor?.nativeElement
+      : this.oppStadiumAnchor?.nativeElement;
+    const rect = anchor?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+    const edge = Math.max(x, window.innerWidth - x) + 120;
+
+    if (this._stadiumSweepTimer !== null) clearTimeout(this._stadiumSweepTimer);
+    this.stadiumSweep.set({
+      id: ++this._stadiumSweepId,
+      side,
+      x,
+      y,
+      edge,
+    });
+    this._stadiumSweepTimer = setTimeout(() => {
+      this.stadiumSweep.set(null);
+      this._stadiumSweepTimer = null;
+    }, 1120);
   }
 
   private loadMatchIntroInfo(): void {
@@ -2877,6 +2963,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onMulliganRevealContinue(revealId: string): void {
     clearTimeout(this._mulliganRevealTimer);
+    this.clearMulliganRevealAutoAckTimer();
     this.mulliganRevealData.set(null);
     this.mulliganWaitingData.set(null);
     this.gameService.processAction(this.gameId, {
@@ -2885,6 +2972,31 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this._mulliganRevealResolve?.();
     this._mulliganRevealResolve = undefined;
+  }
+
+  private schedulePveMulliganRevealAutoAck(revealId: string): void {
+    if (!this.isPveGame()) return;
+    this.clearMulliganRevealAutoAckTimer();
+    this._mulliganRevealAutoAckRevealId = revealId;
+    this._mulliganRevealAutoAckTimer = setTimeout(() => {
+      if (this._mulliganRevealAutoAckRevealId !== revealId) return;
+      if (this.mulliganRevealData()?.revealId !== revealId) return;
+      this.onMulliganRevealContinue(revealId);
+    }, PVE_MULLIGAN_REVEAL_AUTO_ACK_MS);
+  }
+
+  private clearMulliganRevealAutoAckTimer(): void {
+    if (this._mulliganRevealAutoAckTimer) {
+      clearTimeout(this._mulliganRevealAutoAckTimer);
+      this._mulliganRevealAutoAckTimer = undefined;
+    }
+    this._mulliganRevealAutoAckRevealId = undefined;
+  }
+
+  private isPveGame(): boolean {
+    const stateMatchType = this.gameState()?.matchType;
+    if (stateMatchType) return stateMatchType === 'PVE';
+    return this.matchIntroInfo().matchType === 'PVE';
   }
 
   onMatchStartBannerDone(): void {
@@ -2931,7 +3043,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         const fromRect = this.dropPointToRect(event, card);
         const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
         const imageLargeUrl = card.imageLargeUrl || undefined;
-        this._pendingEvolveFromInfo = { fromRect, imageUrl, imageLargeUrl };
+        this._pendingEvolveFromInfo = { fromRect, imageUrl, imageLargeUrl, subtypes: card.subtypes ?? [] };
       } else if (action.type === ActionType.PLACE_ACTIVE) {
         this.flyCardToActiveSlot(this.dropPointToRect(event, card), card, 40);
       }
@@ -2961,7 +3073,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         const fromRect = this.dropPointToRect(event.event, card);
         const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
         const imageLargeUrl = card.imageLargeUrl || undefined;
-        this._pendingEvolveFromInfo = { fromRect, imageUrl, imageLargeUrl };
+        this._pendingEvolveFromInfo = { fromRect, imageUrl, imageLargeUrl, subtypes: card.subtypes ?? [] };
       } else if (
         action.type === ActionType.PLACE_BENCH
         || action.type === ActionType.PLAY_BASIC_POKEMON
@@ -3036,6 +3148,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       baseCardUrl,
       evoCardUrl,
       basePokemon?.name,
+      fromInfo?.subtypes,
     );
     const buildup = new Promise<void>(r => setTimeout(r, 320));
     const outcomeP = this.pendingAction.awaitOutcome(txId);
@@ -3348,7 +3461,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const fromRect = handEl.getBoundingClientRect();
     const imageUrl = card.imageSmallUrl || `/api/cards/${card.id}/image/small`;
     const imageLargeUrl = card.imageLargeUrl || undefined;
-    this._pendingEvolveFromInfo = { fromRect, imageUrl, imageLargeUrl };
+    this._pendingEvolveFromInfo = { fromRect, imageUrl, imageLargeUrl, subtypes: card.subtypes ?? [] };
   }
 
   /**

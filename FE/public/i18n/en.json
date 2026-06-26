@@ -570,6 +570,19 @@
       "TRAINER": "Trainer",
       "ENERGY": "Energy"
     },
+    "TYPES_LIST": {
+      "GRASS": "Grass",
+      "FIRE": "Fire",
+      "WATER": "Water",
+      "LIGHTNING": "Lightning",
+      "FIGHTING": "Fighting",
+      "PSYCHIC": "Psychic",
+      "DARKNESS": "Darkness",
+      "METAL": "Metal",
+      "FAIRY": "Fairy",
+      "DRAGON": "Dragon",
+      "COLORLESS": "Colorless"
+    },
     "DETAIL": {
       "LOADING": "Loading card details",
       "ERROR_HINT": "Close this panel and try another card.",
@@ -595,7 +608,20 @@
       "LEGALITIES": "Legalities",
       "RETREAT": "Retreat",
       "RETREAT_VALUE": "Retreat Value",
-      "CARD_DETAILS": "card details"
+      "CARD_DETAILS": "card details",
+      "MATCH": {
+        "CURRENT_HP": "Current HP",
+        "HP": "HP",
+        "TYPES": "Types",
+        "RETREAT": "Retreat",
+        "ATTACHED_ENERGIES": "Attached Energies",
+        "DAMAGE": "Damage",
+        "STATUS": "Status"
+      },
+      "WEAK_SHORT": "WEAK",
+      "RESIST_SHORT": "RES",
+      "ABILITY": "ABILITY",
+      "PROVIDES_ENERGY": "Provides {{type}} Energy when attached to a Pokémon."
     }
   },
   "DECKS": {
@@ -1302,6 +1328,8 @@
       "PLAY_ITEM_TOOLTIP": "Play Item",
       "PLAY_SUPPORTER_TOOLTIP": "Play Supporter",
       "PLAY_STADIUM_TOOLTIP": "Play Stadium",
+      "STADIUM_ALREADY_ACTIVE": "Same stadium already in play",
+      "STADIUM_WILL_REPLACE": "Play Stadium · Will replace the active stadium",
       "PLAY_TOOL_TOOLTIP": "Attach Tool to a Pokemon",
       "VIEW_DETAILS_TOOLTIP": "View details",
       "NO_EFFECT_TOOLTIP": "Can't play — would have no effect"
@@ -1512,5 +1540,1657 @@
     "MEMBER_NICO": "Nicolás Castelli",
     "MEMBER_RAFA": "Rafael Castro",
     "YEAR": "UTN FRC · Programming 3 · 2026"
+  },
+  "CARD_TEXT": {
+    "XY1_1": {
+      "ATTACKS": [
+        {
+          "NAME": "Poison Powder",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned."
+        },
+        {
+          "NAME": "Jungle Hammer",
+          "TEXT": "Heal 30 damage from this Pokémon."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_2": {
+      "ATTACKS": [
+        {
+          "NAME": "Crisis Vine",
+          "TEXT": "Your opponent's Active Pokémon is now Paralyzed and Poisoned."
+        }
+      ],
+      "RULES": [
+        "Mega Evolution rule: When 1 of your Pokémon becomes a Mega Evolution Pokémon, your turn ends.",
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_3": {
+      "ATTACKS": [
+        {
+          "NAME": "Leaf Munch",
+          "TEXT": "If your opponent's Active Pokémon is a Grass Pokémon, this attack does 20 more damage."
+        }
+      ],
+      "FLAVOR": "Often found in forests and grasslands. It has a sharp, toxic barb of around two inches on top of its head."
+    },
+    "XY1_4": {
+      "ATTACKS": [
+        {
+          "NAME": "Harden",
+          "TEXT": "During your opponent's next turn, if this Pokémon would be damaged by an attack, prevent that attack's damage done to this Pokémon if that damage is 60 or less."
+        }
+      ],
+      "FLAVOR": "Almost incapable of moving, this Pokémon can only harden its shell to protect itself when it is in danger."
+    },
+    "XY1_5": {
+      "ATTACKS": [
+        {
+          "NAME": "Poison Jab",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned."
+        },
+        {
+          "NAME": "Flash Needle",
+          "TEXT": "Flip 3 coins. This attack does 40 damage times the number of heads. If all of them are heads, prevent all effects of attacks, including damage, done to this Pokémon during your opponent's next turn."
+        }
+      ],
+      "FLAVOR": "It has three poisonous stingers on its forelegs and its tail. They are used to jab its enemy repeatedly."
+    },
+    "XY1_6": {
+      "ATTACKS": [
+        {
+          "NAME": "Spinning Attack",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "When the weather turns cold, lots of Ledyba gather from everywhere to cluster and keep each other warm."
+    },
+    "XY1_7": {
+      "ATTACKS": [
+        {
+          "NAME": "Tackle",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Mach Punch",
+          "TEXT": "This attack does 10 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        }
+      ],
+      "FLAVOR": "When the stars flicker in the night sky, it flutters about, scattering a glowing powder."
+    },
+    "XY1_8": {
+      "ATTACKS": [
+        {
+          "NAME": "Luring Glow",
+          "TEXT": "Switch 1 of your opponent's Benched Pokémon with your opponent's Active Pokémon."
+        },
+        {
+          "NAME": "Signal Beam",
+          "TEXT": "Your opponent's Active Pokémon is now Confused."
+        }
+      ],
+      "FLAVOR": "It communicates with others by lighting up its rear at night. It loves Illumise's sweet aroma."
+    },
+    "XY1_9": {
+      "ATTACKS": [
+        {
+          "NAME": "Pheromotion",
+          "TEXT": "Search your deck for a Grass Pokémon, reveal it, and put it into your hand. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Quick Attack",
+          "TEXT": "Flip a coin. If heads, this attack does 20 more damage."
+        }
+      ],
+      "FLAVOR": "Its fragrance attracts a swarm of Volbeat, so they draw over 200 patterns in the night sky."
+    },
+    "XY1_10": {
+      "ATTACKS": [
+        {
+          "NAME": "Vine Whip",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Leech Seed",
+          "TEXT": "Heal 10 damage from this Pokémon."
+        }
+      ],
+      "FLAVOR": "It shares the leaf on its head with weary-looking Pokémon. These leaves are known to relieve stress."
+    },
+    "XY1_11": {
+      "ATTACKS": [
+        {
+          "NAME": "Torment",
+          "TEXT": "Choose 1 of your opponent's Active Pokémon's attacks. That Pokémon can't use that attack during your opponent's next turn."
+        },
+        {
+          "NAME": "Solar Beam",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It attacks enemies with strikes of its thorn-covered tail. This Pokémon is wild tempered."
+    },
+    "XY1_12": {
+      "ATTACKS": [
+        {
+          "NAME": "Pin Missile",
+          "TEXT": "Flip 4 coins. This attack does 10 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "The quills on its head are usually soft. When it flexes them, the points become so hard and sharp that they can pierce rock."
+    },
+    "XY1_13": {
+      "ATTACKS": [
+        {
+          "NAME": "Scrunch",
+          "TEXT": "Flip a coin. If heads, prevent all damage done to this Pokémon by attacks during your opponent's next turn."
+        },
+        {
+          "NAME": "Wood Hammer",
+          "TEXT": "This Pokémon does 10 damage to itself."
+        }
+      ],
+      "FLAVOR": "It relies on its sturdy shell to deflect predators' attacks. It counterattacks with its sharp quills."
+    },
+    "XY1_14": {
+      "ATTACKS": [
+        {
+          "NAME": "Touchdown",
+          "TEXT": "Heal 20 damage from this Pokémon."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Spiky Shield",
+          "TEXT": "If this Pokémon is your Active Pokémon and is damaged by an opponent's attack (even if this Pokémon is Knocked Out), put 3 damage counters on the Attacking Pokémon.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "Its Tackle is forceful enough to flip a 50-ton tank. It shields its allies from danger with its own body."
+    },
+    "XY1_15": {
+      "ATTACKS": [
+        {
+          "NAME": "Bug Bite",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "When under attack from bird Pokémon, it spews a poisonous black powder that causes paralysis on contact."
+    },
+    "XY1_16": {
+      "ATTACKS": [
+        {
+          "NAME": "Bug Bite",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Stun Spore",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        }
+      ],
+      "FLAVOR": "It lives hidden within thicket shadows. When predators attack, it quickly bristles the fur covering its body in an effort to threaten them."
+    },
+    "XY1_17": {
+      "ATTACKS": [
+        {
+          "NAME": "Conversion Powder",
+          "TEXT": "Choose either Asleep or Poisoned. Your opponent's Active Pokémon is now affected by that Special Condition."
+        },
+        {
+          "NAME": "Colorful Wind",
+          "TEXT": "This attack does 30 more damage for each different type of basic Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "Vivillon with many different patterns are found all over the world. These patterns are affected by the climate of their habitat."
+    },
+    "XY1_18": {
+      "ATTACKS": [
+        {
+          "NAME": "Lead",
+          "TEXT": "Flip a coin. If heads, search your deck for a Supporter card, reveal it, and put it into your hand. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Tackle",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Thought to be one of the first Pokémon to live in harmony with humans, it has a placid disposition."
+    },
+    "XY1_19": {
+      "ATTACKS": [
+        {
+          "NAME": "Lead",
+          "TEXT": "Search your deck for up to 2 Supporter cards, reveal them, and put them into your hand. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Charge Dash",
+          "TEXT": "You may do 20 more damage. If you do, this Pokémon does 20 damage to itself."
+        }
+      ],
+      "FLAVOR": "It can tell how its trainer is feeling by subtle shifts in the grip on its horns. This empathetic sense lets them run as if one being."
+    },
+    "XY1_20": {
+      "ATTACKS": [
+        {
+          "NAME": "Flamethrower",
+          "TEXT": "Discard an Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "A common sight in volcanic areas, it slowly slithers around in a constant search for warm places."
+    },
+    "XY1_21": {
+      "ATTACKS": [
+        {
+          "NAME": "Magma Mantle",
+          "TEXT": "You may discard the top card of your deck. If that card is a Fire Energy card, this attack does 50 more damage."
+        },
+        {
+          "NAME": "Heat Blast",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Its brittle shell occasionally spouts intense flames that circulate throughout its body."
+    },
+    "XY1_22": {
+      "ATTACKS": [
+        {
+          "NAME": "Live Coal",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Fireworks",
+          "TEXT": "Discard an Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "Very intelligent, it roasts berries before eating them. It likes to help people."
+    },
+    "XY1_23": {
+      "ATTACKS": [
+        {
+          "NAME": "Yawn",
+          "TEXT": "Your opponent's Active Pokémon is now Asleep."
+        },
+        {
+          "NAME": "Flamethrower",
+          "TEXT": "Discard a Fire Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "A flame burns inside its body. It scatters embers from its head and tail to sear its opponents."
+    },
+    "XY1_24": {
+      "ATTACKS": [
+        {
+          "NAME": "Will-O-Wisp",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Eating a twig fills it with energy, and its roomy ears give vent to air hotter than 390 degrees Fahrenheit."
+    },
+    "XY1_25": {
+      "ATTACKS": [
+        {
+          "NAME": "Clairvoyant Eye",
+          "TEXT": "Look at the top 3 cards of your deck and put them back on top of your deck in any order."
+        },
+        {
+          "NAME": "Fire Tail Slap",
+          "TEXT": "Discard a Fire Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "It has a twig stuck in its tail. With friction from its tail fur, it sets the twig on fire and launches into battle."
+    },
+    "XY1_26": {
+      "ATTACKS": [
+        {
+          "NAME": "Blaze Ball",
+          "TEXT": "This attack does 20 more damage for each Fire Energy attached to this Pokémon."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Mystical Fire",
+          "TEXT": "Once during your turn (before your attack), you may draw cards until you have 6 cards in your hand.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It gazes into the flame at the tip of its branch to achieve a focused state, which allows it to see into the future."
+    },
+    "XY1_27": {
+      "ATTACKS": [
+        {
+          "NAME": "Flame Charge",
+          "TEXT": "Search your deck for a Fire Energy card and attach it to this Pokémon. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Fire Wing",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "From its beak, it expels embers that set the tall grass on fire. Then it pounces on the bewildered prey that pop out of the grass."
+    },
+    "XY1_28": {
+      "ATTACKS": [
+        {
+          "NAME": "Devastating Wind",
+          "TEXT": "Your opponent shuffles his or her hand into his or her deck and draws 4 cards."
+        },
+        {
+          "NAME": "Flare Blitz",
+          "TEXT": "Discard all Fire Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "In the fever of an exciting battle, it showers embers from the gaps between its feathers and takes to the air."
+    },
+    "XY1_29": {
+      "ATTACKS": [
+        {
+          "NAME": "Rapid Spin",
+          "TEXT": "Switch this Pokémon with 1 of your Benched Pokémon. Then, your opponent switches his or her Active Pokémon with 1 of his or her Benched Pokémon."
+        },
+        {
+          "NAME": "Splash Bomb",
+          "TEXT": "Flip a coin. If tails, this Pokémon does 30 damage to itself."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_30": {
+      "ATTACKS": [
+        {
+          "NAME": "Hydro Bombard",
+          "TEXT": "This attack does 30 damage to 2 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        }
+      ],
+      "RULES": [
+        "Mega Evolution rule: When 1 of your Pokémon becomes a Mega Evolution Pokémon, your turn ends.",
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_31": {
+      "ATTACKS": [
+        {
+          "NAME": "Rain Splash",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Its hard shell repels any kind of attack. It is vulnerable only when its shell is open."
+    },
+    "XY1_32": {
+      "ATTACKS": [
+        {
+          "NAME": "Clamp Crush",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed and discard an Energy attached to that Pokémon."
+        },
+        {
+          "NAME": "Spike Cannon",
+          "TEXT": "Flip 5 coins. This attack does 30 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "Cloyster that live in seas with harsh tidal currents grow large, sharp spikes on their shells."
+    },
+    "XY1_33": {
+      "ATTACKS": [
+        {
+          "NAME": "Reckless Charge",
+          "TEXT": "This Pokémon does 10 damage to itself."
+        }
+      ],
+      "FLAVOR": "Even if its body is torn, it can regenerate as long as the glowing central core remains intact."
+    },
+    "XY1_34": {
+      "ATTACKS": [
+        {
+          "NAME": "Recover",
+          "TEXT": "Discard an Energy attached to this Pokémon and heal all damage from it."
+        },
+        {
+          "NAME": "Core Splash",
+          "TEXT": "If this Pokémon has any Psychic Energy attached to it, this attack does 30 more damage."
+        }
+      ],
+      "FLAVOR": "Its central core glows with the seven colors of the rainbow. Some people value the core as a gem."
+    },
+    "XY1_35": {
+      "ATTACKS": [
+        {
+          "NAME": "Seafaring",
+          "TEXT": "Flip 3 coins. For each heads, attach a Water Energy card from your discard pile to your Benched Pokémon in any way you like."
+        },
+        {
+          "NAME": "Hydro Pump",
+          "TEXT": "This attack does 20 more damage for each Water Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "They have gentle hearts. Because they rarely fight, many have been caught. Their number has dwindled."
+    },
+    "XY1_36": {
+      "ATTACKS": [
+        {
+          "NAME": "Refresh",
+          "TEXT": "Heal 30 damage and remove all Special Conditions from this Pokémon."
+        },
+        {
+          "NAME": "Spiny Rush",
+          "TEXT": "Flip a coin until you get tails. This attack does 20 more damage for each heads."
+        }
+      ],
+      "FLAVOR": "It continuously sheds and grows. The tip of its head is prized as a treasure because of its beauty."
+    },
+    "XY1_37": {
+      "ATTACKS": [
+        {
+          "NAME": "Wave Splash",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Water Splash",
+          "TEXT": "Flip a coin. If heads, this attack does 20 more damage."
+        }
+      ],
+      "FLAVOR": "The water stored inside the tuft on its head is full of nutrients. It waters plants with it using its tail."
+    },
+    "XY1_38": {
+      "ATTACKS": [
+        {
+          "NAME": "Recycle",
+          "TEXT": "Put a card from your discard pile on top of your deck."
+        },
+        {
+          "NAME": "Surf",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "The high-pressure water expelled from its tail is so powerful, it can destroy a concrete wall."
+    },
+    "XY1_39": {
+      "ATTACKS": [
+        {
+          "NAME": "Bounce",
+          "TEXT": "Flip a coin. If heads, switch this Pokémon with 1 of your Benched Pokémon."
+        }
+      ],
+      "FLAVOR": "It secretes flexible bubbles from its chest and back. The bubbles reduce the damage it would otherwise take when attacked."
+    },
+    "XY1_40": {
+      "ATTACKS": [
+        {
+          "NAME": "Lick",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        }
+      ],
+      "FLAVOR": "It can throw bubble-covered pebbles with precise control, hitting empty cans up to a hundred feet away."
+    },
+    "XY1_41": {
+      "ATTACKS": [
+        {
+          "NAME": "Mist Slash",
+          "TEXT": "This attack's damage isn't affected by Weakness, Resistance, or any other effects on your opponent's Active Pokémon."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Water Shuriken",
+          "TEXT": "Once during your turn (before your attack), you may discard a Water Energy card from your hand. If you do, put 3 damage counters on 1 of your opponent's Pokémon.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It creates throwing stars out of compressed water. When it spins them and throws them at high speed, these stars can split metal in two."
+    },
+    "XY1_42": {
+      "ATTACKS": [
+        {
+          "NAME": "Nuzzle",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        },
+        {
+          "NAME": "Quick Attack",
+          "TEXT": "Flip a coin. If heads, this attack does 10 more damage."
+        }
+      ],
+      "FLAVOR": "It raises its tail to check its surroundings. The tail is sometimes struck by lightning in this pose."
+    },
+    "XY1_43": {
+      "ATTACKS": [
+        {
+          "NAME": "Circle Circuit",
+          "TEXT": "This attack does 20 damage times the number of your Benched Pokémon."
+        },
+        {
+          "NAME": "Thunderbolt",
+          "TEXT": "Discard all Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "When its electricity builds, its muscles are stimulated, and it becomes more aggressive than usual."
+    },
+    "XY1_44": {
+      "ATTACKS": [
+        {
+          "NAME": "Rollout",
+          "TEXT": ""
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Destiny Burst",
+          "TEXT": "If this Pokémon is your Active Pokémon and is Knocked Out by damage from an opponent's attack, flip a coin. If heads, put 5 damage counters on the Attacking Pokémon.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It was discovered when Poké Balls were introduced. It is said that there is some connection."
+    },
+    "XY1_45": {
+      "ATTACKS": [
+        {
+          "NAME": "Eerie Impulse",
+          "TEXT": "Flip a coin. If heads, discard an Energy attached to 1 of your opponent's Pokémon."
+        },
+        {
+          "NAME": "Rollout",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It explodes in response to even minor stimuli. It is feared, with the nickname of \"The Bomb Ball.\""
+    },
+    "XY1_46": {
+      "ATTACKS": [
+        {
+          "NAME": "Energy Glide",
+          "TEXT": "Search your deck for a Lightning Energy card and attach it to this Pokémon. Shuffle your deck afterward. If you attached Energy in this way, switch this Pokémon with 1 of your Benched Pokémon."
+        },
+        {
+          "NAME": "Electron Crush",
+          "TEXT": "You may discard an Energy attached to this Pokémon. If you do, this attack does 30 more damage."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_47": {
+      "ATTACKS": [
+        {
+          "NAME": "Bite",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "The older it gets, the longer it grows. At night, it wraps its long body around tree branches to rest."
+    },
+    "XY1_48": {
+      "ATTACKS": [
+        {
+          "NAME": "Gastro Acid",
+          "TEXT": "The Defending Pokémon has no Abilities until the end of your next turn."
+        },
+        {
+          "NAME": "Poison Jab",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned."
+        }
+      ],
+      "FLAVOR": "The pattern on its belly appears to be a frightening face. Weak foes will flee just at the sight of the pattern."
+    },
+    "XY1_49": {
+      "ATTACKS": [
+        {
+          "NAME": "Splash",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It bounces constantly, using its tail like a spring. The shock of bouncing keeps its heart beating."
+    },
+    "XY1_50": {
+      "ATTACKS": [
+        {
+          "NAME": "Tricky Steps",
+          "TEXT": "You may move an Energy attached to your opponent's Active Pokémon to 1 of your opponent's Benched Pokémon."
+        },
+        {
+          "NAME": "Psybeam",
+          "TEXT": "Your opponent's Active Pokémon is now Confused."
+        }
+      ],
+      "FLAVOR": "It uses black pearls to amplify its psychic power. It does a strange dance to control foes' minds."
+    },
+    "XY1_51": {
+      "ATTACKS": [
+        {
+          "NAME": "Poison Sting",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned."
+        }
+      ],
+      "FLAVOR": "It discovers what is going on around it by using the feelers on its head and tail. It is brutally aggressive."
+    },
+    "XY1_52": {
+      "ATTACKS": [
+        {
+          "NAME": "Continuous Tumble",
+          "TEXT": "Flip a coin until you get tails. This attack does 30 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "Protected by a hard shell, it spins its body like a wheel and crashes furiously into its enemies."
+    },
+    "XY1_53": {
+      "ATTACKS": [
+        {
+          "NAME": "Random Peck",
+          "TEXT": "Flip 2 coins. This attack does 20 more damage for each heads."
+        },
+        {
+          "NAME": "Poison Ring",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned. That Pokémon can't retreat during your opponent's next turn."
+        }
+      ],
+      "FLAVOR": "It clasps its prey with the claws on its neck until it stops moving. Then it finishes it off with deadly poison."
+    },
+    "XY1_54": {
+      "ATTACKS": [
+        {
+          "NAME": "Astonish",
+          "TEXT": "Choose a random card from your opponent's hand. Your opponent reveals that card and shuffles it into his or her deck."
+        },
+        {
+          "NAME": "Hook",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "These Pokémon are created when spirits possess rotten tree stumps. They prefer to live in abandoned forests."
+    },
+    "XY1_55": {
+      "ATTACKS": [
+        {
+          "NAME": "Tree Slam",
+          "TEXT": "This attack does 20 damage to 2 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Forest's Curse",
+          "TEXT": "As long as this Pokémon is your Active Pokémon, your opponent can't play any Item cards from his or her hand.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It can control trees at will. It will trap people who harm the forest, so they can never leave."
+    },
+    "XY1_56": {
+      "ATTACKS": [
+        {
+          "NAME": "Confuse Ray",
+          "TEXT": "Your opponent's Active Pokémon is now Confused."
+        }
+      ],
+      "FLAVOR": "The pumpkin body is inhabited by a spirit trapped in this world. As the sun sets, it becomes restless and active."
+    },
+    "XY1_57": {
+      "ATTACKS": [
+        {
+          "NAME": "Eerie Voice",
+          "TEXT": "Put 2 damage counters on each of your opponent's Pokémon."
+        },
+        {
+          "NAME": "Spirit Scream",
+          "TEXT": "Put damage counters on both Active Pokémon until the remaining HP of each Pokémon is 10."
+        }
+      ],
+      "FLAVOR": "Singing in eerie voices, they wander town streets on the night of the new moon. Anyone who hears their song is cursed."
+    },
+    "XY1_58": {
+      "ATTACKS": [
+        {
+          "NAME": "Mine",
+          "TEXT": "Look at the top card of your opponent's deck. Then, you may have your opponent shuffle his or her deck."
+        },
+        {
+          "NAME": "Mud-Slap",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Lives about one yard underground where it feeds on plant roots. It sometimes appears aboveground."
+    },
+    "XY1_59": {
+      "ATTACKS": [
+        {
+          "NAME": "Earthquake",
+          "TEXT": "This attack does 10 damage to each of your Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        },
+        {
+          "NAME": "Rock Tumble",
+          "TEXT": "This attack's damage isn't affected by Resistance."
+        }
+      ],
+      "FLAVOR": "In battle, it digs through the ground and strikes the unsuspecting foe from an unexpected direction."
+    },
+    "XY1_60": {
+      "ATTACKS": [
+        {
+          "NAME": "Dig Out",
+          "TEXT": "Discard the top card of your deck. If that card is a Fighting Energy card, attach it to this Pokémon."
+        },
+        {
+          "NAME": "Horn Drill",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Strong, but not too bright, this Pokémon can shatter even a skyscraper with its charging Tackles."
+    },
+    "XY1_61": {
+      "ATTACKS": [
+        {
+          "NAME": "Horn Drill",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Mad Mountain",
+          "TEXT": "Flip 2 coins. If both are heads, discard the top card of your opponent's deck for each damage counter on this Pokémon."
+        }
+      ],
+      "FLAVOR": "Protected by an armor-like hide, it is capable of living in molten lava of 3,600 degrees Fahrenheit."
+    },
+    "XY1_62": {
+      "ATTACKS": [
+        {
+          "NAME": "Rock Blast",
+          "TEXT": "Flip a coin for each Fighting Energy attached to this Pokémon. This attack does 50 damage times the number of heads."
+        },
+        {
+          "NAME": "Rock Wrecker",
+          "TEXT": "This attack's damage isn't affected by Weakness or Resistance. This Pokémon can't attack during your next turn."
+        }
+      ],
+      "FLAVOR": "From holes in its palms, it fires out Geodude. Its carapace can withstand volcanic eruptions."
+    },
+    "XY1_63": {
+      "ATTACKS": [
+        {
+          "NAME": "Double Draw",
+          "TEXT": "Draw 2 cards."
+        },
+        {
+          "NAME": "Moonblast",
+          "TEXT": "During your opponent's next turn, any damage done by attacks from the Defending Pokémon is reduced by 20 (before applying Weakness and Resistance)."
+        }
+      ],
+      "FLAVOR": "Because it turns active on nights of the full moon, it is said to have some link to the lunar phases."
+    },
+    "XY1_64": {
+      "ATTACKS": [
+        {
+          "NAME": "Cosmic Spin",
+          "TEXT": "If Lunatone is on your Bench, this attack does 30 more damage."
+        },
+        {
+          "NAME": "Solar Beam",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Solar energy is the source of its power, so it is strong during the daytime. When it spins, its body shines."
+    },
+    "XY1_65": {
+      "ATTACKS": [
+        {
+          "NAME": "Pummel",
+          "TEXT": "Flip a coin. If heads, this attack does 20 more damage."
+        }
+      ],
+      "FLAVOR": "These Pokémon appear at building sites and help out with construction. They always carry squared logs."
+    },
+    "XY1_66": {
+      "ATTACKS": [
+        {
+          "NAME": "Pummel",
+          "TEXT": "Flip a coin. If heads, this attack does 20 more damage."
+        },
+        {
+          "NAME": "Hammer Arm",
+          "TEXT": "Discard the top card of your opponent's deck."
+        }
+      ],
+      "FLAVOR": "With strengthened bodies, they skillfully wield steel beams to take down buildings."
+    },
+    "XY1_67": {
+      "ATTACKS": [
+        {
+          "NAME": "Wake-Up Slap",
+          "TEXT": "If your opponent's Active Pokémon is affected by a Special Condition, this attack does 60 more damage. Then, remove all Special Conditions from that Pokémon."
+        },
+        {
+          "NAME": "Dynamic Punch",
+          "TEXT": "Flip a coin. If heads, this attack does 40 more damage and your opponent's Active Pokémon is now Confused."
+        }
+      ],
+      "FLAVOR": "It is thought that Conkeldurr taught humans how to make concrete more than 2,000 years ago."
+    },
+    "XY1_68": {
+      "ATTACKS": [
+        {
+          "NAME": "Filch",
+          "TEXT": "Draw a card."
+        },
+        {
+          "NAME": "Rip Claw",
+          "TEXT": "Flip a coin. If heads, discard an Energy attached to your opponent's Active Pokémon."
+        }
+      ],
+      "FLAVOR": "It hides in the darkness of caves. Its diet of gems has transformed its eyes into gemstones."
+    },
+    "XY1_69": {
+      "ATTACKS": [
+        {
+          "NAME": "Ram",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Darkness Fang",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It moves along below the sand's surface, except for its nose and eyes. A dark membrane shields its eyes from the sun."
+    },
+    "XY1_70": {
+      "ATTACKS": [
+        {
+          "NAME": "Crunch",
+          "TEXT": "Flip a coin. If heads, discard an Energy attached to your opponent's Active Pokémon."
+        },
+        {
+          "NAME": "Darkness Fang",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "They live in groups of a few individuals. Protective membranes shield their eyes from sandstorms."
+    },
+    "XY1_71": {
+      "ATTACKS": [
+        {
+          "NAME": "Bother",
+          "TEXT": "Flip a coin. If heads, your opponent can't play any Supporter cards from his or her hand during his or her next turn."
+        },
+        {
+          "NAME": "Knock Back",
+          "TEXT": "Your opponent switches his or her Active Pokémon with 1 of his or her Benched Pokémon."
+        }
+      ],
+      "FLAVOR": "Very violent Pokémon, they try to clamp down on anything that moves in front of their eyes."
+    },
+    "XY1_72": {
+      "ATTACKS": [
+        {
+          "NAME": "Scratch",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Nasty Plot",
+          "TEXT": "Search your deck for a card and put it into your hand. Shuffle your deck afterward."
+        }
+      ],
+      "FLAVOR": "It changes so it looks like its foe, tricks it, and then uses that opportunity to flee."
+    },
+    "XY1_73": {
+      "ATTACKS": [
+        {
+          "NAME": "Corner",
+          "TEXT": "The Defending Pokémon can't retreat during your opponent's next turn."
+        },
+        {
+          "NAME": "Night Claw",
+          "TEXT": "Flip a coin. If tails, discard 2 Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "Each has the ability to fool a large group of people simultaneously. They protect their lair with illusory scenery."
+    },
+    "XY1_74": {
+      "ATTACKS": [
+        {
+          "NAME": "Confusion Wave",
+          "TEXT": "Both Active Pokémon are now Confused."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Upside-Down Evolution",
+          "TEXT": "Once during your turn (before your attack), if this Pokémon is Confused, you may search your deck for a card that evolves from this Pokémon and put it onto this Pokémon. (This counts as evolving this Pokémon.) Shuffle your deck afterward.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "Opponents who stare at the flashing of the light-emitting spots on its body become dazed and lose their will to fight."
+    },
+    "XY1_75": {
+      "ATTACKS": [
+        {
+          "NAME": "Tackle",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Puncture",
+          "TEXT": "This attack's damage isn't affected by Resistance."
+        }
+      ],
+      "FLAVOR": "Opponents who stare at the flashing of the light-emitting spots on its body become dazed and lose their will to fight."
+    },
+    "XY1_76": {
+      "ATTACKS": [
+        {
+          "NAME": "Mental Trash",
+          "TEXT": "Your opponent flips 4 coins. For each tails, he or she discards a card from his or her hand."
+        },
+        {
+          "NAME": "Distortion Beam",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Asleep. If tails, your opponent's Active Pokémon is now Confused."
+        }
+      ],
+      "FLAVOR": "It wields the most compelling hypnotic powers of any Pokémon, and it forces others to do whatever it wants."
+    },
+    "XY1_77": {
+      "ATTACKS": [
+        {
+          "NAME": "Mental Panic",
+          "TEXT": "If the Defending Pokémon tries to attack during your opponent's next turn, your opponent flips a coin. If tails, that attack does nothing."
+        },
+        {
+          "NAME": "Puncture",
+          "TEXT": "This attack's damage isn't affected by Resistance."
+        }
+      ],
+      "FLAVOR": "It wields the most compelling hypnotic powers of any Pokémon, and it forces others to do whatever it wants."
+    },
+    "XY1_78": {
+      "ATTACKS": [
+        {
+          "NAME": "Oblivion Wing",
+          "TEXT": "Attach a Darkness Energy card from your discard pile to 1 of your Benched Pokémon."
+        },
+        {
+          "NAME": "Darkness Blade",
+          "TEXT": "Flip a coin. If tails, this Pokémon can't attack during your next turn."
+        }
+      ],
+      "FLAVOR": "When this legendary Pokémon's wings and tail feathers spread wide and glow red, it absorbs the life force of all living creatures."
+    },
+    "XY1_79": {
+      "ATTACKS": [
+        {
+          "NAME": "Evil Ball",
+          "TEXT": "This attack does 20 more damage times the amount of Energy attached to both Active Pokémon."
+        },
+        {
+          "NAME": "Y Cyclone",
+          "TEXT": "Move an Energy from this Pokémon to 1 of your Benched Pokémon."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_80": {
+      "ATTACKS": [
+        {
+          "NAME": "Joust",
+          "TEXT": "Before doing damage, discard all Pokémon Tool cards attached to your opponent's Active Pokémon."
+        },
+        {
+          "NAME": "Tailspin Piledriver",
+          "TEXT": "If your opponent's Active Pokémon already has any damage counters on it, this attack does 40 more damage."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_81": {
+      "ATTACKS": [
+        {
+          "NAME": "Cut Down",
+          "TEXT": "Flip a coin. If heads, discard an Energy attached to your opponent's Active Pokémon."
+        },
+        {
+          "NAME": "Metal Claw",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Blades comprise this Pokémon's entire body. If battling dulls the blades, it sharpens them on stones by the river."
+    },
+    "XY1_82": {
+      "ATTACKS": [
+        {
+          "NAME": "Metal Sound",
+          "TEXT": "Your opponent's Active Pokémon is now Confused."
+        },
+        {
+          "NAME": "Metal Wallop",
+          "TEXT": "During your next turn, this Pokémon's Metal Wallop attack does 40 more damage (before applying Weakness and Resistance)."
+        }
+      ],
+      "FLAVOR": "This pitiless Pokémon commands a group of Pawniard to hound prey into immobility. It then moves in to finish the prey off."
+    },
+    "XY1_83": {
+      "ATTACKS": [
+        {
+          "NAME": "Pierce",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Apparently this Pokémon is born when a departed spirit inhabits a sword. It attaches itself to people and drinks their life force."
+    },
+    "XY1_84": {
+      "ATTACKS": [
+        {
+          "NAME": "Dual Blades",
+          "TEXT": "Flip 2 coins. This attack does 30 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "When Honedge evolves, it divides into two swords, which cooperate via telepathy to coordinate attacks and slash their enemies to ribbons."
+    },
+    "XY1_85": {
+      "ATTACKS": [
+        {
+          "NAME": "Buster Swing",
+          "TEXT": "This attack's damage isn't affected by Resistance."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Stance Change",
+          "TEXT": "Once during your turn (before your attack), you may switch this Pokémon with an Aegislash in your hand. (Any cards attached to this Pokémon, damage counters, Special Conditions, turns in play, and any other effects remain on the new Pokémon.)",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "Generations of kings were attended by these Pokémon, which used their spectral power to manipulate and control people and Pokémon."
+    },
+    "XY1_86": {
+      "ATTACKS": [
+        {
+          "NAME": "King's Shield",
+          "TEXT": "Prevent all damage done to this Pokémon by attacks during your opponent's next turn. This Pokémon can't use King's Shield during your next turn."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Stance Change",
+          "TEXT": "Once during your turn (before your attack), you may switch this Pokémon with an Aegislash in your hand. (Any cards attached to this Pokémon, damage counters, Special Conditions, turns in play, and any other effects remain on the new Pokémon.)",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "Generations of kings were attended by these Pokémon, which used their spectral power to manipulate and control people and Pokémon."
+    },
+    "XY1_87": {
+      "ATTACKS": [
+        {
+          "NAME": "Rollout",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Heartfelt Song",
+          "TEXT": "Discard a Darkness Energy attached to your opponent's Active Pokémon."
+        }
+      ],
+      "FLAVOR": "It captivates foes with its huge, round eyes, then lulls them to sleep by singing a soothing melody."
+    },
+    "XY1_88": {
+      "ATTACKS": [
+        {
+          "NAME": "Body Slam",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        }
+      ],
+      "FLAVOR": "It captivates foes with its huge, round eyes, then lulls them to sleep by singing a soothing melody."
+    },
+    "XY1_89": {
+      "ATTACKS": [
+        {
+          "NAME": "Gather Energy",
+          "TEXT": "Search your deck for a basic Energy card and attach it to 1 of your Pokémon. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Hocus Pinkus",
+          "TEXT": "The Defending Pokémon can't attack during your opponent's next turn."
+        }
+      ],
+      "FLAVOR": "Their fur feels so good that if two of them snuggle together, they won't want to be separated."
+    },
+    "XY1_90": {
+      "ATTACKS": [
+        {
+          "NAME": "Balloon Barrage",
+          "TEXT": "This attack does 20 damage times the amount of Energy attached to this Pokémon."
+        },
+        {
+          "NAME": "Double-Edge",
+          "TEXT": "This Pokémon does 10 damage to itself."
+        }
+      ],
+      "FLAVOR": "Their fur feels so good that if two of them snuggle together, they won't want to be separated."
+    },
+    "XY1_91": {
+      "ATTACKS": [
+        {
+          "NAME": "Massage",
+          "TEXT": "Heal 60 damage from 1 of your Benched Pokémon."
+        },
+        {
+          "NAME": "Slap Down",
+          "TEXT": "Flip 2 coins. This attack does 20 more damage for each heads."
+        }
+      ],
+      "FLAVOR": "Emanations from its fingertips solidify the air into invisible walls that repel even harsh attacks."
+    },
+    "XY1_92": {
+      "ATTACKS": [
+        {
+          "NAME": "Sweet Scent",
+          "TEXT": "Heal 20 damage from 1 of your Pokémon."
+        },
+        {
+          "NAME": "Flop",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It emits a scent that enraptures those who smell it. This fragrance changes depending on what it has eaten."
+    },
+    "XY1_93": {
+      "ATTACKS": [
+        {
+          "NAME": "Fairy Wind",
+          "TEXT": ""
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Fairy Transfer",
+          "TEXT": "As often as you like during your turn (before your attack), you may move a Fairy Energy attached to 1 of your Pokémon to another of your Pokémon.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It devises various scents, pleasant and unpleasant, and emits scents that its enemies dislike in order to gain an edge in battle."
+    },
+    "XY1_94": {
+      "ATTACKS": [
+        {
+          "NAME": "Tackle",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Fairy Wind",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "To entangle its opponents in battle, it extrudes white threads as sweet and as sticky as cotton candy."
+    },
+    "XY1_95": {
+      "ATTACKS": [
+        {
+          "NAME": "Draining Kiss",
+          "TEXT": "Heal 30 damage from this Pokémon."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Sweet Veil",
+          "TEXT": "Each of your Pokémon that has any Fairy Energy attached to it can't be affected by any Special Conditions. (Remove any Special Conditions affecting those Pokémon.)",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It can distinguish the faintest of scents. It puts its sensitive sense of smell to use by helping pastry chefs in their work."
+    },
+    "XY1_96": {
+      "ATTACKS": [
+        {
+          "NAME": "Geomancy",
+          "TEXT": "Choose 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a Fairy Energy card and attach it to that Pokémon. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Rainbow Spear",
+          "TEXT": "Discard an Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "Legends say it can share eternal life. It slept for a thousand years in the form of a tree before its revival."
+    },
+    "XY1_97": {
+      "ATTACKS": [
+        {
+          "NAME": "Break Through",
+          "TEXT": "This attack does 30 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        },
+        {
+          "NAME": "X Blast",
+          "TEXT": "This Pokémon can't use X Blast during your next turn."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_98": {
+      "ATTACKS": [
+        {
+          "NAME": "Double Hit",
+          "TEXT": "Flip 2 coins. This attack does 30 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "A two-headed Pokémon that was discovered as a sudden mutation. It runs at a pace of over 60 miles per hour."
+    },
+    "XY1_99": {
+      "ATTACKS": [
+        {
+          "NAME": "Rage",
+          "TEXT": "This attack does 10 more damage for each damage counter on this Pokémon."
+        },
+        {
+          "NAME": "Endeavor",
+          "TEXT": "Flip 2 coins. This attack does 20 more damage for each heads."
+        }
+      ],
+      "FLAVOR": "An enemy that takes its eyes off any of the three heads—even for a second—will get pecked severely."
+    },
+    "XY1_100": {
+      "ATTACKS": [
+        {
+          "NAME": "Take Down",
+          "TEXT": "This Pokémon does 10 damage to itself."
+        },
+        {
+          "NAME": "Seething Anger",
+          "TEXT": "Flip a coin for each damage counter on this Pokémon. This attack does 30 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "After heightening its will to fight by whipping itself with its three tails, it charges at full speed."
+    },
+    "XY1_101": {
+      "ATTACKS": [
+        {
+          "NAME": "Glare",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        },
+        {
+          "NAME": "Second Bite",
+          "TEXT": "This attack does 10 more damage for each damage counter on your opponent's Active Pokémon."
+        }
+      ],
+      "FLAVOR": "When spotted, this Pokémon escapes backwards by furiously boring into the ground with its tail."
+    },
+    "XY1_102": {
+      "ATTACKS": [
+        {
+          "NAME": "Aerial Ace",
+          "TEXT": "Flip a coin. If heads, this attack does 30 more damage."
+        }
+      ],
+      "FLAVOR": "It has a gutsy spirit that makes it bravely take on tough foes. It flies in search of warm climates."
+    },
+    "XY1_103": {
+      "ATTACKS": [
+        {
+          "NAME": "Wing Attack",
+          "TEXT": ""
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Drive Off",
+          "TEXT": "Once during your turn (before your attack), you may have your opponent switch his or her Active Pokémon with 1 of his or her Benched Pokémon.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "If its two tail feathers are standing at attention, it is proof of good health. It soars elegantly in the sky."
+    },
+    "XY1_104": {
+      "ATTACKS": [
+        {
+          "NAME": "Heal Bell",
+          "TEXT": "Heal 10 damage from each of your Pokémon."
+        },
+        {
+          "NAME": "Tail Whap",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It can't stop itself from chasing moving things, and it runs in a circle, chasing its own tail."
+    },
+    "XY1_105": {
+      "ATTACKS": [
+        {
+          "NAME": "Energy Salon",
+          "TEXT": "Search your deck for up to 3 different types of basic Energy cards, reveal them, and put them into your hand. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Fake Out",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        }
+      ],
+      "FLAVOR": "It dislikes dirty places. It often searches for a comfortable place in which to groom itself."
+    },
+    "XY1_106": {
+      "ATTACKS": [
+        {
+          "NAME": "Hyper Fang",
+          "TEXT": "Flip a coin. If tails, this attack does nothing."
+        }
+      ],
+      "FLAVOR": "With nerves of steel, nothing can perturb it. It is more agile and active than it appears."
+    },
+    "XY1_107": {
+      "ATTACKS": [
+        {
+          "NAME": "Double Headbutt",
+          "TEXT": "Flip 2 coins. This attack does 30 damage times the number of heads."
+        },
+        {
+          "NAME": "Hypno Headbutt",
+          "TEXT": "You may do 30 more damage. If you do, this Pokémon is now Asleep."
+        }
+      ],
+      "FLAVOR": "It busily makes its nest with stacks of branches and roots it has cut up with its sharp incisors."
+    },
+    "XY1_108": {
+      "ATTACKS": [
+        {
+          "NAME": "Tackle",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Bite",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "The long hair around its face provides an amazing radar that lets it sense subtle changes in its surroundings."
+    },
+    "XY1_109": {
+      "ATTACKS": [
+        {
+          "NAME": "Bite",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Jump On",
+          "TEXT": "Flip a coin. If heads, this attack does 20 more damage."
+        }
+      ],
+      "FLAVOR": "This very loyal Pokémon helps Trainers, and it also takes care of other Pokémon."
+    },
+    "XY1_110": {
+      "ATTACKS": [
+        {
+          "NAME": "Bite Off",
+          "TEXT": "If your opponent's Active Pokémon is a Pokémon-EX, this attack does 60 more damage."
+        },
+        {
+          "NAME": "Wild Barking",
+          "TEXT": "This attack does 20 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        }
+      ],
+      "FLAVOR": "It rescues people stranded by blizzards in the mountains. Its shaggy fur shields it from the cold."
+    },
+    "XY1_111": {
+      "ATTACKS": [
+        {
+          "NAME": "Dig",
+          "TEXT": "Flip a coin. If heads, prevent all effects of attacks, including damage, done to this Pokémon during your opponent's next turn."
+        }
+      ],
+      "FLAVOR": "They use their large ears to dig burrows. They will dig the whole night through."
+    },
+    "XY1_112": {
+      "ATTACKS": [
+        {
+          "NAME": "Pickup",
+          "TEXT": "Put 2 Item cards from your discard pile into your hand."
+        },
+        {
+          "NAME": "Dig",
+          "TEXT": "Flip a coin. If heads, prevent all effects of attacks, including damage, done to this Pokémon during your opponent's next turn."
+        }
+      ],
+      "FLAVOR": "With their powerful ears, they can heft boulders of a ton or more with ease. They can be a big help at construction sites."
+    },
+    "XY1_113": {
+      "ATTACKS": [
+        {
+          "NAME": "Me First",
+          "TEXT": "Draw a card."
+        },
+        {
+          "NAME": "Peck",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "These friendly Pokémon send signals to one another with beautiful chirps and tail-feather movements."
+    },
+    "XY1_114": {
+      "ATTACKS": [
+        {
+          "NAME": "Energy Cutoff",
+          "TEXT": "Flip a coin. If heads, discard an Energy attached to your opponent's Active Pokémon."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Fur Coat",
+          "TEXT": "Any damage done to this Pokémon by attacks is reduced by 20 (after applying Weakness and Resistance).",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "Trimming its fluffy fur not only makes it more elegant but also increases the swiftness of its movements."
+    },
+    "XY1_115": {
+      "EFFECT": "Shuffle 1 of your Pokémon and all cards attached to it into your deck.",
+      "RULES": [
+        "Shuffle 1 of your Pokémon and all cards attached to it into your deck.",
+        "You may play only 1 Supporter card during your turn (before your attack)."
+      ]
+    },
+    "XY1_116": {
+      "EFFECT": "Search your deck for a card that evolves from 1 of your Pokémon and put it onto that Pokémon. (This counts as evolving that Pokémon.) Shuffle your deck afterward. You can't use this card during your first turn or on a Pokémon that was put into play this turn.",
+      "RULES": [
+        "Search your deck for a card that evolves from 1 of your Pokémon and put it onto that Pokémon. (This counts as evolving that Pokémon.) Shuffle your deck afterward. You can't use this card during your first turn or on a Pokémon that was put into play this turn.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_117": {
+      "EFFECT": "Each Pokémon that has any Fairy Energy attached to it (both yours and your opponent's) has no Retreat Cost.",
+      "RULES": [
+        "Each Pokémon that has any Fairy Energy attached to it (both yours and your opponent's) has no Retreat Cost.",
+        "This card stays in play when you play it. Discard this card if another Stadium card comes into play. If another card with the same name is in play, you can't play this card."
+      ]
+    },
+    "XY1_118": {
+      "EFFECT": "Look at the top 7 cards of your deck. You may reveal a Pokémon you find there and put it into your hand. Shuffle the other cards back into your deck.",
+      "RULES": [
+        "Look at the top 7 cards of your deck. You may reveal a Pokémon you find there and put it into your hand. Shuffle the other cards back into your deck.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_119": {
+      "EFFECT": "Any damage done to the Pokémon this card is attached to by an opponent's attack is reduced by 20 (after applying Weakness and Resistance).",
+      "RULES": [
+        "Attach a Pokémon Tool to 1 of your Pokémon that doesn't already have a Pokémon Tool attached to it.",
+        "Any damage done to the Pokémon this card is attached to by an opponent's attack is reduced by 20 (after applying Weakness and Resistance).",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_120": {
+      "EFFECT": "Put a Pokémon from your discard pile on top of your deck.",
+      "RULES": [
+        "Put a Pokémon from your discard pile on top of your deck.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_121": {
+      "EFFECT": "The attacks of the Pokémon this card is attached to do 20 more damage to your opponent's Active Pokémon (before applying Weakness and Resistance).",
+      "RULES": [
+        "Attach a Pokémon Tool to 1 of your Pokémon that doesn't already have a Pokémon Tool attached to it.",
+        "The attacks of the Pokémon this card is attached to do 20 more damage to your opponent's Active Pokémon (before applying Weakness and Resistance).",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_122": {
+      "EFFECT": "Discard your hand and draw 7 cards.",
+      "RULES": [
+        "Discard your hand and draw 7 cards.",
+        "You may play only 1 Supporter card during your turn (before your attack)."
+      ]
+    },
+    "XY1_123": {
+      "EFFECT": "Search your deck for up to 2 basic Energy cards, reveal them, and put them into your hand. Shuffle your deck afterward.",
+      "RULES": [
+        "Search your deck for up to 2 basic Energy cards, reveal them, and put them into your hand. Shuffle your deck afterward.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_124": {
+      "EFFECT": "Your opponent shuffles his or her hand into his or her deck and draws 4 cards.",
+      "RULES": [
+        "Your opponent shuffles his or her hand into his or her deck and draws 4 cards.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_125": {
+      "EFFECT": "Flip a coin. If heads, draw 3 cards.",
+      "RULES": [
+        "Flip a coin. If heads, draw 3 cards.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_126": {
+      "EFFECT": "Each Pokémon that has any Darkness Energy attached to it (both yours and your opponent's) has no Weakness.",
+      "RULES": [
+        "Each Pokémon that has any Darkness Energy attached to it (both yours and your opponent's) has no Weakness.",
+        "This card stays in play when you play it. Discard this card if another Stadium card comes into play. If another card with the same name is in play, you can't play this card."
+      ]
+    },
+    "XY1_127": {
+      "EFFECT": "Shuffle your hand into your deck. Then, draw 5 cards.",
+      "RULES": [
+        "Shuffle your hand into your deck. Then, draw 5 cards.",
+        "You may play only 1 Supporter card during your turn (before your attack)."
+      ]
+    },
+    "XY1_128": {
+      "EFFECT": "Heal 60 damage from 1 of your Pokémon. If you do, discard an Energy attached to that Pokémon.",
+      "RULES": [
+        "Heal 60 damage from 1 of your Pokémon. If you do, discard an Energy attached to that Pokémon.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_129": {
+      "EFFECT": "Discard an Energy attached to your opponent's Active Pokémon.",
+      "RULES": [
+        "Discard an Energy attached to your opponent's Active Pokémon.",
+        "You may play only 1 Supporter card during your turn (before your attack)."
+      ]
+    },
+    "XY1_130": {
+      "EFFECT": "Double Colorless Energy provides ColorlessColorless Energy.",
+      "RULES": [
+        "Double Colorless Energy provides ColorlessColorless Energy."
+      ]
+    },
+    "XY1_131": {
+      "EFFECT": "This card provides Colorless Energy. While in play, this card provides every type of Energy but provides only 1 Energy at a time. When you attach this card from your hand to 1 of your Pokémon, put 1 damage counter on that Pokémon.",
+      "RULES": [
+        "This card provides Colorless Energy. While in play, this card provides every type of Energy but provides only 1 Energy at a time. When you attach this card from your hand to 1 of your Pokémon, put 1 damage counter on that Pokémon."
+      ]
+    },
+    "XY1_141": {
+      "ATTACKS": [
+        {
+          "NAME": "Poison Powder",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned."
+        },
+        {
+          "NAME": "Jungle Hammer",
+          "TEXT": "Heal 30 damage from this Pokémon."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_142": {
+      "ATTACKS": [
+        {
+          "NAME": "Rapid Spin",
+          "TEXT": "Switch this Pokémon with 1 of your Benched Pokémon. Then, your opponent switches his or her Active Pokémon with 1 of his or her Benched Pokémon."
+        },
+        {
+          "NAME": "Splash Bomb",
+          "TEXT": "Flip a coin. If tails, this Pokémon does 30 damage to itself."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_143": {
+      "ATTACKS": [
+        {
+          "NAME": "Energy Glide",
+          "TEXT": "Search your deck for a Lightning Energy card and attach it to this Pokémon. Shuffle your deck afterward. If you attached Energy in this way, switch this Pokémon with 1 of your Benched Pokémon."
+        },
+        {
+          "NAME": "Electron Crush",
+          "TEXT": "You may discard an Energy attached to this Pokémon. If you do, this attack does 30 more damage."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_144": {
+      "ATTACKS": [
+        {
+          "NAME": "Evil Ball",
+          "TEXT": "This attack does 20 more damage times the amount of Energy attached to both Active Pokémon."
+        },
+        {
+          "NAME": "Y Cyclone",
+          "TEXT": "Move an Energy from this Pokémon to 1 of your Benched Pokémon."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_145": {
+      "ATTACKS": [
+        {
+          "NAME": "Joust",
+          "TEXT": "Before doing damage, discard all Pokémon Tool cards attached to your opponent's Active Pokémon."
+        },
+        {
+          "NAME": "Tailspin Piledriver",
+          "TEXT": "If your opponent's Active Pokémon already has any damage counters on it, this attack does 40 more damage."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_146": {
+      "ATTACKS": [
+        {
+          "NAME": "Break Through",
+          "TEXT": "This attack does 30 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        },
+        {
+          "NAME": "X Blast",
+          "TEXT": "This Pokémon can't use X Blast during your next turn."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_132": {},
+    "XY1_133": {},
+    "XY1_134": {},
+    "XY1_135": {},
+    "XY1_136": {},
+    "XY1_137": {},
+    "XY1_138": {},
+    "XY1_139": {},
+    "XY1_140": {}
   }
 }

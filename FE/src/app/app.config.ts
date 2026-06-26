@@ -82,6 +82,7 @@ class SelectivePreloadStrategy implements PreloadingStrategy {
 import { jwtInterceptor } from './features/auth/shared/jwt.interceptor';
 import { AuthService } from './features/auth/shared/auth.service';
 import { SettingsService } from './shared/services/settings.service';
+import { languageInterceptor } from './shared/interceptors/language.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -89,7 +90,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withPreloading(SelectivePreloadStrategy)),
     provideAnimations(),
-    provideHttpClient(withInterceptors([jwtInterceptor])),
+    provideHttpClient(withInterceptors([jwtInterceptor, languageInterceptor])),
     provideIcons({
       heroHome,
       heroRectangleStack,

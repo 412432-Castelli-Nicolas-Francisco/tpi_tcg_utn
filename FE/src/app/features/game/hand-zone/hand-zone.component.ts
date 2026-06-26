@@ -90,7 +90,7 @@ interface HandCardGroup {
           [class.hand-card--selected]="selectedCardId() === group.card.id"
           [class.hand-card--from-prize]="prizeCardIds().has(group.card.id)"
           [class.hand-card--flight-landed]="flightLandedCardIds().has(group.card.id)"
-          [class.hand-card--unplayable]="unplayableCardIds().has(group.card.id)"
+          [class.hand-card--unplayable]="unplayableCardIds().has(group.card.id) || isSameStadiumBlocked(group.card)"
           [attr.data-tooltip]="unplayableCardIds().has(group.card.id) ? unplayableTooltip(group.card) : handTooltip(group.card, group.count)"
           [attr.aria-label]="unplayableCardIds().has(group.card.id) ? unplayableTooltip(group.card) : handTooltip(group.card, group.count)"
           [style.--hand-enter-delay.ms]="0"
@@ -569,6 +569,7 @@ export class HandZoneComponent {
   readonly prizeCardIds = input<Set<string>>(new Set());
   readonly flightLandedCardIds = input<Set<string>>(new Set());
   readonly unplayableCardIds = input<Set<string>>(new Set());
+  readonly activeStadiumCardId = input<string | null>(null);
 
   readonly actionEmitted = output<GameAction>();
   readonly cardClicked = output<Card>();
@@ -721,6 +722,11 @@ export class HandZoneComponent {
     });
   }
 
+  isSameStadiumBlocked(card: Card): boolean {
+    const activeId = this.activeStadiumCardId();
+    return activeId !== null && card.id === activeId && hasSubtype(card, 'Stadium');
+  }
+
   isCardHighlighted(card: Card): boolean {
     if (this.highlightMode() !== 'BASIC_POKEMON') return false;
     const subs = card.subtypes ?? [];
@@ -750,6 +756,12 @@ export class HandZoneComponent {
       case ActionType.PLAY_SUPPORTER:
         return `${name} · ${this.translate.instant('GAME.HAND.PLAY_SUPPORTER_TOOLTIP')}`;
       case ActionType.PLAY_STADIUM:
+        if (this.isSameStadiumBlocked(card)) {
+          return `${name} · ${this.translate.instant('GAME.HAND.STADIUM_ALREADY_ACTIVE')}`;
+        }
+        if (this.activeStadiumCardId() !== null) {
+          return `${name} · ${this.translate.instant('GAME.HAND.STADIUM_WILL_REPLACE')}`;
+        }
         return `${name} · ${this.translate.instant('GAME.HAND.PLAY_STADIUM_TOOLTIP')}`;
       case ActionType.PLAY_TOOL:
         return `${name} · ${this.translate.instant('GAME.HAND.PLAY_TOOL_TOOLTIP')}`;
@@ -777,7 +789,9 @@ export class HandZoneComponent {
         const actionType = resolveActionType(card);
         if (isBasicPokemon && this.benchSlotsRemaining() > 0) {
           actions.push({ id: 'place-bench', label: this.translate.instant('GAME.HAND.BENCH') });
-        } else if (actionType !== null && !(actionType === ActionType.EVOLVE_POKEMON && this.evolutionBlocked())) {
+        } else if (actionType !== null
+            && !(actionType === ActionType.EVOLVE_POKEMON && this.evolutionBlocked())
+            && !(actionType === ActionType.PLAY_STADIUM && this.isSameStadiumBlocked(card))) {
           actions.push({ id: 'play', label: this.playLabel(actionType) });
         }
       }
@@ -813,6 +827,7 @@ export class HandZoneComponent {
     const actionType = resolveActionType(card);
     if (actionType === null) return;
     if (actionType === ActionType.EVOLVE_POKEMON && this.evolutionBlocked()) return;
+    if (actionType === ActionType.PLAY_STADIUM && this.isSameStadiumBlocked(card)) return;
 
     const destId: string = event.container.id;
     const targetPokemonId = extractInstanceIdFromDropListId(destId);

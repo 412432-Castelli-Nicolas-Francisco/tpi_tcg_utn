@@ -40,12 +40,15 @@ export class EvolutionOverlayService implements OnDestroy {
    * @param baseCardUrl  Image URL for the base pokemon card.
    * @param evoCardUrl   Image URL for the evolution card.
    * @param pokemonName  Display name shown in the label (optional).
+   * @param evoSubtypes   Evolution-card subtypes, currently used only to keep
+   *                      callers compatible while the animation stays generic.
    */
   start(
     targetEl: HTMLElement,
     baseCardUrl: string,
     evoCardUrl: string,
     pokemonName?: string,
+    evoSubtypes: readonly string[] = [],
   ): EvolutionController {
     if (this.reducedMotion) return this.noopController();
 
@@ -74,7 +77,8 @@ export class EvolutionOverlayService implements OnDestroy {
 
     // Build overlay elements.
     const backdrop = this.buildBackdrop();
-    const eyebrow = this.buildEyebrow('EVOLVING...');
+    const isMega = evoSubtypes.some(subtype => subtype.toLowerCase() === 'mega');
+    const eyebrow = this.buildEyebrow(isMega ? 'MEGA EVOLVING...' : 'EVOLVING...');
     const baseCard = this.buildCardEl(baseCardUrl, cardW, cardH, cardLeft, cardTop);
     const evoCard = this.buildCardEl(evoCardUrl, cardW, cardH, cardLeft, cardTop);
     const label = this.buildLabel(pokemonName ?? '');
@@ -216,7 +220,9 @@ export class EvolutionOverlayService implements OnDestroy {
               ease: 'power2.in',
             })
             .to(backdrop, { autoAlpha: 0, duration: 0.26, ease: 'sine.in' }, '-=0.18')
-            .to([eyebrow, label], { autoAlpha: 0, duration: 0.18, ease: 'sine.in' }, '<');
+            .to([eyebrow, label], { autoAlpha: 0, duration: 0.18, ease: 'sine.in' }, '<')
+            // Purple glow on the card slot once the overlay clears.
+            .add(() => { this.emitCardGlow(targetEl); });
         }),
 
       reject: () =>
@@ -270,6 +276,19 @@ export class EvolutionOverlayService implements OnDestroy {
         teardown();
       },
     };
+  }
+
+  /**
+   * Purple fire glow overlaid on the evolved card slot, fades out over 2s.
+   * Leverages the `css-animations` pattern to apply deterministic motion
+   * directly on the target slot via a CSS class hook.
+   */
+  private emitCardGlow(el: HTMLElement): void {
+    el.classList.add('evolution-glow-fx');
+    // Remove the class after the 2.4s animation finishes.
+    setTimeout(() => {
+      el.classList.remove('evolution-glow-fx');
+    }, 2500);
   }
 
   ngOnDestroy(): void {
