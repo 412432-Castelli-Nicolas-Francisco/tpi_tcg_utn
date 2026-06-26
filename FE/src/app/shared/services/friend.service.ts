@@ -183,7 +183,7 @@ export class FriendService {
   private mapToFriend(friendshipId: number, summary: ApiFriendSummary): Friend {
     const status: OnlineStatus =
       summary.presenceStatus === 'ONLINE'   ? 'online'  :
-      summary.presenceStatus === 'PLAYING'  ? 'playing' :
+      summary.presenceStatus === 'PLAYING'  ? 'in-game' :
       'offline';
     return {
       id: friendshipId,
