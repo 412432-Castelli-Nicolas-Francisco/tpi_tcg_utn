@@ -51,8 +51,8 @@ public class CodemonMetrics {
             .register(registry);
 
         Gauge.builder("codemon.users.online", presenceService,
-                ps -> ps.countHeartbeatState(PresenceConstants.STATE_ACTIVE))
-            .description("Usuarios navegando ahora — app abierta, activos < 1 min y NO en partida")
+                ps -> ps.countHeartbeatState(PresenceConstants.STATE_ACTIVE, PresenceConstants.STATE_IN_GAME))
+            .description("Usuarios presentes ahora — app abierta y activos < 1 min, incluye a los que están en partida")
             .register(registry);
 
         Gauge.builder("codemon.users.away", presenceService,

@@ -9,7 +9,7 @@
   "panels": [
     {
       "id": 14, "type": "stat", "title": "Usuarios Online",
-      "description": "Presentes y activos ahora — app abierta con actividad hace < 1 min y NO en partida (heartbeat 'active', deduplicado por usuario)",
+      "description": "Presentes ahora — app abierta con actividad hace < 1 min. Incluye a los que están en partida (heartbeat 'active' + 'in_game', deduplicado por usuario)",
       "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "codemon_users_online", "refId": "A" }],

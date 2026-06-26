@@ -71,7 +71,8 @@ public class PresenceService {
      * Cuenta cuántos usuarios reportaron el estado pedido en su último heartbeat. Usa {@code SCAN}
      * (no {@code KEYS}) para no bloquear Redis, y un único {@code MGET} para leer los valores.
      */
-    public long countHeartbeatState(String state) {
+    public long countHeartbeatState(String... states) {
+        Set<String> wanted = Set.of(states);
         List<String> keys = new ArrayList<>();
         ScanOptions options = ScanOptions.scanOptions().match(env + ":hbstate:*").count(500).build();
         try (Cursor<String> cursor = redis.scan(options)) {
@@ -82,7 +83,7 @@ public class PresenceService {
         if (keys.isEmpty()) return 0;
         List<String> values = redis.opsForValue().multiGet(keys);
         if (values == null) return 0;
-        return values.stream().filter(state::equals).count();
+        return values.stream().filter(wanted::contains).count();
     }
 
     private String presenceKey(Long userId) {
