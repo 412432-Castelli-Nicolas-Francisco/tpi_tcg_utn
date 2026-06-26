@@ -266,6 +266,6 @@ public class FriendsServiceImpl implements FriendsService {
 
     private FriendSummary toSummary(User user) {
         return new FriendSummary(user.getId(), user.getUsername(), user.getSkillRating(),
-                presenceService.getPresence(user.getId()));
+                presenceService.getPresence(user.getId()), user.getAvatarUrl());
     }
 }
