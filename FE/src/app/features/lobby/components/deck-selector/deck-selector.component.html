@@ -70,7 +70,7 @@
           type="button"
           class="close-btn"
           [attr.aria-label]="'DECK_SELECTOR.CLOSE' | translate"
-          (click)="closeModal()"
+          (click)="cancelModal()"
         >
           ×
         </button>
@@ -160,7 +160,7 @@
                 class="dot"
                 [class.dot--active]="index === activeIndex()"
                 [attr.aria-label]="item.name"
-                (click)="activeIndex.set(index)"
+                (click)="audioService.playSfx('/audio/button-click.m4a'); activeIndex.set(index)"
               ></button>
             }
           </div>

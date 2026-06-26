@@ -43,10 +43,10 @@
 
   <div class="summary-actions">
     @if (continueMode()) {
-      <button class="summary-btn primary" type="button" (click)="next.emit()">{{ 'SHOP.PACK_SUMMARY.CONTINUE' | translate }}</button>
+      <button class="summary-btn primary" type="button" (click)="audioService.playSfx('/audio/button-click.m4a'); next.emit()">{{ 'SHOP.PACK_SUMMARY.CONTINUE' | translate }}</button>
     } @else {
-      <button class="summary-btn" type="button" (click)="close.emit()">{{ 'SHOP.PACK_SUMMARY.CLOSE' | translate }}</button>
-      <button class="summary-btn primary" type="button" (click)="goToCollection.emit()">{{ 'SHOP.PACK_SUMMARY.GO_COLLECTION' | translate }}</button>
+      <button class="summary-btn" type="button" (click)="audioService.playSfx('/audio/button-click.m4a'); close.emit()">{{ 'SHOP.PACK_SUMMARY.CLOSE' | translate }}</button>
+      <button class="summary-btn primary" type="button" (click)="audioService.playSfx('/audio/button-click.m4a'); goToCollection.emit()">{{ 'SHOP.PACK_SUMMARY.GO_COLLECTION' | translate }}</button>
     }
   </div>
 </div>

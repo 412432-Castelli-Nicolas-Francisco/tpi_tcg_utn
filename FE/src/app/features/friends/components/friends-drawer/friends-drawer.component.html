@@ -180,7 +180,7 @@
         (dragleave)="onDragLeave($event, '__amigos__')"
         (drop)="onDrop($event, null)"
       >
-        <button type="button" class="section-toggle" (click)="amigosCollapsed.update(v => !v)">
+        <button type="button" class="section-toggle" (click)="playClick(); amigosCollapsed.update(v => !v)">
           <ng-icon [name]="amigosCollapsed() ? 'heroChevronRight' : 'heroChevronDown'" size="9" class="section-chevron" />
           <span class="section-name">{{ 'FRIENDS.FOLDERS.DEFAULT_SECTION' | translate | uppercase }}</span>
           <span class="section-count">{{ unassignedFriends().length }}</span>
@@ -245,7 +245,7 @@
       <!-- DESCONECTADO (all offline, collapsed by default) -->
       @if (allOfflineFriends().length > 0) {
         <div class="section">
-          <button type="button" class="section-toggle" (click)="offlineCollapsed.update(v => !v)">
+          <button type="button" class="section-toggle" (click)="playClick(); offlineCollapsed.update(v => !v)">
             <ng-icon [name]="offlineCollapsed() ? 'heroChevronRight' : 'heroChevronDown'" size="9" class="section-chevron" />
             <span class="section-name">{{ 'FRIENDS.FOLDERS.OFFLINE_SECTION' | translate | uppercase }}</span>
             <span class="section-count">{{ allOfflineFriends().length }}</span>

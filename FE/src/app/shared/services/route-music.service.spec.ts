@@ -11,7 +11,7 @@ describe('RouteMusicService', () => {
   let routerEvents$: Subject<any>;
 
   beforeEach(() => {
-    audioSpy = jasmine.createSpyObj('AudioService', ['stopMusic', 'playMusic', 'fadeOutAndStop', 'updateVolumes']);
+    audioSpy = jasmine.createSpyObj('AudioService', ['stopMusic', 'playMusic', 'playOverlay', 'playPlaylist', 'fadeOutAndStop', 'updateVolumes']);
     routerEvents$ = new Subject();
 
     const routerSpy = {
@@ -47,19 +47,25 @@ describe('RouteMusicService', () => {
     expect(audioSpy.fadeOutAndStop).toHaveBeenCalled();
   });
 
-  it('plays shop track for /launcher/shop', () => {
+  it('plays default playlist for /launcher/shop', () => {
     routerEvents$.next(new NavigationEnd(3, '/launcher/shop', '/launcher/shop'));
-    expect(audioSpy.playMusic).toHaveBeenCalledWith(jasmine.stringContaining('shop'), true, jasmine.any(Number), jasmine.any(Number));
+    expect(audioSpy.playPlaylist).toHaveBeenCalledWith(
+      jasmine.arrayContaining([jasmine.stringContaining('bg_music')]),
+      jasmine.any(Number),
+    );
   });
 
   it('plays play track for /launcher/play', () => {
     routerEvents$.next(new NavigationEnd(4, '/launcher/play/ranked', '/launcher/play/ranked'));
-    expect(audioSpy.playMusic).toHaveBeenCalledWith(jasmine.stringContaining('phoenix'), true, jasmine.any(Number), jasmine.any(Number));
+    expect(audioSpy.playOverlay).toHaveBeenCalledWith(jasmine.stringContaining('phoenix'), jasmine.any(Number));
   });
 
-  it('plays menu track for /launcher/ (not shop/play)', () => {
+  it('plays menu playlist for /launcher/ (not shop/play)', () => {
     routerEvents$.next(new NavigationEnd(5, '/launcher/home', '/launcher/home'));
-    expect(audioSpy.playMusic).toHaveBeenCalledWith(jasmine.stringContaining('menu'), true, jasmine.any(Number), jasmine.any(Number));
+    expect(audioSpy.playPlaylist).toHaveBeenCalledWith(
+      jasmine.arrayContaining([jasmine.stringContaining('bg_music')]),
+      jasmine.any(Number),
+    );
   });
 
   it('no hace nada para rutas no reconocidas', () => {

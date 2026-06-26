@@ -59,6 +59,7 @@ export class DeckListComponent implements OnInit {
   });
 
   setFilter(value: 'all' | 'favorite' | 'starter' | 'custom') {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.activeFilter.set(value);
   }
 
@@ -126,6 +127,7 @@ export class DeckListComponent implements OnInit {
   }
 
   onCreateDeck() {
+    this.audioService.playSfx('/audio/button-click.m4a');
     if (this.draftService.has()) {
       this.showDraftModal.set(true);
     } else {
@@ -146,10 +148,12 @@ export class DeckListComponent implements OnInit {
 
   onEditDeck(deck: DeckListItem) {
     if (deck.isStarter) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.router.navigate(['/launcher/decks/builder', deck.id]);
   }
 
   onViewDeck(deck: DeckListItem) {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.router.navigate(['/launcher/decks/builder', deck.id], { queryParams: { readonly: 'true' } });
   }
 
@@ -163,7 +167,7 @@ export class DeckListComponent implements OnInit {
 
   onToggleFavorite(deck: DeckListItem, event: Event) {
     event.stopPropagation();
-    this.audioService.playSfx('/audio/turn-notification.m4a');
+    this.audioService.playSfx('/audio/fav_deck.mp3');
     this.deckService.toggleFavorite(deck.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (newState: boolean) => {
         this.decks.update(all => {
@@ -196,6 +200,7 @@ export class DeckListComponent implements OnInit {
   }
 
   onCancelDelete() {
+    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
     this.pendingDeleteDeck.set(null);
   }
 }

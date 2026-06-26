@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { CoinPackage } from '../../../../shared/models/shop.models';
 import { ArsCurrencyPipe } from '../../pipes/ars-currency.pipe';
 import { CoinsFormatPipe } from '../../pipes/coins-format.pipe';
 import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CoinIconComponent } from '../coin-icon/coin-icon.component';
+import { AudioService } from '../../../../shared/services/audio.service';
 
 type CoinTier = 'bronze' | 'silver' | 'platinum';
 
@@ -17,6 +18,8 @@ type CoinTier = 'bronze' | 'silver' | 'platinum';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoinPackageCardComponent {
+  private readonly audioService = inject(AudioService);
+
   readonly pkg = input.required<CoinPackage>();
   readonly loading = input<boolean>(false);
   readonly badge = input<string | null>(null);
@@ -104,6 +107,7 @@ export class CoinPackageCardComponent {
 
   onPurchase(): void {
     if (!this.loading()) {
+      this.audioService.playSfx('/audio/mercadopago-sfx.mp3');
       this.purchase.emit(this.pkg());
     }
   }

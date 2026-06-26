@@ -1,19 +1,20 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
+import { AudioService } from '../../services/audio.service';
 
 @Component({
   selector: 'app-confirm-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="modal-backdrop" (click)="cancelled.emit()">
+    <div class="modal-backdrop" (click)="audioService.playSfx('/audio/cancel_btn_sfx.mp3'); cancelled.emit()">
       <div class="modal-box" (click)="$event.stopPropagation()">
         <h2 class="modal-title">{{ title() }}</h2>
         <p class="modal-message">{{ message() }}</p>
         <div class="modal-actions">
           @if (showCancelButton()) {
-            <button type="button" class="modal-btn" (click)="cancelled.emit()">{{ cancelLabel() }}</button>
+            <button type="button" class="modal-btn" (click)="audioService.playSfx('/audio/cancel_btn_sfx.mp3'); cancelled.emit()">{{ cancelLabel() }}</button>
           }
-          <button type="button" class="modal-btn danger" (click)="confirmed.emit()">{{ confirmLabel() }}</button>
+          <button type="button" class="modal-btn danger" (click)="audioService.playSfx('/audio/button-click.m4a'); confirmed.emit()">{{ confirmLabel() }}</button>
         </div>
       </div>
     </div>
@@ -95,6 +96,7 @@ import { TranslateService } from '@ngx-translate/core';
 })
 export class ConfirmModalComponent {
   private readonly translate = inject(TranslateService);
+  readonly audioService = inject(AudioService);
 
   readonly title = input.required<string>();
   readonly message = input.required<string>();

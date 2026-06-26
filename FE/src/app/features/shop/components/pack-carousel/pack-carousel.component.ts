@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  inject,
   input,
   OnDestroy,
   output,
@@ -14,6 +15,7 @@ import { BoosterPack } from '../../../../shared/models/shop.models';
 import { ShopThemeService, PackTheme } from '../../services/shop-theme.service';
 import { PackCardComponent } from '../pack-card/pack-card.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AudioService } from '../../../../shared/services/audio.service';
 
 gsap.registerPlugin(Draggable);
 
@@ -37,6 +39,7 @@ export class PackCarouselComponent implements AfterViewChecked, OnDestroy {
 
   private readonly themeService: ShopThemeService;
   private readonly el: ElementRef<HTMLElement>;
+  private readonly audioService = inject(AudioService);
 
   readonly activeIndex = signal(0);
 
@@ -130,6 +133,7 @@ export class PackCarouselComponent implements AfterViewChecked, OnDestroy {
   onCardFocus(i: number): void {
     const idx = this.packIndex(i);
     if (idx !== this.activeIndex()) {
+      this.audioService.playSfx('/audio/button-click.m4a');
       this.selectPack(idx);
     }
   }

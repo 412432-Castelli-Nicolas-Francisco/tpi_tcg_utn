@@ -16,42 +16,75 @@ export class AudioService {
   private duckRafId = 0;
   private pendingDuckSfx: HTMLAudioElement | null = null;
 
+  private playlist: string[] = [];
+  private playlistIndex = 0;
+  private playlistFadeMs = 400;
+  private playlistActive = false;
+  private playlistTimeUpdate: (() => void) | null = null;
+
+  // Track de la playlist que dejamos sonando en MUTE por debajo de un overlay
+  // (tienda / play). No lo pausamos: así al volver sólo subimos el volumen, sin
+  // tener que re-invocar play() (que el navegador puede bloquear por autoplay en
+  // un callback de navegación). null = no hay overlay activo.
+  private mutedBaseKey: string | null = null;
+
   constructor() {
     this.setupResumeOnInteraction();
   }
 
+  private resumeListener: (() => void) | null = null;
+
   private setupResumeOnInteraction(): void {
+    // No usamos { once: true }: la primera interacción puede ocurrir antes de
+    // que haya un track configurado (p. ej. recién bootstrapeando tras un F5, o
+    // durante /auth/). Si consumimos el listener ahí, el track que el navegador
+    // bloqueó por autoplay queda en pausa para siempre y la música sólo
+    // "revive" al cambiar de track o tocar settings. Mantenemos la escucha y la
+    // soltamos sólo cuando logramos reproducir algo.
     const resume = () => {
-      if (this.resumed) return;
       this.resumed = true;
-      if (this.currentMusicKey) {
-        const audio = this.musicCache.get(this.currentMusicKey);
-        if (audio?.paused) {
-          this.cancelFade();
-          audio.volume = 0;
-          audio.currentTime = 0;
-          const resumePromise = audio.play();
-          if (resumePromise !== undefined) {
-            resumePromise
-              .then(() => {
-                if (this.pendingFadeMs > 0) {
-                  this.fadeIn(audio, this.pendingFadeMs);
-                } else {
-                  this.applyMusicSettings(audio);
-                }
-              })
-              .catch(() => {});
-          } else if (this.pendingFadeMs > 0) {
-            this.fadeIn(audio, this.pendingFadeMs);
-          } else {
-            this.applyMusicSettings(audio);
-          }
-        }
+      this.resumeCurrent();
+    };
+    this.resumeListener = resume;
+    document.addEventListener('click', resume);
+    document.addEventListener('touchstart', resume);
+    document.addEventListener('keydown', resume);
+  }
+
+  private removeResumeListener(): void {
+    if (!this.resumeListener) return;
+    document.removeEventListener('click', this.resumeListener);
+    document.removeEventListener('touchstart', this.resumeListener);
+    document.removeEventListener('keydown', this.resumeListener);
+    this.resumeListener = null;
+  }
+
+  /**
+   * (Re)inicia el track actual si quedó pausado (típicamente porque el navegador
+   * bloqueó el autoplay). Seguro de llamar varias veces: si no hay nada pausado
+   * que reproducir, no hace nada.
+   */
+  private resumeCurrent(): void {
+    if (!this.currentMusicKey) return;
+    const audio = this.musicCache.get(this.currentMusicKey);
+    if (!audio || !audio.paused || !this.settingsService.musicEnabled()) return;
+
+    this.cancelFade();
+    audio.volume = 0;
+    const onPlaying = () => {
+      this.removeResumeListener();
+      if (this.pendingFadeMs > 0) {
+        this.fadeIn(audio, this.pendingFadeMs);
+      } else {
+        this.applyMusicSettings(audio);
       }
     };
-    document.addEventListener('click', resume, { once: true });
-    document.addEventListener('touchstart', resume, { once: true });
-    document.addEventListener('keydown', resume, { once: true });
+    const resumePromise = audio.play();
+    if (resumePromise !== undefined) {
+      resumePromise.then(onPlaying).catch(() => {});
+    } else {
+      onPlaying();
+    }
   }
 
   preloadMusic(src: string): void {
@@ -62,7 +95,244 @@ export class AudioService {
     this.musicCache.set(src, audio);
   }
 
+  playPlaylist(tracks: string[], fadeMs = 400): void {
+    if (tracks.length === 0) return;
+    // Si esta playlist quedó sonando en mute bajo un overlay (tienda/play), la
+    // reanudamos subiendo el volumen en lugar de reiniciarla con un play() nuevo.
+    if (this.mutedBaseKey && this.playlistTracksMatch(tracks)) {
+      this.resumeMutedBase(fadeMs);
+      return;
+    }
+    // Don't restart if this exact playlist is already running, pero si su track
+    // quedó pausado (autoplay bloqueado o música recién re-activada) hay que
+    // reanudarlo en lugar de no hacer nada.
+    if (this.playlistActive && this.playlistTracksMatch(tracks)) {
+      this.resumeCurrent();
+      return;
+    }
+    // Cambiar a una playlist distinta descarta cualquier base en mute previa.
+    this.teardownMutedBase();
+    // Cancel any in-flight duck RAF — it may carry a stale callback that would
+    // call stopMusic() and clobber the new playlist right after it starts.
+    if (this.duckRafId) { cancelAnimationFrame(this.duckRafId); this.duckRafId = 0; }
+    this.stopPlaylistState();
+    this.playlist = [...tracks];
+    this.playlistFadeMs = fadeMs;
+    this.playlistActive = true;
+    this.advancePlaylistTo(0);
+  }
+
+  private playlistTracksMatch(tracks: string[]): boolean {
+    return (
+      tracks.length === this.playlist.length &&
+      tracks.every((t, i) => t === this.playlist[i])
+    );
+  }
+
+  private advancePlaylistTo(index: number): void {
+    if (!this.playlistActive || this.playlist.length === 0) return;
+
+    const src = this.playlist[index];
+    this.playlistIndex = index;
+    this.cancelFade();
+
+    // Clean up previous track
+    if (this.currentMusicKey && this.currentMusicKey !== src) {
+      const old = this.musicCache.get(this.currentMusicKey);
+      if (old) {
+        old.pause();
+        old.currentTime = 0;
+        old.onended = null;
+      }
+    }
+    if (this.playlistTimeUpdate && this.currentMusicKey) {
+      const old = this.musicCache.get(this.currentMusicKey);
+      old?.removeEventListener('timeupdate', this.playlistTimeUpdate);
+      this.playlistTimeUpdate = null;
+    }
+
+    let audio = this.musicCache.get(src);
+    if (!audio) {
+      audio = new Audio(src);
+      audio.preload = 'auto';
+      this.musicCache.set(src, audio);
+    }
+
+    this.currentMusicKey = src;
+    audio.loop = false;
+    audio.currentTime = 0;
+    audio.onended = null;
+
+    const fadeMs = this.playlistFadeMs;
+
+    if (fadeMs > 0 && this.settingsService.musicEnabled()) {
+      audio.volume = 0;
+      this.pendingFadeMs = fadeMs;
+      audio.play().catch(() => {});
+      this.fadeIn(audio, fadeMs);
+    } else {
+      this.applyMusicSettings(audio);
+      if (this.settingsService.musicEnabled()) audio.play().catch(() => {});
+    }
+
+    this.attachPlaylistAdvance(audio, index, fadeMs);
+  }
+
+  /** Engancha el fade-out + avance al siguiente track de la playlist. */
+  private attachPlaylistAdvance(audio: HTMLAudioElement, index: number, fadeMs: number): void {
+    // Fade out before track ends, then advance
+    const onTimeUpdate = () => {
+      if (!this.playlistActive || audio.paused) return;
+      const remaining = (audio.duration - audio.currentTime) * 1000;
+      if (!isNaN(remaining) && remaining > 0 && remaining <= fadeMs) {
+        audio.removeEventListener('timeupdate', onTimeUpdate);
+        this.playlistTimeUpdate = null;
+        this.duckMusic(audio, 0, remaining, () => {
+          if (!this.playlistActive) return;
+          audio.pause();
+          audio.currentTime = 0;
+          this.advancePlaylistTo((index + 1) % this.playlist.length);
+        });
+      }
+    };
+
+    this.playlistTimeUpdate = onTimeUpdate;
+    audio.addEventListener('timeupdate', onTimeUpdate);
+
+    // Fallback in case timeupdate fires too late
+    audio.onended = () => {
+      if (!this.playlistActive) return;
+      this.playlistTimeUpdate = null;
+      this.advancePlaylistTo((index + 1) % this.playlist.length);
+    };
+  }
+
+  private stopPlaylistState(): void {
+    this.playlistActive = false;
+    if (this.playlistTimeUpdate && this.currentMusicKey) {
+      const audio = this.musicCache.get(this.currentMusicKey);
+      audio?.removeEventListener('timeupdate', this.playlistTimeUpdate);
+    }
+    this.playlistTimeUpdate = null;
+  }
+
+  /**
+   * Reproduce un track "overlay" (tienda, sección play) por encima del bg.
+   * Si venimos de una playlist sonando, ésta NO se detiene: queda en mute y en
+   * loop por debajo, lista para reanudarse al volver con sólo subir el volumen
+   * (evita el play() que el navegador puede bloquear por autoplay). Si ya hay un
+   * overlay activo, sólo intercambia el track audible y conserva la base.
+   */
+  playOverlay(src: string, fadeMs = 400): void {
+    if (this.currentMusicKey === src) {
+      this.resumeCurrent();
+      return;
+    }
+
+    // Primera vez que pasamos de la playlist a un overlay: dejar el bg en mute.
+    if (this.playlistActive && this.currentMusicKey && this.mutedBaseKey === null) {
+      const base = this.musicCache.get(this.currentMusicKey);
+      if (base && !base.paused) {
+        this.suspendPlaylistAsMutedBase(base, fadeMs);
+      }
+    }
+
+    // Iniciar / cambiar el track audible sin tocar la base en mute.
+    const overlay = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
+    const swapOut = overlay && this.currentMusicKey !== this.mutedBaseKey;
+    this.cancelFade();
+
+    if (swapOut && fadeMs > 0 && !overlay!.paused) {
+      this.duckMusic(overlay!, 0, fadeMs, () => {
+        overlay!.pause();
+        overlay!.currentTime = 0;
+        this.currentMusicKey = null;
+        this.startNewTrack(src, true, fadeMs);
+      });
+    } else {
+      if (swapOut) {
+        overlay!.pause();
+        overlay!.currentTime = 0;
+      }
+      this.currentMusicKey = null;
+      this.startNewTrack(src, true, fadeMs);
+    }
+  }
+
+  private suspendPlaylistAsMutedBase(base: HTMLAudioElement, fadeMs: number): void {
+    if (this.playlistTimeUpdate) {
+      base.removeEventListener('timeupdate', this.playlistTimeUpdate);
+      this.playlistTimeUpdate = null;
+    }
+    base.onended = null;
+    base.loop = true; // que no se quede en silencio si termina durante el overlay
+    this.mutedBaseKey = this.currentMusicKey;
+    // Conservamos playlist[] y playlistIndex para reanudar en el mismo punto.
+    this.playlistActive = false;
+    this.cancelFade();
+    this.duckMusic(base, 0, Math.min(fadeMs, 300), () => {});
+    this.currentMusicKey = null;
+  }
+
+  private resumeMutedBase(fadeMs: number): void {
+    const base = this.mutedBaseKey ? this.musicCache.get(this.mutedBaseKey) : null;
+
+    // Cortar el overlay audible (tienda/play) si todavía suena.
+    if (this.currentMusicKey && this.currentMusicKey !== this.mutedBaseKey) {
+      const overlay = this.musicCache.get(this.currentMusicKey);
+      if (overlay) {
+        if (fadeMs > 0 && !overlay.paused) {
+          this.duckMusic(overlay, 0, fadeMs, () => {
+            overlay.pause();
+            overlay.currentTime = 0;
+          });
+        } else {
+          overlay.pause();
+          overlay.currentTime = 0;
+        }
+      }
+    }
+
+    if (!base) {
+      // No pudimos conservar la base: arrancar la playlist desde cero.
+      const tracks = [...this.playlist];
+      this.mutedBaseKey = null;
+      this.playlistActive = false;
+      this.currentMusicKey = null;
+      this.playPlaylist(tracks, fadeMs);
+      return;
+    }
+
+    this.currentMusicKey = this.mutedBaseKey;
+    this.mutedBaseKey = null;
+    base.loop = false;
+    this.playlistActive = true;
+
+    const enabled = this.settingsService.musicEnabled();
+    const target = enabled ? this.settingsService.musicVolume() / 100 : 0;
+    if (base.paused && enabled) base.play().catch(() => {});
+    this.cancelFade();
+    this.unduckMusic(base, target, fadeMs);
+
+    this.attachPlaylistAdvance(base, this.playlistIndex, this.playlistFadeMs);
+  }
+
+  /** Detiene y descarta la base en mute (al ir a un track no-playlist, game o auth). */
+  private teardownMutedBase(): void {
+    if (!this.mutedBaseKey) return;
+    const base = this.musicCache.get(this.mutedBaseKey);
+    if (base) {
+      base.pause();
+      base.currentTime = 0;
+      base.loop = false;
+      base.onended = null;
+    }
+    this.mutedBaseKey = null;
+  }
+
   playMusic(src: string, loop = true, fadeInMs = 0, fadeOutMs = 0): void {
+    this.stopPlaylistState();
+    this.teardownMutedBase();
     if (this.currentMusicKey === src) {
       const audio = this.musicCache.get(src);
       if (audio && audio.paused && this.settingsService.musicEnabled()) {
@@ -120,17 +390,21 @@ export class AudioService {
 
   stopMusic(): void {
     this.cancelFade();
+    this.stopPlaylistState();
+    this.teardownMutedBase();
     if (this.currentMusicKey) {
       const audio = this.musicCache.get(this.currentMusicKey);
       if (audio) {
         audio.pause();
         audio.currentTime = 0;
+        audio.onended = null;
       }
       this.currentMusicKey = null;
     }
   }
 
   fadeOutAndStop(durationMs: number): void {
+    this.stopPlaylistState();
     const audio = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
     if (!audio || audio.paused) {
       this.stopMusic();
@@ -138,6 +412,17 @@ export class AudioService {
     }
     this.cancelFade();
     this.duckMusic(audio, 0, durationMs, () => this.stopMusic());
+  }
+
+  /** Selecciona aleatoriamente un src según pesos relativos (no necesitan sumar 100). */
+  pickWeighted(options: Array<{ src: string; weight: number }>): string {
+    const total = options.reduce((sum, o) => sum + o.weight, 0);
+    let rand = Math.random() * total;
+    for (const option of options) {
+      rand -= option.weight;
+      if (rand <= 0) return option.src;
+    }
+    return options[options.length - 1].src;
   }
 
   playSfx(src: string): void {
@@ -215,6 +500,57 @@ export class AudioService {
       });
     } else {
       audio.play().catch(() => {});
+    }
+  }
+
+  playSfxWithMute(src: string): void {
+    if (!this.settingsService.sfxEnabled()) return;
+
+    if (this.pendingDuckSfx) {
+      this.pendingDuckSfx.pause();
+      this.pendingDuckSfx.onended = null;
+      this.pendingDuckSfx = null;
+      if (this.duckRafId) { cancelAnimationFrame(this.duckRafId); this.duckRafId = 0; }
+    }
+
+    let audio = this.sfxCache.get(src);
+    if (!audio) {
+      audio = new Audio(src);
+      audio.preload = 'auto';
+      this.sfxCache.set(src, audio);
+    }
+
+    const sfx = audio.cloneNode() as HTMLAudioElement;
+    this.pendingDuckSfx = sfx;
+    sfx.volume = this.settingsService.sfxVolume() / 100;
+
+    const musicAudio = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
+    const originalVolume = this.settingsService.musicEnabled() ? this.settingsService.musicVolume() / 100 : 0;
+
+    if (musicAudio && this.settingsService.musicEnabled()) {
+      this.duckMusic(musicAudio, 0, 150, () => {
+        if (this.pendingDuckSfx !== sfx) return;
+        sfx.play().catch(() => {});
+        sfx.onended = () => {
+          if (this.pendingDuckSfx === sfx) this.pendingDuckSfx = null;
+          this.unduckMusic(musicAudio, originalVolume, 800);
+        };
+      });
+    } else {
+      sfx.play().catch(() => {});
+      sfx.onended = () => { if (this.pendingDuckSfx === sfx) this.pendingDuckSfx = null; };
+    }
+  }
+
+  cancelMutedSfx(): void {
+    if (!this.pendingDuckSfx) return;
+    this.pendingDuckSfx.pause();
+    this.pendingDuckSfx.onended = null;
+    this.pendingDuckSfx = null;
+    if (this.duckRafId) { cancelAnimationFrame(this.duckRafId); this.duckRafId = 0; }
+    const musicAudio = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
+    if (musicAudio && this.settingsService.musicEnabled()) {
+      this.unduckMusic(musicAudio, this.settingsService.musicVolume() / 100, 400);
     }
   }
 

@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { RarityService } from '../../services/rarity.service';
+import { AudioService } from '../../../../shared/services/audio.service';
 import { CardDetailComponent } from '../../../pokedex/cards/card-detail/card-detail.component';
 import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -23,6 +24,7 @@ export interface GroupedSummaryCard extends SummaryCard {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PackSummaryComponent {
+  readonly audioService = inject(AudioService);
   readonly cards = input.required<SummaryCard[]>();
   readonly packName = input.required<string>();
   /** Resumen individual dentro de una secuencia: muestra un único botón "Continuar". */
@@ -38,10 +40,12 @@ export class PackSummaryComponent {
   readonly spotlightCard = signal<GroupedSummaryCard | null>(null);
 
   openSpotlight(card: GroupedSummaryCard): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.spotlightCard.set(card);
   }
 
   closeSpotlight(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.spotlightCard.set(null);
   }
 

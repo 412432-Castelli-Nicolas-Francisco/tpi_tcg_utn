@@ -14,6 +14,7 @@ import { ProfileService, PublicProfile, UserProfile } from '../services/profile.
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { AvatarPickerModalComponent } from '../avatar-picker-modal/avatar-picker-modal.component';
 import { AuthService } from '../../auth/shared/auth.service';
+import { AudioService } from '../../../shared/services/audio.service';
 
 @Component({
   selector: 'app-profile-info',
@@ -28,6 +29,7 @@ export class ProfileInfoComponent {
   private readonly router         = inject(Router);
   private readonly translate      = inject(TranslateService);
   private readonly authService    = inject(AuthService);
+  private readonly audioService   = inject(AudioService);
 
   readonly profile       = signal<UserProfile | null>(null);
   readonly publicProfile = signal<PublicProfile | null>(null);
@@ -73,6 +75,7 @@ export class ProfileInfoComponent {
   });
 
   cambiarFiltro(filtro: 'todas' | 'victoria' | 'derrota' | 'empate'): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.filterActual.set(filtro);
   }
 
@@ -120,11 +123,13 @@ export class ProfileInfoComponent {
   // ── Avatar ───────────────────────────────────────────────────────────────
 
   openAvatarPicker(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.avatarModalOpen.set(true);
   }
 
   closeAvatarPicker(): void {
     if (this.avatarSaving()) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.avatarModalOpen.set(false);
   }
 
@@ -160,17 +165,20 @@ export class ProfileInfoComponent {
   // ── Username ──────────────────────────────────────────────────────────────
 
   startEditUsername(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.usernameError.set(null);
     this.editingUsername.set(true);
   }
 
   cancelEditUsername(): void {
+    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
     this.usernameInput.set(this.profile()?.username ?? '');
     this.usernameError.set(null);
     this.editingUsername.set(false);
   }
 
   saveUsername(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     const value = this.usernameInput().trim();
     if (!value || value === this.profile()?.username) {
       this.editingUsername.set(false);

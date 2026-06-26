@@ -8,12 +8,14 @@ import {
   QueryList,
   ViewChild,
   ViewChildren,
+  inject,
   input,
   output,
   signal,
 } from '@angular/core';
 import { gsap } from 'gsap';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AudioService } from '../../../../shared/services/audio.service';
 
 /**
  * Shows the opponent's revealed hand during a mulligan ceremony.
@@ -197,6 +199,8 @@ import { TranslatePipe } from '@ngx-translate/core';
   host: { class: 'block' },
 })
 export class MulliganRevealModalComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly audioService = inject(AudioService);
+
   readonly handCards = input.required<string[]>();
   readonly mulliganCount = input.required<number>();
   readonly deadlineEpochMs = input.required<number>();
@@ -250,6 +254,7 @@ export class MulliganRevealModalComponent implements OnInit, AfterViewInit, OnDe
   }
 
   handleContinue(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.emit();
   }
 
