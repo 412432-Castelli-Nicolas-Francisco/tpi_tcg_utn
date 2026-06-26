@@ -74,6 +74,8 @@ export class PackOpeningOverlayComponent {
   readonly introExiting = signal(false);
   /** Transición selector 3D → intro (fade out del selector). */
   readonly selectorExiting = signal(false);
+  /** Animación de salida del overlay completo (close / goToCollection). */
+  readonly closing = signal(false);
 
   /* ── Modelo de flip continuo: dos caras (A/B) que alternan contenido ──
      A es visible en giros pares, B en impares. A la cara OCULTA se le precarga
@@ -593,18 +595,24 @@ export class PackOpeningOverlayComponent {
     front.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)';
   }
 
+  private closeWithAnimation(emitFn: () => void): void {
+    if (this.closing()) return;
+    this.closing.set(true);
+    setTimeout(() => emitFn(), 350);
+  }
+
   onEsc(): void {
     if (this.phase() === 'total-summary') {
-      this.close.emit();
+      this.closeWithAnimation(() => this.close.emit());
     }
   }
 
   onClose(): void {
-    this.close.emit();
+    this.closeWithAnimation(() => this.close.emit());
   }
 
   onGoToCollection(): void {
-    this.goToCollection.emit();
+    this.closeWithAnimation(() => this.goToCollection.emit());
   }
 
   toSummaryCards(list: RevealedCard[]): SummaryCard[] {

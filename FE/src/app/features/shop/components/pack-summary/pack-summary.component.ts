@@ -77,4 +77,8 @@ export class PackSummaryComponent {
   isHighRarity(rarity: string): boolean {
     return this.rarityService.isHighRarity(rarity);
   }
+
+  isRareBorder(rarity: string): boolean {
+    return rarity === 'Rare Holo EX' || rarity === 'Rare Ultra';
+  }
 }

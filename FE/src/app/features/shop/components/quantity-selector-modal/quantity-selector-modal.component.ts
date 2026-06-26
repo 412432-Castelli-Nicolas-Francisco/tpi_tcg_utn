@@ -28,6 +28,7 @@ export class QuantitySelectorModalComponent {
   readonly minQuantity = 1;
   readonly maxQuantity = 10;
   readonly selectedQuantity = signal<number>(1);
+  readonly closing = signal<boolean>(false);
 
   readonly totalCost = computed(() => this.pack().priceCoins * this.selectedQuantity());
   readonly newBalance = computed(() => this.balance() - this.totalCost());
@@ -50,7 +51,8 @@ export class QuantitySelectorModalComponent {
   }
 
   onCancel(): void {
-    if (this.purchasing()) return;
-    this.cancel.emit();
+    if (this.purchasing() || this.closing()) return;
+    this.closing.set(true);
+    setTimeout(() => this.cancel.emit(), 400);
   }
 }

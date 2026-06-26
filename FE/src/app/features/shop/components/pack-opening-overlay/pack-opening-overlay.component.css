@@ -16,6 +16,16 @@
   to { opacity: 1; }
 }
 
+@keyframes packOverlayOut {
+  from { opacity: 1; backdrop-filter: blur(20px); }
+  to   { opacity: 0; backdrop-filter: blur(0px); }
+}
+
+.pack-overlay.closing {
+  animation: packOverlayOut 0.35s ease both;
+  pointer-events: none;
+}
+
 .pack-cosmos {
   position: absolute;
   inset: 0;
@@ -91,7 +101,7 @@
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.74) 82%),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.10) 45%, rgba(0, 0, 0, 0.74) 82%),
     linear-gradient(115deg, var(--pal-a), var(--pal-b), var(--pal-c), var(--pal-d));
   background-size: 100% 100%, 220% 100%;
   background-repeat: no-repeat;

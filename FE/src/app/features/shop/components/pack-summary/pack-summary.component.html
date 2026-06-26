@@ -9,6 +9,7 @@
         role="button"
         tabindex="0"
         [class.has-shimmer]="isHighRarity(c.rarity)"
+        [class.has-rare-border]="isRareBorder(c.rarity)"
         [style.--rarity-color]="getRarityColor(c.rarity)"
         [style.--rarity-glow]="getRarityGlow(c.rarity)"
         [style.animation-delay]="(i * 0.08) + 's'"
@@ -31,6 +32,11 @@
         </div>
         <div class="summary-name">{{ c.name }}</div>
         <div class="summary-rarity">{{ getRarityLabel(c.rarity) }}</div>
+        @if (isRareBorder(c.rarity)) {
+          <div class="rare-border-ring"
+               [class.rare-border--holo-ex]="c.rarity === 'Rare Holo EX'"
+               [class.rare-border--ultra]="c.rarity === 'Rare Ultra'"></div>
+        }
       </div>
     }
   </div>

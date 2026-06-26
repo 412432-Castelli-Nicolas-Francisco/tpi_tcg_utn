@@ -296,6 +296,48 @@
   background-position: right center;
 }
 
+/* ── Rotating gradient border (Holo EX / Ultra Rare) ── */
+
+@property --rotate {
+  syntax: "<angle>";
+  initial-value: 132deg;
+  inherits: false;
+}
+
+@keyframes rare-border-spin {
+  0%   { --rotate: 0deg; }
+  100% { --rotate: 360deg; }
+}
+
+.summary-card.has-rare-border {
+  border-color: transparent;
+}
+
+.rare-border-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  padding: 2px;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: xor;
+  -webkit-mask-composite: xor;
+  animation: rare-border-spin 2.5s linear infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.rare-border--holo-ex {
+  background-image: linear-gradient(var(--rotate), #fde68a, #f59e0b 43%, #b45309);
+}
+
+.rare-border--ultra {
+  background-image: linear-gradient(var(--rotate), #5ddcff, #3c67e3 43%, #4e00c2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rare-border-ring { animation: none; }
+}
+
 @media (max-width: 768px) {
   .summary-stage {
     padding: 20px;
