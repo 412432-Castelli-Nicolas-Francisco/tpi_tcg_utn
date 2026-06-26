@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import ar.edu.utn.frc.tup.piii.friends.service.FriendsService;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -66,5 +67,53 @@ class PresenceWsControllerTest {
         controller.heartbeat(() -> "not-a-number", null);
 
         verify(friendsPresenceService, never()).renewPresence(anyLong());
+    }
+
+    // ── transiciones de estado ───────────────────────────────────────────
+
+    @Test
+    void heartbeat_transitionToInGame_broadcastsPlaying() {
+        // previousState = "active", state = "in_game" → broadcastPresenceToFriends(userId, "PLAYING")
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence, friendsService);
+        when(dashboardPresence.getHeartbeatState(1L)).thenReturn("active");
+
+        controller.heartbeat(() -> "1", new PresenceWsController.HeartbeatPayload("in_game"));
+
+        verify(friendsService).broadcastPresenceToFriends(1L, "PLAYING");
+        verify(friendsService, never()).broadcastPresenceToFriends(anyLong(), eq("ONLINE"));
+    }
+
+    @Test
+    void heartbeat_transitionFromInGame_broadcastsOnline() {
+        // previousState = "in_game", state = "active" → broadcastPresenceToFriends(userId, "ONLINE")
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence, friendsService);
+        when(dashboardPresence.getHeartbeatState(1L)).thenReturn("in_game");
+
+        controller.heartbeat(() -> "1", new PresenceWsController.HeartbeatPayload("active"));
+
+        verify(friendsService).broadcastPresenceToFriends(1L, "ONLINE");
+        verify(friendsService, never()).broadcastPresenceToFriends(anyLong(), eq("PLAYING"));
+    }
+
+    @Test
+    void heartbeat_staysInGame_doesNotBroadcast() {
+        // previousState = "in_game", state = "in_game" → ninguna rama → sin broadcast
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence, friendsService);
+        when(dashboardPresence.getHeartbeatState(1L)).thenReturn("in_game");
+
+        controller.heartbeat(() -> "1", new PresenceWsController.HeartbeatPayload("in_game"));
+
+        verify(friendsService, never()).broadcastPresenceToFriends(anyLong(), anyString());
+    }
+
+    @Test
+    void heartbeat_staysActive_doesNotBroadcast() {
+        // previousState = "active", state = "active" → ninguna rama → sin broadcast
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence, friendsService);
+        when(dashboardPresence.getHeartbeatState(1L)).thenReturn("active");
+
+        controller.heartbeat(() -> "1", new PresenceWsController.HeartbeatPayload("active"));
+
+        verify(friendsService, never()).broadcastPresenceToFriends(anyLong(), anyString());
     }
 }

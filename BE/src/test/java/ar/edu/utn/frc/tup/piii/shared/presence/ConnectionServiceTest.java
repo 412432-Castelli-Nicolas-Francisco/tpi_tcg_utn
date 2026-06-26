@@ -11,6 +11,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -33,7 +37,13 @@ class ConnectionServiceTest {
     }
 
     @Test
-    void onDisconnect_marksLatestActiveGame() {
+    void onConnect_nullUser_doesNothing() {
+        assertThatCode(() -> connectionService.onConnect(null)).doesNotThrowAnyException();
+        verifyNoInteractions(gameRepository, gameEngine);
+    }
+
+    @Test
+    void onDisconnect_activeGameFound_callsHandleDisconnection() {
         Game game = Game.builder().id(218L).status("ACTIVE").build();
         when(gameRepository
             .findFirstByStatusAndPlayer1IdOrStatusAndPlayer2IdOrderByStartedAtDescIdDesc(
@@ -46,10 +56,33 @@ class ConnectionServiceTest {
     }
 
     @Test
-    void nullUserDoesNothing() {
-        connectionService.onConnect(null);
-        connectionService.onDisconnect(null);
+    void onDisconnect_noActiveGame_gameEngineNotCalled() {
+        when(gameRepository
+            .findFirstByStatusAndPlayer1IdOrStatusAndPlayer2IdOrderByStartedAtDescIdDesc(
+                "ACTIVE", USER_ID, "ACTIVE", USER_ID))
+            .thenReturn(Optional.empty());
 
+        connectionService.onDisconnect(USER_ID);
+
+        verify(gameEngine, never()).handleDisconnection(any(), any());
+    }
+
+    @Test
+    void onDisconnect_gameEngineThrows_exceptionIsSwallowed() {
+        Game game = Game.builder().id(218L).status("ACTIVE").build();
+        when(gameRepository
+            .findFirstByStatusAndPlayer1IdOrStatusAndPlayer2IdOrderByStartedAtDescIdDesc(
+                "ACTIVE", USER_ID, "ACTIVE", USER_ID))
+            .thenReturn(Optional.of(game));
+        doThrow(new RuntimeException("engine error"))
+            .when(gameEngine).handleDisconnection(218L, USER_ID);
+
+        assertThatCode(() -> connectionService.onDisconnect(USER_ID)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void onDisconnect_nullUser_doesNothing() {
+        assertThatCode(() -> connectionService.onDisconnect(null)).doesNotThrowAnyException();
         verifyNoInteractions(gameRepository, gameEngine);
     }
 }

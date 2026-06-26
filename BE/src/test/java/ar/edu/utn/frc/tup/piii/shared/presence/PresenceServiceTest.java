@@ -174,6 +174,42 @@ class PresenceServiceTest {
         verify(redis, never()).opsForValue();
     }
 
+    // ── isOnline: Redis devuelve null (distinto de false) ────────────────
+
+    @Test
+    void isOnline_returnsFalse_whenRedisHasKeyReturnsNull() {
+        when(redis.hasKey("test:presence:42")).thenReturn(null);
+
+        // Boolean.TRUE.equals(null) == false
+        assertThat(service.isOnline(42L)).isFalse();
+    }
+
+    // ── getHeartbeatState ───────────────────────────────────────────────
+
+    @Test
+    void getHeartbeatState_nullUserId_returnsActive() {
+        String state = service.getHeartbeatState(null);
+
+        assertThat(state).isEqualTo("active");
+        verify(redis, never()).opsForValue();
+    }
+
+    @Test
+    void getHeartbeatState_stateFoundInRedis_returnsStoredValue() {
+        when(redis.opsForValue()).thenReturn(valueOps);
+        when(valueOps.get("test:hbstate:7")).thenReturn("away");
+
+        assertThat(service.getHeartbeatState(7L)).isEqualTo("away");
+    }
+
+    @Test
+    void getHeartbeatState_keyNotInRedis_returnsActive() {
+        when(redis.opsForValue()).thenReturn(valueOps);
+        when(valueOps.get("test:hbstate:7")).thenReturn(null);
+
+        assertThat(service.getHeartbeatState(7L)).isEqualTo("active");
+    }
+
     // ── countHeartbeatState ─────────────────────────────────────────────
 
     @Test

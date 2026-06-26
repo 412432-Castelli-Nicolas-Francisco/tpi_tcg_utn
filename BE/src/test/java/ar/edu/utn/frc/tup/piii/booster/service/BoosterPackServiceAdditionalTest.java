@@ -146,4 +146,28 @@ class BoosterPackServiceAdditionalTest {
         assertThat(response.available()).isTrue();
         assertThat(response.remainingSeconds()).isZero();
     }
+
+    @Test
+    void openBoosterPack_hasKeyReturnsNull_noCooldownEnforced() {
+        // Boolean.TRUE.equals(null) == false → se ignora el cooldown y se abre el sobre
+        setupCooldownKey();
+        BoosterPack pack = new BoosterPack();
+        pack.setId(1L);
+        pack.setCardsPerPack(2);
+        Card card = new Card();
+        card.setId("xy1-1");
+        card.setName("Pikachu");
+        card.setSupertype("Pokemon");
+
+        when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
+        when(redisTemplate.hasKey(COOLDOWN_KEY)).thenReturn(null);
+        when(redisTemplate.opsForValue()).thenReturn(valueOps);
+        when(cardGenerationService.generate(pack)).thenReturn(List.of(card));
+        when(userCollectionRepository.findByUserId(USER_ID)).thenReturn(List.of());
+        when(userBoosterPackRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        OpenBoosterResult result = service.openBoosterPack(USER_ID, 1L);
+
+        assertThat(result.cards()).hasSize(1);
+    }
 }
