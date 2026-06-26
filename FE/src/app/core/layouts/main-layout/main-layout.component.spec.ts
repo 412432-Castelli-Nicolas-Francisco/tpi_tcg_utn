@@ -42,7 +42,7 @@ describe('MainLayoutComponent', () => {
       unreadByFriendship: signal({}),
     });
     const friendSpy = jasmine.createSpyObj('FriendService', [
-      'loadFriends', 'loadPendingRequests', 'openDrawer', 'closeDrawer',
+      'loadFriends', 'loadPendingRequests', 'openDrawer', 'closeDrawer', 'closeContextMenu',
     ], {
       friends: computed(() => []),
       requests: computed(() => []),
@@ -51,6 +51,8 @@ describe('MainLayoutComponent', () => {
       searchQuery: signal(''),
       pendingRequestsCount: computed(() => 0),
       totalBadgeCount: computed(() => 0),
+      contextMenuState: signal(null),
+      pendingContextRemoveFriend: signal(null),
     });
     const socialSpy = jasmine.createSpyObj('SocialNotificationService', ['connect', 'disconnect']);
     const authSpy = jasmine.createSpyObj('AuthService', ['getCurrentUser', 'logout'], {

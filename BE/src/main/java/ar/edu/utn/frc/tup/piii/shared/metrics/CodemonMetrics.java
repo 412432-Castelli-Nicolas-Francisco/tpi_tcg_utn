@@ -21,7 +21,6 @@ public class CodemonMetrics {
     private final Counter usersRegistered;
     private final Set<String> activeWsSessions = ConcurrentHashMap.newKeySet();
     private final RefreshTokenRepository refreshTokenRepository;
-    @SuppressWarnings("unused")
     private final PresenceService presenceService;
 
     private final Counter coinsPurchased;
@@ -52,8 +51,8 @@ public class CodemonMetrics {
             .register(registry);
 
         Gauge.builder("codemon.users.online", presenceService,
-                ps -> ps.countHeartbeatState(PresenceConstants.STATE_ACTIVE))
-            .description("Usuarios navegando ahora — app abierta, activos < 1 min y NO en partida")
+                ps -> ps.countHeartbeatState(PresenceConstants.STATE_ACTIVE, PresenceConstants.STATE_IN_GAME))
+            .description("Usuarios presentes ahora — app abierta y activos < 1 min, incluye a los que están en partida")
             .register(registry);
 
         Gauge.builder("codemon.users.away", presenceService,
@@ -61,8 +60,13 @@ public class CodemonMetrics {
             .description("Usuarios con la app abierta pero inactivos ≥ 1 min y NO en partida")
             .register(registry);
 
-        Gauge.builder("codemon.users.in_game", activeWsSessions, Set::size)
-            .description("Conexiones WebSocket activas ahora mismo (sesiones STOMP abiertas)")
+        Gauge.builder("codemon.users.in_game", presenceService,
+                ps -> ps.countHeartbeatState(PresenceConstants.STATE_IN_GAME))
+            .description("Usuarios dentro de una partida ahora mismo — heartbeat in_game, deduplicado por usuario")
+            .register(registry);
+
+        Gauge.builder("codemon.ws.sessions", activeWsSessions, Set::size)
+            .description("Conexiones WebSocket (STOMP) abiertas ahora mismo — métrica de infraestructura, NO usuarios")
             .register(registry);
 
         Gauge.builder("codemon.users.logged_in", this,

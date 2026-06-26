@@ -23,4 +23,11 @@ public interface FriendsService {
     void removeFriend(Long friendshipId, Long userId);
 
     void broadcastPresenceToFriends(Long userId, String presenceStatus);
+
+    /**
+     * Presence label to broadcast when {@code userId} enters a game, including
+     * the match type when resolvable: {@code PLAYING_PVE} / {@code PLAYING_QUEUE}
+     * / {@code PLAYING_ROOM}, or a plain {@code PLAYING} fallback.
+     */
+    String resolvePlayingStatus(Long userId);
 }

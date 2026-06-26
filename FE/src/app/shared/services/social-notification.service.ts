@@ -8,9 +8,10 @@ import {
   DirectMessageNotification,
   FriendRequestNotification,
   PresenceChangedNotification,
+  mapPresenceStatus,
 } from '../../features/friends/models/friends.models';
 import { ChatService } from './chat.service';
-import { FriendService, OnlineStatus } from './friend.service';
+import { FriendService } from './friend.service';
 
 const HEARTBEAT_INTERVAL_MS = 60_000;
 
@@ -152,11 +153,8 @@ export class SocialNotificationService {
 
     if (notification.eventType === 'PRESENCE_CHANGED') {
       const n = notification as PresenceChangedNotification;
-      const status: OnlineStatus =
-        n.presenceStatus === 'ONLINE'  ? 'online'  :
-        n.presenceStatus === 'PLAYING' ? 'in-game' :
-        'offline';
-      this.friendService.updateFriendPresence(n.username, status);
+      const { status, gameMode } = mapPresenceStatus(n.presenceStatus);
+      this.friendService.updateFriendPresence(n.username, status, gameMode);
       return;
     }
 

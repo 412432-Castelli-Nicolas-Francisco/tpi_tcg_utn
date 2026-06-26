@@ -1,9 +1,29 @@
+export type GameMode = 'pve' | 'ranked' | 'room';
+
 export interface Friend {
   id: number;
   username: string;
   status: 'online' | 'playing' | 'in-game' | 'away' | 'offline';
+  /** Set when status is 'in-game': which kind of match the friend is playing. */
+  gameMode?: GameMode;
   avatarInitials: string;
   avatarUrl: string | null;
+}
+
+/**
+ * Maps a backend `presenceStatus` to the FE-facing status + game mode.
+ * Handles the per-mode labels (PLAYING_PVE / PLAYING_QUEUE / PLAYING_ROOM) and
+ * the generic `PLAYING` fallback (in-game without a known mode).
+ */
+export function mapPresenceStatus(presenceStatus: string): Pick<Friend, 'status' | 'gameMode'> {
+  switch (presenceStatus) {
+    case 'ONLINE':        return { status: 'online' };
+    case 'PLAYING':       return { status: 'in-game' };
+    case 'PLAYING_PVE':   return { status: 'in-game', gameMode: 'pve' };
+    case 'PLAYING_QUEUE': return { status: 'in-game', gameMode: 'ranked' };
+    case 'PLAYING_ROOM':  return { status: 'in-game', gameMode: 'room' };
+    default:              return { status: 'offline' };
+  }
 }
 
 export interface FriendRequest {

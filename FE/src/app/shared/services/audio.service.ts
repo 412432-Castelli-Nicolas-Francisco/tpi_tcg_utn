@@ -30,15 +30,22 @@ export class AudioService {
           this.cancelFade();
           audio.volume = 0;
           audio.currentTime = 0;
-          audio.play()
-            .then(() => {
-              if (this.pendingFadeMs > 0) {
-                this.fadeIn(audio, this.pendingFadeMs);
-              } else {
-                this.applyMusicSettings(audio);
-              }
-            })
-            .catch(() => {});
+          const resumePromise = audio.play();
+          if (resumePromise !== undefined) {
+            resumePromise
+              .then(() => {
+                if (this.pendingFadeMs > 0) {
+                  this.fadeIn(audio, this.pendingFadeMs);
+                } else {
+                  this.applyMusicSettings(audio);
+                }
+              })
+              .catch(() => {});
+          } else if (this.pendingFadeMs > 0) {
+            this.fadeIn(audio, this.pendingFadeMs);
+          } else {
+            this.applyMusicSettings(audio);
+          }
         }
       }
     };

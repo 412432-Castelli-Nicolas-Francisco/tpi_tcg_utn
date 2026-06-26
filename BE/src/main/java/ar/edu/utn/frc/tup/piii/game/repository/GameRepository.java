@@ -28,6 +28,16 @@ public interface GameRepository extends JpaRepository<Game, Long> {
         Long player2Id
     );
 
+    /**
+     * Returns the ACTIVE games a user is currently playing (as player1 or
+     * player2), most recent first. Used to enrich friend presence with the
+     * in-game match type (PVE / QUEUE / ROOM).
+     */
+    @Query("select g from Game g where g.status = 'ACTIVE' "
+        + "and (g.player1Id = :userId or g.player2Id = :userId) "
+        + "order by g.startedAt desc, g.id desc")
+    List<Game> findActiveByPlayer(@Param("userId") Long userId);
+
     /** Used by TurnTimeoutJob to pick up expired turns. */
     List<Game> findByStatusAndNextTimeoutAtLessThanEqual(String status, LocalDateTime cutoff);
 

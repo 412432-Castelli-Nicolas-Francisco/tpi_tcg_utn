@@ -32,8 +32,6 @@ describe('ElementalPackGridComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => component.ngOnDestroy());
-
   it('should be created', () => { expect(component).toBeTruthy(); });
 
   it('packs() returns input', () => { expect(component.packs().length).toBe(2); });
@@ -42,13 +40,8 @@ describe('ElementalPackGridComponent', () => {
 
   it('disabled defaults to false', () => { expect(component.disabled()).toBe(false); });
 
-  it('selectedType starts as Fire', () => { expect(component.selectedType()).toBe('Fire'); });
-
-  it('elementTypes is non-empty array', () => { expect(component.elementTypes.length).toBeGreaterThan(0); });
-
-  it('selectType() changes selectedType', () => {
-    component.selectType('Water');
-    expect(component.selectedType()).toBe('Water');
+  it('getTheme() returns a theme for a pack', () => {
+    expect(component.getTheme(PACKS[0], 0)).toBeTruthy();
   });
 
   it('buyPack output emits', () => {

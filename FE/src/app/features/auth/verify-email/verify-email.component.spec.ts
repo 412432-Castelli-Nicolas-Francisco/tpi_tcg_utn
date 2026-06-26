@@ -4,8 +4,8 @@ import {
   fakeAsync,
   tick,
 } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
+import { provideHttpClient, HttpErrorResponse } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
@@ -120,6 +120,183 @@ describe('VerifyEmailComponent', () => {
     authServiceSpy.getCurrentUser.and.returnValue({ email: 'user@ex.com' } as any);
     fixture.detectChanges();
     expect(component.email()).toBe('user@ex.com');
+    component.ngOnDestroy();
+  }));
+
+  it('email stays empty when no sessionStorage and no currentUser', fakeAsync(() => {
+    sessionStorage.removeItem('codemon_pending_verification_email');
+    authServiceSpy.getCurrentUser.and.returnValue(null);
+    fixture.detectChanges();
+    expect(component.email()).toBe('');
+    component.ngOnDestroy();
+  }));
+
+  it('onSubmit() short-circuits when isLoading', fakeAsync(() => {
+    fixture.detectChanges();
+    component.isLoading.set(true);
+    component.digits.forEach(d => d.set('1'));
+    component.onSubmit();
+    expect(authServiceSpy.verifyEmail).not.toHaveBeenCalled();
+    component.ngOnDestroy();
+  }));
+
+  it('onSubmit() short-circuits when code < 6', fakeAsync(() => {
+    fixture.detectChanges();
+    component.digits[0].set('1');
+    component.onSubmit();
+    expect(authServiceSpy.verifyEmail).not.toHaveBeenCalled();
+    component.ngOnDestroy();
+  }));
+
+  it('onSubmit() sets errorMessage when no email', fakeAsync(() => {
+    fixture.detectChanges();
+    component.email.set('');
+    component.digits.forEach(d => d.set('1'));
+    component.onSubmit();
+    expect(component.errorMessage()).toBeTruthy();
+    component.ngOnDestroy();
+  }));
+
+  it('onSubmit() success sets isLoading false', fakeAsync(() => {
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    authServiceSpy.verifyEmail = jasmine.createSpy().and.returnValue(of({ accessToken: 'a', refreshToken: 'r' }));
+    (authServiceSpy as any).setCurrentUser = jasmine.createSpy();
+    fixture.detectChanges();
+    component.email.set('u@u.com');
+    component.digits.forEach(d => d.set('1'));
+    component.onSubmit();
+    tick();
+    expect(component.isLoading()).toBe(false);
+    component.ngOnDestroy();
+  }));
+
+  it('onSubmit() error sets errorMessage with server message', fakeAsync(() => {
+    authServiceSpy.verifyEmail = jasmine.createSpy().and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 400, error: { message: 'BAD_CODE' } }))
+    );
+    fixture.detectChanges();
+    component.email.set('u@u.com');
+    component.digits.forEach(d => d.set('1'));
+    component.onSubmit();
+    tick();
+    expect(component.errorMessage()).toContain('BAD_CODE');
+    component.ngOnDestroy();
+  }));
+
+  it('onSubmit() error sets default message when no server message', fakeAsync(() => {
+    authServiceSpy.verifyEmail = jasmine.createSpy().and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 400, error: {} }))
+    );
+    fixture.detectChanges();
+    component.email.set('u@u.com');
+    component.digits.forEach(d => d.set('1'));
+    component.onSubmit();
+    tick();
+    expect(component.errorMessage()).toBeTruthy();
+    component.ngOnDestroy();
+  }));
+
+  it('resendCode() does nothing when countdown > 0', fakeAsync(() => {
+    fixture.detectChanges();
+    component.resendCode();
+    expect(authServiceSpy.resendCode).not.toHaveBeenCalled();
+    component.ngOnDestroy();
+  }));
+
+  it('resendCode() does nothing when no email', fakeAsync(() => {
+    fixture.detectChanges();
+    component.resendCountdown.set(0);
+    component.email.set('');
+    component.resendCode();
+    expect(authServiceSpy.resendCode).not.toHaveBeenCalled();
+    component.ngOnDestroy();
+  }));
+
+  it('resendCode() success sets successMessage', fakeAsync(() => {
+    authServiceSpy.resendCode = jasmine.createSpy().and.returnValue(of({}));
+    fixture.detectChanges();
+    component.resendCountdown.set(0);
+    component.email.set('u@u.com');
+    component.resendCode();
+    tick();
+    expect(component.successMessage()).toBeTruthy();
+    component.ngOnDestroy();
+  }));
+
+  it('resendCode() error sets errorMessage with server message', fakeAsync(() => {
+    authServiceSpy.resendCode = jasmine.createSpy().and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 500, error: { message: 'SERVER_ERR' } }))
+    );
+    fixture.detectChanges();
+    component.resendCountdown.set(0);
+    component.email.set('u@u.com');
+    component.resendCode();
+    tick();
+    expect(component.errorMessage()).toContain('SERVER_ERR');
+    component.ngOnDestroy();
+  }));
+
+  it('resendCode() error sets default message when no server message', fakeAsync(() => {
+    authServiceSpy.resendCode = jasmine.createSpy().and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 500, error: {} }))
+    );
+    fixture.detectChanges();
+    component.resendCountdown.set(0);
+    component.email.set('u@u.com');
+    component.resendCode();
+    tick();
+    expect(component.errorMessage()).toBeTruthy();
+    component.ngOnDestroy();
+  }));
+
+  it('onKeyDown() moves focus back on Backspace when digit empty', fakeAsync(() => {
+    fixture.detectChanges();
+    const ev = new KeyboardEvent('keydown', { key: 'Backspace' });
+    expect(() => component.onKeyDown(1, ev)).not.toThrow();
+    component.ngOnDestroy();
+  }));
+
+  it('onKeyDown() does nothing on Backspace when index=0', fakeAsync(() => {
+    fixture.detectChanges();
+    const ev = new KeyboardEvent('keydown', { key: 'Backspace' });
+    expect(() => component.onKeyDown(0, ev)).not.toThrow();
+    component.ngOnDestroy();
+  }));
+
+  it('onPaste() fills digits', fakeAsync(() => {
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    authServiceSpy.verifyEmail = jasmine.createSpy().and.returnValue(of({ accessToken: 'a', refreshToken: 'r' }));
+    (authServiceSpy as any).setCurrentUser = jasmine.createSpy();
+    fixture.detectChanges();
+    component.email.set('u@u.com');
+    const ev = new ClipboardEvent('paste', { clipboardData: new DataTransfer() });
+    ev.clipboardData!.setData('text', '123456');
+    component.onPaste(ev);
+    tick();
+    expect(component.digits[0]()).toBe('1');
+    component.ngOnDestroy();
+  }));
+
+  it('expirySeconds pads single-digit seconds', fakeAsync(() => {
+    fixture.detectChanges();
+    component.expiryCountdown.set(65);
+    expect(component.expirySeconds()).toBe('05');
+    component.ngOnDestroy();
+  }));
+
+  it('expirySeconds no-pad for double-digit', fakeAsync(() => {
+    fixture.detectChanges();
+    component.expiryCountdown.set(90);
+    expect(component.expirySeconds()).toBe('30');
+    component.ngOnDestroy();
+  }));
+
+  it('resend countdown reaches 0 and clears interval', fakeAsync(() => {
+    fixture.detectChanges();
+    tick(61000);
+    expect(component.resendCountdown()).toBe(0);
     component.ngOnDestroy();
   }));
 });

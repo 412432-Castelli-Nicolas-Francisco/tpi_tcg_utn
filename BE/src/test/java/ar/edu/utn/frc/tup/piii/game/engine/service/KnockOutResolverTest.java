@@ -42,7 +42,7 @@ class KnockOutResolverTest {
     }
 
     @Test
-    void knocks_out_active_with_bench_schedules_prize_and_requests_replacement() {
+    void knocks_out_active_with_bench_schedules_prize_and_defers_replacement() {
         InPlayPokemon ko = pkmn("ko", 0);
         InPlayPokemon bench = pkmn("bench", 60);
         GameContext ctx = ctx(ko, bench);
@@ -50,11 +50,14 @@ class KnockOutResolverTest {
         boolean result = resolver().resolveIfKnockedOut(ctx, ko, null);
 
         assertThat(result).isTrue();
-        // prize available event scheduled
+        // KO + prize-available are emitted now; the replacement is deferred until
+        // after the opponent takes the scheduled prize (two-phase flow), so it is
+        // only queued here, not yet emitted as ACTIVE_REPLACEMENT_REQUIRED.
         assertThat(ctx.drainEvents())
             .anyMatch(e -> "POKEMON_KO".equals(e.getEventType()))
             .anyMatch(e -> "PRIZE_AVAILABLE".equals(e.getEventType()))
-            .anyMatch(e -> "ACTIVE_REPLACEMENT_REQUIRED".equals(e.getEventType()));
+            .noneMatch(e -> "ACTIVE_REPLACEMENT_REQUIRED".equals(e.getEventType()));
+        assertThat(ctx.getPendingReplacementPlayerIds()).contains(1L);
         assertThat(ctx.getBoard().getPlayer1Board().getActive()).isNull();
     }
 

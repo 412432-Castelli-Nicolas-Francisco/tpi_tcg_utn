@@ -43,6 +43,7 @@ class FriendsServiceImplTest {
     @Mock private FriendshipRepository friendshipRepository;
     @Mock private UserRepository userRepository;
     @Mock private PresenceService presenceService;
+    @Mock private ar.edu.utn.frc.tup.piii.game.repository.GameRepository gameRepository;
     @Mock private StringRedisTemplate stringRedisTemplate;
 
     private FriendsServiceImpl service;
@@ -55,6 +56,7 @@ class FriendsServiceImplTest {
                 friendshipRepository,
                 userRepository,
                 presenceService,
+                gameRepository,
                 stringRedisTemplate,
                 new ChannelTopic(TOPIC),
                 objectMapper

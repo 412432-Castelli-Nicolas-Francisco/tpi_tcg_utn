@@ -9,7 +9,7 @@
   "panels": [
     {
       "id": 14, "type": "stat", "title": "Usuarios Online",
-      "description": "Presentes y activos ahora — app abierta con actividad hace < 1 min",
+      "description": "Presentes ahora — app abierta con actividad hace < 1 min. Incluye a los que están en partida (heartbeat 'active' + 'in_game', deduplicado por usuario)",
       "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "codemon_users_online", "refId": "A" }],
@@ -18,7 +18,7 @@
     },
     {
       "id": 15, "type": "stat", "title": "Usuarios Ausentes",
-      "description": "App abierta pero inactivos ≥ 1 min, o con la pestaña en segundo plano",
+      "description": "App abierta pero inactivos ≥ 1 min, o con la pestaña en segundo plano (heartbeat 'away')",
       "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "codemon_users_away", "refId": "A" }],
@@ -26,8 +26,8 @@
       "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "orange", "value": null }] } } }
     },
     {
-      "id": 13, "type": "stat", "title": "Usuarios con Sesión Activa",
-      "description": "Usuarios con refresh token válido — están logueados aunque no estén jugando",
+      "id": 13, "type": "stat", "title": "Cuentas con Login Reciente",
+      "description": "Usuarios con refresh token válido (no revocado y sin expirar). El token vive días, así que mide cuentas que entraron hace poco, NO presencia en tiempo real",
       "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "codemon_users_logged_in", "refId": "A" }],
@@ -36,7 +36,7 @@
     },
     {
       "id": 1, "type": "stat", "title": "Usuarios en Partida",
-      "description": "Usuarios con WebSocket activo — dentro de una partida",
+      "description": "Usuarios dentro de una partida ahora mismo — heartbeat 'in_game' deduplicado por usuario (1 por persona, no por socket). En un PVP cuenta 2",
       "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "codemon_users_in_game", "refId": "A" }],
@@ -62,20 +62,29 @@
       "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "orange", "value": null }] } } }
     },
     {
+      "id": 16, "type": "stat", "title": "Conexiones WebSocket (infra)",
+      "description": "Sesiones STOMP abiertas ahora mismo. Métrica de infraestructura: un usuario puede tener varias (pestañas, reconexiones). NO confundir con 'Usuarios en Partida'",
+      "gridPos": { "x": 0, "y": 4, "w": 6, "h": 4 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "codemon_ws_sessions", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "purple", "value": null }] } } }
+    },
+    {
       "id": 4, "type": "timeseries", "title": "Registros por hora",
-      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "increase(codemon_users_registered_total[1h])", "legendFormat": "Registros", "refId": "A" }]
     },
     {
       "id": 5, "type": "timeseries", "title": "Partidas por hora",
-      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "increase(codemon_games_started_total[1h])", "legendFormat": "Iniciadas", "refId": "A" }]
     },
     {
       "id": 6, "type": "timeseries", "title": "Resultado de partidas (24h)",
-      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
       "datasource": "Prometheus",
       "targets": [
         { "expr": "increase(codemon_games_finished_total[24h])", "legendFormat": "Terminadas", "refId": "A" },
@@ -84,7 +93,7 @@
     },
     {
       "id": 7, "type": "gauge", "title": "% Partidas Canceladas (24h)",
-      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
       "datasource": "Prometheus",
       "targets": [{
         "expr": "(increase(codemon_games_cancelled_total[24h]) / (increase(codemon_games_started_total[24h]) + 0.001)) * 100",
@@ -104,20 +113,20 @@
     },
     {
       "id": 8, "type": "stat", "title": "Total Codemones Vendidos",
-      "gridPos": { "x": 0, "y": 20, "w": 8, "h": 4 },
+      "gridPos": { "x": 0, "y": 24, "w": 8, "h": 4 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "codemon_coins_purchased_total", "refId": "A" }],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
     },
     {
       "id": 9, "type": "timeseries", "title": "Ingresos por día (ARS)",
-      "gridPos": { "x": 8, "y": 20, "w": 16, "h": 8 },
+      "gridPos": { "x": 8, "y": 24, "w": 16, "h": 8 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "increase(codemon_revenue_ars_total[1d])", "legendFormat": "ARS", "refId": "A" }]
     },
     {
       "id": 10, "type": "timeseries", "title": "Sobres por hora",
-      "gridPos": { "x": 0, "y": 28, "w": 12, "h": 8 },
+      "gridPos": { "x": 0, "y": 32, "w": 12, "h": 8 },
       "datasource": "Prometheus",
       "targets": [
         { "expr": "increase(codemon_booster_bought_total[1h])", "legendFormat": "Comprados", "refId": "A" },
@@ -126,13 +135,13 @@
     },
     {
       "id": 11, "type": "timeseries", "title": "Mensajes de chat por hora",
-      "gridPos": { "x": 12, "y": 28, "w": 12, "h": 8 },
+      "gridPos": { "x": 12, "y": 32, "w": 12, "h": 8 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "increase(codemon_chat_messages_total[1h])", "legendFormat": "Mensajes", "refId": "A" }]
     },
     {
       "id": 12, "type": "heatmap", "title": "Tiempo de espera en cola (matchmaking)",
-      "gridPos": { "x": 0, "y": 36, "w": 24, "h": 8 },
+      "gridPos": { "x": 0, "y": 40, "w": 24, "h": 8 },
       "datasource": "Prometheus",
       "targets": [{ "expr": "codemon_matchmaking_wait_time_seconds_bucket", "refId": "A", "format": "heatmap" }]
     }

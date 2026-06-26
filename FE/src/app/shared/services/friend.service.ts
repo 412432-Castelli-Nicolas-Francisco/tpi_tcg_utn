@@ -13,6 +13,8 @@ import {
   FriendRequestNotification,
   FriendshipCreatedResponse,
   GameInvitation,
+  GameMode,
+  mapPresenceStatus,
 } from '../../features/friends/models/friends.models';
 
 export type OnlineStatus = Friend['status'];
@@ -167,9 +169,9 @@ export class FriendService {
     this.invitations.update(inv => inv.map(i => ({ ...i, isSeen: true })));
   }
 
-  updateFriendPresence(username: string, status: OnlineStatus): void {
+  updateFriendPresence(username: string, status: OnlineStatus, gameMode?: GameMode): void {
     this.friends.update(list =>
-      list.map(f => f.username === username ? { ...f, status } : f)
+      list.map(f => f.username === username ? { ...f, status, gameMode } : f)
     );
   }
 
@@ -184,14 +186,12 @@ export class FriendService {
   // -------------------------------------------------------------------------
 
   private mapToFriend(friendshipId: number, summary: ApiFriendSummary): Friend {
-    const status: OnlineStatus =
-      summary.presenceStatus === 'ONLINE'   ? 'online'  :
-      summary.presenceStatus === 'PLAYING'  ? 'in-game' :
-      'offline';
+    const { status, gameMode } = mapPresenceStatus(summary.presenceStatus);
     return {
       id: friendshipId,
       username: summary.username,
       status,
+      gameMode,
       avatarInitials: summary.username.substring(0, 2).toUpperCase(),
       avatarUrl: summary.avatarUrl ?? null,
     };

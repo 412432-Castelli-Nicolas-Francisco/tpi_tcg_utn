@@ -294,4 +294,14 @@ export class FriendsDrawerComponent {
       offline: this.translate.instant('FRIENDS.STATUS.OFFLINE'),
     };
   }
+
+  /** Status label, with the match mode for in-game friends: "En partida · Ranked". */
+  statusText(friend: Friend): string {
+    const base = this.statusLabel[friend.status] ?? '';
+    if (friend.status === 'in-game' && friend.gameMode) {
+      const mode = this.translate.instant(`FRIENDS.GAME_MODE.${friend.gameMode.toUpperCase()}`);
+      return mode ? `${base} · ${mode}` : base;
+    }
+    return base;
+  }
 }

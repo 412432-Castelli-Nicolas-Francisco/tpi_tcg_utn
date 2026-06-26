@@ -32,7 +32,6 @@ const MOCK_USER: User = {
   experienceTotal: 0,
   accountLevel: 1,
   league: 'BRONZE',
-  avatarUrl: null,
 };
 
 const MOCK_AUTH_RESPONSE: AuthResponse = {
@@ -310,4 +309,281 @@ describe('AuthService', () => {
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
     expect(router.navigate).toHaveBeenCalledWith(['/auth/login']);
   }));
+
+  // ── logout_sin_refreshToken_no_llama_al_endpoint ─────────────────────────
+
+  it('logout_sin_refreshToken_no_llama_al_endpoint', fakeAsync(() => {
+    // Given — no refresh token in storage
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    // When
+    service.logout();
+    tick();
+
+    // Then — no logout HTTP call
+    httpMock.expectNone('/api/auth/logout');
+    expect(router.navigate).toHaveBeenCalledWith(['/auth/login']);
+  }));
+
+  // ── isAuthenticated_falso_sin_token ──────────────────────────────────────
+
+  it('isAuthenticated_falso_sin_token', () => {
+    expect(service.isAuthenticated()).toBeFalse();
+  });
+
+  it('isAuthenticated_falso_con_token_malformado', () => {
+    localStorage.setItem(ACCESS_TOKEN_KEY, 'not.a.token.structure');
+    expect(service.isAuthenticated()).toBeFalse();
+  });
+
+  it('isAuthenticated_falso_con_token_sin_punto', () => {
+    localStorage.setItem(ACCESS_TOKEN_KEY, 'nodots');
+    expect(service.isAuthenticated()).toBeFalse();
+  });
+
+  // ── patchCurrentUser_actualiza_usuario_existente ──────────────────────────
+
+  it('patchCurrentUser_actualiza_usuario_existente', () => {
+    service.setCurrentUser(MOCK_USER);
+    service.patchCurrentUser({ username: 'nuevo-nombre' });
+
+    let current: User | null | undefined;
+    service.currentUser$.subscribe(u => current = u);
+    expect(current?.username).toBe('nuevo-nombre');
+    expect(current?.id).toBe(1);
+  });
+
+  it('patchCurrentUser_no_hace_nada_si_no_hay_usuario', () => {
+    service.setCurrentUser(null);
+    expect(() => service.patchCurrentUser({ username: 'x' })).not.toThrow();
+    expect(service.getCurrentUser()).toBeNull();
+  });
+
+  // ── getCurrentUser ──────────────────────────────────────────────────────
+
+  it('getCurrentUser_retorna_null_cuando_no_hay_usuario', () => {
+    expect(service.getCurrentUser()).toBeNull();
+  });
+
+  it('getCurrentUser_retorna_el_usuario_actual', () => {
+    service.setCurrentUser(MOCK_USER);
+    expect(service.getCurrentUser()?.username).toBe('hernan');
+  });
+
+  // ── getRememberedUsername ─────────────────────────────────────────────────
+
+  it('getRememberedUsername_retorna_null_si_no_hay_nada', () => {
+    expect(service.getRememberedUsername()).toBeNull();
+  });
+
+  it('getRememberedUsername_retorna_el_username_guardado', () => {
+    localStorage.setItem(REMEMBERED_USERNAME_KEY, 'facundo');
+    expect(service.getRememberedUsername()).toBe('facundo');
+  });
+
+  // ── verify2FA ────────────────────────────────────────────────────────────
+
+  it('verify2FA_guarda_tokens_y_popula_usuario', fakeAsync(() => {
+    let result: AuthResponse | undefined;
+    service.verify2FA('tok-abc', '123456').subscribe(r => result = r);
+
+    httpMock.expectOne('/api/auth/2fa/verify').flush(MOCK_AUTH_RESPONSE);
+    httpMock.expectOne('/api/users/me').flush(MOCK_USER);
+    tick();
+
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).not.toBeNull();
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-token-123');
+    expect(result).toEqual(MOCK_AUTH_RESPONSE);
+  }));
+
+  it('verify2FA_completa_aunque_getMe_falle', fakeAsync(() => {
+    let emittedError = false;
+    service.verify2FA('tok-abc', '000000').subscribe({ error: () => emittedError = true });
+
+    httpMock.expectOne('/api/auth/2fa/verify').flush(MOCK_AUTH_RESPONSE);
+    httpMock.expectOne('/api/users/me').flush({}, { status: 500, statusText: 'err' });
+    tick();
+
+    expect(emittedError).toBeFalse();
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).not.toBeNull();
+  }));
+
+  // ── toggle2FA ────────────────────────────────────────────────────────────
+
+  it('toggle2FA_actualiza_campo_twoFactorEnabled_del_usuario_actual', fakeAsync(() => {
+    service.setCurrentUser({ ...MOCK_USER, twoFactorEnabled: false });
+
+    service.toggle2FA(true).subscribe();
+    httpMock.expectOne('/api/users/me/2fa').flush(null);
+    tick();
+
+    expect(service.getCurrentUser()?.twoFactorEnabled).toBeTrue();
+  }));
+
+  it('toggle2FA_no_falla_sin_usuario_actual', fakeAsync(() => {
+    service.setCurrentUser(null);
+    service.toggle2FA(true).subscribe();
+    httpMock.expectOne('/api/users/me/2fa').flush(null);
+    tick();
+    expect(service.getCurrentUser()).toBeNull();
+  }));
+
+  // ── verifyEmail, resendCode, verifyResetCode, forgotPassword, resetPassword ─
+
+  it('verifyEmail_hace_POST', fakeAsync(() => {
+    service.verifyEmail('u@u.com', '1234').subscribe();
+    const req = httpMock.expectOne('/api/auth/verify-email');
+    expect(req.request.method).toBe('POST');
+    req.flush(MOCK_AUTH_RESPONSE);
+    tick();
+  }));
+
+  it('resendCode_hace_POST', fakeAsync(() => {
+    service.resendCode('u@u.com').subscribe();
+    const req = httpMock.expectOne('/api/auth/resend-code');
+    expect(req.request.method).toBe('POST');
+    req.flush(null);
+    tick();
+  }));
+
+  it('verifyResetCode_hace_POST', fakeAsync(() => {
+    service.verifyResetCode('u@u.com', '4321').subscribe();
+    const req = httpMock.expectOne('/api/auth/verify-reset-code');
+    expect(req.request.method).toBe('POST');
+    req.flush(null);
+    tick();
+  }));
+
+  it('forgotPassword_hace_POST', fakeAsync(() => {
+    service.forgotPassword('u@u.com').subscribe();
+    const req = httpMock.expectOne('/api/auth/forgot-password');
+    expect(req.request.method).toBe('POST');
+    req.flush(null);
+    tick();
+  }));
+
+  it('resetPassword_hace_POST', fakeAsync(() => {
+    service.resetPassword('u@u.com', '4321', 'newPass').subscribe();
+    const req = httpMock.expectOne('/api/auth/reset-password');
+    expect(req.request.method).toBe('POST');
+    req.flush(null);
+    tick();
+  }));
+
+  // ── refresh_single_flight ─────────────────────────────────────────────────
+
+  it('refresh_hace_POST_con_refreshToken', fakeAsync(() => {
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'old-refresh');
+    let result: AuthResponse | undefined;
+    service.refresh().subscribe(r => result = r);
+
+    const req = httpMock.expectOne('/api/auth/refresh');
+    expect(req.request.method).toBe('POST');
+    req.flush(MOCK_AUTH_RESPONSE);
+    tick();
+
+    expect(result).toEqual(MOCK_AUTH_RESPONSE);
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).not.toBeNull();
+  }));
+
+  it('refresh_single_flight_multiples_llamadas_comparten_observable', fakeAsync(() => {
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'old-refresh');
+    let count = 0;
+    service.refresh().subscribe(() => count++);
+    service.refresh().subscribe(() => count++);
+
+    // Only one HTTP request should be in flight
+    const reqs = httpMock.match('/api/auth/refresh');
+    expect(reqs.length).toBe(1);
+    reqs[0].flush(MOCK_AUTH_RESPONSE);
+    tick();
+
+    expect(count).toBe(2);
+  }));
+
+  // ── forceLogout ───────────────────────────────────────────────────────────
+
+  it('forceLogout_limpia_tokens_y_navega_con_razon', fakeAsync(() => {
+    localStorage.setItem(ACCESS_TOKEN_KEY, buildMockToken());
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'tok');
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    service.forceLogout('session_expired');
+    tick();
+
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBeNull();
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+    expect(router.navigate).toHaveBeenCalledWith(['/auth/login'], { queryParams: { reason: 'session_expired' } });
+  }));
+
+  // ── dismissTabSession ─────────────────────────────────────────────────────
+
+  it('dismissTabSession_limpia_usuario_y_navega', fakeAsync(() => {
+    service.setCurrentUser(MOCK_USER);
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    service.dismissTabSession();
+    tick();
+
+    expect(service.getCurrentUser()).toBeNull();
+    expect(service.sessionDisplacedByTab()).toBeFalse();
+    expect(router.navigate).toHaveBeenCalledWith(['/auth/login']);
+  }));
+
+  // ── reinitializeSession ───────────────────────────────────────────────────
+
+  it('reinitializeSession_recarga_usuario_y_resetea_flag', fakeAsync(() => {
+    service.setCurrentUser(MOCK_USER);
+    service.sessionDisplacedByTab.set(true);
+
+    service.reinitializeSession();
+    httpMock.expectOne('/api/users/me').flush(MOCK_USER);
+    tick();
+
+    expect(service.sessionDisplacedByTab()).toBeFalse();
+    expect(service.getCurrentUser()?.username).toBe('hernan');
+  }));
+
+  // ── storage_event_access_token_logout_otra_pestaña ───────────────────────
+
+  it('storage_event_access_token_null_fuerza_logout_si_hay_usuario', fakeAsync(() => {
+    service.setCurrentUser(MOCK_USER);
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: ACCESS_TOKEN_KEY,
+      newValue: null,
+    }));
+    tick();
+
+    expect(router.navigate).toHaveBeenCalledWith(
+      ['/auth/login'],
+      jasmine.objectContaining({ queryParams: { reason: 'logout_other_tab' } })
+    );
+  }));
+
+  it('storage_event_access_token_null_no_actua_sin_usuario', fakeAsync(() => {
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: ACCESS_TOKEN_KEY,
+      newValue: null,
+    }));
+    tick();
+
+    expect(router.navigate).not.toHaveBeenCalled();
+  }));
+
+  // ── claimSession ──────────────────────────────────────────────────────────
+
+  it('claimSession_force_true_siempre_guarda_session_id', () => {
+    service.claimSession(true);
+    expect(localStorage.getItem(SESSION_ID_KEY)).not.toBeNull();
+  });
+
+  it('claimSession_force_false_no_guarda_si_documento_no_tiene_foco', () => {
+    spyOnProperty(document, 'visibilityState', 'get').and.returnValue('hidden');
+    service.claimSession(false);
+    expect(localStorage.getItem(SESSION_ID_KEY)).toBeNull();
+  });
 });

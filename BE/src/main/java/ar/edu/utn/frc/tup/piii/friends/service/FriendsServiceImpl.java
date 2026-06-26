@@ -14,6 +14,8 @@ import ar.edu.utn.frc.tup.piii.friends.dto.SocialBroadcastMessage;
 import ar.edu.utn.frc.tup.piii.friends.entity.Friendship;
 import ar.edu.utn.frc.tup.piii.friends.entity.FriendshipStatus;
 import ar.edu.utn.frc.tup.piii.friends.repository.FriendshipRepository;
+import ar.edu.utn.frc.tup.piii.game.entity.Game;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +41,7 @@ public class FriendsServiceImpl implements FriendsService {
     private final FriendshipRepository friendshipRepository;
     private final UserRepository userRepository;
     private final PresenceService presenceService;
+    private final GameRepository gameRepository;
     private final StringRedisTemplate stringRedisTemplate;
     private final ChannelTopic socialEventsTopic;
     private final ObjectMapper objectMapper;
@@ -265,7 +268,48 @@ public class FriendsServiceImpl implements FriendsService {
     }
 
     private FriendSummary toSummary(User user) {
+        String presence = presenceService.getPresence(user.getId());
+        if ("ONLINE".equals(presence)) {
+            presence = playingStatusFor(user.getId()).orElse(presence);
+        }
         return new FriendSummary(user.getId(), user.getUsername(), user.getSkillRating(),
-                presenceService.getPresence(user.getId()), user.getAvatarUrl());
+                presence, user.getAvatarUrl());
+    }
+
+    /**
+     * Resolves the presence label to broadcast when a user enters a game:
+     * {@code PLAYING_PVE} / {@code PLAYING_QUEUE} / {@code PLAYING_ROOM} based on
+     * their active match, falling back to a plain {@code PLAYING} if the match
+     * type cannot be resolved (e.g. heartbeat fired before the game row is
+     * visible). Used by the presence heartbeat path.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public String resolvePlayingStatus(Long userId) {
+        return playingStatusFor(userId).orElse("PLAYING");
+    }
+
+    /**
+     * If the user has an ACTIVE game, returns its presence label
+     * ({@code PLAYING_PVE} / {@code PLAYING_QUEUE} / {@code PLAYING_ROOM});
+     * otherwise empty. Drives the "in game" status shown in the friends list.
+     */
+    private Optional<String> playingStatusFor(Long userId) {
+        List<Game> active = gameRepository.findActiveByPlayer(userId);
+        if (active.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(playingStatus(active.get(0).getMatchType()));
+    }
+
+    /** Maps a {@code Game.matchType} to its friends presence label, or null if unknown. */
+    public static String playingStatus(String matchType) {
+        if (matchType == null) {
+            return null;
+        }
+        return switch (matchType) {
+            case "PVE", "QUEUE", "ROOM" -> "PLAYING_" + matchType;
+            default -> null;
+        };
     }
 }

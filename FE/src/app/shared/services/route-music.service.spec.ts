@@ -61,4 +61,14 @@ describe('RouteMusicService', () => {
     routerEvents$.next(new NavigationEnd(5, '/launcher/home', '/launcher/home'));
     expect(audioSpy.playMusic).toHaveBeenCalledWith(jasmine.stringContaining('menu'), true, jasmine.any(Number), jasmine.any(Number));
   });
+
+  it('no hace nada para rutas no reconocidas', () => {
+    audioSpy.stopMusic.calls.reset();
+    audioSpy.playMusic.calls.reset();
+    audioSpy.fadeOutAndStop.calls.reset();
+    routerEvents$.next(new NavigationEnd(6, '/unknown/route', '/unknown/route'));
+    expect(audioSpy.stopMusic).not.toHaveBeenCalled();
+    expect(audioSpy.playMusic).not.toHaveBeenCalled();
+    expect(audioSpy.fadeOutAndStop).not.toHaveBeenCalled();
+  });
 });

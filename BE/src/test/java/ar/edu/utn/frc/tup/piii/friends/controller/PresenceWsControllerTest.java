@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class PresenceWsControllerTest {
@@ -37,6 +38,17 @@ class PresenceWsControllerTest {
 
         verify(friendsPresenceService).renewPresence(2L);
         verify(dashboardPresence).recordHeartbeat(2L, "active");
+    }
+
+    @Test
+    void heartbeat_broadcasts_resolved_playing_status_on_in_game_transition() {
+        when(dashboardPresence.getHeartbeatState(3L)).thenReturn("active");
+        when(friendsService.resolvePlayingStatus(3L)).thenReturn("PLAYING_QUEUE");
+
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence, friendsService);
+        controller.heartbeat(() -> "3", new PresenceWsController.HeartbeatPayload("in_game"));
+
+        verify(friendsService).broadcastPresenceToFriends(3L, "PLAYING_QUEUE");
     }
 
     @Test

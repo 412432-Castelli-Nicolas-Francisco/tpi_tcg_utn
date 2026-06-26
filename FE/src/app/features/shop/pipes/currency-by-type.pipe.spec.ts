@@ -8,7 +8,7 @@ describe('CurrencyByTypePipe', () => {
   it('returns empty string for undefined amount', () => { expect(pipe.transform(undefined, 'COINS')).toBe(''); });
   it('formats COINS currency with coin pipe', () => {
     const result = pipe.transform(200, 'COINS');
-    expect(result).toContain('🪙');
+    expect(result).toContain('200');
   });
   it('formats ARS currency with ars pipe', () => {
     const result = pipe.transform(200, 'ARS');

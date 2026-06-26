@@ -1,7 +1,7 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { PrivateRoomComponent } from './private-room.component';
 import { MatchmakingService } from '../../services/matchmaking.service';
 import { DeckService } from '../../../../shared/services/deck.service';
@@ -168,5 +168,171 @@ describe('PrivateRoomComponent', () => {
     } as any);
     fixture.detectChanges();
     expect(router.navigate).toHaveBeenCalledWith(['/game', 77]);
+  });
+
+  // ── ramas adicionales ──────────────────────────────────────────────────────
+
+  it('onCreateRoom() sets error on API failure', () => {
+    component.selectedDeckId.set(3);
+    matchmakingServiceMock.createRoom.and.returnValue(throwError(() => ({ error: { message: 'Room failed' } })));
+    component.onCreateRoom();
+    expect(component.error()).toBe('Room failed');
+  });
+
+  it('onCreateRoom() uses default error when no message', () => {
+    component.selectedDeckId.set(3);
+    matchmakingServiceMock.createRoom.and.returnValue(throwError(() => ({})));
+    component.onCreateRoom();
+    expect(component.error()).toBe('Could not create room.');
+  });
+
+  it('onJoinRoom() sets error on API failure with message', () => {
+    component.selectedDeckId.set(3);
+    component.inputCode.set('XYZ999');
+    matchmakingServiceMock.joinRoom.and.returnValue(throwError(() => ({ error: { message: 'Room full' } })));
+    component.onJoinRoom();
+    expect(component.error()).toBe('Room full');
+    expect(component.isJoining()).toBeFalse();
+  });
+
+  it('onJoinRoom() uses default error when no message', () => {
+    component.selectedDeckId.set(3);
+    component.inputCode.set('XYZ999');
+    matchmakingServiceMock.joinRoom.and.returnValue(throwError(() => ({})));
+    component.onJoinRoom();
+    expect(component.error()).toBe('Invalid room code or room is full.');
+  });
+
+  it('onDeckSelected() updates selectedDeckId', () => {
+    component.onDeckSelected(42);
+    expect(component.selectedDeckId()).toBe(42);
+  });
+
+  it('onFavoriteChanged() updates deck isFavorite', () => {
+    component.decks.set([
+      { id: 1, name: 'A', cardCount: 60, isFavorite: false } as DeckListItem,
+      { id: 2, name: 'B', cardCount: 60, isFavorite: true } as DeckListItem,
+    ]);
+    deckServiceMock.toggleFavorite.and.returnValue(of(true));
+    component.onFavoriteChanged(1);
+    expect(component.decks()[0].isFavorite).toBeTrue();
+    expect(component.decks()[1].isFavorite).toBeFalse();
+  });
+
+  it('onFavoriteChanged() sets error on failure', () => {
+    deckServiceMock.toggleFavorite.and.returnValue(throwError(() => new Error('fail')));
+    component.onFavoriteChanged(1);
+    expect(component.error()).toBe('Could not update favorite deck.');
+  });
+
+  it('onCopyCode() does nothing when roomCode is null', () => {
+    component.roomCode.set(null);
+    spyOn(navigator.clipboard, 'writeText');
+    component.onCopyCode();
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+  });
+
+  it('onCopyCode() copies code and sets copied=true', fakeAsync(() => {
+    component.roomCode.set('COPY01');
+    spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+    component.onCopyCode();
+    tick();
+    expect(component.copied()).toBeTrue();
+    tick(2000);
+    expect(component.copied()).toBeFalse();
+  }));
+
+  it('getInitialDeckId prefers isFavorite deck', () => {
+    const decks: DeckListItem[] = [
+      { id: 1, name: 'A', cardCount: 60, isFavorite: false, isValid: true } as DeckListItem,
+      { id: 2, name: 'B', cardCount: 60, isFavorite: true, isValid: true } as DeckListItem,
+    ];
+    deckServiceMock.getMyDecks.and.returnValue(of(decks));
+    fixture = TestBed.createComponent(PrivateRoomComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    expect(component.selectedDeckId()).toBe(2);
+  });
+
+  it('deckService error sets error signal', () => {
+    deckServiceMock.getMyDecks.and.returnValue(throwError(() => new Error('load fail')));
+    fixture = TestBed.createComponent(PrivateRoomComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    expect(component.error()).toBe('Could not load decks.');
+  });
+
+  it('ROOM_STATE_CHANGED event updates room when code matches', () => {
+    component.roomCode.set('ABC123');
+    eventsSignal.set({
+      eventType: 'ROOM_STATE_CHANGED',
+      payload: { ...roomResponse('ABC123', 2), gameId: null, status: 'WAITING' },
+    } as any);
+    fixture.detectChanges();
+    expect(component.room()?.code).toBe('ABC123');
+  });
+
+  it('ROOM_STATE_CHANGED event ignored when code differs', () => {
+    component.roomCode.set('XXXXXX');
+    eventsSignal.set({
+      eventType: 'ROOM_STATE_CHANGED',
+      payload: { ...roomResponse('ABC123', 2), gameId: null, status: 'WAITING' },
+    } as any);
+    fixture.detectChanges();
+    expect(component.room()).toBeNull();
+  });
+
+  it('ROOM_CANCELLED event sets error when code matches', () => {
+    component.roomCode.set('ABC123');
+    eventsSignal.set({
+      eventType: 'ROOM_CANCELLED',
+      payload: { ...roomResponse('ABC123', 1), gameId: null, status: 'CANCELLED' },
+    } as any);
+    fixture.detectChanges();
+    expect(component.error()).toBe('The room was cancelled.');
+  });
+
+  it('ROOM_EXPIRED event sets error when code matches', () => {
+    component.roomCode.set('ABC123');
+    eventsSignal.set({
+      eventType: 'ROOM_EXPIRED',
+      payload: { ...roomResponse('ABC123', 1), gameId: null, status: 'EXPIRED' },
+    } as any);
+    fixture.detectChanges();
+    expect(component.error()).toBe('The room expired.');
+  });
+
+  it('ROOM_CANCELLED event ignored when code differs', () => {
+    component.roomCode.set('XXXXXX');
+    eventsSignal.set({
+      eventType: 'ROOM_CANCELLED',
+      payload: { ...roomResponse('ABC123', 1), gameId: null, status: 'CANCELLED' },
+    } as any);
+    fixture.detectChanges();
+    expect(component.error()).toBeNull();
+  });
+
+  it('onReady() does nothing when roomCode is null', () => {
+    component.roomCode.set(null);
+    component.onReady();
+    expect(matchmakingServiceMock.markRoomReady).not.toHaveBeenCalled();
+  });
+
+  it('onReady() navigates to game when room is active', () => {
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
+    component.roomCode.set('XYZ999');
+    component.room.set({ ...roomResponse('XYZ999', 2), gameId: null } as any);
+    component.onReady();
+    expect(matchmakingServiceMock.markRoomReady).toHaveBeenCalledWith('XYZ999');
+    expect(router.navigate).toHaveBeenCalledWith(['/game', 55]);
+  });
+
+  it('onReady() sets error on failure', () => {
+    component.roomCode.set('XYZ999');
+    component.room.set({ ...roomResponse('XYZ999', 2), gameId: null } as any);
+    matchmakingServiceMock.markRoomReady.and.returnValue(throwError(() => ({ error: { message: 'Not ready' } })));
+    component.onReady();
+    expect(component.error()).toBe('Not ready');
   });
 });

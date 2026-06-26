@@ -14,8 +14,10 @@ describe('ChatWindowComponent (friends)', () => {
   let chatSpy: jasmine.SpyObj<ChatService>;
 
   beforeEach(async () => {
-    chatSpy = jasmine.createSpyObj('ChatService', ['openChat', 'sendMessage', 'closeChat'], {
+    chatSpy = jasmine.createSpyObj('ChatService', ['openChat', 'sendMessage', 'closeChat', 'toggleMinimize'], {
       conversations: computed(() => ({ 7: [] })),
+      isChatMinimized: signal(false),
+      hasNewWhileMinimized: signal(false),
     });
 
     const authSpy = jasmine.createSpyObj('AuthService', ['getCurrentUser'], {
@@ -56,16 +58,13 @@ describe('ChatWindowComponent (friends)', () => {
     expect(component.inputText).toBe('');
   });
 
-  it('isDragging starts false', () => {
-    expect(component.isDragging).toBe(false);
+  it('isMinimized reflects the chat service state', () => {
+    expect(component.isMinimized()).toBe(false);
   });
 
-  it('hostLeft returns null when not dragging', () => {
-    expect(component.hostLeft).toBeNull();
-  });
-
-  it('endDrag() does not throw', () => {
-    expect(() => component.endDrag()).not.toThrow();
+  it('minimize() toggles minimize on the chat service', () => {
+    component.minimize();
+    expect(chatSpy.toggleMinimize).toHaveBeenCalled();
   });
 
   it('sendMessage() does nothing when inputText is empty', () => {
@@ -79,5 +78,26 @@ describe('ChatWindowComponent (friends)', () => {
     component.closed.subscribe(() => emitted++);
     component.closed.emit();
     expect(emitted).toBe(1);
+  });
+
+  // ── ramas adicionales ──────────────────────────────────────────────────────
+
+  it('sendMessage() calls chatService.sendMessage when text is not empty', () => {
+    component.inputText = 'Hello!';
+    component.sendMessage();
+    expect(chatSpy.sendMessage).toHaveBeenCalledWith(7, 'Hello!');
+    expect(component.inputText).toBe('');
+  });
+
+  it('close() calls chatService.closeChat and emits closed', () => {
+    let emitted = 0;
+    component.closed.subscribe(() => emitted++);
+    component.close();
+    expect(chatSpy.closeChat).toHaveBeenCalled();
+    expect(emitted).toBe(1);
+  });
+
+  it('hasNewWhileMinimized reflects the chat service state', () => {
+    expect(component.hasNewWhileMinimized()).toBe(false);
   });
 });
