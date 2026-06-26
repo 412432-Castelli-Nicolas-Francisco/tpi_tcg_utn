@@ -5,6 +5,7 @@ import { CurrencyByTypePipe } from '../../pipes/currency-by-type.pipe';
 import { ArrayToDatePipe } from '../../../../shared/pipes/array-to-date.pipe';
 import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { AudioService } from '../../../../shared/services/audio.service';
 
 @Component({
   selector: 'app-purchase-history',
@@ -16,6 +17,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 })
 export class PurchaseHistoryComponent {
   private readonly translate = inject(TranslateService);
+  private readonly audioService = inject(AudioService);
 
   readonly history = input.required<PaymentHistory[]>();
   readonly loading = input<boolean>(false);
@@ -71,5 +73,15 @@ export class PurchaseHistoryComponent {
 
   getTypeIcon(currency: string): 'coin' | 'pack' {
     return currency === 'ARS' ? 'coin' : 'pack';
+  }
+
+  onPrevPage(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
+    this.prevPage.emit();
+  }
+
+  onNextPage(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
+    this.nextPage.emit();
   }
 }

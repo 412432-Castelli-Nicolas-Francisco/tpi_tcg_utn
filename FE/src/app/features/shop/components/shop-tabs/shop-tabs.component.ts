@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
+import { AudioService } from '../../../../shared/services/audio.service';
 
 export type ShopTabId = 'featured' | 'packs' | 'coins' | 'history';
 
@@ -18,6 +19,7 @@ export interface ShopTab {
 })
 export class ShopTabsComponent {
   private readonly translate = inject(TranslateService);
+  private readonly audioService = inject(AudioService);
 
   readonly activeTab = input.required<ShopTabId>();
   readonly tabChange = output<ShopTabId>();
@@ -32,6 +34,7 @@ export class ShopTabsComponent {
   }
 
   selectTab(tabId: ShopTabId): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.tabChange.emit(tabId);
   }
 }

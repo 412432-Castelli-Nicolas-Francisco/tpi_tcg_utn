@@ -175,7 +175,7 @@ export class PackOpeningOverlayComponent {
 
   startOpening(): void {
     if (this.introExiting()) return;
-    this.audioService.playSfx('/audio/pack-opening.mp3');
+    this.audioService.playSfx('/audio/opening_pack.mp3');
 
     // Resetea cualquier tilt activo para que el sobre quede plano antes de salir.
     const front = this.elementRef.nativeElement.querySelector('.pack-3d .pack-front') as HTMLElement | null;
@@ -231,11 +231,13 @@ export class PackOpeningOverlayComponent {
   }
 
   selectorPrev(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     const n = this.remainingItems().length;
     this.selectedRingIndex.set((this.selectedRingIndex() - 1 + n) % n);
   }
 
   selectorNext(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     const n = this.remainingItems().length;
     this.selectedRingIndex.set((this.selectedRingIndex() + 1) % n);
   }
@@ -246,6 +248,7 @@ export class PackOpeningOverlayComponent {
   /** Click en un sobre: si es el del frente lo abre, si no lo trae al frente. */
   onSelectorPackClick(ringIndex: number): void {
     if (this.selectorExiting()) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     if (ringIndex === this.selectedRingIndex()) {
       const batchIndex = this.remaining()[ringIndex];
       // Fade out del selector → recién después se muestra el sobre flotante (intro).
@@ -268,6 +271,7 @@ export class PackOpeningOverlayComponent {
 
   /** Salta toda la secuencia → summary total de todos los sobres. */
   skipAll(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.phase.set('total-summary');
   }
 
@@ -511,9 +515,12 @@ export class PackOpeningOverlayComponent {
 
   private sfxForRarity(rarity: string): string {
     const tier = this.rarityTier(rarity);
-    if (tier === 'legendary') return '/audio/card-reveal-legendary.mp3';
-    if (tier === 'epic')      return '/audio/card-reveal-rare.mp3';
-    if (tier === 'rare')      return '/audio/card-reveal-rare-tier.mp3';
+    if (tier === 'legendary') return this.audioService.pickWeighted([
+      { src: '/audio/wow-sound-effect.mp3',    weight: 85 },
+      { src: '/audio/boee-special-ex-sfx.mp3', weight: 15 },
+    ]);
+    if (tier === 'epic') return '/audio/ultra_rare_card_opening.mp3';
+    if (tier === 'rare') return '/audio/rare_card_opening.mp3';
     return '/audio/card-change.mp3';
   }
 
@@ -546,7 +553,10 @@ export class PackOpeningOverlayComponent {
     const card = this.cards()[f];
     if (card) {
       const tier = this.rarityTier(card.rarity);
-      this.audioService.playSfxRarity(this.sfxForRarity(card.rarity), tier);
+      this.audioService.playSfx('/audio/pass_card_opening.mp3');
+      if (tier === 'legendary' || tier === 'epic' || tier === 'rare') {
+        this.audioService.playSfxRarity(this.sfxForRarity(card.rarity), tier);
+      }
     }
 
     // Precarga la PRÓXIMA carta en la cara que recién quedó saliente, pero sólo
@@ -562,6 +572,7 @@ export class PackOpeningOverlayComponent {
 
   /** Salta el revelado del sobre actual y va a su resumen. */
   skipToSummary(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.finishReveal();
   }
 
@@ -608,10 +619,12 @@ export class PackOpeningOverlayComponent {
   }
 
   onClose(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.closeWithAnimation(() => this.close.emit());
   }
 
   onGoToCollection(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.closeWithAnimation(() => this.goToCollection.emit());
   }
 

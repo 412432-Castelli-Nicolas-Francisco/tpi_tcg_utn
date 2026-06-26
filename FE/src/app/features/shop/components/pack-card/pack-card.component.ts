@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { BoosterPack } from '../../../../shared/models/shop.models';
 import { PackTheme } from '../../services/shop-theme.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
 import { CoinIconComponent } from '../coin-icon/coin-icon.component';
+import { AudioService } from '../../../../shared/services/audio.service';
 
 const PACK_DESC_KEYS: Record<string, string> = {
   'XY1 Basic Pack': 'SHOP.PACK_DESC.XY1_BASIC',
@@ -29,6 +30,8 @@ function detectRarity(packName: string): PackRarity {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PackCardComponent {
+  private readonly audioService = inject(AudioService);
+
   readonly pack = input.required<BoosterPack>();
   readonly theme = input.required<PackTheme>();
   readonly index = input<number>(0);
@@ -81,6 +84,7 @@ export class PackCardComponent {
 
   onBuy(): void {
     if (!this.disabled()) {
+      this.audioService.playSfx('/audio/buy_sound.mp3');
       this.buy.emit(this.pack());
     }
   }

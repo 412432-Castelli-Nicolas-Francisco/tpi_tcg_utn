@@ -51,7 +51,7 @@
             class="page-btn"
             type="button"
             [disabled]="isFirstPage()"
-            (click)="prevPage.emit()"
+            (click)="onPrevPage()"
             [attr.aria-label]="'SHOP.HISTORY.ARIA_PREV' | translate"
           >
             <ng-icon name="heroChevronLeft" size="16" class="page-icon" />
@@ -64,7 +64,7 @@
             class="page-btn"
             type="button"
             [disabled]="isLastPage()"
-            (click)="nextPage.emit()"
+            (click)="onNextPage()"
             [attr.aria-label]="'SHOP.HISTORY.ARIA_NEXT' | translate"
           >
             <span>{{ 'SHOP.HISTORY.NEXT' | translate }}</span>

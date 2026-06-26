@@ -71,7 +71,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly destroy$ = new Subject<void>();
 
-  private readonly CASH_REGISTER_SFX = '/audio/cash-register.m4a';
+  private readonly CASH_REGISTER_SFX = '/audio/compra_mercado_pago.mp3';
 
   readonly activeTab = signal<ShopTabId>('featured');
   readonly packs = signal<BoosterPack[]>([]);
@@ -273,6 +273,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   /** Modal cancelled */
   onModalCancel(): void {
     if (this.purchasingPack()) return;
+    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
     this.selectedPackForModal.set(null);
   }
 
