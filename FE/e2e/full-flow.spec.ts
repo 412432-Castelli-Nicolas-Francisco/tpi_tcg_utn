@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page, APIRequestContext } from '@playwright/test';
 
 /**
  * E2E del flujo básico exigido por la consigna (RNF-03):
@@ -22,9 +22,34 @@ async function login(page: Page): Promise<void> {
   await page.waitForURL('**/launcher/**', { timeout: 15_000 });
 }
 
-test('flujo completo: crear mazo, unirse a partida PvE y ejecutar un turno', async ({ page }) => {
-  test.setTimeout(180_000); // crear mazo + setup de partida + bot puede tardar
+/**
+ * El usuario e2e tiene un tope de mazos (MAX_DECKS_PER_USER). Como cada corrida
+ * crea un mazo nuevo, sin limpieza el test agota el cupo y empieza a fallar con
+ * 422 DECK_LIMIT_REACHED. Antes de crear, borramos vía API los mazos E2E previos
+ * (el borrado es soft-delete en el backend, así que no choca con las partidas que
+ * los referencian). Así el test es repetible (incluido --repeat-each).
+ */
+async function cleanupE2EDecks(request: APIRequestContext): Promise<void> {
+  const loginRes = await request.post('/api/auth/login', {
+    data: { usernameOrEmail: E2E_USER, password: E2E_PASS },
+  });
+  if (!loginRes.ok()) return;
+  const token: string = (await loginRes.json()).accessToken;
+  const headers = { Authorization: `Bearer ${token}` };
+  const decksRes = await request.get('/api/decks', { headers });
+  if (!decksRes.ok()) return;
+  const decks: Array<{ id: number; name: string; isStarter: boolean }> = await decksRes.json();
+  for (const d of decks) {
+    if (!d.isStarter && d.name?.startsWith('E2E Deck')) {
+      await request.delete(`/api/decks/${d.id}`, { headers }).catch(() => {});
+    }
+  }
+}
 
+test('flujo completo: crear mazo, unirse a partida PvE y ejecutar un turno', async ({ page, request }) => {
+  test.setTimeout(180_000); // crear mazo + setup de partida + turno del bot
+
+  await cleanupE2EDecks(request);
   await login(page);
 
   // ---------- 1) CREAR MAZO ----------
@@ -99,17 +124,23 @@ test('flujo completo: crear mazo, unirse a partida PvE y ejecutar un turno', asy
   await expect(confirmSetup).toBeEnabled({ timeout: 25_000 });
   await confirmSetup.click();
 
-  // Tras confirmar puede aparecer la elección de primer jugador (si ganamos la
-  // moneda) y luego el turno del bot. Esperar a poder finalizar nuestro turno.
-  await expect(async () => {
-    if (await endTurn.isEnabled().catch(() => false)) return; // ya es nuestro turno
-    if ((await goFirst.count()) === 1
-      && (await goFirst.isVisible().catch(() => false))
-      && (await goFirst.isEnabled().catch(() => false))) {
-      await goFirst.click();
-    }
-    await expect(endTurn).toBeEnabled({ timeout: 1_000 });
-  }).toPass({ timeout: 60_000 });
+  // Tras confirmar el setup, si ganamos la moneda aparece la elección de primer
+  // jugador. Si aparece, la resolvemos eligiendo "Ir Primero". Se usa un click
+  // normal (no force) a propósito: Playwright espera a que el botón sea realmente
+  // accionable (overlay/animación de la moneda asentados), evitando clickear "a
+  // través" de la animación, que el handler de Angular ignora.
+  const gotChoice = await goFirst
+    .first()
+    .waitFor({ state: 'visible', timeout: 15_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (gotChoice) {
+    await goFirst.first().click();
+  }
+
+  // Ya sea porque elegimos ir primero, o porque el bot eligió y luego jugó su turno,
+  // esperamos a poder finalizar nuestro turno.
+  await expect(endTurn).toBeEnabled({ timeout: 60_000 });
 
   // Ejecutar el turno: finalizarlo.
   await endTurn.click();
