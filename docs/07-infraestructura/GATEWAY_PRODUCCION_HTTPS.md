@@ -1,5 +1,12 @@
 # Gateway de Produccion HTTPS — Codemon TCG
 
+> ⚠️ **Estado objetivo / mejora futura — NO es el despliegue actual.**
+> El despliegue real hoy sirve por **HTTP en el puerto 80** (ver
+> [MANUAL_DESPLIEGUE.md](MANUAL_DESPLIEGUE.md)). Este documento describe cómo migrar
+> a HTTPS con dominio y certificados; los archivos `docker-compose.prod.yml` y
+> `nginx.prod.conf` (en raíz) que se mencionan abajo son el plan de esa migración y
+> aún no existen como overlay aplicado.
+
 Esta guia define como publicar Codemon en produccion con HTTPS. El entorno local sigue usando `http://localhost:8088`; no se configura HTTPS local por ahora.
 
 ## Objetivo

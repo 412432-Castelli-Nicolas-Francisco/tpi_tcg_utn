@@ -28,9 +28,9 @@ Incluye:
 |---|---|
 | Backend | Java 21 · Spring Boot 3.x · Spring Security · WebSocket STOMP |
 | Frontend | Angular 21+ · TypeScript strict · Tailwind CSS 3 · SockJS/StompJS |
-| Base de datos | PostgreSQL 16 · Flyway (15 migraciones) · Redis 7 |
-| Almacenamiento | MinIO · 292 imagenes de cartas (small + large) |
-| Gateway | Nginx · local `http://localhost:8088` · produccion `https://<dominio>` |
+| Base de datos | PostgreSQL 16 · Flyway (58 migraciones) · Redis 7 |
+| Almacenamiento | MinIO · imagenes de cartas (small + large) |
+| Gateway | Nginx · local `http://localhost:8088` · produccion `http://capa8.servidin.net.ar` (HTTP:80; HTTPS pendiente) |
 | Monitoreo | Prometheus · Grafana |
 | Pagos | Mercado Pago API (sandbox) |
 | Testing | JUnit 5 · Mockito · Testcontainers · Playwright E2E |
@@ -43,8 +43,7 @@ Mas detalle: [docs/01-producto/TECNOLOGIAS.md](docs/01-producto/TECNOLOGIAS.md).
 
 ```mermaid
 flowchart LR
-    Browser["Browser<br/>localhost:8088"]
-    BrowserProd["Browser prod<br/>https://dominio"]
+    Browser["Browser<br/>localhost:8088 (local)<br/>capa8.servidin.net.ar:80 (prod)"]
 
     subgraph Docker["Docker Compose"]
         Nginx["Nginx<br/>gateway"]
@@ -60,7 +59,6 @@ flowchart LR
     MP["Mercado Pago<br/>externo"]
 
     Browser -->|"HTTP / WS"| Nginx
-    BrowserProd -->|"HTTPS / WSS"| Nginx
     Nginx -->|"/"| Angular
     Nginx -->|"/api /ws"| API
     Nginx -->|"/minio"| MinIO
@@ -72,10 +70,11 @@ flowchart LR
     Graf -->|"query"| Prom
 ```
 
-El entorno local usa Nginx como gateway unico en `http://localhost:8088`. Para despliegue productivo, Nginx termina HTTPS en `443`, redirige `80 -> 443` y mantiene WebSocket seguro por `wss://<dominio>/ws`.
+El entorno local usa Nginx como gateway unico en `http://localhost:8088`. El despliegue productivo actual sirve por **HTTP en el puerto 80** (`http://capa8.servidin.net.ar`) usando el overlay `docker-compose.server.yml`. La migracion a HTTPS (dominio + TLS) esta documentada como mejora futura.
 
 - Gateway local: [docs/07-infraestructura/GATEWAY_LOCAL.md](docs/07-infraestructura/GATEWAY_LOCAL.md)
-- Produccion HTTPS: [docs/07-infraestructura/GATEWAY_PRODUCCION_HTTPS.md](docs/07-infraestructura/GATEWAY_PRODUCCION_HTTPS.md)
+- Manual de despliegue (produccion real, HTTP:80): [docs/07-infraestructura/MANUAL_DESPLIEGUE.md](docs/07-infraestructura/MANUAL_DESPLIEGUE.md)
+- Produccion HTTPS (futuro): [docs/07-infraestructura/GATEWAY_PRODUCCION_HTTPS.md](docs/07-infraestructura/GATEWAY_PRODUCCION_HTTPS.md)
 
 ---
 
@@ -129,9 +128,8 @@ codemon/
 ├── scripts/                     Tooling de verificacion, trazabilidad y sync
 ├── docs/                        Documentacion completa del proyecto
 ├── docker-compose.yml           Stack completo local
-├── docker-compose.prod.yml      Overlay productivo HTTPS
+├── docker-compose.server.yml    Overlay de produccion (HTTP:80, infra propia)
 ├── .env.example                 Plantilla de variables de entorno
-├── .env.production.example      Plantilla de variables productivas
 └── CONTRIBUTING.md              Guia para desarrolladores
 ```
 
@@ -150,6 +148,8 @@ Mapa completo de documentacion: [docs/INDICE.md](docs/INDICE.md).
 | Revisar la especificacion funcional del producto | [docs/01-producto/ESPECIFICACION_PRODUCTO.md](docs/01-producto/ESPECIFICACION_PRODUCTO.md) |
 | Consultar planificacion Scrum | [docs/02-planificacion/README.md](docs/02-planificacion/README.md) |
 | Ver contratos de API | [docs/05-referencia-tecnica/CONTRATOS_API.md](docs/05-referencia-tecnica/CONTRATOS_API.md) |
+| Desplegar en produccion | [docs/07-infraestructura/MANUAL_DESPLIEGUE.md](docs/07-infraestructura/MANUAL_DESPLIEGUE.md) |
+| Decisiones de diseño y patrones | [docs/05-referencia-tecnica/PATRONES_DISENO.md](docs/05-referencia-tecnica/PATRONES_DISENO.md) |
 | Consultar reglas del juego | [docs/06-reglas-juego/REGLAS_INDEX.md](docs/06-reglas-juego/REGLAS_INDEX.md) |
 
 ---
