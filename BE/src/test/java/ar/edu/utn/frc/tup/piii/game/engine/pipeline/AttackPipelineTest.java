@@ -413,7 +413,7 @@ class AttackPipelineTest {
     }
 
     @Test
-    void active_knockout_with_bench_waits_for_replacement() {
+    void active_knockout_with_bench_waits_for_prize_before_replacement() {
         Fixture fixture = fixture(List.of(), new DeterministicRandomizer());
         fixture.attack.setBaseDamage(100);
         InPlayPokemon bench = pokemon("replacement", "Water", 100);
@@ -421,8 +421,9 @@ class AttackPipelineTest {
 
         fixture.pipeline.process(fixture.request());
 
-        assertThat(fixture.context.isAwaitingReplacement()).isTrue();
-        assertThat(fixture.context.getAwaitingReplacementPlayerId()).isEqualTo(P2);
+        assertThat(fixture.context.isAwaitingPrize()).isTrue();
+        assertThat(fixture.context.getAwaitingPrizePlayerId()).isEqualTo(P1);
+        assertThat(fixture.context.isAwaitingReplacement()).isFalse();
         assertThat(fixture.context.isFinished()).isFalse();
     }
 
@@ -476,7 +477,7 @@ class AttackPipelineTest {
     }
 
     @Test
-    void replace_active_after_knockout_finishes_attack_turn() {
+    void active_knockout_waits_for_prize_before_replacement_prompt() {
         Fixture fixture = fixture(List.of(), new DeterministicRandomizer());
         fixture.attack.setBaseDamage(100);
         InPlayPokemon replacement = pokemon("replacement", "Water", 100);
@@ -490,15 +491,23 @@ class AttackPipelineTest {
         fixture.context.setCurrentState(state);
         state.onEnter(fixture.context);
 
-        state.handleAction(fixture.context, new GameAction(
+        assertThat(fixture.context.isAwaitingReplacement()).isFalse();
+        assertThat(fixture.context.isAwaitingPrize()).isTrue();
+        assertThat(fixture.context.getCurrentStateName()).isEqualTo("AWAIT_PRIZE");
+
+        fixture.context.getCurrentState().handleAction(fixture.context, new GameAction(
+            ActionType.TAKE_PRIZE, P1, null, null, null, null));
+
+        assertThat(fixture.context.isAwaitingPrize()).isFalse();
+        assertThat(fixture.context.isAwaitingReplacement()).isTrue();
+        assertThat(fixture.context.getAwaitingReplacementPlayerId()).isEqualTo(P2);
+
+        fixture.context.getCurrentState().handleAction(fixture.context, new GameAction(
             ActionType.REPLACE_ACTIVE_AFTER_KO, P2, null, replacement.getInstanceId(), null, null));
 
         assertThat(fixture.context.isAwaitingReplacement()).isFalse();
         assertThat(fixture.context.getPlayerBoard(P2).getActive().getInstanceId())
             .isEqualTo(replacement.getInstanceId());
-        // After replacement, prize-taking is pending — turn flips only after TAKE_PRIZE
-        assertThat(fixture.context.isAwaitingPrize()).isTrue();
-        assertThat(fixture.context.getCurrentStateName()).isEqualTo("AWAIT_PRIZE");
     }
 
     private static Fixture fixture(

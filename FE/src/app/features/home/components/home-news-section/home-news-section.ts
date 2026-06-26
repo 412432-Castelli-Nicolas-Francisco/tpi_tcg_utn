@@ -47,6 +47,7 @@ export class HomeNewsSection implements OnInit {
   private readonly zone        = inject(NgZone);
 
   private pokemonPool: SlottedCard[] = [];
+  private exitTimeoutHandle: any;
   private poolIndex = 3;
 
   // Fallback visible while the API loads
@@ -65,6 +66,8 @@ export class HomeNewsSection implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => clearTimeout(this.exitTimeoutHandle));
+
     this.cardService
       .getAllCardsSummary()
       .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
@@ -115,7 +118,8 @@ export class HomeNewsSection implements OnInit {
 
     // Remove the exit card after the CSS transition ends
     this.zone.runOutsideAngular(() => {
-      setTimeout(() => {
+      clearTimeout(this.exitTimeoutHandle);
+      this.exitTimeoutHandle = setTimeout(() => {
         this.cards.update(cs => cs.filter(c => c.slot !== 'exit'));
       }, EXIT_DELAY);
     });

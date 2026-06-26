@@ -1,4 +1,6 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  DestroyRef,
   AfterViewChecked,
   ChangeDetectionStrategy,
   Component,
@@ -37,6 +39,7 @@ export class ChatWindowComponent implements OnInit, OnDestroy, AfterViewChecked 
   readonly botMessageReceived = output<void>();
   private readonly chatService = inject(GameChatService);
   private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly _messages = signal<ChatMessage[]>([]);
   readonly messages = computed(() => this._messages());
@@ -47,7 +50,7 @@ export class ChatWindowComponent implements OnInit, OnDestroy, AfterViewChecked 
   private shouldScroll = false;
 
   ngOnInit(): void {
-    this.chatService.getHistory(this.gameId()).subscribe({
+    this.chatService.getHistory(this.gameId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (history) => {
         this.mergeMessages(history.messages);
         this.connectChat();
@@ -94,7 +97,7 @@ export class ChatWindowComponent implements OnInit, OnDestroy, AfterViewChecked 
     const text = this.inputText.trim();
     if (!text || this.gameFinished()) return;
     this.error.set(null);
-    this.chatService.send(this.gameId(), text).subscribe({
+    this.chatService.send(this.gameId(), text).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (message) => {
         this.mergeMessages([message]);
         this.inputText = '';

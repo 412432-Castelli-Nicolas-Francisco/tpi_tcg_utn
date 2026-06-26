@@ -249,8 +249,6 @@ export class RankedModeComponent implements OnInit, OnDestroy {
     this.currentUsername.set(user.username);
     this.currentRank.set(this.formatLeague(user.league));
     this.currentRankImage.set(this.leagueImage(user.league));
-    this.wins.set(user.wins);
-    this.losses.set(user.losses);
     this.points.set(user.skillRating);
   }
 

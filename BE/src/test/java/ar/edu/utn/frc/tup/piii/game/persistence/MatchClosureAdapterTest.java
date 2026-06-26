@@ -72,11 +72,13 @@ class MatchClosureAdapterTest {
         Game game = activeGame("QUEUE");
         User winner = user(WINNER_ID);
         User loser = user(LOSER_ID);
+        SkillRating winnerRating = rating(WINNER_ID, 1000);
+        SkillRating loserRating = rating(LOSER_ID, 1000);
         when(gameRepository.findByIdForUpdate(GAME_ID)).thenReturn(Optional.of(game));
         when(userRepository.findByIdForUpdate(WINNER_ID)).thenReturn(Optional.of(winner));
         when(userRepository.findByIdForUpdate(LOSER_ID)).thenReturn(Optional.of(loser));
-        when(skillRatingRepository.findByUserId(WINNER_ID)).thenReturn(Optional.of(rating(WINNER_ID, 1000)));
-        when(skillRatingRepository.findByUserId(LOSER_ID)).thenReturn(Optional.of(rating(LOSER_ID, 1000)));
+        when(skillRatingRepository.findByUserId(WINNER_ID)).thenReturn(Optional.of(winnerRating));
+        when(skillRatingRepository.findByUserId(LOSER_ID)).thenReturn(Optional.of(loserRating));
 
         Map<Long, PlayerMatchResult> results = adapter.closeMatch(
             GAME_ID, WINNER_ID, LOSER_ID, "QUEUE", false, "PRIZES", Map.of(WINNER_ID, 7, LOSER_ID, 2));
@@ -87,9 +89,45 @@ class MatchClosureAdapterTest {
         assertThat(results.get(LOSER_ID).awardedXp()).isEqualTo(42);
         assertThat(winner.getExperienceTotal()).isEqualTo(107);
         assertThat(loser.getExperienceTotal()).isEqualTo(42);
+        assertThat(winner.getWins()).isEqualTo(1);
+        assertThat(winner.getLosses()).isZero();
+        assertThat(loser.getWins()).isZero();
+        assertThat(loser.getLosses()).isEqualTo(1);
+        assertThat(winnerRating.getWins()).isEqualTo(1);
+        assertThat(winnerRating.getLosses()).isZero();
+        assertThat(loserRating.getWins()).isZero();
+        assertThat(loserRating.getLosses()).isEqualTo(1);
         verify(skillRatingRepository, times(2)).save(any());
         verify(experienceRepository, times(2)).save(any());
         verify(jdbcTemplate).execute("REFRESH MATERIALIZED VIEW CONCURRENTLY leaderboard");
+    }
+
+    @Test
+    void rankedConcedeCountsConcedingPlayerAsLoss() {
+        Game game = activeGame("QUEUE");
+        User concedingPlayer = user(WINNER_ID);
+        User opponent = user(LOSER_ID);
+        SkillRating concedingRating = rating(WINNER_ID, 1000);
+        SkillRating opponentRating = rating(LOSER_ID, 1000);
+        when(gameRepository.findByIdForUpdate(GAME_ID)).thenReturn(Optional.of(game));
+        when(userRepository.findByIdForUpdate(LOSER_ID)).thenReturn(Optional.of(opponent));
+        when(userRepository.findByIdForUpdate(WINNER_ID)).thenReturn(Optional.of(concedingPlayer));
+        when(skillRatingRepository.findByUserId(LOSER_ID)).thenReturn(Optional.of(opponentRating));
+        when(skillRatingRepository.findByUserId(WINNER_ID)).thenReturn(Optional.of(concedingRating));
+
+        Map<Long, PlayerMatchResult> results = adapter.closeMatch(
+            GAME_ID, LOSER_ID, WINNER_ID, "QUEUE", false, "CONCEDED", Map.of());
+
+        assertThat(results.get(LOSER_ID).result()).isEqualTo("WIN");
+        assertThat(results.get(WINNER_ID).result()).isEqualTo("LOSS");
+        assertThat(opponent.getWins()).isEqualTo(1);
+        assertThat(opponent.getLosses()).isZero();
+        assertThat(concedingPlayer.getWins()).isZero();
+        assertThat(concedingPlayer.getLosses()).isEqualTo(1);
+        assertThat(opponentRating.getWins()).isEqualTo(1);
+        assertThat(opponentRating.getLosses()).isZero();
+        assertThat(concedingRating.getWins()).isZero();
+        assertThat(concedingRating.getLosses()).isEqualTo(1);
     }
 
     @Test

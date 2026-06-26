@@ -157,7 +157,7 @@ describe('RankedModeComponent', () => {
     expect(component.isStatsLoading()).toBeFalse();
   });
 
-  it('should keep the authenticated user stats when ranked stats cannot be refreshed', () => {
+  it('should keep rank points but not show global W/L when ranked stats cannot be refreshed', () => {
     leaderboardServiceMock.getUserStats.and.returnValue(
       throwError(() => new Error('stats unavailable')),
     );
@@ -168,8 +168,8 @@ describe('RankedModeComponent', () => {
 
     expect(component.currentRank()).toBe('Silver');
     expect(component.currentRankImage()).toBe('/ranks/silver-rank.png');
-    expect(component.wins()).toBe(18);
-    expect(component.losses()).toBe(9);
+    expect(component.wins()).toBeNull();
+    expect(component.losses()).toBeNull();
     expect(component.points()).toBe(1325);
     expect(component.statsError()).toBe('RANKED.STATS_ERROR');
     expect(component.isStatsLoading()).toBeFalse();
