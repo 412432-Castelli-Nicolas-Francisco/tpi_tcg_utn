@@ -519,4 +519,49 @@ describe('LoginComponent', () => {
     expect(f2.componentInstance.resetSuccessMessage()).not.toBe('');
     f2.componentInstance.ngOnDestroy();
   });
+
+  // ── trainerDisplayName ────────────────────────────────────────────────────
+
+  it('trainerDisplayName_usa_username_del_currentUser_cuando_existe', () => {
+    authServiceSpy.getCurrentUser.and.returnValue({ username: 'Misty' } as any);
+    expect(component.trainerDisplayName()).toBe('Misty');
+  });
+
+  it('trainerDisplayName_usa_formValue_cuando_no_hay_currentUser', () => {
+    authServiceSpy.getCurrentUser.and.returnValue(null);
+    component.loginForm.patchValue({ usernameOrEmail: 'Brock' });
+    expect(component.trainerDisplayName()).toBe('Brock');
+  });
+
+  // ── getters de controles de registro ─────────────────────────────────────
+
+  it('regUsernameCtrl retorna el control de username', () => {
+    expect(component.regUsernameCtrl).toBeTruthy();
+  });
+
+  it('regEmailCtrl retorna el control de email', () => {
+    expect(component.regEmailCtrl).toBeTruthy();
+  });
+
+  it('regPasswordCtrl retorna el control de password', () => {
+    expect(component.regPasswordCtrl).toBeTruthy();
+  });
+
+  it('regConfirmCtrl retorna el control de confirmPassword', () => {
+    expect(component.regConfirmCtrl).toBeTruthy();
+  });
+
+  it('regTermsCtrl retorna el control de acceptTerms', () => {
+    expect(component.regTermsCtrl).toBeTruthy();
+  });
+
+  // ── narrativeRegisterTitle/Body ───────────────────────────────────────────
+
+  it('narrativeRegisterTitle devuelve la clave de traducción correcta', () => {
+    expect(component.narrativeRegisterTitle()).toContain('AUTH.NARRATIVE.REGISTER_TITLE_');
+  });
+
+  it('narrativeRegisterBody devuelve la clave de traducción correcta', () => {
+    expect(component.narrativeRegisterBody()).toContain('AUTH.NARRATIVE.REGISTER_BODY_');
+  });
 });

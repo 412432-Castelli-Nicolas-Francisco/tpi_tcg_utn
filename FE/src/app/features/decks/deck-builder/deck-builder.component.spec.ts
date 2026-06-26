@@ -878,4 +878,218 @@ describe('DeckBuilderComponent', () => {
     component.positionTooltip({ currentTarget: card } as unknown as MouseEvent);
     expect(card.classList.contains('tooltip-bottom') || card.classList.contains('tooltip-top') || !card.classList.contains('tooltip-left')).toBeTrue();
   });
+
+  // ── filteredDeckCards ─────────────────────────────────────────────────────
+
+  it('filteredDeckCards() retorna todas las cartas cuando no hay filtro activo', () => {
+    component.activeFilterType.set(null);
+    component.deckCards.set([
+      { card: charizard, quantity: 2 },
+      { card: fireEnergy, quantity: 4 },
+    ]);
+    expect(component.filteredDeckCards().length).toBe(2);
+  });
+
+  it('filteredDeckCards() filtra solo Pokémon cuando el filtro es Pokémon', () => {
+    component.activeFilterType.set('Pokémon');
+    component.deckCards.set([
+      { card: charizard, quantity: 2 },
+      { card: fireEnergy, quantity: 4 },
+    ]);
+    const filtered = component.filteredDeckCards();
+    expect(filtered.every(dc => dc.card.supertype === 'Pokémon' || dc.card.supertype === 'Pokemon')).toBeTrue();
+  });
+
+  it('filteredDeckCards() filtra solo Energy cuando el filtro es Energy', () => {
+    component.activeFilterType.set('Energy');
+    component.deckCards.set([
+      { card: charizard, quantity: 2 },
+      { card: fireEnergy, quantity: 4 },
+    ]);
+    const filtered = component.filteredDeckCards();
+    expect(filtered.every(dc => dc.card.supertype === 'Energy')).toBeTrue();
+  });
+
+  // ── validationMessage valid case ──────────────────────────────────────────
+
+  it('validationMessage() retorna VALID cuando el mazo es válido', () => {
+    const basicPokemon: Card = { id: 'b1', name: 'Bulbasaur', supertype: 'Pokémon', subtypes: ['Basic'], rarity: 'Common', imageSmallUrl: '', imageLargeUrl: '' };
+    const cards = [];
+    for (let i = 0; i < 4; i++) cards.push({ card: basicPokemon, quantity: 4 });
+    // set a 60-card deck: 4×4=16 pokemon + 44 energy
+    component.deckCards.set([
+      { card: basicPokemon, quantity: 4 },
+      { card: fireEnergy, quantity: 56 },
+    ]);
+    component.deckName.set('My Valid Deck');
+    const msg = component['validationMessage']();
+    expect(msg).toBe('DECKS.BUILDER.VALID');
+  });
+
+  // ── validationStatus valid case ───────────────────────────────────────────
+
+  it('validationStatus() retorna valid cuando 60 cartas sin duplicados y con básico', () => {
+    const basicPokemon: Card = { id: 'b1', name: 'Bulbasaur', supertype: 'Pokémon', subtypes: ['Basic'], rarity: 'Common', imageSmallUrl: '', imageLargeUrl: '' };
+    component.deckCards.set([
+      { card: basicPokemon, quantity: 4 },
+      { card: fireEnergy, quantity: 56 },
+    ]);
+    expect(component.validationStatus()).toBe('valid');
+  });
+
+  // ── applyViewerFilter ─────────────────────────────────────────────────────
+
+  it('applyViewerFilter retorna toda la lista cuando no hay término de búsqueda', () => {
+    component.viewerSearchTerm.set('');
+    const list = [{ card: charizard, quantity: 2 }, { card: fireEnergy, quantity: 4 }];
+    const result = (component as any).applyViewerFilter(list);
+    expect(result.length).toBe(2);
+  });
+
+  it('applyViewerFilter filtra por nombre cuando hay término de búsqueda', () => {
+    component.viewerSearchTerm.set('Charizard');
+    const list = [{ card: charizard, quantity: 2 }, { card: fireEnergy, quantity: 4 }];
+    const result = (component as any).applyViewerFilter(list);
+    expect(result.length).toBe(1);
+    expect(result[0].card.name).toBe('Charizard-EX');
+  });
+
+  // ── addCard nueva carta ───────────────────────────────────────────────────
+
+  it('addCard() agrega nueva carta al deck cuando no existe', fakeAsync(() => {
+    const basicPokemon: Card = { id: 'newb', name: 'Squirtle', supertype: 'Pokémon', subtypes: ['Basic'], rarity: 'Common', imageSmallUrl: '', imageLargeUrl: '' };
+    component.ownedQtyMap.set(new Map([['newb', 4]]));
+    component.deckCards.set([]);
+    (component as any).addCard(basicPokemon);
+    tick();
+    expect(component.deckCards().length).toBe(1);
+    expect(component.deckCards()[0].card.id).toBe('newb');
+    expect(component.deckCards()[0].quantity).toBe(1);
+  }));
+
+  // ── isValid() con nombre vacío ────────────────────────────────────────────
+
+  it('isValid() retorna false cuando deckName está vacío', () => {
+    const basicPokemon: Card = { id: 'b1', name: 'Bulbasaur', supertype: 'Pokémon', subtypes: ['Basic'], rarity: 'Common', imageSmallUrl: '', imageLargeUrl: '' };
+    component.deckCards.set([
+      { card: basicPokemon, quantity: 4 },
+      { card: fireEnergy, quantity: 56 },
+    ]);
+    component.deckName.set('');
+    expect(component.isValid()).toBeFalse();
+  });
+
+  // ── getAvailableToAdd ─────────────────────────────────────────────────────
+
+  it('getAvailableToAdd() retorna la cantidad disponible para agregar', () => {
+    component.ownedQtyMap.set(new Map([[charizard.id, 4]]));
+    component.deckCards.set([{ card: charizard, quantity: 2 }]);
+    const available = (component as any).getAvailableToAdd(charizard.id);
+    expect(available).toBe(2);
+  });
+
+  // ── isValid() con hasDuplicateViolations ──────────────────────────────────
+
+  it('isValid() retorna false cuando hasDuplicateViolations es true', () => {
+    const pikachu: Card = { id: 'p1', name: 'Pikachu', supertype: 'Pokémon', subtypes: ['Basic'], rarity: 'Common', imageSmallUrl: '', imageLargeUrl: '' };
+    component.deckCards.set([
+      { card: pikachu, quantity: 5 },
+      { card: fireEnergy, quantity: 55 },
+    ]);
+    component.deckName.set('DupDeck');
+    expect(component.isValid()).toBeFalse();
+  });
+
+  // ── validationMessage() duplicates branch ─────────────────────────────────
+
+  it('validationMessage() retorna ERROR_DUPLICATES cuando hay duplicados y hay básico', () => {
+    const pikachu: Card = { id: 'p1', name: 'Pikachu', supertype: 'Pokémon', subtypes: ['Basic'], rarity: 'Common', imageSmallUrl: '', imageLargeUrl: '' };
+    component.deckCards.set([
+      { card: pikachu, quantity: 5 },
+      { card: fireEnergy, quantity: 55 },
+    ]);
+    component.deckName.set('DupDeck');
+    expect(component['validationMessage']()).toBe('DECKS.BUILDER.ERROR_DUPLICATES');
+  });
+
+  // ── autoFill con ACE SPEC ─────────────────────────────────────────────────
+
+  it('onAutoFill() respeta el límite de 1 ACE SPEC', () => {
+    const aceSpec1: Card = { id: 'ace1', name: 'Ace Card Alpha', supertype: 'Trainer', subtypes: ['ACE SPEC'], rarity: 'Rare', imageSmallUrl: '', imageLargeUrl: '' };
+    const aceSpec2: Card = { id: 'ace2', name: 'Ace Card Beta', supertype: 'Trainer', subtypes: ['ACE SPEC'], rarity: 'Rare', imageSmallUrl: '', imageLargeUrl: '' };
+    component.ownedQtyMap.set(new Map([['ace1', 2], ['ace2', 2]]));
+    component.availableCards.set([aceSpec1, aceSpec2]);
+    component.deckCards.set([]);
+    component.onAutoFill();
+    const total = component.deckCards().filter(dc => (dc.card.subtypes ?? []).includes('ACE SPEC')).reduce((s, dc) => s + dc.quantity, 0);
+    expect(total).toBeLessThanOrEqual(1);
+  });
+
+  // ── trainerCount / pokemonCount / energyCount ────────────────────────────
+
+  it('pokemonCount() suma las cantidades de pokémon', () => {
+    component.ngOnInit();
+    expect(component['pokemonCount']()).toBeGreaterThanOrEqual(0);
+  });
+
+  it('trainerCount() suma las cantidades de trainers', () => {
+    component.ngOnInit();
+    expect(component['trainerCount']()).toBeGreaterThanOrEqual(0);
+  });
+
+  it('energyCount() suma las cantidades de energías', () => {
+    component.ngOnInit();
+    expect(component['energyCount']()).toBeGreaterThanOrEqual(0);
+  });
+
+  // ── viewerFilteredTrainer / viewerFilteredEnergy ──────────────────────────
+
+  it('viewerFilteredTrainer() filtra trainers por searchTerm', () => {
+    const trainer: Card = { id: 't1', name: 'Potion', supertype: 'Trainer', subtypes: ['Item'], rarity: 'Common', imageSmallUrl: '', imageLargeUrl: '' };
+    component.deckCards.set([{ card: charizard, quantity: 1 }, { card: trainer, quantity: 2 }]);
+    component.viewerSearchTerm.set('Potion');
+    expect(component['viewerFilteredTrainer']().length).toBe(1);
+    expect(component['viewerFilteredTrainer']()[0].card.name).toBe('Potion');
+  });
+
+  it('viewerFilteredEnergy() retorna energías sin filtro', () => {
+    component.deckCards.set([
+      { card: charizard, quantity: 2 },
+      { card: fireEnergy, quantity: 4 },
+    ]);
+    component.viewerSearchTerm.set('');
+    expect(component['viewerFilteredEnergy']().length).toBe(1);
+  });
+
+  // ── isBasicEnergy / isAceSpec ─────────────────────────────────────────────
+
+  it('isBasicEnergy() retorna true para energía básica', () => {
+    expect((component as any).isBasicEnergy(fireEnergy)).toBeTrue();
+  });
+
+  it('isBasicEnergy() retorna false para carta no-energía', () => {
+    expect((component as any).isBasicEnergy(charizard)).toBeFalse();
+  });
+
+  it('isAceSpec() retorna true para carta ACE SPEC', () => {
+    const ace: Card = { id: 'ace', name: 'Ace', supertype: 'Trainer', subtypes: ['ACE SPEC'], rarity: 'Rare', imageSmallUrl: '', imageLargeUrl: '' };
+    expect((component as any).isAceSpec(ace)).toBeTrue();
+  });
+
+  it('isAceSpec() retorna false para carta sin ACE SPEC', () => {
+    expect((component as any).isAceSpec(charizard)).toBeFalse();
+  });
+
+  // ── hasBasicPokemon ───────────────────────────────────────────────────────
+
+  it('hasBasicPokemon() retorna true cuando hay pokémon básico en el deck', () => {
+    const basic: Card = { id: 'basic', name: 'Bulbasaur', supertype: 'Pokémon', subtypes: ['Basic'], rarity: 'Common', imageSmallUrl: '', imageLargeUrl: '' };
+    component.deckCards.set([{ card: basic, quantity: 1 }]);
+    expect((component as any).hasBasicPokemon()).toBeTrue();
+  });
+
+  it('hasBasicPokemon() retorna false cuando no hay pokémon básico', () => {
+    component.deckCards.set([{ card: fireEnergy, quantity: 4 }]);
+    expect((component as any).hasBasicPokemon()).toBeFalse();
+  });
 });

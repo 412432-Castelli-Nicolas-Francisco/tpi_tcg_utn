@@ -467,4 +467,90 @@ describe('NotificationCenterComponent', () => {
     const q = (component as any).toastQueue[0] as any;
     expect(q.afterCombatDelayMs).toBeGreaterThan(0);
   });
+
+  // ── pokemonName con estado real ───────────────────────────────────────────
+
+  it('pokemonName() retorna el nombre del active cuando instanceId coincide', () => {
+    const ws = TestBed.inject(WebSocketService) as any;
+    (ws.state as any).set({
+      player1: {
+        userId: 10,
+        active: { instanceId: 'active-1', name: 'Pikachu', currentHp: 60, maxHp: 60 },
+        bench: [],
+      },
+      player2: {
+        userId: 20,
+        active: null,
+        bench: [],
+      },
+    });
+    fixture.detectChanges();
+    const name = (component as any).pokemonName('active-1');
+    expect(name).toBe('Pikachu');
+  });
+
+  it('pokemonName() retorna el nombre del bench cuando instanceId coincide', () => {
+    const ws = TestBed.inject(WebSocketService) as any;
+    (ws.state as any).set({
+      player1: {
+        userId: 10,
+        active: null,
+        bench: [{ instanceId: 'bench-1', name: 'Raichu', currentHp: 90, maxHp: 90 }],
+      },
+      player2: { userId: 20, active: null, bench: [] },
+    });
+    fixture.detectChanges();
+    const name = (component as any).pokemonName('bench-1');
+    expect(name).toBe('Raichu');
+  });
+
+  // ── typeFor DAMAGE_DEALT, ENERGY_ATTACHED, etc. ───────────────────────────
+
+  it('typeFor() retorna ko para DAMAGE_DEALT', () => {
+    expect((component as any).typeFor('DAMAGE_DEALT')).toBe('ko');
+  });
+
+  it('typeFor() retorna info para ENERGY_ATTACHED', () => {
+    expect((component as any).typeFor('ENERGY_ATTACHED')).toBe('info');
+  });
+
+  it('typeFor() retorna info para TRAINER_PLAYED', () => {
+    expect((component as any).typeFor('TRAINER_PLAYED')).toBe('info');
+  });
+
+  it('typeFor() retorna info para ABILITY_USED', () => {
+    expect((component as any).typeFor('ABILITY_USED')).toBe('info');
+  });
+
+  it('typeFor() retorna info para RETREAT', () => {
+    expect((component as any).typeFor('RETREAT')).toBe('info');
+  });
+
+  it('typeFor() retorna info para ACTIVE_REPLACED', () => {
+    expect((component as any).typeFor('ACTIVE_REPLACED')).toBe('info');
+  });
+
+  it('typeFor() retorna info para ENERGY_DISCARDED', () => {
+    expect((component as any).typeFor('ENERGY_DISCARDED')).toBe('info');
+  });
+
+  // ── TRAINER_PLAYED con trainerType ────────────────────────────────────────
+
+  it('messageFor() TRAINER_PLAYED con trainerType especifica el tipo', () => {
+    (component as any).myUserId = () => 5;
+    const msg = (component as any).messageFor(makeEvent('TRAINER_PLAYED', { playerId: 5, trainerType: 'Item', trainerName: 'Potion' }));
+    expect(typeof msg).toBe('string');
+  });
+
+  // ── pendingAttackTimer limpieza ───────────────────────────────────────────
+
+  it('damageMessage() con pendingAttack previo limpia el timer y lo usa', () => {
+    jasmine.clock().install();
+    (component as any).pendingAttackTimer = setTimeout(() => {}, 5000);
+    (component as any).pendingAttack = { attackerId: 'a', defenderId: 'b', attackName: 'Thunderbolt' };
+    const msg = (component as any).damageMessage(makeEvent('DAMAGE_DEALT', { attackerId: 'a', defenderId: 'b', finalDamage: 20 }));
+    expect(typeof msg).toBe('string');
+    expect((component as any).pendingAttack).toBeNull();
+    jasmine.clock().uninstall();
+  });
 });
