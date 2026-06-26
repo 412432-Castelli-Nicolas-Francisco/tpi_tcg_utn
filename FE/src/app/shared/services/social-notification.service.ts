@@ -128,7 +128,7 @@ export class SocialNotificationService {
       const n = notification as PresenceChangedNotification;
       const status: OnlineStatus =
         n.presenceStatus === 'ONLINE'  ? 'online'  :
-        n.presenceStatus === 'PLAYING' ? 'playing' :
+        n.presenceStatus === 'PLAYING' ? 'in-game' :
         'offline';
       this.friendService.updateFriendPresence(n.username, status);
       return;

@@ -89,6 +89,17 @@ public class PresenceService {
         return env + ":presence:" + userId;
     }
 
+    /**
+     * Lee el último heartbeat registrado para un usuario.
+     *
+     * @return {@code "active"}, {@code "away"}, {@code "in_game"}, o {@code "active"} si no existe.
+     */
+    public String getHeartbeatState(Long userId) {
+        if (userId == null) return PresenceConstants.STATE_ACTIVE;
+        String val = redis.opsForValue().get(hbKey(userId));
+        return val != null ? val : PresenceConstants.STATE_ACTIVE;
+    }
+
     private String hbKey(Long userId) {
         return env + ":hbstate:" + userId;
     }

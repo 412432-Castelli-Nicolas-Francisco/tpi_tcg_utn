@@ -93,7 +93,6 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.entryTransitionTimer) clearTimeout(this.entryTransitionTimer);
-    this.socialNotificationService.disconnect();
     this.launcherCanvasService.destroy();
   }
 

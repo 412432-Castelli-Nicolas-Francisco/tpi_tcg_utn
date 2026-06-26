@@ -5,6 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import ar.edu.utn.frc.tup.piii.friends.service.FriendsService;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -17,10 +18,12 @@ class PresenceWsControllerTest {
     private ar.edu.utn.frc.tup.piii.friends.service.PresenceService friendsPresenceService;
     @Mock
     private ar.edu.utn.frc.tup.piii.shared.presence.PresenceService dashboardPresence;
+    @Mock
+    private FriendsService friendsService;
 
     @Test
     void heartbeat_updates_presence_with_active_state() {
-        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence);
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence, friendsService);
         controller.heartbeat(() -> "1", new PresenceWsController.HeartbeatPayload("active"));
 
         verify(friendsPresenceService).renewPresence(1L);
@@ -29,7 +32,7 @@ class PresenceWsControllerTest {
 
     @Test
     void heartbeat_uses_default_state_when_payload_is_null() {
-        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence);
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence, friendsService);
         controller.heartbeat(() -> "2", null);
 
         verify(friendsPresenceService).renewPresence(2L);
@@ -38,7 +41,7 @@ class PresenceWsControllerTest {
 
     @Test
     void heartbeat_does_nothing_when_principal_is_null() {
-        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence);
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence, friendsService);
         controller.heartbeat(null, null);
 
         verify(friendsPresenceService, never()).renewPresence(anyLong());
@@ -47,7 +50,7 @@ class PresenceWsControllerTest {
 
     @Test
     void heartbeat_does_nothing_when_principal_name_is_not_numeric() {
-        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence);
+        PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence, friendsService);
         controller.heartbeat(() -> "not-a-number", null);
 
         verify(friendsPresenceService, never()).renewPresence(anyLong());
