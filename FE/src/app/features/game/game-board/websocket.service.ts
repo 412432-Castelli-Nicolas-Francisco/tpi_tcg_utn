@@ -7,6 +7,7 @@ import { GameEvent, GameStateDTO } from './game.models';
 import { GameService } from './game.service';
 import { PendingActionService } from '../services/pending-action.service';
 import { OptimisticGameStore } from '../services/optimistic-game-store.service';
+import { AudioService } from '../../../shared/services/audio.service';
 
 export interface DamageEventVM {
   tick: number;
@@ -68,6 +69,7 @@ export class WebSocketService {
   private readonly gameService = inject(GameService);
   private readonly pendingAction = inject(PendingActionService);
   private readonly optimisticStore = inject(OptimisticGameStore);
+  private readonly audioService = inject(AudioService);
 
   private client: Client | null = null;
   private activeGameId: number | null = null;
@@ -327,6 +329,12 @@ export class WebSocketService {
       ownerId: Number(p['ownerId'] ?? 0),
       prizesToTake: Number(p['prizesToTake'] ?? 0),
     });
+    const koSfx = this.audioService.pickWeighted([
+      { src: '/audio/anime-ahh-special-sfx-ko.mp3',    weight: 3  },
+      { src: '/audio/golpe-campana-special-sfx-ko.mp3', weight: 7  },
+      { src: '',                                        weight: 90 },
+    ]);
+    if (koSfx) this.audioService.playSfx(koSfx);
   }
 
   applyStatusTick(event: GameEvent): void {

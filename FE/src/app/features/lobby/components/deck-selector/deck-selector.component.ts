@@ -13,6 +13,7 @@ import {
 import { A11yModule } from '@angular/cdk/a11y';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DeckListItem } from '../../../../shared/models/card.models';
+import { AudioService } from '../../../../shared/services/audio.service';
 
 @Component({
   selector: 'app-deck-selector',
@@ -21,7 +22,7 @@ import { DeckListItem } from '../../../../shared/models/card.models';
   styleUrl: './deck-selector.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:keydown.escape)': 'closeModal()',
+    '(document:keydown.escape)': 'cancelModal()',
     '(document:keydown.arrowleft)': 'onDocumentArrow(-1, $event)',
     '(document:keydown.arrowright)': 'onDocumentArrow(1, $event)',
   },
@@ -36,6 +37,7 @@ export class DeckSelectorComponent implements OnDestroy {
 
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly renderer = inject(Renderer2);
+  readonly audioService = inject(AudioService);
   private triggerElement: HTMLElement | null = null;
   private previousBodyOverflow = '';
   private touchStartX: number | null = null;
@@ -51,6 +53,7 @@ export class DeckSelectorComponent implements OnDestroy {
 
   openModal(event: Event): void {
     if (this.disabled() || this.decks().length === 0) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.triggerElement = event.currentTarget as HTMLElement;
     const selectedIndex = this.decks().findIndex((deck) => deck.id === this.selectedDeckId());
     this.activeIndex.set(selectedIndex >= 0 ? selectedIndex : 0);
@@ -66,13 +69,19 @@ export class DeckSelectorComponent implements OnDestroy {
     queueMicrotask(() => this.triggerElement?.focus());
   }
 
+  cancelModal(): void {
+    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
+    this.closeModal();
+  }
+
   onBackdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) this.closeModal();
+    if (event.target === event.currentTarget) this.cancelModal();
   }
 
   move(direction: number): void {
     const count = this.decks().length;
     if (count < 2) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.activeIndex.update((index) => (index + direction + count) % count);
   }
 
@@ -83,6 +92,7 @@ export class DeckSelectorComponent implements OnDestroy {
   }
 
   onDeckClick(deck: DeckListItem, index: number): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     if (index !== this.activeIndex()) {
       this.activeIndex.set(index);
       return;
@@ -95,6 +105,7 @@ export class DeckSelectorComponent implements OnDestroy {
   onFavoriteClick(event: Event, deck: DeckListItem): void {
     event.stopPropagation();
     if (this.favoritePendingId() !== null) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.favoritePendingId.set(deck.id);
     this.favoriteChanged.emit(deck.id);
   }

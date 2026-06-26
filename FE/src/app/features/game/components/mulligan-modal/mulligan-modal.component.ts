@@ -3,10 +3,12 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  inject,
   input,
   output,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AudioService } from '../../../../shared/services/audio.service';
 
 @Component({
   selector: 'app-mulligan-modal',
@@ -42,7 +44,7 @@ import { TranslatePipe } from '@ngx-translate/core';
             </p>
           }
         }
-        <button class="mulligan-ok" (click)="dismissed.emit()">{{ 'COMMON.CONFIRM' | translate }}</button>
+        <button class="mulligan-ok" (click)="onDismiss()">{{ 'COMMON.CONFIRM' | translate }}</button>
       </div>
     </div>
   `,
@@ -110,12 +112,19 @@ import { TranslatePipe } from '@ngx-translate/core';
   host: { class: 'block' },
 })
 export class MulliganModalComponent implements OnInit, OnDestroy {
+  private readonly audioService = inject(AudioService);
+
   readonly isOwnMulligan = input.required<boolean>();
   readonly mulliganCount = input.required<number>();
   readonly extraCardsDrawn = input<number>(0);
   readonly dismissed = output<void>();
 
   private timer?: ReturnType<typeof setTimeout>;
+
+  onDismiss(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
+    this.dismissed.emit();
+  }
 
   ngOnInit(): void {
     this.timer = setTimeout(() => this.dismissed.emit(), 5000);

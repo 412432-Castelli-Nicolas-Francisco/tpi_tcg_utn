@@ -294,6 +294,7 @@ export class RankedModeComponent implements OnInit, OnDestroy {
   }
 
   onCancelSearch(): void {
+    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
     this.matchmakingService.cancelSearch().subscribe({
       next: () => {
         this.stopQueueStatusPolling();
