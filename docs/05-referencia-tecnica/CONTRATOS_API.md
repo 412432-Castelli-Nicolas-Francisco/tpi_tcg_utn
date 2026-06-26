@@ -1,15 +1,44 @@
 # Contratos de API — Codemon TCG
 
-> **Documento vivo.** Creado en PASO_S00_01. Puede refinarse durante el desarrollo.  
-> **Propósito:** Permite al Equipo B construir la UI contra mocks antes de tener el backend real.  
-> **Convención de errores:** Todos los errores retornan `{ "error": "ERROR_CODE", "message": "descripción" }`
+> **Especificación completa y autoritativa: Swagger/OpenAPI.** Este documento
+> detalla con ejemplos los flujos principales (auth, cartas, mazos, partidas,
+> salas). La **referencia completa y siempre al día** de los 77 endpoints está en
+> la spec OpenAPI auto-generada:
+> - UI: `http://localhost:8088/swagger-ui/index.html`
+> - JSON: `http://localhost:8088/v3/api-docs`
+>
+> **Convención de errores:** los errores retornan `{ "error": "ERROR_CODE", "message": "descripción" }`.
 
 ## URL base
 
 ```
-Development:  http://localhost:8088/api
-Production:   http://localhost/api  (via Nginx)
+Local:       http://localhost:8088/api
+Producción:  http://capa8.servidin.net.ar/api   (via Nginx, HTTP:80)
 ```
+
+## Índice completo de endpoints por recurso
+
+| Recurso | Base | Endpoints | Detalle |
+|---|---|---|---|
+| Autenticación | `/api/auth` | 10 | register, login, refresh, logout, me, verify-email, resend-verification, 2FA, password-reset · [Seguridad](SEGURIDAD_Y_AUTENTICACION.md) |
+| Usuarios | `/api/users` | 6 | perfil, búsqueda, ajustes |
+| Colección | `/api/users/me` | 4 | colección de cartas del usuario |
+| Wallet | `/api/users/me` | 2 | saldo y transacciones de moneda |
+| Cartas | `/api/cards` | 6 | catálogo XY1, búsqueda, detalle |
+| Mazos | `/api/decks` | 9 | CRUD de mazos, validación, starters |
+| Partidas | `/api/games` | 4 | crear PvE, estado, acción, conceder |
+| Chat de partida | `/api/games/{id}/chat` | 2 | mensajes de la partida |
+| Matchmaking | `/api/matchmaking` | 3 | cola ranked por ELO |
+| Salas privadas | `/api/rooms` | 5 | crear/unirse por código |
+| Amigos | `/api/friends` | 9 | solicitudes, lista, mensajes directos |
+| Tienda | `/api/shop` | 2 | sobres: listar y abrir |
+| Pagos | `/api/payments` | 6 | Mercado Pago · [Pagos](PAGOS_MERCADOPAGO.md) |
+| Sobres (booster) | `/api` | 3 | definición de packs |
+| Ranking | `/api` | 4 | leaderboard, historial |
+| Home / stats | `/api/home` | 1 | estadísticas de inicio |
+
+> Hay además controllers WebSocket (`PresenceWsController`, `DirectMessageWsController`,
+> `GameChatController`) para tiempo real — ver [PROTOCOLO_WEBSOCKET.md](PROTOCOLO_WEBSOCKET.md).
 
 ## Autenticación
 

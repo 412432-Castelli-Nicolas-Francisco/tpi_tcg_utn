@@ -40,7 +40,12 @@ funcionales evaluables. Pensado para que el evaluador encuentre cada pieza rápi
 | Índice general de docs | [`docs/INDICE.md`](INDICE.md) |
 | Especificación funcional del producto | [`01-producto/ESPECIFICACION_PRODUCTO.md`](01-producto/ESPECIFICACION_PRODUCTO.md) |
 | Stack tecnológico detallado | [`01-producto/TECNOLOGIAS.md`](01-producto/TECNOLOGIAS.md) |
-| Esquema y tablas de BD (explicado) | [`05-referencia-tecnica/BD_Y_TABLAS.md`](05-referencia-tecnica/BD_Y_TABLAS.md) |
+| **Seguridad y autenticación** (login, JWT, 2FA, step-up por IP, sesión única, OAuth) | [`05-referencia-tecnica/SEGURIDAD_Y_AUTENTICACION.md`](05-referencia-tecnica/SEGURIDAD_Y_AUTENTICACION.md) |
+| **Pagos con Mercado Pago** | [`05-referencia-tecnica/PAGOS_MERCADOPAGO.md`](05-referencia-tecnica/PAGOS_MERCADOPAGO.md) |
+| **Diagramas** (ER, secuencia de login y de partida) | [`05-referencia-tecnica/DIAGRAMAS.md`](05-referencia-tecnica/DIAGRAMAS.md) |
+| Testing y cobertura (JaCoCo, E2E) | [`05-referencia-tecnica/TESTING_Y_COBERTURA.md`](05-referencia-tecnica/TESTING_Y_COBERTURA.md) |
+| Esquema y tablas de BD (38 tablas) | [`05-referencia-tecnica/BD_Y_TABLAS.md`](05-referencia-tecnica/BD_Y_TABLAS.md) · [`SCHEMA_BD.sql`](05-referencia-tecnica/SCHEMA_BD.sql) |
+| Contratos de API REST | [`05-referencia-tecnica/CONTRATOS_API.md`](05-referencia-tecnica/CONTRATOS_API.md) |
 | Detalles del motor de juego | [`05-referencia-tecnica/GAME_ENGINE_DETALLES.md`](05-referencia-tecnica/GAME_ENGINE_DETALLES.md) |
 | Protocolo WebSocket (tiempo real) | [`05-referencia-tecnica/PROTOCOLO_WEBSOCKET.md`](05-referencia-tecnica/PROTOCOLO_WEBSOCKET.md) |
 | Reglas del juego (set XY1) | [`06-reglas-juego/REGLAS_INDEX.md`](06-reglas-juego/REGLAS_INDEX.md) |
