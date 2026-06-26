@@ -25,7 +25,7 @@ class MatchmakingControllerTest {
     void join_calls_service_and_returns_status() {
         User user = new User();
         user.setId(1L);
-        QueueStatusResponse status = new QueueStatusResponse(true, 1, 0, null, false, null, null);
+        QueueStatusResponse status = new QueueStatusResponse(true, 1, 0, null, false, null, null, null);
         when(matchmakingService.getStatus(1L)).thenReturn(status);
 
         MatchmakingController controller = new MatchmakingController(matchmakingService);
@@ -51,7 +51,7 @@ class MatchmakingControllerTest {
     void status_returns_queue_status() {
         User user = new User();
         user.setId(3L);
-        QueueStatusResponse status = new QueueStatusResponse(false, 0, 0, null, false, null, null);
+        QueueStatusResponse status = new QueueStatusResponse(false, 0, 0, null, false, null, null, null);
         when(matchmakingService.getStatus(3L)).thenReturn(status);
 
         MatchmakingController controller = new MatchmakingController(matchmakingService);
@@ -64,7 +64,7 @@ class MatchmakingControllerTest {
     void join_extracts_id_from_non_user_principal() {
         UserDetails principal = mock(UserDetails.class);
         when(principal.getUsername()).thenReturn("7");
-        QueueStatusResponse status = new QueueStatusResponse(true, 1, 0, null, false, null, null);
+        QueueStatusResponse status = new QueueStatusResponse(true, 1, 0, null, false, null, null, null);
         when(matchmakingService.getStatus(7L)).thenReturn(status);
 
         MatchmakingController controller = new MatchmakingController(matchmakingService);
@@ -88,7 +88,7 @@ class MatchmakingControllerTest {
     void status_extracts_id_from_non_user_principal() {
         UserDetails principal = mock(UserDetails.class);
         when(principal.getUsername()).thenReturn("9");
-        QueueStatusResponse status = new QueueStatusResponse(false, 0, 0, null, false, null, null);
+        QueueStatusResponse status = new QueueStatusResponse(false, 0, 0, null, false, null, null, null);
         when(matchmakingService.getStatus(9L)).thenReturn(status);
 
         MatchmakingController controller = new MatchmakingController(matchmakingService);

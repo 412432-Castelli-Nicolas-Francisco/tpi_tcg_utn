@@ -239,6 +239,9 @@ class MatchmakingServiceTest {
         assertThat(eventCap.getValue()).containsEntry("eventType", "MATCH_FOUND");
         Map<?, ?> payload = (Map<?, ?>) eventCap.getValue().get("payload");
         assertThat(payload.get("gameId")).isEqualTo(99L);
+        Map<?, ?> opponent = (Map<?, ?>) payload.get("opponent");
+        assertThat(opponent.get("rating")).isEqualTo(1250);
+        assertThat(opponent.get("league")).isEqualTo("GOLD");
     }
 
     // -------------------------------------------------------------------------
@@ -357,6 +360,8 @@ class MatchmakingServiceTest {
         var result = service.getStatus(1L);
         assertThat(result.matched()).isTrue();
         assertThat(result.gameId()).isEqualTo(99L);
+        assertThat(result.opponentRating()).isEqualTo(1150);
+        assertThat(result.opponentLeague()).isEqualTo("SILVER");
     }
 
     @Test
@@ -376,6 +381,8 @@ class MatchmakingServiceTest {
 
         var result = service.getStatus(2L);
         assertThat(result.matched()).isTrue();
+        assertThat(result.opponentRating()).isEqualTo(1000);
+        assertThat(result.opponentLeague()).isEqualTo("BRONZE");
     }
 
     @Test

@@ -21,7 +21,8 @@ export interface MatchFoundData {
   opponent: {
     userId: number;
     username: string;
-    rating: number;
+    rating: number | null;
+    league?: string | null;
   };
 }
 
@@ -38,6 +39,7 @@ export interface QueueStatusResponse {
   matched: boolean;
   opponentUsername?: string | null;
   opponentRating?: number | null;
+  opponentLeague?: string | null;
 }
 
 export interface RoomMember {

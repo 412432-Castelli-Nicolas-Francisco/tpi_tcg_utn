@@ -141,7 +141,12 @@ export class RankedModeComponent implements OnInit, OnDestroy {
         this.startQueueStatusPolling();
       } else if (event.eventType === 'MATCH_FOUND') {
         const data = event.payload as MatchFoundData;
-        this.applyMatchFound(data.gameId, data.opponent.username, data.opponent.rating);
+        this.applyMatchFound(
+          data.gameId,
+          data.opponent.username,
+          data.opponent.rating,
+          data.opponent.league,
+        );
       } else if (event.eventType === 'QUEUE_TIMEOUT') {
         this.stopQueueStatusPolling();
         this.isSearching.set(false);
@@ -184,7 +189,8 @@ export class RankedModeComponent implements OnInit, OnDestroy {
           this.applyMatchFound(
             status.gameId,
             status.opponentUsername ?? this.opponentName() ?? 'Opponent',
-            status.opponentRating ?? this.opponentRatingValue() ?? 0,
+            status.opponentRating ?? this.opponentRatingValue(),
+            status.opponentLeague ?? this.opponentRankName(),
           );
           return;
         }
@@ -258,15 +264,6 @@ export class RankedModeComponent implements OnInit, OnDestroy {
     return league ? `/ranks/${league.toLowerCase()}-rank.png` : null;
   }
 
-  private ratingToLeague(rating: number): string {
-    if (rating >= 3000) return 'IRIDESCENT';
-    if (rating >= 2500) return 'CRIMSON';
-    if (rating >= 2000) return 'DIAMOND';
-    if (rating >= 1500) return 'GOLD';
-    if (rating >= 1000) return 'SILVER';
-    return 'BRONZE';
-  }
-
   onFindMatch(): void {
     const deckId = this.selectedDeckId();
     if (deckId === null || this.isFindingMatch() || this.isSearching()) return;
@@ -279,7 +276,8 @@ export class RankedModeComponent implements OnInit, OnDestroy {
           this.applyMatchFound(
             status.gameId,
             status.opponentUsername ?? this.opponentName() ?? 'Opponent',
-            status.opponentRating ?? this.opponentRatingValue() ?? 0,
+            status.opponentRating ?? this.opponentRatingValue(),
+            status.opponentLeague ?? this.opponentRankName(),
           );
           return;
         }
@@ -384,17 +382,22 @@ export class RankedModeComponent implements OnInit, OnDestroy {
     this.startQueueStatusPolling();
   }
 
-  private applyMatchFound(gameId: number, opponentName: string, opponentRating: number): void {
+  private applyMatchFound(
+    gameId: number,
+    opponentName: string,
+    opponentRating: number | null | undefined,
+    opponentLeague: string | null | undefined,
+  ): void {
     this.stopQueueStatusPolling();
     this.isSearching.set(false);
     this.isFindingMatch.set(false);
     this.matchFound.set(true);
     this.opponentName.set(opponentName);
-    this.opponentRank.set(opponentRating > 0 ? `${opponentRating} ELO` : null);
-    this.opponentRatingValue.set(opponentRating > 0 ? opponentRating : null);
-    const oppLeague = this.ratingToLeague(opponentRating);
-    this.opponentRankImage.set(this.leagueImage(oppLeague));
-    this.opponentRankName.set(this.formatLeague(oppLeague));
+    const hasRating = typeof opponentRating === 'number' && Number.isFinite(opponentRating);
+    this.opponentRank.set(hasRating ? `${opponentRating} ELO` : null);
+    this.opponentRatingValue.set(hasRating ? opponentRating : null);
+    this.opponentRankImage.set(opponentLeague ? this.leagueImage(opponentLeague) : null);
+    this.opponentRankName.set(opponentLeague ? this.formatLeague(opponentLeague) : null);
     this.storeMatchIntro(gameId, opponentName);
     this.startCountdown(gameId);
   }
@@ -417,7 +420,8 @@ export class RankedModeComponent implements OnInit, OnDestroy {
           this.applyMatchFound(
             status.gameId,
             status.opponentUsername ?? this.opponentName() ?? 'Opponent',
-            status.opponentRating ?? this.opponentRatingValue() ?? 0,
+            status.opponentRating ?? this.opponentRatingValue(),
+            status.opponentLeague ?? this.opponentRankName(),
           );
         } else if (status.queued) {
           this.queuePosition.set(status.position);
