@@ -1563,26 +1563,11 @@
         "Regla Pokémon-EX: cuando un Pokémon-EX queda fuera de combate, tu oponente recibe 2 cartas de Premio."
       ]
     },
-    "XY1_97": {
-      "ATTACKS": [
-        {
-          "NAME": "Elige 2 de tus Pokémon en Banca.Para cada uno de esos Pokémon, busca en tu mazo una carta de Fairy Energy y adjúntala a ese Pokémon.Baraja tu mazo después.",
-          "TEXT": "Lanza arcoiris"
-        },
-        {
-          "NAME": "Descarta una Energía unida a este Pokémon.",
-          "TEXT": "Romper a través"
-        }
-      ],
-      "RULES": [
-        "Este ataque hace 30 puntos de daño a 1 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
-      ]
-    },
     "XY1_3": {
       "ATTACKS": [
         {
-          "NAME": "Vid de crisis",
-          "TEXT": "El Pokémon Activo de tu rival ahora está Paralizado y Envenenado."
+          "NAME": "Masticar hojas",
+          "TEXT": "Si el Pokémon Activo de tu rival es un Pokémon Planta, este ataque hace 20 puntos de daño más."
         }
       ],
       "FLAVOR": "Often found in forests and grasslands. It has a sharp, toxic barb of around two inches on top of its head."
@@ -1590,8 +1575,8 @@
     "XY1_4": {
       "ATTACKS": [
         {
-          "NAME": "Regla de Mega Evolución: Cuando 1 de tus Pokémon se convierte en Pokémon Mega Evolución, tu turno termina.",
-          "TEXT": "Masticar hojas"
+          "NAME": "Endurecer",
+          "TEXT": "Durante el próximo turno de tu rival, si este Pokémon fuera a ser dañado por un ataque, evita que ese ataque le haga daño a este Pokémon si ese daño es 60 o menos."
         }
       ],
       "FLAVOR": "Almost incapable of moving, this Pokémon can only harden its shell to protect itself when it is in danger."
@@ -1599,12 +1584,12 @@
     "XY1_5": {
       "ATTACKS": [
         {
-          "NAME": "Si el Pokémon Activo de tu rival es un Pokémon Planta, este ataque hace 20 puntos de daño más.",
+          "NAME": "Golpe venenoso",
           "TEXT": "El Pokémon Activo de tu rival ahora está Envenenado."
         },
         {
-          "NAME": "endurecer",
-          "TEXT": "Durante el próximo turno de tu rival, si este Pokémon fuera a ser dañado por un ataque, evita que ese ataque le haga daño a este Pokémon si ese daño es 60 o menos."
+          "NAME": "Aguja de destello",
+          "TEXT": "Lanza 3 monedas.Este ataque causa 40 daños multiplicados por el número de cabezas.Si todos son cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival."
         }
       ],
       "FLAVOR": "It has three poisonous stingers on its forelegs and its tail. They are used to jab its enemy repeatedly."
@@ -1612,7 +1597,7 @@
     "XY1_6": {
       "ATTACKS": [
         {
-          "NAME": "Golpe venenoso",
+          "NAME": "Ataque giratorio",
           "TEXT": ""
         }
       ],
@@ -1621,12 +1606,12 @@
     "XY1_7": {
       "ATTACKS": [
         {
-          "NAME": "Aguja de destello",
+          "NAME": "Abordar",
           "TEXT": ""
         },
         {
-          "NAME": "Lanza 3 monedas.Este ataque causa 40 daños multiplicados por el número de cabezas.Si todos son cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival.",
-          "TEXT": "Ataque giratorio"
+          "NAME": "Puñetazo Mach",
+          "TEXT": "Este ataque hace 10 puntos de daño a 1 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
         }
       ],
       "FLAVOR": "When the stars flicker in the night sky, it flutters about, scattering a glowing powder."
@@ -1634,12 +1619,12 @@
     "XY1_8": {
       "ATTACKS": [
         {
-          "NAME": "abordar",
-          "TEXT": "Puñetazo Mach"
+          "NAME": "Resplandor atractivo",
+          "TEXT": "Cambia 1 de los Pokémon en Banca de tu rival por el Pokémon Activo de tu rival."
         },
         {
-          "NAME": "Este ataque hace 10 puntos de daño a 1 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca).",
-          "TEXT": "Resplandor atractivo"
+          "NAME": "Haz de señal",
+          "TEXT": "El Pokémon Activo de tu rival ahora está Confundido."
         }
       ],
       "FLAVOR": "It communicates with others by lighting up its rear at night. It loves Illumise's sweet aroma."
@@ -1647,12 +1632,12 @@
     "XY1_9": {
       "ATTACKS": [
         {
-          "NAME": "Cambia 1 de los Pokémon en Banca de tu rival por el Pokémon Activo de tu rival.",
-          "TEXT": "Haz de señal"
+          "NAME": "feromoción",
+          "TEXT": "Busca en tu mazo un Pokémon Planta, muéstralo y ponlo en tu mano.Baraja tu mazo después."
         },
         {
-          "NAME": "El Pokémon Activo de tu rival ahora está Confundido.",
-          "TEXT": "feromoción"
+          "NAME": "Ataque rápido",
+          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 20 daños más."
         }
       ],
       "FLAVOR": "Its fragrance attracts a swarm of Volbeat, so they draw over 200 patterns in the night sky."
@@ -1660,12 +1645,12 @@
     "XY1_10": {
       "ATTACKS": [
         {
-          "NAME": "Busca en tu mazo un Pokémon Planta, muéstralo y ponlo en tu mano.Baraja tu mazo después.",
+          "NAME": "Látigo de vid",
           "TEXT": ""
         },
         {
-          "NAME": "Ataque rápido",
-          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 20 daños más."
+          "NAME": "Semilla de sanguijuela",
+          "TEXT": "Cura 10 puntos de daño de este Pokémon."
         }
       ],
       "FLAVOR": "It shares the leaf on its head with weary-looking Pokémon. These leaves are known to relieve stress."
@@ -1673,11 +1658,11 @@
     "XY1_11": {
       "ATTACKS": [
         {
-          "NAME": "Látigo de vid",
-          "TEXT": "Semilla de sanguijuela"
+          "NAME": "Tormento",
+          "TEXT": "Elige 1 de los ataques del Pokémon Activo de tu rival.Ese Pokémon no puede usar ese ataque durante el próximo turno de tu oponente."
         },
         {
-          "NAME": "Cura 10 puntos de daño de este Pokémon.",
+          "NAME": "Haz solar",
           "TEXT": ""
         }
       ],
@@ -1686,8 +1671,8 @@
     "XY1_12": {
       "ATTACKS": [
         {
-          "NAME": "tormento",
-          "TEXT": "Elige 1 de los ataques del Pokémon Activo de tu rival.Ese Pokémon no puede usar ese ataque durante el próximo turno de tu oponente."
+          "NAME": "Alfiler misil",
+          "TEXT": "Lanza 4 monedas.Este ataque causa 10 daños multiplicados por el número de cabezas."
         }
       ],
       "FLAVOR": "The quills on its head are usually soft. When it flexes them, the points become so hard and sharp that they can pierce rock."
@@ -1695,11 +1680,11 @@
     "XY1_13": {
       "ATTACKS": [
         {
-          "NAME": "Haz solar",
-          "TEXT": "Alfiler misil"
+          "NAME": "Crujir",
+          "TEXT": "Lanza una moneda.Si sale cara, evita todo el daño que los ataques le hagan a este Pokémon durante el próximo turno de tu rival."
         },
         {
-          "NAME": "Lanza 4 monedas.Este ataque causa 10 daños multiplicados por el número de cabezas.",
+          "NAME": "Martillo de madera",
           "TEXT": "Este Pokémon se hace 10 daños a sí mismo."
         }
       ],
@@ -1759,11 +1744,11 @@
     "XY1_18": {
       "ATTACKS": [
         {
-          "NAME": "plomo",
+          "NAME": "Dirigir",
           "TEXT": "Lanza una moneda.Si sale cara, busca en tu mazo una carta de Partidario, muéstrala y ponla en tu mano.Baraja tu mazo después."
         },
         {
-          "NAME": "abordar",
+          "NAME": "Abordar",
           "TEXT": ""
         }
       ],
@@ -1772,12 +1757,12 @@
     "XY1_19": {
       "ATTACKS": [
         {
-          "NAME": "plomo",
-          "TEXT": "Lanza una moneda.Si sale cara, busca en tu mazo una carta de Partidario, muéstrala y ponla en tu mano.Baraja tu mazo después."
+          "NAME": "Dirigir",
+          "TEXT": "Busca en tu mazo hasta 2 cartas de Partidario, muéstralas y ponlas en tu mano.Baraja tu mazo después."
         },
         {
-          "NAME": "abordar",
-          "TEXT": "Busca en tu mazo hasta 2 cartas de Partidario, muéstralas y ponlas en tu mano.Baraja tu mazo después."
+          "NAME": "Cargar tablero",
+          "TEXT": "Puedes hacer 20 daños más.Si lo haces, este Pokémon se hace 20 puntos de daño a sí mismo."
         }
       ],
       "FLAVOR": "It can tell how its trainer is feeling by subtle shifts in the grip on its horns. This empathetic sense lets them run as if one being."
@@ -1785,8 +1770,8 @@
     "XY1_20": {
       "ATTACKS": [
         {
-          "NAME": "Cargar tablero",
-          "TEXT": "Puedes hacer 20 daños más.Si lo haces, este Pokémon se hace 20 puntos de daño a sí mismo."
+          "NAME": "Echador de llama",
+          "TEXT": "Descarta una Energía unida a este Pokémon."
         }
       ],
       "FLAVOR": "A common sight in volcanic areas, it slowly slithers around in a constant search for warm places."
@@ -1794,11 +1779,11 @@
     "XY1_21": {
       "ATTACKS": [
         {
-          "NAME": "lanzallamas",
-          "TEXT": "Descarta una Energía unida a este Pokémon."
+          "NAME": "Manto magmático",
+          "TEXT": "Puedes descartar la carta superior de tu mazo.Si esa carta es una carta de Energía de Fuego, este ataque hace 50 daños más."
         },
         {
-          "NAME": "Manto magmático",
+          "NAME": "Explosión de calor",
           "TEXT": ""
         }
       ],
@@ -1807,12 +1792,12 @@
     "XY1_22": {
       "ATTACKS": [
         {
-          "NAME": "Puedes descartar la carta superior de tu mazo.Si esa carta es una carta de Energía de Fuego, este ataque hace 50 daños más.",
+          "NAME": "Carbón vivo",
           "TEXT": ""
         },
         {
-          "NAME": "Explosión de calor",
-          "TEXT": "Puedes hacer 20 daños más.Si lo haces, este Pokémon se hace 20 puntos de daño a sí mismo."
+          "NAME": "Fuegos artificiales",
+          "TEXT": "Descarta una Energía unida a este Pokémon."
         }
       ],
       "FLAVOR": "Very intelligent, it roasts berries before eating them. It likes to help people."
@@ -1820,12 +1805,12 @@
     "XY1_23": {
       "ATTACKS": [
         {
-          "NAME": "lanzallamas",
-          "TEXT": "Descarta una Energía unida a este Pokémon."
+          "NAME": "Bostezo",
+          "TEXT": "El Pokémon Activo de tu rival ahora está Dormido."
         },
         {
-          "NAME": "Cargar tablero",
-          "TEXT": "Puedes hacer 20 daños más.Si lo haces, este Pokémon se hace 20 puntos de daño a sí mismo."
+          "NAME": "Echador de llama",
+          "TEXT": "Descarta una Energía Fuego unida a este Pokémon."
         }
       ],
       "FLAVOR": "A flame burns inside its body. It scatters embers from its head and tail to sear its opponents."
@@ -1833,7 +1818,7 @@
     "XY1_24": {
       "ATTACKS": [
         {
-          "NAME": "Will-O-Wisp",
+          "NAME": "Fuego fatuo",
           "TEXT": ""
         }
       ],
@@ -1842,12 +1827,12 @@
     "XY1_25": {
       "ATTACKS": [
         {
-          "NAME": "lanzallamas",
-          "TEXT": "Descarta una Energía unida a este Pokémon."
+          "NAME": "Ojo clarividente",
+          "TEXT": "Mira las 3 primeras cartas de tu mazo y colócalas nuevamente encima de tu mazo en cualquier orden."
         },
         {
-          "NAME": "Manto magmático",
-          "TEXT": "Puedes hacer 20 daños más.Si lo haces, este Pokémon se hace 20 puntos de daño a sí mismo."
+          "NAME": "Bofetada de cola de fuego",
+          "TEXT": "Descarta una Energía Fuego unida a este Pokémon."
         }
       ],
       "FLAVOR": "It has a twig stuck in its tail. With friction from its tail fur, it sets the twig on fire and launches into battle."
@@ -1855,13 +1840,13 @@
     "XY1_26": {
       "ATTACKS": [
         {
-          "NAME": "lanzallamas",
-          "TEXT": "Descarta una Energía unida a este Pokémon."
+          "NAME": "Bola de fuego",
+          "TEXT": "Este ataque hace 20 puntos de daño más por cada Energía Fuego unida a este Pokémon."
         }
       ],
       "ABILITIES": [
         {
-          "NAME": "Manto magmático",
+          "NAME": "Fuego místico",
           "TEXT": "Una vez durante tu turno (antes de tu ataque), puedes robar cartas hasta tener 6 cartas en tu mano.",
           "TYPE": "Ability"
         }
@@ -1924,7 +1909,7 @@
     "XY1_31": {
       "ATTACKS": [
         {
-          "NAME": "Bombardeo hidráulico",
+          "NAME": "Salpicaduras de lluvia",
           "TEXT": ""
         }
       ],
@@ -1933,12 +1918,12 @@
     "XY1_32": {
       "ATTACKS": [
         {
-          "NAME": "Este ataque hace 30 puntos de daño a 2 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca).",
-          "TEXT": "Regla de Mega Evolución: Cuando 1 de tus Pokémon se convierte en Pokémon Mega Evolución, tu turno termina."
+          "NAME": "Aplastamiento de abrazadera",
+          "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival ahora queda Paralizado y descarta una Energía unida a ese Pokémon."
         },
         {
-          "NAME": "Salpicaduras de lluvia",
-          "TEXT": "Aplastamiento de abrazadera"
+          "NAME": "Cañón de púas",
+          "TEXT": "Lanza 5 monedas.Este ataque causa 30 daños multiplicados por el número de cabezas."
         }
       ],
       "FLAVOR": "Cloyster that live in seas with harsh tidal currents grow large, sharp spikes on their shells."
@@ -1946,8 +1931,8 @@
     "XY1_33": {
       "ATTACKS": [
         {
-          "NAME": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival ahora queda Paralizado y descarta una Energía unida a ese Pokémon.",
-          "TEXT": "Cañón de púas"
+          "NAME": "Cargo imprudente",
+          "TEXT": "Este Pokémon se hace 10 daños a sí mismo."
         }
       ],
       "FLAVOR": "Even if its body is torn, it can regenerate as long as the glowing central core remains intact."
@@ -1955,12 +1940,12 @@
     "XY1_34": {
       "ATTACKS": [
         {
-          "NAME": "Lanza 5 monedas.Este ataque causa 30 daños multiplicados por el número de cabezas.",
-          "TEXT": "Cargo imprudente"
+          "NAME": "Recuperar",
+          "TEXT": "Descarta una Energía unida a este Pokémon y cura todo el daño causado por él."
         },
         {
-          "NAME": "Este Pokémon se hace 10 daños a sí mismo.",
-          "TEXT": "recuperar"
+          "NAME": "Salpicadura del núcleo",
+          "TEXT": "Si este Pokémon tiene alguna Energía Psíquica unida a él, este ataque hace 30 puntos de daño más."
         }
       ],
       "FLAVOR": "Its central core glows with the seven colors of the rainbow. Some people value the core as a gem."
@@ -1968,12 +1953,12 @@
     "XY1_35": {
       "ATTACKS": [
         {
-          "NAME": "Descarta una Energía unida a este Pokémon y cura todo el daño causado por él.",
-          "TEXT": "Salpicadura del núcleo"
+          "NAME": "Marinera",
+          "TEXT": "Lanza 3 monedas.Por cada cara, adjunta una carta de Energía de Agua de tu pila de descarte a tu Pokémon en Banca de la forma que quieras."
         },
         {
-          "NAME": "Si este Pokémon tiene alguna Energía Psíquica unida a él, este ataque hace 30 puntos de daño más.",
-          "TEXT": "Navegación"
+          "NAME": "Bomba hidráulica",
+          "TEXT": "Este ataque hace 20 puntos de daño más por cada Energía Agua unida a este Pokémon."
         }
       ],
       "FLAVOR": "They have gentle hearts. Because they rarely fight, many have been caught. Their number has dwindled."
@@ -1981,12 +1966,12 @@
     "XY1_36": {
       "ATTACKS": [
         {
-          "NAME": "Lanza 3 monedas.Por cada cara, adjunta una carta de Energía de Agua de tu pila de descarte a tu Pokémon en Banca de la forma que quieras.",
-          "TEXT": "Bomba hidráulica"
+          "NAME": "Refrescar",
+          "TEXT": "Cura 30 puntos de daño y elimina todas las Condiciones Especiales de este Pokémon."
         },
         {
-          "NAME": "Este ataque hace 20 puntos de daño más por cada Energía Agua unida a este Pokémon.",
-          "TEXT": "Actualizar"
+          "NAME": "fiebre espinosa",
+          "TEXT": "Lanza una moneda hasta que obtengas cruz.Este ataque hace 20 daños más por cada cabeza."
         }
       ],
       "FLAVOR": "It continuously sheds and grows. The tip of its head is prized as a treasure because of its beauty."
@@ -1994,12 +1979,12 @@
     "XY1_37": {
       "ATTACKS": [
         {
-          "NAME": "Cura 30 puntos de daño y elimina todas las Condiciones Especiales de este Pokémon.",
+          "NAME": "Salpicadura de onda",
           "TEXT": ""
         },
         {
-          "NAME": "fiebre espinosa",
-          "TEXT": "Lanza una moneda hasta que obtengas cruz.Este ataque hace 20 daños más por cada cabeza."
+          "NAME": "Salpicaduras de agua",
+          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 20 daños más."
         }
       ],
       "FLAVOR": "The water stored inside the tuft on its head is full of nutrients. It waters plants with it using its tail."
@@ -2007,11 +1992,11 @@
     "XY1_38": {
       "ATTACKS": [
         {
-          "NAME": "Salpicadura de onda",
+          "NAME": "Reciclar",
           "TEXT": "Pon una carta de tu pila de descarte encima de tu mazo."
         },
         {
-          "NAME": "surfear",
+          "NAME": "Navegar",
           "TEXT": ""
         }
       ],
@@ -2020,7 +2005,7 @@
     "XY1_39": {
       "ATTACKS": [
         {
-          "NAME": "Rebote",
+          "NAME": "Rebotar",
           "TEXT": "Lanza una moneda.Si sale cara, cambia este Pokémon por 1 de tus Pokémon en Banca."
         }
       ],
@@ -2029,7 +2014,7 @@
     "XY1_40": {
       "ATTACKS": [
         {
-          "NAME": "lamer",
+          "NAME": "Lamer",
           "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
         }
       ],
@@ -2054,59 +2039,17 @@
     "XY1_42": {
       "ATTACKS": [
         {
-          "NAME": "acariciar",
+          "NAME": "Hocicar",
           "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
         },
         {
-          "NAME": "Corte de niebla",
-          "TEXT": "El daño de este ataque no se ve afectado por la Debilidad, la Resistencia ni ningún otro efecto en el Pokémon Activo de tu rival."
+          "NAME": "Ataque rápido",
+          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 10 daños más."
         }
       ],
       "FLAVOR": "It raises its tail to check its surroundings. The tail is sometimes struck by lightning in this pose."
     },
     "XY1_43": {
-      "ATTACKS": [
-        {
-          "NAME": "shuriken de agua",
-          "TEXT": "Una vez durante tu turno (antes de tu ataque), puedes descartar una carta de Energía de Agua de tu mano.Si lo haces, pon 3 contadores de daño en 1 de los Pokémon de tu oponente."
-        },
-        {
-          "NAME": "acariciar",
-          "TEXT": "Ataque rápido"
-        }
-      ],
-      "FLAVOR": "When its electricity builds, its muscles are stimulated, and it becomes more aggressive than usual."
-    },
-    "XY1_44": {
-      "ATTACKS": [
-        {
-          "NAME": "Lanza una moneda.Si sale cara, este ataque hace 10 daños más.",
-          "TEXT": ""
-        }
-      ],
-      "ABILITIES": [
-        {
-          "NAME": "Circuito circular",
-          "TEXT": "Este ataque hace 20 puntos de daño veces la cantidad de tus Pokémon en Banca.",
-          "TYPE": "Ability"
-        }
-      ],
-      "FLAVOR": "It was discovered when Poké Balls were introduced. It is said that there is some connection."
-    },
-    "XY1_45": {
-      "ATTACKS": [
-        {
-          "NAME": "Rayo",
-          "TEXT": "Descarta toda la Energía unida a este Pokémon."
-        },
-        {
-          "NAME": "Lanza una moneda.Si sale cara, este ataque hace 10 daños más.",
-          "TEXT": ""
-        }
-      ],
-      "FLAVOR": "It explodes in response to even minor stimuli. It is feared, with the nickname of \"The Bomb Ball.\""
-    },
-    "XY1_46": {
       "ATTACKS": [
         {
           "NAME": "Circuito circular",
@@ -2117,14 +2060,56 @@
           "TEXT": "Descarta toda la Energía unida a este Pokémon."
         }
       ],
+      "FLAVOR": "When its electricity builds, its muscles are stimulated, and it becomes more aggressive than usual."
+    },
+    "XY1_44": {
+      "ATTACKS": [
+        {
+          "NAME": "Lanzamiento",
+          "TEXT": ""
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Explosión del destino",
+          "TEXT": "Si este Pokémon es tu Pokémon Activo y queda fuera de combate por el daño del ataque de un rival, lanza una moneda.Si sale cara, pon 5 contadores de daño en el Pokémon atacante.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It was discovered when Poké Balls were introduced. It is said that there is some connection."
+    },
+    "XY1_45": {
+      "ATTACKS": [
+        {
+          "NAME": "Impulso misterioso",
+          "TEXT": "Lanza una moneda.Si sale cara, descarta una Energía unida a 1 de los Pokémon de tu rival."
+        },
+        {
+          "NAME": "Lanzamiento",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It explodes in response to even minor stimuli. It is feared, with the nickname of \"The Bomb Ball.\""
+    },
+    "XY1_46": {
+      "ATTACKS": [
+        {
+          "NAME": "Deslizamiento de energía",
+          "TEXT": "Busca en tu mazo una carta de Energía Rayo y adjúntala a este Pokémon.Baraja tu mazo después.Si adjuntaste Energía de esta manera, cambia este Pokémon con 1 de tus Pokémon en Banca."
+        },
+        {
+          "NAME": "Aplastamiento de electrones",
+          "TEXT": "Puedes descartar una Energía unida a este Pokémon.Si lo haces, este ataque hace 30 daños más."
+        }
+      ],
       "RULES": [
-        "Lanzamiento"
+        "Regla Pokémon-EX: cuando un Pokémon-EX queda fuera de combate, tu oponente recibe 2 cartas de Premio."
       ]
     },
     "XY1_47": {
       "ATTACKS": [
         {
-          "NAME": "Explosión del destino",
+          "NAME": "Morder",
           "TEXT": ""
         }
       ],
@@ -2133,12 +2118,12 @@
     "XY1_48": {
       "ATTACKS": [
         {
-          "NAME": "Si este Pokémon es tu Pokémon Activo y queda fuera de combate por el daño del ataque de un rival, lanza una moneda.Si sale cara, pon 5 contadores de daño en el Pokémon atacante.",
-          "TEXT": "Impulso misterioso"
+          "NAME": "Ácido gastronómico",
+          "TEXT": "El Pokémon Defensor no tiene habilidades hasta el final de tu próximo turno."
         },
         {
-          "NAME": "Lanza una moneda.Si sale cara, descarta una Energía unida a 1 de los Pokémon de tu rival.",
-          "TEXT": "Deslizamiento de energía"
+          "NAME": "Golpe venenoso",
+          "TEXT": "El Pokémon Activo de tu rival ahora está Envenenado."
         }
       ],
       "FLAVOR": "The pattern on its belly appears to be a frightening face. Weak foes will flee just at the sight of the pattern."
@@ -2146,7 +2131,7 @@
     "XY1_49": {
       "ATTACKS": [
         {
-          "NAME": "Busca en tu mazo una carta de Energía Rayo y adjúntala a este Pokémon.Baraja tu mazo después.Si adjuntaste Energía de esta manera, cambia este Pokémon con 1 de tus Pokémon en Banca.",
+          "NAME": "Chapoteo",
           "TEXT": ""
         }
       ],
@@ -2155,12 +2140,12 @@
     "XY1_50": {
       "ATTACKS": [
         {
-          "NAME": "Aplastamiento de electrones",
-          "TEXT": "Puedes descartar una Energía unida a este Pokémon.Si lo haces, este ataque hace 30 daños más."
+          "NAME": "Pasos complicados",
+          "TEXT": "Puedes mover una Energía unida al Pokémon Activo de tu rival a 1 de los Pokémon en Banca de tu rival."
         },
         {
-          "NAME": "Regla Pokémon-EX: cuando un Pokémon-EX queda fuera de combate, tu oponente recibe 2 cartas de Premio.",
-          "TEXT": "morder"
+          "NAME": "Psicorayo",
+          "TEXT": "El Pokémon Activo de tu rival ahora está Confundido."
         }
       ],
       "FLAVOR": "It uses black pearls to amplify its psychic power. It does a strange dance to control foes' minds."
@@ -2168,7 +2153,7 @@
     "XY1_51": {
       "ATTACKS": [
         {
-          "NAME": "Ácido gastronómico",
+          "NAME": "Picadura de veneno",
           "TEXT": "El Pokémon Activo de tu rival ahora está Envenenado."
         }
       ],
@@ -2199,7 +2184,7 @@
     "XY1_54": {
       "ATTACKS": [
         {
-          "NAME": "asombrar",
+          "NAME": "Asombrar",
           "TEXT": "Elige una carta aleatoria de la mano de tu oponente.Tu oponente revela esa carta y la baraja en su mazo."
         },
         {
@@ -2250,11 +2235,11 @@
     "XY1_58": {
       "ATTACKS": [
         {
-          "NAME": "mio",
+          "NAME": "Mía",
           "TEXT": "Mira la carta superior del mazo de tu oponente.Luego, puedes pedirle a tu oponente que baraje su mazo."
         },
         {
-          "NAME": "Mud-Slap",
+          "NAME": "Bofetada de barro",
           "TEXT": ""
         }
       ],
@@ -2276,7 +2261,7 @@
     "XY1_60": {
       "ATTACKS": [
         {
-          "NAME": "excavar",
+          "NAME": "Excavar",
           "TEXT": "Descarta la carta superior de tu mazo.Si esa carta es una carta de Fighting Energy, adjúntala a este Pokémon."
         },
         {
@@ -2341,7 +2326,7 @@
     "XY1_65": {
       "ATTACKS": [
         {
-          "NAME": "golpear",
+          "NAME": "Aporrear",
           "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 20 daños más."
         }
       ],
@@ -2350,7 +2335,7 @@
     "XY1_66": {
       "ATTACKS": [
         {
-          "NAME": "golpear",
+          "NAME": "Aporrear",
           "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 20 daños más."
         },
         {
@@ -2376,7 +2361,7 @@
     "XY1_68": {
       "ATTACKS": [
         {
-          "NAME": "Filtrar",
+          "NAME": "Sisar",
           "TEXT": "Saca una carta."
         },
         {
@@ -2389,7 +2374,7 @@
     "XY1_69": {
       "ATTACKS": [
         {
-          "NAME": "carnero",
+          "NAME": "RAM",
           "TEXT": ""
         },
         {
@@ -2415,12 +2400,12 @@
     "XY1_71": {
       "ATTACKS": [
         {
-          "NAME": "Crujido",
-          "TEXT": "molestar"
+          "NAME": "Molestar",
+          "TEXT": "Lanza una moneda.Si sale cara, tu oponente no puede jugar ninguna carta de Partidario de su mano durante su próximo turno."
         },
         {
-          "NAME": "Lanza una moneda.Si sale cara, tu oponente no puede jugar ninguna carta de Partidario de su mano durante su próximo turno.",
-          "TEXT": "Derribar"
+          "NAME": "Beberse",
+          "TEXT": "Tu oponente cambia su Pokémon Activo por 1 de sus Pokémon en Banca."
         }
       ],
       "FLAVOR": "Very violent Pokémon, they try to clamp down on anything that moves in front of their eyes."
@@ -2428,12 +2413,12 @@
     "XY1_72": {
       "ATTACKS": [
         {
-          "NAME": "Tu oponente cambia su Pokémon Activo por 1 de sus Pokémon en Banca.",
+          "NAME": "Rascar",
           "TEXT": ""
         },
         {
-          "NAME": "rascar",
-          "TEXT": "Trama desagradable"
+          "NAME": "Trama desagradable",
+          "TEXT": "Busca una carta en tu mazo y ponla en tu mano.Baraja tu mazo después."
         }
       ],
       "FLAVOR": "It changes so it looks like its foe, tricks it, and then uses that opportunity to flee."
@@ -2441,12 +2426,12 @@
     "XY1_73": {
       "ATTACKS": [
         {
-          "NAME": "Busca una carta en tu mazo y ponla en tu mano.Baraja tu mazo después.",
-          "TEXT": "Esquina"
+          "NAME": "Esquina",
+          "TEXT": "El Pokémon Defensor no puede retirarse durante el próximo turno de tu rival."
         },
         {
-          "NAME": "El Pokémon Defensor no puede retirarse durante el próximo turno de tu rival.",
-          "TEXT": "Garra nocturna"
+          "NAME": "Garra nocturna",
+          "TEXT": "Lanza una moneda.Si sale cruz, descarta 2 Energías unidas a este Pokémon."
         }
       ],
       "FLAVOR": "Each has the ability to fool a large group of people simultaneously. They protect their lair with illusory scenery."
@@ -2454,14 +2439,14 @@
     "XY1_74": {
       "ATTACKS": [
         {
-          "NAME": "Lanza una moneda.Si sale cruz, descarta 2 Energías unidas a este Pokémon.",
-          "TEXT": "Ola de confusión"
+          "NAME": "Ola de confusión",
+          "TEXT": "Ambos Pokémon Activos ahora están Confundidos."
         }
       ],
       "ABILITIES": [
         {
-          "NAME": "Ambos Pokémon Activos ahora están Confundidos.",
-          "TEXT": "Evolución al revés",
+          "NAME": "Evolución al revés",
+          "TEXT": "Una vez durante tu turno (antes de tu ataque), si este Pokémon está Confundido, puedes buscar en tu mazo una carta que evolucione de este Pokémon y ponérsela a este Pokémon.(Esto cuenta como la evolución de este Pokémon). Luego baraja tu mazo.",
           "TYPE": "Ability"
         }
       ],
@@ -2470,11 +2455,11 @@
     "XY1_75": {
       "ATTACKS": [
         {
-          "NAME": "Una vez durante tu turno (antes de tu ataque), si este Pokémon está Confundido, puedes buscar en tu mazo una carta que evolucione de este Pokémon y ponérsela a este Pokémon.(Esto cuenta como la evolución de este Pokémon). Luego baraja tu mazo.",
+          "NAME": "Abordar",
           "TEXT": ""
         },
         {
-          "NAME": "abordar",
+          "NAME": "Punción",
           "TEXT": "El daño de este ataque no se ve afectado por la Resistencia."
         }
       ],
@@ -2500,7 +2485,7 @@
           "TEXT": "Si el Pokémon Defensor intenta atacar durante el siguiente turno de tu rival, tu rival lanza una moneda.Si sale cruz, ese ataque no hace nada."
         },
         {
-          "NAME": "pinchazo",
+          "NAME": "Punción",
           "TEXT": "El daño de este ataque no se ve afectado por la Resistencia."
         }
       ],
@@ -2537,7 +2522,7 @@
     "XY1_80": {
       "ATTACKS": [
         {
-          "NAME": "justa",
+          "NAME": "Justar",
           "TEXT": "Antes de hacer daño, descarta todas las cartas de Herramienta Pokémon unidas al Pokémon Activo de tu rival."
         },
         {
@@ -2552,11 +2537,11 @@
     "XY1_81": {
       "ATTACKS": [
         {
-          "NAME": "justa",
-          "TEXT": "Antes de hacer daño, descarta todas las cartas de Herramienta Pokémon unidas al Pokémon Activo de tu rival."
+          "NAME": "Reducir",
+          "TEXT": "Lanza una moneda.Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival."
         },
         {
-          "NAME": "Martillo en picada",
+          "NAME": "Garra Metálica",
           "TEXT": ""
         }
       ],
@@ -2565,12 +2550,12 @@
     "XY1_82": {
       "ATTACKS": [
         {
-          "NAME": "Si el Pokémon Activo de tu rival ya tiene contadores de daño, este ataque hace 40 puntos de daño más.",
-          "TEXT": "Reducir"
+          "NAME": "sonido metalico",
+          "TEXT": "El Pokémon Activo de tu rival ahora está Confundido."
         },
         {
-          "NAME": "Lanza una moneda.Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival.",
-          "TEXT": "Garra Metálica"
+          "NAME": "Golpe de metal",
+          "TEXT": "Durante tu próximo turno, el ataque Metal Wallop de este Pokémon hace 40 puntos de daño más (antes de aplicar Debilidad y Resistencia)."
         }
       ],
       "FLAVOR": "This pitiless Pokémon commands a group of Pawniard to hound prey into immobility. It then moves in to finish the prey off."
@@ -2578,7 +2563,7 @@
     "XY1_83": {
       "ATTACKS": [
         {
-          "NAME": "sonido metalico",
+          "NAME": "Atravesar",
           "TEXT": ""
         }
       ],
@@ -2587,8 +2572,8 @@
     "XY1_84": {
       "ATTACKS": [
         {
-          "NAME": "El Pokémon Activo de tu rival ahora está Confundido.",
-          "TEXT": "Golpe de metal"
+          "NAME": "Cuchillas dobles",
+          "TEXT": "Lanza 2 monedas.Este ataque causa 30 daños multiplicados por el número de cabezas."
         }
       ],
       "FLAVOR": "When Honedge evolves, it divides into two swords, which cooperate via telepathy to coordinate attacks and slash their enemies to ribbons."
@@ -2596,14 +2581,14 @@
     "XY1_85": {
       "ATTACKS": [
         {
-          "NAME": "Durante tu próximo turno, el ataque Metal Wallop de este Pokémon hace 40 puntos de daño más (antes de aplicar Debilidad y Resistencia).",
+          "NAME": "Columpio Buster",
           "TEXT": "El daño de este ataque no se ve afectado por la Resistencia."
         }
       ],
       "ABILITIES": [
         {
-          "NAME": "perforar",
-          "TEXT": "Cuchillas dobles",
+          "NAME": "Cambio de postura",
+          "TEXT": "Una vez durante tu turno (antes de tu ataque), puedes cambiar este Pokémon con un Aegislash en tu mano.(Cualquier carta unida a este Pokémon, contadores de daño, Condiciones Especiales, turnos en juego y cualquier otro efecto permanecen en el nuevo Pokémon).",
           "TYPE": "Ability"
         }
       ],
@@ -2612,13 +2597,13 @@
     "XY1_86": {
       "ATTACKS": [
         {
-          "NAME": "Lanza 2 monedas.Este ataque causa 30 daños multiplicados por el número de cabezas.",
-          "TEXT": "Columpio Buster"
+          "NAME": "Escudo del Rey",
+          "TEXT": "Evita todo el daño que los ataques le hagan a este Pokémon durante el próximo turno de tu rival.Este Pokémon no puede usar King's Shield durante tu próximo turno."
         }
       ],
       "ABILITIES": [
         {
-          "NAME": "perforar",
+          "NAME": "Cambio de postura",
           "TEXT": "Una vez durante tu turno (antes de tu ataque), puedes cambiar este Pokémon con un Aegislash en tu mano.(Cualquier carta unida a este Pokémon, contadores de daño, Condiciones Especiales, turnos en juego y cualquier otro efecto permanecen en el nuevo Pokémon).",
           "TYPE": "Ability"
         }
@@ -2667,7 +2652,7 @@
           "TEXT": "Este ataque hace 20 daños veces la cantidad de Energía unida a este Pokémon."
         },
         {
-          "NAME": "Double-Edge",
+          "NAME": "Doble filo",
           "TEXT": "Este Pokémon se hace 10 daños a sí mismo."
         }
       ],
@@ -2676,7 +2661,7 @@
     "XY1_91": {
       "ATTACKS": [
         {
-          "NAME": "masaje",
+          "NAME": "Masaje",
           "TEXT": "Cura 60 puntos de daño de 1 de tus Pokémon en Banca."
         },
         {
@@ -2693,7 +2678,7 @@
           "TEXT": "Cura 20 daños de 1 de tus Pokémon."
         },
         {
-          "NAME": "fracaso",
+          "NAME": "Fracaso",
           "TEXT": ""
         }
       ],
@@ -2718,7 +2703,7 @@
     "XY1_94": {
       "ATTACKS": [
         {
-          "NAME": "abordar",
+          "NAME": "Abordar",
           "TEXT": ""
         },
         {
@@ -2731,14 +2716,14 @@
     "XY1_95": {
       "ATTACKS": [
         {
-          "NAME": "Transferencia de hadas",
-          "TEXT": "Tan seguido como quieras durante tu turno (antes de tu ataque), puedes mover una Energía Hada unida a 1 de tus Pokémon a otro de tus Pokémon."
+          "NAME": "Beso drenante",
+          "TEXT": "Cura 30 puntos de daño de este Pokémon."
         }
       ],
       "ABILITIES": [
         {
-          "NAME": "abordar",
-          "TEXT": "Beso drenante",
+          "NAME": "dulce velo",
+          "TEXT": "Cada uno de tus Pokémon que tenga alguna Energía Hada unida a él no puede verse afectado por ninguna Condición Especial.(Elimina cualquier Condición Especial que afecte a esos Pokémon).",
           "TYPE": "Ability"
         }
       ],
@@ -2747,20 +2732,35 @@
     "XY1_96": {
       "ATTACKS": [
         {
-          "NAME": "Cura 30 puntos de daño de este Pokémon.",
-          "TEXT": "dulce velo"
+          "NAME": "Geomancia",
+          "TEXT": "Elige 2 de tus Pokémon en Banca.Para cada uno de esos Pokémon, busca en tu mazo una carta de Fairy Energy y adjúntala a ese Pokémon.Baraja tu mazo después."
         },
         {
-          "NAME": "Cada uno de tus Pokémon que tenga alguna Energía Hada unida a él no puede verse afectado por ninguna Condición Especial.(Elimina cualquier Condición Especial que afecte a esos Pokémon).",
-          "TEXT": "Geomancia"
+          "NAME": "Lanza arcoiris",
+          "TEXT": "Descarta una Energía unida a este Pokémon."
         }
       ],
       "FLAVOR": "Legends say it can share eternal life. It slept for a thousand years in the form of a tree before its revival."
     },
+    "XY1_97": {
+      "ATTACKS": [
+        {
+          "NAME": "Descubrimiento",
+          "TEXT": "Este ataque hace 30 puntos de daño a 1 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
+        },
+        {
+          "NAME": "X explosión",
+          "TEXT": "Este Pokémon no puede usar X Blast durante tu próximo turno."
+        }
+      ],
+      "RULES": [
+        "Regla Pokémon-EX: cuando un Pokémon-EX queda fuera de combate, tu oponente recibe 2 cartas de Premio."
+      ]
+    },
     "XY1_98": {
       "ATTACKS": [
         {
-          "NAME": "X explosión",
+          "NAME": "Doble golpe",
           "TEXT": "Lanza 2 monedas.Este ataque causa 30 daños multiplicados por el número de cabezas."
         }
       ],
@@ -2769,11 +2769,11 @@
     "XY1_99": {
       "ATTACKS": [
         {
-          "NAME": "rabia",
+          "NAME": "Furia",
           "TEXT": "Este ataque hace 10 daños más por cada contador de daño de este Pokémon."
         },
         {
-          "NAME": "esfuerzo",
+          "NAME": "Empeño",
           "TEXT": "Lanza 2 monedas.Este ataque hace 20 daños más por cada cabeza."
         }
       ],
@@ -2795,7 +2795,7 @@
     "XY1_101": {
       "ATTACKS": [
         {
-          "NAME": "resplandor",
+          "NAME": "Deslumbramiento",
           "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
         },
         {
@@ -2823,7 +2823,7 @@
       ],
       "ABILITIES": [
         {
-          "NAME": "Conducir",
+          "NAME": "Ahuyentar",
           "TEXT": "Una vez durante tu turno (antes de tu ataque), puedes hacer que tu oponente cambie su Pokémon Activo por 1 de sus Pokémon en Banca.",
           "TYPE": "Ability"
         }
@@ -2859,8 +2859,8 @@
     "XY1_106": {
       "ATTACKS": [
         {
-          "NAME": "Segundo bocado",
-          "TEXT": "Este ataque hace 10 puntos de daño más por cada contador de daño en el Pokémon Activo de tu rival."
+          "NAME": "Híper colmillo",
+          "TEXT": "Lanza una moneda.Si sale cruz, este ataque no hace nada."
         }
       ],
       "FLAVOR": "With nerves of steel, nothing can perturb it. It is more agile and active than it appears."
@@ -2868,12 +2868,12 @@
     "XY1_107": {
       "ATTACKS": [
         {
-          "NAME": "As aéreo",
+          "NAME": "Doble cabezazo",
           "TEXT": "Lanza 2 monedas.Este ataque causa 30 daños multiplicados por el número de cabezas."
         },
         {
-          "NAME": "Lanza una moneda.Si sale cara, este ataque hace 30 puntos de daño más.",
-          "TEXT": "Ataque de ala"
+          "NAME": "Cabezazo hipno",
+          "TEXT": "Puedes hacer 30 daños más.Si lo haces, este Pokémon ahora estará Dormido."
         }
       ],
       "FLAVOR": "It busily makes its nest with stacks of branches and roots it has cut up with its sharp incisors."
@@ -2881,11 +2881,11 @@
     "XY1_108": {
       "ATTACKS": [
         {
-          "NAME": "Conducir",
+          "NAME": "Abordar",
           "TEXT": ""
         },
         {
-          "NAME": "Una vez durante tu turno (antes de tu ataque), puedes hacer que tu oponente cambie su Pokémon Activo por 1 de sus Pokémon en Banca.",
+          "NAME": "Morder",
           "TEXT": ""
         }
       ],
@@ -2894,12 +2894,12 @@
     "XY1_109": {
       "ATTACKS": [
         {
-          "NAME": "Una vez durante tu turno (antes de tu ataque), puedes hacer que tu oponente cambie su Pokémon Activo por 1 de sus Pokémon en Banca.",
+          "NAME": "Morder",
           "TEXT": ""
         },
         {
-          "NAME": "sanar campana",
-          "TEXT": "Cura 10 daños de cada uno de tus Pokémon."
+          "NAME": "Ponerse",
+          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 20 daños más."
         }
       ],
       "FLAVOR": "This very loyal Pokémon helps Trainers, and it also takes care of other Pokémon."
@@ -2907,12 +2907,12 @@
     "XY1_110": {
       "ATTACKS": [
         {
-          "NAME": "Golpe de cola",
-          "TEXT": "Salón de energía"
+          "NAME": "Arrancar con los dientes",
+          "TEXT": "Si el Pokémon Activo de tu rival es un Pokémon-EX, este ataque hace 60 puntos de daño más."
         },
         {
-          "NAME": "Busca en tu mazo hasta 3 tipos diferentes de cartas de Energía básica, muéstralas y ponlas en tu mano.Baraja tu mazo después.",
-          "TEXT": "Falsificar"
+          "NAME": "Ladridos salvajes",
+          "TEXT": "Este ataque hace 20 puntos de daño a 1 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
         }
       ],
       "FLAVOR": "It rescues people stranded by blizzards in the mountains. Its shaggy fur shields it from the cold."
@@ -2920,7 +2920,7 @@
     "XY1_111": {
       "ATTACKS": [
         {
-          "NAME": "cavar",
+          "NAME": "Excavar",
           "TEXT": "Lanza una moneda.Si sale cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival."
         }
       ],
@@ -2929,11 +2929,11 @@
     "XY1_112": {
       "ATTACKS": [
         {
-          "NAME": "Recogida",
+          "NAME": "Levantar",
           "TEXT": "Pon 2 cartas de Objeto de tu pila de descarte en tu mano."
         },
         {
-          "NAME": "cavar",
+          "NAME": "Excavar",
           "TEXT": "Lanza una moneda.Si sale cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival."
         }
       ],
@@ -2942,11 +2942,11 @@
     "XY1_113": {
       "ATTACKS": [
         {
-          "NAME": "Recogida",
-          "TEXT": "Pon 2 cartas de Objeto de tu pila de descarte en tu mano."
+          "NAME": "Yo primero",
+          "TEXT": "Saca una carta."
         },
         {
-          "NAME": "Yo primero",
+          "NAME": "Picotear",
           "TEXT": ""
         }
       ],
@@ -2955,14 +2955,14 @@
     "XY1_114": {
       "ATTACKS": [
         {
-          "NAME": "Saca una carta.",
-          "TEXT": "picotear"
+          "NAME": "Corte de energía",
+          "TEXT": "Lanza una moneda.Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival."
         }
       ],
       "ABILITIES": [
         {
-          "NAME": "Corte de energía",
-          "TEXT": "Lanza una moneda.Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival.",
+          "NAME": "abrigo de piel",
+          "TEXT": "Cualquier daño infligido a este Pokémon por ataques se reduce en 20 (después de aplicar Debilidad y Resistencia).",
           "TYPE": "Ability"
         }
       ],
@@ -2971,93 +2971,93 @@
     "XY1_115": {
       "EFFECT": "Shuffle 1 of your Pokémon and all cards attached to it into your deck.",
       "RULES": [
-        "abrigo de piel",
-        "Cualquier daño infligido a este Pokémon por ataques se reduce en 20 (después de aplicar Debilidad y Resistencia)."
+        "Mezcla 1 de tus Pokémon y todas las cartas adjuntas a él en tu mazo.",
+        "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
       ]
     },
     "XY1_116": {
       "EFFECT": "Search your deck for a card that evolves from 1 of your Pokémon and put it onto that Pokémon. (This counts as evolving that Pokémon.) Shuffle your deck afterward. You can't use this card during your first turn or on a Pokémon that was put into play this turn.",
       "RULES": [
-        "Mezcla 1 de tus Pokémon y todas las cartas adjuntas a él en tu mazo.",
-        "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
+        "Busca en tu mazo una carta que evolucione a partir de 1 de tus Pokémon y colócala en ese Pokémon.(Esto cuenta como la evolución de ese Pokémon). Luego baraja tu mazo.No puedes usar esta carta durante tu primer turno ni sobre un Pokémon que se puso en juego este turno.",
+        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
     "XY1_117": {
       "EFFECT": "Each Pokémon that has any Fairy Energy attached to it (both yours and your opponent's) has no Retreat Cost.",
       "RULES": [
-        "Busca en tu mazo una carta que evolucione a partir de 1 de tus Pokémon y colócala en ese Pokémon.(Esto cuenta como la evolución de ese Pokémon). Luego baraja tu mazo.No puedes usar esta carta durante tu primer turno ni sobre un Pokémon que se puso en juego este turno.",
-        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
+        "Cada Pokémon que tenga alguna Energía Hada unida a él (tanto la tuya como la de tu oponente) no tiene Coste de Retirada.",
+        "Esta carta permanece en juego cuando la juegas.Descarta esta carta si entra en juego otra carta de Estadio.Si hay otra carta con el mismo nombre en juego, no puedes jugar esta carta."
       ]
     },
     "XY1_118": {
       "EFFECT": "Look at the top 7 cards of your deck. You may reveal a Pokémon you find there and put it into your hand. Shuffle the other cards back into your deck.",
       "RULES": [
-        "Cada Pokémon que tenga alguna Energía Hada unida a él (tanto la tuya como la de tu oponente) no tiene Coste de Retirada.",
-        "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
+        "Mira las 7 primeras cartas de tu mazo.Puedes revelar un Pokémon que encuentres allí y ponerlo en tu mano.Mezcla las otras cartas de nuevo en tu mazo.",
+        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
     "XY1_119": {
       "EFFECT": "Any damage done to the Pokémon this card is attached to by an opponent's attack is reduced by 20 (after applying Weakness and Resistance).",
       "RULES": [
-        "Busca en tu mazo una carta que evolucione a partir de 1 de tus Pokémon y colócala en ese Pokémon.(Esto cuenta como la evolución de ese Pokémon). Luego baraja tu mazo.No puedes usar esta carta durante tu primer turno ni sobre un Pokémon que se puso en juego este turno.",
-        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque).",
-        "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
+        "Adjunta una herramienta Pokémon a 1 de tus Pokémon que aún no tenga una herramienta Pokémon adjunta.",
+        "Cualquier daño infligido al Pokémon al que está unida esta carta por el ataque de un oponente se reduce en 20 (después de aplicar Debilidad y Resistencia).",
+        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
     "XY1_120": {
       "EFFECT": "Put a Pokémon from your discard pile on top of your deck.",
       "RULES": [
-        "Busca en tu mazo una carta que evolucione a partir de 1 de tus Pokémon y colócala en ese Pokémon.(Esto cuenta como la evolución de ese Pokémon). Luego baraja tu mazo.No puedes usar esta carta durante tu primer turno ni sobre un Pokémon que se puso en juego este turno.",
-        "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
+        "Coloca un Pokémon de tu pila de descartes encima de tu mazo.",
+        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
     "XY1_121": {
       "EFFECT": "The attacks of the Pokémon this card is attached to do 20 more damage to your opponent's Active Pokémon (before applying Weakness and Resistance).",
       "RULES": [
-        "Busca en tu mazo una carta que evolucione a partir de 1 de tus Pokémon y colócala en ese Pokémon.(Esto cuenta como la evolución de ese Pokémon). Luego baraja tu mazo.No puedes usar esta carta durante tu primer turno ni sobre un Pokémon que se puso en juego este turno.",
-        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque).",
-        "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
+        "Adjunta una herramienta Pokémon a 1 de tus Pokémon que aún no tenga una herramienta Pokémon adjunta.",
+        "Los ataques del Pokémon al que está unida esta carta hacen 20 puntos de daño más al Pokémon Activo de tu rival (antes de aplicar Debilidad y Resistencia).",
+        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
     "XY1_122": {
       "EFFECT": "Discard your hand and draw 7 cards.",
       "RULES": [
-        "Busca en tu mazo una carta que evolucione a partir de 1 de tus Pokémon y colócala en ese Pokémon.(Esto cuenta como la evolución de ese Pokémon). Luego baraja tu mazo.No puedes usar esta carta durante tu primer turno ni sobre un Pokémon que se puso en juego este turno.",
-        "Cualquier daño infligido a este Pokémon por ataques se reduce en 20 (después de aplicar Debilidad y Resistencia)."
+        "Descarta tu mano y roba 7 cartas.",
+        "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
       ]
     },
     "XY1_123": {
       "EFFECT": "Search your deck for up to 2 basic Energy cards, reveal them, and put them into your hand. Shuffle your deck afterward.",
       "RULES": [
-        "Mezcla 1 de tus Pokémon y todas las cartas adjuntas a él en tu mazo.",
-        "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
+        "Busca en tu mazo hasta 2 cartas de Energía básica, muéstralas y ponlas en tu mano.Baraja tu mazo después.",
+        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
     "XY1_124": {
       "EFFECT": "Your opponent shuffles his or her hand into his or her deck and draws 4 cards.",
       "RULES": [
-        "Busca en tu mazo una carta que evolucione a partir de 1 de tus Pokémon y colócala en ese Pokémon.(Esto cuenta como la evolución de ese Pokémon). Luego baraja tu mazo.No puedes usar esta carta durante tu primer turno ni sobre un Pokémon que se puso en juego este turno.",
-        "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
+        "Tu oponente baraja su mano en su mazo y roba 4 cartas.",
+        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
     "XY1_125": {
       "EFFECT": "Flip a coin. If heads, draw 3 cards.",
       "RULES": [
-        "Busca en tu mazo una carta que evolucione a partir de 1 de tus Pokémon y colócala en ese Pokémon.(Esto cuenta como la evolución de ese Pokémon). Luego baraja tu mazo.No puedes usar esta carta durante tu primer turno ni sobre un Pokémon que se puso en juego este turno.",
-        "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
+        "Lanza una moneda.Si sale cara, roba 3 cartas.",
+        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
     "XY1_126": {
       "EFFECT": "Each Pokémon that has any Darkness Energy attached to it (both yours and your opponent's) has no Weakness.",
       "RULES": [
-        "Busca en tu mazo una carta que evolucione a partir de 1 de tus Pokémon y colócala en ese Pokémon.(Esto cuenta como la evolución de ese Pokémon). Luego baraja tu mazo.No puedes usar esta carta durante tu primer turno ni sobre un Pokémon que se puso en juego este turno.",
-        "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
+        "Cada Pokémon que tiene alguna Energía de Oscuridad unida a él (tanto el tuyo como el de tu oponente) no tiene Debilidad.",
+        "Esta carta permanece en juego cuando la juegas.Descarta esta carta si entra en juego otra carta de Estadio.Si hay otra carta con el mismo nombre en juego, no puedes jugar esta carta."
       ]
     },
     "XY1_127": {
       "EFFECT": "Shuffle your hand into your deck. Then, draw 5 cards.",
       "RULES": [
-        "Cada Pokémon que tenga alguna Energía Hada unida a él (tanto la tuya como la de tu oponente) no tiene Coste de Retirada.",
+        "Mezcla tu mano en tu mazo.Luego, roba 5 cartas.",
         "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
       ]
     },
@@ -3120,12 +3120,12 @@
     "XY1_143": {
       "ATTACKS": [
         {
-          "NAME": "Giro rápido",
-          "TEXT": "Cambia este Pokémon por 1 de tus Pokémon en Banca.Luego, tu oponente cambia su Pokémon Activo por 1 de sus Pokémon en Banca."
+          "NAME": "Deslizamiento de energía",
+          "TEXT": "Busca en tu mazo una carta de Energía Rayo y adjúntala a este Pokémon.Baraja tu mazo después.Si adjuntaste Energía de esta manera, cambia este Pokémon con 1 de tus Pokémon en Banca."
         },
         {
-          "NAME": "Bomba de salpicadura",
-          "TEXT": "Lanza una moneda.Si sale cruz, este Pokémon se hace 30 daños a sí mismo."
+          "NAME": "Aplastamiento de electrones",
+          "TEXT": "Puedes descartar una Energía unida a este Pokémon.Si lo haces, este ataque hace 30 daños más."
         }
       ],
       "RULES": [
@@ -3135,12 +3135,12 @@
     "XY1_144": {
       "ATTACKS": [
         {
-          "NAME": "Giro rápido",
-          "TEXT": "Cambia este Pokémon por 1 de tus Pokémon en Banca.Luego, tu oponente cambia su Pokémon Activo por 1 de sus Pokémon en Banca."
+          "NAME": "bola malvada",
+          "TEXT": "Este ataque hace 20 daños más por la cantidad de Energía unida a ambos Pokémon Activos."
         },
         {
-          "NAME": "Bomba de salpicadura",
-          "TEXT": "Lanza una moneda.Si sale cruz, este Pokémon se hace 30 daños a sí mismo."
+          "NAME": "Y ciclón",
+          "TEXT": "Mueve una Energía de este Pokémon a 1 de tus Pokémon en Banca."
         }
       ],
       "RULES": [
@@ -3150,12 +3150,12 @@
     "XY1_145": {
       "ATTACKS": [
         {
-          "NAME": "Giro rápido",
-          "TEXT": "Cambia este Pokémon por 1 de tus Pokémon en Banca.Luego, tu oponente cambia su Pokémon Activo por 1 de sus Pokémon en Banca."
+          "NAME": "Justar",
+          "TEXT": "Antes de hacer daño, descarta todas las cartas de Herramienta Pokémon unidas al Pokémon Activo de tu rival."
         },
         {
-          "NAME": "Bomba de salpicadura",
-          "TEXT": "Lanza una moneda.Si sale cruz, este Pokémon se hace 30 daños a sí mismo."
+          "NAME": "Martillo en picada",
+          "TEXT": "Si el Pokémon Activo de tu rival ya tiene contadores de daño, este ataque hace 40 puntos de daño más."
         }
       ],
       "RULES": [
@@ -3165,12 +3165,12 @@
     "XY1_146": {
       "ATTACKS": [
         {
-          "NAME": "Giro rápido",
-          "TEXT": "Cambia este Pokémon por 1 de tus Pokémon en Banca.Luego, tu oponente cambia su Pokémon Activo por 1 de sus Pokémon en Banca."
+          "NAME": "Descubrimiento",
+          "TEXT": "Este ataque hace 30 puntos de daño a 1 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
         },
         {
-          "NAME": "Bomba de salpicadura",
-          "TEXT": "Lanza una moneda.Si sale cruz, este Pokémon se hace 30 daños a sí mismo."
+          "NAME": "X explosión",
+          "TEXT": "Este Pokémon no puede usar X Blast durante tu próximo turno."
         }
       ],
       "RULES": [
