@@ -12,6 +12,7 @@ import { LogoutModalService } from '../../services/logout-modal.service';
 import { SettingsModalService } from '../../services/settings-modal.service';
 import { GameService } from '../../../features/game/game-board/game.service';
 import { ActionType } from '../../../features/game/game-board/game.models';
+import { AudioService } from '../../../shared/services/audio.service';
 
 interface NavItem {
   id: string;
@@ -40,6 +41,7 @@ export class TopbarComponent implements OnInit {
   private readonly logoutModalService = inject(LogoutModalService);
   private readonly settingsModalService = inject(SettingsModalService);
   private readonly gameService = inject(GameService);
+  private readonly audioService = inject(AudioService);
 
   readonly showUserMenu = signal(false);
   readonly showNotificationsDropdown = signal(false);
@@ -93,6 +95,14 @@ export class TopbarComponent implements OnInit {
   readonly invitationsBadgeCount = computed(() => this.friendService.pendingInvitationsCount());
   readonly totalBadgeCount = computed(() => this.friendService.totalBadgeCount());
 
+  playClick(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
+  }
+
+  playPlayBtn(): void {
+    this.audioService.playSfx('/audio/play_button_sfx.mp3');
+  }
+
   prefetchRoute(itemId: string): void {
     if (itemId === 'collection') {
       this.collectionService.getCollectionView().subscribe({ error: () => {} });
@@ -103,6 +113,7 @@ export class TopbarComponent implements OnInit {
 
   toggleUserMenu(event: MouseEvent): void {
     event.stopPropagation();
+    this.playClick();
     this.showUserMenu.update((value) => !value);
   }
 
@@ -117,6 +128,7 @@ export class TopbarComponent implements OnInit {
 
   toggleFriendsDrawer(event: MouseEvent): void {
     event.stopPropagation();
+    this.playClick();
     this.friendService.toggleDrawer();
     this.showNotificationsDropdown.set(false);
     this.showUserMenu.set(false);
@@ -142,6 +154,7 @@ export class TopbarComponent implements OnInit {
 
   toggleActiveGameMenu(event: MouseEvent): void {
     event.stopPropagation();
+    this.playClick();
     const opening = !this.showActiveGameMenu();
     this.showActiveGameMenu.set(opening);
     if (opening) {
@@ -154,29 +167,34 @@ export class TopbarComponent implements OnInit {
   resumeActiveGame(): void {
     const game = this.gameService.activeGame();
     if (!game) return;
+    this.playClick();
     this.showActiveGameMenu.set(false);
     this.router.navigate(['/game', game.gameId]);
   }
 
   dismissActiveGame(): void {
+    this.playClick();
     this.gameService.clearActiveGame();
     this.showActiveGameMenu.set(false);
     this.showFinalizeConfirm.set(false);
   }
 
   openFinalizeConfirm(): void {
+    this.playClick();
     this.finalizeError.set(null);
     this.showFinalizeConfirm.set(true);
   }
 
   cancelFinalize(): void {
     if (this.isFinalizing()) return;
+    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
     this.showFinalizeConfirm.set(false);
   }
 
   confirmFinalize(): void {
     const game = this.gameService.activeGame();
     if (!game || this.isFinalizing()) return;
+    this.playClick();
     this.isFinalizing.set(true);
     this.finalizeError.set(null);
     this.gameService
@@ -197,6 +215,7 @@ export class TopbarComponent implements OnInit {
 
   toggleMobileMenu(event: MouseEvent): void {
     event.stopPropagation();
+    this.playClick();
     this.showMobileMenu.update((v) => !v);
     this.showUserMenu.set(false);
     this.showNotificationsDropdown.set(false);
@@ -211,11 +230,13 @@ export class TopbarComponent implements OnInit {
   }
 
   openSettings(): void {
+    this.playClick();
     this.showUserMenu.set(false);
     this.settingsModalService.show();
   }
 
   logout(): void {
+    this.playClick();
     this.showUserMenu.set(false);
     this.logoutModalService.show();
   }

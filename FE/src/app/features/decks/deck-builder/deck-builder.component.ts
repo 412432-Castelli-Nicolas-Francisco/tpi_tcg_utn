@@ -266,6 +266,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onViewerFilterClick(value: 'all' | 'pokemon' | 'trainer' | 'energy') {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.viewerActiveFilter.set(value);
   }
 
@@ -464,6 +465,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onEnergyTypeClick(type: string) {
+    this.audioService.playSfx('/audio/button-click.m4a');
     const next = this.activeEnergyType() === type ? null : type;
     this.energyTypeDebounce$.next(next);
   }
@@ -619,17 +621,6 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.deckPaneCollapsed.update(v => !v);
   }
 
-  private cardAddSfxInfo(card: Card): { src: string; tier: 'common' | 'rare' | 'epic' | 'legendary' } {
-    const r = card.rarity ?? '';
-    if (r === 'legendary' || r === 'Legendary' || r === 'Rare Holo EX')
-      return { src: '/audio/card-reveal-legendary.mp3', tier: 'legendary' };
-    if (this.rarityService.isEpicRarity(r))
-      return { src: '/audio/card-reveal-rare.mp3', tier: 'epic' };
-    if (this.rarityService.isHighRarity(r))
-      return { src: '/audio/card-reveal-rare-tier.mp3', tier: 'rare' };
-    return { src: '/audio/card-flip.m4a', tier: 'common' };
-  }
-
   private addCard(card: Card) {
     const current = this.deckCards();
     const existing = current.find(dc => dc.card.id === card.id);
@@ -642,8 +633,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    const { src, tier } = this.cardAddSfxInfo(card);
-    this.audioService.playSfxRarity(src, tier);
+    this.audioService.playSfx('/audio/add_card_deck.mp3');
 
     if (existing) {
       const updated = current.map(dc =>
@@ -661,7 +651,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onCardRemove(deckCard: DeckCardEntry, animate = true) {
     if (this.isReadOnly()) return;
-    this.audioService.playSfx('/audio/button-click.m4a');
+    this.audioService.playSfx('/audio/remove_card_deck.mp3');
     const current = this.deckCards();
     if (deckCard.quantity > 1) {
       this.deckCards.set(current.map(dc =>
@@ -703,6 +693,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onSaveDeck() {
     if (!this.isValid()) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.saveError.set(null);
 
     const payload = {
@@ -721,7 +712,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     observable.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.audioService.playSfx('/audio/deck-save.mp3');
+        this.audioService.playSfx('/audio/deck_complete.mp3');
         this.draftService.clear();
         this.router.navigate(['/launcher/decks']);
       },
@@ -730,6 +721,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onCancel() {
+    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
     if (this.isReadOnly()) {
       this.router.navigate(['/launcher/decks']);
       return;
@@ -742,6 +734,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onDismissIncompleteModal() {
+    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
     this.showIncompleteModal.set(false);
   }
 
@@ -763,6 +756,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onDismissCancel() {
+    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
     this.showCancelModal.set(false);
   }
 
@@ -804,11 +798,13 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onClearAll() {
     if (this.isReadOnly()) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.deckCards.set([]);
   }
 
   onAutoFill() {
     if (this.isReadOnly()) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
 
     const current = [...this.deckCards()];
     const inDeckMap = new Map<string, DeckCardEntry>(current.map(dc => [dc.card.id, { ...dc }]));

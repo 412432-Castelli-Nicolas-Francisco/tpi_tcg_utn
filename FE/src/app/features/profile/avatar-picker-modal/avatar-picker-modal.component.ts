@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AudioService } from '../../../shared/services/audio.service';
 
 @Component({
   selector: 'app-avatar-picker-modal',
@@ -17,7 +18,7 @@ import { TranslatePipe } from '@ngx-translate/core';
               type="button"
               class="ap-option"
               [class.ap-option--selected]="avatar === selectedAvatar()"
-              (click)="selectedAvatar.set(avatar)"
+              (click)="audioService.playSfx('/audio/button-click.m4a'); selectedAvatar.set(avatar)"
               [disabled]="saving()"
               [attr.aria-label]="avatar"
             >
@@ -27,7 +28,7 @@ import { TranslatePipe } from '@ngx-translate/core';
         </div>
 
         <div class="ap-actions">
-          <button type="button" class="ap-cancel" (click)="cancelled.emit()" [disabled]="saving()">
+          <button type="button" class="ap-cancel" (click)="audioService.playSfx('/audio/cancel_btn_sfx.mp3'); cancelled.emit()" [disabled]="saving()">
             {{ 'COMMON.CANCEL' | translate }}
           </button>
           <button
@@ -183,6 +184,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   `],
 })
 export class AvatarPickerModalComponent implements OnInit {
+  readonly audioService = inject(AudioService);
   /** Currently applied avatar, used as the initial highlighted choice. */
   readonly current = input<string | null>(null);
   /** Disables the grid/buttons while a selection is being saved. */
@@ -216,6 +218,7 @@ export class AvatarPickerModalComponent implements OnInit {
   }
 
   save(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     const choice = this.selectedAvatar();
     if (choice && choice !== this.current()) {
       this.selected.emit(choice);

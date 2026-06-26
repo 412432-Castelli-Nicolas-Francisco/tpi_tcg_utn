@@ -6,6 +6,7 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { ChatService } from '../../../../shared/services/chat.service';
 import { FriendService } from '../../../../shared/services/friend.service';
+import { AudioService } from '../../../../shared/services/audio.service';
 import { DirectMessage, Friend } from '../../models/friends.models';
 
 interface FriendFolder {
@@ -31,6 +32,7 @@ export class FriendsDrawerComponent {
   private readonly friendService = inject(FriendService);
   private readonly chatService = inject(ChatService);
   private readonly translate = inject(TranslateService);
+  private readonly audioService = inject(AudioService);
 
   private readonly FOLDERS_KEY = 'codemon_friend_folders';
 
@@ -109,12 +111,18 @@ export class FriendsDrawerComponent {
     localStorage.setItem(this.FOLDERS_KEY, JSON.stringify(folders));
   }
 
+  playClick(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
+  }
+
   startCreateFolder(): void {
+    this.playClick();
     this.creatingFolder.set(true);
     this.newFolderControl.reset();
   }
 
   cancelCreateFolder(): void {
+    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
     this.creatingFolder.set(false);
     this.newFolderControl.reset();
   }
@@ -122,6 +130,7 @@ export class FriendsDrawerComponent {
   confirmCreateFolder(): void {
     const name = this.newFolderControl.value?.trim();
     if (!name) return;
+    this.playClick();
     const folder: FriendFolder = { id: `f-${Date.now()}`, name, memberIds: [] };
     this.folders.update(fs => {
       const updated = [...fs, folder];
@@ -133,6 +142,7 @@ export class FriendsDrawerComponent {
   }
 
   deleteFolder(id: string): void {
+    this.playClick();
     this.folders.update(fs => {
       const updated = fs.filter(f => f.id !== id);
       this.saveFolders(updated);
@@ -141,6 +151,7 @@ export class FriendsDrawerComponent {
   }
 
   toggleFolderCollapsed(id: string): void {
+    this.playClick();
     this.collapsedFolderIds.update(s => {
       const n = new Set(s);
       if (n.has(id)) n.delete(id); else n.add(id);
@@ -221,6 +232,7 @@ export class FriendsDrawerComponent {
   }
 
   toggleAddFriend(): void {
+    this.playClick();
     this.addFriendOpen.update(v => !v);
     if (!this.addFriendOpen()) {
       this.addFriendControl.reset();
@@ -231,6 +243,7 @@ export class FriendsDrawerComponent {
   sendRequest(): void {
     const username = this.addFriendControl.value?.trim();
     if (!username || this.addFriendControl.invalid) return;
+    this.playClick();
     this.addFriendStatus.set('loading');
     this.friendService.sendRequest(username).subscribe({
       next: () => {
@@ -250,18 +263,22 @@ export class FriendsDrawerComponent {
   }
 
   acceptRequest(friendshipId: number): void {
+    this.playClick();
     this.animateDismiss(friendshipId, () => this.friendService.acceptRequest(friendshipId));
   }
 
   declineRequest(friendshipId: number): void {
+    this.playClick();
     this.animateDismiss(friendshipId, () => this.friendService.declineRequest(friendshipId));
   }
 
   acceptInvitation(id: number): void {
+    this.playClick();
     this.animateDismiss(id, () => this.friendService.acceptInvitation(id));
   }
 
   declineInvitation(id: number): void {
+    this.playClick();
     this.animateDismiss(id, () => this.friendService.declineInvitation(id));
   }
 
@@ -274,6 +291,7 @@ export class FriendsDrawerComponent {
   }
 
   openChat(friendshipId: number): void {
+    this.playClick();
     this.chatService.openChat(friendshipId);
   }
 

@@ -16,6 +16,7 @@ import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../../features/auth/shared/auth.service';
 import { LeaderboardService } from '../../../../shared/services/leaderboard.service';
+import { AudioService } from '../../../../shared/services/audio.service';
 import { LoadingSpinnerComponent } from '../../../../shared/components/loading-spinner/loading-spinner.component';
 import { LeaderboardEntry, LeaderboardPage } from '../../../../shared/models/leaderboard.models';
 
@@ -334,6 +335,7 @@ const LEAGUE_CONFIG: Record<string, LeagueConfig> = {
 export class LeaderboardComponent implements OnInit {
   private readonly leaderboardService = inject(LeaderboardService);
   private readonly authService = inject(AuthService);
+  private readonly audioService = inject(AudioService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly translate = inject(TranslateService);
 
@@ -405,6 +407,7 @@ export class LeaderboardComponent implements OnInit {
 
   setFilter(filter: 'pvp' | 'all'): void {
     if (this.activeFilter() === filter) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.activeFilter.set(filter);
     this.currentPage.set(0);
     this.trigger$.next();
@@ -417,23 +420,27 @@ export class LeaderboardComponent implements OnInit {
 
   goToPage(page: number): void {
     if (page < 0 || page > this.totalPages() - 1 || page === this.currentPage()) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.currentPage.set(page);
     this.trigger$.next();
   }
 
   prevPage(): void {
     if (this.currentPage() === 0) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.currentPage.update(p => p - 1);
     this.trigger$.next();
   }
 
   nextPage(): void {
     if (this.currentPage() >= this.totalPages() - 1) return;
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.currentPage.update(p => p + 1);
     this.trigger$.next();
   }
 
   reload(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.trigger$.next();
   }
 

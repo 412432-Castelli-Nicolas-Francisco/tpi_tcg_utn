@@ -13,6 +13,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
 import { AuthService } from '../../../features/auth/shared/auth.service';
 import { SettingsService } from '../../../shared/services/settings.service';
+import { AudioService } from '../../../shared/services/audio.service';
 
 @Component({
   selector: 'app-settings-modal',
@@ -25,6 +26,7 @@ export class SettingsModalComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly settingsService = inject(SettingsService);
   private readonly translate = inject(TranslateService);
+  private readonly audioService = inject(AudioService);
 
   readonly open = input<boolean>(false);
   readonly close = output<void>();
@@ -62,15 +64,18 @@ export class SettingsModalComponent implements OnInit {
   }
 
   onClose(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.close.emit();
   }
 
   onLanguageChange(value: 'es' | 'en'): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.settingsService.setLanguage(value);
     this.translate.use(value);
   }
 
   toggleMusic(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.settingsService.setMusicEnabled(!this.musicEnabled());
   }
 
@@ -80,6 +85,7 @@ export class SettingsModalComponent implements OnInit {
   }
 
   toggleSfx(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     this.settingsService.setSfxEnabled(!this.sfxEnabled());
   }
 
@@ -89,6 +95,7 @@ export class SettingsModalComponent implements OnInit {
   }
 
   toggle2FA(): void {
+    this.audioService.playSfx('/audio/button-click.m4a');
     const newValue = !this.twoFactorEnabled();
     this.isLoading.set(true);
     this.successMessage.set('');

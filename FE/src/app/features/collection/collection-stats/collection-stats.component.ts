@@ -348,7 +348,6 @@ export class CollectionStatsComponent implements OnInit {
   /** Abre la inspección 360° de una coleccionable con holo. */
   openInspect(cc: CollectibleCard, layers: { fx: string; mask: string }[] | null) {
     if (!layers?.length) return;
-    this.audioService.playSfx('/audio/card-flip.m4a');
     this.insRotX = 0;
     this.insRotY = 0;
     this.insDragging = false;
@@ -356,10 +355,22 @@ export class CollectionStatsComponent implements OnInit {
     this.insHx = 0.5;
     this.insHy = 0.5;
     const key = (cc.imageUrl || '').split('/').pop()?.replace(/\.(png|jpe?g|webp)$/i, '') ?? '';
+    const specialSfx: Record<string, string> = {
+      'torosan':   '/audio/miau-triste.mp3',
+      'prof-fabio': '/audio/special_card-aguante-talleres.mp3',
+      'prof-joaco': '/audio/special_card-what_is_lovee.mp3',
+      'sr-hernan':  '/audio/special_card-bombon-asesino.mp3',
+    };
+    if (specialSfx[key]) {
+      this.audioService.playSfxWithMute(specialSfx[key]);
+    } else {
+      this.audioService.playSfx('/audio/card-flip.m4a');
+    }
     this.inspecting.set({ key, layers, imageUrl: cc.imageUrl, name: cc.name });
   }
 
   closeInspect() {
+    this.audioService.cancelMutedSfx();
     this.audioService.playSfx('/audio/button-click.m4a');
     if (this.insRaf) cancelAnimationFrame(this.insRaf);
     this.insRaf = 0;
