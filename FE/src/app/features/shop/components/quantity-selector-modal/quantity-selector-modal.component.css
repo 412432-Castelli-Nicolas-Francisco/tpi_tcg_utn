@@ -15,6 +15,19 @@
   to { opacity: 1; }
 }
 
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.modal-overlay.closing {
+  animation: fadeOut 0.3s ease both;
+}
+
+.modal-overlay.closing .modal-content {
+  animation: slideDown 0.4s cubic-bezier(0.36, 0, 0.66, -0.56) both;
+}
+
 .modal-content {
   position: relative;
   display: flex;
@@ -75,6 +88,17 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(40px) scale(0.95);
   }
 }
 

@@ -6,6 +6,7 @@
       class="shop-tab"
       [class.active]="activeTab() === tab.id"
       [attr.aria-selected]="activeTab() === tab.id"
+      [attr.data-tooltip]="tab.label"
       (click)="selectTab(tab.id)"
     >
       <ng-icon class="tab-icon" [name]="tab.icon" aria-hidden="true" />

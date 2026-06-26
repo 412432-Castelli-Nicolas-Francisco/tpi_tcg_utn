@@ -59,6 +59,10 @@ export class CardRevealComponent {
     return card ? this.rarityService.getGlow(card.rarity) : 'rgba(201, 162, 39, 0.25)';
   }
 
+  isRareBorder(card: RevealedCard | null): boolean {
+    return card?.rarity === 'Rare Holo EX' || card?.rarity === 'Rare Ultra';
+  }
+
   onFlip(): void {
     this.flip.emit();
   }

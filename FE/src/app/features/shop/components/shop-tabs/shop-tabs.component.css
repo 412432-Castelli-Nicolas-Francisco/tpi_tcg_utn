@@ -9,6 +9,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  position: relative;
+  z-index: 10;
 }
 
 .shop-tab {
@@ -51,4 +53,35 @@
 
 .tab-icon {
   font-size: 16px;
+}
+
+.shop-tab[data-tooltip] {
+  position: relative;
+}
+
+.shop-tab[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) scale(0.85);
+  background: rgba(10, 8, 22, 0.95);
+  color: #f0e8d0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(201, 162, 39, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  z-index: 100;
+}
+
+.shop-tab[data-tooltip]:hover::after {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
 }

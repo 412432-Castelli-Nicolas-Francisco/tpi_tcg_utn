@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { Subject, catchError, concat, exhaustMap, filter, interval, map, of, take, takeUntil, toArray } from 'rxjs';
+import { Subject, catchError, debounceTime, exhaustMap, filter, fromEvent, interval, map, of, take, takeUntil } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ShopService } from '../../../shared/services/shop.service';
 import { CollectionService } from '../../../shared/services/collection.service';
@@ -13,7 +13,6 @@ import { ShopTabsComponent, ShopTabId } from '../components/shop-tabs/shop-tabs.
 import { PackCarouselComponent } from '../components/pack-carousel/pack-carousel.component';
 import { ClassicPackShelfComponent } from '../components/classic-pack-shelf/classic-pack-shelf.component';
 import { ElementalPackGridComponent } from '../components/elemental-pack-grid/elemental-pack-grid.component';
-import { PackCategorySelectorComponent } from '../components/pack-category-selector/pack-category-selector.component';
 import { CoinPackageGridComponent } from '../components/coin-package-grid/coin-package-grid.component';
 import { PurchaseHistoryComponent } from '../components/purchase-history/purchase-history.component';
 import { PackOpeningOverlayComponent } from '../components/pack-opening-overlay/pack-opening-overlay.component';
@@ -52,7 +51,6 @@ function cardToRevealed(card: Card): RevealedCard {
     PackCarouselComponent,
     ClassicPackShelfComponent,
     ElementalPackGridComponent,
-    PackCategorySelectorComponent,
     CoinPackageGridComponent,
     PurchaseHistoryComponent,
     PackOpeningOverlayComponent,
@@ -81,9 +79,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly balance = computed(() => this.shopService.balance());
 
   readonly classicPacks = computed(() => this.packs().filter(p => !p.elementType));
-  readonly elementalPacks = computed(() => this.packs().filter(p => !!p.elementType));
-
-  readonly selectedPackCategory = signal<'classic' | 'elemental'>('classic');
+  readonly elementalPacks = computed(() => this.packs().filter(p => !!p.elementType && p.elementType !== 'Colorless'));
 
   readonly errorMsg = signal('');
 
@@ -97,7 +93,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly historyLoading = signal(true);
   readonly historyPage = signal<PageResponse<PaymentHistory> | null>(null);
   readonly currentPage = signal(0);
-  readonly pageSize = signal(10);
+  readonly pageSize = signal(this.calcPageSize(window.innerHeight));
 
   // Multi-pack opening: todos los sobres comprados se abren al confirmar y se
   // pasan como batch al overlay, que maneja selector → apertura → summary total.
@@ -109,12 +105,30 @@ export class ShopComponent implements OnInit, OnDestroy {
   readonly isOpening = computed(() => this.openingBatch().length > 0);
   readonly isModalOpen = computed(() => this.selectedPackForModal() !== null);
 
+  private calcPageSize(vh: number): number {
+    const reserved = 200;
+    const rowHeight = 62;
+    return Math.max(3, Math.floor((vh - reserved) / rowHeight));
+  }
+
   ngOnInit() {
     const hasPaymentCallback = !!this.route.snapshot.queryParamMap.get('payment');
     this.loadPacks(hasPaymentCallback);
     this.loadCoinPackages();
-    this.loadHistory();
+    this.loadHistory(0, this.pageSize());
     this.handlePaymentCallback();
+
+    fromEvent(window, 'resize').pipe(
+      debounceTime(300),
+      takeUntil(this.destroy$),
+    ).subscribe(() => {
+      const newSize = this.calcPageSize(window.innerHeight);
+      if (newSize !== this.pageSize()) {
+        this.pageSize.set(newSize);
+        this.currentPage.set(0);
+        this.loadHistory(0, newSize);
+      }
+    });
 
     const initialTab = this.route.snapshot.queryParamMap.get('tab') as ShopTabId | null;
     if (initialTab && (['featured', 'packs', 'coins', 'history'] as const).includes(initialTab)) {
@@ -139,7 +153,7 @@ export class ShopComponent implements OnInit, OnDestroy {
     });
   }
 
-  private loadHistory(page = 0, size = 10): void {
+  private loadHistory(page = 0, size = this.pageSize()): void {
     this.historyLoading.set(true);
     this.shopService.getPaymentHistory(page, size).subscribe({
       next: page => {
@@ -219,16 +233,12 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.activeTab.set(tabId);
   }
 
-  onPackCategoryChange(category: 'classic' | 'elemental'): void {
-    this.selectedPackCategory.set(category);
-  }
-
   /** Called from carousel or grid when user clicks BUY */
   onBuyPack(pack: BoosterPack): void {
     this.selectedPackForModal.set(pack);
   }
 
-  /** Modal confirmed with quantity: abre los N sobres y arma el batch. */
+  /** Modal confirmed with quantity: compra N sobres en una sola transacción y arma el batch. */
   onModalConfirm(quantity: number): void {
     const pack = this.selectedPackForModal();
     if (!pack) return;
@@ -239,8 +249,7 @@ export class ShopComponent implements OnInit, OnDestroy {
     const index = this.packs().findIndex(p => p.id === pack.id);
     const theme = this.themeService.getTheme(pack, index);
 
-    const opens = Array.from({ length: quantity }, () => this.shopService.openPack(pack.id));
-    concat(...opens).pipe(toArray(), takeUntil(this.destroy$)).subscribe({
+    this.shopService.openPacks(pack.id, quantity).pipe(takeUntil(this.destroy$)).subscribe({
       next: (results) => {
         this.collectionService.invalidateAll();
         const batch: OpeningBatchItem[] = results.map(r => ({

@@ -47,34 +47,20 @@
     <!-- CARD PACKS TAB -->
     @if (activeTab() === 'packs') {
       <div class="tab-content packs-content">
-        <div class="packs-wrapper">
-          <app-pack-category-selector
-            [selected]="selectedPackCategory()"
-            (categoryChange)="onPackCategoryChange($event)"
+        <div class="packs-container">
+          <app-classic-pack-shelf
+            [packs]="classicPacks()"
+            [loading]="packsLoading()"
+            [disabled]="isOpening()"
+            (buyPack)="onBuyPack($event)"
           />
-
-          <div class="packs-view-wrapper">
-            @switch (selectedPackCategory()) {
-              @case ('classic') {
-                <app-classic-pack-shelf
-                  class="packs-view"
-                  [packs]="classicPacks()"
-                  [loading]="packsLoading()"
-                  [disabled]="isOpening()"
-                  (buyPack)="onBuyPack($event)"
-                />
-              }
-              @case ('elemental') {
-                <app-elemental-pack-grid
-                  class="packs-view"
-                  [packs]="elementalPacks()"
-                  [loading]="packsLoading()"
-                  [disabled]="isOpening()"
-                  (buyPack)="onBuyPack($event)"
-                />
-              }
-            }
-          </div>
+          <div class="section-divider"></div>
+          <app-elemental-pack-grid
+            [packs]="elementalPacks()"
+            [loading]="packsLoading()"
+            [disabled]="isOpening()"
+            (buyPack)="onBuyPack($event)"
+          />
         </div>
       </div>
     }

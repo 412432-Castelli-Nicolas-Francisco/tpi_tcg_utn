@@ -4,6 +4,6 @@ import { Pipe, PipeTransform } from '@angular/core';
 export class CoinsFormatPipe implements PipeTransform {
   transform(value: number | null | undefined): string {
     if (value == null) return '';
-    return `🪙 ${value.toLocaleString('es-AR')}`;
+    return value.toLocaleString('es-AR');
   }
 }

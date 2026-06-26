@@ -6,10 +6,16 @@
   <div class="summary-grid" [class.ten]="groupedCards().length === 10" [class.twelve]="groupedCards().length === 12">
     @for (c of groupedCards(); track c.id; let i = $index) {
       <div class="summary-card"
+        role="button"
+        tabindex="0"
         [class.has-shimmer]="isHighRarity(c.rarity)"
+        [class.has-rare-border]="isRareBorder(c.rarity)"
         [style.--rarity-color]="getRarityColor(c.rarity)"
         [style.--rarity-glow]="getRarityGlow(c.rarity)"
         [style.animation-delay]="(i * 0.08) + 's'"
+        (click)="openSpotlight(c)"
+        (keydown.enter)="openSpotlight(c)"
+        (keydown.space)="$event.preventDefault(); openSpotlight(c)"
       >
         @if (c.isNew) {
           <span class="new-badge">{{ 'SHOP.PACK_SUMMARY.NEW' | translate }}</span>
@@ -26,6 +32,11 @@
         </div>
         <div class="summary-name">{{ c.name }}</div>
         <div class="summary-rarity">{{ getRarityLabel(c.rarity) }}</div>
+        @if (isRareBorder(c.rarity)) {
+          <div class="rare-border-ring"
+               [class.rare-border--holo-ex]="c.rarity === 'Rare Holo EX'"
+               [class.rare-border--ultra]="c.rarity === 'Rare Ultra'"></div>
+        }
       </div>
     }
   </div>
@@ -39,3 +50,17 @@
     }
   </div>
 </div>
+
+@if (spotlightCard(); as card) {
+  <div class="card-detail-backdrop" (click)="closeSpotlight()" role="dialog" aria-modal="true">
+    <div class="card-detail-modal" (click)="$event.stopPropagation()">
+      <button class="card-detail-close" type="button" (click)="closeSpotlight()" [attr.aria-label]="'COMMON.CLOSE' | translate">
+        <ng-icon name="heroXMark" size="18" />
+      </button>
+      @if (card.count > 1) {
+        <span class="card-detail-count">×{{ card.count }}</span>
+      }
+      <app-card-detail displayMode="split" [cardId]="card.id" [cardName]="card.name" (close)="closeSpotlight()" />
+    </div>
+  </div>
+}

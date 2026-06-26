@@ -30,17 +30,19 @@ describe('ShopService', () => {
     http.expectOne(`${BASE}/shop/packs`).flush([]);
   });
 
-  it('openPack() POSTs and updates balance', () => {
-    service.openPack(1).subscribe();
-    http.expectOne(`${BASE}/shop/packs/1/open`).flush({ newBalance: 500, cards: [] });
+  it('openPacks() POSTs with quantity and updates balance', () => {
+    service.openPacks(1, 2).subscribe(packs => expect(packs.length).toBe(2));
+    const req = http.expectOne(`${BASE}/shop/packs/1/open`);
+    expect(req.request.body).toEqual({ quantity: 2 });
+    req.flush({ newBalance: 500, packs: [{ cards: [] }, { cards: [] }] });
     expect(service.balance()).toBe(500);
   });
 
-  it('openPack() sets coinDelta when previous balance exists', fakeAsync(() => {
+  it('openPacks() sets coinDelta when previous balance exists', fakeAsync(() => {
     service.getBalance().subscribe();
     http.expectOne(`${BASE}/users/me/balance`).flush({ balance: 1000 });
-    service.openPack(1).subscribe();
-    http.expectOne(`${BASE}/shop/packs/1/open`).flush({ newBalance: 900, cards: [] });
+    service.openPacks(1, 1).subscribe();
+    http.expectOne(`${BASE}/shop/packs/1/open`).flush({ newBalance: 900, packs: [{ cards: [] }] });
     expect(service.coinDelta()).toBe(-100);
     tick(1600);
     expect(service.coinDelta()).toBeNull();

@@ -889,7 +889,7 @@
       "ELEMENTAL": "A thematic pack with {{count}} {{type}}-type cards.",
       "XY1_BASIC": "A standard booster pack from the XY Base Set. 10 cards per pack.",
       "XY1_HOLO": "A premium booster pack with a guaranteed holographic rare. 10 cards per pack.",
-      "XY1_EX": "An elite booster pack with a chance at EX and Ultra Rare cards. 10 cards per pack."
+      "XY1_EX": "An elite booster pack with a chance at EX and Ultra Rare cards. 5 cards per pack."
     },
     "PACK_CAROUSEL": {
       "ARIA": "Card packs carousel",
@@ -933,11 +933,12 @@
     },
     "ELEMENTAL_GRID": {
       "ARIA": "Elemental forces packs",
-      "ARIA_PILL": "{{type}} packs"
+      "ARIA_PILL": "{{type}} packs",
+      "TITLE": "Elementals"
     },
     "CLASSIC_SHELF": {
       "ARIA": "Classic series packs",
-      "TITLE": "⚔️ Classic Series"
+      "TITLE": "Classic Series"
     },
     "QUANTITY_MODAL": {
       "ARIA": "Select quantity",
@@ -985,8 +986,8 @@
       "STEP_3": "Receive your coins",
       "SECURE": "Secure payments with Mercado Pago",
       "INSTANT": "Instant delivery",
-      "BEST_VALUE": "⭐ BEST VALUE",
-      "MOST_POPULAR": "🔥 MOST POPULAR"
+      "BEST_VALUE": "BEST VALUE",
+      "MOST_POPULAR": "MOST POPULAR"
     },
     "COIN_CARD": {
       "FREE": "+{{percent}}% FREE",

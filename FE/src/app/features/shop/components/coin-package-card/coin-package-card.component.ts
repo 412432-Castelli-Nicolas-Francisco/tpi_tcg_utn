@@ -84,6 +84,14 @@ export class CoinPackageCardComponent {
     return 'rgba(139,90,43,0.5)';
   });
 
+  readonly badgeIcon = computed<string | null>(() => {
+    if (this.tier() === 'platinum') return 'heroSparkles';
+    if (this.tier() === 'silver') return 'heroFire';
+    return null;
+  });
+
+  readonly platinumOldPriceArs = 130;
+
   readonly savingsPercent = computed(() => {
     const base = this.basePricePerThousand();
     const mine = this.pricePerThousand();

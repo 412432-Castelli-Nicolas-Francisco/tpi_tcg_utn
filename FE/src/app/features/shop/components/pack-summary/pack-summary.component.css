@@ -1,3 +1,75 @@
+/* ── Card detail modal (split view, igual que en collection) ── */
+.card-detail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(10px);
+  animation: backdropIn 0.25s ease both;
+}
+
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.card-detail-modal {
+  position: relative;
+  width: min(900px, 92vw);
+  height: min(86vh, 600px);
+  background: #12121a;
+  border: 1px solid rgba(201, 162, 39, 0.18);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: modalIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  display: flex;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.94); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.card-detail-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.card-detail-close:hover {
+  background: rgba(244, 63, 94, 0.15);
+  color: #f43f5e;
+}
+
+.card-detail-count {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  font-size: 11px;
+  font-weight: 500;
+  color: #e8c547;
+  background: rgba(232, 197, 71, 0.12);
+  border: 1px solid rgba(232, 197, 71, 0.3);
+  padding: 3px 9px;
+  border-radius: 7px;
+}
+
 .summary-stage {
   display: flex;
   flex-direction: column;
@@ -82,6 +154,7 @@
   animation: summaryCardIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   position: relative;
   overflow: hidden;
+  cursor: pointer;
 }
 
 .summary-card:hover {
@@ -221,6 +294,48 @@
 
 .summary-btn.primary:hover {
   background-position: right center;
+}
+
+/* ── Rotating gradient border (Holo EX / Ultra Rare) ── */
+
+@property --rotate {
+  syntax: "<angle>";
+  initial-value: 132deg;
+  inherits: false;
+}
+
+@keyframes rare-border-spin {
+  0%   { --rotate: 0deg; }
+  100% { --rotate: 360deg; }
+}
+
+.summary-card.has-rare-border {
+  border-color: transparent;
+}
+
+.rare-border-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  padding: 2px;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: xor;
+  -webkit-mask-composite: xor;
+  animation: rare-border-spin 2.5s linear infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.rare-border--holo-ex {
+  background-image: linear-gradient(var(--rotate), #fde68a, #f59e0b 43%, #b45309);
+}
+
+.rare-border--ultra {
+  background-image: linear-gradient(var(--rotate), #5ddcff, #3c67e3 43%, #4e00c2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rare-border-ring { animation: none; }
 }
 
 @media (max-width: 768px) {

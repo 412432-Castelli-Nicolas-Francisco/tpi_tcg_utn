@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RarityService } from '../../services/rarity.service';
+import { CardDetailComponent } from '../../../pokedex/cards/card-detail/card-detail.component';
+import { NgIconComponent } from '@ng-icons/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
 export interface SummaryCard {
@@ -15,7 +17,7 @@ export interface GroupedSummaryCard extends SummaryCard {
 @Component({
   selector: 'app-pack-summary',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, CardDetailComponent, NgIconComponent],
   templateUrl: './pack-summary.component.html',
   styleUrl: './pack-summary.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +33,17 @@ export class PackSummaryComponent {
   readonly close = output<void>();
   readonly goToCollection = output<void>();
   readonly next = output<void>();
+
+  /** Carta abierta en el modal de detalle (spotlight), igual que en collection. */
+  readonly spotlightCard = signal<GroupedSummaryCard | null>(null);
+
+  openSpotlight(card: GroupedSummaryCard): void {
+    this.spotlightCard.set(card);
+  }
+
+  closeSpotlight(): void {
+    this.spotlightCard.set(null);
+  }
 
   /** Agrupa copias de la misma carta (por id), preservando el orden de aparición. */
   readonly groupedCards = computed<GroupedSummaryCard[]>(() => {
@@ -63,5 +76,9 @@ export class PackSummaryComponent {
 
   isHighRarity(rarity: string): boolean {
     return this.rarityService.isHighRarity(rarity);
+  }
+
+  isRareBorder(rarity: string): boolean {
+    return rarity === 'Rare Holo EX' || rarity === 'Rare Ultra';
   }
 }

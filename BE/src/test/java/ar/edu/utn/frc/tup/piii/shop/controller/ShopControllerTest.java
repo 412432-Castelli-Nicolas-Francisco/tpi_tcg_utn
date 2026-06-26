@@ -1,7 +1,9 @@
 package ar.edu.utn.frc.tup.piii.shop.controller;
 
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.shop.dto.BatchPackOpenResult;
 import ar.edu.utn.frc.tup.piii.shop.dto.BoosterPackResponse;
+import ar.edu.utn.frc.tup.piii.shop.dto.OpenPackRequest;
 import ar.edu.utn.frc.tup.piii.shop.dto.PackOpenResult;
 import ar.edu.utn.frc.tup.piii.shop.service.ShopService;
 import org.junit.jupiter.api.Test;
@@ -16,8 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
-// PackOpenResult is a record (final), so we use real instances instead of mocks
 
 @ExtendWith(MockitoExtension.class)
 class ShopControllerTest {
@@ -41,26 +41,27 @@ class ShopControllerTest {
     void openPack_extracts_user_id_from_user_principal() {
         User user = new User();
         user.setId(5L);
-        PackOpenResult expectedResult = new PackOpenResult(List.of(), 500L);
-        when(shopService.openPack(1L, 5L)).thenReturn(expectedResult);
+        BatchPackOpenResult expected = new BatchPackOpenResult(List.of(new PackOpenResult(List.of(), 500L)), 500L);
+        when(shopService.openPacks(1L, 5L, 1)).thenReturn(expected);
 
         ShopController controller = new ShopController(shopService);
-        PackOpenResult result = controller.openPack(1L, user);
+        BatchPackOpenResult result = controller.openPack(1L, new OpenPackRequest(1), user);
 
-        assertThat(result).isEqualTo(expectedResult);
-        verify(shopService).openPack(1L, 5L);
+        assertThat(result).isEqualTo(expected);
+        verify(shopService).openPacks(1L, 5L, 1);
     }
 
     @Test
     void openPack_extracts_user_id_from_non_user_principal() {
         UserDetails principal = mock(UserDetails.class);
         when(principal.getUsername()).thenReturn("10");
-        PackOpenResult expectedResult = new PackOpenResult(List.of(), 300L);
-        when(shopService.openPack(2L, 10L)).thenReturn(expectedResult);
+        BatchPackOpenResult expected = new BatchPackOpenResult(List.of(new PackOpenResult(List.of(), 300L)), 300L);
+        when(shopService.openPacks(2L, 10L, 1)).thenReturn(expected);
 
         ShopController controller = new ShopController(shopService);
-        PackOpenResult result = controller.openPack(2L, principal);
+        BatchPackOpenResult result = controller.openPack(2L, new OpenPackRequest(1), principal);
 
-        assertThat(result).isEqualTo(expectedResult);
+        assertThat(result).isEqualTo(expected);
+        verify(shopService).openPacks(2L, 10L, 1);
     }
 }

@@ -1,6 +1,9 @@
 <section class="classic-shelf" [attr.aria-label]="'SHOP.CLASSIC_SHELF.ARIA' | translate">
   <div class="shelf-header">
-    <h2 class="shelf-title">{{ 'SHOP.CLASSIC_SHELF.TITLE' | translate }}</h2>
+    <h2 class="shelf-title">
+      <ng-icon name="heroArchiveBox" size="16" aria-hidden="true" />
+      {{ 'SHOP.CLASSIC_SHELF.TITLE' | translate }}
+    </h2>
   </div>
 
   @if (loading()) {
@@ -20,6 +23,7 @@
               [index]="i"
               [disabled]="disabled()"
               variant="classic"
+              [showBadges]="false"
               (buy)="buyPack.emit($event)"
             />
           </div>

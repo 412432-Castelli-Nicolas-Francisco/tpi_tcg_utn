@@ -36,6 +36,7 @@ export class PackCardComponent {
   readonly variant = input<PackVariant>('elemental');
   readonly compact = input<boolean>(false);
   readonly large = input<boolean>(false);
+  readonly showBadges = input<boolean>(true);
 
   readonly buy = output<BoosterPack>();
 

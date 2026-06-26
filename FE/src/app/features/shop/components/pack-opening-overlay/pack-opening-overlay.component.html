@@ -1,4 +1,4 @@
-<div class="pack-overlay" role="dialog" aria-modal="true" [attr.aria-label]="'SHOP.PACK_OVERLAY.ARIA' | translate">
+<div class="pack-overlay" role="dialog" aria-modal="true" [attr.aria-label]="'SHOP.PACK_OVERLAY.ARIA' | translate" [class.closing]="closing()">
   <!-- Grid de papel cuadriculado de fondo (todas las etapas) -->
   <div class="pack-grid" aria-hidden="true"></div>
   <div class="pack-cosmos"></div>
@@ -21,7 +21,7 @@
 
   <!-- SELECTOR 3D (multi-sobre) -->
   @if (phase() === 'selector') {
-    <div class="selector-stage">
+    <div class="selector-stage" [class.exiting]="selectorExiting()">
       <div class="selector-title">{{ 'SHOP.PACK_OVERLAY.SELECTOR_TITLE' | translate }}</div>
 
       <div class="selector-viewport">
@@ -62,7 +62,6 @@
   <!-- INTRO -->
   @if (phase() === 'intro') {
     <div class="pack-stage" [class.exiting]="introExiting()" (click)="startOpening()">
-      <div class="pack-title-eyebrow">{{ 'SHOP.PACK_OVERLAY.INTRO_EYEBROW' | translate }}</div>
       <div class="pack-title-main">{{ pack().name }}</div>
       <div class="pack-3d"
         [class.has-image]="!!theme().imageUrl"

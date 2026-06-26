@@ -21,6 +21,11 @@ export interface PackOpenResult {
   newBalance: number;
 }
 
+export interface BatchPackOpenResult {
+  packs: PackOpenResult[];
+  newBalance: number;
+}
+
 export interface PaymentHistory {
   paymentId: number;
   amount: number;

@@ -47,7 +47,7 @@ export class PackCarouselComponent implements AfterViewChecked, OnDestroy {
     const grass    = all.find(p => p.elementType === 'Grass');
     const fire     = all.find(p => p.elementType === 'Fire');
     const water    = all.find(p => p.elementType === 'Water');
-    return [basic, ex, grass, fire, water].filter((p): p is BoosterPack => !!p);
+    return [ex, basic, grass, fire, water].filter((p): p is BoosterPack => !!p);
   }
 
   // buildSeamlessLoop needs items.length > 15 (with spacing=0.1) for positive segment durations.

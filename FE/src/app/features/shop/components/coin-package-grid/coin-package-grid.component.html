@@ -1,35 +1,6 @@
 <section class="grid-section" [attr.aria-label]="'SHOP.COIN_GRID.ARIA' | translate">
-  <!-- Balance Header -->
-  <div class="balance-header">
-    <div class="balance-visual">
-      <app-coin-icon class="balance-coin balance-coin--back" />
-      <app-coin-icon class="balance-coin balance-coin--mid" />
-      <app-coin-icon class="balance-coin balance-coin--front" />
-    </div>
-    <div class="balance-info">
-      <span class="balance-label">{{ 'SHOP.COIN_GRID.BALANCE_LABEL' | translate }}</span>
-      <span class="balance-amount">{{ 'SHOP.COIN_GRID.BALANCE_AMOUNT' | translate: {amount: balance() | coinsFormat} }}</span>
 
-    </div>
-  </div>
-
-  <!-- How it works (now on top) -->
-  <div class="how-section">
-    <h3 class="how-title">{{ 'SHOP.COIN_GRID.HOW_TITLE' | translate }}</h3>
-    <div class="how-steps">
-      @for (step of howItWorksSteps; track step.icon; let i = $index) {
-        @if (i > 0) {
-          <div class="step-connector"></div>
-        }
-        <div class="how-step">
-          <span class="step-num">{{ i + 1 }}</span>
-          <ng-icon [name]="step.icon" class="step-icon" aria-hidden="true" />
-          <span class="step-text">{{ step.labelKey | translate }}</span>
-        </div>
-      }
-    </div>
-  </div>
-
+  
   @if (loading()) {
     <div class="grid-loading">
       @for (i of [1, 2, 3]; track i) {
@@ -52,6 +23,22 @@
     </div>
   }
 
+  <!-- How it works -->
+  <div class="how-section">
+    <h3 class="how-title">{{ 'SHOP.COIN_GRID.HOW_TITLE' | translate }}</h3>
+    <div class="how-steps">
+      @for (step of howItWorksSteps; track step.icon; let i = $index) {
+        @if (i > 0) {
+          <div class="step-connector"></div>
+        }
+        <div class="how-step">
+          <span class="step-num">{{ i + 1 }}</span>
+          <ng-icon [name]="step.icon" class="step-icon" aria-hidden="true" />
+          <span class="step-text">{{ step.labelKey | translate }}</span>
+        </div>
+      }
+    </div>
+  </div>
   <!-- Security badge -->
   <div class="security-badge">
     <ng-icon name="heroShieldCheck" size="16" class="security-icon" />

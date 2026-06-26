@@ -72,6 +72,10 @@ export class PackOpeningOverlayComponent {
   readonly flips = signal(0);
   /** Transición intro (sobre flotante) → opening (desfragmentación). */
   readonly introExiting = signal(false);
+  /** Transición selector 3D → intro (fade out del selector). */
+  readonly selectorExiting = signal(false);
+  /** Animación de salida del overlay completo (close / goToCollection). */
+  readonly closing = signal(false);
 
   /* ── Modelo de flip continuo: dos caras (A/B) que alternan contenido ──
      A es visible en giros pares, B en impares. A la cara OCULTA se le precarga
@@ -236,21 +240,30 @@ export class PackOpeningOverlayComponent {
     this.selectedRingIndex.set((this.selectedRingIndex() + 1) % n);
   }
 
+  /** Duración del fade out del selector antes de mostrar la intro (ms). */
+  private static readonly SELECTOR_FADE_MS = 350;
+
   /** Click en un sobre: si es el del frente lo abre, si no lo trae al frente. */
   onSelectorPackClick(ringIndex: number): void {
+    if (this.selectorExiting()) return;
     if (ringIndex === this.selectedRingIndex()) {
-      this.selectPack(this.remaining()[ringIndex]);
+      const batchIndex = this.remaining()[ringIndex];
+      // Fade out del selector → recién después se muestra el sobre flotante (intro).
+      this.selectorExiting.set(true);
+      setTimeout(() => {
+        this.selectorExiting.set(false);
+        this.selectPack(batchIndex);
+      }, PackOpeningOverlayComponent.SELECTOR_FADE_MS);
     } else {
       this.selectedRingIndex.set(ringIndex);
     }
   }
 
-  /** Abre un sobre del batch: va directo a la desfragmentación. */
+  /** Selecciona un sobre del batch y muestra su sobre flotante (intro) antes de abrir. */
   selectPack(batchIndex: number): void {
-    this.audioService.playSfx('/audio/pack-opening.mp3');
     this.currentIndex.set(batchIndex);
-    this.phase.set('opening');
-    requestAnimationFrame(() => requestAnimationFrame(() => this.startDisintegration()));
+    this.introExiting.set(false);
+    this.phase.set('intro');
   }
 
   /** Salta toda la secuencia → summary total de todos los sobres. */
@@ -273,7 +286,7 @@ export class PackOpeningOverlayComponent {
     if (rem.length === 0) {
       this.phase.set('total-summary');
     } else if (rem.length === 1) {
-      this.selectPack(rem[0]); // último sobre: se abre automáticamente
+      this.selectPack(rem[0]); // último sobre: muestra el sobre flotante (sin selector)
     } else {
       this.goSelector();
     }
@@ -571,22 +584,35 @@ export class PackOpeningOverlayComponent {
     const wrap = event.currentTarget as HTMLElement;
     const front = wrap.querySelector('.pack-front') as HTMLElement | null;
     if (!front) return;
+    // Quitar `.tilting` reactiva la transición de transform (0.35s). Si cambiamos
+    // la clase y el transform en el mismo frame, el navegador no registra la
+    // transición a tiempo y el reset es instantáneo (el "temblor"). Forzamos un
+    // reflow para commitear la transición ANTES de cambiar el valor, y volvemos a
+    // una pose neutra EXPLÍCITA (no '') porque transicionar hacia `none` tampoco
+    // se interpola.
     front.classList.remove('tilting');
-    front.style.transform = '';
+    void front.offsetHeight; // fuerza reflow → la transición queda activa
+    front.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)';
+  }
+
+  private closeWithAnimation(emitFn: () => void): void {
+    if (this.closing()) return;
+    this.closing.set(true);
+    setTimeout(() => emitFn(), 350);
   }
 
   onEsc(): void {
     if (this.phase() === 'total-summary') {
-      this.close.emit();
+      this.closeWithAnimation(() => this.close.emit());
     }
   }
 
   onClose(): void {
-    this.close.emit();
+    this.closeWithAnimation(() => this.close.emit());
   }
 
   onGoToCollection(): void {
-    this.goToCollection.emit();
+    this.closeWithAnimation(() => this.goToCollection.emit());
   }
 
   toSummaryCards(list: RevealedCard[]): SummaryCard[] {

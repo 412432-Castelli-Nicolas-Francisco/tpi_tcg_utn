@@ -889,7 +889,7 @@
       "ELEMENTAL": "Un sobre temático con {{count}} cartas de tipo {{type}}.",
       "XY1_BASIC": "Un sobre estándar de la colección XY Base Set. 10 cartas por sobre.",
       "XY1_HOLO": "Un sobre premium con un holográfico raro garantizado. 10 cartas por sobre.",
-      "XY1_EX": "Un sobre de élite con posibilidad de cartas EX y Ultra Raras. 10 cartas por sobre."
+      "XY1_EX": "Un sobre de élite con posibilidad de cartas EX y Ultra Raras. 5 cartas por sobre."
     },
     "PACK_CAROUSEL": {
       "ARIA": "Carrusel de sobres de cartas",
@@ -933,11 +933,12 @@
     },
     "ELEMENTAL_GRID": {
       "ARIA": "Sobres de fuerzas elementales",
-      "ARIA_PILL": "Sobres {{type}}"
+      "ARIA_PILL": "Sobres {{type}}",
+      "TITLE": "Elementales"
     },
     "CLASSIC_SHELF": {
       "ARIA": "Sobres de series clásicas",
-      "TITLE": "⚔️ Series Clásicas"
+      "TITLE": "Series Clásicas"
     },
     "QUANTITY_MODAL": {
       "ARIA": "Seleccionar cantidad",
@@ -985,8 +986,8 @@
       "STEP_3": "Recibí tus monedas",
       "SECURE": "Pagos seguros con Mercado Pago",
       "INSTANT": "Entrega inmediata",
-      "BEST_VALUE": "⭐ MEJOR VALOR",
-      "MOST_POPULAR": "🔥 MÁS POPULAR"
+      "BEST_VALUE": "MEJOR VALOR",
+      "MOST_POPULAR": "MÁS POPULAR"
     },
     "COIN_CARD": {
       "FREE": "+{{percent}}% GRATIS",
