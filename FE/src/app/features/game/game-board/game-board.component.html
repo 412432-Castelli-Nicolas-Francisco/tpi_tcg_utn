@@ -16,13 +16,17 @@
   (exitRequested)="onSettingsExit()"
 />
 
-<!-- Floating toasts and modals (positioned via their own fixed CSS) -->
-<app-notification-center [myUserId]="myUserId()" />
+<!-- Stable notification lanes: combat on the right, turn/events on the left. -->
+<app-notification-center
+  [myUserId]="myUserId()"
+  [attackMessage]="combatBanner()"
+  [errorMessage]="actionError()"
+  [feedbackMessage]="actionFeedback()"
+  (dismissAttack)="combatBanner.set(null)"
+  (dismissError)="actionError.set(null)"
+  (dismissFeedback)="actionFeedback.set(null)"
+/>
 <app-between-turns-summary />
-
-@if (actionError(); as msg) {
-  <div class="action-error-toast" role="alert">{{ msg }}</div>
-}
 
 <!-- Frente C — visible warning when an action is taking longer than expected -->
 @if (warnSlowNetwork()) {
@@ -32,13 +36,6 @@
   </div>
 }
 
-@if (actionFeedback(); as msg) {
-  <div class="action-feedback-toast" role="status" aria-live="polite">{{ msg }}</div>
-}
-
-@if (combatBanner(); as banner) {
-  <div class="combat-banner" role="status" aria-live="polite">{{ banner }}</div>
-}
 
 @if (amIAwaitingPrize()) {
   <div class="prize-reminder-banner" role="alert" aria-live="assertive">

@@ -6,6 +6,7 @@
   effect,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
@@ -81,19 +82,63 @@ const TOAST_STACK_GAP_PX = 58;
   selector: 'app-notification-center',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="notification-center">
-      @for (toast of toasts(); track toast.id) {
-        <div
-          class="toast toast--{{ toast.type }}"
-          role="status"
-          aria-live="polite"
-          [class.toast--battle-position]="toast.lane === 'battle'"
-          [class.toast--action-position]="toast.lane === 'action'"
-          [class.toast--turn-position]="toast.lane === 'turn'"
-          [style.--toast-offset.px]="toast.offsetPx">
-          {{ toast.message }}
+    <div class="notification-center" aria-live="polite" aria-atomic="false">
+      <div class="notification-lane notification-lane--battle">
+        @if (attackMessage()) {
+          <button
+            type="button"
+            class="toast toast--attack"
+            (click)="dismissAttack.emit()"
+            [attr.aria-label]="dismissLabel()">
+            <span class="toast__marker" aria-hidden="true">⚔</span>
+            <span class="toast__message">{{ attackMessage() }}</span>
+            <span class="toast__close" aria-hidden="true">×</span>
+          </button>
+        }
+        @for (toast of battleToasts(); track toast.id) {
+          <button type="button" class="toast toast--{{ toast.type }}" (click)="dismiss(toast.id)" [attr.aria-label]="dismissLabel()">
+            <span class="toast__marker" aria-hidden="true">⚔</span>
+            <span class="toast__message">{{ toast.message }}</span>
+            <span class="toast__close" aria-hidden="true">×</span>
+          </button>
+        }
+      </div>
+
+      <div class="notification-left-hub">
+        <div class="notification-lane notification-lane--turn">
+          @for (toast of turnToasts(); track toast.id) {
+            <button type="button" class="toast toast--{{ toast.type }}" (click)="dismiss(toast.id)" [attr.aria-label]="dismissLabel()">
+              <span class="toast__marker" aria-hidden="true">↻</span>
+              <span class="toast__message">{{ toast.message }}</span>
+              <span class="toast__close" aria-hidden="true">×</span>
+            </button>
+          }
         </div>
-      }
+
+        <div class="notification-lane notification-lane--events">
+          @if (errorMessage()) {
+            <button type="button" class="toast toast--ko" (click)="dismissError.emit()" [attr.aria-label]="dismissLabel()">
+              <span class="toast__marker" aria-hidden="true">!</span>
+              <span class="toast__message">{{ errorMessage() }}</span>
+              <span class="toast__close" aria-hidden="true">×</span>
+            </button>
+          }
+          @if (feedbackMessage()) {
+            <button type="button" class="toast toast--prize" (click)="dismissFeedback.emit()" [attr.aria-label]="dismissLabel()">
+              <span class="toast__marker" aria-hidden="true">✓</span>
+              <span class="toast__message">{{ feedbackMessage() }}</span>
+              <span class="toast__close" aria-hidden="true">×</span>
+            </button>
+          }
+          @for (toast of actionToasts(); track toast.id) {
+            <button type="button" class="toast toast--{{ toast.type }}" (click)="dismiss(toast.id)" [attr.aria-label]="dismissLabel()">
+              <span class="toast__marker" aria-hidden="true">•</span>
+              <span class="toast__message">{{ toast.message }}</span>
+              <span class="toast__close" aria-hidden="true">×</span>
+            </button>
+          }
+        </div>
+      </div>
     </div>
   `,
   styles: [`
@@ -103,14 +148,43 @@ const TOAST_STACK_GAP_PX = 58;
       z-index: var(--z-toasts, 50);
       pointer-events: none;
     }
+    .notification-lane {
+      position: fixed;
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+      width: var(--message-lane-width, 260px);
+      pointer-events: none;
+    }
+    .notification-lane--battle {
+      right: var(--message-lane-right, 20rem);
+      top: calc(50% + 4.25rem);
+      align-items: stretch;
+    }
+    .notification-left-hub {
+      position: fixed;
+      top: calc(50% - 8.5rem);
+      left: 1rem;
+      display: grid;
+      grid-template-columns: repeat(2, var(--message-lane-width, 260px));
+      gap: .65rem;
+      align-items: start;
+      pointer-events: none;
+    }
+    .notification-left-hub .notification-lane {
+      position: static;
+    }
     .toast {
       --toast-accent: var(--gold, #c9a227);
       --toast-tint: rgba(201, 162, 39, .08);
-      position: fixed;
-      top: var(--message-lane-top, calc(50% - 4.5rem));
-      width: var(--message-lane-width, 260px);
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.15rem minmax(0, 1fr) 1rem;
+      align-items: center;
+      gap: .55rem;
+      width: 100%;
       max-width: calc(100vw - 2rem);
-      min-height: 2.75rem;
+      height: 3.25rem;
       padding: .65rem .85rem;
       border: 1px solid color-mix(in srgb, var(--toast-accent) 28%, transparent);
       border-radius: 8px;
@@ -120,54 +194,54 @@ const TOAST_STACK_GAP_PX = 58;
       font-weight: 400;
       font-size: .8rem;
       line-height: 1.35;
-      text-align: center;
+      text-align: left;
       box-shadow: 0 12px 28px rgba(0,0,0,.5);
       backdrop-filter: blur(10px);
       animation: slideInRight var(--game-modal-duration, 180ms) ease-out;
-      transform: translateY(var(--toast-offset, 0px));
+      pointer-events: auto;
+      cursor: pointer;
+      appearance: none;
+      transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
     }
-    .toast--battle-position {
-      right: var(--message-lane-right, 20rem);
-    }
-    .toast--action-position {
-      left: 1rem;
-      width: clamp(190px, 15vw, 270px);
-      animation-name: slideInLeft;
-    }
-    .toast--turn-position {
-      top: calc(50% + 1.1rem);
-      right: auto;
-      left: 1rem;
-      width: clamp(190px, 15vw, 270px);
-      animation-name: slideInLeft;
-    }
+    .notification-left-hub .toast { animation-name: slideInLeft; }
+    .toast:hover { border-color: color-mix(in srgb, var(--toast-accent) 58%, transparent); background: color-mix(in srgb, var(--toast-accent) 15%, transparent); }
+    .toast:active { transform: scale(.985); }
+    .toast:focus-visible { outline: 2px solid var(--toast-accent); outline-offset: 2px; }
+    .toast__marker { color: var(--toast-accent); font-size: .95rem; font-weight: 700; text-align: center; }
+    .toast__message { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .toast__close { color: color-mix(in srgb, var(--toast-accent) 70%, #fff); font-size: 1.05rem; opacity: .7; text-align: right; }
+    .toast--attack { --toast-accent: #60a5fa; --toast-tint: rgba(37, 99, 235, .13); }
     .toast--ko { --toast-accent: #f43f5e; --toast-tint: rgba(244, 63, 94, .08); }
     .toast--prize { --toast-accent: #c9a227; --toast-tint: rgba(201, 162, 39, .08); }
     .toast--status { --toast-accent: #a78bfa; --toast-tint: rgba(167, 139, 250, .08); }
     .toast--turn { --toast-accent: #e8c547; --toast-tint: rgba(201, 162, 39, .08); }
     .toast--info { --toast-accent: #8a8090; --toast-tint: rgba(138, 128, 144, .08); }
     @keyframes slideInRight {
-      from { transform: translate(24px, var(--toast-offset, 0px)); opacity: 0; }
-      to { transform: translate(0, var(--toast-offset, 0px)); opacity: 1; }
+      from { transform: translateX(24px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
     }
     @keyframes slideInLeft {
-      from { transform: translate(-24px, var(--toast-offset, 0px)); opacity: 0; }
-      to { transform: translate(0, var(--toast-offset, 0px)); opacity: 1; }
+      from { transform: translateX(-24px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
     }
-    @media (max-width: 900px) {
-      .toast {
+    @media (max-width: 1100px) {
+      .notification-left-hub { grid-template-columns: repeat(2, clamp(175px, 20vw, 220px)); }
+    }
+    @media (max-width: 700px) {
+      .notification-left-hub {
+        top: max(3.5rem, calc(env(safe-area-inset-top) + 3.5rem));
+        left: .75rem;
+        right: .75rem;
+        grid-template-columns: 1fr 1fr;
+      }
+      .notification-lane { width: auto; }
+      .notification-lane--battle {
         top: auto;
-        bottom: 5.5rem;
-        width: min(280px, calc(100vw - 2rem));
+        right: .75rem;
+        bottom: calc(var(--hand-zone-h, 112px) + 4.75rem + env(safe-area-inset-bottom));
+        width: min(280px, calc(100vw - 1.5rem));
       }
-      .toast--battle-position { right: 1rem; }
-      .toast--action-position { left: 1rem; bottom: 9.25rem; }
-      .toast--turn-position {
-        left: 1rem;
-        bottom: auto;
-        top: calc(50% + 2rem);
-        width: min(260px, calc(100vw - 2rem));
-      }
+      .toast { height: 3rem; padding: .55rem .65rem; font-size: .7rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       .toast { animation-duration: 1ms; }
@@ -182,9 +256,19 @@ export class NotificationCenterComponent implements OnDestroy {
   private readonly turnSound = new Audio('/audio/turn-notification.m4a');
 
   readonly myUserId = input<number | null>(null);
+  readonly attackMessage = input<string | null>(null);
+  readonly errorMessage = input<string | null>(null);
+  readonly feedbackMessage = input<string | null>(null);
+  readonly dismissAttack = output<void>();
+  readonly dismissError = output<void>();
+  readonly dismissFeedback = output<void>();
 
   private readonly _toasts = signal<Toast[]>([]);
   readonly toasts = computed(() => this._toasts());
+  readonly battleToasts = computed(() => this._toasts().filter((toast) => toast.lane === 'battle'));
+  readonly actionToasts = computed(() => this._toasts().filter((toast) => toast.lane === 'action'));
+  readonly turnToasts = computed(() => this._toasts().filter((toast) => toast.lane === 'turn'));
+  readonly dismissLabel = computed(() => this.translate.instant('GAME.NOTIFICATION.DISMISS'));
 
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
   private queueTimer: ReturnType<typeof setTimeout> | null = null;
@@ -216,6 +300,10 @@ export class NotificationCenterComponent implements OnDestroy {
     if (this.pendingAttackTimer) clearTimeout(this.pendingAttackTimer);
     if (this.queueTimer) clearTimeout(this.queueTimer);
     this.timers.forEach(clearTimeout);
+  }
+
+  dismiss(toastId: number): void {
+    this._toasts.update((toasts) => toasts.filter((toast) => toast.id !== toastId));
   }
 
   private handleToastEvent(event: GameEvent): void {
@@ -432,12 +520,13 @@ export class NotificationCenterComponent implements OnDestroy {
       case 'ATTACK_DECLARED':
       case 'DAMAGE_DEALT':
       case 'POKEMON_KO':
+      case 'ENERGY_DISCARDED':
+        return 'battle';
       case 'STATUS_APPLIED':
       case 'STATUS_BLOCKED':
       case 'STATUS_REMOVED':
       case 'BETWEEN_TURNS_DAMAGE':
-      case 'ENERGY_DISCARDED':
-        return 'battle';
+        return 'action';
       default:
         return 'action';
     }

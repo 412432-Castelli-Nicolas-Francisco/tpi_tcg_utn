@@ -52,7 +52,7 @@ services:
       OAUTH_GOOGLE_SECRET: ${OAUTH_GOOGLE_SECRET:-dummy}
       MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
       MP_SANDBOX: ${MP_SANDBOX:-true}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8088}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8088,http://127.0.0.1:8088,http://*:8088}
       # Tracing: exporta los spans por OTLP/HTTP al servicio Tempo (ver más abajo).
       OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
       TRACING_SAMPLING: ${TRACING_SAMPLING:-1.0}

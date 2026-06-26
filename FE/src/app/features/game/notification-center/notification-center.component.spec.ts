@@ -327,12 +327,12 @@ describe('NotificationCenterComponent', () => {
     expect((component as any).laneFor('POKEMON_KO')).toBe('battle');
   });
 
-  it('laneFor() retorna battle para STATUS_APPLIED', () => {
-    expect((component as any).laneFor('STATUS_APPLIED')).toBe('battle');
+  it('laneFor() ubica STATUS_APPLIED junto a los estados del oponente', () => {
+    expect((component as any).laneFor('STATUS_APPLIED')).toBe('action');
   });
 
-  it('laneFor() retorna battle para BETWEEN_TURNS_DAMAGE', () => {
-    expect((component as any).laneFor('BETWEEN_TURNS_DAMAGE')).toBe('battle');
+  it('laneFor() ubica BETWEEN_TURNS_DAMAGE junto a los estados del oponente', () => {
+    expect((component as any).laneFor('BETWEEN_TURNS_DAMAGE')).toBe('action');
   });
 
   it('laneFor() retorna battle para ENERGY_DISCARDED', () => {

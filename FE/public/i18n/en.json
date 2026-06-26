@@ -1463,6 +1463,7 @@
       "A_POKEMON": "a Pokemon"
     },
     "NOTIFICATION": {
+      "DISMISS": "Dismiss notification",
       "KNOCKED_OUT": "Pokemon knocked out!",
       "PLAYED_BENCH": "{{label}} played a Pokemon to the Bench.",
       "ATTACHED_ENERGY": "{{label}} attached an Energy card.",

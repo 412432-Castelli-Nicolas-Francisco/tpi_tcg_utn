@@ -470,7 +470,7 @@
 }
 @keyframes inspect-fade { from { opacity: 0; } to { opacity: 1; } }
 
-/* Layout split: carta pegada a la izquierda (95vh de alto) + info a la derecha. */
+/* Layout split: carta pegada a la izquierda (85vh de alto) + info a la derecha. */
 .collectible-inspect-layout {
   display: flex;
   align-items: center;
@@ -486,8 +486,8 @@
   flex: 0 0 auto;
 }
 .collectible-inspect-wrap .holo-card {
-  height: 95vh;
-  width: calc(95vh * 0.7143);
+  height: 85vh;
+  width: calc(85vh * 0.7143);
   max-width: 60vw;
   --card-aspect: 0.7143;
 }

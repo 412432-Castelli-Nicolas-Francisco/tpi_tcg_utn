@@ -1457,6 +1457,7 @@
       "A_POKEMON": "un Pokemon"
     },
     "NOTIFICATION": {
+      "DISMISS": "Descartar notificación",
       "KNOCKED_OUT": "¡Pokemon debilitado!",
       "PLAYED_BENCH": "{{label}} jugó un Pokemon a la Banca.",
       "ATTACHED_ENERGY": "{{label}} asignó una carta de Energía.",
