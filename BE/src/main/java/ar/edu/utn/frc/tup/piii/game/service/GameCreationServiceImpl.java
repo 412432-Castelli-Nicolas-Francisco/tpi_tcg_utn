@@ -134,6 +134,7 @@ public class GameCreationServiceImpl implements GameCreationService {
         List<Card> botCards = expandDeck(botDeck.getId());
 
         String personality = BOT_PERSONALITIES[random.nextInt(BOT_PERSONALITIES.length)];
+        String language = "en".equalsIgnoreCase(request.language()) ? "en" : "es";
         Game game = gameRepository.save(Game.builder()
             .matchType("PVE")
             .player1Id(userId)
@@ -142,6 +143,7 @@ public class GameCreationServiceImpl implements GameCreationService {
             .player2DeckId(botDeck.getId())
             .botDifficulty(difficulty)
             .botPersonality(personality)
+            .botLanguage(language)
             .status("ACTIVE")
             .turnNumber(0)
             .startedAt(LocalDateTime.now())

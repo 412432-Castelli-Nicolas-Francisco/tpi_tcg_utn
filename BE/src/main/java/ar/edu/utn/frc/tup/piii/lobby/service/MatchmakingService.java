@@ -284,7 +284,7 @@ public class MatchmakingService {
             .orElseThrow(() -> new IllegalStateException("QueueEntry not found for user " + user2Id));
 
         CreateGameResponse gameResponse = gameCreationService.createGame(user1Id,
-            new CreateGameRequest(entry1.getDeckId(), "QUEUE", null, user2Id, entry2.getDeckId(), null));
+            new CreateGameRequest(entry1.getDeckId(), "QUEUE", null, user2Id, entry2.getDeckId(), null, null));
 
         entry1.setStatus("MATCHED");
         entry2.setStatus("MATCHED");

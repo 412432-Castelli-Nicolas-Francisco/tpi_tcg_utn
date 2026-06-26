@@ -7,6 +7,7 @@ import SockJS from 'sockjs-client';
 import { environment } from '../../../../environments/environment';
 import { ACCESS_TOKEN_KEY } from '../../auth/shared/auth.service';
 import { GameService } from '../../game/game-board/game.service';
+import { SettingsService } from '../../../shared/services/settings.service';
 import { CreateGameResponse } from '../../game/game-board/game.models';
 import {
   DifficultyLevel,
@@ -21,6 +22,7 @@ import {
 export class MatchmakingService {
   private readonly http = inject(HttpClient);
   private readonly gameService = inject(GameService);
+  private readonly settings = inject(SettingsService);
   private readonly ngZone = inject(NgZone);
   private readonly base = `${environment.apiUrl}/matchmaking`;
 
@@ -37,6 +39,7 @@ export class MatchmakingService {
       deckId,
       matchType: 'PVE',
       botDifficulty: difficulty,
+      language: this.settings.language(),
     });
   }
 

@@ -105,7 +105,7 @@ class GameCreationServiceAdditionalTest {
     @Test
     void createGame_nullDeckId_throws400() {
         assertThatThrownBy(() -> service.createGame(42L,
-            new CreateGameRequest(null, "PVE", "EASY", null, null, null)))
+            new CreateGameRequest(null, "PVE", "EASY", null, null, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
@@ -113,7 +113,7 @@ class GameCreationServiceAdditionalTest {
     @Test
     void createGame_nullMatchType_throws400() {
         assertThatThrownBy(() -> service.createGame(42L,
-            new CreateGameRequest(10L, null, "EASY", null, null, null)))
+            new CreateGameRequest(10L, null, "EASY", null, null, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
@@ -125,7 +125,7 @@ class GameCreationServiceAdditionalTest {
     @Test
     void createGame_unsupportedMatchType_throws501() {
         assertThatThrownBy(() -> service.createGame(42L,
-            new CreateGameRequest(10L, "TOURNAMENT", null, null, null, null)))
+            new CreateGameRequest(10L, "TOURNAMENT", null, null, null, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_IMPLEMENTED));
     }
@@ -148,7 +148,7 @@ class GameCreationServiceAdditionalTest {
             .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(7L); return g; });
 
         CreateGameResponse response = service.createGame(userId,
-            new CreateGameRequest(10L, "PVE", null, null, null, null));
+            new CreateGameRequest(10L, "PVE", null, null, null, null, null));
 
         assertThat(response.gameId()).isEqualTo(7L);
         verify(gameEngine).initializeGame(eq(7L), eq(userId),
@@ -162,7 +162,7 @@ class GameCreationServiceAdditionalTest {
     @Test
     void createGame_room_missingPlayer2Id_throws400() {
         assertThatThrownBy(() -> service.createGame(42L,
-            new CreateGameRequest(10L, "ROOM", null, null, 20L, "ABC123")))
+            new CreateGameRequest(10L, "ROOM", null, null, 20L, "ABC123", null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
@@ -170,7 +170,7 @@ class GameCreationServiceAdditionalTest {
     @Test
     void createGame_room_missingPlayer2DeckId_throws400() {
         assertThatThrownBy(() -> service.createGame(42L,
-            new CreateGameRequest(10L, "ROOM", null, 43L, null, "ABC123")))
+            new CreateGameRequest(10L, "ROOM", null, 43L, null, "ABC123", null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
@@ -178,7 +178,7 @@ class GameCreationServiceAdditionalTest {
     @Test
     void createGame_room_missingRoomCode_throws400() {
         assertThatThrownBy(() -> service.createGame(42L,
-            new CreateGameRequest(10L, "ROOM", null, 43L, 20L, null)))
+            new CreateGameRequest(10L, "ROOM", null, 43L, 20L, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
@@ -204,7 +204,7 @@ class GameCreationServiceAdditionalTest {
             .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(8L); return g; });
 
         CreateGameResponse response = service.createGame(userId,
-            new CreateGameRequest(10L, "ROOM", null, player2Id, 20L, "ABC123"));
+            new CreateGameRequest(10L, "ROOM", null, player2Id, 20L, "ABC123", null));
 
         assertThat(response.gameId()).isEqualTo(8L);
         assertThat(response.status()).isEqualTo("ACTIVE");
@@ -219,7 +219,7 @@ class GameCreationServiceAdditionalTest {
     @Test
     void createGame_queue_missingPlayer2DeckId_throws400() {
         assertThatThrownBy(() -> service.createGame(42L,
-            new CreateGameRequest(10L, "QUEUE", null, 43L, null, null)))
+            new CreateGameRequest(10L, "QUEUE", null, 43L, null, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
@@ -245,7 +245,7 @@ class GameCreationServiceAdditionalTest {
             .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(9L); return g; });
 
         CreateGameResponse response = service.createGame(userId,
-            new CreateGameRequest(10L, "QUEUE", null, player2Id, 20L, null));
+            new CreateGameRequest(10L, "QUEUE", null, player2Id, 20L, null, null));
 
         assertThat(response.gameId()).isEqualTo(9L);
         verify(gameEngine).initializeGame(eq(9L), eq(userId), eq(player2Id), eq("QUEUE"), any(), any());
@@ -306,7 +306,7 @@ class GameCreationServiceAdditionalTest {
             .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(5L); return g; });
 
         CreateGameResponse response = service.createGame(userId,
-            new CreateGameRequest(10L, "PVE", "EASY", null, null, null));
+            new CreateGameRequest(10L, "PVE", "EASY", null, null, null, null));
         assertThat(response.gameId()).isEqualTo(5L);
     }
 

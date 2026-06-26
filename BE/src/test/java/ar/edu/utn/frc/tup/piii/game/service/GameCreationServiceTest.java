@@ -119,7 +119,7 @@ class GameCreationServiceTest {
             .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(7L); return g; });
 
         CreateGameResponse response = service.createGame(userId,
-            new CreateGameRequest(10L, "PVE", "EASY", null, null, null));
+            new CreateGameRequest(10L, "PVE", "EASY", null, null, null, null));
 
         assertThat(response.gameId()).isEqualTo(7L);
         assertThat(response.status()).isEqualTo("ACTIVE");
@@ -146,7 +146,7 @@ class GameCreationServiceTest {
     @Test
     void createGame_queue_missingPlayer2_throws400() {
         assertThatThrownBy(() -> service.createGame(42L,
-                new CreateGameRequest(10L, "QUEUE", null, null, null, null)))
+                new CreateGameRequest(10L, "QUEUE", null, null, null, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
 
@@ -159,7 +159,7 @@ class GameCreationServiceTest {
         when(deckRepository.findById(404L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.createGame(42L,
-                new CreateGameRequest(404L, "PVE", "EASY", null, null, null)))
+                new CreateGameRequest(404L, "PVE", "EASY", null, null, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
 
@@ -183,7 +183,7 @@ class GameCreationServiceTest {
         when(gameRepository.save(any(Game.class)))
             .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(1L); return g; });
 
-        service.createGame(42L, new CreateGameRequest(10L, "PVE", "EASY", null, null, null));
+        service.createGame(42L, new CreateGameRequest(10L, "PVE", "EASY", null, null, null, null));
 
         ArgumentCaptor<Game> captor = ArgumentCaptor.forClass(Game.class);
         verify(gameRepository).save(captor.capture());
@@ -197,7 +197,7 @@ class GameCreationServiceTest {
         when(deckRepository.findByUserIdAndIsStarterTrue(BOT_USER_ID)).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.createGame(42L,
-                new CreateGameRequest(10L, "PVE", "EASY", null, null, null)))
+                new CreateGameRequest(10L, "PVE", "EASY", null, null, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
     }
@@ -207,7 +207,7 @@ class GameCreationServiceTest {
         when(deckRepository.findById(10L)).thenReturn(Optional.of(humanDeck(10L, 99L)));
 
         assertThatThrownBy(() -> service.createGame(42L,
-                new CreateGameRequest(10L, "PVE", "EASY", null, null, null)))
+                new CreateGameRequest(10L, "PVE", "EASY", null, null, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
     }
@@ -226,7 +226,7 @@ class GameCreationServiceTest {
         when(gameRepository.save(any(Game.class)))
             .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(2L); return g; });
 
-        service.createGame(42L, new CreateGameRequest(10L, "PVE", "MEDIUM", null, null, null));
+        service.createGame(42L, new CreateGameRequest(10L, "PVE", "MEDIUM", null, null, null, null));
 
         ArgumentCaptor<Game> captor = ArgumentCaptor.forClass(Game.class);
         verify(gameRepository).save(captor.capture());
@@ -248,7 +248,7 @@ class GameCreationServiceTest {
         when(gameRepository.save(any(Game.class)))
             .thenAnswer(inv -> { Game g = inv.getArgument(0); g.setId(3L); return g; });
 
-        service.createGame(42L, new CreateGameRequest(10L, "PVE", "HARD", null, null, null));
+        service.createGame(42L, new CreateGameRequest(10L, "PVE", "HARD", null, null, null, null));
 
         ArgumentCaptor<Game> captor = ArgumentCaptor.forClass(Game.class);
         verify(gameRepository).save(captor.capture());
@@ -259,7 +259,7 @@ class GameCreationServiceTest {
     @Test
     void createGame_pve_invalidDifficulty_throws422() {
         assertThatThrownBy(() -> service.createGame(42L,
-                new CreateGameRequest(10L, "PVE", "ULTRA_HARD", null, null, null)))
+                new CreateGameRequest(10L, "PVE", "ULTRA_HARD", null, null, null, null)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                 assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
 

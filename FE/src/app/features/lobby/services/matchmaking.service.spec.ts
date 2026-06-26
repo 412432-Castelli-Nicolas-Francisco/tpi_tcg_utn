@@ -53,6 +53,7 @@ describe('MatchmakingService', () => {
         deckId: 1,
         matchType: 'PVE',
         botDifficulty: 'EASY',
+        language: 'es',
       });
       expect(res.gameId).toBe(42);
       done();
