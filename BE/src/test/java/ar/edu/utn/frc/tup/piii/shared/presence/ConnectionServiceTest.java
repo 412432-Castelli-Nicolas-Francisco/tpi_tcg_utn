@@ -11,8 +11,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -20,23 +20,20 @@ class ConnectionServiceTest {
 
     private static final Long USER_ID = 96L;
 
-    @Mock private PresenceService presenceService;
     @Mock private GameRepository gameRepository;
     @Mock private GameEngine gameEngine;
 
     @InjectMocks private ConnectionService connectionService;
 
     @Test
-    void onConnect_onlyUpdatesPresence() {
+    void onConnect_doesNotTouchGameState() {
         connectionService.onConnect(USER_ID);
 
-        verify(presenceService).markOnline(USER_ID);
-        verify(gameRepository, never()).findByPlayer1IdOrPlayer2Id(USER_ID, USER_ID);
-        verify(gameEngine, never()).handleReconnection(218L, USER_ID);
+        verifyNoInteractions(gameRepository, gameEngine);
     }
 
     @Test
-    void onDisconnect_onlyMarksLatestActiveGame() {
+    void onDisconnect_marksLatestActiveGame() {
         Game game = Game.builder().id(218L).status("ACTIVE").build();
         when(gameRepository
             .findFirstByStatusAndPlayer1IdOrStatusAndPlayer2IdOrderByStartedAtDescIdDesc(
@@ -45,9 +42,7 @@ class ConnectionServiceTest {
 
         connectionService.onDisconnect(USER_ID);
 
-        verify(presenceService).markOffline(USER_ID);
         verify(gameEngine).handleDisconnection(218L, USER_ID);
-        verify(gameRepository, never()).findByPlayer1IdOrPlayer2Id(USER_ID, USER_ID);
     }
 
     @Test
@@ -55,7 +50,6 @@ class ConnectionServiceTest {
         connectionService.onConnect(null);
         connectionService.onDisconnect(null);
 
-        verify(presenceService, never()).markOnline(null);
-        verify(presenceService, never()).markOffline(null);
+        verifyNoInteractions(gameRepository, gameEngine);
     }
 }
