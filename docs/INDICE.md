@@ -3,6 +3,8 @@
 Esta carpeta `docs/` contiene toda la documentacion del proyecto Codemon TCG bajo metodologia **Scrum** (sprints de 1 semana, 3 equipos en paralelo) e incluye el material operativo para trabajar con agentes de IA.
 
 > **Nuevo en el proyecto?** Leer primero [03-equipos/GUIA_PRIMER_DIA.md](03-equipos/GUIA_PRIMER_DIA.md) — prerequisitos, levantar el proyecto y comandos esenciales.
+>
+> **¿Evaluando la entrega?** Mapa de entregables obligatorios → ubicación en [ENTREGABLES.md](ENTREGABLES.md).
 
 ## Que hay en cada carpeta
 

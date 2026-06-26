@@ -4,6 +4,8 @@ Codemon TCG es un juego de cartas coleccionables online inspirado en Pokemon TCG
 
 El proyecto permite jugar partidas en tiempo real con mazos de 60 cartas del set **XY1** (146 cartas), coleccionar cartas, abrir sobres, armar mazos, competir por ranking y enfrentarse a un bot con personalidad argentina.
 
+> 📋 **¿Evaluando el proyecto?** Mapa de cada entregable obligatorio → ubicación exacta en **[docs/ENTREGABLES.md](docs/ENTREGABLES.md)**.
+
 ---
 
 ## Que es
@@ -118,6 +120,22 @@ Credenciales locales y detalles de verificacion: [CONTRIBUTING.md](CONTRIBUTING.
 
 ---
 
+## Testing y cobertura
+
+```bash
+# Backend: tests (unitarios + integración) y reporte de cobertura JaCoCo
+cd BE && ./mvnw test
+open BE/target/site/jacoco/index.html      # reporte de cobertura
+
+# Frontend: unitarios y E2E (stack levantado en localhost:8088)
+cd FE && npm test                          # unitarios (Karma)
+cd FE && npm run e2e                        # E2E (Playwright)
+```
+
+Guía completa (niveles, casos de integración, E2E del flujo): [docs/05-referencia-tecnica/TESTING_Y_COBERTURA.md](docs/05-referencia-tecnica/TESTING_Y_COBERTURA.md).
+
+---
+
 ## Estructura del repositorio
 
 ```text
@@ -141,6 +159,8 @@ Mapa completo de documentacion: [docs/INDICE.md](docs/INDICE.md).
 
 | Quiero... | Leer |
 |---|---|
+| Ver el mapa de entregables (rúbrica) | [docs/ENTREGABLES.md](docs/ENTREGABLES.md) |
+| Correr tests y ver cobertura | [docs/05-referencia-tecnica/TESTING_Y_COBERTURA.md](docs/05-referencia-tecnica/TESTING_Y_COBERTURA.md) |
 | Entender el proyecto como visitante | [README.md](README.md) |
 | Trabajar en el proyecto | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Ver el mapa completo de docs | [docs/INDICE.md](docs/INDICE.md) |
