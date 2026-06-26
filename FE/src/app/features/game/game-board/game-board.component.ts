@@ -19,6 +19,7 @@ import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../auth/shared/auth.service';
 import { Card, isPokemonSupertype } from '../../../shared/models/card.models';
+import { energyIconUrl } from '../utils/energy-icon.utils';
 import { CardService } from '../../../shared/services/card.service';
 import {
   ActionType,
@@ -986,10 +987,24 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly activeDropId = ACTIVE_DROP_ID;
 
   readonly zoomCardId = signal<string | null>(null);
+  readonly zoomPokemonData = signal<InPlayPokemonDTO | null>(null);
+
+  readonly energyIconUrl = energyIconUrl;
 
   onSettingsGear(): void { this.showSettings.set(true); }
   onSettingsClose(): void { this.showSettings.set(false); }
   onSettingsConcede(): void { this.onAction({ type: ActionType.CONCEDE }); }
+
+  statusLabel(s: string): string {
+    switch (s) {
+      case 'POISONED': return 'PSN';
+      case 'BURNED': return 'BRN';
+      case 'PARALYZED': return 'PAR';
+      case 'ASLEEP': return 'SLP';
+      case 'CONFUSED': return 'CNF';
+      default: return s.substring(0, 3).toUpperCase();
+    }
+  }
   onSettingsToggleChat(): void { this.chatToggleTick.update(n => n + 1); }
   onSettingsExit(): void { this.router.navigate(['/launcher/play']); }
 
@@ -1145,12 +1160,19 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  onZoomCard(cardId: string): void {
-    this.zoomCardId.set(cardId);
+  onZoomCard(event: string | { cardId: string; pokemon: InPlayPokemonDTO }): void {
+    if (typeof event === 'string') {
+      this.zoomCardId.set(event);
+      this.zoomPokemonData.set(null);
+    } else {
+      this.zoomCardId.set(event.cardId);
+      this.zoomPokemonData.set(event.pokemon);
+    }
   }
 
   closeZoom(): void {
     this.zoomCardId.set(null);
+    this.zoomPokemonData.set(null);
   }
 
   constructor() {

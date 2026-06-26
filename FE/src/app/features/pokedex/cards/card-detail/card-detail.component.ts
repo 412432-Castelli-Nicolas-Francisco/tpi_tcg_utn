@@ -23,6 +23,8 @@ import { NgIconComponent } from '@ng-icons/core';
 import { Card, Weakness, Resistance, isPokemonSupertype } from '../../../../shared/models/card.models';
 import { AnimationService } from '../../../../core/services/animation.service';
 import { CardService } from '../../../../shared/services/card.service';
+import { InPlayPokemonDTO } from '../../../game/game-board/game.models';
+import { energyIconUrl } from '../../../game/utils/energy-icon.utils';
 
 const RARITY_COLORS: Record<string, string> = {
   common: '#9ca3af',
@@ -97,14 +99,41 @@ const RARITY_LABELS: Record<string, string> = {
                   </div>
                 </header>
                 <section class="match-spec-grid">
-                  <div class="match-spec"><span>HP</span><strong>{{ cardValue.hp }}</strong></div>
+                  @if (inPlayPokemon) {
+                    <div class="match-spec"><span>Current HP</span><strong>{{ inPlayPokemon.currentHp }} / {{ inPlayPokemon.maxHp }}</strong></div>
+                  } @else {
+                    <div class="match-spec"><span>HP</span><strong>{{ cardValue.hp }}</strong></div>
+                  }
                   <div class="match-spec"><span>Types</span><strong>{{ formatList(cardValue.types) }}</strong></div>
                   <div class="match-spec match-spec--wide"><span>Retreat</span><strong>{{ formatList(cardValue.retreatCost) }}</strong></div>
+                  
+                  @if (inPlayPokemon?.attachedEnergies?.length) {
+                    <div class="match-spec match-spec--wide">
+                      <span>Attached Energies</span>
+                      <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px;">
+                        @for (e of inPlayPokemon!.attachedEnergies; track $index) {
+                          <img [src]="energyIconUrl(e)" alt="" style="width: 16px; height: 16px; border-radius: 50%;" />
+                        }
+                      </div>
+                    </div>
+                  }
+                  
+                  @if (inPlayPokemon?.damage) {
+                    <div class="match-spec">
+                      <span>Damage</span>
+                      <strong style="color: #ef4444;">{{ inPlayPokemon!.damage }}</strong>
+                    </div>
+                  }
                 </section>
                 @if (cardValue.attacks?.length) {
                   @for (attack of cardValue.attacks; track attack.name) {
                     <article class="match-rule">
-                      <strong>{{ attack.name }}</strong>
+                      <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                        <strong>{{ attack.name }}</strong>
+                        @if (attack.damage) {
+                          <span style="font-weight: 800; font-size: 1.1em; color: #f0e8d0;">{{ attack.damage }}</span>
+                        }
+                      </div>
                       <p>{{ attack.text }}</p>
                     </article>
                   }
@@ -782,14 +811,8 @@ const RARITY_LABELS: Record<string, string> = {
       min-width: 0;
       min-height: 0;
       padding: clamp(10px, 2vw, 16px);
-      border: 1px solid rgba(255,255,255,0.11);
       border-radius: 10px;
-      background:
-        radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--rarity-color), transparent 74%), transparent 56%),
-        rgba(5,7,14,0.58);
-      box-shadow:
-        0 34px 70px rgba(0,0,0,0.66),
-        0 0 56px var(--rarity-glow);
+      background: transparent;
       overflow: hidden;
     }
 
@@ -1693,6 +1716,21 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   @Input() displayMode: 'collection' | 'match' | 'panel' | 'fullscreen' | 'split' = 'collection';
   @Input() collectionCount?: number;
   @Input() cardName?: string;
+  @Input() inPlayPokemon?: InPlayPokemonDTO | null;
+
+  readonly energyIconUrl = energyIconUrl;
+
+  statusColor(s: string): string {
+    switch (s) {
+      case 'POISONED': return '#a855f7';
+      case 'BURNED': return '#f97316';
+      case 'PARALYZED': return '#eab308';
+      case 'ASLEEP': return '#6366f1';
+      case 'CONFUSED': return '#ec4899';
+      default: return '#666';
+    }
+  }
+
   @Output() close = new EventEmitter<void>();
 
   @ViewChild('holoCard') holoCardEl?: ElementRef<HTMLElement>;

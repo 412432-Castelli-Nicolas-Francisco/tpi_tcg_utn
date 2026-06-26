@@ -410,7 +410,7 @@
 }
 
 @if (zoomCardId(); as id) {
-  <app-card-detail [cardId]="id" displayMode="match" (close)="closeZoom()" />
+  <app-card-detail [cardId]="id" displayMode="match" [inPlayPokemon]="zoomPokemonData()" (close)="closeZoom()" />
 }
 
 @if (!matchStarted()) {
@@ -484,6 +484,23 @@
             }
             <span class="game-selection-card__name">{{ p.name }}</span>
             <span class="game-selection-card__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+            @if (p.attachedEnergies.length > 0) {
+              <div class="game-selection-card__energies">
+                @for (e of p.attachedEnergies; track $index) {
+                  <img class="game-selection-card__energy-pip" [src]="energyIconUrl(e)" alt="" />
+                }
+              </div>
+            }
+            @if (p.damage > 0) {
+              <div class="game-selection-card__damage">▼{{ p.damage }}</div>
+            }
+            @if (p.statusConditions.length > 0) {
+              <div class="game-selection-card__statuses">
+                @for (s of p.statusConditions; track s) {
+                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ statusLabel(s) }}</span>
+                }
+              </div>
+            }
             @if (benchSelectionOrder(p.instanceId) > 0) {
               <span class="game-selection-card__badge">{{ benchSelectionOrder(p.instanceId) }}</span>
             }
@@ -537,6 +554,23 @@
             }
             <span class="game-selection-card__name">{{ p.name }}</span>
             <span class="game-selection-card__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+            @if (p.attachedEnergies.length > 0) {
+              <div class="game-selection-card__energies">
+                @for (e of p.attachedEnergies; track $index) {
+                  <img class="game-selection-card__energy-pip" [src]="energyIconUrl(e)" alt="" />
+                }
+              </div>
+            }
+            @if (p.damage > 0) {
+              <div class="game-selection-card__damage">▼{{ p.damage }}</div>
+            }
+            @if (p.statusConditions.length > 0) {
+              <div class="game-selection-card__statuses">
+                @for (s of p.statusConditions; track s) {
+                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ statusLabel(s) }}</span>
+                }
+              </div>
+            }
             @if (attachSelectionCountFor(p.instanceId) > 0) {
               <span class="game-selection-card__badge">×{{ attachSelectionCountFor(p.instanceId) }}</span>
             }
@@ -625,6 +659,23 @@
             }
             <span class="game-selection-card__name">{{ p.name }}</span>
             <span class="game-selection-card__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+            @if (p.attachedEnergies.length > 0) {
+              <div class="game-selection-card__energies">
+                @for (e of p.attachedEnergies; track $index) {
+                  <img class="game-selection-card__energy-pip" [src]="energyIconUrl(e)" alt="" />
+                }
+              </div>
+            }
+            @if (p.damage > 0) {
+              <div class="game-selection-card__damage">▼{{ p.damage }}</div>
+            }
+            @if (p.statusConditions.length > 0) {
+              <div class="game-selection-card__statuses">
+                @for (s of p.statusConditions; track s) {
+                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ statusLabel(s) }}</span>
+                }
+              </div>
+            }
           </button>
         </li>
       }
@@ -676,6 +727,23 @@
             }
             <span class="game-selection-card__name">{{ p.name }}</span>
             <span class="game-selection-card__hp">HP {{ p.currentHp }}/{{ p.maxHp }}</span>
+            @if (p.attachedEnergies.length > 0) {
+              <div class="game-selection-card__energies">
+                @for (e of p.attachedEnergies; track $index) {
+                  <img class="game-selection-card__energy-pip" [src]="energyIconUrl(e)" alt="" />
+                }
+              </div>
+            }
+            @if (p.damage > 0) {
+              <div class="game-selection-card__damage">▼{{ p.damage }}</div>
+            }
+            @if (p.statusConditions.length > 0) {
+              <div class="game-selection-card__statuses">
+                @for (s of p.statusConditions; track s) {
+                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ statusLabel(s) }}</span>
+                }
+              </div>
+            }
           </button>
         </li>
       }

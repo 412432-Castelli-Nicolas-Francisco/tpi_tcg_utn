@@ -8,6 +8,9 @@ import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchFoundPayload;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchmakingEventResponse;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchmakingEventType;
 import ar.edu.utn.frc.tup.piii.lobby.dto.QueueStatusResponse;
 import ar.edu.utn.frc.tup.piii.lobby.entity.QueueEntry;
 import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
@@ -171,12 +174,14 @@ class MatchmakingIntegrationTest {
         verify(messagingTemplate, atLeastOnce())
             .convertAndSendToUser(anyString(), eq("/queue/matchmaking"), eventCaptor.capture());
         Object event = eventCaptor.getValue();
-        assertThat(event).isInstanceOf(java.util.Map.class);
+        assertThat(event).isInstanceOf(MatchmakingEventResponse.class);
         @SuppressWarnings("unchecked")
-        java.util.Map<String, Object> eventMap = (java.util.Map<String, Object>) event;
-        assertThat(eventMap).containsEntry("eventType", "MATCH_FOUND");
-        java.util.Map<?, ?> payload = (java.util.Map<?, ?>) eventMap.get("payload");
-        assertThat(payload.get("gameId")).isEqualTo(GAME_ID);
+        MatchmakingEventResponse<MatchFoundPayload> eventResponse =
+            (MatchmakingEventResponse<MatchFoundPayload>) event;
+        assertThat(eventResponse.eventType()).isEqualTo(MatchmakingEventType.MATCH_FOUND);
+        assertThat(eventResponse.payload().gameId()).isEqualTo(GAME_ID);
+        assertThat(eventResponse.payload().opponent().rating()).isEqualTo(ELO);
+        assertThat(eventResponse.payload().opponent().league()).isEqualTo("BRONZE");
 
         // -- Phase 3: getStatus returns matched=true --
 
@@ -184,8 +189,13 @@ class MatchmakingIntegrationTest {
         matched1.setGameId(GAME_ID);
         when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(USER1, "MATCHED"))
             .thenReturn(Optional.of(matched1));
-        when(gameRepository.findById(GAME_ID)).thenReturn(Optional.of(
-            Game.builder().id(GAME_ID).status("ACTIVE").build()));
+        when(gameRepository.findById(GAME_ID)).thenReturn(Optional.of(Game.builder()
+            .id(GAME_ID)
+            .player1Id(USER1)
+            .player2Id(USER2)
+            .status("ACTIVE")
+            .build()));
+        when(skillRatingRepo.findByUserId(USER2)).thenReturn(Optional.of(rating(USER2, ELO)));
 
         QueueStatusResponse status = service.getStatus(USER1);
 
