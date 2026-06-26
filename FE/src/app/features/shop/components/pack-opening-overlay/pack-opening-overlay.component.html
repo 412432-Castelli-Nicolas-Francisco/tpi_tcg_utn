@@ -62,7 +62,6 @@
   <!-- INTRO -->
   @if (phase() === 'intro') {
     <div class="pack-stage" [class.exiting]="introExiting()" (click)="startOpening()">
-      <div class="pack-title-eyebrow">{{ 'SHOP.PACK_OVERLAY.INTRO_EYEBROW' | translate }}</div>
       <div class="pack-title-main">{{ pack().name }}</div>
       <div class="pack-3d"
         [class.has-image]="!!theme().imageUrl"

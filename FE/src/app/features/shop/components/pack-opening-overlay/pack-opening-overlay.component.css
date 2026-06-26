@@ -398,9 +398,12 @@
   transition: box-shadow 0.25s ease;
 }
 
-/* Pausa el float idle al pasar el mouse para que el tilt se sienta limpio. */
+/* Pausa el float idle al pasar el mouse para que el tilt se sienta limpio.
+   La lista por índice corresponde al shorthand `animation` (packIdle, packEntrance):
+   pausa SÓLO el idle y deja correr la entrada, así el sobre llega igual a su
+   posición central aunque el mouse ya esté encima cuando aparece. */
 .pack-3d.has-image:hover {
-  animation-play-state: paused;
+  animation-play-state: paused, running;
 }
 
 /* Glow intensificado al pasar el mouse. */

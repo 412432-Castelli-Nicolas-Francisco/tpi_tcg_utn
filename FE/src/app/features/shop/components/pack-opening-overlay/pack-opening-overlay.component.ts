@@ -245,12 +245,11 @@ export class PackOpeningOverlayComponent {
     }
   }
 
-  /** Abre un sobre del batch: va directo a la desfragmentación. */
+  /** Selecciona un sobre del batch y muestra su sobre flotante (intro) antes de abrir. */
   selectPack(batchIndex: number): void {
-    this.audioService.playSfx('/audio/pack-opening.mp3');
     this.currentIndex.set(batchIndex);
-    this.phase.set('opening');
-    requestAnimationFrame(() => requestAnimationFrame(() => this.startDisintegration()));
+    this.introExiting.set(false);
+    this.phase.set('intro');
   }
 
   /** Salta toda la secuencia → summary total de todos los sobres. */
@@ -273,7 +272,7 @@ export class PackOpeningOverlayComponent {
     if (rem.length === 0) {
       this.phase.set('total-summary');
     } else if (rem.length === 1) {
-      this.selectPack(rem[0]); // último sobre: se abre automáticamente
+      this.selectPack(rem[0]); // último sobre: muestra el sobre flotante (sin selector)
     } else {
       this.goSelector();
     }
