@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
@@ -13,8 +13,10 @@ describe('FriendService', () => {
   let service: FriendService;
   let http: HttpTestingController;
   let chatServiceSpy: jasmine.SpyObj<ChatService>;
+  let originalUseMocks: boolean;
 
   beforeEach(() => {
+    originalUseMocks = environment.useMocks;
     chatServiceSpy = jasmine.createSpyObj('ChatService', ['appendIncoming'], {
       totalUnreadCount: jasmine.createSpy().and.returnValue(0),
     });
@@ -31,7 +33,10 @@ describe('FriendService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    environment.useMocks = originalUseMocks;
+    http.verify();
+  });
 
   it('should be created', () => { expect(service).toBeTruthy(); });
 
@@ -69,10 +74,11 @@ describe('FriendService', () => {
     expect(service.friends()[0].status).toBe('online');
   });
 
-  it('loadFriends() maps PLAYING presenceStatus to playing', () => {
+  it('loadFriends() maps PLAYING_ROOM presenceStatus to in-game/room', () => {
     service.loadFriends();
-    http.expectOne(BASE).flush([{ friendshipId: 1, friend: { username: 'X', presenceStatus: 'PLAYING', avatarUrl: null } }]);
-    expect(service.friends()[0].status).toBe('playing');
+    http.expectOne(BASE).flush([{ friendshipId: 1, friend: { username: 'X', presenceStatus: 'PLAYING_ROOM', avatarUrl: null } }]);
+    expect(service.friends()[0].status).toBe('in-game');
+    expect(service.friends()[0].gameMode).toBe('room');
   });
 
   it('loadFriends() maps unknown presenceStatus to offline', () => {
@@ -145,8 +151,9 @@ describe('FriendService', () => {
 
   it('updateFriendPresence() updates status for matching username', () => {
     service.friends.set([{ id: 1, username: 'Ash', status: 'offline', avatarInitials: 'AS' }]);
-    service.updateFriendPresence('Ash', 'online');
-    expect(service.friends()[0].status).toBe('online');
+    service.updateFriendPresence('Ash', { status: 'in-game', gameMode: 'pve' });
+    expect(service.friends()[0].status).toBe('in-game');
+    expect(service.friends()[0].gameMode).toBe('pve');
   });
 
   it('acceptInvitation() removes invitation by id', () => {
@@ -173,5 +180,81 @@ describe('FriendService', () => {
       { id: 2, isSeen: true } as any,
     ]);
     expect(service.unseenRequestsCount()).toBe(1);
+  });
+
+  // ── useMocks=true paths ───────────────────────────────────────────────────
+
+  it('loadFriends() usa datos mock cuando useMocks es true', fakeAsync(() => {
+    environment.useMocks = true;
+    service.loadFriends();
+    tick(environment.mockDelayMs);
+    // Mock returns predefined friends — just check it doesn't make HTTP calls
+    http.expectNone(BASE);
+    expect(service.friends().length).toBeGreaterThan(0);
+  }));
+
+  it('loadPendingRequests() usa datos mock cuando useMocks es true', fakeAsync(() => {
+    environment.useMocks = true;
+    service.loadPendingRequests();
+    tick(environment.mockDelayMs);
+    http.expectNone(`${BASE}/requests`);
+  }));
+
+  it('sendRequest() retorna mock cuando useMocks es true', fakeAsync(() => {
+    environment.useMocks = true;
+    let result: any;
+    service.sendRequest('Ash').subscribe(r => result = r);
+    tick(environment.mockDelayMs);
+    expect(result.status).toBe('PENDING');
+  }));
+
+  it('acceptRequest() aplica mock cuando useMocks es true', () => {
+    environment.useMocks = true;
+    service.requests.set([{ id: 5, friendshipId: 5, fromUsername: 'X', fromInitials: 'X', sentAt: '', isSeen: false }]);
+    service.acceptRequest(5);
+    expect(service.requests().length).toBe(0);
+  });
+
+  it('declineRequest() aplica mock cuando useMocks es true', () => {
+    environment.useMocks = true;
+    service.requests.set([{ id: 3, friendshipId: 3, fromUsername: 'Y', fromInitials: 'Y', sentAt: '', isSeen: false }]);
+    service.declineRequest(3);
+    expect(service.requests().length).toBe(0);
+  });
+
+  it('removeFriend() aplica mock cuando useMocks es true', () => {
+    environment.useMocks = true;
+    service.friends.set([{ id: 7, username: 'Z', status: 'online', avatarInitials: 'ZZ' }]);
+    service.removeFriend(7);
+    expect(service.friends().length).toBe(0);
+  });
+
+  // ── error paths ────────────────────────────────────────────────────────────
+
+  it('loadFriends() maneja errores del servidor sin propagarlos', () => {
+    service.loadFriends();
+    http.expectOne(BASE).flush({}, { status: 500, statusText: 'error' });
+    expect(service.friends()).toEqual([]);
+  });
+
+  it('loadPendingRequests() maneja errores del servidor', () => {
+    service.loadPendingRequests();
+    http.expectOne(`${BASE}/requests`).flush({}, { status: 500, statusText: 'error' });
+    expect(service.requests()).toEqual([]);
+  });
+
+  it('acceptRequest() maneja errores sin crash', () => {
+    service.acceptRequest(99);
+    http.expectOne(`${BASE}/99/accept`).flush({}, { status: 500, statusText: 'error' });
+  });
+
+  it('declineRequest() maneja errores sin crash', () => {
+    service.declineRequest(99);
+    http.expectOne(`${BASE}/99/reject`).flush({}, { status: 500, statusText: 'error' });
+  });
+
+  it('removeFriend() maneja errores sin crash', () => {
+    service.removeFriend(99);
+    http.expectOne(`${BASE}/99`).flush({}, { status: 500, statusText: 'error' });
   });
 });

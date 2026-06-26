@@ -80,4 +80,34 @@ describe('ChatWindowComponent (friends)', () => {
     component.closed.emit();
     expect(emitted).toBe(1);
   });
+
+  // ── ramas adicionales ──────────────────────────────────────────────────────
+
+  it('sendMessage() calls chatService.sendMessage when text is not empty', () => {
+    component.inputText = 'Hello!';
+    component.sendMessage();
+    expect(chatSpy.sendMessage).toHaveBeenCalledWith(7, 'Hello!');
+    expect(component.inputText).toBe('');
+  });
+
+  it('close() calls chatService.closeChat and emits closed', () => {
+    let emitted = 0;
+    component.closed.subscribe(() => emitted++);
+    component.close();
+    expect(chatSpy.closeChat).toHaveBeenCalled();
+    expect(emitted).toBe(1);
+  });
+
+  it('hostLeft/hostTop/hostRight/hostBottom return null when position is not set', () => {
+    expect(component.hostLeft).toBeNull();
+    expect(component.hostTop).toBeNull();
+    expect(component.hostRight).toBeNull();
+    expect(component.hostBottom).toBeNull();
+  });
+
+  it('onDrag() does nothing when not dragging', () => {
+    const event = { clientX: 100, clientY: 100 } as MouseEvent;
+    component.onDrag(event);
+    expect(component.isDragging).toBeFalse();
+  });
 });

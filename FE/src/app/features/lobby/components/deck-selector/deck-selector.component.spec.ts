@@ -116,4 +116,171 @@ describe('DeckSelectorComponent', () => {
     component.move(1);
     expect(component.activeIndex()).toBe(0);
   });
+
+  // ── ramas adicionales ──────────────────────────────────────────────────────
+
+  it('openModal() does nothing when disabled is true', () => {
+    fixture.componentRef.setInput('disabled', true);
+    component.openModal({ currentTarget: document.createElement('button') } as unknown as Event);
+    expect(component.isOpen()).toBeFalse();
+  });
+
+  it('openModal() does nothing when decks is empty', () => {
+    fixture.componentRef.setInput('decks', []);
+    component.openModal({ currentTarget: document.createElement('button') } as unknown as Event);
+    expect(component.isOpen()).toBeFalse();
+  });
+
+  it('openModal() sets activeIndex to 0 when selectedDeck not found', () => {
+    fixture.componentRef.setInput('selectedDeckId', 999);
+    component.openModal({ currentTarget: document.createElement('button') } as unknown as Event);
+    expect(component.activeIndex()).toBe(0);
+    component.closeModal();
+  });
+
+  it('closeModal() does nothing when already closed', () => {
+    expect(component.isOpen()).toBeFalse();
+    expect(() => component.closeModal()).not.toThrow();
+    expect(component.isOpen()).toBeFalse();
+  });
+
+  it('onBackdropClick() closes when target === currentTarget', () => {
+    component.openModal({ currentTarget: document.createElement('button') } as unknown as Event);
+    const el = document.createElement('div');
+    component.onBackdropClick({ target: el, currentTarget: el } as unknown as MouseEvent);
+    expect(component.isOpen()).toBeFalse();
+  });
+
+  it('onBackdropClick() does not close when target !== currentTarget', () => {
+    component.openModal({ currentTarget: document.createElement('button') } as unknown as Event);
+    const target = document.createElement('span');
+    const currentTarget = document.createElement('div');
+    component.onBackdropClick({ target, currentTarget } as unknown as MouseEvent);
+    expect(component.isOpen()).toBeTrue();
+    component.closeModal();
+  });
+
+  it('move() does nothing with fewer than 2 decks', () => {
+    fixture.componentRef.setInput('decks', [validDeck]);
+    component.activeIndex.set(0);
+    component.move(1);
+    expect(component.activeIndex()).toBe(0);
+  });
+
+  it('onDocumentArrow() does nothing when modal is closed', () => {
+    const event = new KeyboardEvent('keydown', { key: 'ArrowLeft' });
+    spyOn(event, 'preventDefault');
+    component.onDocumentArrow(-1, event);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+  });
+
+  it('onDocumentArrow() moves left when modal is open', () => {
+    component.openModal({ currentTarget: document.createElement('button') } as unknown as Event);
+    component.activeIndex.set(1);
+    const event = new KeyboardEvent('keydown', { key: 'ArrowLeft' });
+    spyOn(event, 'preventDefault');
+    component.onDocumentArrow(-1, event);
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(component.activeIndex()).toBe(0);
+    component.closeModal();
+  });
+
+  it('onFavoriteClick() does nothing when favoritePending is set', () => {
+    spyOn(component.favoriteChanged, 'emit');
+    component.favoritePendingId.set(1);
+    component.onFavoriteClick(new MouseEvent('click'), validDeck);
+    expect(component.favoriteChanged.emit).not.toHaveBeenCalled();
+  });
+
+  it('favoriteUpdateComplete() clears favoritePendingId', () => {
+    component.favoritePendingId.set(1);
+    component.favoriteUpdateComplete();
+    expect(component.favoritePendingId()).toBeNull();
+  });
+
+  it('isDeckValid() uses cardCount when isValid is undefined', () => {
+    const deckNoValid = { id: 3, name: 'X', cardCount: 60 } as DeckListItem;
+    expect(component.isDeckValid(deckNoValid)).toBeTrue();
+    const deckNoValid2 = { id: 4, name: 'Y', cardCount: 30 } as DeckListItem;
+    expect(component.isDeckValid(deckNoValid2)).toBeFalse();
+  });
+
+  it('invalidReason() uses errors[0] when available', () => {
+    expect(component.invalidReason(invalidDeck)).toBe('Deck must contain exactly 60 cards');
+  });
+
+  it('invalidReason() falls back to cardCount/60', () => {
+    const noErrors = { id: 5, name: 'Z', cardCount: 30, errors: [] } as any;
+    expect(component.invalidReason(noErrors)).toBe('30/60');
+  });
+
+  it('onTouchStart/onTouchEnd moves carousel on swipe left', () => {
+    component.openModal({ currentTarget: document.createElement('button') } as unknown as Event);
+    component.activeIndex.set(0);
+    component.onTouchStart({ changedTouches: [{ clientX: 100 }] } as unknown as TouchEvent);
+    component.onTouchEnd({ changedTouches: [{ clientX: 40 }] } as unknown as TouchEvent);
+    expect(component.activeIndex()).toBe(1);
+    component.closeModal();
+  });
+
+  it('onTouchEnd() does nothing when delta < 40', () => {
+    component.activeIndex.set(0);
+    component.onTouchStart({ changedTouches: [{ clientX: 100 }] } as unknown as TouchEvent);
+    component.onTouchEnd({ changedTouches: [{ clientX: 85 }] } as unknown as TouchEvent);
+    expect(component.activeIndex()).toBe(0);
+  });
+
+  it('onTouchEnd() does nothing when touchStartX is null', () => {
+    component.activeIndex.set(0);
+    component.onTouchEnd({ changedTouches: [{ clientX: 50 }] } as unknown as TouchEvent);
+    expect(component.activeIndex()).toBe(0);
+  });
+
+  it('onTouchEnd() uses touchStartX when changedTouches[0] is undefined', () => {
+    component.activeIndex.set(0);
+    component.onTouchStart({ changedTouches: [{ clientX: 100 }] } as unknown as TouchEvent);
+    component.onTouchEnd({ changedTouches: [] } as unknown as TouchEvent);
+    // delta = 100 - 100 = 0, abs < 40, no move
+    expect(component.activeIndex()).toBe(0);
+  });
+
+  it('onTouchStart() handles missing changedTouches[0]', () => {
+    component.onTouchStart({ changedTouches: [] } as unknown as TouchEvent);
+    expect((component as any).touchStartX).toBeNull();
+  });
+
+  it('getCardStyle() returns translateZ 10 for distance 1', () => {
+    component.activeIndex.set(0);
+    const style = component.getCardStyle(1);
+    expect(style['transform']).toContain('translateZ(10px)');
+  });
+
+  it('getCardStyle() returns opacity 0.16 for distance 2 with 4+ decks', () => {
+    fixture.componentRef.setInput('decks', [
+      validDeck, invalidDeck,
+      { id: 3, name: 'C', cardCount: 60 } as DeckListItem,
+      { id: 4, name: 'D', cardCount: 60 } as DeckListItem,
+    ]);
+    component.activeIndex.set(0);
+    // With 4 decks, index 2, offset=2, distance=2 (no wrapping since 2 <= 4/2=2)
+    const style = component.getCardStyle(2);
+    expect(style['opacity']).toBe('0.16');
+  });
+
+  it('ngOnDestroy() restores body overflow when modal is open', () => {
+    component.openModal({ currentTarget: document.createElement('button') } as unknown as Event);
+    expect(component.isOpen()).toBeTrue();
+    component.ngOnDestroy();
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  it('getRelativeOffset() wraps negative offset for count > 2', () => {
+    fixture.componentRef.setInput('decks', [
+      validDeck, invalidDeck, { id: 3, name: 'C', cardCount: 60 } as DeckListItem
+    ]);
+    component.activeIndex.set(1);
+    // index 0, activeIndex 1 → offset = -1
+    const style = component.getCardStyle(0);
+    expect(style).toBeDefined();
+  });
 });

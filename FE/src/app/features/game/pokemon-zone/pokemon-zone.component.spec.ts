@@ -92,4 +92,82 @@ describe('PokemonZoneComponent', () => {
   it('imageError starts false', () => {
     expect(component.imageError()).toBe(false);
   });
+
+  // ── ramas adicionales ──────────────────────────────────────────────────────
+
+  it('hpColor() returns amber for 25-50% health', () => {
+    expect(component.hpColor(makePokemon({ maxHp: 100, currentHp: 40 }))).toBe('#f59e0b');
+  });
+
+  it('statusColor() returns color for POISONED', () => {
+    expect(component.statusColor(StatusCondition.POISONED)).toBe('#a855f7');
+  });
+
+  it('statusColor() returns color for BURNED', () => {
+    expect(component.statusColor(StatusCondition.BURNED)).toBe('#f97316');
+  });
+
+  it('statusColor() returns color for PARALYZED', () => {
+    expect(component.statusColor(StatusCondition.PARALYZED)).toBe('#eab308');
+  });
+
+  it('statusColor() returns color for ASLEEP', () => {
+    expect(component.statusColor(StatusCondition.ASLEEP)).toBe('#6366f1');
+  });
+
+  it('statusColor() returns color for CONFUSED', () => {
+    expect(component.statusColor(StatusCondition.CONFUSED)).toBe('#ec4899');
+  });
+
+  it('statusLabel() returns PSN for POISONED', () => {
+    expect(component.statusLabel(StatusCondition.POISONED)).toBe('PSN');
+  });
+
+  it('statusLabel() returns BRN for BURNED', () => {
+    expect(component.statusLabel(StatusCondition.BURNED)).toBe('BRN');
+  });
+
+  it('statusLabel() returns PAR for PARALYZED', () => {
+    expect(component.statusLabel(StatusCondition.PARALYZED)).toBe('PAR');
+  });
+
+  it('statusLabel() returns SLP for ASLEEP', () => {
+    expect(component.statusLabel(StatusCondition.ASLEEP)).toBe('SLP');
+  });
+
+  it('statusLabel() returns CNF for CONFUSED', () => {
+    expect(component.statusLabel(StatusCondition.CONFUSED)).toBe('CNF');
+  });
+
+  it('hasActivatableAbility() is false when no pokemon', () => {
+    ref.setInput('pokemon', null);
+    fixture.detectChanges();
+    expect((component as any).hasActivatableAbility()).toBeFalse();
+  });
+
+  it('hasActivatableAbility() is false when no activated abilities', () => {
+    ref.setInput('pokemon', makePokemon({
+      abilities: [{ name: 'Blaze', activated: false, description: '' } as any],
+    }));
+    fixture.detectChanges();
+    expect((component as any).hasActivatableAbility()).toBeFalse();
+  });
+
+  it('hasActivatableAbility() is true when activated ability exists and not used', () => {
+    ref.setInput('pokemon', makePokemon({
+      abilities: [{ name: 'Blaze', activated: true, description: '' } as any],
+      abilitiesUsedThisTurn: [],
+    }));
+    fixture.detectChanges();
+    expect((component as any).hasActivatableAbility()).toBeTrue();
+  });
+
+  it('hasActivatableAbility() is false when activated ability already used', () => {
+    ref.setInput('pokemon', makePokemon({
+      abilities: [{ name: 'Blaze', activated: true, description: '' } as any],
+      abilitiesUsedThisTurn: ['Blaze'],
+    }));
+    fixture.detectChanges();
+    expect((component as any).hasActivatableAbility()).toBeFalse();
+  });
 });

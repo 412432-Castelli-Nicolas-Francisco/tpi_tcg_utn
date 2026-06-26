@@ -41,4 +41,130 @@ describe('CoinPackageCardComponent', () => {
     component.purchase.emit(PKG);
     expect(emitted.length).toBe(1);
   });
+
+  // ── ramas adicionales ──────────────────────────────────────────────────────
+
+  it('tier() returns bronze for coins < 5000', () => {
+    ref.setInput('pkg', { ...PKG, coins: 500 });
+    fixture.detectChanges();
+    expect(component.tier()).toBe('bronze');
+  });
+
+  it('tier() returns silver for coins >= 5000', () => {
+    ref.setInput('pkg', { ...PKG, coins: 5000 });
+    fixture.detectChanges();
+    expect(component.tier()).toBe('silver');
+  });
+
+  it('tier() returns platinum for coins >= 25000', () => {
+    ref.setInput('pkg', { ...PKG, coins: 25000 });
+    fixture.detectChanges();
+    expect(component.tier()).toBe('platinum');
+  });
+
+  it('extraPercent() returns 10 for >= 12500', () => {
+    ref.setInput('pkg', { ...PKG, coins: 12500 });
+    fixture.detectChanges();
+    expect(component.extraPercent()).toBe(10);
+  });
+
+  it('extraPercent() returns 20 for >= 25000', () => {
+    ref.setInput('pkg', { ...PKG, coins: 25000 });
+    fixture.detectChanges();
+    expect(component.extraPercent()).toBe(20);
+  });
+
+  it('extraPercent() returns 30 for >= 50000', () => {
+    ref.setInput('pkg', { ...PKG, coins: 50000 });
+    fixture.detectChanges();
+    expect(component.extraPercent()).toBe(30);
+  });
+
+  it('totalCoinsWithBonus() applies bonus correctly', () => {
+    ref.setInput('pkg', { ...PKG, coins: 50000 });
+    fixture.detectChanges();
+    expect(component.totalCoinsWithBonus()).toBe(Math.round(50000 * 1.30));
+  });
+
+  it('bonusCoins() returns bonus coins when pct is set', () => {
+    ref.setInput('pkg', { ...PKG, coins: 50000 });
+    fixture.detectChanges();
+    expect(component.bonusCoins()).toBe(Math.round(50000 * 0.30));
+  });
+
+  it('tierColorLight returns gold for platinum', () => {
+    ref.setInput('pkg', { ...PKG, coins: 25000 });
+    fixture.detectChanges();
+    expect(component.tierColorLight()).toBe('#e8c547');
+  });
+
+  it('tierColorLight returns light for silver', () => {
+    ref.setInput('pkg', { ...PKG, coins: 5000 });
+    fixture.detectChanges();
+    expect(component.tierColorLight()).toBe('#e0e0e0');
+  });
+
+  it('tierColorDark returns purple for platinum', () => {
+    ref.setInput('pkg', { ...PKG, coins: 25000 });
+    fixture.detectChanges();
+    expect(component.tierColorDark()).toBe('#7c3aed');
+  });
+
+  it('tierColorDark returns gray for silver', () => {
+    ref.setInput('pkg', { ...PKG, coins: 5000 });
+    fixture.detectChanges();
+    expect(component.tierColorDark()).toBe('#808080');
+  });
+
+  it('tierColorDark returns brown for bronze', () => {
+    expect(component.tierColorDark()).toBe('#8b4513');
+  });
+
+  it('tierStrokeColor returns amber for platinum', () => {
+    ref.setInput('pkg', { ...PKG, coins: 25000 });
+    fixture.detectChanges();
+    expect(component.tierStrokeColor()).toContain('232,197,71');
+  });
+
+  it('tierStrokeColor returns silver for silver', () => {
+    ref.setInput('pkg', { ...PKG, coins: 5000 });
+    fixture.detectChanges();
+    expect(component.tierStrokeColor()).toContain('192,192,192');
+  });
+
+  it('savingsPercent returns null when basePricePerThousand is null', () => {
+    expect(component.savingsPercent()).toBeNull();
+  });
+
+  it('savingsPercent returns null when mine >= base', () => {
+    ref.setInput('basePricePerThousand', '5.00');
+    fixture.detectChanges();
+    // pricePerThousand of 500 coins at 4.99 = 4.99/(500/1000) = 9.98, mine > base
+    expect(component.savingsPercent()).toBeNull();
+  });
+
+  it('savingsPercent returns percent when mine < base', () => {
+    // Use large coin package to get low pricePerThousand
+    ref.setInput('pkg', { ...PKG, coins: 50000, priceArs: 50 });
+    ref.setInput('basePricePerThousand', '10.00'); // higher base
+    fixture.detectChanges();
+    const result = component.savingsPercent();
+    expect(result).not.toBeNull();
+    expect(result!).toBeGreaterThan(0);
+  });
+
+  it('onPurchase() emits when not loading', () => {
+    const emitted: CoinPackage[] = [];
+    component.purchase.subscribe((v: CoinPackage) => emitted.push(v));
+    component.onPurchase();
+    expect(emitted.length).toBe(1);
+  });
+
+  it('onPurchase() does not emit when loading', () => {
+    ref.setInput('loading', true);
+    const emitted: CoinPackage[] = [];
+    component.purchase.subscribe((v: CoinPackage) => emitted.push(v));
+    component.onPurchase();
+    expect(emitted.length).toBe(0);
+  });
 });

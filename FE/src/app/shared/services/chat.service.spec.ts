@@ -162,4 +162,36 @@ describe('ChatService', () => {
     service.appendIncoming(notification);
     expect(service.unreadByFriendship()[3]).toBeUndefined();
   });
+
+  // ── ramas adicionales ─────────────────────────────────────────────────────
+
+  it('sendMessage() no hace nada si el contenido está vacío', () => {
+    service.sendMessage(1, '   ');
+    expect(socialSpy.publish).not.toHaveBeenCalled();
+  });
+
+  it('openChat() no llama loadHistory si la conversación ya existe', () => {
+    service.conversations.set({ 7: [{ id: 1 } as any] });
+    service.openChat(7);
+    http.expectOne(`${BASE}/7/messages/read`).flush({});
+    http.expectNone(`${BASE}/7/messages?page=0&size=50`);
+  });
+
+  it('loadUnreadCounts() maneja error sin propagarlo', () => {
+    service.loadUnreadCounts();
+    http.expectOne(`${BASE}/messages/unread`).flush({}, { status: 500, statusText: 'err' });
+    // should not throw
+  });
+
+  it('loadHistory() maneja error sin propagarlo', () => {
+    service.loadHistory(1);
+    http.expectOne(`${BASE}/1/messages?page=0&size=50`).flush({}, { status: 500, statusText: 'err' });
+    // should not throw
+  });
+
+  it('markAsRead() maneja error sin propagarlo', () => {
+    service.markAsRead(1);
+    http.expectOne(`${BASE}/1/messages/read`).flush({}, { status: 500, statusText: 'err' });
+    // should not throw
+  });
 });

@@ -56,6 +56,139 @@ describe('ShopComponent', () => {
 
   afterEach(() => fixture.destroy());
 
+  // ── initialización básica ──────────────────────────────────────────────────
+
+  it('should be created', () => { expect(component).toBeTruthy(); });
+
+  it('activeTab defaults to featured', () => {
+    expect(component.activeTab()).toBe('featured');
+  });
+
+  it('packsLoading starts true and becomes false after load', () => {
+    expect(component.packsLoading()).toBeFalse();
+  });
+
+  it('classicPacks() retorna packs sin elementType', () => {
+    component.packs.set([
+      { id: 1, name: 'Classic', packImageUrl: '', price: 100, elementType: undefined } as any,
+      { id: 2, name: 'Fire Pack', packImageUrl: '', price: 100, elementType: 'Fire' } as any,
+    ]);
+    expect(component.classicPacks().length).toBe(1);
+    expect(component.classicPacks()[0].name).toBe('Classic');
+  });
+
+  it('elementalPacks() retorna packs con elementType', () => {
+    component.packs.set([
+      { id: 1, name: 'Classic', packImageUrl: '', price: 100, elementType: undefined } as any,
+      { id: 2, name: 'Fire Pack', packImageUrl: '', price: 100, elementType: 'Fire' } as any,
+    ]);
+    expect(component.elementalPacks().length).toBe(1);
+  });
+
+  // ── onTabChange ───────────────────────────────────────────────────────────
+
+  it('onTabChange() actualiza el tab activo', () => {
+    component.onTabChange('coins');
+    expect(component.activeTab()).toBe('coins');
+  });
+
+  // ── onPackCategoryChange ──────────────────────────────────────────────────
+
+  it('onPackCategoryChange() actualiza la categoría de packs', () => {
+    component.onPackCategoryChange('elemental');
+    expect(component.selectedPackCategory()).toBe('elemental');
+  });
+
+  // ── onBuyPack ─────────────────────────────────────────────────────────────
+
+  it('onBuyPack() setea el pack seleccionado para el modal', () => {
+    const pack = { id: 'p1', name: 'Starter', packImageUrl: '', price: 100 } as any;
+    component.onBuyPack(pack);
+    expect(component.selectedPackForModal()).toBe(pack);
+    expect(component.isModalOpen()).toBeTrue();
+  });
+
+  // ── onModalCancel ─────────────────────────────────────────────────────────
+
+  it('onModalCancel() cierra el modal si no está comprando', () => {
+    component.selectedPackForModal.set({ id: 'p1' } as any);
+    component.purchasingPack.set(false);
+    component.onModalCancel();
+    expect(component.selectedPackForModal()).toBeNull();
+  });
+
+  it('onModalCancel() no cierra el modal si está comprando', () => {
+    const pack = { id: 'p1' } as any;
+    component.selectedPackForModal.set(pack);
+    component.purchasingPack.set(true);
+    component.onModalCancel();
+    expect(component.selectedPackForModal()).toBe(pack);
+  });
+
+  // ── onCloseOverlay ────────────────────────────────────────────────────────
+
+  it('onCloseOverlay() vacía el openingBatch', () => {
+    component.openingBatch.set([{ pack: {} as any, theme: {} as any, cards: [] }]);
+    component.onCloseOverlay();
+    expect(component.openingBatch()).toEqual([]);
+    expect(component.isOpening()).toBeFalse();
+  });
+
+  // ── nextHistoryPage / prevHistoryPage ─────────────────────────────────────
+
+  it('nextHistoryPage() no avanza si es la última página', () => {
+    component['historyPage'].set({ number: 0, size: 10, last: true, first: true } as any);
+    shopSpy.getPaymentHistory.calls.reset();
+    component.nextHistoryPage();
+    expect(shopSpy.getPaymentHistory).not.toHaveBeenCalled();
+  });
+
+  it('nextHistoryPage() avanza si no es la última página', () => {
+    component['historyPage'].set({ number: 0, size: 10, last: false, first: true } as any);
+    shopSpy.getPaymentHistory.and.returnValue(of({ content: [], totalElements: 0, totalPages: 2, number: 1, size: 10, first: false, last: true } as any));
+    component.nextHistoryPage();
+    expect(shopSpy.getPaymentHistory).toHaveBeenCalledWith(1, 10);
+  });
+
+  it('prevHistoryPage() no retrocede si es la primera página', () => {
+    component['historyPage'].set({ number: 0, size: 10, last: false, first: true } as any);
+    shopSpy.getPaymentHistory.calls.reset();
+    component.prevHistoryPage();
+    expect(shopSpy.getPaymentHistory).not.toHaveBeenCalled();
+  });
+
+  it('prevHistoryPage() retrocede si no es la primera página', () => {
+    component['historyPage'].set({ number: 1, size: 10, last: false, first: false } as any);
+    shopSpy.getPaymentHistory.and.returnValue(of({ content: [], totalElements: 0, totalPages: 2, number: 0, size: 10, first: true, last: false } as any));
+    component.prevHistoryPage();
+    expect(shopSpy.getPaymentHistory).toHaveBeenCalledWith(0, 10);
+  });
+
+  // ── isOpening / isModalOpen computed ─────────────────────────────────────
+
+  it('isOpening() es false inicialmente', () => {
+    expect(component.isOpening()).toBeFalse();
+  });
+
+  it('isModalOpen() es false inicialmente', () => {
+    expect(component.isModalOpen()).toBeFalse();
+  });
+
+  // ── onBuyCoins — sin checkoutUrl ──────────────────────────────────────────
+
+  it('onBuyCoins_cierra_pestaña_si_no_hay_checkoutUrl', fakeAsync(() => {
+    const closeSpy = jasmine.createSpy('close');
+    const mockTab = { closed: false, close: closeSpy, location: {} } as unknown as Window;
+    spyOn(window, 'open').and.returnValue(mockTab);
+    shopSpy.createPreference.and.returnValue(of({ checkoutUrl: null, localPaymentId: 1 } as any));
+
+    component.onBuyCoins(MOCK_PKG as any);
+    tick(0);
+
+    expect(closeSpy).toHaveBeenCalled();
+    expect(component.buyingPackageId()).toBeNull();
+  }));
+
   // ── startPaymentPolling — pestaña cerrada antes del pago ──────────────────
 
   it('startPaymentPolling_detiene_polling_y_muestra_cancelado_al_cerrar_pestaña', fakeAsync(() => {

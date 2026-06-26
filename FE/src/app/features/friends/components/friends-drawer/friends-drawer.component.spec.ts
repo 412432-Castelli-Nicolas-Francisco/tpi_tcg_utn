@@ -125,4 +125,23 @@ describe('FriendsDrawerComponent', () => {
   it('isDismissing() returns false initially', () => {
     expect(component.isDismissing(99)).toBe(false);
   });
+
+  // ── ramas adicionales ──────────────────────────────────────────────────────
+
+  it('onConfirmRemoveFriend() does nothing when pendingRemoveFriend is null', () => {
+    component.pendingRemoveFriend.set(null);
+    component.onConfirmRemoveFriend();
+    expect(friendSpy.removeFriend).not.toHaveBeenCalled();
+  });
+
+  it('onConfirmRemoveFriend() calls removeFriend after animation delay', (done) => {
+    component.pendingRemoveFriend.set(makeFriend({ id: 5 }) as any);
+    component.onConfirmRemoveFriend();
+    expect(component.pendingRemoveFriend()).toBeNull();
+    expect(component.isDismissing(5)).toBeTrue();
+    setTimeout(() => {
+      expect(friendSpy.removeFriend).toHaveBeenCalledWith(5);
+      done();
+    }, 350);
+  });
 });

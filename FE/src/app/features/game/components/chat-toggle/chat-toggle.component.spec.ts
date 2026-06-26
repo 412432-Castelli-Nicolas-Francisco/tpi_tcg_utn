@@ -31,4 +31,45 @@ describe('ChatToggleComponent', () => {
     component.opened.emit();
     expect(emitted).toBe(1);
   });
+
+  // ── ramas adicionales ──────────────────────────────────────────────────────
+
+  it('toggle() opens panel and clears unreadCount', () => {
+    (component.unreadCount as any).set(3);
+    let emitted = 0;
+    component.opened.subscribe(() => emitted++);
+    component.toggle();
+    expect(component.isOpen()).toBeTrue();
+    expect(component.unreadCount()).toBe(0);
+    expect(emitted).toBe(1);
+  });
+
+  it('toggle() closes panel without emitting opened', () => {
+    component.toggle(); // open
+    let emitted = 0;
+    component.opened.subscribe(() => emitted++);
+    component.toggle(); // close
+    expect(component.isOpen()).toBeFalse();
+    expect(emitted).toBe(0);
+  });
+
+  it('close() sets isOpen to false', () => {
+    component.toggle(); // open
+    component.close();
+    expect(component.isOpen()).toBeFalse();
+  });
+
+  it('onBotMessageReceived() increments unreadCount when closed', () => {
+    component.onBotMessageReceived();
+    expect(component.unreadCount()).toBe(1);
+    component.onBotMessageReceived();
+    expect(component.unreadCount()).toBe(2);
+  });
+
+  it('onBotMessageReceived() does not increment when open', () => {
+    component.toggle(); // open
+    component.onBotMessageReceived();
+    expect(component.unreadCount()).toBe(0);
+  });
+
 });

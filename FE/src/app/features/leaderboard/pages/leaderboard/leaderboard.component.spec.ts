@@ -99,4 +99,145 @@ describe('LeaderboardComponent', () => {
     expect(component.pageOf(1)).toBe(0);
     expect(component.pageOf(11)).toBe(1);
   });
+
+  // ── isCurrentUser ─────────────────────────────────────────────────────────
+
+  it('isCurrentUser() retorna true cuando userId coincide', () => {
+    const entry = { userId: 1, username: 'ash', rank: 1, skillRating: 1500, wins: 10, losses: 5, draws: 0, winRate: 66.7 } as any;
+    expect(component.isCurrentUser(entry)).toBeTrue();
+  });
+
+  it('isCurrentUser() retorna false cuando userId no coincide', () => {
+    const entry = { userId: 99, username: 'gary', rank: 2, skillRating: 1400, wins: 8, losses: 6, draws: 0, winRate: 57 } as any;
+    expect(component.isCurrentUser(entry)).toBeFalse();
+  });
+
+  // ── hasGames ──────────────────────────────────────────────────────────────
+
+  it('hasGames() retorna true cuando hay partidas', () => {
+    const entry = { wins: 5, losses: 3, draws: 1 } as any;
+    expect(component.hasGames(entry)).toBeTrue();
+  });
+
+  it('hasGames() retorna false cuando no hay partidas', () => {
+    const entry = { wins: 0, losses: 0, draws: 0 } as any;
+    expect(component.hasGames(entry)).toBeFalse();
+  });
+
+  // ── leagueEmblem ──────────────────────────────────────────────────────────
+
+  it('leagueEmblem() retorna imagen para GOLD', () => {
+    expect(component.leagueEmblem('GOLD')).toContain('gold');
+  });
+
+  it('leagueEmblem() retorna null para liga desconocida', () => {
+    expect(component.leagueEmblem('UNKNOWN')).toBeNull();
+  });
+
+  it('leagueEmblem() retorna null cuando league es undefined', () => {
+    expect(component.leagueEmblem(undefined)).toBeNull();
+  });
+
+  // ── leagueLabel ───────────────────────────────────────────────────────────
+
+  it('leagueLabel() retorna traducción para liga conocida', () => {
+    expect(typeof component.leagueLabel('BRONZE')).toBe('string');
+  });
+
+  it('leagueLabel() retorna la liga misma si no está en LEAGUE_CONFIG', () => {
+    expect(component.leagueLabel('MYTHICAL')).toBe('MYTHICAL');
+  });
+
+  it('leagueLabel() retorna "—" si league es undefined', () => {
+    expect(component.leagueLabel(undefined)).toBe('—');
+  });
+
+  // ── leagueColor ───────────────────────────────────────────────────────────
+
+  it('leagueColor() retorna color para DIAMOND', () => {
+    expect(component.leagueColor('DIAMOND')).toContain('#');
+  });
+
+  it('leagueColor() retorna color por defecto para liga desconocida', () => {
+    expect(component.leagueColor('UNKNOWN')).toBe('var(--text-secondary)');
+  });
+
+  // ── winRateColor ──────────────────────────────────────────────────────────
+
+  it('winRateColor() retorna verde para winRate >= 60', () => {
+    const entry = { winRate: 65 } as any;
+    expect(component.winRateColor(entry)).toBe('#97c459');
+  });
+
+  it('winRateColor() retorna secondary para winRate < 60', () => {
+    const entry = { winRate: 50 } as any;
+    expect(component.winRateColor(entry)).toBe('var(--text-secondary)');
+  });
+
+  // ── rowBackground ─────────────────────────────────────────────────────────
+
+  it('rowBackground() retorna gold para el usuario actual', () => {
+    const entry = { userId: 1, rank: 2 } as any;
+    expect(component.rowBackground(entry)).toContain('rgba(201,162,39');
+  });
+
+  it('rowBackground() retorna gradient para rank 1 no propio', () => {
+    const entry = { userId: 99, rank: 1 } as any;
+    expect(component.rowBackground(entry)).toContain('linear-gradient');
+  });
+
+  it('rowBackground() retorna bg-card para otros', () => {
+    const entry = { userId: 99, rank: 5 } as any;
+    expect(component.rowBackground(entry)).toBe('var(--bg-card)');
+  });
+
+  // ── setFilter misma filter ────────────────────────────────────────────────
+
+  it('setFilter() no hace nada si el filtro ya es el activo', () => {
+    component.activeFilter.set('pvp');
+    component.setFilter('pvp');
+    expect(component.activeFilter()).toBe('pvp');
+  });
+
+  // ── goToPage límites ──────────────────────────────────────────────────────
+
+  it('goToPage() no hace nada si la página es la misma', () => {
+    component.currentPage.set(0);
+    component.goToPage(0);
+    expect(component.currentPage()).toBe(0);
+  });
+
+  it('goToPage() no hace nada si la página está fuera de rango', () => {
+    component.currentPage.set(0);
+    component.goToPage(100);
+    expect(component.currentPage()).toBe(0);
+  });
+
+  // ── reload ────────────────────────────────────────────────────────────────
+
+  it('reload() no lanza excepción', () => {
+    expect(() => component.reload()).not.toThrow();
+  });
+
+  // ── pageNumbers con muchas páginas ────────────────────────────────────────
+
+  it('pageNumbers() retorna array simple cuando totalPages <= 7', () => {
+    (component as any).leaderboardData.set({ content: [], totalPages: 5, totalElements: 50, number: 2 });
+    const pages = component.pageNumbers();
+    expect(pages.length).toBe(5);
+  });
+
+  it('pageNumbers() incluye elipsis cuando hay muchas páginas y cursor en el medio', () => {
+    (component as any).leaderboardData.set({ content: [], totalPages: 20, totalElements: 200, number: 10 });
+    component.currentPage.set(10);
+    const pages = component.pageNumbers();
+    expect(pages).toContain('…');
+  });
+
+  it('pageNumbers() incluye solo elipsis derecha cuando cursor está al inicio', () => {
+    (component as any).leaderboardData.set({ content: [], totalPages: 20, totalElements: 200, number: 0 });
+    component.currentPage.set(0);
+    const pages = component.pageNumbers();
+    expect(pages[0]).toBe(0);
+  });
 });

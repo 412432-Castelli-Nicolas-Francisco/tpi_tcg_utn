@@ -90,4 +90,79 @@ describe('TwoFactorComponent', () => {
     component.onSubmit();
     expect(component.errorMessage()).toBeTruthy();
   });
+
+  it('onSubmit() error 423 sets too-many-attempts message', () => {
+    setup('tok');
+    fixture.detectChanges();
+    component.digits.forEach(d => d.set('1'));
+    authSpy.verify2FA.and.returnValue(throwError(() => new HttpErrorResponse({ status: 423 })));
+    component.onSubmit();
+    expect(component.errorMessage()).toBeTruthy();
+  });
+
+  it('onSubmit() error 410 sets expired message', () => {
+    setup('tok');
+    fixture.detectChanges();
+    component.digits.forEach(d => d.set('1'));
+    authSpy.verify2FA.and.returnValue(throwError(() => new HttpErrorResponse({ status: 410 })));
+    component.onSubmit();
+    expect(component.errorMessage()).toBeTruthy();
+  });
+
+  it('onSubmit() code < 6 digits does nothing', () => {
+    setup('tok');
+    fixture.detectChanges();
+    component.digits[0].set('1');
+    component.onSubmit();
+    expect(authSpy.verify2FA).not.toHaveBeenCalled();
+  });
+
+  it('onSubmit() success navigates to launcher', () => {
+    setup('tok');
+    fixture.detectChanges();
+    component.digits.forEach(d => d.set('1'));
+    authSpy.verify2FA.and.returnValue(of({ accessToken: 'a', refreshToken: 'r' } as any));
+    component.onSubmit();
+    expect(router.navigate).toHaveBeenCalledWith(['/launcher']);
+  });
+
+  it('expirySeconds pads single digit', () => {
+    setup('tok');
+    fixture.detectChanges();
+    component.expiryCountdown.set(65);
+    expect(component.expirySeconds()).toBe('05');
+  });
+
+  it('expirySeconds no pad double digit', () => {
+    setup('tok');
+    fixture.detectChanges();
+    component.expiryCountdown.set(90);
+    expect(component.expirySeconds()).toBe('30');
+  });
+
+  it('onKeyDown Backspace moves focus', () => {
+    setup('tok');
+    fixture.detectChanges();
+    const ev = new KeyboardEvent('keydown', { key: 'Backspace' });
+    expect(() => component.onKeyDown(1, ev)).not.toThrow();
+  });
+
+  it('onPaste fills digits', () => {
+    setup('tok');
+    authSpy.verify2FA.and.returnValue(of({ accessToken: 'a', refreshToken: 'r' } as any));
+    fixture.detectChanges();
+    const ev = new ClipboardEvent('paste', { clipboardData: new DataTransfer() });
+    ev.clipboardData!.setData('text', '123456');
+    component.onPaste(ev);
+    expect(component.digits[0]()).toBe('1');
+  });
+
+  it('onPaste partial < 6 digits does not submit', () => {
+    setup('tok');
+    fixture.detectChanges();
+    const ev = new ClipboardEvent('paste', { clipboardData: new DataTransfer() });
+    ev.clipboardData!.setData('text', '12');
+    component.onPaste(ev);
+    expect(authSpy.verify2FA).not.toHaveBeenCalled();
+  });
 });

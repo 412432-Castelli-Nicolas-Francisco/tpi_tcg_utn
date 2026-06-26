@@ -108,4 +108,176 @@ describe('ProfileInfoComponent', () => {
     queryParamSubject.next({ get: () => null });
     expect(component.error()).not.toBeNull();
   });
+
+  // ── ramas adicionales ──────────────────────────────────────────────────────
+
+  it('sets error when getPublicProfile fails', () => {
+    profileSpy.getPublicProfile.and.returnValue(throwError(() => new Error('fail')));
+    queryParamSubject.next({ get: (k: string) => k === 'user' ? 'ash' : null });
+    expect(component.error()).not.toBeNull();
+  });
+
+  it('partidasFiltradas() returns derrota/LOSS games', () => {
+    component.profile.set(makeProfile());
+    component.cambiarFiltro('derrota');
+    expect(component.partidasFiltradas().every((g: any) => g.result === 'LOSS')).toBeTrue();
+  });
+
+  it('partidasFiltradas() returns empty for empate when no draws', () => {
+    component.profile.set(makeProfile());
+    component.cambiarFiltro('empate');
+    expect(component.partidasFiltradas()).toEqual([]);
+  });
+
+  it('displayAvatar() returns profile avatarUrl when no preview', () => {
+    component.avatarPreview.set(null);
+    component.profile.set({ ...makeProfile(), avatarUrl: '/img/avatar.png' });
+    expect(component.displayAvatar()).toBe('/img/avatar.png');
+  });
+
+  it('displayAvatar() returns null when profile is null and no preview', () => {
+    component.avatarPreview.set(null);
+    component.profile.set(null);
+    expect(component.displayAvatar()).toBeNull();
+  });
+
+  it('openAvatarPicker() sets avatarModalOpen to true', () => {
+    component.openAvatarPicker();
+    expect(component.avatarModalOpen()).toBeTrue();
+  });
+
+  it('closeAvatarPicker() does nothing when avatarSaving is true', () => {
+    component.avatarModalOpen.set(true);
+    component.avatarSaving.set(true);
+    component.closeAvatarPicker();
+    expect(component.avatarModalOpen()).toBeTrue();
+  });
+
+  it('closeAvatarPicker() closes when not saving', () => {
+    component.avatarModalOpen.set(true);
+    component.avatarSaving.set(false);
+    component.closeAvatarPicker();
+    expect(component.avatarModalOpen()).toBeFalse();
+  });
+
+  it('onAvatarChosen() closes modal when same as current', () => {
+    component.profile.set({ ...makeProfile(), avatarUrl: '/img/same.png' });
+    component.avatarModalOpen.set(true);
+    component.onAvatarChosen('/img/same.png');
+    expect(component.avatarModalOpen()).toBeFalse();
+  });
+
+  it('onAvatarChosen() saves when url differs', () => {
+    (profileSpy as any).updateAvatar = jasmine.createSpy('updateAvatar').and.returnValue(of({}));
+    component.profile.set({ ...makeProfile(), avatarUrl: '/img/old.png' });
+    component.onAvatarChosen('/img/new.png');
+    expect((profileSpy as any).updateAvatar).toHaveBeenCalledWith('/img/new.png');
+  });
+
+  it('saveAvatar() handles error and clears preview', () => {
+    (profileSpy as any).updateAvatar = jasmine.createSpy('updateAvatar').and.returnValue(throwError(() => new Error('fail')));
+    component.profile.set(makeProfile());
+    component.onAvatarChosen('/img/new.png');
+    expect(component.avatarSaving()).toBeFalse();
+    expect(component.avatarPreview()).toBeNull();
+  });
+
+  it('startEditUsername() opens editing mode', () => {
+    component.startEditUsername();
+    expect(component.editingUsername()).toBeTrue();
+    expect(component.usernameError()).toBeNull();
+  });
+
+  it('cancelEditUsername() resets to current username', () => {
+    component.profile.set(makeProfile());
+    component.usernameInput.set('changed');
+    component.cancelEditUsername();
+    expect(component.usernameInput()).toBe('ash');
+    expect(component.editingUsername()).toBeFalse();
+  });
+
+  it('saveUsername() closes editing if value is same as profile', () => {
+    component.profile.set(makeProfile());
+    component.usernameInput.set('ash');
+    component.saveUsername();
+    expect(component.editingUsername()).toBeFalse();
+  });
+
+  it('saveUsername() closes editing if value is empty', () => {
+    component.profile.set(makeProfile());
+    component.usernameInput.set('  ');
+    component.saveUsername();
+    expect(component.editingUsername()).toBeFalse();
+  });
+
+  it('saveUsername() saves new username successfully', () => {
+    (profileSpy as any).updateUsername = jasmine.createSpy('updateUsername').and.returnValue(of({}));
+    component.profile.set(makeProfile());
+    component.usernameInput.set('newash');
+    component.saveUsername();
+    expect(component.editingUsername()).toBeFalse();
+    expect(component.profile()?.username).toBe('newash');
+  });
+
+  it('saveUsername() sets error on 409 conflict', () => {
+    (profileSpy as any).updateUsername = jasmine.createSpy('updateUsername').and.returnValue(throwError(() => ({ status: 409 })));
+    component.profile.set(makeProfile());
+    component.usernameInput.set('taken');
+    component.saveUsername();
+    expect(component.usernameError()).not.toBeNull();
+  });
+
+  it('saveUsername() sets error on other error', () => {
+    (profileSpy as any).updateUsername = jasmine.createSpy('updateUsername').and.returnValue(throwError(() => ({ status: 500 })));
+    component.profile.set(makeProfile());
+    component.usernameInput.set('savefail');
+    component.saveUsername();
+    expect(component.usernameError()).not.toBeNull();
+  });
+
+  it('winRatePct() returns 0% when total is 0', () => {
+    const p = { wins: 0, losses: 0, draws: 0 } as any;
+    expect(component.winRatePct(p)).toBe('0%');
+  });
+
+  it('winRatePct() returns percentage', () => {
+    const p = { wins: 3, losses: 1, draws: 0 } as any;
+    expect(component.winRatePct(p)).toBe('75%');
+  });
+
+  it('winRatePct() works with PublicProfile (no draws)', () => {
+    const p = { wins: 2, losses: 2 } as any; // no draws field
+    expect(component.winRatePct(p)).toBe('50%');
+  });
+
+  it('winRateState() returns bad when total is 0', () => {
+    const p = { wins: 0, losses: 0, draws: 0 } as any;
+    expect(component.winRateState(p)).toBe('bad');
+  });
+
+  it('winRateState() returns good when winRate >= 50%', () => {
+    const p = { wins: 5, losses: 5, draws: 0 } as any;
+    expect(component.winRateState(p)).toBe('good');
+  });
+
+  it('winRateState() returns mid when winRate between 30% and 50%', () => {
+    const p = { wins: 3, losses: 7, draws: 0 } as any;
+    expect(component.winRateState(p)).toBe('mid');
+  });
+
+  it('winRateState() returns bad when winRate < 30%', () => {
+    const p = { wins: 1, losses: 9, draws: 0 } as any;
+    expect(component.winRateState(p)).toBe('bad');
+  });
+
+  it('formatUsername() capitalizes words', () => {
+    expect(component.formatUsername('ash_ketchum')).toBe('Ash Ketchum');
+  });
+
+  it('goBackToMyProfile() navigates to profile info', () => {
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
+    component.goBackToMyProfile();
+    expect(router.navigate).toHaveBeenCalledWith(['/launcher/profile/info']);
+  });
 });
