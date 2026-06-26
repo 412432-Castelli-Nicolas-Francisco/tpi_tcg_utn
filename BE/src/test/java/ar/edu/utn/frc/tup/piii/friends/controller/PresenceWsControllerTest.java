@@ -73,7 +73,7 @@ class PresenceWsControllerTest {
 
     @Test
     void heartbeat_transitionToInGame_broadcastsPlaying() {
-        // previousState = "active", state = "in_game" → broadcastPresenceToFriends(userId, "PLAYING")
+        // previousState = "active", state = "in_game" → broadcastPresenceToFriends(userId, resolvePlayingStatus())
         PresenceWsController controller = new PresenceWsController(friendsPresenceService, dashboardPresence, friendsService);
         when(dashboardPresence.getHeartbeatState(1L)).thenReturn("active");
         when(friendsService.resolvePlayingStatus(1L)).thenReturn("PLAYING");
