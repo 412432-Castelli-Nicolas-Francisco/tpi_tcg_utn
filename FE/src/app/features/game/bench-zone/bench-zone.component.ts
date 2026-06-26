@@ -68,7 +68,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
           [attr.data-tooltip]="slot ? benchTooltip(slot) : emptyTooltip()"
           [attr.aria-label]="slot ? benchTooltip(slot) : emptyTooltip()"
           (click)="slot && slotSelected.emit({ pokemon: slot, index: $index })"
-          (contextmenu)="slot && onContextMenu($event, slot.cardId)"
+          (contextmenu)="slot && onContextMenu($event, slot)"
         >
           @if (slot) {
             <button
@@ -76,7 +76,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
               type="button"
               [attr.aria-label]="('GAME.BOARD.VIEW_DETAILS' | translate) + ' ' + slot.name"
               title="{{ 'GAME.BOARD.VIEW_DETAILS' | translate }}"
-              (click)="onZoomClick($event, slot.cardId)">
+              (click)="onZoomClick($event, slot)">
               🔍
             </button>
 
@@ -781,7 +781,7 @@ export class BenchZoneComponent {
 
   readonly slotSelected = output<{ pokemon: InPlayPokemonDTO; index: number }>();
   readonly cardDropped  = output<{ event: CdkDragDrop<unknown>; slotIndex: number }>();
-  readonly zoomRequested = output<string>();
+  readonly zoomRequested = output<{ cardId: string; pokemon: InPlayPokemonDTO }>();
 
   readonly imageErrors = signal<boolean[]>(Array(BENCH_SIZE).fill(false));
 
@@ -919,16 +919,16 @@ export class BenchZoneComponent {
     });
   }
 
-  onZoomClick(event: MouseEvent, cardId: string): void {
-    event.preventDefault();
+  onZoomClick(event: MouseEvent, pokemon: InPlayPokemonDTO): void {
     event.stopPropagation();
-    this.zoomRequested.emit(cardId);
+    event.preventDefault();
+    this.zoomRequested.emit({ cardId: pokemon.cardId, pokemon });
   }
 
-  onContextMenu(event: MouseEvent, cardId: string): void {
+  onContextMenu(event: MouseEvent, pokemon: InPlayPokemonDTO): void {
     event.preventDefault();
     event.stopPropagation();
-    this.zoomRequested.emit(cardId);
+    this.zoomRequested.emit({ cardId: pokemon.cardId, pokemon });
   }
 
   cardImageUrl(p: InPlayPokemonDTO): string {

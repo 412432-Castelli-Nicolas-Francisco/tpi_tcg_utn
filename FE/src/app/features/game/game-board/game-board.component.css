@@ -597,6 +597,68 @@
   box-shadow: 0 3px 10px rgba(0, 0, 0, .5);
 }
 
+.game-selection-card__energies {
+  position: absolute;
+  bottom: 3.5rem;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0 4px;
+  pointer-events: none;
+}
+
+.game-selection-card__energy-pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+}
+
+.game-selection-card__damage {
+  position: absolute;
+  top: .6rem;
+  left: .6rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.2rem;
+  border: 2px solid rgba(220, 38, 38, 0.8);
+  border-radius: 0.5rem;
+  background: rgba(153, 27, 27, 0.9);
+  color: white;
+  font-size: .65rem;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .5);
+}
+
+.game-selection-card__statuses {
+  position: absolute;
+  top: .6rem;
+  right: .6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.game-selection-card__status-chip {
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: white;
+  font-size: .55rem;
+  font-weight: 700;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+  background: #666;
+}
+.game-selection-card__status-chip[data-status="POISONED"] { background: #a855f7; }
+.game-selection-card__status-chip[data-status="BURNED"] { background: #f97316; }
+.game-selection-card__status-chip[data-status="PARALYZED"] { background: #eab308; color: #1f1300; }
+.game-selection-card__status-chip[data-status="ASLEEP"] { background: #6366f1; }
+.game-selection-card__status-chip[data-status="CONFUSED"] { background: #ec4899; }
+
 @media (max-width: 640px) {
   .game-selection-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

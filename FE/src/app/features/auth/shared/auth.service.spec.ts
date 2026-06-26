@@ -32,7 +32,6 @@ const MOCK_USER: User = {
   experienceTotal: 0,
   accountLevel: 1,
   league: 'BRONZE',
-  avatarUrl: null,
 };
 
 const MOCK_AUTH_RESPONSE: AuthResponse = {
@@ -151,11 +150,12 @@ describe('AuthService', () => {
     expect(localStorage.getItem(SESSION_ID_KEY)).not.toBeNull();
   }));
 
-  it('storage_session_id_no_muestra_modal_si_documento_no_tiene_foco', () => {
+  it('storage_session_id_difiere_modal_hasta_que_documento_recupera_foco', () => {
     // Given
     service.setCurrentUser(MOCK_USER);
+    let hasFocus = false;
     spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
-    spyOn(document, 'hasFocus').and.returnValue(false);
+    spyOn(document, 'hasFocus').and.callFake(() => hasFocus);
 
     // When
     window.dispatchEvent(new StorageEvent('storage', {
@@ -163,8 +163,15 @@ describe('AuthService', () => {
       newValue: 'otra-sesion',
     }));
 
-    // Then
+    // Then: no interrumpe mientras el usuario está en la barra de direcciones u otra pestaña
     expect(service.sessionDisplacedByTab()).toBeFalse();
+
+    // When: al volver a esta pestaña, se muestra el desplazamiento pendiente
+    hasFocus = true;
+    window.dispatchEvent(new Event('focus'));
+
+    // Then
+    expect(service.sessionDisplacedByTab()).toBeTrue();
   });
 
   it('storage_session_id_muestra_modal_si_documento_esta_activo', () => {

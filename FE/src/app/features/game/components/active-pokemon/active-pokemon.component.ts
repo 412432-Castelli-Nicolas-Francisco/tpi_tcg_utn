@@ -72,7 +72,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         [class.side-opponent]="side() === 'opponent'"
         [class.drop-enabled]="dropEnabled()"
         (click)="select.emit(p)"
-        (contextmenu)="onContextMenu($event, p.cardId)"
+        (contextmenu)="onContextMenu($event, p)"
         (pointerenter)="onPointerEnter($event)"
         (pointermove)="onPointerMove($event)"
         (pointerleave)="onPointerLeave()"
@@ -1201,7 +1201,7 @@ export class ActivePokemonComponent implements OnDestroy {
 
   readonly select         = output<InPlayPokemonDTO>();
   readonly attackDeclared = output<string>();
-  readonly zoomRequested  = output<string>();
+  readonly zoomRequested  = output<{ cardId: string; pokemon: InPlayPokemonDTO }>();
   readonly cardDropped    = output<CdkDragDrop<unknown>>();
 
   readonly imageError = signal(false);
@@ -1578,10 +1578,10 @@ export class ActivePokemonComponent implements OnDestroy {
     return `${p.name} opponent · View status${damage}${energies}`;
   }
 
-  onContextMenu(event: MouseEvent, cardId: string): void {
+  onContextMenu(event: MouseEvent, pokemon: InPlayPokemonDTO): void {
     event.preventDefault();
     event.stopPropagation();
-    this.zoomRequested.emit(cardId);
+    this.zoomRequested.emit({ cardId: pokemon.cardId, pokemon });
   }
 
   onPointerEnter(event: PointerEvent): void {

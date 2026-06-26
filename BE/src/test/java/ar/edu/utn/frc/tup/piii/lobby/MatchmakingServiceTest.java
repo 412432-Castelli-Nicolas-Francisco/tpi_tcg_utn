@@ -9,6 +9,11 @@ import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.lobby.entity.QueueEntry;
 import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchFoundPayload;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchOpponentPayload;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchmakingEventResponse;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchmakingEventType;
+import ar.edu.utn.frc.tup.piii.lobby.dto.QueueStatusResponse;
 import ar.edu.utn.frc.tup.piii.lobby.repository.QueueEntryRepository;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
 import ar.edu.utn.frc.tup.piii.lobby.service.MatchmakingService;
@@ -35,7 +40,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.locks.Lock;
@@ -206,7 +210,6 @@ class MatchmakingServiceTest {
     // findMatches — two compatible users matched
     // -------------------------------------------------------------------------
 
-    @SuppressWarnings("unchecked")
     @Test
     void findMatches_twoCompatibleUsers_createsMatch() {
         when(mockLock.tryLock()).thenReturn(true);
@@ -234,21 +237,20 @@ class MatchmakingServiceTest {
         verify(gameCreationService).createGame(any(Long.class), any(CreateGameRequest.class));
         verify(zSetOps).remove(eq(queueKey), anyString(), anyString());
 
-        ArgumentCaptor<Map<String, Object>> eventCap = ArgumentCaptor.forClass(Map.class);
+        ArgumentCaptor<MatchmakingEventResponse<MatchFoundPayload>> eventCap =
+            ArgumentCaptor.forClass(MatchmakingEventResponse.class);
         verify(messagingTemplate).convertAndSendToUser(eq("1"), eq("/queue/matchmaking"), eventCap.capture());
-        assertThat(eventCap.getValue()).containsEntry("eventType", "MATCH_FOUND");
-        Map<?, ?> payload = (Map<?, ?>) eventCap.getValue().get("payload");
-        assertThat(payload.get("gameId")).isEqualTo(99L);
-        Map<?, ?> opponent = (Map<?, ?>) payload.get("opponent");
-        assertThat(opponent.get("rating")).isEqualTo(1250);
-        assertThat(opponent.get("league")).isEqualTo("GOLD");
+        assertThat(eventCap.getValue().eventType()).isEqualTo(MatchmakingEventType.MATCH_FOUND);
+        MatchFoundPayload payload = eventCap.getValue().payload();
+        assertThat(payload.gameId()).isEqualTo(99L);
+        assertThat(payload.opponent().rating()).isEqualTo(1250);
+        assertThat(payload.opponent().league()).isEqualTo("GOLD");
     }
 
     // -------------------------------------------------------------------------
     // findMatches — timeout
     // -------------------------------------------------------------------------
 
-    @SuppressWarnings("unchecked")
     @Test
     void findMatches_userTimedOut_cancelsAndNotifies() {
         when(mockLock.tryLock()).thenReturn(true);
@@ -268,9 +270,10 @@ class MatchmakingServiceTest {
         verify(queueEntryRepo).save(cap.capture());
         assertThat(cap.getValue().getStatus()).isEqualTo("TIMEOUT");
 
-        ArgumentCaptor<Map<String, Object>> eventCap = ArgumentCaptor.forClass(Map.class);
+        ArgumentCaptor<MatchmakingEventResponse<Object>> eventCap =
+            ArgumentCaptor.forClass(MatchmakingEventResponse.class);
         verify(messagingTemplate).convertAndSendToUser(eq("5"), eq("/queue/matchmaking"), eventCap.capture());
-        assertThat(eventCap.getValue()).containsEntry("eventType", "QUEUE_TIMEOUT");
+        assertThat(eventCap.getValue().eventType()).isEqualTo(MatchmakingEventType.QUEUE_TIMEOUT);
     }
 
     // -------------------------------------------------------------------------
@@ -401,5 +404,33 @@ class MatchmakingServiceTest {
 
         var result = service.getStatus(1L);
         assertThat(result.matched()).isFalse();
+    }
+
+    @Test
+    void queueStatusResponse_matchedWithoutLeague_failsFast() {
+        assertThatThrownBy(() ->
+            new QueueStatusResponse(false, 0, 0, 99L, true, "Ash", 1200, null))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("opponentLeague");
+
+        assertThatThrownBy(() ->
+            new QueueStatusResponse(false, 0, 0, 99L, true, "Ash", 1250, "SILVER"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("opponentLeague");
+    }
+
+    @Test
+    void matchOpponentPayload_invalidData_failsFast() {
+        assertThatThrownBy(() -> MatchOpponentPayload.from(1L, "Ash", -1))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("rating");
+
+        assertThatThrownBy(() -> new MatchOpponentPayload(1L, "Ash", 1200, null))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("league");
+
+        assertThatThrownBy(() -> new MatchOpponentPayload(1L, "Ash", 1250, "SILVER"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("league");
     }
 }

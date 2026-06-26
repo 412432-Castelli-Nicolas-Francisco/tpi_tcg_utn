@@ -7,6 +7,10 @@ import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.progression.ProgressionCalculator;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchFoundPayload;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchOpponentPayload;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchmakingEventResponse;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchmakingEventType;
 import ar.edu.utn.frc.tup.piii.lobby.dto.QueueStatusResponse;
 import ar.edu.utn.frc.tup.piii.lobby.entity.QueueEntry;
 import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
@@ -30,7 +34,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -47,7 +50,7 @@ public class MatchmakingService {
     private static final int WINDOW_STEP_INTERVAL = 5;
     private static final int WINDOW_MAX           = 300;
     private static final int ELO_K_FACTOR         = 32;
-    private static final int ELO_DEFAULT          = 1000;
+    private static final int ELO_DEFAULT          = ProgressionCalculator.INITIAL_RATING;
 
     private final QueueEntryRepository queueEntryRepo;
     private final SkillRatingRepository skillRatingRepo;
@@ -129,7 +132,7 @@ public class MatchmakingService {
         if (waiting.isPresent()) {
             long secondsWaiting = calculateSecondsWaiting(userId);
             int position = estimatePosition(userId, waiting.get().getSkillRating());
-            return new QueueStatusResponse(true, position, (int) secondsWaiting, null, false, null, null, null);
+            return QueueStatusResponse.queued(position, (int) secondsWaiting);
         }
         Optional<QueueEntry> matched =
             queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(userId, "MATCHED");
@@ -139,19 +142,21 @@ public class MatchmakingService {
             if (gameOpt.isPresent()) {
                 var game = gameOpt.get();
                 Long opponentId = userId.equals(game.getPlayer1Id()) ? game.getPlayer2Id() : game.getPlayer1Id();
-                String opponentUsername = opponentId != null
-                    ? userRepository.findById(opponentId).map(u -> u.getUsername()).orElse(null)
-                    : null;
-                Integer opponentRating = opponentId != null ? currentRatingOrDefault(opponentId) : null;
-                String opponentLeague = opponentRating != null
-                    ? ProgressionCalculator.leagueFor(opponentRating)
-                    : null;
-                return new QueueStatusResponse(
-                    false, 0, 0, matched.get().getGameId(), true,
-                    opponentUsername, opponentRating, opponentLeague);
+                if (opponentId == null) {
+                    throw new IllegalStateException("Matched game has no opponent for user " + userId);
+                }
+                String opponentUsername = userRepository.findById(opponentId)
+                    .map(u -> u.getUsername())
+                    .orElse("Player " + opponentId);
+                int opponentRating = currentRatingOrDefault(opponentId);
+                return QueueStatusResponse.matched(
+                    matched.get().getGameId(),
+                    opponentUsername,
+                    opponentRating
+                );
             }
         }
-        return new QueueStatusResponse(false, 0, 0, null, false, null, null, null);
+        return QueueStatusResponse.idle();
     }
 
     @Scheduled(fixedRate = 3000)
@@ -263,13 +268,8 @@ public class MatchmakingService {
         });
 
         String timestamp = LocalDateTime.now().toInstant(ZoneOffset.UTC).toString();
-        Map<String, Object> timeoutEvent = new HashMap<>();
-        timeoutEvent.put("eventType",           "QUEUE_TIMEOUT");
-        timeoutEvent.put("gameId",              null);
-        timeoutEvent.put("timestamp",           timestamp);
-        timeoutEvent.put("payload",             Map.of());
-        timeoutEvent.put("private",             true);
-        timeoutEvent.put("privateTargetUserId", userId);
+        MatchmakingEventResponse<Map<String, Object>> timeoutEvent =
+            new MatchmakingEventResponse<>(MatchmakingEventType.QUEUE_TIMEOUT, timestamp, Map.of());
         afterCommitExecutor.execute(() ->
             messagingTemplate.convertAndSendToUser(
                 userId.toString(), "/queue/matchmaking", timeoutEvent));
@@ -298,15 +298,15 @@ public class MatchmakingService {
         redisTemplate.delete(keyBuilder.build("matchmaking", "timestamp", user2Id.toString()));
 
         String timestamp = LocalDateTime.now().toInstant(ZoneOffset.UTC).toString();
-        Map<String, Object> event = Map.of(
-            "eventType", "MATCH_FOUND",
-            "timestamp", timestamp,
-            "payload", matchPayload(gameResponse.gameId(), user2Id, entry2.getSkillRating())
+        MatchmakingEventResponse<MatchFoundPayload> event = new MatchmakingEventResponse<>(
+            MatchmakingEventType.MATCH_FOUND,
+            timestamp,
+            matchPayload(gameResponse.gameId(), user2Id, entry2.getSkillRating())
         );
-        Map<String, Object> event2 = Map.of(
-            "eventType", "MATCH_FOUND",
-            "timestamp", timestamp,
-            "payload", matchPayload(gameResponse.gameId(), user1Id, entry1.getSkillRating())
+        MatchmakingEventResponse<MatchFoundPayload> event2 = new MatchmakingEventResponse<>(
+            MatchmakingEventType.MATCH_FOUND,
+            timestamp,
+            matchPayload(gameResponse.gameId(), user1Id, entry1.getSkillRating())
         );
         afterCommitExecutor.execute(() -> {
             messagingTemplate.convertAndSendToUser(
@@ -366,18 +366,13 @@ public class MatchmakingService {
         return selfRating + ELO_K_FACTOR * (result - expected);
     }
 
-    private Map<String, Object> matchPayload(Long gameId, Long opponentId, int rating) {
+    private MatchFoundPayload matchPayload(Long gameId, Long opponentId, int rating) {
         String username = userRepository.findById(opponentId)
             .map(user -> user.getUsername())
             .orElse("Player " + opponentId);
-        return Map.of(
-            "gameId", gameId,
-            "opponent", Map.of(
-                "userId", opponentId,
-                "username", username,
-                "rating", rating,
-                "league", ProgressionCalculator.leagueFor(rating)
-            )
+        return new MatchFoundPayload(
+            gameId,
+            MatchOpponentPayload.from(opponentId, username, rating)
         );
     }
 }

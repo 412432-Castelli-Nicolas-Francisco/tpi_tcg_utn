@@ -70,20 +70,21 @@ export class AuthService {
 
   /** Scheduled handle for the next proactive refresh; null when not scheduled. */
   private proactiveRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingSessionDisplacement = false;
 
   constructor() {
     // Schedule a proactive refresh on app load so a returning user with a still-valid
     // (but soon-to-expire) token refreshes before the first HTTP 401 happens.
     this.scheduleProactiveRefresh();
     if (typeof window !== 'undefined') {
+      const showPendingSessionDisplacement = () => this.showPendingSessionDisplacement();
       window.addEventListener('storage', (event: StorageEvent) => {
         if (
           event.key === SESSION_ID_KEY &&
           event.newValue !== null &&
-          this.getCurrentUser() !== null &&
-          this.isActiveDocument()
+          this.getCurrentUser() !== null
         ) {
-          this.sessionDisplacedByTab.set(true);
+          this.handleSessionDisplacement();
         }
         if (
           event.key === ACCESS_TOKEN_KEY &&
@@ -93,6 +94,8 @@ export class AuthService {
           this.forceLogout('logout_other_tab');
         }
       });
+      window.addEventListener('focus', showPendingSessionDisplacement);
+      document.addEventListener('visibilitychange', showPendingSessionDisplacement);
     }
   }
 
@@ -324,9 +327,30 @@ export class AuthService {
       tap(user => this.currentUserSubject.next(user)),
       catchError(() => of(null))
     ).subscribe();
+    this.pendingSessionDisplacement = false;
     this.sessionDisplacedByTab.set(false);
     // Escribir nuevo session ID desplaza la otra pestaña que inició este evento
     this.claimSession(true);
+  }
+
+  private handleSessionDisplacement(): void {
+    if (this.isActiveDocument()) {
+      this.pendingSessionDisplacement = false;
+      this.sessionDisplacedByTab.set(true);
+      return;
+    }
+    this.pendingSessionDisplacement = true;
+  }
+
+  private showPendingSessionDisplacement(): void {
+    if (
+      this.pendingSessionDisplacement &&
+      this.getCurrentUser() !== null &&
+      this.isActiveDocument()
+    ) {
+      this.pendingSessionDisplacement = false;
+      this.sessionDisplacedByTab.set(true);
+    }
   }
 
   private isActiveDocument(): boolean {
@@ -336,6 +360,7 @@ export class AuthService {
 
   dismissTabSession(): void {
     this.currentUserSubject.next(null);
+    this.pendingSessionDisplacement = false;
     this.sessionDisplacedByTab.set(false);
     this.router.navigate(['/auth/login']);
   }
