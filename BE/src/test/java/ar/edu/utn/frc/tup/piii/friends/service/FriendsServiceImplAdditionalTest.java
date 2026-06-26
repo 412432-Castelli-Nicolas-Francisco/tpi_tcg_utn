@@ -410,4 +410,57 @@ class FriendsServiceImplAdditionalTest {
 
         verify(stringRedisTemplate).convertAndSend(eq(TOPIC), anyString());
     }
+
+    // -------------------------------------------------------------------------
+    // sendRequest: requester desaparece de la BD después de guardar la amistad
+    // -------------------------------------------------------------------------
+
+    @Test
+    void sendRequest_requesterNotFoundAfterSave_throwsInternalServerError() {
+        Long requesterId = 1L;
+        Long receiverId = 2L;
+
+        User receiver = User.builder().id(receiverId).username("misty").skillRating(950).build();
+        Friendship saved = Friendship.builder()
+            .requesterId(requesterId).receiverId(receiverId)
+            .status(FriendshipStatus.PENDING)
+            .createdAt(java.time.LocalDateTime.now()).updatedAt(java.time.LocalDateTime.now())
+            .build();
+
+        when(userRepository.findByUsername("misty")).thenReturn(Optional.of(receiver));
+        when(friendshipRepository.findBetweenUsers(requesterId, receiverId)).thenReturn(Optional.empty());
+        when(friendshipRepository.save(any())).thenReturn(saved);
+        // El requester no se encuentra en la segunda consulta
+        when(userRepository.findById(requesterId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.sendRequest(requesterId, new FriendRequestBody("misty")))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
+    }
+
+    // -------------------------------------------------------------------------
+    // acceptRequest: accepter desaparece de la BD después de actualizar la amistad
+    // -------------------------------------------------------------------------
+
+    @Test
+    void acceptRequest_accepterNotFoundAfterSave_throwsInternalServerError() {
+        Long requesterId = 1L;
+        Long receiverId = 2L;
+        Long friendshipId = 10L;
+
+        Friendship friendship = Friendship.builder()
+            .id(friendshipId)
+            .requesterId(requesterId)
+            .receiverId(receiverId)
+            .status(FriendshipStatus.PENDING)
+            .build();
+
+        when(friendshipRepository.findById(friendshipId)).thenReturn(Optional.of(friendship));
+        // El accepter no se encuentra en la segunda consulta
+        when(userRepository.findById(receiverId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.acceptRequest(friendshipId, receiverId))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
+    }
 }

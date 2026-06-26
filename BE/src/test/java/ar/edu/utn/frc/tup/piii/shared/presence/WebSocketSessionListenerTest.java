@@ -7,10 +7,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.GenericMessage;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.web.socket.messaging.SessionConnectedEvent;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
 import java.security.Principal;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -128,5 +131,21 @@ class WebSocketSessionListenerTest {
         listener.onSessionDisconnect(event);
 
         verify(connectionService, never()).onDisconnect(42L);
+    }
+
+    @Test
+    void onSessionDisconnect_eventUserNull_fallsBackToStompHeaderAccessorUser() {
+        // event.getUser() is null, but the STOMP message carries the principal in its headers
+        Map<String, Object> headers = new HashMap<>();
+        headers.put(SimpMessageHeaderAccessor.USER_HEADER, (Principal) () -> "42");
+        Message<byte[]> message = new GenericMessage<>(new byte[0], headers);
+        // last arg = null → event.getUser() == null
+        SessionDisconnectEvent event = new SessionDisconnectEvent(
+                this, message, "session-123", null, null);
+
+        listener.onSessionDisconnect(event);
+
+        // Should fall back to StompHeaderAccessor.wrap(message).getUser() → "42" → 42L
+        verify(connectionService).onDisconnect(42L);
     }
 }
