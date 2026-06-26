@@ -178,7 +178,7 @@ function event(eventType: string, payload: Record<string, unknown>): GameEvent {
   return {
     eventType,
     gameId: 1,
-    timestamp: '2026-06-14T12:00:00Z',
+    timestamp: '2026-06-14T12:00:00.000',
     payload,
   };
 }

@@ -527,10 +527,16 @@ describe('RankedModeComponent', () => {
     expect(component.matchFound()).toBeTrue();
   }));
 
-  it('applyMatchFound sets opponentRank to null when rating is 0', () => {
-    (component as any).applyMatchFound(1, 'Anon', 0);
+  it('applyMatchFound sets opponentRank to null when rating is null', () => {
+    (component as any).applyMatchFound(1, 'Anon', null, null);
     expect(component.opponentRank()).toBeNull();
     expect(component.opponentRatingValue()).toBeNull();
+  });
+
+  it('applyMatchFound keeps a 0 rating as a valid ELO', () => {
+    (component as any).applyMatchFound(1, 'Anon', 0, null);
+    expect(component.opponentRank()).toBe('0 ELO');
+    expect(component.opponentRatingValue()).toBe(0);
   });
 
   it('countdownDisplay formats mm:ss correctly', () => {
@@ -579,32 +585,6 @@ describe('RankedModeComponent', () => {
     tick(3000);
     (component as any).stopQueueStatusPolling();
   }));
-
-  // ── ratingToLeague branches ──────────────────────────────────────────────
-
-  it('ratingToLeague returns IRIDESCENT for 3000+', () => {
-    expect((component as any).ratingToLeague(3000)).toBe('IRIDESCENT');
-  });
-
-  it('ratingToLeague returns CRIMSON for 2500+', () => {
-    expect((component as any).ratingToLeague(2500)).toBe('CRIMSON');
-  });
-
-  it('ratingToLeague returns DIAMOND for 2000+', () => {
-    expect((component as any).ratingToLeague(2000)).toBe('DIAMOND');
-  });
-
-  it('ratingToLeague returns GOLD for 1500+', () => {
-    expect((component as any).ratingToLeague(1500)).toBe('GOLD');
-  });
-
-  it('ratingToLeague returns SILVER for 1000+', () => {
-    expect((component as any).ratingToLeague(1000)).toBe('SILVER');
-  });
-
-  it('ratingToLeague returns BRONZE for below 1000', () => {
-    expect((component as any).ratingToLeague(999)).toBe('BRONZE');
-  });
 
   it('formatLeague returns dash when no league', () => {
     expect((component as any).formatLeague(undefined)).toBe('—');

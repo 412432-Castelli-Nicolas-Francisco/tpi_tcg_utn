@@ -92,13 +92,6 @@ describe('ShopComponent', () => {
     expect(component.activeTab()).toBe('coins');
   });
 
-  // ── onPackCategoryChange ──────────────────────────────────────────────────
-
-  it('onPackCategoryChange() actualiza la categoría de packs', () => {
-    component.onPackCategoryChange('elemental');
-    expect(component.selectedPackCategory()).toBe('elemental');
-  });
-
   // ── onBuyPack ─────────────────────────────────────────────────────────────
 
   it('onBuyPack() setea el pack seleccionado para el modal', () => {

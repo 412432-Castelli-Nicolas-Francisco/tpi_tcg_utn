@@ -238,7 +238,7 @@ describe('FriendService', () => {
 
   it('removeFriend() aplica mock cuando useMocks es true', () => {
     environment.useMocks = true;
-    service.friends.set([{ id: 7, username: 'Z', status: 'online', avatarInitials: 'ZZ' }]);
+    service.friends.set([{ id: 7, username: 'Z', status: 'online', avatarInitials: 'ZZ', avatarUrl: null }]);
     service.removeFriend(7);
     expect(service.friends().length).toBe(0);
   });

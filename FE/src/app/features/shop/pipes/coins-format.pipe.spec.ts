@@ -6,9 +6,8 @@ describe('CoinsFormatPipe', () => {
 
   it('returns empty string for null', () => { expect(pipe.transform(null)).toBe(''); });
   it('returns empty string for undefined', () => { expect(pipe.transform(undefined)).toBe(''); });
-  it('formats coins with emoji prefix', () => {
+  it('formats coins as a localized number', () => {
     const result = pipe.transform(500);
-    expect(result).toContain('🪙');
     expect(result).toContain('500');
   });
   it('formats large numbers with locale separator', () => {

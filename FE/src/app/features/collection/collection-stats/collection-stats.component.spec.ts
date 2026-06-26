@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { Card } from '../../../shared/models/card.models';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { CardService } from '../../../shared/services/card.service';
+import { AudioService } from '../../../shared/services/audio.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { CollectionStatsComponent } from './collection-stats.component';
 
@@ -70,6 +71,7 @@ describe('CollectionStatsComponent', () => {
       providers: [
         { provide: CollectionService, useClass: MockCollectionService },
         { provide: CardService, useClass: MockCardService },
+        { provide: AudioService, useValue: jasmine.createSpyObj('AudioService', ['playSfx', 'fadeOutAndStop']) },
       ],
     }).compileComponents();
 

@@ -128,20 +128,23 @@ describe('FriendsDrawerComponent', () => {
 
   // ── ramas adicionales ──────────────────────────────────────────────────────
 
-  it('onConfirmRemoveFriend() does nothing when pendingRemoveFriend is null', () => {
-    component.pendingRemoveFriend.set(null);
-    component.onConfirmRemoveFriend();
-    expect(friendSpy.removeFriend).not.toHaveBeenCalled();
+  it('declineInvitation() marks the id as dismissing and calls the service after the animation', () => {
+    jasmine.clock().install();
+    component.declineInvitation(5);
+    expect(component.isDismissing(5)).toBeTrue();
+    expect(friendSpy.declineInvitation).not.toHaveBeenCalled();
+    jasmine.clock().tick(300);
+    expect(friendSpy.declineInvitation).toHaveBeenCalledWith(5);
+    expect(component.isDismissing(5)).toBeFalse();
+    jasmine.clock().uninstall();
   });
 
-  it('onConfirmRemoveFriend() calls removeFriend after animation delay', (done) => {
-    component.pendingRemoveFriend.set(makeFriend({ id: 5 }) as any);
-    component.onConfirmRemoveFriend();
-    expect(component.pendingRemoveFriend()).toBeNull();
-    expect(component.isDismissing(5)).toBeTrue();
-    setTimeout(() => {
-      expect(friendSpy.removeFriend).toHaveBeenCalledWith(5);
-      done();
-    }, 350);
+  it('acceptInvitation() calls the service after the animation', () => {
+    jasmine.clock().install();
+    component.acceptInvitation(7);
+    expect(component.isDismissing(7)).toBeTrue();
+    jasmine.clock().tick(300);
+    expect(friendSpy.acceptInvitation).toHaveBeenCalledWith(7);
+    jasmine.clock().uninstall();
   });
 });
