@@ -280,46 +280,15 @@ export class EvolutionOverlayService implements OnDestroy {
 
   /**
    * Purple fire glow overlaid on the evolved card slot, fades out over 2s.
-   * Positioned via a fixed div on the card-flight-layer so it sits above the
-   * board without touching the slot element's own styles.
+   * Leverages the `css-animations` pattern to apply deterministic motion
+   * directly on the target slot via a CSS class hook.
    */
   private emitCardGlow(el: HTMLElement): void {
-    const layer = document.getElementById(LAYER_ID);
-    if (!layer) return;
-    const rect = el.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-
-    const pad = 14;
-    const glow = document.createElement('div');
-    glow.style.cssText = [
-      'position:fixed',
-      `left:${rect.left - pad}px`,
-      `top:${rect.top - pad}px`,
-      `width:${rect.width + pad * 2}px`,
-      `height:${rect.height + pad * 2}px`,
-      'border-radius:16px',
-      'pointer-events:none',
-      'will-change:opacity',
-      'box-shadow:' +
-        '0 0 18px 8px rgba(168,85,247,0.95),' +
-        '0 0 42px 18px rgba(126,34,206,0.80),' +
-        '0 0 80px 30px rgba(109,40,217,0.55),' +
-        'inset 0 0 16px 4px rgba(216,180,254,0.35)',
-      'border:1px solid rgba(192,132,252,0.55)',
-    ].join(';');
-    layer.appendChild(glow);
-
-    this.ctx.add(() => {
-      gsap.timeline({ onComplete: () => glow.remove() })
-        // Quick flicker burst simulating fire ignition
-        .fromTo(glow, { opacity: 0 }, { opacity: 1,   duration: 0.08, ease: 'power2.out' })
-        .to(glow,                       { opacity: 0.6, duration: 0.10, ease: 'sine.inOut' })
-        .to(glow,                       { opacity: 1,   duration: 0.10, ease: 'sine.inOut' })
-        .to(glow,                       { opacity: 0.7, duration: 0.12, ease: 'sine.inOut' })
-        .to(glow,                       { opacity: 1,   duration: 0.10, ease: 'sine.inOut' })
-        // Smooth 2s fade to nothing
-        .to(glow,                       { opacity: 0,   duration: 1.9,  ease: 'power2.in'  });
-    });
+    el.classList.add('evolution-glow-fx');
+    // Remove the class after the 2.4s animation finishes.
+    setTimeout(() => {
+      el.classList.remove('evolution-glow-fx');
+    }, 2500);
   }
 
   ngOnDestroy(): void {
