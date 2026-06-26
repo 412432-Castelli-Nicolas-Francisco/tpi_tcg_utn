@@ -77,7 +77,7 @@ describe('ChatService', () => {
   });
 
   it('openChat() does NOT re-fetch if history already loaded', () => {
-    service.conversations.set({ 7: [{ id: 1 } as any] });
+    (service as any).historyLoaded.add(7);
     service.openChat(7);
     http.expectOne(`${BASE}/7/messages/read`).flush({});
     http.expectNone(`${BASE}/7/messages?page=0&size=50`);
@@ -171,7 +171,7 @@ describe('ChatService', () => {
   });
 
   it('openChat() no llama loadHistory si la conversación ya existe', () => {
-    service.conversations.set({ 7: [{ id: 1 } as any] });
+    (service as any).historyLoaded.add(7);
     service.openChat(7);
     http.expectOne(`${BASE}/7/messages/read`).flush({});
     http.expectNone(`${BASE}/7/messages?page=0&size=50`);
