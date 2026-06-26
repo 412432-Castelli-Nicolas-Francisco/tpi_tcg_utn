@@ -81,7 +81,7 @@ public class KnockOutResolver {
         } else {
             schedulePrizeTaking(context, prizeTakerBoard, prizesToTake);
             if (wasActive) {
-                requestReplacement(context, ownerBoard.getUserId());
+                deferReplacementUntilAfterPrize(context, ownerBoard.getUserId());
             }
         }
         return true;
@@ -190,6 +190,10 @@ public class KnockOutResolver {
         context.setAwaitingReplacement(true);
         context.setAwaitingReplacementPlayerId(playerId);
         publishReplacementRequired(context, playerId);
+    }
+
+    private void deferReplacementUntilAfterPrize(GameContext context, Long playerId) {
+        context.queuePendingReplacement(playerId);
     }
 
     private void publishReplacementRequired(GameContext context, Long playerId) {

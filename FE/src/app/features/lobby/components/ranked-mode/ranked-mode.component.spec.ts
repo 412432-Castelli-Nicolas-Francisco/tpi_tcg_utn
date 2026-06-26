@@ -46,7 +46,6 @@ describe('RankedModeComponent', () => {
     experienceTotal: 0,
     accountLevel: 1,
     league: 'SILVER',
-    avatarUrl: null,
   };
   const authServiceMock = {
     getCurrentUser: jasmine.createSpy('getCurrentUser').and.returnValue(currentUser),
@@ -158,7 +157,7 @@ describe('RankedModeComponent', () => {
     expect(component.isStatsLoading()).toBeFalse();
   });
 
-  it('should keep the authenticated user stats when ranked stats cannot be refreshed', () => {
+  it('should keep rank points but not show global W/L when ranked stats cannot be refreshed', () => {
     leaderboardServiceMock.getUserStats.and.returnValue(
       throwError(() => new Error('stats unavailable')),
     );
@@ -169,8 +168,8 @@ describe('RankedModeComponent', () => {
 
     expect(component.currentRank()).toBe('Silver');
     expect(component.currentRankImage()).toBe('/ranks/silver-rank.png');
-    expect(component.wins()).toBe(18);
-    expect(component.losses()).toBe(9);
+    expect(component.wins()).toBeNull();
+    expect(component.losses()).toBeNull();
     expect(component.points()).toBe(1325);
     expect(component.statsError()).toBe('RANKED.STATS_ERROR');
     expect(component.isStatsLoading()).toBeFalse();
@@ -196,6 +195,9 @@ describe('RankedModeComponent', () => {
       secondsWaiting: 0,
       gameId: 77,
       matched: true,
+      opponentUsername: 'Brock',
+      opponentRating: 1450,
+      opponentLeague: 'DIAMOND',
     }));
 
     component.selectedDeckId.set(10);
@@ -204,7 +206,10 @@ describe('RankedModeComponent', () => {
 
     expect(component.matchFound()).toBeTrue();
     expect(component.isSearching()).toBeFalse();
-    expect(component.opponentName()).toBe('Opponent');
+    expect(component.opponentName()).toBe('Brock');
+    expect(component.opponentRank()).toBe('1450 ELO');
+    expect(component.opponentRankName()).toBe('Diamond');
+    expect(component.opponentRankImage()).toBe('/ranks/diamond-rank.png');
 
     tick(10_000);
   }));
@@ -264,12 +269,26 @@ describe('RankedModeComponent', () => {
   it('should set matchFound to true when match_found event arrives', () => {
     eventsSignal.set({
       eventType: 'MATCH_FOUND',
-      payload: { gameId: 99, opponent: { userId: 2, username: 'Ash', rating: 1400 } },
+      payload: { gameId: 99, opponent: { userId: 2, username: 'Ash', rating: 1250, league: 'GOLD' } },
     } as any);
     fixture.detectChanges();
     expect(component.matchFound()).toBeTrue();
     expect(component.opponentName()).toBe('Ash');
-    expect(component.opponentRank()).toBe('1400 ELO');
+    expect(component.opponentRank()).toBe('1250 ELO');
+    expect(component.opponentRankName()).toBe('Gold');
+    expect(component.opponentRankImage()).toBe('/ranks/gold-rank.png');
+  });
+
+  it('should not infer opponent rank when match_found event has no league', () => {
+    eventsSignal.set({
+      eventType: 'MATCH_FOUND',
+      payload: { gameId: 99, opponent: { userId: 2, username: 'Ash', rating: 1000 } },
+    } as any);
+    fixture.detectChanges();
+    expect(component.matchFound()).toBeTrue();
+    expect(component.opponentRank()).toBe('1000 ELO');
+    expect(component.opponentRankName()).toBeNull();
+    expect(component.opponentRankImage()).toBeNull();
   });
 
   it('should auto-select first valid deck with cardCount === 60', async () => {

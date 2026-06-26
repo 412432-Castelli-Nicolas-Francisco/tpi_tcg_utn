@@ -218,6 +218,7 @@ export class CollectionStatsComponent implements OnInit {
     ],
     'rami-dev': [
       { fx: 'rare ultra',   mask: '/custom-cards/collectible/rami-dev_mask.png' },
+      { fx: 'rare rainbow', mask: '/custom-cards/collectible/rami-dev_mask-ultrarare.png' },
     ],
     'prof-fabio': [
       { fx: 'rare ultra',   mask: '/custom-cards/collectible/prof-fabio_mask.png' },

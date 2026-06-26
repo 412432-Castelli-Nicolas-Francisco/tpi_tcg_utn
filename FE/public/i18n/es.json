@@ -750,8 +750,8 @@
       "RARITY_MEGA": "Mega",
       "CARDS": {
         "SR_HERNAN": {
-          "A1_NAME": "Deberías saber eso",
-          "A1_TEXT": "Si el oponente Defensor no sabe cómo manejar un error en Java, ponle 5 contadores de daño. Debe volver a la banca a estudiar. En serio, deberías saber eso.",
+          "A1_NAME": "Deberías saberlo",
+          "A1_TEXT": "Si el oponente Defensor no sabe cómo manejar un error en Java, ponle 5 contadores de daño. Debe volver a la banca a estudiar. En serio, deberías saberlo.",
           "A2_NAME": "Pesadilla Big O",
           "A2_TEXT": "Tu oponente debe identificar si el algoritmo corre en O(n), O(n²) u O(log n). Si falla, su cerebro entra en un bucle infinito y este ataque hace 100 de daño extra."
         },

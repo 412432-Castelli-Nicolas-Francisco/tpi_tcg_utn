@@ -212,7 +212,12 @@ export class MatchmakingService {
             eventType: 'MATCH_FOUND',
             payload: {
               gameId: status.gameId,
-              opponent: { userId: 0, username: 'Opponent', rating: 0 },
+              opponent: {
+                userId: 0,
+                username: status.opponentUsername ?? 'Opponent',
+                rating: status.opponentRating ?? null,
+                league: status.opponentLeague ?? null,
+              },
             } satisfies MatchFoundData,
           });
         } else if (status.queued) {
@@ -244,7 +249,7 @@ export class MatchmakingService {
           eventType: 'MATCH_FOUND',
           payload: {
             gameId: 999,
-            opponent: { userId: 2, username: 'BotPvP', rating: 1200 },
+            opponent: { userId: 2, username: 'BotPvP', rating: 1200, league: 'SILVER' },
           } satisfies MatchFoundData,
         });
       });

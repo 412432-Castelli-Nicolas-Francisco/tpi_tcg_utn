@@ -31,6 +31,8 @@ const RARITY_GLOWS: Record<string, string> = {
       [style.--rarity-glow]="rarityGlow()"
       (dragstart)="onDragStart($event)"
       (mouseenter)="positionTooltip($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerleave)="onPointerLeave($event)"
       (click)="onClick()"
     >
       <div class="card-image-wrapper">
@@ -94,6 +96,11 @@ const RARITY_GLOWS: Record<string, string> = {
       border-radius: 0;
       background: transparent;
       cursor: pointer;
+      transform:
+        perspective(700px)
+        rotateX(var(--tilt-y, 0deg))
+        rotateY(var(--tilt-x, 0deg));
+      transform-style: preserve-3d;
       transition: transform 0.22s ease;
       max-width: 100%;
     }
@@ -101,7 +108,6 @@ const RARITY_GLOWS: Record<string, string> = {
     /* Promover a capa GPU sólo durante el hover, no permanentemente:
        con cientos de cartas, un will-change fijo consume GPU de más. */
     .card-item:hover {
-      transform: translateY(-5px);
       z-index: 100;
       will-change: transform;
     }
@@ -138,6 +144,8 @@ const RARITY_GLOWS: Record<string, string> = {
       border-radius: 5% / 3.6%;
       box-shadow: 0 14px 20px rgba(0, 0, 0, 0.6);
       transition: box-shadow 0.25s ease;
+      transform: translateZ(0.01px);
+      backface-visibility: hidden;
     }
 
     .card-item:hover .card-image-wrapper img {
@@ -282,12 +290,21 @@ const RARITY_GLOWS: Record<string, string> = {
 
     @media (hover: none) {
       .card-item:hover {
-        transform: none;
+        --tilt-x: 0deg;
+        --tilt-y: 0deg;
         will-change: auto;
       }
 
       .card-tooltip {
         display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-item {
+        --tilt-x: 0deg;
+        --tilt-y: 0deg;
+        transition: none;
       }
     }
 
@@ -322,6 +339,10 @@ export class CardItemComponent {
   cardClick = output<Card>();
 
   imageError = signal(false);
+  private pendingTilt:
+    | { target: HTMLElement; clientX: number; clientY: number }
+    | null = null;
+  private tiltRaf = 0;
 
   rarityKey(): string {
     const r = (this.card().rarity ?? '').toLowerCase();
@@ -359,5 +380,45 @@ export class CardItemComponent {
     const rect = el.getBoundingClientRect();
     const tooltipWidth = 220;
     el.classList.toggle('tooltip-left', rect.right + tooltipWidth > window.innerWidth - 12);
+  }
+
+  onPointerMove(event: PointerEvent) {
+    if (event.pointerType === 'touch') return;
+    this.pendingTilt = {
+      target: event.currentTarget as HTMLElement,
+      clientX: event.clientX,
+      clientY: event.clientY,
+    };
+    if (this.tiltRaf) return;
+    this.tiltRaf = requestAnimationFrame(() => this.applyTilt());
+  }
+
+  onPointerLeave(event: PointerEvent) {
+    if (event.pointerType === 'touch') return;
+    this.pendingTilt = null;
+    if (this.tiltRaf) {
+      cancelAnimationFrame(this.tiltRaf);
+      this.tiltRaf = 0;
+    }
+    this.resetTilt(event.currentTarget as HTMLElement);
+  }
+
+  private applyTilt() {
+    this.tiltRaf = 0;
+    const pending = this.pendingTilt;
+    if (!pending) return;
+
+    const el = pending.target;
+    const rect = el.getBoundingClientRect();
+    const x = Math.min(Math.max((pending.clientX - rect.left) / rect.width, 0), 1);
+    const y = Math.min(Math.max((pending.clientY - rect.top) / rect.height, 0), 1);
+
+    el.style.setProperty('--tilt-x', `${((x - 0.5) * 26).toFixed(2)}deg`);
+    el.style.setProperty('--tilt-y', `${((y - 0.5) * -26).toFixed(2)}deg`);
+  }
+
+  private resetTilt(el: HTMLElement) {
+    el.style.setProperty('--tilt-x', '0deg');
+    el.style.setProperty('--tilt-y', '0deg');
   }
 }

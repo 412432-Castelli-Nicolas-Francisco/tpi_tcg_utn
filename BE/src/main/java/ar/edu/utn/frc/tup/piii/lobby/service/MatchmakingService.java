@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
+import ar.edu.utn.frc.tup.piii.game.progression.ProgressionCalculator;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
 import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
 import ar.edu.utn.frc.tup.piii.lobby.dto.QueueStatusResponse;
@@ -128,7 +129,7 @@ public class MatchmakingService {
         if (waiting.isPresent()) {
             long secondsWaiting = calculateSecondsWaiting(userId);
             int position = estimatePosition(userId, waiting.get().getSkillRating());
-            return new QueueStatusResponse(true, position, (int) secondsWaiting, null, false, null, null);
+            return new QueueStatusResponse(true, position, (int) secondsWaiting, null, false, null, null, null);
         }
         Optional<QueueEntry> matched =
             queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(userId, "MATCHED");
@@ -141,13 +142,16 @@ public class MatchmakingService {
                 String opponentUsername = opponentId != null
                     ? userRepository.findById(opponentId).map(u -> u.getUsername()).orElse(null)
                     : null;
-                Integer opponentRating = opponentId != null
-                    ? skillRatingRepo.findByUserId(opponentId).map(SkillRating::getCurrentRating).orElse(null)
+                Integer opponentRating = opponentId != null ? currentRatingOrDefault(opponentId) : null;
+                String opponentLeague = opponentRating != null
+                    ? ProgressionCalculator.leagueFor(opponentRating)
                     : null;
-                return new QueueStatusResponse(false, 0, 0, matched.get().getGameId(), true, opponentUsername, opponentRating);
+                return new QueueStatusResponse(
+                    false, 0, 0, matched.get().getGameId(), true,
+                    opponentUsername, opponentRating, opponentLeague);
             }
         }
-        return new QueueStatusResponse(false, 0, 0, null, false, null, null);
+        return new QueueStatusResponse(false, 0, 0, null, false, null, null, null);
     }
 
     @Scheduled(fixedRate = 3000)
@@ -351,6 +355,12 @@ public class MatchmakingService {
                 .build()));
     }
 
+    private int currentRatingOrDefault(Long userId) {
+        return skillRatingRepo.findByUserId(userId)
+            .map(SkillRating::getCurrentRating)
+            .orElse(ELO_DEFAULT);
+    }
+
     private double computeNewElo(int selfRating, int opponentRating, double result) {
         double expected = 1.0 / (1.0 + Math.pow(10, (opponentRating - selfRating) / 400.0));
         return selfRating + ELO_K_FACTOR * (result - expected);
@@ -365,7 +375,8 @@ public class MatchmakingService {
             "opponent", Map.of(
                 "userId", opponentId,
                 "username", username,
-                "rating", rating
+                "rating", rating,
+                "league", ProgressionCalculator.leagueFor(rating)
             )
         );
     }

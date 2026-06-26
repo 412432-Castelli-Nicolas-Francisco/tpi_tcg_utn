@@ -5,7 +5,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -40,14 +39,20 @@ public class DiscardEnergyDefenderStrategy implements AttackEffectStrategy {
         List<String> attached = defender.getAttachedEnergies();
         if (attached == null || attached.isEmpty()) return;
 
-        int toDiscard = Math.min(ctx.params().path("count").asInt(1), attached.size());
-        if (toDiscard <= 0) return;
-        List<String> discarded = new ArrayList<>(toDiscard);
-        for (int i = 0; i < toDiscard; i++) {
-            String e = attached.remove(0);
-            defBoard.getDiscardPile().add(e);
-            discarded.add(e);
-        }
+        boolean discardAll = ctx.params().path("count").isTextual()
+            && "all".equalsIgnoreCase(ctx.params().path("count").asText());
+        int toDiscard = discardAll ? attached.size() : ctx.params().path("count").asInt(1);
+        if (!discardAll && toDiscard <= 0) return;
+
+        List<String> discarded = EnergyDiscardSelector.discardMatching(
+            attached,
+            toDiscard,
+            discardAll,
+            ctx.params().path("energyType").asText("ANY"),
+            ctx.game() == null ? null : ctx.game().getEnergyProfileLookup());
+        if (discarded.isEmpty()) return;
+
+        defBoard.getDiscardPile().addAll(discarded);
         if (ctx.game() != null) {
             ctx.game().enqueueEvent(GameEvent.builder()
                 .eventType(ENERGY_DISCARDED)

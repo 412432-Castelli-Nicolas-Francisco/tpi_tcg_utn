@@ -1,4 +1,6 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  DestroyRef,
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
@@ -244,6 +246,8 @@ function validMusicTrackId(id: string | null): MusicTrackId {
   },
 })
 export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly destroyRef = inject(DestroyRef);
+
   @ViewChild('myActiveAnchor', { read: ElementRef })
   private myActiveAnchor?: ElementRef<HTMLElement>;
 
@@ -880,7 +884,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     let pending = cardIds.length;
     cardIds.forEach((id) => {
-      this.cardService.getCardById(id).subscribe({
+      this.cardService.getCardById(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (c) => { resolved.set(id, c); if (--pending === 0) finish(); },
         error: () => {                    if (--pending === 0) finish(); },
       });
@@ -972,7 +976,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     let pendingCount = visibleIds.length;
     visibleIds.forEach((id) => {
-      this.cardService.getCardById(id).subscribe({
+      this.cardService.getCardById(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (c) => { resolved.set(id, c); if (--pendingCount === 0) finish(); },
         error: () => {                       if (--pendingCount === 0) finish(); },
       });
@@ -1281,7 +1285,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       const hand = board.hand ?? [];
       if (hand.length === 0) return;
       this._initialHandPrefetched = true;
-      hand.forEach(id => this.cardService.getCardById(id).subscribe({ error: () => {} }));
+      hand.forEach(id => this.cardService.getCardById(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => {} }));
     });
 
     // Opponent initial-deal ceremony. CARD_DRAWN events for the rival are
@@ -1416,7 +1420,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       if (state.setupSubPhase === 'AWAITING_CLIENT_READY'
           && this._lastClientReadySubPhase !== 'AWAITING_CLIENT_READY') {
         this._lastClientReadySubPhase = 'AWAITING_CLIENT_READY';
-        this.gameService.processAction(this.gameId, { type: ActionType.CLIENT_READY }).subscribe();
+        this.gameService.processAction(this.gameId, { type: ActionType.CLIENT_READY }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
       } else if (state.setupSubPhase !== 'AWAITING_CLIENT_READY') {
         this._lastClientReadySubPhase = state.setupSubPhase ?? null;
       }
@@ -1849,7 +1853,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.loadMatchIntroInfo();
 
-    this.authService.getMe().subscribe((user) => {
+    this.authService.getMe().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((user) => {
       this.myUserId.set(user.id);
       this.youLabel.set(user.username);
     });
@@ -2150,7 +2154,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const fetched = new Map(existingMap);
     let pending = toFetch.length;
     toFetch.forEach(id => {
-      this.cardService.getCardById(id).subscribe({
+      this.cardService.getCardById(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: card => { fetched.set(id, card); if (--pending === 0) schedule(fetched); },
         error: ()   => {                         if (--pending === 0) schedule(fetched); },
       });
@@ -2538,7 +2542,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Frente A — el state se actualiza vía STATE_SYNC por WebSocket después de cada
     // acción procesada por el BE. Ya no hace falta refrescar con HTTP getState.
-    this.gameService.processAction(this.gameId, wired).subscribe({
+    this.gameService.processAction(this.gameId, wired).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result: GameActionResult) => {
         // BE returns HTTP 200 even on domain failures (insufficient energy, asleep,
         // wrong phase, etc). Surface those as a toast so the user gets feedback.
@@ -2856,7 +2860,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.gameService.processAction(this.gameId, {
       type: ActionType.MULLIGAN_ACK,
       extra: { revealId },
-    }).subscribe();
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this._mulliganRevealResolve?.();
     this._mulliganRevealResolve = undefined;
   }
@@ -3846,7 +3850,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const fetched: Card[] = [...existing];
     let pending = missing.length;
     missing.forEach((id) => {
-      this.cardService.getCardById(id).subscribe({
+      this.cardService.getCardById(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (card) => {
           fetched.push(card);
           pending--;

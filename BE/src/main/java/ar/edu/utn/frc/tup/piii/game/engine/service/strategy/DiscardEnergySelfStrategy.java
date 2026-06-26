@@ -4,15 +4,12 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Discards attached energy from attacker to owner's discard pile.
  * params: count (int|"all"), energyType (string or "ANY").
- * TODO: energyType filter once EnergyProfile is fully integrated; today
- * we discard FIFO regardless of type.
  */
 public class DiscardEnergySelfStrategy implements AttackEffectStrategy {
     private static final String ENERGY_DISCARDED = "ENERGY_DISCARDED";
@@ -27,20 +24,20 @@ public class DiscardEnergySelfStrategy implements AttackEffectStrategy {
         List<String> attached = attacker.getAttachedEnergies();
         if (attached == null || attached.isEmpty()) return;
 
-        int toDiscard;
-        if (ctx.params().path("count").isTextual() && "all".equals(ctx.params().path("count").asText())) {
-            toDiscard = attached.size();
-        } else {
-            toDiscard = Math.min(ctx.params().path("count").asInt(0), attached.size());
-        }
-        if (toDiscard <= 0) return;
+        boolean discardAll = ctx.params().path("count").isTextual()
+            && "all".equalsIgnoreCase(ctx.params().path("count").asText());
+        int toDiscard = discardAll ? attached.size() : ctx.params().path("count").asInt(0);
+        if (!discardAll && toDiscard <= 0) return;
 
-        List<String> discarded = new ArrayList<>(toDiscard);
-        for (int i = 0; i < toDiscard; i++) {
-            String energyCardId = attached.remove(0);
-            board.getDiscardPile().add(energyCardId);
-            discarded.add(energyCardId);
-        }
+        List<String> discarded = EnergyDiscardSelector.discardMatching(
+            attached,
+            toDiscard,
+            discardAll,
+            ctx.params().path("energyType").asText("ANY"),
+            ctx.game() == null ? null : ctx.game().getEnergyProfileLookup());
+        if (discarded.isEmpty()) return;
+
+        board.getDiscardPile().addAll(discarded);
 
         if (ctx.game() != null) {
             ctx.game().enqueueEvent(GameEvent.builder()

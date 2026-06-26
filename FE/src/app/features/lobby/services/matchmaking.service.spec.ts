@@ -108,6 +108,7 @@ describe('MatchmakingService', () => {
     service.findMatch(1).subscribe();
     tick(4000);
     expect(service.events()?.eventType).toBe('MATCH_FOUND');
+    expect((service.events()?.payload as any).opponent.league).toBe('SILVER');
   }));
 
   it('markRoomReady() returns mock when useMocks is true', fakeAsync(() => {

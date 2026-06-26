@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.cards.controller;
 import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
 import ar.edu.utn.frc.tup.piii.cards.dto.CardSummaryResponse;
 import ar.edu.utn.frc.tup.piii.cards.service.CardService;
+import ar.edu.utn.frc.tup.piii.cards.service.CollectibleCardService;
 import ar.edu.utn.frc.tup.piii.shared.ratelimit.RateLimitService;
 import ar.edu.utn.frc.tup.piii.shared.security.JwtAuthenticationFilter;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,9 @@ class CardControllerTest {
 
     @MockBean
     private RateLimitService rateLimitService;
+
+    @MockBean
+    private CollectibleCardService collectibleCardService;
 
     // --- GET /api/cards ---
 

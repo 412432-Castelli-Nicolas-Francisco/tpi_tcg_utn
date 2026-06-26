@@ -1,4 +1,5 @@
 import {
+  OnDestroy,
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
@@ -47,7 +48,9 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
   templateUrl: './deck-builder.component.html',
   styleUrl: './deck-builder.component.css'
 })
-export class DeckBuilderComponent implements OnInit, AfterViewInit {
+export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly timeoutSet = new Set<any>();
+
   private readonly cardService = inject(CardService);
   private readonly collectionService = inject(CollectionService);
   private readonly deckService = inject(DeckService);
@@ -313,7 +316,8 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
   }
 
   private animateQuantityBadge(cardId: string): void {
-    setTimeout(() => {
+    const handle = setTimeout(() => {
+      this.timeoutSet.delete(handle);
       const badge = this.getDeckCardElement(cardId)?.querySelector<HTMLElement>('.deck-grid-qty');
       if (!badge) return;
       this.animationService.fromTo(badge,
@@ -321,10 +325,12 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
         { scale: 1, duration: 0.25, ease: 'back.out(2)' }
       );
     }, 0);
+    this.timeoutSet.add(handle);
   }
 
   private animatePoolBadge(cardId: string): void {
-    setTimeout(() => {
+    const handle = setTimeout(() => {
+      this.timeoutSet.delete(handle);
       const badge = this.elementRef.nativeElement
         .querySelector<HTMLElement>(`[data-pool-id="${cardId}"] .builder-card-count`);
       if (!badge) return;
@@ -333,6 +339,12 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit {
         { scale: 1, duration: 0.25, ease: 'back.out(2)' }
       );
     }, 0);
+    this.timeoutSet.add(handle);
+  }
+
+  ngOnDestroy() {
+    this.timeoutSet.forEach(clearTimeout);
+    this.timeoutSet.clear();
   }
 
   ngOnInit() {

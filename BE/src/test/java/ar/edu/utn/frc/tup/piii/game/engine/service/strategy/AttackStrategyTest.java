@@ -69,6 +69,14 @@ class AttackStrategyTest {
                 .build();
     }
 
+    private EnergyProfile basicEnergy(String type) {
+        return new EnergyProfile(EnergyKind.BASIC, List.of(type), 1, false, false, 0);
+    }
+
+    private EnergyProfile rainbowEnergy() {
+        return new EnergyProfile(EnergyKind.SPECIAL, List.of(), 1, true, true, 10);
+    }
+
     private EffectContext effectCtx(GameContext game, InPlayPokemon attacker, InPlayPokemon defender,
                                     ObjectNode params, AttackDefinition attack) {
         AttackRequest req = AttackRequest.builder()
@@ -825,7 +833,151 @@ class AttackStrategyTest {
     }
 
     // =====================================================================
-    //  4. DiscardEnergyDefenderStrategy
+    //  4. DiscardEnergySelfStrategy
+    // =====================================================================
+    @Nested
+    class DiscardEnergySelfStrategyTests {
+
+        private final DiscardEnergySelfStrategy strategy = new DiscardEnergySelfStrategy();
+
+        @Test
+        void type_returns_correct_effect_type() {
+            assertThat(strategy.type()).isEqualTo(EffectType.DISCARD_ENERGY_SELF);
+        }
+
+        @Test
+        void any_type_discards_fifo_as_before() {
+            InPlayPokemon attacker = pkmn("charizard");
+            attacker.setAttachedEnergies(new ArrayList<>(List.of("water-e1", "fire-e1")));
+            InPlayPokemon defender = pkmn("defender");
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+
+            ObjectNode params = mapper.createObjectNode().put("count", 1).put("energyType", "ANY");
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(attacker.getAttachedEnergies()).containsExactly("fire-e1");
+            assertThat(b1.getDiscardPile()).containsExactly("water-e1");
+            assertThat(game.getPendingEvents()).hasSize(1);
+            assertThat(game.getPendingEvents().get(0).getPayload().get("playerId")).isEqualTo(P1);
+            assertThat(game.getPendingEvents().get(0).getPayload().get("pokemonInstanceId"))
+                .isEqualTo(attacker.getInstanceId());
+            assertThat(game.getPendingEvents().get(0).getPayload().get("cardIds"))
+                .isEqualTo(List.of("water-e1"));
+        }
+
+        @Test
+        void typed_energy_discards_matching_energy_even_when_not_first() {
+            InPlayPokemon attacker = pkmn("charizard");
+            attacker.setAttachedEnergies(new ArrayList<>(List.of("water-e1", "fire-e1", "grass-e1")));
+            InPlayPokemon defender = pkmn("defender");
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(Map.of(
+                "water-e1", basicEnergy("Water"),
+                "fire-e1", basicEnergy("Fire"),
+                "grass-e1", basicEnergy("Grass")));
+
+            ObjectNode params = mapper.createObjectNode().put("count", 1).put("energyType", "Fire");
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(attacker.getAttachedEnergies()).containsExactly("water-e1", "grass-e1");
+            assertThat(b1.getDiscardPile()).containsExactly("fire-e1");
+        }
+
+        @Test
+        void typed_energy_without_match_does_not_change_state_or_emit_event() {
+            InPlayPokemon attacker = pkmn("charizard");
+            attacker.setAttachedEnergies(new ArrayList<>(List.of("water-e1")));
+            InPlayPokemon defender = pkmn("defender");
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(Map.of("water-e1", basicEnergy("Water")));
+
+            ObjectNode params = mapper.createObjectNode().put("count", 1).put("energyType", "Fire");
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(attacker.getAttachedEnergies()).containsExactly("water-e1");
+            assertThat(b1.getDiscardPile()).isEmpty();
+            assertThat(game.getPendingEvents()).isEmpty();
+        }
+
+        @Test
+        void all_typed_energy_discards_all_matches_and_preserves_remaining_order() {
+            InPlayPokemon attacker = pkmn("charizard");
+            attacker.setAttachedEnergies(new ArrayList<>(List.of("fire-e1", "water-e1", "fire-e2", "grass-e1")));
+            InPlayPokemon defender = pkmn("defender");
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(Map.of(
+                "fire-e1", basicEnergy("Fire"),
+                "water-e1", basicEnergy("Water"),
+                "fire-e2", basicEnergy("Fire"),
+                "grass-e1", basicEnergy("Grass")));
+
+            ObjectNode params = mapper.createObjectNode().put("count", "all").put("energyType", "Fire");
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(attacker.getAttachedEnergies()).containsExactly("water-e1", "grass-e1");
+            assertThat(b1.getDiscardPile()).containsExactly("fire-e1", "fire-e2");
+        }
+
+        @Test
+        void typed_energy_can_discard_provides_any_energy() {
+            InPlayPokemon attacker = pkmn("charizard");
+            attacker.setAttachedEnergies(new ArrayList<>(List.of("water-e1", "rainbow-e1")));
+            InPlayPokemon defender = pkmn("defender");
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(Map.of(
+                "water-e1", basicEnergy("Water"),
+                "rainbow-e1", rainbowEnergy()));
+
+            ObjectNode params = mapper.createObjectNode().put("count", 1).put("energyType", "Fire");
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(attacker.getAttachedEnergies()).containsExactly("water-e1");
+            assertThat(b1.getDiscardPile()).containsExactly("rainbow-e1");
+        }
+
+        @Test
+        void typed_energy_does_not_match_missing_profile() {
+            InPlayPokemon attacker = pkmn("charizard");
+            attacker.setAttachedEnergies(new ArrayList<>(List.of("unknown-e1")));
+            InPlayPokemon defender = pkmn("defender");
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(new HashMap<>());
+
+            ObjectNode params = mapper.createObjectNode().put("count", 1).put("energyType", "Fire");
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(attacker.getAttachedEnergies()).containsExactly("unknown-e1");
+            assertThat(b1.getDiscardPile()).isEmpty();
+            assertThat(game.getPendingEvents()).isEmpty();
+        }
+    }
+
+    // =====================================================================
+    //  5. DiscardEnergyDefenderStrategy
     // =====================================================================
     @Nested
     class DiscardEnergyDefenderStrategyTests {
@@ -880,6 +1032,122 @@ class AttackStrategyTest {
         }
 
         @Test
+        void typed_energy_discards_matching_defender_energy_even_when_not_first() {
+            InPlayPokemon attacker = pkmn("machamp");
+            InPlayPokemon defender = pkmn("defender");
+            defender.setAttachedEnergies(new ArrayList<>(List.of("water-e1", "fire-e1", "grass-e1")));
+
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(Map.of(
+                "water-e1", basicEnergy("Water"),
+                "fire-e1", basicEnergy("Fire"),
+                "grass-e1", basicEnergy("Grass")));
+
+            ObjectNode params = mapper.createObjectNode().put("count", 1).put("energyType", "Fire");
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(defender.getAttachedEnergies()).containsExactly("water-e1", "grass-e1");
+            assertThat(b2.getDiscardPile()).containsExactly("fire-e1");
+            assertThat(game.getPendingEvents()).hasSize(1);
+            assertThat(game.getPendingEvents().get(0).getPayload().get("playerId")).isEqualTo(P2);
+            assertThat(game.getPendingEvents().get(0).getPayload().get("pokemonInstanceId"))
+                .isEqualTo(defender.getInstanceId());
+            assertThat(game.getPendingEvents().get(0).getPayload().get("cardIds"))
+                .isEqualTo(List.of("fire-e1"));
+        }
+
+        @Test
+        void typed_energy_without_match_does_not_change_defender_or_emit_event() {
+            InPlayPokemon attacker = pkmn("machamp");
+            InPlayPokemon defender = pkmn("defender");
+            defender.setAttachedEnergies(new ArrayList<>(List.of("water-e1")));
+
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(Map.of("water-e1", basicEnergy("Water")));
+
+            ObjectNode params = mapper.createObjectNode().put("count", 1).put("energyType", "Fire");
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(defender.getAttachedEnergies()).containsExactly("water-e1");
+            assertThat(b2.getDiscardPile()).isEmpty();
+            assertThat(game.getPendingEvents()).isEmpty();
+        }
+
+        @Test
+        void all_typed_energy_discards_all_matching_defender_energies() {
+            InPlayPokemon attacker = pkmn("machamp");
+            InPlayPokemon defender = pkmn("defender");
+            defender.setAttachedEnergies(new ArrayList<>(List.of("fire-e1", "water-e1", "fire-e2")));
+
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(Map.of(
+                "fire-e1", basicEnergy("Fire"),
+                "water-e1", basicEnergy("Water"),
+                "fire-e2", basicEnergy("Fire")));
+
+            ObjectNode params = mapper.createObjectNode().put("count", "all").put("energyType", "Fire");
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(defender.getAttachedEnergies()).containsExactly("water-e1");
+            assertThat(b2.getDiscardPile()).containsExactly("fire-e1", "fire-e2");
+        }
+
+        @Test
+        void typed_energy_can_discard_defender_provides_any_energy() {
+            InPlayPokemon attacker = pkmn("machamp");
+            InPlayPokemon defender = pkmn("defender");
+            defender.setAttachedEnergies(new ArrayList<>(List.of("water-e1", "rainbow-e1")));
+
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(Map.of(
+                "water-e1", basicEnergy("Water"),
+                "rainbow-e1", rainbowEnergy()));
+
+            ObjectNode params = mapper.createObjectNode().put("count", 1).put("energyType", "Fire");
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(defender.getAttachedEnergies()).containsExactly("water-e1");
+            assertThat(b2.getDiscardPile()).containsExactly("rainbow-e1");
+        }
+
+        @Test
+        void typed_energy_does_not_match_defender_energy_with_missing_profile() {
+            InPlayPokemon attacker = pkmn("machamp");
+            InPlayPokemon defender = pkmn("defender");
+            defender.setAttachedEnergies(new ArrayList<>(List.of("unknown-e1")));
+
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(new HashMap<>());
+
+            ObjectNode params = mapper.createObjectNode().put("count", 1).put("energyType", "Fire");
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(defender.getAttachedEnergies()).containsExactly("unknown-e1");
+            assertThat(b2.getDiscardPile()).isEmpty();
+            assertThat(game.getPendingEvents()).isEmpty();
+        }
+
+        @Test
         void count_exceeds_attached_discards_all_available() {
             InPlayPokemon attacker = pkmn("machamp");
             InPlayPokemon defender = pkmn("defender");
@@ -919,6 +1187,36 @@ class AttackStrategyTest {
             assertThat(b2.getDiscardPile()).containsExactly("fire-e1");
             // COIN_FLIP + ENERGY_DISCARDED
             assertThat(game.getPendingEvents()).hasSize(2);
+        }
+
+        @Test
+        void require_flip_heads_discards_matching_typed_energy() {
+            InPlayPokemon attacker = pkmn("machamp");
+            InPlayPokemon defender = pkmn("defender");
+            defender.setAttachedEnergies(new ArrayList<>(List.of("water-e1", "fire-e1")));
+
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(defender).build();
+            GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(Map.of(
+                "water-e1", basicEnergy("Water"),
+                "fire-e1", basicEnergy("Fire")));
+
+            when(randomizer.flipCoin()).thenReturn(CoinResult.HEADS);
+
+            ObjectNode params = mapper.createObjectNode()
+                .put("count", 1)
+                .put("energyType", "Fire")
+                .put("requireFlip", true);
+            EffectContext ec = effectCtx(game, attacker, defender, params);
+
+            strategy.apply(ec);
+
+            assertThat(defender.getAttachedEnergies()).containsExactly("water-e1");
+            assertThat(b2.getDiscardPile()).containsExactly("fire-e1");
+            assertThat(game.getPendingEvents()).hasSize(2);
+            assertThat(game.getPendingEvents().get(0).getEventType()).isEqualTo("COIN_FLIP");
+            assertThat(game.getPendingEvents().get(1).getEventType()).isEqualTo("ENERGY_DISCARDED");
         }
 
         @Test
