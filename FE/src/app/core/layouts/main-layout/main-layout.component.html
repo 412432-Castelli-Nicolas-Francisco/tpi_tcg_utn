@@ -7,17 +7,46 @@
   </div>
 </div>
 
-<div class="drawer-overlay" [class.visible]="friendService.isDrawerOpen()" (click)="friendService.closeDrawer()" aria-hidden="true"></div>
 <app-friends-drawer [class.open]="friendService.isDrawerOpen()" />
+<app-message-notification [class.drawer-open]="friendService.isDrawerOpen()" />
+
+@if (friendService.contextMenuState()) {
+  <div
+    class="ctx-menu"
+    [style.left.px]="friendService.contextMenuState()!.x"
+    [style.top.px]="friendService.contextMenuState()!.y"
+    (click)="$event.stopPropagation()"
+  >
+    <button class="ctx-item ctx-item--profile" (click)="contextMenuViewProfile()">
+      <ng-icon name="heroUser" size="12" />
+      {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
+    </button>
+    <button class="ctx-item ctx-item--remove" (click)="contextMenuRemove()">
+      <ng-icon name="heroUserMinus" size="12" />
+      {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
+    </button>
+  </div>
+}
+
+@if (friendService.pendingContextRemoveFriend()) {
+  <app-confirm-modal
+    [title]="'FRIENDS.REMOVE_CONFIRM.TITLE' | translate"
+    [message]="'FRIENDS.REMOVE_CONFIRM.MESSAGE' | translate:{name: friendService.pendingContextRemoveFriend()!.username}"
+    [confirmLabel]="'COMMON.DELETE' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    (confirmed)="confirmContextRemove()"
+    (cancelled)="cancelContextRemove()"
+  />
+}
 @if (activeChatFriend()) {
   <app-chat-window
     [friendshipId]="activeChatFriend()!.id"
     [friendUsername]="activeChatFriend()!.username"
     [friendStatus]="activeChatFriend()!.status"
     [friendInitials]="activeChatFriend()!.avatarInitials"
+    [friendAvatarUrl]="activeChatFriend()!.avatarUrl"
   />
 }
-<app-friends-modal />
 <canvas #bgCanvas class="bg-canvas" aria-hidden="true"></canvas>
 
 @if (showEntryTransition()) {

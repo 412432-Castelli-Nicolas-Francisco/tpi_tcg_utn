@@ -38,12 +38,12 @@
     "SIGN_IN": "Sign In",
     "SIGN_OUT": "Sign Out",
     "CANCEL": "Cancel",
-    "STARTING": "Starting...",
-    "SEARCHING": "Searching...",
+    "STARTING": "Starting",
+    "SEARCHING": "Searching",
     "CARDS": "cards",
     "COPY": "Copy",
     "COPIED": "Copied!",
-    "JOINING": "Joining...",
+    "JOINING": "Joining",
     "CLOSE": "Close",
     "DELETE": "Delete",
     "EDIT": "Edit",
@@ -52,14 +52,14 @@
     "KEEP_EDITING": "Keep Editing",
     "NONE": "None",
     "ALL": "All",
-    "LOADING": "Loading...",
+    "LOADING": "Loading",
     "CONFIRM": "Confirm"
   },
   "AUTH": {
     "LOGIN": {
       "TAB": "LOG IN",
       "WELCOME": "Welcome!",
-      "SIGNING_IN": "Signing in...",
+      "SIGNING_IN": "Signing in",
       "USERNAME_OR_EMAIL": "Username or Email",
       "PASSWORD": "Password",
       "REMEMBER_ME": "Remember me",
@@ -70,7 +70,7 @@
     "REGISTER": {
       "TAB": "REGISTER",
       "ACCOUNT_CREATED": "Account Created!",
-      "SIGNING_IN_AUTO": "Signing in automatically...",
+      "SIGNING_IN_AUTO": "Signing in automatically",
       "TRAINER_NAME": "Trainer Name",
       "EMAIL": "Email",
       "PASSWORD": "Password",
@@ -79,7 +79,7 @@
       "TERMS_LINK": "Terms and Conditions",
       "HAVE_ACCOUNT": "Already have an account?",
       "SIGN_IN": "Sign in",
-      "CREATING": "Creating account...",
+      "CREATING": "Creating account",
       "SUBMIT": "Create Account"
     },
     "TERMS": {
@@ -200,7 +200,7 @@
       "NEW_PASSWORD": "New Password",
       "NEW_PASSWORD_PLACEHOLDER": "Min. 8 characters",
       "CONFIRM_PASSWORD_PLACEHOLDER": "Repeat password",
-      "RESETTING": "Resetting…",
+      "RESETTING": "Resetting",
       "SUBMIT": "RESET PASSWORD",
       "NO_CODE": "Didn't receive the code?",
       "RESENDING": "Resending…",
@@ -294,7 +294,7 @@
       "FINALIZE": "Finalize match",
       "FINALIZE_TITLE": "Finalize the match?",
       "FINALIZE_MSG": "The match will end as a loss, just like conceding. This action cannot be undone.",
-      "FINALIZING": "Finalizing...",
+      "FINALIZING": "Finalizing",
       "CANCEL": "Cancel"
     },
     "MODE": {
@@ -326,7 +326,7 @@
     "NO_DECKS": "No valid decks (60 cards required).",
     "BUILD_ONE": "Build one →",
     "PLAY": "Play vs AI",
-    "STARTING": "Starting..."
+    "STARTING": "Starting"
   },
   "RANKED_GUIDE": {
     "TITLE": "Competitive Guide",
@@ -399,15 +399,15 @@
     "NO_DECKS": "No valid decks (60 cards required).",
     "BUILD_ONE": "Build one →",
     "FIND_MATCH": "Find Match",
-    "SEARCHING": "Searching...",
-    "SEARCHING_OPPONENT": "Searching for opponent...",
+    "SEARCHING": "Searching",
+    "SEARCHING_OPPONENT": "Searching for opponent",
     "QUEUE_POSITION": "Position in Queue",
     "ESTIMATED_WAIT": "Estimated Wait",
     "CANCEL": "Cancel",
     "MATCH_FOUND": "Match Found!",
     "YOU": "You",
     "VS": "VS",
-    "STARTING_IN": "Starting in...",
+    "STARTING_IN": "Starting in",
     "PLAYER_NAME": "Player Name",
     "RANKED_PLAY": "Ranked Play",
     "RULES_LABEL": "Rules:",
@@ -443,26 +443,26 @@
     "YOUR_ROOM_CODE": "Your Room Code",
     "COPY_CODE": "Copy Code",
     "COPIED": "Copied!",
-    "WAITING": "Waiting for opponent to join...",
+    "WAITING": "Waiting for opponent to join",
     "ROOM_CODE_LABEL": "Room Code",
-    "JOINING": "Joining...",
+    "JOINING": "Joining",
     "JOIN": "Join Room",
     "PLAYERS_CONNECTED": "{{count}}/2 players connected.",
-    "WAITING_OPPONENT": "Waiting for an opponent...",
-    "YOU_READY_WAIT": "You are ready. Waiting for the other player...",
+    "WAITING_OPPONENT": "Waiting for an opponent",
+    "YOU_READY_WAIT": "You are ready. Waiting for the other player",
     "BOTH_HERE": "Both players are here.",
     "READY": "Ready",
-    "CONFIRMING": "Confirming..."
+    "CONFIRMING": "Confirming"
   },
   "VERIFY": {
     "TITLE": "Verify Email",
     "SUBTITLE": "Enter the 6-digit code sent to your email",
     "CODE_EXPIRES_IN": "Code expires in",
     "CODE_EXPIRED": "Code expired. Please resend.",
-    "VERIFYING": "Verifying...",
+    "VERIFYING": "Verifying",
     "SUBMIT": "Verify Email",
     "NO_CODE": "Didn't receive the code?",
-    "RESENDING": "Resending...",
+    "RESENDING": "Resending",
     "RESEND_IN": "Resend in {{seconds}}s",
     "RESEND": "Resend code",
     "BACK_TO_LOGIN": "← Back to login",
@@ -476,7 +476,7 @@
     "SUBTITLE": "Enter the 6-digit code sent to your email",
     "CODE_EXPIRES_IN": "Code expires in",
     "CODE_EXPIRED": "Code expired. Please log in again.",
-    "VERIFYING": "Verifying...",
+    "VERIFYING": "Verifying",
     "SUBMIT": "Verify Code",
     "BACK_TO_LOGIN": "← Back to login",
     "ERROR_BLOCKED": "Too many attempts. 2FA is blocked for 15 minutes.",
@@ -484,7 +484,7 @@
     "ERROR_INVALID": "Invalid code. Please try again."
   },
   "OAUTH": {
-    "SIGNING_IN": "Signing you in..."
+    "SIGNING_IN": "Signing you in"
   },
   "PROFILE": {
     "TAB_INFO": "Profile",
@@ -571,7 +571,7 @@
       "ENERGY": "Energy"
     },
     "DETAIL": {
-      "LOADING": "Loading card details...",
+      "LOADING": "Loading card details",
       "ERROR_HINT": "Close this panel and try another card.",
       "CAPTION": "Move cursor to tilt · Esc to close",
       "SUPERTYPE": "Supertype",
@@ -642,7 +642,7 @@
       "MARK": "Mark as favorite",
       "UNMARK": "Unmark as favorite"
     },
-    "SEARCH_PLACEHOLDER": "Search deck...",
+    "SEARCH_PLACEHOLDER": "Search deck",
     "EMPTY": "You don't have any decks yet. Create your first one!",
     "DELETE": {
       "TITLE": "Delete Deck",
@@ -658,11 +658,11 @@
     "BUILDER": {
       "UNTITLED": "Untitled Deck",
       "COLLECTION_TITLE": "My Collection · {{count}} cards",
-      "SEARCH_PLACEHOLDER": "Search card...",
-      "LOADING_CARDS": "Loading cards...",
+      "SEARCH_PLACEHOLDER": "Search card",
+      "LOADING_CARDS": "Loading cards",
       "NO_CARDS": "No cards match those filters.",
       "AVAILABLE": "{{available}}/{{owned}} available",
-      "NAME_PLACEHOLDER": "Deck name...",
+      "NAME_PLACEHOLDER": "Deck name",
       "CARDS": "cards",
       "DECK_CARD_COUNT": "{{count}}/60 CARDS",
       "FORMAT_STANDARD": "Standard",
@@ -723,7 +723,7 @@
     "FILTER_ENERGY": "Energy",
     "FILTER_COLLECTIBLE": "Collectible",
     "FILTER_SHOW_ALL": "Show All",
-    "SEARCH_PLACEHOLDER": "Search card...",
+    "SEARCH_PLACEHOLDER": "Search card",
     "LOADING": "Collection",
     "EMPTY": {
       "TITLE": "No cards found",
@@ -796,10 +796,14 @@
   },
   "FRIENDS": {
     "TITLE": "Friends",
-    "SEARCH_PLACEHOLDER": "Search friend...",
+    "SEARCH_PLACEHOLDER": "Search friend",
     "ADD_FRIEND": "Add Friend",
-    "ADD_PLACEHOLDER": "Username...",
+    "ADD_PLACEHOLDER": "Username",
     "ADD_SUCCESS": "Request sent",
+    "BACK": "Back",
+    "ADD_DESC": "Enter the exact username of the person you want to add.",
+    "SENT_REQUESTS": "SENT REQUESTS",
+    "SENT_REQUESTS_EMPTY": "No pending requests",
     "REQUESTS_TITLE": "Friend requests",
     "PENDING": "pending",
     "INVITATIONS_TITLE": "Game invitations",
@@ -825,9 +829,21 @@
       "TITLE": "Remove friend",
       "MESSAGE": "Remove {{name}} from your friends list?"
     },
+    "FOLDERS": {
+      "DEFAULT_SECTION": "Friends",
+      "OFFLINE_SECTION": "Offline",
+      "NEW": "New folder",
+      "PLACEHOLDER": "Folder name",
+      "DELETE": "Delete folder",
+      "MOVE": "Move",
+      "MOVE_TO": "Move to folder",
+      "NO_FOLDER": "No folder",
+      "DROP_HERE": "Drop here",
+      "FOLDER_EMPTY": "Drag friends here"
+    },
     "CHAT": {
       "EMPTY": "No messages yet. Say hi!",
-      "PLACEHOLDER": "Type a message...",
+      "PLACEHOLDER": "Type a message",
       "OFFLINE_NOTICE": "Your friend is offline, they'll see your message once they reconnect."
     }
   },
@@ -884,7 +900,7 @@
     "PACK_CARD": {
       "HOT": "🔥 HOT",
       "BUY": "BUY",
-      "LOADING": "Loading...",
+      "LOADING": "Loading",
       "ARIA_BUY": "Buy {{name}} pack for {{price}} coins",
       "CARDS_PER_PACK": "{{count}} cards per pack"
     },
@@ -935,7 +951,7 @@
       "NEW_BALANCE": "Balance after purchase:",
       "INSUFFICIENT": "Insufficient balance",
       "CONFIRM": "Confirm Purchase",
-      "PROCESSING": "Processing..."
+      "PROCESSING": "Processing"
     },
     "HISTORY": {
       "ARIA": "Purchase history",
@@ -975,7 +991,7 @@
     "COIN_CARD": {
       "FREE": "+{{percent}}% FREE",
       "ARIA_PURCHASE": "Purchase {{name}} for {{price}}",
-      "PROCESSING": "Processing...",
+      "PROCESSING": "Processing",
       "PURCHASE": "Purchase",
       "ALT_MP": "Mercado Pago"
     },
@@ -1075,10 +1091,10 @@
       "DRAW_GAME": "Draw",
       "PLAY_AGAIN": "Play Again",
       "LEAVE_GAME": "Leave Game",
-      "WAITING_OPPONENT": "Waiting for opponent...",
+      "WAITING_OPPONENT": "Waiting for opponent",
       "OPPONENT_DISCONNECTED": "Opponent disconnected",
       "CONNECTION_LOST": "Connection lost",
-      "RECONNECTING": "Reconnecting...",
+      "RECONNECTING": "Reconnecting",
       "MULLIGAN": "Mulligan",
       "COIN_FLIP": "Coin Flip",
       "HEADS": "Heads",
@@ -1092,8 +1108,8 @@
       "DONE": "Done",
       "SKIP": "Skip",
       "PASS": "Pass",
-      "THINKING": "Thinking...",
-      "OPPONENT_THINKING": "Opponent is thinking...",
+      "THINKING": "Thinking",
+      "OPPONENT_THINKING": "Opponent is thinking",
       "YOUR_ACTIVE": "Your Active Pokemon",
       "OPPONENT_ACTIVE": "Opponent's Active Pokemon",
       "YOUR_BENCH": "Your Bench",
@@ -1124,18 +1140,18 @@
       "DECK_LABEL": "Deck: {{name}}",
       "START_BATTLE": "Start battle",
       "MUSIC_BLOCKED": "Music could not start automatically.",
-      "SETUP_READY": "Setup ready — waiting for the opponent...",
+      "SETUP_READY": "Setup ready — waiting for the opponent",
       "SETUP_CHOOSE_ACTIVE": "Tap a Basic Pokemon in your hand to set your Active.",
       "SETUP_CHOOSE_BENCH": "Tap more Basics to add to your Bench, then confirm.",
       "SETUP_CONFIRM": "Confirm Setup",
       "KO_ACTIVE": "Your Active Pokemon was knocked out.",
       "CHOOSE_REPLACEMENT": "Choose a replacement from your bench.",
-      "WAITING_REPLACEMENT": "Waiting for opponent to choose a replacement...",
+      "WAITING_REPLACEMENT": "Waiting for opponent to choose a replacement",
       "COIN_FLIP_WIN": "You won the coin flip! Who goes first?",
       "GO_FIRST": "Go First",
       "GO_SECOND": "Go Second",
-      "WAITING_COIN_FLIP": "Waiting for opponent to decide who goes first...",
-      "OPPONENT_TURN_WAIT": "Opponent's turn...",
+      "WAITING_COIN_FLIP": "Waiting for opponent to decide who goes first",
+      "OPPONENT_TURN_WAIT": "Opponent's turn",
       "WAITING_SERVER": "Waiting for server response…",
       "CURED": "Cured!",
       "BURN_REMAINS": "Burn remains",
@@ -1164,7 +1180,7 @@
       "OPPONENT_WON_FLIP": "Opponent won the flip!",
       "YOUR_STADIUM": "Your Stadium",
       "ACTION_ERROR": "Could not complete action",
-      "APPLYING_ACTION": "Applying action...",
+      "APPLYING_ACTION": "Applying action",
       "CANNOT_PLAY_THERE": "Cannot play there",
       "COMBAT_BANNER": "{{damage}} damage · {{tags}}",
       "ATTACH_FROM_DISCARD_NO_HEADS": "{{attack}}: no heads — no Energies attached.",
@@ -1299,7 +1315,7 @@
     },
     "CHAT": {
       "BOT_SUFFIX": " [Bot]",
-      "PLACEHOLDER": "Type a message...",
+      "PLACEHOLDER": "Type a message",
       "SEND": "Send",
       "LOAD_ERROR": "Could not load chat history.",
       "SEND_ERROR": "Could not send the message."

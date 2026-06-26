@@ -24,12 +24,12 @@ describe('FriendsDrawerComponent', () => {
     const pendingSignal = signal<any[]>([]);
 
     friendSpy = jasmine.createSpyObj('FriendService', [
-      'closeDrawer', 'toggleFriendsModal', 'acceptInvitation', 'declineInvitation',
-      'removeFriend',
+      'closeDrawer', 'acceptInvitation', 'declineInvitation', 'removeFriend', 'sendRequest',
     ], {
       friends: friendsSignal,
-      pendingRequestsCount: computed(() => 0),
+      requests: pendingSignal,
       invitations: computed(() => []),
+      searchQuery: signal(''),
     });
 
     chatSpy = jasmine.createSpyObj('ChatService', ['openChat'], {
@@ -58,13 +58,13 @@ describe('FriendsDrawerComponent', () => {
     expect(component.hasAnyFriends()).toBe(true);
   });
 
-  it('onlineFriends() returns only online friends', () => {
-    expect(component.onlineFriends().length).toBe(1);
-    expect(component.onlineFriends()[0].status).toBe('online');
+  it('unassignedFriends() returns non-offline friends not in folders', () => {
+    expect(component.unassignedFriends().length).toBe(1);
+    expect(component.unassignedFriends()[0].status).toBe('online');
   });
 
-  it('offlineFriends() returns only offline friends', () => {
-    expect(component.offlineFriends().length).toBe(1);
+  it('allOfflineFriends() returns only offline friends', () => {
+    expect(component.allOfflineFriends().length).toBe(1);
   });
 
   it('close() calls friendService.closeDrawer()', () => {
@@ -72,20 +72,37 @@ describe('FriendsDrawerComponent', () => {
     expect(friendSpy.closeDrawer).toHaveBeenCalled();
   });
 
-  it('openModal() calls friendService.toggleFriendsModal()', () => {
-    component.openModal();
-    expect(friendSpy.toggleFriendsModal).toHaveBeenCalled();
+  it('toggleAddFriend() flips addFriendOpen', () => {
+    expect(component.addFriendOpen()).toBe(false);
+    component.toggleAddFriend();
+    expect(component.addFriendOpen()).toBe(true);
   });
 
-  it('toggleFriendActions() sets expandedFriendId', () => {
-    component.toggleFriendActions(1);
-    expect(component.expandedFriendId()).toBe(1);
+  it('offlineCollapsed starts true and can be toggled', () => {
+    expect(component.offlineCollapsed()).toBe(true);
+    component.offlineCollapsed.update(v => !v);
+    expect(component.offlineCollapsed()).toBe(false);
   });
 
-  it('toggleFriendActions() on same id collapses it', () => {
-    component.toggleFriendActions(1);
-    component.toggleFriendActions(1);
-    expect(component.expandedFriendId()).toBeNull();
+  it('onContextMenu() sets contextMenuFriendId and coordinates', () => {
+    const friend = makeFriend();
+    const event = new MouseEvent('contextmenu', { clientX: 100, clientY: 200, bubbles: true });
+    Object.defineProperty(event, 'preventDefault', { value: jasmine.createSpy() });
+    Object.defineProperty(event, 'stopPropagation', { value: jasmine.createSpy() });
+    component.onContextMenu(event, friend as any);
+    expect(component.contextMenuFriendId()).toBe(friend.id);
+    expect(component.contextMenuX()).toBe(100);
+    expect(component.contextMenuY()).toBe(200);
+  });
+
+  it('closeContextMenu() clears contextMenuFriendId', () => {
+    const friend = makeFriend();
+    const event = new MouseEvent('contextmenu', { clientX: 100, clientY: 200 });
+    Object.defineProperty(event, 'preventDefault', { value: jasmine.createSpy() });
+    Object.defineProperty(event, 'stopPropagation', { value: jasmine.createSpy() });
+    component.onContextMenu(event, friend as any);
+    component.closeContextMenu();
+    expect(component.contextMenuFriendId()).toBeNull();
   });
 
   it('openChat() calls chatService.openChat()', () => {

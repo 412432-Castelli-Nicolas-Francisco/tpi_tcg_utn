@@ -48,7 +48,7 @@ describe('MainLayoutComponent', () => {
       requests: computed(() => []),
       invitations: computed(() => []),
       isDrawerOpen: signal(false),
-      isFriendsModalOpen: signal(false),
+      searchQuery: signal(''),
       pendingRequestsCount: computed(() => 0),
       totalBadgeCount: computed(() => 0),
     });

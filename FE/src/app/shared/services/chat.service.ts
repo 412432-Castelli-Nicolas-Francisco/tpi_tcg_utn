@@ -19,6 +19,10 @@ export class ChatService {
   readonly conversations = signal<Record<number, DirectMessage[]>>({});
   readonly activeFriendshipId = signal<number | null>(null);
   readonly unreadByFriendship = signal<Record<number, number>>({});
+  readonly isChatMinimized = signal(false);
+  readonly hasNewWhileMinimized = signal(false);
+
+  private historyLoaded = new Set<number>();
 
   readonly activeMessages = computed(() => {
     const friendshipId = this.activeFriendshipId();
@@ -31,15 +35,25 @@ export class ChatService {
 
   openChat(friendshipId: number): void {
     this.activeFriendshipId.set(friendshipId);
+    this.isChatMinimized.set(false);
     this.unreadByFriendship.update(({ [friendshipId]: _removed, ...rest }) => rest);
     this.markAsRead(friendshipId);
-    if (!this.conversations()[friendshipId]) {
+    if (!this.historyLoaded.has(friendshipId)) {
+      this.historyLoaded.add(friendshipId);
       this.loadHistory(friendshipId);
     }
   }
 
   closeChat(): void {
     this.activeFriendshipId.set(null);
+    this.isChatMinimized.set(false);
+    this.hasNewWhileMinimized.set(false);
+  }
+
+  toggleMinimize(): void {
+    const minimizing = !this.isChatMinimized();
+    this.isChatMinimized.set(minimizing);
+    if (!minimizing) this.hasNewWhileMinimized.set(false);
   }
 
   loadUnreadCounts(): void {
@@ -90,7 +104,11 @@ export class ChatService {
     const isOwnMessage = message.senderId === this.authService.getCurrentUser()?.id;
     if (!isOwnMessage) {
       if (this.activeFriendshipId() === message.friendshipId) {
-        this.markAsRead(message.friendshipId);
+        if (this.isChatMinimized()) {
+          this.hasNewWhileMinimized.set(true);
+        } else {
+          this.markAsRead(message.friendshipId);
+        }
       } else {
         this.unreadByFriendship.update(map => ({
           ...map,

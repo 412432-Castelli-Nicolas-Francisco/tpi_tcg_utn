@@ -38,12 +38,12 @@
     "SIGN_IN": "Iniciar Sesión",
     "SIGN_OUT": "Cerrar Sesión",
     "CANCEL": "Cancelar",
-    "STARTING": "Iniciando...",
-    "SEARCHING": "Buscando...",
+    "STARTING": "Iniciando",
+    "SEARCHING": "Buscando",
     "CARDS": "cartas",
     "COPY": "Copiar",
     "COPIED": "¡Copiado!",
-    "JOINING": "Uniéndose...",
+    "JOINING": "Uniéndose",
     "CLOSE": "Cerrar",
     "DELETE": "Eliminar",
     "EDIT": "Editar",
@@ -52,14 +52,14 @@
     "KEEP_EDITING": "Seguir Editando",
     "NONE": "Ninguno",
     "ALL": "Todos",
-    "LOADING": "Cargando...",
+    "LOADING": "Cargando",
     "CONFIRM": "Confirmar"
   },
   "AUTH": {
     "LOGIN": {
       "TAB": "INICIAR SESIÓN",
       "WELCOME": "¡Bienvenido!",
-      "SIGNING_IN": "Iniciando sesión...",
+      "SIGNING_IN": "Iniciando sesión",
       "USERNAME_OR_EMAIL": "Usuario o Email",
       "PASSWORD": "Contraseña",
       "REMEMBER_ME": "Recordarme",
@@ -70,7 +70,7 @@
     "REGISTER": {
       "TAB": "REGISTRARSE",
       "ACCOUNT_CREATED": "¡Cuenta creada!",
-      "SIGNING_IN_AUTO": "Iniciando sesión automáticamente...",
+      "SIGNING_IN_AUTO": "Iniciando sesión automáticamente",
       "TRAINER_NAME": "Nombre de Entrenador",
       "EMAIL": "Email",
       "PASSWORD": "Contraseña",
@@ -79,7 +79,7 @@
       "TERMS_LINK": "Términos y Condiciones",
       "HAVE_ACCOUNT": "¿Ya tenés cuenta?",
       "SIGN_IN": "Iniciar sesión",
-      "CREATING": "Creando cuenta...",
+      "CREATING": "Creando cuenta",
       "SUBMIT": "Crear Cuenta"
     },
     "TERMS": {
@@ -294,7 +294,7 @@
       "FINALIZE": "Finalizar partida",
       "FINALIZE_TITLE": "¿Finalizar la partida?",
       "FINALIZE_MSG": "La partida termina como derrota, igual que si te rindieras. Esta acción no se puede deshacer.",
-      "FINALIZING": "Finalizando...",
+      "FINALIZING": "Finalizando",
       "CANCEL": "Cancelar"
     },
     "MODE": {
@@ -326,7 +326,7 @@
     "NO_DECKS": "No hay mazos válidos (60 cartas requeridas).",
     "BUILD_ONE": "Armá uno →",
     "PLAY": "Jugar vs IA",
-    "STARTING": "Iniciando..."
+    "STARTING": "Iniciando"
   },
   "RANKED_GUIDE": {
     "TITLE": "Guía Competitiva",
@@ -399,15 +399,15 @@
     "NO_DECKS": "No hay mazos válidos (60 cartas requeridas).",
     "BUILD_ONE": "Armá uno →",
     "FIND_MATCH": "Buscar Partida",
-    "SEARCHING": "Buscando...",
-    "SEARCHING_OPPONENT": "Buscando oponente...",
+    "SEARCHING": "Buscando",
+    "SEARCHING_OPPONENT": "Buscando oponente",
     "QUEUE_POSITION": "Posición en Cola",
     "ESTIMATED_WAIT": "Espera Estimada",
     "CANCEL": "Cancelar",
     "MATCH_FOUND": "¡Partida Encontrada!",
     "YOU": "Vos",
     "VS": "VS",
-    "STARTING_IN": "Iniciando en...",
+    "STARTING_IN": "Iniciando en",
     "PLAYER_NAME": "Nombre Jugador",
     "RANKED_PLAY": "Partida Clasificada",
     "RULES_LABEL": "Reglas:",
@@ -443,26 +443,26 @@
     "YOUR_ROOM_CODE": "Tu Código de Sala",
     "COPY_CODE": "Copiar Código",
     "COPIED": "¡Copiado!",
-    "WAITING": "Esperando que el oponente se una...",
+    "WAITING": "Esperando que el oponente se una",
     "ROOM_CODE_LABEL": "Código de Sala",
-    "JOINING": "Uniéndose...",
+    "JOINING": "Uniéndose",
     "JOIN": "Unirse a Sala",
     "PLAYERS_CONNECTED": "{{count}}/2 jugadores conectados.",
-    "WAITING_OPPONENT": "Esperando un oponente...",
-    "YOU_READY_WAIT": "Estás listo. Esperando al otro jugador...",
+    "WAITING_OPPONENT": "Esperando un oponente",
+    "YOU_READY_WAIT": "Estás listo. Esperando al otro jugador",
     "BOTH_HERE": "Ambos jugadores están presentes.",
     "READY": "Listo",
-    "CONFIRMING": "Confirmando..."
+    "CONFIRMING": "Confirmando"
   },
   "VERIFY": {
     "TITLE": "Verificar Email",
     "SUBTITLE": "Ingresá el código de 6 dígitos enviado a tu email",
     "CODE_EXPIRES_IN": "El código expira en",
     "CODE_EXPIRED": "Código expirado. Enviá uno de nuevo.",
-    "VERIFYING": "Verificando...",
+    "VERIFYING": "Verificando",
     "SUBMIT": "Verificar Email",
     "NO_CODE": "¿No recibiste el código?",
-    "RESENDING": "Reenviando...",
+    "RESENDING": "Reenviando",
     "RESEND_IN": "Reenviar en {{seconds}}s",
     "RESEND": "Reenviar código",
     "BACK_TO_LOGIN": "← Volver al inicio de sesión",
@@ -476,7 +476,7 @@
     "SUBTITLE": "Ingresá el código de 6 dígitos enviado a tu email",
     "CODE_EXPIRES_IN": "El código expira en",
     "CODE_EXPIRED": "Código expirado. Iniciá sesión de nuevo.",
-    "VERIFYING": "Verificando...",
+    "VERIFYING": "Verificando",
     "SUBMIT": "Verificar Código",
     "BACK_TO_LOGIN": "← Volver al inicio de sesión",
     "ERROR_BLOCKED": "Demasiados intentos. El 2FA está bloqueado por 15 minutos.",
@@ -484,7 +484,7 @@
     "ERROR_INVALID": "Código inválido. Intentá de nuevo."
   },
   "OAUTH": {
-    "SIGNING_IN": "Iniciando sesión..."
+    "SIGNING_IN": "Iniciando sesión"
   },
   "PROFILE": {
     "TAB_INFO": "Perfil",
@@ -571,7 +571,7 @@
       "ENERGY": "Energía"
     },
     "DETAIL": {
-      "LOADING": "Cargando detalles de la carta...",
+      "LOADING": "Cargando detalles de la carta",
       "ERROR_HINT": "Cerrá este panel y probá con otra carta.",
       "CAPTION": "Mové el cursor para inclinar · Esc para cerrar",
       "SUPERTYPE": "SuperTipo",
@@ -642,7 +642,7 @@
       "MARK": "Marcar como favorito",
       "UNMARK": "Desmarcar como favorito"
     },
-    "SEARCH_PLACEHOLDER": "Buscar mazo...",
+    "SEARCH_PLACEHOLDER": "Buscar mazo",
     "EMPTY": "Todavía no tenés mazos. ¡Creá tu primero!",
     "DELETE": {
       "TITLE": "Eliminar Mazo",
@@ -658,11 +658,11 @@
     "BUILDER": {
       "UNTITLED": "Mazo Sin Título",
       "COLLECTION_TITLE": "Mi Colección · {{count}} cartas",
-      "SEARCH_PLACEHOLDER": "Buscar carta...",
-      "LOADING_CARDS": "Cargando cartas...",
+      "SEARCH_PLACEHOLDER": "Buscar carta",
+      "LOADING_CARDS": "Cargando cartas",
       "NO_CARDS": "No hay cartas que coincidan con esos filtros.",
       "AVAILABLE": "{{available}}/{{owned}} disponible",
-      "NAME_PLACEHOLDER": "Nombre del mazo...",
+      "NAME_PLACEHOLDER": "Nombre del mazo",
       "CARDS": "cartas",
       "DECK_CARD_COUNT": "{{count}}/60 CARTAS",
       "FORMAT_STANDARD": "Estándar",
@@ -723,7 +723,7 @@
     "FILTER_ENERGY": "Energy",
     "FILTER_COLLECTIBLE": "Coleccionables",
     "FILTER_SHOW_ALL": "Mostrar Todo",
-    "SEARCH_PLACEHOLDER": "Buscar carta...",
+    "SEARCH_PLACEHOLDER": "Buscar carta",
     "LOADING": "Colección",
     "EMPTY": {
       "TITLE": "No se encontraron cartas",
@@ -796,10 +796,14 @@
   },
   "FRIENDS": {
     "TITLE": "Amigos",
-    "SEARCH_PLACEHOLDER": "Buscar amigo...",
+    "SEARCH_PLACEHOLDER": "Buscar amigo",
     "ADD_FRIEND": "Agregar Amigo",
-    "ADD_PLACEHOLDER": "Nombre de usuario...",
+    "ADD_PLACEHOLDER": "Nombre de usuario",
     "ADD_SUCCESS": "Solicitud enviada",
+    "BACK": "Volver",
+    "ADD_DESC": "Ingresá el nombre de usuario exacto de la persona que querés agregar.",
+    "SENT_REQUESTS": "SOLICITUDES ENVIADAS",
+    "SENT_REQUESTS_EMPTY": "Sin solicitudes pendientes",
     "REQUESTS_TITLE": "Solicitudes de amistad",
     "PENDING": "pendientes",
     "INVITATIONS_TITLE": "Invitaciones a partida",
@@ -825,9 +829,21 @@
       "TITLE": "Eliminar amigo",
       "MESSAGE": "¿Eliminar a {{name}} de tu lista de amigos?"
     },
+    "FOLDERS": {
+      "DEFAULT_SECTION": "Amigos",
+      "OFFLINE_SECTION": "Desconectado",
+      "NEW": "Nueva carpeta",
+      "PLACEHOLDER": "Nombre de la carpeta",
+      "DELETE": "Eliminar carpeta",
+      "MOVE": "Mover",
+      "MOVE_TO": "Mover a carpeta",
+      "NO_FOLDER": "Sin carpeta",
+      "DROP_HERE": "Soltar aquí",
+      "FOLDER_EMPTY": "Arrastrá amigos aquí"
+    },
     "CHAT": {
       "EMPTY": "Todavía no hay mensajes. ¡Saludá!",
-      "PLACEHOLDER": "Escribí un mensaje...",
+      "PLACEHOLDER": "Escribí un mensaje",
       "OFFLINE_NOTICE": "Tu amigo está desconectado, va a ver tu mensaje cuando se conecte."
     }
   },
@@ -884,7 +900,7 @@
     "PACK_CARD": {
       "HOT": "🔥 POPULAR",
       "BUY": "COMPRAR",
-      "LOADING": "Cargando...",
+      "LOADING": "Cargando",
       "ARIA_BUY": "Comprar sobre {{name}} por {{price}} monedas",
       "CARDS_PER_PACK": "{{count}} cartas por sobre"
     },
@@ -935,7 +951,7 @@
       "NEW_BALANCE": "Saldo tras compra:",
       "INSUFFICIENT": "Saldo insuficiente",
       "CONFIRM": "Confirmar Compra",
-      "PROCESSING": "Procesando..."
+      "PROCESSING": "Procesando"
     },
     "HISTORY": {
       "ARIA": "Historial de compras",
@@ -975,7 +991,7 @@
     "COIN_CARD": {
       "FREE": "+{{percent}}% GRATIS",
       "ARIA_PURCHASE": "Comprar {{name}} por {{price}}",
-      "PROCESSING": "Procesando...",
+      "PROCESSING": "Procesando",
       "PURCHASE": "Comprar",
       "ALT_MP": "Mercado Pago"
     },
@@ -1075,10 +1091,10 @@
       "DRAW_GAME": "Empate",
       "PLAY_AGAIN": "Jugar de Nuevo",
       "LEAVE_GAME": "Salir de la Partida",
-      "WAITING_OPPONENT": "Esperando al oponente...",
+      "WAITING_OPPONENT": "Esperando al oponente",
       "OPPONENT_DISCONNECTED": "El oponente se desconectó",
       "CONNECTION_LOST": "Conexión perdida",
-      "RECONNECTING": "Reconectando...",
+      "RECONNECTING": "Reconectando",
       "MULLIGAN": "Mulligan",
       "COIN_FLIP": "Cara o Cruz",
       "HEADS": "Cara",
@@ -1092,8 +1108,8 @@
       "DONE": "Listo",
       "SKIP": "Saltar",
       "PASS": "Pasar",
-      "THINKING": "Pensando...",
-      "OPPONENT_THINKING": "El oponente está pensando...",
+      "THINKING": "Pensando",
+      "OPPONENT_THINKING": "El oponente está pensando",
       "YOUR_ACTIVE": "Tu Pokemon Activo",
       "OPPONENT_ACTIVE": "Pokemon Activo del Oponente",
       "YOUR_BENCH": "Tu Banca",
@@ -1124,18 +1140,18 @@
       "DECK_LABEL": "Mazo: {{name}}",
       "START_BATTLE": "Comenzar batalla",
       "MUSIC_BLOCKED": "No se pudo iniciar la música automáticamente.",
-      "SETUP_READY": "Setup listo — esperando al oponente...",
+      "SETUP_READY": "Setup listo — esperando al oponente",
       "SETUP_CHOOSE_ACTIVE": "Tocá un Pokemon Básico de tu mano para establecer tu Activo.",
       "SETUP_CHOOSE_BENCH": "Tocá más Básicos para agregar a la Banca, después confirmá.",
       "SETUP_CONFIRM": "Confirmar Setup",
       "KO_ACTIVE": "Tu Pokemon Activo fue debilitado.",
       "CHOOSE_REPLACEMENT": "Elegí un reemplazo de tu banca.",
-      "WAITING_REPLACEMENT": "Esperando que el oponente elija un reemplazo...",
+      "WAITING_REPLACEMENT": "Esperando que el oponente elija un reemplazo",
       "COIN_FLIP_WIN": "Ganaste el volado. ¿Quién empieza?",
       "GO_FIRST": "Ir Primero",
       "GO_SECOND": "Ir Segundo",
-      "WAITING_COIN_FLIP": "Esperando que el oponente decida quién empieza...",
-      "OPPONENT_TURN_WAIT": "Turno del oponente...",
+      "WAITING_COIN_FLIP": "Esperando que el oponente decida quién empieza",
+      "OPPONENT_TURN_WAIT": "Turno del oponente",
       "WAITING_SERVER": "Esperando respuesta del servidor…",
       "CURED": "¡Curado!",
       "BURN_REMAINS": "La quemadura continúa",
@@ -1164,7 +1180,7 @@
       "OPPONENT_WON_FLIP": "El oponente ganó el volado.",
       "YOUR_STADIUM": "Tu Estadio",
       "ACTION_ERROR": "No se pudo completar la acción",
-      "APPLYING_ACTION": "Aplicando acción...",
+      "APPLYING_ACTION": "Aplicando acción",
       "CANNOT_PLAY_THERE": "No se puede jugar ahí",
       "COMBAT_BANNER": "{{damage}} de daño · {{tags}}",
       "ATTACH_FROM_DISCARD_NO_HEADS": "{{attack}}: ninguna cara — no se adjuntan Energías.",
@@ -1299,7 +1315,7 @@
     },
     "CHAT": {
       "BOT_SUFFIX": " [Bot]",
-      "PLACEHOLDER": "Escribí un mensaje...",
+      "PLACEHOLDER": "Escribí un mensaje",
       "SEND": "Enviar",
       "LOAD_ERROR": "No se pudo cargar el historial del chat.",
       "SEND_ERROR": "No se pudo enviar el mensaje."

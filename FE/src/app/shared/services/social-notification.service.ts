@@ -29,6 +29,7 @@ export class SocialNotificationService {
   private heartbeatInterval: ReturnType<typeof setInterval> | null = null;
   private lastActivity = Date.now();
   private activityBound = false;
+  private readonly outbox: { destination: string; body: unknown }[] = [];
 
   connect(): void {
     if (this.client?.active) return;
@@ -40,14 +41,23 @@ export class SocialNotificationService {
       webSocketFactory: () => new SockJS(environment.wsUrl),
       connectHeaders: { Authorization: `Bearer ${token}` },
       onConnect: () => {
+        console.log('[Social] STOMP connected');
         this.client!.subscribe('/user/queue/social', (msg: IMessage) => {
           this.handleMessage(msg);
         });
+        this.client!.subscribe('/user/queue/errors', (msg: IMessage) => {
+          console.error('[Social] server error frame', msg.body);
+        });
         this.startHeartbeat();
+        this.flushOutbox();
       },
       onDisconnect: () => {
         this.stopHeartbeat();
       },
+      onStompError: (frame) =>
+        console.error('[Social] STOMP error', frame.headers['message'], frame.body),
+      onWebSocketError: (e) => console.error('[Social] WS error', e),
+      onWebSocketClose: (e) => console.warn('[Social] WS closed', e?.code, e?.reason),
       reconnectDelay: 5000,
     });
 
@@ -61,12 +71,28 @@ export class SocialNotificationService {
   }
 
   publish(destination: string, body: unknown): void {
-    if (!this.client?.active) return;
-    this.client.publish({
-      destination,
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    if (this.client?.connected) {
+      this.client.publish({
+        destination,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    } else {
+      console.warn('[Social] WS sin conexión; encolando publish', {
+        active: this.client?.active,
+        connected: this.client?.connected,
+      });
+      this.outbox.push({ destination, body });
+    }
+  }
+
+  private flushOutbox(): void {
+    if (this.outbox.length === 0) return;
+    const pending = this.outbox.splice(0, this.outbox.length);
+    console.log(`[Social] reenviando ${pending.length} mensaje(s) encolado(s)`);
+    for (const item of pending) {
+      this.publish(item.destination, item.body);
+    }
   }
 
   private startHeartbeat(): void {

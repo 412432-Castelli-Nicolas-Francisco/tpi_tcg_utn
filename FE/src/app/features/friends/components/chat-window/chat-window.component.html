@@ -1,25 +1,51 @@
 <div class="chat-window">
-  <div class="chat-header" (mousedown)="startDrag($event)">
-    <span class="chat-avatar">{{ friendInitials() }}</span>
+  <div class="chat-header" [class.minimized-header]="isMinimized()" (click)="minimize()">
+    <span class="chat-avatar">
+      @if (friendAvatarUrl()) {
+        <img [src]="friendAvatarUrl()!" [alt]="friendUsername()" class="chat-avatar-img" />
+      } @else {
+        {{ friendInitials() }}
+      }
+    </span>
     <div class="chat-header-info">
       <span class="chat-friend-name">{{ friendUsername() }}</span>
-      <span class="chat-friend-status">
-        <span class="status-dot" [class]="friendStatus()"></span>
-        {{ 'FRIENDS.STATUS.' + friendStatus().toUpperCase().replace('-', '_') | translate }}
-      </span>
+      @if (!isMinimized()) {
+        <span class="chat-friend-status">
+          <span class="status-dot" [class]="friendStatus()"></span>
+          {{ 'FRIENDS.STATUS.' + friendStatus().toUpperCase().replace('-', '_') | translate }}
+        </span>
+      }
     </div>
-    <button type="button" class="chat-close" (click)="close()">
+    @if (!isMinimized()) {
+      <button type="button" class="chat-minimize" (click)="$event.stopPropagation(); minimize()" title="Minimizar">
+        <ng-icon name="heroChevronDown" size="13" />
+      </button>
+    }
+    <button type="button" class="chat-close" (click)="$event.stopPropagation(); close()">
       <ng-icon name="heroXMark" size="14" />
     </button>
   </div>
 
   <div class="chat-messages" #messagesContainer>
     @if (messages().length === 0) {
-      <p class="chat-empty">{{ 'FRIENDS.CHAT.EMPTY' | translate }}</p>
+      <div class="chat-empty">
+        <ng-icon name="heroChatBubbleLeftRight" size="28" />
+        <p>{{ 'FRIENDS.CHAT.EMPTY' | translate }}</p>
+      </div>
     }
-    @for (msg of messages(); track msg.id) {
+    @for (msg of messages(); track msg.id; let i = $index) {
+      @if (showDateDivider(i)) {
+        <div class="date-divider">
+          <span class="date-divider-line"></span>
+          <span class="date-divider-text">{{ formatDateLabel(msg.createdAt) }}</span>
+          <span class="date-divider-line"></span>
+        </div>
+      }
       <div class="chat-msg" [class.chat-msg--own]="msg.senderId === currentUserId">
-        <span class="chat-author">{{ msg.senderUsername }}</span>
+        @if (msg.senderId !== currentUserId) {
+          <span class="chat-author">{{ msg.senderUsername }}</span>
+        }
+        <span class="chat-time">{{ formatTime(msg.createdAt) }}</span>
         <span class="chat-text">{{ msg.content }}</span>
       </div>
     }

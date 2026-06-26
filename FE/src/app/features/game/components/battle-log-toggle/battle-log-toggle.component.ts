@@ -61,6 +61,10 @@ const SYSTEM_EVENTS = new Set([
   host: { class: 'block' },
 })
 export class BattleLogToggleComponent implements AfterViewChecked {
+  /** Backend corre con TZ America/Argentina/Buenos_Aires y serializa LocalDateTime sin offset. */
+  private static readonly AR_TZ = 'America/Argentina/Buenos_Aires';
+  private static readonly AR_OFFSET = '-03:00';
+
   @ViewChild('entriesContainer') private entriesContainer?: ElementRef<HTMLDivElement>;
 
   readonly myUserId = input<number | null>(null);
@@ -277,9 +281,16 @@ export class BattleLogToggleComponent implements AfterViewChecked {
   }
 
   private formatTime(timestamp: string): string {
-    const date = new Date(timestamp);
+    const adjusted = !/[+-]\d{2}:\d{2}$/.test(timestamp)
+      ? timestamp.substring(0, 23) + BattleLogToggleComponent.AR_OFFSET
+      : timestamp;
+    const date = new Date(adjusted);
     if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleTimeString('es-AR', {
+      timeZone: BattleLogToggleComponent.AR_TZ,
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   }
 
   private scrollToBottom(): void {

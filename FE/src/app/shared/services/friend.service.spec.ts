@@ -55,16 +55,9 @@ describe('FriendService', () => {
     expect(service.isDrawerOpen()).toBe(false);
   });
 
-  it('toggleFriendsModal() flips isFriendsModalOpen', () => {
-    service.toggleFriendsModal();
-    expect(service.isFriendsModalOpen()).toBe(true);
-  });
-
-  it('closeFriendsModal() closes and clears searchQuery', () => {
-    service.toggleFriendsModal();
+  it('closeDrawer() resets searchQuery', () => {
     service.searchQuery.set('pikachu');
-    service.closeFriendsModal();
-    expect(service.isFriendsModalOpen()).toBe(false);
+    service.closeDrawer();
     expect(service.searchQuery()).toBe('');
   });
 

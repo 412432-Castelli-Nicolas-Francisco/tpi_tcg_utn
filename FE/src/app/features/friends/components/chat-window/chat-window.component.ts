@@ -3,15 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  HostBinding,
-  HostListener,
   OnInit,
   ViewChild,
   computed,
   inject,
   input,
   output,
-  signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIconComponent } from '@ng-icons/core';
@@ -27,6 +24,11 @@ import { OnlineStatus } from '../../../../shared/services/friend.service';
   imports: [FormsModule, NgIconComponent, TranslatePipe],
   templateUrl: './chat-window.component.html',
   styleUrl: './chat-window.component.css',
+  changeDetection: ChangeDetectionStrategy.Default,
+  host: {
+    '[class.minimized]': 'isMinimized()',
+    '[class.has-new]': 'hasNewWhileMinimized()',
+  },
 })
 export class ChatWindowComponent implements OnInit, AfterViewChecked {
   @ViewChild('messagesContainer') private messagesContainer!: ElementRef<HTMLDivElement>;
@@ -35,75 +37,19 @@ export class ChatWindowComponent implements OnInit, AfterViewChecked {
   readonly friendUsername = input.required<string>();
   readonly friendStatus = input.required<OnlineStatus>();
   readonly friendInitials = input.required<string>();
+  readonly friendAvatarUrl = input<string | null>(null);
   readonly closed = output<void>();
 
   private readonly chatService = inject(ChatService);
   private readonly authService = inject(AuthService);
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   readonly messages = computed(() => this.chatService.conversations()[this.friendshipId()] ?? []);
   readonly currentUserId = this.authService.getCurrentUser()?.id ?? null;
+  readonly isMinimized = computed(() => this.chatService.isChatMinimized());
+  readonly hasNewWhileMinimized = computed(() => this.chatService.hasNewWhileMinimized());
 
   inputText = '';
   private lastMessageCount = 0;
-
-  private readonly position = signal<{ left: number; top: number } | null>(null);
-  private dragging = false;
-  private dragOffsetX = 0;
-  private dragOffsetY = 0;
-
-  @HostBinding('class.dragging')
-  get isDragging(): boolean {
-    return this.dragging;
-  }
-
-  @HostBinding('style.left.px')
-  get hostLeft(): number | null {
-    return this.position()?.left ?? null;
-  }
-
-  @HostBinding('style.top.px')
-  get hostTop(): number | null {
-    return this.position()?.top ?? null;
-  }
-
-  @HostBinding('style.right')
-  get hostRight(): string | null {
-    return this.position() ? 'auto' : null;
-  }
-
-  @HostBinding('style.bottom')
-  get hostBottom(): string | null {
-    return this.position() ? 'auto' : null;
-  }
-
-  startDrag(event: MouseEvent): void {
-    if ((event.target as HTMLElement).closest('.chat-close')) return;
-
-    const rect = this.elementRef.nativeElement.getBoundingClientRect();
-    this.position.set({ left: rect.left, top: rect.top });
-    this.dragOffsetX = event.clientX - rect.left;
-    this.dragOffsetY = event.clientY - rect.top;
-    this.dragging = true;
-    event.preventDefault();
-  }
-
-  @HostListener('document:mousemove', ['$event'])
-  onDrag(event: MouseEvent): void {
-    if (!this.dragging) return;
-
-    const el = this.elementRef.nativeElement;
-    const maxLeft = window.innerWidth - el.offsetWidth;
-    const maxTop = window.innerHeight - el.offsetHeight;
-    const left = Math.min(Math.max(event.clientX - this.dragOffsetX, 0), Math.max(maxLeft, 0));
-    const top = Math.min(Math.max(event.clientY - this.dragOffsetY, 0), Math.max(maxTop, 0));
-    this.position.set({ left, top });
-  }
-
-  @HostListener('document:mouseup')
-  endDrag(): void {
-    this.dragging = false;
-  }
 
   ngOnInit(): void {
     this.chatService.openChat(this.friendshipId());
@@ -124,9 +70,70 @@ export class ChatWindowComponent implements OnInit, AfterViewChecked {
     this.inputText = '';
   }
 
+  minimize(): void {
+    this.chatService.toggleMinimize();
+  }
+
   close(): void {
     this.chatService.closeChat();
     this.closed.emit();
+  }
+
+  /** El backend corre con TZ America/Argentina/Buenos_Aires (ver docker-compose) y
+   *  serializa LocalDateTime sin offset, así que el wall-clock recibido ya es hora AR. */
+  private static readonly AR_TZ = 'America/Argentina/Buenos_Aires';
+  private static readonly AR_OFFSET = '-03:00'; // Argentina es UTC-3 fijo (sin horario de verano)
+
+  private parseDate(createdAt: string | number[] | null | undefined): Date {
+    if (!createdAt) return new Date(NaN);
+    // LocalDateTime como string ISO sin zona: "2026-06-25T20:05:45.123456" → es hora AR
+    if (typeof createdAt === 'string') {
+      return new Date(createdAt.substring(0, 23) + ChatWindowComponent.AR_OFFSET);
+    }
+    // LocalDateTime como array timestamp: [year, month(1-12), day, hour, min, sec, nano] → hora AR
+    if (Array.isArray(createdAt)) {
+      const [y, mo = 1, d = 1, h = 0, mi = 0, s = 0] = createdAt;
+      const p = (n: number) => String(n).padStart(2, '0');
+      return new Date(`${y}-${p(mo)}-${p(d)}T${p(h)}:${p(mi)}:${p(s)}${ChatWindowComponent.AR_OFFSET}`);
+    }
+    return new Date(NaN);
+  }
+
+  formatTime(createdAt: string): string {
+    const d = this.parseDate(createdAt);
+    return isNaN(d.getTime())
+      ? ''
+      : d.toLocaleTimeString('es-AR', {
+          timeZone: ChatWindowComponent.AR_TZ,
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+  }
+
+  formatDateLabel(createdAt: string): string {
+    const d = this.parseDate(createdAt);
+    if (isNaN(d.getTime())) return '';
+    // Compara el día en zona AR (YYYY-MM-DD vía en-CA) para que "Hoy"/"Ayer" sean correctos.
+    const arDay = (date: Date) =>
+      date.toLocaleDateString('en-CA', { timeZone: ChatWindowComponent.AR_TZ });
+    const now = new Date();
+    const yesterday = new Date(now.getTime() - 86_400_000);
+    if (arDay(d) === arDay(now)) return 'Hoy';
+    if (arDay(d) === arDay(yesterday)) return 'Ayer';
+    return d.toLocaleDateString('es-AR', {
+      timeZone: ChatWindowComponent.AR_TZ,
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  }
+
+  showDateDivider(index: number): boolean {
+    const msgs = this.messages();
+    if (index === 0) return true;
+    const prev = this.parseDate(msgs[index - 1].createdAt).toDateString();
+    const curr = this.parseDate(msgs[index].createdAt).toDateString();
+    return prev !== curr;
   }
 
   private scrollToBottom(): void {
