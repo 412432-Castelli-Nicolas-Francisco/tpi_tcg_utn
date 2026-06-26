@@ -398,13 +398,10 @@
   transition: box-shadow 0.25s ease;
 }
 
-/* Pausa el float idle al pasar el mouse para que el tilt se sienta limpio.
-   La lista por índice corresponde al shorthand `animation` (packIdle, packEntrance):
-   pausa SÓLO el idle y deja correr la entrada, así el sobre llega igual a su
-   posición central aunque el mouse ya esté encima cuando aparece. */
-.pack-3d.has-image:hover {
-  animation-play-state: paused, running;
-}
+/* No pausamos la flotación idle en hover: si se pausa, el sobre flotante se mueve
+   bajo un cursor casi quieto, entra/sale del hover y la flotación se reanuda/pausa
+   en bucle → temblor en el borde. Dejándola correr, el sobre flota continuo y el
+   tilt (sobre .pack-front, no sobre el contenedor que flota) sigue limpio. */
 
 /* Glow intensificado al pasar el mouse. */
 .pack-3d.has-image:hover .pack-front {
@@ -800,6 +797,17 @@ app-pack-summary {
   align-items: center;
   gap: 22px;
   width: 100%;
+}
+
+/* Fade out del selector antes de mostrar la intro (transición suave). */
+.selector-stage.exiting {
+  animation: selectorOut 0.35s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes selectorOut {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.94); }
 }
 
 .selector-title {

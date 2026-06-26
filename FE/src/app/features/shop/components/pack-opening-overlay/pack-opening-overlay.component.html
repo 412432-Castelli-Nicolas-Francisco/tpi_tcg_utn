@@ -21,7 +21,7 @@
 
   <!-- SELECTOR 3D (multi-sobre) -->
   @if (phase() === 'selector') {
-    <div class="selector-stage">
+    <div class="selector-stage" [class.exiting]="selectorExiting()">
       <div class="selector-title">{{ 'SHOP.PACK_OVERLAY.SELECTOR_TITLE' | translate }}</div>
 
       <div class="selector-viewport">
