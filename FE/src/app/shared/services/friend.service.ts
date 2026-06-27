@@ -74,7 +74,6 @@ export class FriendService {
   }
 
   toggleDrawer(): void {
-    if (this.isDrawerOpen() && this.chatService.activeFriendshipId()) return;
     this.isDrawerOpen.update((v) => !v);
   }
 

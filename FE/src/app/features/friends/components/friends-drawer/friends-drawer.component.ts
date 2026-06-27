@@ -40,6 +40,8 @@ export class FriendsDrawerComponent {
   readonly requests = computed(() => this.friendService.requests());
   readonly friends = computed(() => this.friendService.friends());
   readonly unreadByFriendship = computed(() => this.chatService.unreadByFriendship());
+  readonly activeFriendshipId = computed(() => this.chatService.activeFriendshipId());
+  readonly newWhileMinimizedCount = computed(() => this.chatService.newWhileMinimizedCount());
   readonly visibleInvitations = computed(() => this.friendService.invitations().slice(0, 3));
 
   private readonly filtered = computed(() => {
