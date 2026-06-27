@@ -135,10 +135,12 @@ export class ShopComponent implements OnInit, OnDestroy {
       }
     });
 
-    const initialTab = this.route.snapshot.queryParamMap.get('tab') as ShopTabId | null;
-    if (initialTab && (['featured', 'packs', 'coins', 'history'] as const).includes(initialTab)) {
-      this.activeTab.set(initialTab);
-    }
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      const tab = params.get('tab') as ShopTabId | null;
+      if (tab && (['featured', 'packs', 'coins', 'history'] as const).includes(tab)) {
+        this.activeTab.set(tab);
+      }
+    });
   }
 
   private loadPacks(skipBalance = false): void {
