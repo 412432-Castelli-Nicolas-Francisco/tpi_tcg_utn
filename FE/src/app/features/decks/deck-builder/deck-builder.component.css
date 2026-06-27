@@ -1278,6 +1278,7 @@
 }
 
 .viewer-card-modal {
+  position: relative;
   width: min(780px, 95vw);
   height: min(520px, 85dvh);
   background: #12121a;
@@ -1286,6 +1287,29 @@
   overflow: hidden;
   display: flex;
   animation: viewerModalIn 0.3s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.viewer-card-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.viewer-card-close:hover {
+  background: rgba(244, 63, 94, 0.15);
+  color: #f43f5e;
 }
 
 @keyframes viewerModalIn {

@@ -859,4 +859,17 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
     );
     this.deckCards.set(result);
   }
+
+  translatedSupertype(supertype: string): string {
+    if (isPokemonSupertype(supertype)) return this.translate.instant('POKEDEX.FILTER.POKEMON');
+    if (supertype === 'Trainer') return this.translate.instant('POKEDEX.FILTER.TRAINER');
+    if (supertype === 'Energy') return this.translate.instant('POKEDEX.FILTER.ENERGY');
+    return supertype;
+  }
+
+  translatedType(type: string): string {
+    const key = `POKEDEX.TYPES_LIST.${type.toUpperCase()}`;
+    const translated = this.translate.instant(key);
+    return translated !== key ? translated : type;
+  }
 }

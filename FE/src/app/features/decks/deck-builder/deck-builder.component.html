@@ -39,7 +39,7 @@
           @if (pokemonTypeDots().length) {
             <div class="viewer-stat-dots">
               @for (t of pokemonTypeDots(); track t) {
-                <span class="viewer-stat-dot" [attr.data-type]="t" [title]="t"></span>
+                <span class="viewer-stat-dot" [attr.data-type]="t" [title]="translatedType(t)"></span>
               }
             </div>
           }
@@ -253,13 +253,13 @@
                       @if (card.hp) { <span class="cqt-hp">HP {{ card.hp }}</span> }
                     </div>
                     <div class="cqt-meta">
-                      <span class="cqt-supertype">{{ card.supertype }}</span>
+                      <span class="cqt-supertype">{{ translatedSupertype(card.supertype) }}</span>
                       @if (card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ card.rarity }}</span> }
                     </div>
                     @if (card.types?.length) {
                       <div class="cqt-types">
                         @for (t of card.types; track t) {
-                          <span class="cqt-type" [attr.data-type]="t">{{ t }}</span>
+                          <span class="cqt-type" [attr.data-type]="t">{{ translatedType(t) }}</span>
                         }
                       </div>
                     }
@@ -356,13 +356,13 @@
                     @if (dc.card.hp) { <span class="cqt-hp">HP {{ dc.card.hp }}</span> }
                   </div>
                   <div class="cqt-meta">
-                    <span class="cqt-supertype">{{ dc.card.supertype }}</span>
+                    <span class="cqt-supertype">{{ translatedSupertype(dc.card.supertype) }}</span>
                     @if (dc.card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ dc.card.rarity }}</span> }
                   </div>
                   @if (dc.card.types?.length) {
                     <div class="cqt-types">
                       @for (t of dc.card.types; track t) {
-                        <span class="cqt-type" [attr.data-type]="t">{{ t }}</span>
+                        <span class="cqt-type" [attr.data-type]="t">{{ translatedType(t) }}</span>
                       }
                     </div>
                   }
@@ -408,8 +408,11 @@
   }
 
   @if (selectedViewerCard(); as selected) {
-    <div class="viewer-card-overlay" (click)="closeViewerCardDetail()">
-      <div class="viewer-card-modal" (click)="$event.stopPropagation()">
+    <div class="viewer-card-overlay">
+      <div class="viewer-card-modal">
+        <button class="viewer-card-close" type="button" (click)="closeViewerCardDetail()" [attr.aria-label]="'COMMON.CLOSE' | translate">
+          <ng-icon name="heroXMark" size="18" />
+        </button>
         <app-card-detail
           [cardId]="selected.card.id"
           [displayMode]="'split'"
