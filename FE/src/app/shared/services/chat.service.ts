@@ -93,6 +93,16 @@ export class ChatService {
       .publish(`/app/chat/${friendshipId}/send`, { content: trimmed });
   }
 
+  /** Clears all per-user chat state. Call on logout so a new user does not inherit it. */
+  reset(): void {
+    this.conversations.set({});
+    this.activeFriendshipId.set(null);
+    this.unreadByFriendship.set({});
+    this.isChatMinimized.set(false);
+    this.hasNewWhileMinimized.set(false);
+    this.historyLoaded.clear();
+  }
+
   appendIncoming(notification: DirectMessageNotification): void {
     const message = notification.message;
     this.conversations.update(map => {

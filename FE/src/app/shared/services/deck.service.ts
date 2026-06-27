@@ -69,4 +69,10 @@ export class DeckService {
   invalidateList(): void {
     this.myDecks$ = undefined;
   }
+
+  /** Clears all cached deck data. Call on logout so a new user does not see the previous user's decks. */
+  invalidateAll(): void {
+    this.myDecks$ = undefined;
+    this.deckById$.clear();
+  }
 }

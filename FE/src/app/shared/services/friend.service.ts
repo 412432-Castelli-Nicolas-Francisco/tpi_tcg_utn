@@ -183,6 +183,17 @@ export class FriendService {
     this.invitations.update(inv => inv.filter(i => i.id !== id));
   }
 
+  /** Clears all per-user friend state. Call on logout so a new user does not inherit it. */
+  reset(): void {
+    this.friends.set([]);
+    this.requests.set([]);
+    this.invitations.set([]);
+    this.isDrawerOpen.set(false);
+    this.searchQuery.set('');
+    this.contextMenuState.set(null);
+    this.pendingContextRemoveFriend.set(null);
+  }
+
   // -------------------------------------------------------------------------
 
   private mapToFriend(friendshipId: number, summary: ApiFriendSummary): Friend {

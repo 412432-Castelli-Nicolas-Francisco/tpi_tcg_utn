@@ -22,6 +22,12 @@ export class ShopService {
     this.balance.set(newBalance);
   }
 
+  /** Clears the cached per-user balance. Call on logout. */
+  reset(): void {
+    this.balance.set(null);
+    this.coinDelta.set(null);
+  }
+
   getPacks(): Observable<BoosterPack[]> {
     return this.http.get<BoosterPack[]>(`${this.baseUrl}/shop/packs`);
   }
