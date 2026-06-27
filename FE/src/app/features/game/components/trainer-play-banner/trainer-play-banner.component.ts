@@ -17,13 +17,12 @@ import { Card } from '../../../../shared/models/card.models';
 import { CardService } from '../../../../shared/services/card.service';
 
 /**
- * Brief centered overlay that announces a Supporter play. Mounted by
+ * Brief centered overlay that announces a Trainer play. Mounted by
  * TrainerPlayOverlayService — plays its timeline (entrance, hold, exit) then
  * emits `done` so the service moves on / clears the signal.
  *
- * Items are deliberately NOT animated through here (they fire too frequently
- * in a single turn to be worth a 1.3s overlay each). Supporters are once per
- * turn and high-impact, so the ceremony fits.
+ * All Trainer types use this ceremony. The event sequencer waits for `done`
+ * before dispatching the card's effect events.
  */
 @Component({
   selector: 'app-trainer-play-banner',

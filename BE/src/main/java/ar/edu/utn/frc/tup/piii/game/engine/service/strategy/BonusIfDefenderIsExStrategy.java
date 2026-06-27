@@ -9,5 +9,6 @@ public class BonusIfDefenderIsExStrategy implements AttackEffectStrategy {
         if (ctx.defender() == null || !ctx.defender().isEx()) return;
         int bonus = ctx.params().path("bonus").asInt(0);
         ctx.request().setBonusDamage(ctx.request().getBonusDamage() + bonus);
+        ctx.request().getExtra().put("narrationSourceKey", "DEFENDER_EX_BONUS");
     }
 }

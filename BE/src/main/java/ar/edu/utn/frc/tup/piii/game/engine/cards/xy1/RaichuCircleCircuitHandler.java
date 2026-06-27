@@ -49,5 +49,8 @@ public class RaichuCircleCircuitHandler extends Xy1CardHandler {
         int benchSize = attackerBoard.getBench() == null ? 0 : attackerBoard.getBench().size();
         request.setBonusDamage(benchSize);
         request.getResult().setBonusDamage(benchSize);
+        request.getExtra().put("narrationSourceKey", "BENCH_MULTIPLIER");
+        request.getExtra().put("narrationCount", benchSize);
+        request.getExtra().put("narrationUnitAmount", request.getBaseDamage());
     }
 }

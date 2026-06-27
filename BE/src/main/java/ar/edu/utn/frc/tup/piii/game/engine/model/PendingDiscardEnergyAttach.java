@@ -28,6 +28,11 @@ public class PendingDiscardEnergyAttach {
     private String attackerInstanceId;
     private String attackerCardId;
     private String attackName;
+    @Builder.Default
+    private String energyType = "ANY";
+    @Builder.Default
+    private String selectionMode = "COIN_FLIP";
+    private int headsCount;
     /** Card IDs popped from the discard pile in the order they will be attached. */
     @Builder.Default
     private List<String> energyCardIds = new ArrayList<>();

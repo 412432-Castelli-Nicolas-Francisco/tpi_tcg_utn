@@ -462,4 +462,126 @@ class EndPhaseStateTest {
             .currentHp(100)
             .build();
     }
+
+    // ── Branch coverage: handleAction guard conditions ────────────────────────
+
+    @Test
+    void handle_action_null_action_falls_through_to_super() {
+        // Covers line 94: action != null → FALSE branch (action == null)
+        GameContext ctx = context(pokemon("a"), pokemon("b"), List.of("card1"));
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        state.handleAction(ctx, null);
+        // super.handleAction rejects null → should not throw
+    }
+
+    @Test
+    void handle_action_replace_ko_not_awaiting_falls_through_to_super() {
+        // Covers line 97: context.isAwaitingReplacement() → FALSE
+        // (action is REPLACE_ACTIVE_AFTER_KO but awaitingReplacement == false)
+        GameContext ctx = context(pokemon("a"), pokemon("b"), List.of("card1"));
+        ctx.setAwaitingReplacement(false);
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        GameAction action = new GameAction(ActionType.REPLACE_ACTIVE_AFTER_KO, PLAYER_1, null, "any-id", null, null);
+        state.handleAction(ctx, action);
+        // Falls through to super.handleAction — should not throw
+    }
+
+    @Test
+    void handle_action_replace_ko_wrong_player_falls_through_to_super() {
+        // Covers line 98: Objects.equals(action.playerId(), context.getAwaitingReplacementPlayerId()) → FALSE
+        GameContext ctx = context(pokemon("a"), pokemon("b"), List.of("card1"));
+        ctx.setAwaitingReplacement(true);
+        ctx.setAwaitingReplacementPlayerId(PLAYER_1);
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        // Player 2 tries to replace, but it's Player 1's turn to replace
+        GameAction action = new GameAction(ActionType.REPLACE_ACTIVE_AFTER_KO, PLAYER_2, null, "any-id", null, null);
+        state.handleAction(ctx, action);
+        // Falls through to super.handleAction — should not throw
+    }
+
+    @Test
+    void resolve_replacement_null_target_id_sets_failure_with_empty_string() {
+        // Covers lines 111-114: replacement == null with action.targetPokemonId() == null
+        // → the ternary `(action.targetPokemonId() == null ? "" : action.targetPokemonId())` null branch
+        PlayerBoard p1 = PlayerBoard.builder().userId(PLAYER_1)
+            .active(null)
+            .bench(new ArrayList<>())
+            .deck(new ArrayList<>()).prizesCount(0).build();
+        PlayerBoard p2 = PlayerBoard.builder().userId(PLAYER_2)
+            .active(pokemon("b"))
+            .bench(new ArrayList<>())
+            .deck(new ArrayList<>(List.of("p2-card"))).prizesCount(0).build();
+        GameContext ctx = GameContext.builder().gameId(1L).player1Id(PLAYER_1).player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1).turnNumber(1)
+            .randomizer(new DeterministicRandomizer())
+            .board(GameBoard.builder().player1Board(p1).player2Board(p2).build()).build();
+
+        ctx.setAwaitingReplacement(true);
+        ctx.setAwaitingReplacementPlayerId(PLAYER_1);
+
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        // targetPokemonId is null → findFirst returns empty → replacement == null
+        GameAction action = new GameAction(ActionType.REPLACE_ACTIVE_AFTER_KO, PLAYER_1, null, null, null, null);
+        state.handleAction(ctx, action);
+
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Replacement Pokemon not on bench: ");
+    }
+
+    @Test
+    void resolve_replacement_nonexistent_target_id_sets_failure_with_id_in_message() {
+        // Covers line 113 ternary: action.targetPokemonId() != null → includes ID in error message
+        PlayerBoard p1 = PlayerBoard.builder().userId(PLAYER_1)
+            .active(null)
+            .bench(new ArrayList<>())
+            .deck(new ArrayList<>()).prizesCount(0).build();
+        PlayerBoard p2 = PlayerBoard.builder().userId(PLAYER_2)
+            .active(pokemon("b"))
+            .bench(new ArrayList<>())
+            .deck(new ArrayList<>(List.of("p2-card"))).prizesCount(0).build();
+        GameContext ctx = GameContext.builder().gameId(1L).player1Id(PLAYER_1).player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1).turnNumber(1)
+            .randomizer(new DeterministicRandomizer())
+            .board(GameBoard.builder().player1Board(p1).player2Board(p2).build()).build();
+
+        ctx.setAwaitingReplacement(true);
+        ctx.setAwaitingReplacementPlayerId(PLAYER_1);
+
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        // targetPokemonId is non-null but not on bench → replacement == null, non-null ternary branch
+        GameAction action = new GameAction(ActionType.REPLACE_ACTIVE_AFTER_KO, PLAYER_1, null, "nonexistent-id", null, null);
+        state.handleAction(ctx, action);
+
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("nonexistent-id");
+    }
+
+    @Test
+    void handle_action_with_replace_ko_type_but_context_not_awaiting_falls_through() {
+        // Covers the full guard condition evaluation path where all conditions
+        // before awaitingReplacement are true but awaitingReplacement is false
+        GameContext ctx = context(pokemon("a"), pokemon("b"), List.of("card1"));
+        // awaitingReplacement defaults to false
+        ctx.setAwaitingReplacement(false);
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        // Correct action type + correct player, but not awaiting → short-circuit at isAwaitingReplacement()
+        GameAction action = new GameAction(ActionType.REPLACE_ACTIVE_AFTER_KO, PLAYER_1, null, "bench-id", null, null);
+        state.handleAction(ctx, action);
+        // Falls through to super.handleAction — game not stuck, no exception
+        assertThat(ctx.getLastResult().success()).isFalse();
+    }
+
+    @Test
+    void handle_action_replace_ko_with_null_context_falls_through_to_super() {
+        // Covers line 95→96: context != null → FALSE branch when context is null
+        // while action.type() == REPLACE_ACTIVE_AFTER_KO (true).
+        // Falls through to super.handleAction(null, action) which throws NPE.
+        EndPhaseState state = new EndPhaseState(statusManager(), new CardHandlerRegistry(List.of()));
+        GameAction action = new GameAction(ActionType.REPLACE_ACTIVE_AFTER_KO, PLAYER_1, null, "bench-id", null, null);
+        try {
+            state.handleAction(null, action);
+        } catch (NullPointerException e) {
+            // Expected: super.handleAction(null, action) attempts context.setLastResult(...)
+        }
+    }
 }

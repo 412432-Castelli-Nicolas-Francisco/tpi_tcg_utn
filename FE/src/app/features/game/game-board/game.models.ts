@@ -104,6 +104,7 @@ export interface PlayerBoardDTO {
   bench: InPlayPokemonDTO[];
   discardPile: string[];
   activeEnergySummaries?: AttachedEnergySummary[];
+  benchEnergySummaries?: Record<string, AttachedEnergySummary[]>;
   /** Card IDs that can't be played right now (TCG "no effect" rule). Only present on viewer's own board. */
   unplayableItemCardIds?: string[] | null;
 }
@@ -156,6 +157,19 @@ export interface PendingDeckSearchDTO {
   shuffleAfter: boolean;
 }
 
+export interface PendingDiscardEnergyAttachDTO {
+  attackerInstanceId: string;
+  attackerCardId: string;
+  attackName: string;
+  energyType: string;
+  selectionMode: 'FIXED' | 'COIN_FLIP';
+  headsCount: number;
+  energyCardIds: string[];
+  count: number;
+  sourceZone: 'DISCARD' | 'DECK';
+  distinctTargets: boolean;
+}
+
 export interface GameStateDTO {
   gameId: number;
   currentStateName: string;
@@ -175,6 +189,9 @@ export interface GameStateDTO {
   awaitingEnergyMoveSelection?: boolean;
   awaitingEnergyMovePlayerId?: number | null;
   pendingEnergyMove?: PendingEnergyMoveDTO | null;
+  awaitingAttachSelection?: boolean;
+  awaitingAttachSelectionPlayerId?: number | null;
+  pendingDiscardEnergyAttach?: PendingDiscardEnergyAttachDTO | null;
   awaitingDeckSearchSelection?: boolean;
   awaitingDeckSearchPlayerId?: number | null;
   pendingDeckSearch?: PendingDeckSearchDTO | null;

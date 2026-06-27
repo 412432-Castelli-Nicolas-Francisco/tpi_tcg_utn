@@ -12,6 +12,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 import ar.edu.utn.frc.tup.piii.game.engine.service.DamageCalculator;
+import ar.edu.utn.frc.tup.piii.game.engine.service.DamageNarration;
 import ar.edu.utn.frc.tup.piii.game.persistence.entity.AttackEffect;
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -188,6 +189,8 @@ public class BenchDamageHandler extends AttackHandler {
                 "weaknessApplied", false,
                 "resistanceApplied", false,
                 "finalDamage", finalDamage,
+                "damageSteps", DamageNarration.direct("BENCH_DAMAGE", finalDamage,
+                    request.getAttackerCardId(), request.getAttack().getName()),
                 "direct", !request.isTargetBenched()
             ))
             .build());

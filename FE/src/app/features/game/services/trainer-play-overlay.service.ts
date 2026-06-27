@@ -6,12 +6,12 @@ export interface TrainerPlayEvent {
 }
 
 /**
- * Tiny queue + signal-driven controller for the Supporter played overlay.
+ * Tiny queue + signal-driven controller for the Trainer played overlay.
  * Multiple plays in a burst (player + opponent in the same tick) are played
  * serially, never overlapping.
  *
- * Items are NOT fed here — they fire too frequently in a single turn to be
- * worth a 1.3s overlay each. Only Supporters get the full ceremony.
+ * Every valid Trainer play is fed here so its reveal completes before the
+ * EventSequencer dispatches the effect events that follow it.
  */
 @Injectable({ providedIn: 'root' })
 export class TrainerPlayOverlayService implements OnDestroy {

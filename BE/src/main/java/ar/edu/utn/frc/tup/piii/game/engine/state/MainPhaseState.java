@@ -330,15 +330,12 @@ public class MainPhaseState extends AbstractEmptyState {
         }
 
         pb.getHand().remove(cardId);
+        // Keep this event ahead of every event produced by the card effect.
+        // The FE event sequencer blocks on the Trainer reveal before it
+        // dispatches the following effect events (with its own safety timeout).
+        enqueueTrainerPlayed(ctx, action.playerId(), cardId, "ITEM");
         applyItemEffect(ctx, pb, card, action);
         pb.getDiscardPile().add(cardId);
-
-        ctx.enqueueEvent(GameEvent.builder()
-            .eventType("TRAINER_PLAYED")
-            .gameId(ctx.getGameId())
-            .payload(Map.of("playerId", action.playerId(), "cardId", cardId,
-                "trainerType", "ITEM"))
-            .build());
 
         ctx.setLastResult(GameActionResult.success(List.of()));
     }
@@ -372,18 +369,21 @@ public class MainPhaseState extends AbstractEmptyState {
         }
 
         pb.getHand().remove(cardId);
+        enqueueTrainerPlayed(ctx, action.playerId(), cardId, "SUPPORTER");
         applySupporterEffect(ctx, pb, card, action);
         pb.getDiscardPile().add(cardId);
         ctx.setSupporterPlayedThisTurn(true);
 
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void enqueueTrainerPlayed(GameContext ctx, Long playerId, String cardId, String trainerType) {
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("TRAINER_PLAYED")
             .gameId(ctx.getGameId())
-            .payload(Map.of("playerId", action.playerId(), "cardId", cardId,
-                "trainerType", "SUPPORTER"))
+            .payload(Map.of("playerId", playerId, "cardId", cardId,
+                "trainerType", trainerType))
             .build());
-
-        ctx.setLastResult(GameActionResult.success(List.of()));
     }
 
     private void handlePlayStadium(GameContext ctx, GameAction action) {

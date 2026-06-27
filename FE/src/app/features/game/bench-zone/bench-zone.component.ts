@@ -10,10 +10,11 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CdkDrag, CdkDropList, CdkDragDrop } from '@angular/cdk/drag-drop';
-import { InPlayPokemonDTO, StatusCondition } from '../game-board/game.models';
+import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../game-board/game.models';
 import { DamageEventVM, KoEventVM, StatusAppliedVM } from '../game-board/websocket.service';
 import { Card } from '../../../shared/models/card.models';
 import { energyIconUrl } from '../utils/energy-icon.utils';
+import { AttachedEnergyPipComponent } from '../components/attached-energy-pip/attached-energy-pip.component';
 
 const BENCH_SIZE = 5;
 
@@ -45,7 +46,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
 @Component({
   selector: 'app-bench-zone',
   standalone: true,
-  imports: [TranslatePipe, CdkDropList],
+  imports: [TranslatePipe, CdkDropList, AttachedEnergyPipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="bench" [class.bench--highlight]="highlight()">
@@ -114,15 +115,21 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
             <!-- Energies (bottom-left) -->
             @if (slot.attachedEnergies.length > 0) {
               <div class="bench-energies">
-                @for (e of slot.attachedEnergies; track $index) {
-                  <span class="bench-energy-pip" [title]="e">
-                    <img
-                      class="bench-energy-pip__icon"
-                      [src]="energyIconUrl(e)"
-                      alt=""
-                      draggable="false"
-                    />
-                  </span>
+                @if (energySummaries(slot).length > 0) {
+                  @for (summary of energySummaries(slot); track $index) {
+                    <app-attached-energy-pip [summary]="summary" variant="bench" />
+                  }
+                } @else {
+                  @for (e of slot.attachedEnergies; track $index) {
+                    <span class="bench-energy-pip" [title]="e">
+                      <img
+                        class="bench-energy-pip__icon"
+                        [src]="energyIconUrl(e)"
+                        alt=""
+                        draggable="false"
+                      />
+                    </span>
+                  }
                 }
               </div>
             }
@@ -797,6 +804,7 @@ export class BenchZoneComponent {
   private readonly translate = inject(TranslateService);
 
   readonly bench          = input<InPlayPokemonDTO[]>([]);
+  readonly energySummariesByPokemon = input<Record<string, AttachedEnergySummary[]>>({});
   readonly connectedLists = input<string[]>([]);
   readonly selectedIndex  = input<number>(-1);
   readonly idPrefix       = input<string>('bench');
@@ -812,6 +820,10 @@ export class BenchZoneComponent {
   readonly incomingKO     = input<KoEventVM | null>(null);
   /** Last STATUS_APPLIED event. Slot plays a colored flash + announce banner. */
   readonly incomingStatusApplied = input<StatusAppliedVM | null>(null);
+
+  energySummaries(pokemon: InPlayPokemonDTO): AttachedEnergySummary[] {
+    return this.energySummariesByPokemon()[pokemon.instanceId] ?? [];
+  }
 
   // Per-slot active hit (cleared after the animation window).
   private readonly _activeHits = signal<(DamageEventVM | null)[]>(Array(BENCH_SIZE).fill(null));

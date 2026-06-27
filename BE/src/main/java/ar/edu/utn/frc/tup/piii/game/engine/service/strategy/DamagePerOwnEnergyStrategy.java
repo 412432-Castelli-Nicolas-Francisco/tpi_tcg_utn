@@ -45,5 +45,8 @@ public class DamagePerOwnEnergyStrategy implements AttackEffectStrategy {
         } else {
             ctx.request().setBonusDamage((int) (ctx.request().getBonusDamage() + perEnergy * count));
         }
+        ctx.request().getExtra().put("narrationSourceKey", "ENERGY_BONUS_OWN");
+        ctx.request().getExtra().put("narrationCount", (int) count);
+        ctx.request().getExtra().put("narrationUnitAmount", perEnergy);
     }
 }

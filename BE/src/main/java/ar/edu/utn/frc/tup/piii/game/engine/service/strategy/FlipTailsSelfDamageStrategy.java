@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.service.DamageNarration;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -48,6 +49,8 @@ public class FlipTailsSelfDamageStrategy implements AttackEffectStrategy {
             dmgPayload.put("direct", true);
             dmgPayload.put("selfDamage", true);
             dmgPayload.put("selfDamageCause", "FLIP_TAILS_SELF_DAMAGE");
+            dmgPayload.put("damageSteps", DamageNarration.direct("FLIP_TAILS_SELF_DAMAGE", amount,
+                ctx.request().getAttackerCardId(), ctx.request().getAttack() == null ? "" : ctx.request().getAttack().getName()));
             ctx.game().enqueueEvent(GameEvent.builder()
                 .eventType(DAMAGE_DEALT)
                 .gameId(ctx.game().getGameId())

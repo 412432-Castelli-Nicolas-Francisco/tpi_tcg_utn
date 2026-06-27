@@ -5,9 +5,9 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { Router } from '@angular/router';
 import { MatchResultPayload } from '../../game-board/game.models';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { LobbyTransitionService } from '../../services/lobby-transition.service';
 import { GameModalComponent } from '../game-modal/game-modal.component';
 import { A11yModule } from '@angular/cdk/a11y';
 
@@ -106,7 +106,7 @@ import { A11yModule } from '@angular/cdk/a11y';
   host: { class: 'block' },
 })
 export class GameOverModalComponent {
-  private readonly router = inject(Router);
+  private readonly lobbyTransition = inject(LobbyTransitionService);
   private readonly translate = inject(TranslateService);
 
   readonly winnerId = input.required<number>();
@@ -135,6 +135,6 @@ export class GameOverModalComponent {
   }
 
   exit(): void {
-    this.router.navigate(['/launcher/play']);
+    this.lobbyTransition.navigateToLobby();
   }
 }

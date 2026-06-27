@@ -35,6 +35,9 @@ public class YveltalEvilBallHandler extends Xy1CardHandler {
         }
         int units = energyUnits(request.getAttacker(), ctx) + energyUnits(request.getDefender(), ctx);
         request.setBonusDamage(request.getBonusDamage() + DAMAGE_PER_ENERGY * units);
+        request.getExtra().put("narrationSourceKey", "ENERGY_BONUS_BOTH_ACTIVE");
+        request.getExtra().put("narrationCount", units);
+        request.getExtra().put("narrationUnitAmount", DAMAGE_PER_ENERGY);
     }
 
     private int energyUnits(InPlayPokemon pokemon, GameContext ctx) {

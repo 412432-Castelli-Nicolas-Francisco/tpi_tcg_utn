@@ -69,6 +69,7 @@ public class EffectStrategyRegistry {
             // utility
             new DrawCardsStrategy(),
             new SwitchSelfWithBenchStrategy(),
+            new AttachDiscardEnergyStrategy(),
             new AttachDiscardEnergyOnFlipStrategy(),
             new SearchDeckPokemonStrategy(),
             // pre-damage flags

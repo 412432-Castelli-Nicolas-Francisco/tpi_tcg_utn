@@ -2,6 +2,19 @@ import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, effect, inje
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { gsap } from 'gsap';
 
+export interface DamageStep {
+  kind: 'BASE' | 'ADD' | 'MULTIPLY' | 'REDUCE' | 'PREVENT' | 'DIRECT';
+  sourceKey: string;
+  amount: number;
+  valueBefore: number;
+  valueAfter: number;
+  factor?: number | null;
+  count?: number | null;
+  unitAmount?: number | null;
+  cardId?: string | null;
+  attackName?: string | null;
+}
+
 export interface DamageBreakdown {
   tick: number;
   phase?: 'announcement' | 'calculation';
@@ -9,6 +22,7 @@ export interface DamageBreakdown {
   defenderName: string;
   attackName: string;
   baseDamage: number;
+  damageSteps?: DamageStep[];
   preResistanceDamage: number;
   flatModifier: number;
   modifierSourceCardId: string;
@@ -31,10 +45,21 @@ export interface DamageBreakdown {
         @if (damage.phase !== 'announcement') {
           <p class="damage-calc__context" data-context>{{ commentary(damage) }}</p>
           <div class="damage-calc__formula">
-            <div class="damage-calc__step" data-step>
-              <span>{{ 'GAME.DAMAGE_CALC.BASE' | translate }}</span>
-              <strong>{{ damage.baseDamage }}</strong>
-            </div>
+            @if (damage.damageSteps?.length) {
+              @for (step of damage.damageSteps; track $index) {
+                <div class="damage-calc__step"
+                     [class.damage-calc__step--bonus]="step.kind === 'ADD' || step.kind === 'MULTIPLY'"
+                     [class.damage-calc__step--resistance]="step.kind === 'REDUCE' || step.kind === 'PREVENT'"
+                     [attr.data-kind]="step.kind" data-step>
+                  <span>{{ stepLabel(step) }}</span>
+                  <strong>{{ stepValue(step) }}</strong>
+                </div>
+              }
+            } @else {
+              <div class="damage-calc__step" data-step>
+                <span>{{ 'GAME.DAMAGE_CALC.BASE' | translate }}</span>
+                <strong>{{ damage.baseDamage }}</strong>
+              </div>
             @if (damage.flatModifier !== 0) {
               <div class="damage-calc__step damage-calc__step--bonus" data-step>
                 <span class="damage-calc__source">{{ sourceName(damage.modifierSourceCardId) }}</span>
@@ -53,6 +78,7 @@ export interface DamageBreakdown {
                 <span>{{ 'GAME.DAMAGE_CALC.RESISTANCE' | translate }}</span>
                 <strong>−{{ damage.resistanceReduced }}</strong>
               </div>
+            }
             }
             <div class="damage-calc__equals" data-equals>=</div>
             <div class="damage-calc__final" data-final>
@@ -107,7 +133,28 @@ export class DamageBreakdownOverlayComponent implements OnDestroy {
   }
 
   sourceName(cardId: string): string {
-    return cardId === 'xy1-121' ? 'Muscle Band' : (cardId || 'Modificador');
+    const names: Record<string, string> = {
+      'xy1-121': 'Muscle Band',
+      'xy1-119': 'Hard Charm',
+      'xy1-114': 'Furfrou · Fur Coat',
+      'xy1-63': 'Lunatone · Moonblast',
+    };
+    return names[cardId] || cardId || this.translate.instant('GAME.DAMAGE_CALC.SOURCE.OTHER_EFFECT');
+  }
+
+  stepLabel(step: DamageStep): string {
+    if (step.sourceKey === 'CARD_EFFECT' && step.cardId) return this.sourceName(step.cardId);
+    const key = `GAME.DAMAGE_CALC.SOURCE.${step.sourceKey}`;
+    const translated = this.translate.instant(key, step);
+    if (translated !== key) return translated;
+    if (step.cardId) return this.sourceName(step.cardId);
+    return step.attackName || this.translate.instant('GAME.DAMAGE_CALC.SOURCE.OTHER_EFFECT');
+  }
+
+  stepValue(step: DamageStep): string {
+    if (step.kind === 'BASE' || step.kind === 'DIRECT') return `${step.valueAfter}`;
+    if (step.kind === 'PREVENT') return this.translate.instant('GAME.DAMAGE_CALC.PREVENTED');
+    return `${step.amount > 0 ? '+' : '−'}${Math.abs(step.amount)}`;
   }
 
   commentary(damage: DamageBreakdown): string {

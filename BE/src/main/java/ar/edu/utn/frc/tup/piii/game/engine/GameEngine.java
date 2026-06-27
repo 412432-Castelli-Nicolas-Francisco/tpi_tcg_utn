@@ -1003,6 +1003,10 @@ public class GameEngine {
             || !dto.getAwaitingDeckSearchPlayerId().equals(viewerId)) {
             dto.setPendingDeckSearch(null);
         }
+        if (dto.getAwaitingAttachSelectionPlayerId() == null
+            || !dto.getAwaitingAttachSelectionPlayerId().equals(viewerId)) {
+            dto.setPendingDiscardEnergyAttach(null);
+        }
 
         // Annotate viewer's own board with unplayable item card IDs so the FE can
         // disable them before the user attempts to play them (TCG "no effect" rule).

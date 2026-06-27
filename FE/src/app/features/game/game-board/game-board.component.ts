@@ -71,19 +71,29 @@ import { EventDispatchContext, EventSequencerService } from '../services/event-s
 import { NotificationCenterComponent } from '../notification-center/notification-center.component';
 import { PlayerFrameComponent } from '../components/player-frame/player-frame.component';
 import { ActivePokemonComponent } from '../components/active-pokemon/active-pokemon.component';
-import { DamageBreakdown, DamageBreakdownOverlayComponent } from '../components/damage-breakdown-overlay/damage-breakdown-overlay.component';
+import { DamageBreakdown, DamageBreakdownOverlayComponent, DamageStep } from '../components/damage-breakdown-overlay/damage-breakdown-overlay.component';
 import { PrizeStackComponent } from '../components/prize-stack/prize-stack.component';
 import { SettingsMenuComponent } from '../components/settings-menu/settings-menu.component';
+import { LobbyTransitionOverlayComponent } from '../components/lobby-transition-overlay/lobby-transition-overlay.component';
+import { LobbyTransitionService } from '../services/lobby-transition.service';
 import { StadiumZoneComponent } from '../components/stadium-zone/stadium-zone.component';
 import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from '../utils/game.utils';
 import { canAttachEnergy } from '../utils/energy-attach.utils';
 import { isEffectOnlyMove } from '../utils/attack-visual-target.utils';
 import { gsap } from 'gsap';
+import * as THREE from 'three';
 import {
   buildEnergyMoveAction,
   EnergyMovePrompt,
   energyMovePromptFromState,
 } from './energy-move.utils';
+import {
+  AttachSelectionMode,
+  DiscardEnergyAttachPrompt,
+  attachSelectionDescriptionKey,
+  buildAttachTargetsAction,
+  discardEnergyAttachPromptFromState,
+} from './discard-energy-attach.utils';
 
 const ACTIVE_DROP_ID = 'active-drop';
 
@@ -247,6 +257,7 @@ function validMusicTrackId(id: string | null): MusicTrackId {
     PrizeStackComponent,
     SettingsMenuComponent,
     StadiumZoneComponent,
+    LobbyTransitionOverlayComponent,
   ],
   templateUrl: './game-board.component.html',
   styleUrl: './game-board.component.css',
@@ -292,6 +303,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  readonly lobbyTransition = inject(LobbyTransitionService);
   private readonly gameService = inject(GameService);
   private readonly wsService = inject(WebSocketService);
   private readonly authService = inject(AuthService);
@@ -354,6 +366,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly prizeTakenSound = new Audio('/audio/prize-taken.m4a');
   private readonly evolutionSound = new Audio('/audio/evolution-level-up.mp3');
   private readonly mulliganSound = new Audio('/audio/turn-notification.m4a');
+  private readonly chargingSound = new Audio('/audio/charging.m4a');
   private readonly victorySound = new Audio();
 
   gameId = 0;
@@ -532,16 +545,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Attach-energy prompt (Seafaring / Geomancy). Selected is parallel to
    *  energyCardIds — selected[i] is the bench instance that receives
    *  energyCardIds[i]. Repetitions are allowed ("in any way you like"). */
-  readonly attachSelectionPrompt = signal<{
-    attackName: string;
-    energyType: string;
-    count: number;
-    headsCount: number;
-    energyCardIds: string[];
-    availableInstanceIds: string[];
-    distinctTargets: boolean;
-    selected: string[];
-  } | null>(null);
+  readonly attachSelectionPrompt = signal<DiscardEnergyAttachPrompt | null>(null);
 
   readonly attachSelectionTargets = computed<InPlayPokemonDTO[]>(() => {
     const prompt = this.attachSelectionPrompt();
@@ -723,6 +727,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   private lastAnnouncedAttackerName = '';
   readonly megaEvolutionEndedTurn = signal(false);
   readonly selectedBenchIndex = signal<number>(-1);
+
+  private _pendingChargeAttackerId: string | null = null;
+  private _pendingChargeDefenderId: string | null = null;
+  private _chargeCleanup: (() => void) | null = null;
 
   /** Source of truth comes from the engine (ctx.isFirstTurnAttackBlocked), not from
    *  the turn number — only the player who goes first is blocked on their first turn. */
@@ -1043,7 +1051,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
   onSettingsToggleChat(): void { this.chatToggleTick.update(n => n + 1); }
-  onSettingsExit(): void { this.router.navigate(['/launcher/play']); }
+  onSettingsExit(): void { this.lobbyTransition.navigateToLobby(); }
 
   onBoardClick(event: MouseEvent): void {
     const target = event.target as HTMLElement | null;
@@ -1157,7 +1165,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.damageBreakdownEnabled.set(enabled);
     localStorage.setItem('codemon_damage_breakdown_enabled', String(enabled));
     this.combatBanner.set(null);
-    if (!enabled) this.damageBreakdown.set(null);
+    if (!enabled) {
+      this.damageBreakdown.set(null);
+      this.stopAttackChargeEffect();
+      this._pendingChargeAttackerId = null;
+      this._pendingChargeDefenderId = null;
+    }
   }
 
   private musicGain(volume: number): number {
@@ -1296,6 +1309,21 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       const state = this.gameState();
       const uid = this.myUserId();
       if (!state || uid === null) return;
+      const restored = discardEnergyAttachPromptFromState(state, uid);
+      const current = untracked(() => this.attachSelectionPrompt());
+      if (restored) {
+        if (!current || current.attackName !== restored.attackName
+            || current.energyCardIds.join('|') !== restored.energyCardIds.join('|')) {
+          this.attachSelectionPrompt.set(restored);
+        }
+      } else if (current !== null) {
+        this.attachSelectionPrompt.set(null);
+      }
+    });
+    effect(() => {
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (!state || uid === null) return;
       const pending = state.pendingDeckSearch;
       if (!state.awaitingDeckSearchSelection || state.awaitingDeckSearchPlayerId !== uid || !pending) {
         if (untracked(() => this.deckSearchPrompt()) !== null) {
@@ -1334,7 +1362,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           .events()
           .some((e) => e.eventType === 'GAME_OVER');
         if (hasPendingGameOver) return;
-        this.router.navigate(['/launcher/play']);
+        this.lobbyTransition.navigateToLobby();
       }
     });
     // Surface combat feedback: attack announcement + damage modifiers as a transient banner.
@@ -1650,14 +1678,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'BETWEEN_TURNS_DAMAGE': {
         this.wsService.applyStatusTick(event);
         const pairedKO = this.consumeFollowingKO(event, context, String(p['targetInstanceId'] ?? ''));
-        if (pairedKO) {
-          this.wsService.applyKO(pairedKO);
-          return this.delay(Math.max(GameBoardComponent.STATUS_TICK_ANIM_MS, GameBoardComponent.KO_ANIM_MS));
-        }
-        if (Number(p['amount'] ?? 0) > 0) {
-          return this.delay(GameBoardComponent.STATUS_TICK_ANIM_MS);
-        }
-        return;
+        const amount = Number(p['amount'] ?? 0);
+        return amount > 0
+          ? this.playDamageSequence(event, amount, [String(p['source'] ?? '')], pairedKO, false)
+          : undefined;
       }
 
       case 'STATUS_APPLIED': {
@@ -1708,6 +1732,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           energyType: String(p['energyType'] ?? 'ANY'),
           count: Number(p['count'] ?? 0),
           headsCount: Number(p['headsCount'] ?? 0),
+          selectionMode: p['selectionMode'] === 'FIXED' ? 'FIXED' : 'COIN_FLIP',
           energyCardIds: energyCardIds.map(id => String(id)),
           availableInstanceIds: rawIds.map(id => String(id)),
           distinctTargets: Boolean(p['distinctTargets']),
@@ -1723,7 +1748,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         const energyType = String(p['energyType'] ?? '');
         const heads = Number(p['headsCount'] ?? 0);
         const attackName = String(p['attackName'] ?? '');
-        const msg = this.attachNoopMessage(reason, energyType, heads, attackName);
+        const selectionMode: AttachSelectionMode = p['selectionMode'] === 'FIXED' ? 'FIXED' : 'COIN_FLIP';
+        const msg = this.attachNoopMessage(reason, energyType, heads, attackName, selectionMode);
         if (msg) this.showActionFeedback(msg);
         return;
       }
@@ -1794,11 +1820,42 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       }
 
       case 'DECK_SEARCH_RESOLVED': {
-        // Server confirmed the pick — close any open modal and clear the
-        // prompt regardless of which side searched. STATE_SYNC will refresh
-        // the hand/deck counts so no extra UI work needed here.
+        // Server confirmed the pick. Close the attacker's search browser.
         this.deckSearchPrompt.set(null);
         this.browserConfig.set(null);
+
+        // TCG rule: "reveal it" — show the taken card to the opponent.
+        const took = Boolean(p['took']);
+        const chosenCardId = String(p['cardId'] ?? '');
+        const resolvedAttackName = String(p['attackName'] ?? '');
+        const searchPlayerId = p['playerId'] as number | undefined;
+        if (took && chosenCardId && searchPlayerId !== this.myUserId()) {
+          const t = (key: string, params?: Record<string, unknown>) =>
+            this.translate.instant(key, params);
+          this.cardService.getCardById(chosenCardId)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: (card) => {
+                this.browserConfig.set({
+                  title: t('GAME.MODAL.DECK_SEARCH_REVEAL_TITLE', { attack: resolvedAttackName }),
+                  subtitle: t('GAME.MODAL.DECK_SEARCH_REVEAL_SUBTITLE'),
+                  cards: [{
+                    cardId: card.id,
+                    instanceKey: `${card.id}:reveal`,
+                    name: card.name,
+                    imageUrl: card.imageSmallUrl,
+                    supertype: card.supertype,
+                    subtypes: card.subtypes ?? [],
+                    eligible: false,
+                  }],
+                  maxSelectable: 0,
+                  confirmLabel: t('COMMON.CLOSE'),
+                  allowSkip: false,
+                });
+              },
+              error: () => {},
+            });
+        }
         return;
       }
 
@@ -1996,6 +2053,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.prizeTakenSound,
       this.evolutionSound,
       this.mulliganSound,
+      this.chargingSound,
     ].forEach((audio) => {
       try {
         audio.pause();
@@ -2019,6 +2077,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     clearTimeout(this._mulliganRevealTimer);
     this.clearMulliganRevealAutoAckTimer();
     this._lastClientReadySubPhase = null;
+    this.stopAttackChargeEffect();
+    this._pendingChargeAttackerId = null;
+    this._pendingChargeDefenderId = null;
     this.mulliganCeremony.reset();
     this.matchStartOverlay.reset();
     this.trainerPlayOverlay.reset();
@@ -2596,12 +2657,14 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   confirmAttachSelection(): void {
     const prompt = this.attachSelectionPrompt();
     if (!prompt) return;
-    if (prompt.selected.length !== prompt.count) return;
+    const action = buildAttachTargetsAction(prompt.selected, prompt.count);
+    if (!action) return;
     this.attachSelectionPrompt.set(null);
-    this.onAction({
-      type: ActionType.SELECT_ATTACH_TARGETS,
-      extra: { selectedInstanceIds: prompt.selected },
-    });
+    this.onAction(action);
+  }
+
+  attachPromptDescriptionKey(distinctTargets: boolean, selectionMode: AttachSelectionMode): string {
+    return attachSelectionDescriptionKey(distinctTargets, selectionMode);
   }
 
   selectEnergyToMove(index: number): void {
@@ -2624,15 +2687,22 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (action) this.onAction(action);
   }
 
-  private attachNoopMessage(reason: string, energyType: string, heads: number, attackName: string): string {
+  private attachNoopMessage(reason: string, energyType: string, heads: number, attackName: string,
+                            selectionMode: AttachSelectionMode): string {
     const type = energyType && energyType !== 'ANY' ? energyType : '';
     if (reason === 'NO_HEADS') {
       return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_NO_HEADS', { attack: attackName });
     }
     if (reason === 'NO_ENERGY') {
+      if (selectionMode === 'FIXED') {
+        return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_FIXED_NO_ENERGY', { type });
+      }
       return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_NO_ENERGY', { type, heads });
     }
     if (reason === 'NO_BENCH') {
+      if (selectionMode === 'FIXED') {
+        return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_FIXED_NO_BENCH');
+      }
       return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_NO_BENCH', { heads });
     }
     return '';
@@ -2798,6 +2868,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           defenderName: this.inPlayPokemonName(defenderId),
           attackName,
           baseDamage: 0,
+          damageSteps: [],
           preResistanceDamage: 0,
           flatModifier: 0,
           modifierSourceCardId: '',
@@ -2816,10 +2887,19 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       await this.delay(GameBoardComponent.ATTACK_ANNOUNCEMENT_MS);
     }
     this.wsService.applyAttackDeclared(event);
+    const deferProjectile = this.damageBreakdownEnabled()
+      && !selfTargeted
+      && this.attackExpectsDamage(attackerId, attackName);
     if (attackerId && defenderId && !selfTargeted) {
-      this.playAttackProjectile(attackerId, defenderId);
+      if (deferProjectile) {
+        this._pendingChargeAttackerId = attackerId;
+        this._pendingChargeDefenderId = defenderId;
+        this.startAttackChargeEffect(attackerId);
+      } else {
+        this.playAttackProjectile(attackerId, defenderId);
+        await this.delay(GameBoardComponent.ATTACK_ANIM_MS);
+      }
     }
-    await this.delay(GameBoardComponent.ATTACK_ANIM_MS);
   }
 
   private async playDamageSequence(
@@ -2827,17 +2907,21 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     finalDamage: number,
     tags: string[],
     pairedKO: GameEvent | null,
+    applyDamageEvent = true,
   ): Promise<void> {
     const payload = event.payload ?? {};
-    const isDirect = Boolean(payload['direct']) || Boolean(payload['selfDamage']);
-    if (!isDirect && this.damageBreakdownEnabled()) {
+    if (this.damageBreakdownEnabled()) {
+      const source = String(payload['selfDamageCause'] ?? payload['source'] ?? '');
       this.damageBreakdown.set({
         tick: ++this.damageBreakdownTick,
         phase: 'calculation',
-        attackerName: this.inPlayPokemonName(String(payload['attackerId'] ?? '')),
-        defenderName: this.inPlayPokemonName(String(payload['defenderId'] ?? '')),
-        attackName: this.lastAnnouncedAttackName || this.translate.instant('GAME.DAMAGE_CALC.ATTACK_FALLBACK'),
+        attackerName: String(payload['pokemonName'] ?? '') || this.inPlayPokemonName(String(payload['attackerId'] ?? '')),
+        defenderName: String(payload['pokemonName'] ?? '') || this.inPlayPokemonName(String(payload['defenderId'] ?? '')),
+        attackName: source
+          ? this.translate.instant(`GAME.DAMAGE_CALC.CAUSE.${source}`)
+          : this.lastAnnouncedAttackName || this.translate.instant('GAME.DAMAGE_CALC.ATTACK_FALLBACK'),
         baseDamage: Number(payload['baseDamage'] ?? 0),
+        damageSteps: Array.isArray(payload['damageSteps']) ? payload['damageSteps'] as DamageStep[] : [],
         preResistanceDamage: Number(payload['damageBeforeWeaknessResistance'] ?? finalDamage),
         flatModifier: Number(payload['flatDamageModifier'] ?? 0),
         modifierSourceCardId: String(payload['modifierSourceCardId'] ?? ''),
@@ -2846,8 +2930,23 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         finalDamage,
       });
       await this.delay(4200);
+      // Stop Three.js fire + vibration; audio keeps playing through the projectile
+      if (this._chargeCleanup) {
+        this._chargeCleanup();
+        this._chargeCleanup = null;
+      }
+      const pendingAttId = this._pendingChargeAttackerId;
+      const pendingDefId = this._pendingChargeDefenderId;
+      this._pendingChargeAttackerId = null;
+      this._pendingChargeDefenderId = null;
+      if (pendingAttId && pendingDefId) {
+        this.playAttackProjectile(pendingAttId, pendingDefId);
+        await this.delay(GameBoardComponent.ATTACK_ANIM_MS);
+      }
+      // Fade audio out after the projectile lands
+      this.fadeOutChargingSound();
     }
-    this.wsService.applyDamage(event);
+    if (applyDamageEvent) this.wsService.applyDamage(event);
     if (finalDamage > 0) this.playAttackHitSound();
     if (pairedKO) this.wsService.applyKO(pairedKO);
 
@@ -3354,6 +3453,199 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    * duration ~450ms — synchronizes with the damage floater that the BE
    * publishes ~150-300ms after the ATTACK_DECLARED.
    */
+  private startAttackChargeEffect(attackerInstanceId: string): void {
+    this.stopAttackChargeEffect();
+    const attackerEl = this.findAnyInPlayElement(attackerInstanceId);
+    if (!attackerEl) return;
+
+    const rect = attackerEl.getBoundingClientRect();
+    const pad = 22;
+    const w = Math.round(rect.width  + pad * 2);
+    const h = Math.round(rect.height + pad * 2);
+
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = [
+      'position:fixed',
+      `top:${rect.top - pad}px`,
+      `left:${rect.left - pad}px`,
+      `width:${w}px`,
+      `height:${h}px`,
+      'pointer-events:none',
+      'z-index:1499',
+    ].join(';');
+    document.body.appendChild(canvas);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(w, h);
+    renderer.setClearColor(0x000000, 0);
+
+    const scene  = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(0, w, 0, h, -1, 1);
+
+    // Circular soft-disk sprite via an off-screen canvas
+    const diskCanvas = document.createElement('canvas');
+    diskCanvas.width  = 32;
+    diskCanvas.height = 32;
+    const dctx = diskCanvas.getContext('2d')!;
+    const grd = dctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grd.addColorStop(0,   'rgba(255,255,255,1)');
+    grd.addColorStop(0.45,'rgba(255,255,255,0.7)');
+    grd.addColorStop(1,   'rgba(255,255,255,0)');
+    dctx.fillStyle = grd;
+    dctx.fillRect(0, 0, 32, 32);
+    const sprite = new THREE.CanvasTexture(diskCanvas);
+
+    const COUNT = 72;
+    const positions = new Float32Array(COUNT * 3);
+    const colors    = new Float32Array(COUNT * 3);
+    const sizes     = new Float32Array(COUNT);
+
+    const px      = new Float32Array(COUNT);
+    const py      = new Float32Array(COUNT);
+    const pvx     = new Float32Array(COUNT);
+    const pvy     = new Float32Array(COUNT);
+    const life    = new Float32Array(COUNT);
+    const maxLife = new Float32Array(COUNT);
+
+    const resetParticle = (i: number) => {
+      // Spawn along bottom 40 % and lower sides of the card area
+      const zone = Math.random();
+      if (zone < 0.55) {
+        px[i]  = pad + rect.width * (0.1 + Math.random() * 0.8);
+        py[i]  = pad + rect.height * (0.62 + Math.random() * 0.38);
+      } else if (zone < 0.78) {
+        px[i]  = pad + rect.width * Math.random() * 0.22;
+        py[i]  = pad + rect.height * (0.38 + Math.random() * 0.62);
+      } else {
+        px[i]  = pad + rect.width * (0.78 + Math.random() * 0.22);
+        py[i]  = pad + rect.height * (0.38 + Math.random() * 0.62);
+      }
+      pvx[i]    = (Math.random() - 0.5) * 0.55;
+      pvy[i]    = 0.7 + Math.random() * 1.2; // upward in screen coords (+y = up in our flip)
+      life[i]   = Math.random(); // stagger initial phase
+      maxLife[i]= 55 + Math.random() * 45;   // frames
+    };
+
+    for (let i = 0; i < COUNT; i++) resetParticle(i);
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color',    new THREE.BufferAttribute(colors,    3));
+    geo.setAttribute('size',     new THREE.BufferAttribute(sizes,     1));
+
+    const mat = new THREE.PointsMaterial({
+      size: 10,
+      map: sprite,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: false,
+    });
+
+    scene.add(new THREE.Points(geo, mat));
+
+    let animId = 0;
+    let alive  = true;
+
+    const tick = () => {
+      if (!alive) return;
+      animId = requestAnimationFrame(tick);
+
+      for (let i = 0; i < COUNT; i++) {
+        life[i] += 1;
+        if (life[i] >= maxLife[i]) { resetParticle(i); life[i] = 0; }
+
+        const t = life[i] / maxLife[i]; // 0 → 1
+        px[i] += pvx[i];
+        py[i] += pvy[i];
+        pvx[i] += (Math.random() - 0.5) * 0.07; // turbulence
+
+        // Y is flipped: ortho camera top=0, bottom=h → particles rise toward top
+        positions[i * 3]     = px[i];
+        positions[i * 3 + 1] = h - py[i];
+        positions[i * 3 + 2] = 0;
+
+        // alpha: ramp in then ramp out
+        const alpha = t < 0.25 ? t / 0.25 : t < 0.65 ? 1 : 1 - (t - 0.65) / 0.35;
+
+        // color bands: gold → amber → orange-red
+        let r: number, g: number, b: number;
+        if (t < 0.30) { r = 1;    g = 0.88; b = 0.28; } // bright gold
+        else if (t < 0.55) { r = 1; g = 0.60; b = 0.08; } // amber
+        else { r = 1; g = Math.max(0, 0.30 - (t - 0.55) * 1.5); b = 0; } // orange → red
+
+        colors[i * 3]     = r * alpha;
+        colors[i * 3 + 1] = g * alpha;
+        colors[i * 3 + 2] = b * alpha;
+
+        // particles shrink as they age and rise
+        sizes[i] = (14 - t * 9) * (0.7 + Math.random() * 0.3);
+      }
+
+      (geo.attributes['position'] as THREE.BufferAttribute).needsUpdate = true;
+      (geo.attributes['color']    as THREE.BufferAttribute).needsUpdate = true;
+      (geo.attributes['size']     as THREE.BufferAttribute).needsUpdate = true;
+      renderer.render(scene, camera);
+    };
+    tick();
+
+    const vibTween = gsap.to(attackerEl, {
+      keyframes: [
+        { x:  2.5, y: -1.5, duration: 0.06 },
+        { x: -2.0, y:  1.5, duration: 0.06 },
+        { x:  1.5, y:  2.0, duration: 0.06 },
+        { x:  0,   y:  0,   duration: 0.06 },
+      ],
+      repeat: -1,
+      delay: 0.35,
+    });
+
+    this.chargingSound.currentTime = 0;
+    this.chargingSound.volume = 0.55;
+    this.chargingSound.loop = false;
+    this.chargingSound.play().catch(() => {});
+
+    // Cleanup stops THREE + vibration only — audio is handled separately
+    this._chargeCleanup = () => {
+      alive = false;
+      cancelAnimationFrame(animId);
+      vibTween.kill();
+      gsap.killTweensOf(attackerEl);
+      gsap.set(attackerEl, { clearProps: 'x,y' });
+      geo.dispose();
+      mat.dispose();
+      sprite.dispose();
+      renderer.forceContextLoss();
+      renderer.dispose();
+      canvas.remove();
+    };
+  }
+
+  private stopAttackChargeEffect(): void {
+    if (this._chargeCleanup) {
+      this._chargeCleanup();
+      this._chargeCleanup = null;
+    }
+    this.fadeOutChargingSound();
+  }
+
+  private fadeOutChargingSound(): void {
+    if (this.chargingSound.paused) return;
+    gsap.killTweensOf(this.chargingSound);
+    gsap.to(this.chargingSound, {
+      volume: 0,
+      duration: 0.4,
+      ease: 'power2.in',
+      onComplete: () => {
+        this.chargingSound.pause();
+        this.chargingSound.currentTime = 0;
+        this.chargingSound.volume = 0.55;
+      },
+    });
+  }
+
   private playAttackProjectile(attackerInstanceId: string, defenderInstanceId: string): void {
     const attackerEl = this.findAnyInPlayElement(attackerInstanceId);
     const defenderEl = this.findAnyInPlayElement(defenderInstanceId);
@@ -3370,6 +3662,16 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const fromY = a.top + a.height / 2;
     const toX = d.left + d.width / 2;
     const toY = d.top + d.height / 2;
+
+    // Lunge: tilt the attacker card toward the defender, then spring back.
+    const dx = toX - fromX;
+    const dy = toY - fromY;
+    const len = Math.sqrt(dx * dx + dy * dy) || 1;
+    const lx = (dx / len) * 18;
+    const ly = (dy / len) * 18;
+    gsap.timeline()
+      .to(attackerEl, { x: lx, y: ly, scaleX: 0.93, scaleY: 1.06, duration: 0.18, ease: 'power3.out' })
+      .to(attackerEl, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.48, ease: 'elastic.out(1, 0.5)' });
 
     // Resolve the attacker's primary type so the projectile reads as the
     // correct elemental attack (Fire → orange flame, Water → blue droplet,
@@ -3508,6 +3810,24 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    * the projectile + combat-hit visuals for support attacks like Corsola's
    * Refresh or Lapras's Seafaring.
    */
+  private attackExpectsDamage(attackerInstanceId: string, attackName: string): boolean {
+    if (!attackerInstanceId || !attackName) return false;
+    const candidates: (InPlayPokemonDTO | null | undefined)[] = [
+      this.myBoard()?.active,
+      ...(this.myBoard()?.bench ?? []),
+      this.opponentBoard()?.active,
+      ...(this.opponentBoard()?.bench ?? []),
+    ];
+    for (const c of candidates) {
+      if (!c || c.instanceId !== attackerInstanceId) continue;
+      const def = c.attacks?.find(a => a.name === attackName);
+      if (!def) return false;
+      if (isEffectOnlyMove(def)) return false;
+      return (def.baseDamage ?? 0) > 0;
+    }
+    return false;
+  }
+
   private isSelfTargetedAttack(attackerInstanceId: string, attackName: string): boolean {
     if (!attackerInstanceId || !attackName) return false;
     const candidates: (InPlayPokemonDTO | null | undefined)[] = [

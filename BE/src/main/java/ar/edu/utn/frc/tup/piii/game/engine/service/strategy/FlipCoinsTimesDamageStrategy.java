@@ -48,6 +48,9 @@ public class FlipCoinsTimesDamageStrategy implements AttackEffectStrategy {
             && ctx.request().getAttack().getDamageType() != null
             && ctx.request().getAttack().getDamageType().name().equals("TIMES");
         ctx.request().setBonusDamage(isTimes ? heads : heads * perHeads);
+        ctx.request().getExtra().put("narrationSourceKey", "COIN_HEADS_DAMAGE");
+        ctx.request().getExtra().put("narrationCount", heads);
+        ctx.request().getExtra().put("narrationUnitAmount", perHeads);
     }
 
     private void publishFlips(EffectContext ctx, List<String> results, int heads,

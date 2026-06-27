@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
 
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.service.DamageNarration;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -34,6 +35,8 @@ public class RecoilDamageStrategy implements AttackEffectStrategy {
             payload.put("direct", true);
             payload.put("selfDamage", true);
             payload.put("selfDamageCause", "RECOIL");
+            payload.put("damageSteps", DamageNarration.direct("RECOIL", amount,
+                ctx.request().getAttackerCardId(), ctx.request().getAttack() == null ? "" : ctx.request().getAttack().getName()));
             ctx.game().enqueueEvent(GameEvent.builder()
                 .eventType(DAMAGE_DEALT)
                 .gameId(ctx.game().getGameId())

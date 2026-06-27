@@ -145,6 +145,47 @@ class GameStateDTOTest {
     }
 
     @Test
+    void fromBoard_buildsBenchEnergySummaries_withMultipleUnitsAndDuplicateCards() {
+        InPlayPokemon benched = InPlayPokemon.builder()
+                .instanceId("yveltal-iid")
+                .cardId("xy1-79")
+                .name("Yveltal-EX")
+                .maxHp(170).currentHp(170)
+                .attachedEnergies(new ArrayList<>(List.of("dce", "dark", "dark")))
+                .build();
+        PlayerBoard board = PlayerBoard.builder()
+                .userId(P1)
+                .hand(new ArrayList<>())
+                .deck(new ArrayList<>())
+                .prizes(new ArrayList<>())
+                .bench(new ArrayList<>(List.of(benched)))
+                .discardPile(new ArrayList<>())
+                .build();
+
+        EnergyProfile doubleColorless = new EnergyProfile(
+                EnergyKind.SPECIAL, List.of("Colorless"), 2, true, false, 0);
+        EnergyProfile darkness = new EnergyProfile(
+                EnergyKind.BASIC, List.of("Darkness"), 1, false, false, 0);
+        Card dceCard = new Card();
+        dceCard.setId("dce");
+        dceCard.setName("Double Colorless Energy");
+        Card darkCard = new Card();
+        darkCard.setId("dark");
+        darkCard.setName("Darkness Energy");
+
+        GameStateDTO.PlayerStateDTO result = GameStateDTO.fromBoard(
+                board,
+                Map.of("dce", doubleColorless, "dark", darkness),
+                Map.of("dce", dceCard, "dark", darkCard),
+                null);
+
+        assertThat(result.getBenchEnergySummaries()).containsKey("yveltal-iid");
+        assertThat(result.getBenchEnergySummaries().get("yveltal-iid"))
+                .extracting(AttachedEnergySummary::units)
+                .containsExactly(2, 1, 1);
+    }
+
+    @Test
     void fromBoard_unknownEnergy_whenProfileNotFound() {
         InPlayPokemon active = InPlayPokemon.builder()
                 .instanceId("pika-iid")

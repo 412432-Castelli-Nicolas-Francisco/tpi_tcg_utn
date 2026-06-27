@@ -17,6 +17,7 @@ import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../
 import { AttackDeclaredVM, DamageEventVM, HealEventVM, KoEventVM, StatusAppliedVM, StatusTickVM } from '../../game-board/websocket.service';
 import { Card } from '../../../../shared/models/card.models';
 import { energyIconUrl } from '../../utils/energy-icon.utils';
+import { AttachedEnergyPipComponent } from '../attached-energy-pip/attached-energy-pip.component';
 
 const TYPE_ICON: Record<string, string> = {
   Fire: '🔥', Water: '💧', Grass: '🌿', Lightning: '⚡',
@@ -54,7 +55,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
 @Component({
   selector: 'app-active-pokemon',
   standalone: true,
-  imports: [CdkDropList],
+  imports: [CdkDropList, AttachedEnergyPipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (displayPokemon(); as p) {
@@ -133,15 +134,8 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
           @if (p.attachedEnergies.length > 0) {
             <div class="energies">
               @if (energySummaries().length > 0) {
-                @for (s of energySummaries(); track s.cardId) {
-                  <span class="energy-pip" [title]="s.name + (s.providesAny ? ' (any type)' : '')">
-                    <img
-                      class="energy-pip__icon"
-                      [src]="energyIconUrl(primaryProvidedType(s))"
-                      alt=""
-                      draggable="false"
-                    />
-                  </span>
+                @for (s of energySummaries(); track $index) {
+                  <app-attached-energy-pip [summary]="s" />
                 }
               } @else {
                 @for (e of p.attachedEnergies; track $index) {
@@ -1608,10 +1602,6 @@ export class ActivePokemonComponent implements OnDestroy {
 
   typeIcon(type: string): string {
     return TYPE_ICON[type] ?? '◎';
-  }
-
-  primaryProvidedType(summary: AttachedEnergySummary): string {
-    return summary.provides[0] || 'Colorless';
   }
 
   cardImageUrl(p: InPlayPokemonDTO): string {

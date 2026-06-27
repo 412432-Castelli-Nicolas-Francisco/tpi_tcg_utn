@@ -4,9 +4,14 @@ import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
 import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.shared.util.DeterministicRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -304,5 +309,178 @@ class DrawPhaseStateTest {
             .filter(event -> eventType.equals(event.getEventType()))
             .findFirst()
             .orElseThrow();
+    }
+
+    // ── Branch/instruction coverage gaps ────────────────────────────────────
+
+    @Test
+    void constructor_with_single_victory_checker_arg_creates_valid_state() {
+        // Covers the DrawPhaseState(VictoryConditionChecker) constructor (lines 34-36)
+        VictoryConditionChecker checker = new VictoryConditionChecker();
+        DrawPhaseState state = new DrawPhaseState(checker);
+        assertThat(state.getName()).isEqualTo("DRAW_PHASE");
+    }
+
+    @Test
+    void onEnter_null_context_is_noop() {
+        // Covers validateContext: context == null branch (lines 113-114)
+        DrawPhaseState state = new DrawPhaseState();
+        state.onEnter(null); // must not throw
+    }
+
+    @Test
+    void onEnter_null_board_sets_failure_result() {
+        // Covers validateContext: context.getBoard() == null branch (lines 120-122)
+        GameContext ctx = new GameContext();
+        ctx.setPlayer1Id(PLAYER_1);
+        ctx.setPlayer2Id(PLAYER_2);
+        ctx.setCurrentTurnPlayerId(PLAYER_1);
+        // board is null by default on GameContext
+
+        DrawPhaseState state = new DrawPhaseState();
+        state.onEnter(ctx);
+
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("board");
+    }
+
+    @Test
+    void onEnter_null_deck_sets_failure_result() {
+        // Covers validateContext: board.getDeck() == null branch (lines 127-129)
+        PlayerBoard player1 = PlayerBoard.builder()
+            .userId(PLAYER_1)
+            .deck(new ArrayList<>(List.of("card-1")))
+            .hand(new ArrayList<>())
+            .build();
+        player1.setDeck(null);  // force null deck
+
+        PlayerBoard player2 = PlayerBoard.builder()
+            .userId(PLAYER_2)
+            .deck(new ArrayList<>(List.of("p2-card")))
+            .hand(new ArrayList<>())
+            .build();
+
+        GameContext ctx = GameContext.builder()
+            .gameId(GAME_ID)
+            .player1Id(PLAYER_1)
+            .player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1)
+            .board(GameBoard.builder()
+                .player1Board(player1)
+                .player2Board(player2)
+                .build())
+            .build();
+
+        DrawPhaseState state = new DrawPhaseState();
+        state.onEnter(ctx);
+
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("deck");
+    }
+
+    @Test
+    void onEnter_null_hand_sets_failure_result() {
+        // Covers validateContext: board.getHand() == null branch (lines 131-133)
+        PlayerBoard player1 = PlayerBoard.builder()
+            .userId(PLAYER_1)
+            .deck(new ArrayList<>(List.of("card-1")))
+            .hand(new ArrayList<>())
+            .build();
+        player1.setHand(null);  // force null hand
+
+        PlayerBoard player2 = PlayerBoard.builder()
+            .userId(PLAYER_2)
+            .deck(new ArrayList<>(List.of("p2-card")))
+            .hand(new ArrayList<>())
+            .build();
+
+        GameContext ctx = GameContext.builder()
+            .gameId(GAME_ID)
+            .player1Id(PLAYER_1)
+            .player2Id(PLAYER_2)
+            .currentTurnPlayerId(PLAYER_1)
+            .board(GameBoard.builder()
+                .player1Board(player1)
+                .player2Board(player2)
+                .build())
+            .build();
+
+        DrawPhaseState state = new DrawPhaseState();
+        state.onEnter(ctx);
+
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("hand");
+    }
+
+    @Test
+    void onEnter_unknown_player_id_catches_exception_and_sets_failure() {
+        // Covers validateContext catch(IllegalArgumentException) (lines 136-138):
+        // currentTurnPlayerId does not match either player on the board → getPlayerBoard throws
+        PlayerBoard player1 = PlayerBoard.builder()
+            .userId(PLAYER_1)
+            .deck(new ArrayList<>(List.of("card-1")))
+            .hand(new ArrayList<>())
+            .build();
+        PlayerBoard player2 = PlayerBoard.builder()
+            .userId(PLAYER_2)
+            .deck(new ArrayList<>(List.of("p2-card")))
+            .hand(new ArrayList<>())
+            .build();
+
+        Long unknownPlayer = 99L;
+        GameContext ctx = GameContext.builder()
+            .gameId(GAME_ID)
+            .player1Id(PLAYER_1)
+            .player2Id(PLAYER_2)
+            .currentTurnPlayerId(unknownPlayer)
+            .board(GameBoard.builder()
+                .player1Board(player1)
+                .player2Board(player2)
+                .build())
+            .build();
+
+        DrawPhaseState state = new DrawPhaseState();
+        state.onEnter(ctx);
+
+        assertThat(ctx.getLastResult().success()).isFalse();
+    }
+
+    @Test
+    void onEnter_with_full_handler_registry_transitions_to_full_main_phase() {
+        // Covers the else-branch (handlerRegistry != null && statusEffectManager != null)
+        // on line 84 — the path that calls new MainPhaseState(cardMapper, handlerRegistry, statusEffectManager)
+        GameContext ctx = context(List.of("card-1"), List.of("p2-card"));
+        CardHandlerRegistry registry = new CardHandlerRegistry(List.of());
+        StatusEffectManager statusMgr = new StatusEffectManager(new DeterministicRandomizer(), registry);
+        DrawPhaseState state = new DrawPhaseState(
+            new VictoryConditionChecker(),
+            new CardMapper(),
+            registry,
+            statusMgr
+        );
+        ctx.setCurrentState(state);
+        state.onEnter(ctx);
+
+        assertThat(ctx.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
+        assertThat(ctx.getLastResult().success()).isTrue();
+    }
+
+    @Test
+    void onEnter_with_registry_but_null_status_manager_transitions_to_simple_main_phase() {
+        // Covers the right-hand side of `handlerRegistry == null || statusEffectManager == null`
+        // where handlerRegistry != null but statusEffectManager IS null → takes the if-true branch
+        GameContext ctx = context(List.of("card-1"), List.of("p2-card"));
+        CardHandlerRegistry registry = new CardHandlerRegistry(List.of());
+        DrawPhaseState state = new DrawPhaseState(
+            new VictoryConditionChecker(),
+            new CardMapper(),
+            registry,
+            null  // statusEffectManager is null
+        );
+        ctx.setCurrentState(state);
+        state.onEnter(ctx);
+
+        assertThat(ctx.getCurrentState().getName()).isEqualTo("MAIN_PHASE");
+        assertThat(ctx.getLastResult().success()).isTrue();
     }
 }

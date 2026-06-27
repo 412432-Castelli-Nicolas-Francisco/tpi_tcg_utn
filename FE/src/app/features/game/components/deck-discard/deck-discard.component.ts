@@ -127,6 +127,25 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       transform: translateY(-3vh);
     }
 
+    /* A 13-inch viewport is wide enough to keep the desktop board but not
+       tall enough for the desktop label offset. Anchor both labels to their
+       piles so Mazo and Pila de descarte remain aligned on either side. */
+    @media (min-width: 821px) and (max-width: 1500px),
+           (min-width: 821px) and (max-height: 820px) {
+      .pile__label,
+      .dd:not(.dd--opponent) .pile__label {
+        width: min-content;
+        min-width: 4.5rem;
+        text-align: center;
+        line-height: 1.15;
+        transform: none;
+      }
+
+      .dd:not(.dd--opponent) .pile__label {
+        order: 2;
+      }
+    }
+
     /* Card slot — uses the same resource scale as prizes. */
     .card-slot {
       position: relative;

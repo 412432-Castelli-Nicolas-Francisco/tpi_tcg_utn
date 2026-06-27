@@ -521,7 +521,79 @@ class AttackStrategyTest {
     }
 
     // =====================================================================
-    //  2. FlipCoinsTimesDamageStrategy
+    //  2. AttachDiscardEnergyStrategy
+    // =====================================================================
+    @Nested
+    class AttachDiscardEnergyStrategyTests {
+
+        private final AttachDiscardEnergyStrategy strategy = new AttachDiscardEnergyStrategy();
+
+        @Test
+        void matching_basic_darkness_energy_is_reserved_and_requests_one_target() {
+            InPlayPokemon attacker = pkmn("yveltal");
+            InPlayPokemon bench = pkmn("zorua");
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            b1.getBench().add(bench);
+            b1.setDiscardPile(new ArrayList<>(List.of("fire", "darkness")));
+            GameContext game = gameCtx(b1, PlayerBoard.builder().userId(P2).active(pkmn("defender")).build());
+            game.setEnergyProfileLookup(Map.of(
+                "fire", basicEnergy("Fire"),
+                "darkness", basicEnergy("Darkness")
+            ));
+
+            strategy.apply(effectCtx(game, attacker, pkmn("defender"),
+                mapper.createObjectNode().put("count", 1).put("energyType", "Darkness"),
+                AttackDefinition.builder().name("Oblivion Wing").build()));
+
+            assertThat(game.isAwaitingAttachSelection()).isTrue();
+            assertThat(game.getPendingDiscardEnergyAttach().getEnergyCardIds()).containsExactly("darkness");
+            assertThat(b1.getDiscardPile()).containsExactly("fire");
+            assertThat(game.getPendingEvents()).singleElement().satisfies(event -> {
+                assertThat(event.getEventType()).isEqualTo("ATTACH_ENERGY_TARGETS_REQUESTED");
+                assertThat(event.getPayload().get("selectionMode")).isEqualTo("FIXED");
+                assertThat(event.getPayload().get("availableInstanceIds"))
+                    .isEqualTo(List.of(bench.getInstanceId()));
+            });
+        }
+
+        @Test
+        void special_darkness_energy_is_ignored() {
+            InPlayPokemon attacker = pkmn("yveltal");
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            b1.getBench().add(pkmn("zorua"));
+            b1.setDiscardPile(new ArrayList<>(List.of("special-darkness")));
+            GameContext game = gameCtx(b1, PlayerBoard.builder().userId(P2).active(pkmn("defender")).build());
+            game.setEnergyProfileLookup(Map.of("special-darkness",
+                new EnergyProfile(EnergyKind.SPECIAL, List.of("Darkness"), 1, false, false, 0)));
+
+            strategy.apply(effectCtx(game, attacker, pkmn("defender"),
+                mapper.createObjectNode().put("count", 1).put("energyType", "Darkness")));
+
+            assertThat(game.isAwaitingAttachSelection()).isFalse();
+            assertThat(b1.getDiscardPile()).containsExactly("special-darkness");
+            assertThat(game.getPendingEvents().get(0).getPayload().get("reason")).isEqualTo("NO_ENERGY");
+        }
+
+        @Test
+        void no_bench_leaves_matching_energy_in_discard() {
+            InPlayPokemon attacker = pkmn("yveltal");
+            PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
+            b1.setDiscardPile(new ArrayList<>(List.of("darkness")));
+            GameContext game = gameCtx(b1, PlayerBoard.builder().userId(P2).active(pkmn("defender")).build());
+            game.setEnergyProfileLookup(Map.of("darkness", basicEnergy("Darkness")));
+
+            strategy.apply(effectCtx(game, attacker, pkmn("defender"),
+                mapper.createObjectNode().put("count", 1).put("energyType", "Darkness")));
+
+            assertThat(game.isAwaitingAttachSelection()).isFalse();
+            assertThat(b1.getDiscardPile()).containsExactly("darkness");
+            assertThat(game.getPendingEvents().get(0).getPayload().get("reason")).isEqualTo("NO_BENCH");
+            assertThat(game.getPendingEvents().get(0).getPayload().get("selectionMode")).isEqualTo("FIXED");
+        }
+    }
+
+    // =====================================================================
+    //  3. FlipCoinsTimesDamageStrategy
     // =====================================================================
     @Nested
     class FlipCoinsTimesDamageStrategyTests {

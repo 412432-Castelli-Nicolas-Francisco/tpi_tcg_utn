@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
 
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.service.DamageNarration;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 
 import java.util.Map;
@@ -37,6 +38,8 @@ public class DirectDamageCountersStrategy implements AttackEffectStrategy {
                     "weaknessApplied", false,
                     "resistanceApplied", false,
                     "finalDamage", amount,
+                    "damageSteps", DamageNarration.direct("DIRECT_DAMAGE", amount,
+                        req.getAttackerCardId(), req.getAttack() == null ? "" : req.getAttack().getName()),
                     "direct", true))
                 .build());
         }

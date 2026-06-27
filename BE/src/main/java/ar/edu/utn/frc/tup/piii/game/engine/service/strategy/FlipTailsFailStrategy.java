@@ -33,6 +33,12 @@ public class FlipTailsFailStrategy implements AttackEffectStrategy {
                 .build());
         }
         if (result == CoinResult.TAILS) {
+            int printedDamage = ctx.request().getBaseDamage() > 0
+                ? ctx.request().getBaseDamage()
+                : (ctx.request().getAttack() == null ? 0 : ctx.request().getAttack().getBaseDamage());
+            ctx.request().getExtra().put("narrationBaseDamage", printedDamage);
+            ctx.request().getExtra().put("narrationPrevented", Boolean.TRUE);
+            ctx.request().getExtra().put("narrationSourceKey", "COIN_TAILS_FAIL");
             ctx.request().setBaseDamage(0);
             ctx.request().setBonusDamage(0);
             ctx.request().setCurrentDamage(0);

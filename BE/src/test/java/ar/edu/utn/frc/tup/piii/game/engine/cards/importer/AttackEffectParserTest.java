@@ -251,6 +251,20 @@ class AttackEffectParserTest {
     }
 
     @Test
+    void detects_fixed_attach_discard_energy_for_yveltal_oblivion_wing() throws Exception {
+        JsonNode attacks = objectMapper.readTree("""
+            [{"name":"Oblivion Wing","text":"Attach a Darkness Energy card from your discard pile to 1 of your Benched Pokemon."}]
+            """);
+
+        List<ParsedAttackEffect> effects = parser.parse("xy1-78", attacks);
+
+        assertThat(effects).hasSize(1);
+        ParsedAttackEffect effect = find(effects, "ATTACH_DISCARD_ENERGY");
+        assertThat(effect.params().get("count").asInt()).isEqualTo(1);
+        assertThat(effect.params().get("energyType").asText()).isEqualTo("Darkness");
+    }
+
+    @Test
     void detects_switch_self_with_forced_opponent() throws Exception {
         JsonNode attacks = objectMapper.readTree("""
             [{"name":"Rapid Spin","text":"Switch this Pokemon with 1 of your Benched Pokemon. Then, your opponent switches his or her Active Pokemon with 1 of his or her Benched Pokemon."}]
