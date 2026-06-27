@@ -146,6 +146,7 @@
         <app-card-item
           [card]="item.card"
           [index]="i"
+          [owned]="item.count > 0"
           (click)="openSpotlight(item.card, item.count, $event)"
         />
       }
