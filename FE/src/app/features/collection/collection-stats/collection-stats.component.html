@@ -62,6 +62,7 @@
               <button
                 class="energy-type-btn"
                 [class.on]="activeEnergyType() === et.type"
+                [attr.data-energy]="et.type"
                 (click)="setEnergyType(et.type); showEnergyDropdown.set(false)"
               >
                 <img [src]="'/energyTypeIconsv3/' + et.icon + '.svg'" [alt]="et.type" class="energy-type-icon" />

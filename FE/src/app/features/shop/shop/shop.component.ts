@@ -282,7 +282,6 @@ export class ShopComponent implements OnInit, OnDestroy {
   /** Modal cancelled */
   onModalCancel(): void {
     if (this.purchasingPack()) return;
-    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
     this.selectedPackForModal.set(null);
   }
 
