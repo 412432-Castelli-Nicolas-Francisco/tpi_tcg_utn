@@ -95,8 +95,17 @@ const RARITY_LABELS: Record<string, string> = {
                   <h2>{{ cardValue.name }}</h2>
                   <div class="match-detail-tags">
                     <span>{{ cardValue.supertype }}</span>
+                    @for (subtype of cardValue.subtypes; track subtype) {
+                      <span>{{ subtype }}</span>
+                    }
                     <span>{{ rarityLabel(rk) }}</span>
+                    @if (cardValue.number) {
+                      <span>#{{ cardValue.number }}</span>
+                    }
                   </div>
+                  @if (cardValue.evolvesFrom) {
+                    <p class="match-evolves">{{ 'POKEDEX.DETAIL.EVOLVES_FROM' | translate }} {{ cardValue.evolvesFrom }}</p>
+                  }
                 </header>
                 <section class="match-spec-grid">
                   @if (inPlayPokemon) {
@@ -112,19 +121,55 @@ const RARITY_LABELS: Record<string, string> = {
                     </div>
                   }
                   
-                  @if (cardValue.retreatCost) {
-                    <div class="match-spec match-spec--wide">
-                      <span>{{ 'POKEDEX.DETAIL.MATCH.RETREAT' | translate }}</span>
-                      <strong>{{ translatedRetreatCost(cardValue.retreatCost) }}</strong>
+                  @if (cardValue.retreatCost?.length || cardValue.weaknesses?.length || cardValue.resistances?.length) {
+                    <div class="match-combat-strip match-spec--wide">
+                      @if (cardValue.retreatCost?.length) {
+                        <div class="match-combat-item" [attr.aria-label]="'POKEDEX.DETAIL.MATCH.RETREAT' | translate">
+                          <span>{{ 'POKEDEX.DETAIL.MATCH.RETREAT' | translate }}</span>
+                          <div class="match-energy-pips">
+                            @for (cost of cardValue.retreatCost; track $index) {
+                              @if (energyIcon(cost); as icon) {
+                                <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="translatedTypes([cost])" />
+                              }
+                            }
+                          </div>
+                        </div>
+                      }
+                      @if (cardValue.weaknesses?.length) {
+                        <div class="match-combat-item" [attr.aria-label]="'POKEDEX.DETAIL.WEAKNESSES' | translate">
+                          <span>{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</span>
+                          <div class="match-energy-pips">
+                            @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
+                              @if (energyIcon(weakness.type); as icon) {
+                                <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="translatedTypes([weakness.type])" />
+                              }
+                              <b>{{ weakness.value }}</b>
+                            }
+                          </div>
+                        </div>
+                      }
+                      @if (cardValue.resistances?.length) {
+                        <div class="match-combat-item" [attr.aria-label]="'POKEDEX.DETAIL.RESISTANCES' | translate">
+                          <span>{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</span>
+                          <div class="match-energy-pips">
+                            @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
+                              @if (energyIcon(resistance.type); as icon) {
+                                <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="translatedTypes([resistance.type])" />
+                              }
+                              <b>{{ resistance.value }}</b>
+                            }
+                          </div>
+                        </div>
+                      }
                     </div>
                   }
                   
                   @if (inPlayPokemon?.attachedEnergies?.length) {
                     <div class="match-spec match-spec--wide">
                       <span>{{ 'POKEDEX.DETAIL.MATCH.ATTACHED_ENERGIES' | translate }}</span>
-                      <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px;">
+                      <div class="match-energy-pips">
                         @for (e of inPlayPokemon!.attachedEnergies; track $index) {
-                          <img [src]="energyIconUrl(e)" alt="" style="width: 16px; height: 16px; border-radius: 50%;" />
+                          <img [src]="energyIconUrl(e)" alt="" />
                         }
                       </div>
                     </div>
@@ -133,16 +178,16 @@ const RARITY_LABELS: Record<string, string> = {
                   @if (inPlayPokemon?.damage) {
                     <div class="match-spec">
                       <span>{{ 'POKEDEX.DETAIL.MATCH.DAMAGE' | translate }}</span>
-                      <strong style="color: #ef4444;">{{ inPlayPokemon!.damage }}</strong>
+                      <strong class="match-damage">{{ inPlayPokemon!.damage }}</strong>
                     </div>
                   }
                   
                   @if (inPlayPokemon?.statusConditions?.length) {
                     <div class="match-spec match-spec--wide">
                       <span>{{ 'POKEDEX.DETAIL.MATCH.STATUS' | translate }}</span>
-                      <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px;">
+                      <div class="match-status-list">
                         @for (s of inPlayPokemon!.statusConditions; track s) {
-                          <span style="font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 4px; color: white; background-color: {{statusColor(s)}}">
+                          <span [style.background-color]="statusColor(s)">
                             {{ statusLabel(s) }}
                           </span>
                         }
@@ -150,25 +195,57 @@ const RARITY_LABELS: Record<string, string> = {
                     </div>
                   }
                 </section>
+
+                @if (cardValue.abilities?.length) {
+                  <h3 class="match-section-title">{{ 'POKEDEX.DETAIL.ABILITIES' | translate }}</h3>
+                  @for (ability of cardValue.abilities; track ability.name; let abilityIndex = $index) {
+                    <article class="match-rule match-rule--ability">
+                      <div class="match-rule-header">
+                        <strong>{{ translatedAbilityName(cardValue, abilityIndex, ability.name) }}</strong>
+                        <span class="match-rule-badge">{{ translatedAbilityType(cardValue, abilityIndex, ability.type) }}</span>
+                      </div>
+                      @if (ability.text) {
+                        <p>{{ translatedAbilityText(cardValue, abilityIndex, ability.text) }}</p>
+                      }
+                    </article>
+                  }
+                }
                 @if (cardValue.attacks?.length) {
+                  <h3 class="match-section-title">{{ 'POKEDEX.DETAIL.ATTACKS' | translate }}</h3>
                   @for (attack of cardValue.attacks; track attack.name; let attackIndex = $index) {
                     <article class="match-rule">
-                      <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                      <div class="match-rule-header">
                         <strong>{{ translatedAttackName(cardValue, attackIndex, attack.name) }}</strong>
                         @if (attack.damage) {
-                          <span style="font-weight: 800; font-size: 1.1em; color: #f0e8d0;">{{ attack.damage }}</span>
+                          <span class="match-attack-damage">{{ attack.damage }}</span>
                         }
                       </div>
-                      <p>{{ translatedAttackText(cardValue, attackIndex, attack.text) }}</p>
+                      @if (attack.cost.length) {
+                        <div class="match-attack-cost" [attr.aria-label]="translatedTypes(attack.cost)">
+                          @for (cost of attack.cost; track $index) {
+                            @if (energyIcon(cost); as icon) {
+                              <img [src]="'energyTypeIconsv3/' + icon + '.svg'" [alt]="translatedTypes([cost])" />
+                            }
+                          }
+                        </div>
+                      }
+                      @if (attack.text) {
+                        <p>{{ translatedAttackText(cardValue, attackIndex, attack.text) }}</p>
+                      }
                     </article>
                   }
                 }
                 @if (cardValue.rules?.length) {
+                  <h3 class="match-section-title">{{ 'POKEDEX.DETAIL.RULES' | translate }}</h3>
                   @for (rule of cardValue.rules; track rule; let ruleIndex = $index) {
                     <article class="match-rule">
                       <p>{{ translatedRule(cardValue, ruleIndex, rule) }}</p>
                     </article>
                   }
+                }
+                @if (cardValue.flavorText) {
+                  <h3 class="match-section-title">{{ 'POKEDEX.DETAIL.DESCRIPTION' | translate }}</h3>
+                  <p class="match-flavor">{{ cardValue.flavorText }}</p>
                 }
               </aside>
             </div>
@@ -817,6 +894,7 @@ const RARITY_LABELS: Record<string, string> = {
 
     /* ── MATCH INSPECTION MODE ── */
     .match-detail-overlay {
+      z-index: calc(var(--z-game-modal, 1000) + 1);
       padding: clamp(16px, 3vw, 32px);
     }
 
@@ -824,10 +902,10 @@ const RARITY_LABELS: Record<string, string> = {
       position: relative;
       z-index: 2;
       display: grid;
-      grid-template-columns: minmax(190px, 300px) minmax(0, 440px);
+      grid-template-columns: minmax(190px, 300px) minmax(0, 470px);
       align-items: stretch;
       gap: clamp(18px, 3vw, 30px);
-      width: min(100%, 820px);
+      width: min(100%, 850px);
       max-height: min(82dvh, 620px);
       animation: spotStageIn 0.5s 0.15s ease both;
     }
@@ -863,7 +941,7 @@ const RARITY_LABELS: Record<string, string> = {
       min-width: 0;
       min-height: 0;
       overflow: auto;
-      padding: clamp(16px, 2.4vw, 22px);
+      padding: clamp(13px, 2vw, 18px);
       border: 1px solid rgba(255,255,255,0.12);
       border-left: 2px solid var(--rarity-color);
       border-radius: 10px;
@@ -880,8 +958,8 @@ const RARITY_LABELS: Record<string, string> = {
     .match-detail-header {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding-bottom: 14px;
+      gap: 7px;
+      padding-bottom: 10px;
       border-bottom: 1px solid rgba(255,255,255,0.09);
     }
 
@@ -896,35 +974,42 @@ const RARITY_LABELS: Record<string, string> = {
     .match-detail-tags {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 5px;
     }
 
     .match-detail-tags span {
       min-width: 0;
-      padding: 6px 10px;
+      padding: 4px 7px;
       border: 1px solid color-mix(in srgb, var(--rarity-color), white 18%);
       border-radius: 999px;
       background: color-mix(in srgb, var(--rarity-color), transparent 84%);
       color: var(--rarity-color);
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 500;
       letter-spacing: 0.12em;
       line-height: 1.2;
       text-transform: uppercase;
     }
 
+    .match-evolves {
+      margin: 0;
+      color: rgba(240,232,208,.58);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
     .match-spec-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 16px;
+      gap: 6px;
+      margin-top: 10px;
     }
 
     .match-spec {
       min-width: 0;
-      padding: 11px;
+      padding: 8px 9px;
       border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 8px;
+      border-radius: 6px;
       background: rgba(255,255,255,0.035);
     }
 
@@ -934,9 +1019,9 @@ const RARITY_LABELS: Record<string, string> = {
 
     .match-spec span {
       display: block;
-      margin-bottom: 5px;
+      margin-bottom: 3px;
       color: rgba(240,232,208,0.44);
-      font-size: 10px;
+      font-size: 9px;
       letter-spacing: 0.14em;
       line-height: 1.2;
       text-transform: uppercase;
@@ -944,17 +1029,142 @@ const RARITY_LABELS: Record<string, string> = {
 
     .match-spec strong {
       color: rgba(240,232,208,0.88);
-      font-size: 14px;
+      font-size: 12px;
       line-height: 1.35;
       overflow-wrap: anywhere;
     }
 
+    .match-combat-strip {
+      display: flex;
+      align-items: stretch;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 7px;
+      background: rgba(255,255,255,.028);
+    }
+
+    .match-combat-item {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 7px 8px;
+      border-right: 1px solid rgba(255,255,255,.07);
+    }
+
+    .match-combat-item:last-child { border-right: 0; }
+
+    .match-combat-item > span {
+      display: block;
+      margin-bottom: 4px;
+      color: rgba(240,232,208,.42);
+      font-size: 8px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .match-energy-pips {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 3px;
+    }
+
+    .match-energy-pips img {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+    }
+
+    .match-energy-pips b {
+      color: rgba(240,232,208,.9);
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    .match-damage { color: #fb7185 !important; }
+
+    .match-status-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 3px;
+    }
+
+    .match-status-list span {
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: white;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
     .match-rule {
-      margin-top: 12px;
-      padding: 13px;
+      margin-top: 7px;
+      padding: 9px 10px;
       border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 8px;
+      border-radius: 6px;
       background: rgba(0,0,0,0.22);
+    }
+
+    .match-section-title {
+      margin: 12px 0 0;
+      color: var(--rarity-color);
+      font-family: var(--font-family-base);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .match-rule-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .match-rule-badge,
+    .match-attack-damage {
+      flex: 0 0 auto;
+      color: var(--rarity-color);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .match-rule-badge {
+      padding: 3px 6px;
+      border: 1px solid color-mix(in srgb, var(--rarity-color), transparent 45%);
+      border-radius: 999px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .match-attack-damage {
+      color: #f0e8d0;
+      font-size: 16px;
+    }
+
+    .match-attack-cost {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 5px;
+    }
+
+    .match-attack-cost img {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+    }
+
+    .match-flavor {
+      margin: 8px 0 0;
+      padding: 12px 13px;
+      border-left: 2px solid var(--rarity-color);
+      color: rgba(240,232,208,.62);
+      font-size: 12px;
+      font-style: italic;
+      line-height: 1.5;
     }
 
     .match-rule strong {
@@ -965,10 +1175,10 @@ const RARITY_LABELS: Record<string, string> = {
     }
 
     .match-rule p {
-      margin: 7px 0 0;
+      margin: 5px 0 0;
       color: rgba(240,232,208,0.68);
-      font-size: 13px;
-      line-height: 1.45;
+      font-size: 12px;
+      line-height: 1.38;
     }
 
     /* ── PANEL CONTAINER ── */

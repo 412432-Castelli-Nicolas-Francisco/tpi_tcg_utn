@@ -11,6 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
+import { TranslateService } from '@ngx-translate/core';
 import { gsap } from 'gsap';
 import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../game-board/game.models';
 import { AttackDeclaredVM, DamageEventVM, HealEventVM, KoEventVM, StatusAppliedVM, StatusTickVM } from '../../game-board/websocket.service';
@@ -169,7 +170,11 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
           <!-- EX / Mega / Tool badges -->
           @if (p.ex)   { <span class="badge badge--ex">EX</span> }
           @if (p.mega) { <span class="badge badge--mega">M</span> }
-          @if (p.attachedTool) { <span class="badge badge--tool" [title]="p.attachedTool">🔧</span> }
+          @if (p.attachedTool) {
+            <span class="badge badge--tool" [title]="toolName(p.attachedTool)">
+              <span aria-hidden="true">🔧</span> {{ toolName(p.attachedTool) }}
+            </span>
+          }
 
           @if (side() === 'player' && selected() && attacksEnabled() && p.attacks.length > 0) {
             <div class="attack-tray" role="group" aria-label="Available attacks">
@@ -578,7 +583,14 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     }
     .badge--ex   { background: #f59e0b; color: #000; }
     .badge--mega { background: #8b5cf6; color: #fff; }
-    .badge--tool { background: rgba(0,0,0,.7); font-size: .8rem; }
+    .badge--tool {
+      top: -25px; right: 50%; max-width: 150px;
+      transform: translateX(50%);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      background: rgba(5,10,20,.9); border: 1px solid rgba(250,204,21,.65);
+      color: #fde68a; font-size: .56rem; box-shadow: 0 3px 10px rgba(0,0,0,.45);
+      z-index: 12;
+    }
 
     /* ── Inline attack tray on the active card ─────────────────────── */
     .attack-tray {
@@ -1215,6 +1227,7 @@ export class ActivePokemonComponent implements OnDestroy {
   readonly energyIconUrl = energyIconUrl;
 
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly translate = inject(TranslateService);
 
   readonly pokemon         = input<InPlayPokemonDTO | null>(null);
   readonly side            = input<'player' | 'opponent'>('player');
@@ -1621,12 +1634,7 @@ export class ActivePokemonComponent implements OnDestroy {
   statusColor(s: StatusCondition): string { return STATUS_COLOR[s] ?? '#6b7280'; }
 
   activeTooltip(p: InPlayPokemonDTO): string {
-    const damage = p.damage > 0 ? ` · ${p.damage} damage taken` : '';
-    const energies = p.attachedEnergies.length > 0 ? ` · ${p.attachedEnergies.length} Energy card(s)` : '';
-    if (this.side() === 'player') {
-      return `${p.name} · Select Active${damage}${energies}`;
-    }
-    return `${p.name} opponent · View status${damage}${energies}`;
+    return this.translate.instant('GAME.BOARD.CARD_INTERACTION_TOOLTIP', { name: p.name });
   }
 
   onContextMenu(event: MouseEvent, pokemon: InPlayPokemonDTO): void {
@@ -1684,6 +1692,10 @@ export class ActivePokemonComponent implements OnDestroy {
     event.stopPropagation();
     if (this.firstTurnAttackBlocked() || this.actionLocked()) return;
     this.attackDeclared.emit(attackName);
+  }
+
+  toolName(cardId: string): string {
+    return cardId === 'xy1-121' ? 'Muscle Band (+20)' : cardId;
   }
 
   private activeCardElement(): HTMLElement | null {

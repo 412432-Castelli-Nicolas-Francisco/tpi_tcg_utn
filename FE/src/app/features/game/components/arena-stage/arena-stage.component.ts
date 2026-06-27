@@ -658,7 +658,15 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     /* NO transform here — transform on an ancestor breaks position:fixed descendants
        (the action-buttons overlays would be anchored to this zone instead of the viewport).
        Use top/bottom stretch + align-items instead. */
-    .zone--hud-right  { top: 21%; bottom: 21%; right: 1%; flex-direction: column; gap: .5rem; align-items: center; }
+    .zone--hud-right  {
+      top: 21%;
+      bottom: 21%;
+      right: 1%;
+      z-index: calc(var(--z-overlays, 30) + 1);
+      flex-direction: column;
+      gap: .5rem;
+      align-items: center;
+    }
     .zone--turn-pill  {
       top: 50%;
       left: .85rem;

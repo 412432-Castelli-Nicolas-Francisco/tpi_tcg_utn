@@ -97,6 +97,21 @@ describe('DeckSelectorComponent', () => {
     expect(component.isOpen()).toBeTrue();
   });
 
+  it('traduce el error técnico de exceso de Energías Especiales', () => {
+    const deck = {
+      ...invalidDeck,
+      cardCount: 60,
+      errors: [
+        'TOO_MANY_SPECIAL_ENERGIES: deck can contain at most 4 Special Energy cards (current: 6)',
+      ],
+    };
+
+    const reason = component.invalidReason(deck);
+
+    expect(reason).not.toContain('TOO_MANY_SPECIAL_ENERGIES');
+    expect(reason).toBe('DECKS.VALIDATION.SPECIAL_ENERGY');
+  });
+
   it('emits favorite changes without selecting the deck', () => {
     spyOn(component.favoriteChanged, 'emit');
     const event = new MouseEvent('click');
@@ -205,13 +220,13 @@ describe('DeckSelectorComponent', () => {
     expect(component.isDeckValid(deckNoValid2)).toBeFalse();
   });
 
-  it('invalidReason() uses errors[0] when available', () => {
-    expect(component.invalidReason(invalidDeck)).toBe('Deck must contain exactly 60 cards');
+  it('invalidReason() no expone errores desconocidos del backend', () => {
+    expect(component.invalidReason(invalidDeck)).toBe('DECKS.VALIDATION.GENERIC');
   });
 
-  it('invalidReason() falls back to cardCount/60', () => {
+  it('invalidReason() explica el tamaño inválido cuando no hay errores', () => {
     const noErrors = { id: 5, name: 'Z', cardCount: 30, errors: [] } as any;
-    expect(component.invalidReason(noErrors)).toBe('30/60');
+    expect(component.invalidReason(noErrors)).toBe('DECKS.VALIDATION.SIZE');
   });
 
   it('onTouchStart/onTouchEnd moves carousel on swipe left', () => {

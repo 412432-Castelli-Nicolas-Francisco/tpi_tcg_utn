@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -11,8 +11,10 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
       <!-- Discard pile (inside, closer to centre) -->
       <div class="pile pile--discard"
+           [class.pile--clickable]="resolvedDiscardSize() > 0"
            [attr.data-tooltip]="discardTooltip()"
-           [attr.aria-label]="'GAME.BOARD.DISCARD_COUNT' | translate: { count: resolvedDiscardSize() }">
+           [attr.aria-label]="'GAME.BOARD.DISCARD_COUNT' | translate: { count: resolvedDiscardSize() }"
+           (click)="onDiscardClick()">
         <span class="pile__label">{{ 'GAME.BOARD.DISCARD_PILE' | translate }}</span>
         <div class="card-slot">
           @if (topDiscardUrl(); as url) {
@@ -238,6 +240,16 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     .badge--deck    { color: #fbbf24; border: 1px solid #fbbf24; }
     .badge--discard { color: #d1d5db; border: 1px solid #9ca3af; }
 
+    .pile--clickable {
+      cursor: pointer;
+    }
+    .pile--clickable:hover .card-slot {
+      outline: 2px solid rgba(201, 162, 39, .55);
+      outline-offset: 3px;
+      border-radius: 8px;
+      transition: outline-color 150ms ease;
+    }
+
     /* Opponent: stack visually reads top-down (label below, badge above). */
     .dd--opponent .pile { flex-direction: column-reverse; }
     .dd--opponent .badge { bottom: auto; top: -6px; }
@@ -293,6 +305,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 export class DeckDiscardComponent {
   private readonly translate = inject(TranslateService);
   readonly deckSize = input<number>(0);
+  readonly discardClicked = output<void>();
   /** Card IDs in discard order; last item is the top card shown. */
   readonly discardPile = input<readonly string[]>([]);
   /** Backwards-compat: callers that only know the size. */
@@ -344,6 +357,10 @@ export class DeckDiscardComponent {
   }
 
   onImgError(): void { this.imgFailed.set(true); }
+
+  onDiscardClick(): void {
+    if (this.resolvedDiscardSize() > 0) this.discardClicked.emit();
+  }
 
   deckTooltip(): string {
     return this.side() === 'player'

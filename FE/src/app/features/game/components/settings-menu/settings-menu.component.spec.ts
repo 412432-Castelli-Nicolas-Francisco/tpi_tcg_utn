@@ -34,6 +34,23 @@ describe('SettingsMenuComponent', () => {
     expect(component.musicEnabled()).toBe(true);
   });
 
+  it('damage breakdown defaults to enabled', () => {
+    expect(component.damageBreakdownEnabled()).toBe(true);
+  });
+
+  it('emits the opposite damage breakdown setting from the switch', () => {
+    const values: boolean[] = [];
+    component.damageBreakdownEnabledChange.subscribe(value => values.push(value));
+    ref.setInput('open', true);
+    ref.setInput('damageBreakdownEnabled', true);
+    fixture.detectChanges();
+
+    const toggle = fixture.nativeElement.querySelector('[role="switch"]') as HTMLButtonElement;
+    toggle.click();
+
+    expect(values).toEqual([false]);
+  });
+
   it('close output emits', () => {
     let emitted = 0;
     component.close.subscribe(() => emitted++);

@@ -20,6 +20,9 @@ public class ApplyResistanceHandler extends AttackHandler {
             int after = damageCalculator.applyResistance(before, request.getAttacker(), request.getDefender());
             request.setCurrentDamage(after);
             request.getResult().setResistanceApplied(after != before);
+            if (after != before && request.getExtra() != null) {
+                request.getExtra().put("resistanceDamageReduced", Math.max(0, before - after));
+            }
         }
         return proceed(request);
     }

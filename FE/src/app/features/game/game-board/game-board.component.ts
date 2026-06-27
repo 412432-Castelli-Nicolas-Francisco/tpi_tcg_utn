@@ -48,6 +48,7 @@ import { BattleLogToggleComponent } from '../components/battle-log-toggle/battle
 import { ChatToggleComponent } from '../components/chat-toggle/chat-toggle.component';
 import { CoinFlipOverlayComponent } from '../components/coin-flip-overlay/coin-flip-overlay.component';
 import { DeckDiscardComponent } from '../components/deck-discard/deck-discard.component';
+import { DiscardInspectorComponent } from '../components/discard-inspector/discard-inspector.component';
 import {
   DeckDiscardBrowserComponent,
   DeckDiscardBrowserConfig,
@@ -70,6 +71,7 @@ import { EventDispatchContext, EventSequencerService } from '../services/event-s
 import { NotificationCenterComponent } from '../notification-center/notification-center.component';
 import { PlayerFrameComponent } from '../components/player-frame/player-frame.component';
 import { ActivePokemonComponent } from '../components/active-pokemon/active-pokemon.component';
+import { DamageBreakdown, DamageBreakdownOverlayComponent } from '../components/damage-breakdown-overlay/damage-breakdown-overlay.component';
 import { PrizeStackComponent } from '../components/prize-stack/prize-stack.component';
 import { SettingsMenuComponent } from '../components/settings-menu/settings-menu.component';
 import { StadiumZoneComponent } from '../components/stadium-zone/stadium-zone.component';
@@ -227,6 +229,7 @@ function validMusicTrackId(id: string | null): MusicTrackId {
     CoinFlipOverlayComponent,
     DeckDiscardComponent,
     DeckDiscardBrowserComponent,
+    DiscardInspectorComponent,
     GameOverModalComponent,
     GameModalComponent,
     HandCountComponent,
@@ -239,6 +242,7 @@ function validMusicTrackId(id: string | null): MusicTrackId {
     NotificationCenterComponent,
     PlayerFrameComponent,
     ActivePokemonComponent,
+    DamageBreakdownOverlayComponent,
     PrizeStackComponent,
     SettingsMenuComponent,
     StadiumZoneComponent,
@@ -362,6 +366,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly lastHeal = this.wsService.lastHeal;
 
   readonly youLabel = signal(this.translate.instant('GAME.BOARD.YOU_LABEL'));
+  /** Nombre real de cuenta. Se mantiene separado de la etiqueta genérica del tablero. */
+  readonly playerUsername = signal('');
   readonly opponentLabel = computed(() => {
     const state = this.gameState();
     if (state?.botPersonality) {
@@ -522,7 +528,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       .filter((p): p is InPlayPokemonDTO => !!p);
   });
 
-  /** Attach-energy-from-discard prompt (Seafaring). Selected is parallel to
+  /** Attach-energy prompt (Seafaring / Geomancy). Selected is parallel to
    *  energyCardIds — selected[i] is the bench instance that receives
    *  energyCardIds[i]. Repetitions are allowed ("in any way you like"). */
   readonly attachSelectionPrompt = signal<{
@@ -532,6 +538,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     headsCount: number;
     energyCardIds: string[];
     availableInstanceIds: string[];
+    distinctTargets: boolean;
     selected: string[];
   } | null>(null);
 
@@ -583,6 +590,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly musicEnabled = signal(localStorage.getItem('codemon_music_enabled') !== 'false');
   readonly musicVolume = signal(Number(localStorage.getItem('codemon_music_volume') ?? DEFAULT_MUSIC_VOLUME));
   readonly musicTrackId = signal<MusicTrackId>(validMusicTrackId(localStorage.getItem('codemon_music_track')));
+  readonly damageBreakdownEnabled = signal(localStorage.getItem('codemon_damage_breakdown_enabled') !== 'false');
   readonly currentMusicTrack = computed(() =>
     MUSIC_TRACKS.find((track) => track.id === this.musicTrackId()) ?? MUSIC_TRACKS[0]
   );
@@ -653,11 +661,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    *  of breathing room. Banners last ≥ sequencer_delay so they don't vanish
    *  before the next event arrives. */
   private static readonly ATTACK_ANIM_MS = 800;          // lunge ~700ms + respiro
+  private static readonly ATTACK_ANNOUNCEMENT_MS = 1800; // relato legible antes de iniciar el golpe
   private static readonly DAMAGE_ANIM_MS = 1200;         // shake/flash ~1000ms + respiro
   private static readonly KO_ANIM_MS = 1400;             // fade/desat ~1100ms + pausa para registrar el KO
   private static readonly STATUS_TICK_ANIM_MS = 1300;    // floater ~1100ms + respiro entre ticks consecutivos
   private static readonly STATUS_APPLIED_ANIM_MS = 1400; // flash ~1200ms + pausa: aplicar status es importante
-  private static readonly COMBAT_BANNER_MS = 2200;       // cubre lunge + damage en cadena
+  private static readonly COMBAT_BANNER_MS = 8000;       // resultado persistente para jugadores nuevos
 
   static readonly TURN_ACTION_LIMIT_SECONDS = 90;
   static readonly TURN_LIMIT_SECONDS = 120;
@@ -707,6 +716,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly actionFeedback = signal<string | null>(null);
   /** Transient combat banner (e.g. "Vine Whip · ×2 weakness"). Cleared after 2.2s. */
   readonly combatBanner = signal<string | null>(null);
+  readonly damageBreakdown = signal<DamageBreakdown | null>(null);
+  private damageBreakdownTick = 0;
+  private lastAnnouncedAttackName = '';
+  private lastAnnouncedAttackerName = '';
   readonly megaEvolutionEndedTurn = signal(false);
   readonly selectedBenchIndex = signal<number>(-1);
 
@@ -1010,6 +1023,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly zoomCardId = signal<string | null>(null);
   readonly zoomPokemonData = signal<InPlayPokemonDTO | null>(null);
 
+  readonly discardInspector = signal<{ pile: readonly string[]; side: 'player' | 'opponent' } | null>(null);
+
   readonly energyIconUrl = energyIconUrl;
 
   onSettingsGear(): void { this.showSettings.set(true); }
@@ -1137,6 +1152,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.battleMusic.volume = this.musicGain(clamped);
   }
 
+  onDamageBreakdownEnabledChange(enabled: boolean): void {
+    this.damageBreakdownEnabled.set(enabled);
+    localStorage.setItem('codemon_damage_breakdown_enabled', String(enabled));
+    if (!enabled) this.damageBreakdown.set(null);
+  }
+
   private musicGain(volume: number): number {
     const normalized = Math.max(0, Math.min(100, volume)) / 100;
     return normalized * normalized * MAX_MUSIC_GAIN;
@@ -1194,6 +1215,17 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   closeZoom(): void {
     this.zoomCardId.set(null);
     this.zoomPokemonData.set(null);
+  }
+
+  openDiscardInspector(side: 'player' | 'opponent'): void {
+    const pile = side === 'player'
+      ? (this.myBoard()?.discardPile ?? [])
+      : (this.opponentBoard()?.discardPile ?? []);
+    this.discardInspector.set({ pile, side });
+  }
+
+  closeDiscardInspector(): void {
+    this.discardInspector.set(null);
   }
 
   constructor() {
@@ -1571,7 +1603,6 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       }
 
       case 'ATTACK_DECLARED': {
-        this.wsService.applyAttackDeclared(event);
         const attackerId = String(p['attackerId'] ?? '');
         const defenderId = String(p['defenderId'] ?? '');
         const attackName = String(p['attackName'] ?? '');
@@ -1581,23 +1612,27 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         // looking at the attacker's attack definition: no base damage + text
         // mentioning "from this Pokémon" is the canonical heal-self wording.
         const selfTargeted = this.isSelfTargetedAttack(attackerId, attackName);
-        if (attackerId && defenderId && !selfTargeted) {
-          this.playAttackProjectile(attackerId, defenderId);
-        }
-        if (attackName) this.showCombatBanner(attackName);
-        return this.delay(GameBoardComponent.ATTACK_ANIM_MS);
+        return this.playAttackSequence(event, attackerId, defenderId, attackName, selfTargeted);
       }
 
-      case 'POKEMON_HEALED':
+      case 'POKEMON_HEALED': {
+        this.damageBreakdown.set(null);
         this.wsService.applyHeal(event);
-        return;
+        const amount = Number(p['amount'] ?? 0);
+        if (amount > 0) {
+          this.showCombatOutcome(this.translate.instant('GAME.BOARD.COMBAT_HEAL_ACTION', {
+            pokemon: this.lastAnnouncedAttackerName,
+            action: this.lastAnnouncedAttackName,
+            amount,
+          }));
+        }
+        return this.delay(GameBoardComponent.DAMAGE_ANIM_MS);
+      }
 
       case 'DAMAGE_DEALT': {
-        this.wsService.applyDamage(event);
         const pairedKO = this.consumeFollowingKO(event, context, String(p['defenderId'] ?? ''));
         const finalDamage = Number(p['finalDamage'] ?? 0);
         const isSelfDamage = Boolean(p['selfDamage']);
-        if (finalDamage > 0) this.playAttackHitSound();
         const tags: string[] = [];
         if (p['weaknessApplied']) tags.push(this.translate.instant('GAME.BOARD.WEAKNESS_X2'));
         if (p['resistanceApplied']) tags.push(this.translate.instant('GAME.BOARD.RESISTANCE_MINUS_20'));
@@ -1607,15 +1642,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         } else if (p['direct']) {
           tags.push(this.translate.instant('GAME.BOARD.DIRECT_DAMAGE'));
         }
-        if (tags.length === 0 && finalDamage === 0) tags.push(this.translate.instant('GAME.BOARD.NO_DAMAGE'));
-        if (tags.length > 0) {
-          this.showCombatBanner(`${finalDamage} dmg · ${tags.join(' · ')}`);
-        }
-        if (pairedKO) {
-          this.wsService.applyKO(pairedKO);
-          return this.delay(Math.max(GameBoardComponent.DAMAGE_ANIM_MS, GameBoardComponent.KO_ANIM_MS));
-        }
-        return this.delay(GameBoardComponent.DAMAGE_ANIM_MS);
+        return this.playDamageSequence(event, finalDamage, tags, pairedKO);
       }
 
       case 'BETWEEN_TURNS_DAMAGE': {
@@ -1631,15 +1658,17 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
 
-      case 'STATUS_APPLIED':
+      case 'STATUS_APPLIED': {
         this.wsService.applyStatusApplied(event);
-        return this.delay(GameBoardComponent.STATUS_APPLIED_ANIM_MS);
+        const condition = String(p['condition'] ?? '');
+        return this.delay(GameBoardComponent.STATUS_APPLIED_ANIM_MS).then(() => {
+          this.showCombatOutcome(this.translate.instant('GAME.BOARD.COMBAT_STATUS_RESULT', {
+            condition: this.translate.instant(`GAME.STATUS.${condition}`),
+          }));
+        });
+      }
 
       case 'TRAINER_PLAYED': {
-        // Items fire too frequently in a turn to be worth a full overlay each.
-        // Only Supporters get the ceremony — they're once-per-turn and high-impact.
-        const trainerType = String(p['trainerType'] ?? '');
-        if (trainerType !== 'SUPPORTER') return;
         const cardId = String(p['cardId'] ?? '');
         const playerId = p['playerId'] as number | undefined;
         if (!cardId || playerId == null) return;
@@ -1679,6 +1708,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           headsCount: Number(p['headsCount'] ?? 0),
           energyCardIds: energyCardIds.map(id => String(id)),
           availableInstanceIds: rawIds.map(id => String(id)),
+          distinctTargets: Boolean(p['distinctTargets']),
           selected: [],
         });
         return;
@@ -1926,6 +1956,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.authService.getMe().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((user) => {
       this.myUserId.set(user.id);
+      this.playerUsername.set(user.username);
       this.youLabel.set(user.username);
     });
 
@@ -2519,8 +2550,15 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   pickAttachTarget(instanceId: string): void {
     const current = this.attachSelectionPrompt();
     if (!current) return;
-    if (current.selected.length >= current.count) return;
     if (!current.availableInstanceIds.includes(instanceId)) return;
+    if (current.distinctTargets && current.selected.includes(instanceId)) {
+      this.attachSelectionPrompt.set({
+        ...current,
+        selected: current.selected.filter(id => id !== instanceId),
+      });
+      return;
+    }
+    if (current.selected.length >= current.count) return;
     this.attachSelectionPrompt.set({
       ...current,
       selected: [...current.selected, instanceId],
@@ -2712,6 +2750,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private _combatBannerTimer: ReturnType<typeof setTimeout> | null = null;
+  private combatOutcomeParts: string[] = [];
   /** Single writer for `combatBanner` — clears any pending fade so a newer
    *  message can't be wiped by a stale setTimeout from the previous one. */
   private selfDamageCauseLabelKey(cause: string): string {
@@ -2732,8 +2771,111 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     }, GameBoardComponent.COMBAT_BANNER_MS);
   }
 
+  private showCombatOutcome(message: string): void {
+    if (!message || this.combatOutcomeParts.includes(message)) return;
+    this.combatOutcomeParts.push(message);
+    this.showCombatBanner(this.combatOutcomeParts.join(' · '));
+  }
+
+  private async playAttackSequence(
+    event: GameEvent,
+    attackerId: string,
+    defenderId: string,
+    attackName: string,
+    selfTargeted: boolean,
+  ): Promise<void> {
+    this.combatOutcomeParts = [];
+    this.lastAnnouncedAttackName = attackName;
+    this.lastAnnouncedAttackerName = this.inPlayPokemonName(attackerId);
+    if (attackName) {
+      if (this.damageBreakdownEnabled()) {
+        this.damageBreakdown.set({
+          tick: ++this.damageBreakdownTick,
+          phase: 'announcement',
+          attackerName: this.lastAnnouncedAttackerName,
+          defenderName: this.inPlayPokemonName(defenderId),
+          attackName,
+          baseDamage: 0,
+          preResistanceDamage: 0,
+          flatModifier: 0,
+          modifierSourceCardId: '',
+          weaknessAdded: 0,
+          resistanceReduced: 0,
+          finalDamage: 0,
+        });
+      }
+      this.showCombatBanner(this.translate.instant('GAME.BOARD.COMBAT_ATTACK_ANNOUNCEMENT', {
+        pokemon: this.lastAnnouncedAttackerName,
+        action: attackName,
+      }));
+      await this.delay(GameBoardComponent.ATTACK_ANNOUNCEMENT_MS);
+    }
+    this.wsService.applyAttackDeclared(event);
+    if (attackerId && defenderId && !selfTargeted) {
+      this.playAttackProjectile(attackerId, defenderId);
+    }
+    await this.delay(GameBoardComponent.ATTACK_ANIM_MS);
+  }
+
+  private async playDamageSequence(
+    event: GameEvent,
+    finalDamage: number,
+    tags: string[],
+    pairedKO: GameEvent | null,
+  ): Promise<void> {
+    const payload = event.payload ?? {};
+    const isDirect = Boolean(payload['direct']) || Boolean(payload['selfDamage']);
+    if (!isDirect && this.damageBreakdownEnabled()) {
+      this.damageBreakdown.set({
+        tick: ++this.damageBreakdownTick,
+        phase: 'calculation',
+        attackerName: this.inPlayPokemonName(String(payload['attackerId'] ?? '')),
+        defenderName: this.inPlayPokemonName(String(payload['defenderId'] ?? '')),
+        attackName: this.lastAnnouncedAttackName || this.translate.instant('GAME.DAMAGE_CALC.ATTACK_FALLBACK'),
+        baseDamage: Number(payload['baseDamage'] ?? 0),
+        preResistanceDamage: Number(payload['damageBeforeWeaknessResistance'] ?? finalDamage),
+        flatModifier: Number(payload['flatDamageModifier'] ?? 0),
+        modifierSourceCardId: String(payload['modifierSourceCardId'] ?? ''),
+        weaknessAdded: Number(payload['weaknessDamageAdded'] ?? 0),
+        resistanceReduced: Number(payload['resistanceDamageReduced'] ?? 0),
+        finalDamage,
+      });
+      await this.delay(4200);
+    }
+    this.wsService.applyDamage(event);
+    if (finalDamage > 0) this.playAttackHitSound();
+    if (pairedKO) this.wsService.applyKO(pairedKO);
+
+    await this.delay(pairedKO
+      ? Math.max(GameBoardComponent.DAMAGE_ANIM_MS, GameBoardComponent.KO_ANIM_MS)
+      : GameBoardComponent.DAMAGE_ANIM_MS);
+
+    const result = finalDamage > 0
+      ? this.translate.instant('GAME.BOARD.COMBAT_DAMAGE_ACTION', {
+          pokemon: this.lastAnnouncedAttackerName,
+          attack: this.lastAnnouncedAttackName,
+          damage: finalDamage,
+        })
+      : this.translate.instant('GAME.BOARD.COMBAT_NO_DAMAGE_ACTION', {
+          pokemon: this.lastAnnouncedAttackerName,
+          action: this.lastAnnouncedAttackName,
+        });
+    this.showCombatOutcome(tags.length > 0 ? `${result} · ${tags.join(' · ')}` : result);
+    this.damageBreakdown.set(null);
+  }
+
   private delay(ms: number): Promise<void> {
     return new Promise<void>((resolve) => setTimeout(resolve, ms));
+  }
+
+  private inPlayPokemonName(instanceId: string): string {
+    const boards = [this.myBoard(), this.opponentBoard()];
+    for (const board of boards) {
+      if (board?.active?.instanceId === instanceId) return board.active.name;
+      const bench = board?.bench.find(pokemon => pokemon.instanceId === instanceId);
+      if (bench) return bench.name;
+    }
+    return this.translate.instant('GAME.DAMAGE_CALC.POKEMON_FALLBACK');
   }
 
   private consumeFollowingKO(
@@ -3078,13 +3220,21 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         action.type === ActionType.PLACE_BENCH
         || action.type === ActionType.PLAY_BASIC_POKEMON
       ) {
-        this.flyCardToBenchSlot(
-          this.dropPointToRect(event.event, card),
-          event.event.container.element.nativeElement as HTMLElement,
-          event.slotIndex,
-          card,
-          40,
-        );
+        // The backend stores the bench as a compact list, so a newly played
+        // Pokemon always occupies the first free visual slot regardless of
+        // which empty drop target received the pointer. Start the clone at the
+        // actual release point, but fly it to the slot the state will render.
+        const destinationIndex = this.myBoard()?.bench.length ?? 0;
+        const destination = document.getElementById(`my-bench-${destinationIndex}`);
+        if (destination) {
+          this.flyCardToBenchSlot(
+            this.dropPointToRect(event.event, card),
+            destination,
+            destinationIndex,
+            card,
+            40,
+          );
+        }
       } else {
         this.flyCardLinearlyToBenchSlot(event.event, event.slotIndex, card);
       }

@@ -301,6 +301,26 @@ import { TranslatePipe } from '@ngx-translate/core';
       z-index: var(--z-overlays);
       pointer-events: auto;
     }
+    .overlay--choice {
+      inset: 0;
+      display: grid;
+      place-items: center;
+      transform: none;
+      background: rgba(3, 7, 18, .58);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+    .overlay--choice .card-panel {
+      position: relative;
+      z-index: 1;
+      margin: 1rem;
+    }
+    /* El mensaje de preparación se ancla por su borde inferior antes del
+       inicio de la zona Active. Así queda arriba de ambas cartas, nunca encima. */
+    .overlay--setup {
+      top: calc(29% - .75rem);
+      transform: translate(-50%, -100%);
+    }
     .card-panel {
       min-width: min(22rem, calc(100vw - 2rem));
       background: var(--bg-card, #0f0f1a);
@@ -504,6 +524,15 @@ import { TranslatePipe } from '@ngx-translate/core';
         bottom: calc(var(--hand-zone-h, 112px) + 6.8rem + max(.45rem, env(safe-area-inset-bottom)));
         width: auto;
         transform: none;
+      }
+
+      .overlay--setup {
+        top: calc(29% - .5rem);
+        right: auto;
+        bottom: auto;
+        left: 50%;
+        width: min(24rem, calc(100vw - 1rem));
+        transform: translate(-50%, -100%);
       }
 
       .card-panel {

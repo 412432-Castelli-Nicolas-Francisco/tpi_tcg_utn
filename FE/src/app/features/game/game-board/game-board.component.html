@@ -6,6 +6,7 @@
   [musicVolume]="musicVolume()"
   [musicTrackName]="musicTrackName()"
   [canChangeMusicTrack]="canChangeMusicTrack()"
+  [damageBreakdownEnabled]="damageBreakdownEnabled()"
   (close)="onSettingsClose()"
   (concedeRequested)="onSettingsConcede()"
   (toggleChatRequested)="onSettingsToggleChat()"
@@ -13,15 +14,16 @@
   (musicVolumeChange)="onMusicVolumeChange($event)"
   (previousMusicTrack)="onPreviousMusicTrack()"
   (nextMusicTrack)="onNextMusicTrack()"
+  (damageBreakdownEnabledChange)="onDamageBreakdownEnabledChange($event)"
   (exitRequested)="onSettingsExit()"
 />
 
 <!-- Stable notification lanes: combat on the right, turn/events on the left. -->
 <app-notification-center
   [myUserId]="myUserId()"
-  [myPlayerName]="youLabel()"
+  [myPlayerName]="playerUsername()"
   [opponentPlayerName]="opponentLabel()"
-  [attackMessage]="combatBanner()"
+  [attackMessage]="damageBreakdownEnabled() && damageBreakdown() ? null : combatBanner()"
   [errorMessage]="actionError()"
   [feedbackMessage]="actionFeedback()"
   (dismissAttack)="combatBanner.set(null)"
@@ -29,6 +31,7 @@
   (dismissFeedback)="actionFeedback.set(null)"
 />
 <app-between-turns-summary />
+<app-damage-breakdown-overlay [breakdown]="damageBreakdown()" />
 
 <!-- Frente C — visible warning when an action is taking longer than expected -->
 @if (warnSlowNetwork()) {
@@ -148,6 +151,7 @@
       [deckSize]="opponentBoard()?.deckSize ?? 0"
       [discardPile]="opponentBoard()?.discardPile ?? []"
       [shuffleTrigger]="oppShuffleTrigger()"
+      (discardClicked)="openDiscardInspector('opponent')"
     />
   </div>
 
@@ -356,6 +360,7 @@
       [deckSize]="myBoard()?.deckSize ?? 0"
       [discardPile]="myBoard()?.discardPile ?? []"
       [shuffleTrigger]="myShuffleTrigger()"
+      (discardClicked)="openDiscardInspector('player')"
     />
   </div>
 
@@ -377,6 +382,7 @@
       [activeStadiumCardId]="gameState()?.activeStadiumCardId ?? null"
       (actionEmitted)="onHandAction($event)"
       (cardClicked)="onHandCardClicked($event)"
+      (trainerDropped)="onHandCardClicked($event)"
       (zoomRequested)="onZoomCard($event)"
       (draggingChange)="handDragging.set($event)"
     />
@@ -426,6 +432,15 @@
       </div>
     </div>
   </div>
+}
+
+@if (discardInspector(); as inspector) {
+  <app-discard-inspector
+    [pile]="inspector.pile"
+    [side]="inspector.side"
+    (closed)="closeDiscardInspector()"
+    (zoomRequested)="onZoomCard($event)"
+  />
 }
 
 @if (zoomCardId(); as id) {
@@ -551,10 +566,10 @@
       {{ 'GAME.MODAL.ACTION_REQUIRED' | translate }}
     </span>
     <h2 game-modal-title id="attach-selection-title" class="game-modal-title">
-      {{ 'GAME.MODAL.ATTACH_FROM_DISCARD_TITLE' | translate: { count: attachPrompt.count, type: attachPrompt.energyType } }}
+      {{ (attachPrompt.distinctTargets ? 'GAME.MODAL.GEOMANCY_TITLE' : 'GAME.MODAL.ATTACH_FROM_DISCARD_TITLE') | translate: { count: attachPrompt.count, type: attachPrompt.energyType } }}
     </h2>
     <p game-modal-description id="attach-selection-description" class="game-modal-description">
-      {{ 'GAME.MODAL.ATTACH_FROM_DISCARD_DESCRIPTION' | translate: { attack: attachPrompt.attackName, heads: attachPrompt.headsCount, count: attachPrompt.count, type: attachPrompt.energyType } }}
+      {{ (attachPrompt.distinctTargets ? 'GAME.MODAL.GEOMANCY_DESCRIPTION' : 'GAME.MODAL.ATTACH_FROM_DISCARD_DESCRIPTION') | translate: { attack: attachPrompt.attackName, heads: attachPrompt.headsCount, count: attachPrompt.count, type: attachPrompt.energyType } }}
     </p>
 
     <ul class="game-selection-grid">
@@ -565,6 +580,7 @@
             class="game-selection-card"
             [class.game-selection-card--selected]="attachSelectionCountFor(p.instanceId) > 0"
             [attr.aria-pressed]="attachSelectionCountFor(p.instanceId) > 0"
+            [attr.aria-label]="p.name + (attachPrompt.distinctTargets ? ' · selección única' : '')"
             (click)="pickAttachTarget(p.instanceId)">
             @if (p.imageSmallUrl) {
               <img [src]="p.imageSmallUrl" [alt]="p.name" />
@@ -591,10 +607,12 @@
               </div>
             }
             @if (attachSelectionCountFor(p.instanceId) > 0) {
-              <span class="game-selection-card__badge">×{{ attachSelectionCountFor(p.instanceId) }}</span>
+              <span class="game-selection-card__badge">
+                {{ attachPrompt.distinctTargets ? attachPrompt.selected.indexOf(p.instanceId) + 1 : '×' + attachSelectionCountFor(p.instanceId) }}
+              </span>
             }
           </button>
-          @if (attachSelectionCountFor(p.instanceId) > 0) {
+          @if (attachSelectionCountFor(p.instanceId) > 0 && !attachPrompt.distinctTargets) {
             <button
               type="button"
               class="game-modal-button game-modal-button--ghost"

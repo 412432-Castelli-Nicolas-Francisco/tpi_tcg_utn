@@ -37,6 +37,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.VoltorbDestinyBurstHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.WigglytuffHocusPinkusHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.XerneasPromoXBlastHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.XerneasXBlastHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.XerneasGeomancyHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.YveltalDarknessBladeHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.YveltalEvilBallHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.YveltalYCycloneHandler;
@@ -86,6 +87,7 @@ public class GameEngineConfig {
             new YveltalEvilBallHandler("xy1-144"),
             new YveltalYCycloneHandler("xy1-144"),
             new XerneasXBlastHandler(),
+            new XerneasGeomancyHandler(),
             new XerneasPromoXBlastHandler(),
             new BisharpMetalWallopHandler(),
             new TrevenantForestsCurseHandler(),

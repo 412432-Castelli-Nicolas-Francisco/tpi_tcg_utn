@@ -7,7 +7,7 @@
   output,
   signal,
 } from '@angular/core';
-import { CdkDropList, CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDragPreview } from '@angular/cdk/drag-drop';
+import { CdkDropList, CdkDrag, CdkDragDrop, CdkDragEnd, CdkDragPlaceholder, CdkDragPreview } from '@angular/cdk/drag-drop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Card, isPokemonSupertype } from '../../../shared/models/card.models';
 import { ActionType, GameAction } from '../game-board/game.models';
@@ -102,7 +102,7 @@ interface HandCardGroup {
           (contextmenu)="onContextMenu($event, group.card)"
           (cdkDragStarted)="onDragStarted(group.card)"
           (cdkDragMoved)="onDragMoved()"
-          (cdkDragEnded)="onDragEnded()"
+          (cdkDragEnded)="onDragEnded($event, group.card)"
         >
           @for (stackIndex of stackedBackCards(group.count); track stackIndex) {
             <img
@@ -579,6 +579,7 @@ export class HandZoneComponent {
   readonly cardClicked = output<Card>();
   readonly zoomRequested = output<string>();
   readonly draggingChange = output<boolean>();
+  readonly trainerDropped = output<Card>();
 
   readonly selectedCardId = signal<string | null>(null);
   readonly draggingCardId = signal<string | null>(null);
@@ -646,8 +647,20 @@ export class HandZoneComponent {
     }
   }
 
-  onDragEnded(): void {
+  onDragEnded(event: CdkDragEnd<Card>, card: Card): void {
     this.draggingCardId.set(null);
+    const actionType = resolveActionType(card);
+    if (
+      this.playable()
+      && card.supertype === 'Trainer'
+      && !this.unplayableCardIds().has(card.id)
+      && !(actionType === ActionType.PLAY_STADIUM && this.isSameStadiumBlocked(card))
+      && event.source.dropContainer.id === 'hand-zone'
+      && this.wasDroppedOutsideHand(event)
+      && (actionType !== ActionType.PLAY_STADIUM || this.wasDroppedOnStadiumZone(event))
+    ) {
+      this.trainerDropped.emit(card);
+    }
     // Delay the "drag stopped" signal so that suppressHoverLift stays true through
     // CDK's preview-removal animation. Without this delay, the browser fires
     // pointerenter on the active zone right after CDK removes the preview element,
@@ -658,6 +671,16 @@ export class HandZoneComponent {
       this.dragEndTimer = null;
       this.draggingChange.emit(false);
     }, 300);
+  }
+
+  private wasDroppedOutsideHand(event: CdkDragEnd<Card>): boolean {
+    const { x, y } = event.dropPoint;
+    return !document.elementFromPoint(x, y)?.closest('.hand-zone');
+  }
+
+  private wasDroppedOnStadiumZone(event: CdkDragEnd<Card>): boolean {
+    const { x, y } = event.dropPoint;
+    return !!document.elementFromPoint(x, y)?.closest('[data-stadium-drop-zone="player"]');
   }
 
   showHoverPreview(event: MouseEvent, card: Card): void {

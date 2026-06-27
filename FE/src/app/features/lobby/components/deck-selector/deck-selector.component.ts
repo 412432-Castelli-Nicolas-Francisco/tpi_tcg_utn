@@ -11,7 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DeckListItem } from '../../../../shared/models/card.models';
 import { AudioService } from '../../../../shared/services/audio.service';
 
@@ -38,6 +38,7 @@ export class DeckSelectorComponent implements OnDestroy {
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly renderer = inject(Renderer2);
   readonly audioService = inject(AudioService);
+  private readonly translate = inject(TranslateService);
   private triggerElement: HTMLElement | null = null;
   private previousBodyOverflow = '';
   private touchStartX: number | null = null;
@@ -135,7 +136,30 @@ export class DeckSelectorComponent implements OnDestroy {
   }
 
   invalidReason(deck: DeckListItem): string {
-    return deck.errors?.[0] || `${deck.cardCount}/60`;
+    const error = deck.errors?.[0] ?? '';
+
+    if (error.startsWith('DECK_SIZE_INVALID')) {
+      return this.translate.instant('DECKS.VALIDATION.SIZE');
+    }
+    if (error.startsWith('NO_BASIC_POKEMON')) {
+      return this.translate.instant('DECKS.VALIDATION.NO_BASIC');
+    }
+    if (error.startsWith('TOO_MANY_COPIES')) {
+      const cardName = error.match(/card "(.+?)"/)?.[1];
+      return this.translate.instant('DECKS.VALIDATION.COPIES', {
+        name: cardName ?? this.translate.instant('DECKS.VALIDATION.UNKNOWN_CARD'),
+      });
+    }
+    if (error.startsWith('TOO_MANY_ACE_SPEC')) {
+      return this.translate.instant('DECKS.VALIDATION.ACE_SPEC');
+    }
+    if (error.startsWith('TOO_MANY_SPECIAL_ENERGIES')) {
+      return this.translate.instant('DECKS.VALIDATION.SPECIAL_ENERGY');
+    }
+
+    return error
+      ? this.translate.instant('DECKS.VALIDATION.GENERIC')
+      : this.translate.instant('DECKS.VALIDATION.SIZE');
   }
 
   onTouchStart(event: TouchEvent): void {

@@ -20,6 +20,9 @@ public class ApplyWeaknessHandler extends AttackHandler {
             int after = damageCalculator.applyWeakness(before, request.getAttacker(), request.getDefender());
             request.setCurrentDamage(after);
             request.getResult().setWeaknessApplied(after != before);
+            if (after != before && request.getExtra() != null) {
+                request.getExtra().put("weaknessDamageAdded", Math.max(0, after - before));
+            }
         }
         return proceed(request);
     }
