@@ -201,6 +201,7 @@
             <button
               class="energy-type-btn"
               [class.on]="activeEnergyType() === et.type"
+              [attr.data-energy]="et.type"
               type="button"
               (click)="onEnergyTypeClick(et.type)"
             >
@@ -254,7 +255,7 @@
                     </div>
                     <div class="cqt-meta">
                       <span class="cqt-supertype">{{ translatedSupertype(card.supertype) }}</span>
-                      @if (card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ card.rarity }}</span> }
+                      @if (card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ translatedRarity(card.rarity) }}</span> }
                     </div>
                     @if (card.types?.length) {
                       <div class="cqt-types">
@@ -357,7 +358,7 @@
                   </div>
                   <div class="cqt-meta">
                     <span class="cqt-supertype">{{ translatedSupertype(dc.card.supertype) }}</span>
-                    @if (dc.card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ dc.card.rarity }}</span> }
+                    @if (dc.card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ translatedRarity(dc.card.rarity) }}</span> }
                   </div>
                   @if (dc.card.types?.length) {
                     <div class="cqt-types">
@@ -393,9 +394,18 @@
         <button
           class="builder-save-btn"
           type="button"
-          [disabled]="!isValid()"
+          [disabled]="!isValid() || isSaving()"
           (click)="onSaveDeck()"
-        >{{ 'DECKS.BUILDER.SAVE' | translate }}</button>
+        >
+          <span class="btn-inner">
+            @if (isSaving()) {
+              <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
+              {{ 'DECKS.BUILDER.SAVING' | translate }}
+            } @else {
+              {{ 'DECKS.BUILDER.SAVE' | translate }}
+            }
+          </span>
+        </button>
         <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CANCEL' | translate }}</button>
       </div>
     </div>

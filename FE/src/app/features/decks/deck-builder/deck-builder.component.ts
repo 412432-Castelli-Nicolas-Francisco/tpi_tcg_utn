@@ -80,6 +80,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
   ownedQtyMap = signal<Map<string, number>>(new Map());
   isLoadingCards = signal(true);
   isLoadingDeck = signal(false);
+  isSaving = signal(false);
   loadError = signal<string | null>(null);
   saveError = signal<string | null>(null);
   isReadOnly = signal(false);
@@ -695,6 +696,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.isValid()) return;
     this.audioService.playSfx('/audio/button-click.m4a');
     this.saveError.set(null);
+    this.isSaving.set(true);
 
     const payload = {
       name: this.deckName().trim(),
@@ -716,7 +718,10 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
         this.draftService.clear();
         this.router.navigate(['/launcher/decks']);
       },
-      error: () => this.saveError.set(this.translate.instant('DECKS.BUILDER.ERROR_SAVE'))
+      error: () => {
+        this.isSaving.set(false);
+        this.saveError.set(this.translate.instant('DECKS.BUILDER.ERROR_SAVE'));
+      }
     });
   }
 
@@ -858,6 +863,10 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
       SUPERTYPE_ORDER.indexOf(a.card.supertype) - SUPERTYPE_ORDER.indexOf(b.card.supertype)
     );
     this.deckCards.set(result);
+  }
+
+  translatedRarity(rarity: string): string {
+    return this.rarityService.getLabel(rarity);
   }
 
   translatedSupertype(supertype: string): string {
