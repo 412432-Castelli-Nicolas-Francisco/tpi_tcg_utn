@@ -683,6 +683,18 @@
   box-shadow: 0 0 16px rgba(201, 162, 39, 0.5);
 }
 
+.nav-play-btn.play-active {
+  background: linear-gradient(135deg, rgba(201,162,39,0.88), rgba(232,197,71,0.75));
+  border-color: rgba(232, 197, 71, 0.9);
+  color: #1a1400;
+  box-shadow: 0 0 22px rgba(201,162,39,0.55), 0 2px 8px rgba(0,0,0,0.4);
+  animation: none;
+}
+
+.nav-play-btn.play-active::after {
+  display: none;
+}
+
 @keyframes playSweep {
   0%   { left: -60%; opacity: 0; }
   10%  { opacity: 1; }
