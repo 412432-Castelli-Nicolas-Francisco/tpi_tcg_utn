@@ -671,7 +671,6 @@
       "NO_BASIC": "Falta al menos un Pokémon Básico.",
       "COPIES": "Hay más de 4 copias de {{name}}.",
       "ACE_SPEC": "Solo se permite una carta ACE SPEC.",
-      "SPECIAL_ENERGY": "Hay más de 4 Energías Especiales.",
       "UNKNOWN_CARD": "una carta",
       "GENERIC": "Revisá las reglas de construcción del mazo."
     },

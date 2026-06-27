@@ -232,11 +232,11 @@ docker exec -it codemon_postgres psql -U codemon_user -d codemon_db -c "\dt"
 # Prompt: cargar PASO_S02_01.md + 05-deck-validation.md + bloque V3 de SCHEMA_BD.sql
 ```
 
-**Las 6 reglas a validar (todas en simultáneo — no fallar en la primera y parar):**
+**Las reglas a validar (todas en simultáneo — no fallar en la primera y parar):**
 1. Exactamente 60 cartas
 2. Mínimo 1 Pokémon Básico
 3. Máximo 4 copias del mismo nombre (excepto Energía Básica: ilimitada)
-4. Máximo 4 Energías Especiales
+4. Máximo 4 copias de cada nombre de Energía Especial (sin límite global entre nombres distintos)
 5. Máximo 1 carta ACE SPEC
 
 **Test obligatorio:** El método `validate()` debe retornar **todos** los errores a la vez, no solo el primero.

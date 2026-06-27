@@ -672,7 +672,6 @@
       "NO_BASIC": "At least one Basic Pokémon is required.",
       "COPIES": "There are more than 4 copies of {{name}}.",
       "ACE_SPEC": "Only one ACE SPEC card is allowed.",
-      "SPECIAL_ENERGY": "There are more than 4 Special Energy cards.",
       "UNKNOWN_CARD": "a card",
       "GENERIC": "Review the deck-building rules."
     },

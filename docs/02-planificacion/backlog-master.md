@@ -392,7 +392,7 @@ github-issue: null
 - [ ] `PUT /decks/{id}/favorite` toggle; deselecciona automaticamente el favorito anterior
 - [ ] `GET /decks/starters` lista 3 mazos del sistema; `POST /decks/starters/{id}/copy` clona al usuario
 - [ ] Seed de 3 mazos starter en `ApplicationRunner` si no existen
-- [ ] `DeckValidationService` puro Java (sin BD): R-DECK-01 (60 cartas), R-DECK-02 (1+ Basico), R-DECK-03 (max 4 copias excepto Energia Basica), R-DECK-04 (max 4 Energias Especiales), R-DECK-05 (max 1 ACE SPEC)
+- [ ] `DeckValidationService` puro Java (sin BD): R-DECK-01 (60 cartas), R-DECK-02 (1+ Basico), R-DECK-03 (max 4 copias por nombre excepto Energia Basica), R-DECK-04 (Energias Especiales limitadas por nombre, no en total), R-DECK-05 (max 1 ACE SPEC)
 - [ ] `POST /decks/{id}/validate` devuelve lista COMPLETA de errores (no solo el primero)
 - [ ] Tests unitarios `DeckValidationService` >= 90% cobertura con casos validos y casos de error por cada regla
 - [ ] Tests integracion: ver mazo ajeno → 403; eliminar starter → 422; limite 20 mazos → 422

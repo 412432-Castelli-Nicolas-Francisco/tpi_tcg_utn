@@ -97,21 +97,6 @@ describe('DeckSelectorComponent', () => {
     expect(component.isOpen()).toBeTrue();
   });
 
-  it('traduce el error técnico de exceso de Energías Especiales', () => {
-    const deck = {
-      ...invalidDeck,
-      cardCount: 60,
-      errors: [
-        'TOO_MANY_SPECIAL_ENERGIES: deck can contain at most 4 Special Energy cards (current: 6)',
-      ],
-    };
-
-    const reason = component.invalidReason(deck);
-
-    expect(reason).not.toContain('TOO_MANY_SPECIAL_ENERGIES');
-    expect(reason).toBe('DECKS.VALIDATION.SPECIAL_ENERGY');
-  });
-
   it('emits favorite changes without selecting the deck', () => {
     spyOn(component.favoriteChanged, 'emit');
     const event = new MouseEvent('click');

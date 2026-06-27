@@ -56,7 +56,7 @@
 - AC1: R-DECK-01: el mazo tiene exactamente 60 cartas.
 - AC2: R-DECK-02: tiene al menos 1 Pokemon Basico (excluye Restaurados).
 - AC3: R-DECK-03: maximo 4 copias de cualquier carta excepto Energia Basica (ilimitada).
-- AC4: R-DECK-04: maximo 4 Energias Especiales en total.
+- AC4: R-DECK-04: maximo 4 copias de cada nombre de Energia Especial; no existe limite global entre nombres distintos.
 - AC5: R-DECK-05: maximo 1 ACE SPEC.
 - AC6: `POST /decks/{id}/validate` devuelve la lista completa de errores (no solo el primero).
 - AC7: La UI muestra cada error con la regla violada.

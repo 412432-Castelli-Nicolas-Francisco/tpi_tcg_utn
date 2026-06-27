@@ -209,11 +209,6 @@ describe('DeckListComponent', () => {
     expect(typeof component.getDeckIssue(deck as any)).toBe('string');
   });
 
-  it('getDeckIssue TOO_MANY_SPECIAL_ENERGIES', () => {
-    const deck = makeDeck({ errors: ['TOO_MANY_SPECIAL_ENERGIES'] } as any);
-    expect(typeof component.getDeckIssue(deck as any)).toBe('string');
-  });
-
   it('getDeckIssue generic fallback', () => {
     const deck = makeDeck({ errors: ['UNKNOWN_ERROR'] } as any);
     expect(typeof component.getDeckIssue(deck as any)).toBe('string');

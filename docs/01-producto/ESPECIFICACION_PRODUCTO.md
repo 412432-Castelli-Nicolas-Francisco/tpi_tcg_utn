@@ -38,7 +38,7 @@ Construir una aplicación completa de Pokemon TCG que permita:
 **Construcción de Mazos:**
 - Buscar cartas del set `xy1` (desde BD local)
 - Crear mazos propios usando: starter decks (ilimitado) + cartas coleccionadas (posesión limitada)
-- Validar mazos (60 cartas, 1+ Pokémon Básico, máx 4 copias, máx 4 Energías Especiales, etc.)
+- Validar mazos (60 cartas, 1+ Pokémon Básico y máx. 4 copias por nombre salvo Energía Básica)
 - Marcar mazos como favoritos
 
 **Gameplay Online:**
@@ -379,7 +379,7 @@ docs/09-handoff/              ← Documentos de entrega
 - ✓ Exactamente 60 cartas
 - ✓ Mínimo 1 Pokémon Básico
 - ✓ Máximo 4 copias del mismo nombre (excepto Energía Básica ilimitada)
-- ✓ Máximo 4 Energías Especiales
+- ✓ Máximo 4 copias de cada nombre de Energía Especial
 - ✓ Máximo 1 carta ACE SPEC
 - ✓ Máximo 1 Stadio en juego (se valida en gameplay, pero advertir en builder)
 

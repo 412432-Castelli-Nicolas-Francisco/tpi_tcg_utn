@@ -192,7 +192,7 @@ class DeckValidationServiceTest {
         assertThat(result.errors()).isEmpty();
     }
 
-    // ---- R-DECK-07: special energies respect the 4-copy limit ----
+    // ---- Special energies respect the general 4-copy-per-name limit ----
 
     @Test
     void validate_5SpecialEnergiesOfSameName_returnsError() {
@@ -209,7 +209,25 @@ class DeckValidationServiceTest {
         // Then
         assertThat(result.valid()).isFalse();
         assertThat(result.errors()).anyMatch(e ->
-            e.toUpperCase().contains("SPECIAL") || e.contains("Double Colorless Energy"));
+            e.startsWith("TOO_MANY_COPIES") && e.contains("Double Colorless Energy"));
+    }
+
+    @Test
+    void validate_4RainbowAnd4DoubleColorless_isValid() {
+        // Different Special Energy names have independent four-copy limits.
+        Card pikachu = basicPokemon("pk1", "Pikachu");
+        Card rainbow = specialEnergy("se1", "Rainbow Energy");
+        Card dce = specialEnergy("se2", "Double Colorless Energy");
+        Card fire = basicEnergy("en1", "Fire Energy");
+        List<DeckCard> deckCards = List.of(
+            dc("pk1", 1), dc("se1", 4), dc("se2", 4), dc("en1", 51));
+        Map<String, Card> cardMap = Map.of(
+            "pk1", pikachu, "se1", rainbow, "se2", dce, "en1", fire);
+
+        ValidationResponse result = service.validate(deckCards, cardMap);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.errors()).isEmpty();
     }
 
     // ---- Multiple errors accumulate ----

@@ -112,7 +112,7 @@ Las Pokémon Tools tienen `supertype: "Trainer"` y `subtypes` que incluye `"Pok�
 
 ---
 
-### R-DECK-07 — Máximo 4 Energías Especiales
+### R-DECK-07 — Máximo 4 copias por nombre de Energía Especial
 
 Las Energías Especiales tienen `supertype: "Energy"` y `subtypes: ["Special"]`.
 A diferencia de las Energías Básicas, **no son ilimitadas**.
@@ -120,10 +120,12 @@ A diferencia de las Energías Básicas, **no son ilimitadas**.
 ### El sistema DEBE
 - Aplicar la regla general de máximo 4 copias del mismo nombre a las Energías Especiales (R-DECK-03 ya lo cubre si el conteo de nombres está bien implementado).
 - Asegurarse de que el sistema **no** exime a las Energías Especiales del límite de 4 copias.
+- Permitir hasta 4 copias de cada nombre distinto de Energía Especial (por ejemplo, 4 Rainbow Energy y 4 Double Colorless Energy).
 
 ### El sistema NO DEBE
 - Tratar las Energías Especiales como Energías Básicas (no son ilimitadas).
 - Permitir más de 4 copias de una misma Energía Especial.
+- Aplicar un límite global de 4 sumando Energías Especiales de nombres distintos.
 
 ---
 

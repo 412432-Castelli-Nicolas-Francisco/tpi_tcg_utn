@@ -952,7 +952,7 @@ Como jugador, quiero que el sistema valide mi mazo contra las reglas del TCG en 
 DeckValidationService puro Java (sin BD) implementa las 5 reglas TCG. POST /decks/{id}/validate devuelve lista COMPLETA de errores. Cobertura >= 90%.
 
 ### Checklist técnico (Tareas Técnicas)
-- [ ] TT-03-01 DeckValidationService puro Java: R-DECK-01 (60 cartas), R-DECK-02 (1+ Básico), R-DECK-03 (max 4 copias excepto Energía Básica), R-DECK-04 (max 4 Energías Especiales), R-DECK-05 (max 1 ACE SPEC)
+- [ ] TT-03-01 DeckValidationService puro Java: R-DECK-01 (60 cartas), R-DECK-02 (1+ Básico), R-DECK-03 (max 4 copias por nombre excepto Energía Básica), R-DECK-04 (Energías Especiales limitadas por nombre, no en total), R-DECK-05 (max 1 ACE SPEC)
 - [ ] TT-03-02 POST /decks/{id}/validate devuelve lista COMPLETA de errores
 - [ ] TT-03-03 Validación TCG en tiempo real en UI (llamada a validate con debounce)
 - [ ] TT-03-04 Tests unitarios DeckValidationService >= 90% cobertura

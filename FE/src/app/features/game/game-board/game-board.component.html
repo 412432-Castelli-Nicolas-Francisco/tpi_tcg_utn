@@ -175,6 +175,7 @@
     <app-bench-zone
       side="opponent"
       [bench]="opponentBoard()?.bench ?? []"
+      [faceDown]="setupPokemonFaceDown()"
       [energySummariesByPokemon]="opponentBoard()?.benchEnergySummaries ?? {}"
       idPrefix="opp-bench"
       [incomingHit]="lastDamage()"
@@ -198,6 +199,7 @@
     slot="opp-active"
     side="opponent"
     [pokemon]="opponentBoard()?.active ?? null"
+    [faceDown]="setupPokemonFaceDown()"
     [energySummaries]="opponentBoard()?.activeEnergySummaries ?? []"
     [incomingHit]="lastDamage()"
     [incomingKO]="lastKO()"
@@ -250,6 +252,7 @@
     slot="my-active"
     side="player"
     [pokemon]="myBoard()?.active ?? null"
+    [faceDown]="setupPokemonFaceDown()"
     [energySummaries]="myBoard()?.activeEnergySummaries ?? []"
     [selected]="selectedActivePokemon()?.instanceId === myBoard()?.active?.instanceId"
     [incomingHit]="lastDamage()"
@@ -279,6 +282,7 @@
     <app-bench-zone
       side="player"
       [bench]="myBoard()?.bench ?? []"
+      [faceDown]="setupPokemonFaceDown()"
       [energySummariesByPokemon]="myBoard()?.benchEnergySummaries ?? {}"
       [connectedLists]="benchDropListIds()"
       [dropAllowed]="canDropOnBench"
@@ -672,7 +676,10 @@
             [class.game-selection-card--selected]="energyPrompt.selectedEnergyIndex === option.index"
             [attr.aria-pressed]="energyPrompt.selectedEnergyIndex === option.index"
             (click)="selectEnergyToMove(option.index)">
-            <span class="game-selection-card__placeholder">{{ option.energy.name }}</span>
+            <img
+              [src]="energyMoveCardImageUrl(option.energy.cardId)"
+              [alt]="option.energy.name"
+            />
             <span class="game-selection-card__name">
               {{ option.energy.units }} {{ 'GAME.MODAL.ENERGY_UNITS' | translate }}
             </span>

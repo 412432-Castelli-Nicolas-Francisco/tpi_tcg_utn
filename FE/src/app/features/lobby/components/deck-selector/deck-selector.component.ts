@@ -153,10 +153,6 @@ export class DeckSelectorComponent implements OnDestroy {
     if (error.startsWith('TOO_MANY_ACE_SPEC')) {
       return this.translate.instant('DECKS.VALIDATION.ACE_SPEC');
     }
-    if (error.startsWith('TOO_MANY_SPECIAL_ENERGIES')) {
-      return this.translate.instant('DECKS.VALIDATION.SPECIAL_ENERGY');
-    }
-
     return error
       ? this.translate.instant('DECKS.VALIDATION.GENERIC')
       : this.translate.instant('DECKS.VALIDATION.SIZE');

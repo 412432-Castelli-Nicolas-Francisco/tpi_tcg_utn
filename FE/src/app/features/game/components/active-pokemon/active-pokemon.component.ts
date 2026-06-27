@@ -73,17 +73,17 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         [class.side-player]="side() === 'player'"
         [class.side-opponent]="side() === 'opponent'"
         [class.drop-enabled]="dropEnabled()"
-        (click)="select.emit(p)"
-        (contextmenu)="onContextMenu($event, p)"
+        (click)="onSelect(p)"
+        (contextmenu)="onCardContextMenu($event, p)"
         (pointerenter)="onPointerEnter($event)"
         (pointermove)="onPointerMove($event)"
         (pointerleave)="onPointerLeave()"
         (pointercancel)="onPointerLeave()"
-        [attr.aria-label]="p.name + ' ' + p.currentHp + '/' + p.maxHp + ' HP'"
+        [attr.aria-label]="faceDown() ? 'Pokémon boca abajo' : p.name + ' ' + p.currentHp + '/' + p.maxHp + ' HP'"
         role="button"
-        tabindex="0"
-        (keydown.enter)="select.emit(p)"
-        (keydown.space)="select.emit(p)"
+        [attr.tabindex]="faceDown() ? -1 : 0"
+        (keydown.enter)="onSelect(p)"
+        (keydown.space)="onSelect(p)"
       >
         <div
           class="active-card"
@@ -94,7 +94,9 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
           [class.side-opponent]="side() === 'opponent'"
           [class.is-hit]="hitVisible()"
           [class.active-card--landing]="landing()"
-          [attr.data-tooltip]="activeTooltip(p)"
+          [class.active-card--face-down]="faceDown()"
+          [class.active-card--revealing]="revealing()"
+          [attr.data-tooltip]="faceDown() ? null : activeTooltip(p)"
         >
           <!-- Card image -->
           @if (!imageError()) {
@@ -168,6 +170,16 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
             <span class="badge badge--tool" [title]="toolName(p.attachedTool)">
               <span aria-hidden="true">🔧</span> {{ toolName(p.attachedTool) }}
             </span>
+          }
+
+          @if (faceDown() || revealing()) {
+            <img
+              class="setup-card-back"
+              [class.setup-card-back--revealing]="revealing()"
+              src="/card-back.png"
+              alt="Carta de Pokémon boca abajo"
+              draggable="false"
+            />
           }
 
           @if (side() === 'player' && selected() && attacksEnabled() && p.attacks.length > 0) {
@@ -280,6 +292,41 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     }
   `,
   styles: [`
+    .active-card--face-down { cursor: default; }
+    .active-card--face-down > :not(.setup-card-back) { visibility: hidden; }
+    .active-card--revealing {
+      animation: setup-card-flip 680ms cubic-bezier(.2, .75, .25, 1) both;
+      transform-style: preserve-3d;
+    }
+    .setup-card-back {
+      position: absolute;
+      inset: 0;
+      z-index: 100;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+      pointer-events: auto;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .setup-card-back--revealing {
+      animation: setup-card-back-hide 680ms step-end both;
+      pointer-events: none;
+    }
+    @keyframes setup-card-flip {
+      0% { transform: perspective(900px) rotateY(0deg); }
+      50% { transform: perspective(900px) rotateY(-90deg) scale(.98); }
+      100% { transform: perspective(900px) rotateY(0deg); }
+    }
+    @keyframes setup-card-back-hide {
+      0%, 49% { visibility: visible; }
+      50%, 100% { visibility: hidden; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .active-card--revealing,
+      .setup-card-back--revealing { animation-duration: 1ms; }
+    }
     :host { display: block; }
 
     .active-card-stack {
@@ -1224,6 +1271,7 @@ export class ActivePokemonComponent implements OnDestroy {
   private readonly translate = inject(TranslateService);
 
   readonly pokemon         = input<InPlayPokemonDTO | null>(null);
+  readonly faceDown        = input<boolean>(false);
   readonly side            = input<'player' | 'opponent'>('player');
   readonly selected        = input<boolean>(false);
   /** Hides the slot (opacity 0, no animations) while a landing flight clone is in progress. */
@@ -1264,6 +1312,21 @@ export class ActivePokemonComponent implements OnDestroy {
 
   readonly imageError = signal(false);
   readonly hovered = signal(false);
+  readonly revealing = signal(false);
+  private _wasFaceDown = false;
+  private _revealTimer: ReturnType<typeof setTimeout> | null = null;
+
+  onSelect(pokemon: InPlayPokemonDTO): void {
+    if (!this.faceDown()) this.select.emit(pokemon);
+  }
+
+  onCardContextMenu(event: MouseEvent, pokemon: InPlayPokemonDTO): void {
+    if (this.faceDown()) {
+      event.preventDefault();
+      return;
+    }
+    this.onContextMenu(event, pokemon);
+  }
 
   readonly dropEnterPredicate = (drag: CdkDrag<unknown>): boolean => {
     const card = drag.data as Card | undefined;
@@ -1338,6 +1401,19 @@ export class ActivePokemonComponent implements OnDestroy {
   private static readonly HP_ANIM_MS = 1100;
 
   constructor() {
+    effect(() => {
+      const concealed = this.faceDown();
+      if (this._wasFaceDown && !concealed) {
+        this.revealing.set(true);
+        if (this._revealTimer) clearTimeout(this._revealTimer);
+        this._revealTimer = setTimeout(() => {
+          this.revealing.set(false);
+          this._revealTimer = null;
+        }, 700);
+      }
+      this._wasFaceDown = concealed;
+    });
+
     effect(() => {
       this.pokemon();
       this.imageError.set(false);
@@ -1533,6 +1609,7 @@ export class ActivePokemonComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this._revealTimer) clearTimeout(this._revealTimer);
     // Hay hasta ~12 instancias por tablero. Sin esto, los timers/rAF de
     // animación pendientes siguen disparando (seteando signals) sobre un
     // componente ya destruido si se navega fuera de la partida a mitad de una

@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  OnDestroy,
   output,
   signal,
 } from '@angular/core';
@@ -64,14 +65,26 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
           [class.bench-slot--opponent]="side() === 'opponent'"
           [class.bench-slot--landing]="landingSlotIndex() === $index"
           [class.bench-slot--suppress-hover-lift]="suppressHoverLift()"
+          [class.bench-slot--face-down]="!!slot && faceDown()"
+          [class.bench-slot--revealing]="!!slot && revealing()"
+          [style.--flip-delay]="$index * 70 + 'ms'"
           [class.bench-slot--hit]="!!slotHit($index)"
           [class.bench-slot--koing]="slotKoing($index)"
-          [attr.data-tooltip]="slot ? benchTooltip(slot) : emptyTooltip()"
-          [attr.aria-label]="slot ? benchTooltip(slot) : emptyTooltip()"
-          (click)="slot && slotSelected.emit({ pokemon: slot, index: $index })"
-          (contextmenu)="slot && onContextMenu($event, slot)"
+          [attr.data-tooltip]="slot ? (faceDown() ? null : benchTooltip(slot)) : emptyTooltip()"
+          [attr.aria-label]="slot ? (faceDown() ? 'Pokémon en Banca boca abajo' : benchTooltip(slot)) : emptyTooltip()"
+          (click)="slot && onSlotClick(slot, $index)"
+          (contextmenu)="slot && onSlotContextMenu($event, slot)"
         >
           @if (slot) {
+            @if (faceDown() || revealing()) {
+              <img
+                class="setup-card-back"
+                [class.setup-card-back--revealing]="revealing()"
+                src="/card-back.png"
+                alt="Carta de Pokémon en Banca boca abajo"
+                draggable="false"
+              />
+            }
             <button
               class="bench-zoom"
               type="button"
@@ -180,6 +193,47 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
   `,
   styles: [`
     :host { display: block; }
+
+    .bench-slot--face-down { cursor: default; }
+    .bench-slot--face-down > :not(.setup-card-back) { visibility: hidden; }
+    .bench-slot--revealing {
+      animation: setup-bench-card-flip 620ms cubic-bezier(.2, .75, .25, 1) both;
+      animation-delay: var(--flip-delay, 0ms);
+      transform-style: preserve-3d;
+    }
+    .setup-card-back {
+      position: absolute;
+      inset: 0;
+      z-index: 100;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+      pointer-events: auto;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .setup-card-back--revealing {
+      animation: setup-bench-card-back-hide 620ms step-end both;
+      animation-delay: var(--flip-delay, 0ms);
+      pointer-events: none;
+    }
+    @keyframes setup-bench-card-flip {
+      0% { transform: perspective(700px) rotateY(0deg); }
+      50% { transform: perspective(700px) rotateY(-90deg) scale(.97); }
+      100% { transform: perspective(700px) rotateY(0deg); }
+    }
+    @keyframes setup-bench-card-back-hide {
+      0%, 49% { visibility: visible; }
+      50%, 100% { visibility: hidden; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bench-slot--revealing,
+      .setup-card-back--revealing {
+        animation-duration: 1ms;
+        animation-delay: 0ms;
+      }
+    }
 
     /* ── Bench row ──────────────────────────────────────────────────── */
     .bench {
@@ -798,12 +852,13 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
   `],
   host: { class: 'block h-full' },
 })
-export class BenchZoneComponent {
+export class BenchZoneComponent implements OnDestroy {
   readonly energyIconUrl = energyIconUrl;
 
   private readonly translate = inject(TranslateService);
 
   readonly bench          = input<InPlayPokemonDTO[]>([]);
+  readonly faceDown       = input<boolean>(false);
   readonly energySummariesByPokemon = input<Record<string, AttachedEnergySummary[]>>({});
   readonly connectedLists = input<string[]>([]);
   readonly selectedIndex  = input<number>(-1);
@@ -845,8 +900,36 @@ export class BenchZoneComponent {
   readonly zoomRequested = output<{ cardId: string; pokemon: InPlayPokemonDTO }>();
 
   readonly imageErrors = signal<boolean[]>(Array(BENCH_SIZE).fill(false));
+  readonly revealing = signal(false);
+  private _wasFaceDown = false;
+  private _revealTimer: ReturnType<typeof setTimeout> | null = null;
+
+  onSlotClick(pokemon: InPlayPokemonDTO, index: number): void {
+    if (!this.faceDown()) this.slotSelected.emit({ pokemon, index });
+  }
+
+  onSlotContextMenu(event: MouseEvent, pokemon: InPlayPokemonDTO): void {
+    if (this.faceDown()) {
+      event.preventDefault();
+      return;
+    }
+    this.onContextMenu(event, pokemon);
+  }
 
   constructor() {
+    effect(() => {
+      const concealed = this.faceDown();
+      if (this._wasFaceDown && !concealed) {
+        this.revealing.set(true);
+        if (this._revealTimer) clearTimeout(this._revealTimer);
+        this._revealTimer = setTimeout(() => {
+          this.revealing.set(false);
+          this._revealTimer = null;
+        }, 1000);
+      }
+      this._wasFaceDown = concealed;
+    });
+
     effect(() => {
       // Reset image errors when bench changes.
       this.bench();
@@ -926,6 +1009,10 @@ export class BenchZoneComponent {
         this._statusAppliedTimers[idx] = null;
       }, 1200);
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this._revealTimer) clearTimeout(this._revealTimer);
   }
 
   slotHit(index: number): DamageEventVM | null {

@@ -18,7 +18,6 @@ public class DeckValidationService {
     private static final int REQUIRED_TOTAL = 60;
     private static final int MAX_COPIES_PER_NAME = 4;
     private static final int MAX_ACE_SPEC = 1;
-    private static final int MAX_SPECIAL_ENERGIES = 4;
 
     public ValidationResponse validate(List<DeckCard> deckCards, Map<String, Card> cardMap) {
         List<String> errors = new ArrayList<>();
@@ -34,7 +33,6 @@ public class DeckValidationService {
         Map<String, Integer> countByName = new HashMap<>();
         boolean hasBasicPokemon = false;
         int aceSpecCount = 0;
-        int specialEnergyCount = 0;
 
         for (DeckCard dc : deckCards) {
             Card card = cardMap.get(dc.getCardId());
@@ -48,8 +46,6 @@ public class DeckValidationService {
 
             boolean isBasicEnergy = "Energy".equalsIgnoreCase(supertype)
                 && subtypes.stream().anyMatch(s -> "Basic".equalsIgnoreCase(s));
-            boolean isSpecialEnergy = "Energy".equalsIgnoreCase(supertype)
-                && subtypes.stream().anyMatch(s -> "Special".equalsIgnoreCase(s));
             boolean isPokemon = "Pokémon".equalsIgnoreCase(supertype) || "Pokemon".equalsIgnoreCase(supertype);
             boolean isBasicPokemon = isPokemon
                 && subtypes.stream().anyMatch(s -> "Basic".equalsIgnoreCase(s))
@@ -66,12 +62,8 @@ public class DeckValidationService {
                 aceSpecCount += dc.getQuantity();
             }
 
-            // R-DECK-07: track Special Energies
-            if (isSpecialEnergy) {
-                specialEnergyCount += dc.getQuantity();
-            }
-
-            // R-DECK-03/04/06: basic energies are unlimited, everything else counts toward name limit
+            // Basic energies are unlimited; every other card, including each Special Energy name,
+            // is subject to the general four-copies-per-name rule.
             if (!isBasicEnergy) {
                 countByName.merge(card.getName(), dc.getQuantity(), (a, b) -> a + b);
             }
@@ -92,11 +84,6 @@ public class DeckValidationService {
         // R-DECK-05: max 1 ACE SPEC
         if (aceSpecCount > MAX_ACE_SPEC) {
             errors.add("TOO_MANY_ACE_SPEC: deck can only contain 1 ACE SPEC card (current: " + aceSpecCount + ")");
-        }
-
-        // R-DECK-07: max 4 Special Energies
-        if (specialEnergyCount > MAX_SPECIAL_ENERGIES) {
-            errors.add("TOO_MANY_SPECIAL_ENERGIES: deck can contain at most 4 Special Energy cards (current: " + specialEnergyCount + ")");
         }
 
         return new ValidationResponse(errors.isEmpty(), errors);
