@@ -583,6 +583,18 @@
       "DRAGON": "Dragon",
       "COLORLESS": "Colorless"
     },
+    "SUBTYPES_LIST": {
+      "BASIC": "Basic",
+      "STAGE_1": "Stage 1",
+      "STAGE_2": "Stage 2",
+      "EX": "EX",
+      "MEGA": "MEGA",
+      "ITEM": "Item",
+      "SUPPORTER": "Supporter",
+      "STADIUM": "Stadium",
+      "POKEMON_TOOL": "Pokémon Tool",
+      "SPECIAL": "Special"
+    },
     "DETAIL": {
       "LOADING": "Loading card details",
       "ERROR_HINT": "Close this panel and try another card.",

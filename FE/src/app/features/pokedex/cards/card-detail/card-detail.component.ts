@@ -23,6 +23,7 @@ import { NgIconComponent } from '@ng-icons/core';
 import { Card, Weakness, Resistance, isPokemonSupertype } from '../../../../shared/models/card.models';
 import { AnimationService } from '../../../../core/services/animation.service';
 import { CardService } from '../../../../shared/services/card.service';
+import { RarityService } from '../../../shop/services/rarity.service';
 import { InPlayPokemonDTO } from '../../../game/game-board/game.models';
 import { energyIconUrl } from '../../../game/utils/energy-icon.utils';
 
@@ -42,14 +43,6 @@ const RARITY_GLOWS: Record<string, string> = {
   holo: 'rgba(201,162,39,0.55)',
   legendary: 'rgba(245,158,11,0.7)',
 };
-const RARITY_LABELS: Record<string, string> = {
-  common: 'Common',
-  uncommon: 'Uncommon',
-  rare: 'Rare',
-  epic: 'Epic',
-  holo: 'Holo Rare',
-  legendary: 'Legendary',
-};
 
 @Component({
   selector: 'app-card-detail',
@@ -67,7 +60,6 @@ const RARITY_LABELS: Record<string, string> = {
         [class.match-detail-overlay]="displayMode === 'match'"
         [style.--rarity-color]="rarityColor(rk)"
         [style.--rarity-glow]="rarityGlow(rk)"
-        (click)="close.emit()"
         role="dialog"
         aria-modal="true"
       >
@@ -98,7 +90,7 @@ const RARITY_LABELS: Record<string, string> = {
                     @for (subtype of cardValue.subtypes; track subtype) {
                       <span>{{ subtype }}</span>
                     }
-                    <span>{{ rarityLabel(rk) }}</span>
+                    <span>{{ rarityLabel(cardValue.rarity ?? '') }}</span>
                     @if (cardValue.number) {
                       <span>#{{ cardValue.number }}</span>
                     }
@@ -254,7 +246,7 @@ const RARITY_LABELS: Record<string, string> = {
             <div class="rarity-pulse" [style.--rarity-color]="rarityColor(rk)"></div>
             <div class="card-spotlight-stage" (click)="$event.stopPropagation()">
               <div class="spotlight-card-column">
-                <div class="spot-eyebrow">* {{ rarityLabel(rk) }}</div>
+                <div class="spot-eyebrow">* {{ rarityLabel(cardValue.rarity ?? '') }}</div>
                 <div class="spot-card-tilt-wrap">
                   <img [src]="cardValue.imageLargeUrl" [alt]="cardValue.name" class="spot-card-img-bare" 
                        [class]="'rarity-' + rk + (hasShimmer(rk) ? ' has-shimmer' : '')" />
@@ -306,7 +298,7 @@ const RARITY_LABELS: Record<string, string> = {
               }
             </div>
             <div class="panel-header-right">
-              <span class="rarity-eyebrow">* {{ rarityLabel(rk) }}</span>
+              <span class="rarity-eyebrow">* {{ rarityLabel(cardValue.rarity ?? '') }}</span>
               @if (collectionCount) {
                 <span class="collection-count-badge">x{{ collectionCount }}</span>
               }
@@ -342,7 +334,7 @@ const RARITY_LABELS: Record<string, string> = {
                         <div class="back-combat-group">
                           <span class="back-combat-label">{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</span>
                           @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
-                            <span class="back-combat-val">{{ weakness.type }} {{ weakness.value }}</span>
+                            <span class="back-combat-val">{{ translatedType(weakness.type) }} {{ weakness.value }}</span>
                           }
                         </div>
                       }
@@ -350,7 +342,7 @@ const RARITY_LABELS: Record<string, string> = {
                         <div class="back-combat-group">
                           <span class="back-combat-label">{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</span>
                           @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
-                            <span class="back-combat-val">{{ resistance.type }} {{ resistance.value }}</span>
+                            <span class="back-combat-val">{{ translatedType(resistance.type) }} {{ resistance.value }}</span>
                           }
                         </div>
                       }
@@ -491,7 +483,7 @@ const RARITY_LABELS: Record<string, string> = {
               </div>
             </div>
             <div class="fullscreen-extra">
-              <span class="rarity-eyebrow">* {{ rarityLabel(rk) }}</span>
+              <span class="rarity-eyebrow">* {{ rarityLabel(cardValue.rarity ?? '') }}</span>
               @if (collectionCount) {
                 <span class="collection-count-badge">x{{ collectionCount }}</span>
               }
@@ -521,7 +513,7 @@ const RARITY_LABELS: Record<string, string> = {
                         <div class="back-combat-group">
                           <span class="back-combat-label">{{ 'POKEDEX.DETAIL.WEAKNESSES' | translate }}</span>
                           @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
-                            <span class="back-combat-val">{{ weakness.type }} {{ weakness.value }}</span>
+                            <span class="back-combat-val">{{ translatedType(weakness.type) }} {{ weakness.value }}</span>
                           }
                         </div>
                       }
@@ -529,7 +521,7 @@ const RARITY_LABELS: Record<string, string> = {
                         <div class="back-combat-group">
                           <span class="back-combat-label">{{ 'POKEDEX.DETAIL.RESISTANCES' | translate }}</span>
                           @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
-                            <span class="back-combat-val">{{ resistance.type }} {{ resistance.value }}</span>
+                            <span class="back-combat-val">{{ translatedType(resistance.type) }} {{ resistance.value }}</span>
                           }
                         </div>
                       }
@@ -572,17 +564,17 @@ const RARITY_LABELS: Record<string, string> = {
               }
               @if (cardValue.weaknesses?.length) {
                 <div class="fs-stat">
-                  <span class="fs-stat-label">Weak</span>
+                  <span class="fs-stat-label">{{ 'POKEDEX.DETAIL.WEAK_SHORT' | translate }}</span>
                   @for (weakness of cardValue.weaknesses; track matchupKey(weakness)) {
-                    <span>{{ weakness.type }} {{ weakness.value }}</span>
+                    <span>{{ translatedType(weakness.type) }} {{ weakness.value }}</span>
                   }
                 </div>
               }
               @if (cardValue.resistances?.length) {
                 <div class="fs-stat">
-                  <span class="fs-stat-label">Resist</span>
+                  <span class="fs-stat-label">{{ 'POKEDEX.DETAIL.RESIST_SHORT' | translate }}</span>
                   @for (resistance of cardValue.resistances; track matchupKey(resistance)) {
-                    <span>{{ resistance.type }} {{ resistance.value }}</span>
+                    <span>{{ translatedType(resistance.type) }} {{ resistance.value }}</span>
                   }
                 </div>
               }
@@ -675,7 +667,7 @@ const RARITY_LABELS: Record<string, string> = {
         } @else if (cardValue) {
 
           <div class="split-left">
-            <div class="sr-rarity-eyebrow">★ {{ rarityLabel(rk) }}</div>
+            <div class="sr-rarity-eyebrow">★ {{ rarityLabel(cardValue.rarity ?? '') }}</div>
             <div class="split-card-scene" #splitCardEl>
               <!-- Estructura ÚNICA para TODAS las cartas (estilo simeydotme/pokemon-cards-css):
                    mismo contenedor, tamaño, tilt, giro 360° y dorso. El holo es sólo la capa
@@ -832,7 +824,7 @@ const RARITY_LABELS: Record<string, string> = {
             } @else if (cardValue.supertype === 'Trainer') {
 
               @if (cardValue.subtypes?.length) {
-                <span class="sr-subtype-badge">{{ cardValue.subtypes?.[0] }}</span>
+                <span class="sr-subtype-badge">{{ translatedSubtype(cardValue.subtypes![0]) }}</span>
               }
 
               @if (cardValue.rules?.length) {
@@ -858,7 +850,7 @@ const RARITY_LABELS: Record<string, string> = {
                 </section>
               } @else {
                 <p class="sr-energy-flavor">
-                  {{ 'POKEDEX.DETAIL.PROVIDES_ENERGY' | translate:{ type: cardValue.types?.[0] ?? '' } }}
+                  {{ 'POKEDEX.DETAIL.PROVIDES_ENERGY' | translate:{ type: translatedType(cardValue.types?.[0] ?? '') } }}
                 </p>
               }
 
@@ -1947,6 +1939,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   private readonly elRef = inject(ElementRef);
   private readonly zone = inject(NgZone);
   private readonly translate = inject(TranslateService);
+  private readonly rarityService = inject(RarityService);
 
   private flotacionTL: gsap.core.Timeline | null = null;
   private glowTL: gsap.core.Timeline | null = null;
@@ -2342,7 +2335,8 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   rarityKey(card: Card): string {
     const r = (card.rarity ?? '').toLowerCase();
     if (r.includes('legend') || r.includes('secret')) return 'legendary';
-    if (r.includes('ultra') || r.includes('full art')) return 'holo';
+    if (r.includes('holo') && r.includes('ex')) return 'legendary';
+    if (r.includes('ultra') || r.includes('full art')) return 'epic';
     if (r.includes('rare holo') || r.includes('holo')) return 'holo';
     if (r.includes('rare')) return 'rare';
     if (r.includes('uncommon')) return 'uncommon';
@@ -2351,7 +2345,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
 
   rarityColor(rk: string): string { return RARITY_COLORS[rk] ?? RARITY_COLORS['common']; }
   rarityGlow(rk: string): string  { return RARITY_GLOWS[rk]  ?? RARITY_GLOWS['common']; }
-  rarityLabel(rk: string): string { return RARITY_LABELS[rk] ?? 'Common'; }
+  rarityLabel(rarity: string): string { return this.rarityService.getLabel(rarity); }
   hasShimmer(rk: string): boolean { return ['rare','epic','holo','legendary'].includes(rk); }
   hasCosmos(rk: string): boolean  { return ['epic','holo','legendary'].includes(rk); }
 
@@ -2393,22 +2387,34 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     const parts: string[] = [];
     const st = card.supertype;
     if (isPokemonSupertype(st)) {
-      parts.push('Pokémon');
-      if (card.subtypes?.length) parts.push(card.subtypes.join(' / '));
-      if (card.types?.length) parts.push(card.types.join(' • '));
+      parts.push(this.translate.instant('POKEDEX.FILTER.POKEMON'));
+      if (card.subtypes?.length) parts.push(card.subtypes.map(s => this.translatedSubtype(s)).join(' / '));
+      if (card.types?.length) parts.push(card.types.map(t => this.translatedType(t)).join(' • '));
     } else if (st === 'Trainer') {
-      parts.push('Trainer');
-      if (card.subtypes?.length) parts.push(card.subtypes.join(' / '));
+      parts.push(this.translate.instant('POKEDEX.FILTER.TRAINER'));
+      if (card.subtypes?.length) parts.push(card.subtypes.map(s => this.translatedSubtype(s)).join(' / '));
     } else if (st === 'Energy') {
-      parts.push('Energy');
-      if (card.subtypes?.length) parts.push(card.subtypes.join(' / '));
+      parts.push(this.translate.instant('POKEDEX.FILTER.ENERGY'));
+      if (card.subtypes?.length) parts.push(card.subtypes.map(s => this.translatedSubtype(s)).join(' / '));
     }
     return parts.join(' — ') || '';
+  }
+
+  translatedSubtype(subtype: string): string {
+    const key = `POKEDEX.SUBTYPES_LIST.${subtype.toUpperCase().replace(/É/g, 'E').replace(/[\s-]+/g, '_')}`;
+    const translated = this.translate.instant(key);
+    return translated !== key ? translated : subtype;
   }
 
   translatedTypes(types: string[] | undefined): string {
     if (!types || !types.length) return '';
     return types.map(t => this.translate.instant(`POKEDEX.TYPES_LIST.${t.toUpperCase()}`)).join(', ');
+  }
+
+  translatedType(type: string): string {
+    const key = `POKEDEX.TYPES_LIST.${type.toUpperCase()}`;
+    const translated = this.translate.instant(key);
+    return translated !== key ? translated : type;
   }
 
   translatedRetreatCost(costs: string[] | undefined): string {

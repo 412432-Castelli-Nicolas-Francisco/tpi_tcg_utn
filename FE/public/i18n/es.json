@@ -583,6 +583,18 @@
       "DRAGON": "Dragón",
       "COLORLESS": "Incolora"
     },
+    "SUBTYPES_LIST": {
+      "BASIC": "Básico",
+      "STAGE_1": "Fase 1",
+      "STAGE_2": "Fase 2",
+      "EX": "EX",
+      "MEGA": "MEGA",
+      "ITEM": "Objeto",
+      "SUPPORTER": "Apoyo",
+      "STADIUM": "Estadio",
+      "POKEMON_TOOL": "Herramienta Pokémon",
+      "SPECIAL": "Especial"
+    },
     "DETAIL": {
       "LOADING": "Cargando detalles de la carta",
       "ERROR_HINT": "Cerrá este panel y probá con otra carta.",
@@ -597,6 +609,8 @@
       "ABILITIES": "Habilidades",
       "WEAKNESSES": "Debilidades",
       "RESISTANCES": "Resistencias",
+      "WEAK_SHORT": "DEB",
+      "RESIST_SHORT": "RES",
       "NUMBER": "Número",
       "HP": "PV",
       "ENERGY": "Energía",
@@ -609,6 +623,7 @@
       "RETREAT": "Retirada",
       "RETREAT_VALUE": "Valor de Retirada",
       "CARD_DETAILS": "detalles de carta",
+      "PROVIDES_ENERGY": "Proporciona Energía {{type}} al ser unida a un Pokémon.",
       "MATCH": {
         "CURRENT_HP": "PV Actual",
         "HP": "PV",
@@ -741,8 +756,8 @@
     "TOTAL_COPIES": "Copias Totales",
     "PROGRESS_LABEL": "Progreso de la Pokedex",
     "FILTER_POKEMON": "Pokemon",
-    "FILTER_TRAINER": "Trainer",
-    "FILTER_ENERGY": "Energy",
+    "FILTER_TRAINER": "Entrenador",
+    "FILTER_ENERGY": "Energía",
     "FILTER_COLLECTIBLE": "Coleccionables",
     "FILTER_SHOW_ALL": "Mostrar Todo",
     "SEARCH_PLACEHOLDER": "Buscar carta",
