@@ -112,6 +112,10 @@ export class AudioService {
     this.playlistFadeMs = fadeMs;
     this.playlistActive = true;
 
+    // Arrancar la playlist en un track al azar: así volver al bg default desde
+    // tienda/play (o entrar al launcher) no suena siempre con la misma canción.
+    const startIndex = this.pickPlaylistStartIndex();
+
     if (shouldFadeOut) {
       this.cancelFade();
       this.duckMusic(current!, 0, fadeMs, () => {
@@ -121,11 +125,20 @@ export class AudioService {
         current!.currentTime = 0;
         current!.onended = null;
         this.currentMusicKey = null;
-        this.advancePlaylistTo(0);
+        this.advancePlaylistTo(startIndex);
       });
     } else {
-      this.advancePlaylistTo(0);
+      this.advancePlaylistTo(startIndex);
     }
+  }
+
+  /** Índice aleatorio para arrancar la playlist, evitando repetir el último track. */
+  private pickPlaylistStartIndex(): number {
+    const len = this.playlist.length;
+    if (len <= 1) return 0;
+    let index = Math.floor(Math.random() * len);
+    if (index === this.playlistIndex) index = (index + 1) % len;
+    return index;
   }
 
   private playlistTracksMatch(tracks: string[]): boolean {
@@ -353,8 +366,12 @@ export class AudioService {
    * - epic: duckea fuerte, volumen alto
    * - rare: duckea suave
    * - common: playback exclusivo normal
+   *
+   * Con `duck = false` el SFX suena a su volumen por rareza pero NO toca la
+   * música (la deja sonar a su nivel normal), p. ej. durante la apertura de
+   * sobres, donde el tema de fondo no debe atenuarse.
    */
-  playSfxRarity(src: string, tier: 'common' | 'rare' | 'epic' | 'legendary'): void {
+  playSfxRarity(src: string, tier: 'common' | 'rare' | 'epic' | 'legendary', duck = true): void {
     if (!this.settingsService.sfxEnabled()) return;
 
     const base = this.settingsService.sfxVolume() / 100;
@@ -379,7 +396,7 @@ export class AudioService {
     const musicAudio = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
     const originalVolume = musicAudio?.volume ?? 0;
 
-    if ((tier === 'legendary' || tier === 'epic') && musicAudio && this.settingsService.musicEnabled()) {
+    if (duck && (tier === 'legendary' || tier === 'epic') && musicAudio && this.settingsService.musicEnabled()) {
       const duckTarget  = tier === 'legendary' ? 0.04 : 0.10;
       const duckMs      = tier === 'legendary' ? 150  : 200;
       const unduckMs    = tier === 'legendary' ? 1200 : 900;
@@ -489,13 +506,23 @@ export class AudioService {
     }
   }
 
+  /**
+   * Asigna el volumen clampeado a [0,1]. Las interpolaciones por rAF pueden
+   * calcular valores mínimamente fuera de rango (overshoot por timing/redondeo,
+   * sobre todo cuando un fade y un duck escriben el mismo audio a la vez); sin
+   * el clamp, el navegador lanza IndexSizeError al asignar p. ej. -0.0038.
+   */
+  private setVolume(audio: HTMLAudioElement, v: number): void {
+    audio.volume = v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+
   private duckMusic(audio: HTMLAudioElement, targetVolume: number, durationMs: number, onDone: () => void): void {
     if (this.duckRafId) cancelAnimationFrame(this.duckRafId);
     const start = performance.now();
     const fromVolume = audio.volume;
     const step = (now: number) => {
       const progress = Math.min((now - start) / durationMs, 1);
-      audio.volume = fromVolume + (targetVolume - fromVolume) * progress;
+      this.setVolume(audio, fromVolume + (targetVolume - fromVolume) * progress);
       if (progress < 1) {
         this.duckRafId = requestAnimationFrame(step);
       } else {
@@ -512,7 +539,7 @@ export class AudioService {
     const fromVolume = audio.volume;
     const step = (now: number) => {
       const progress = Math.min((now - start) / durationMs, 1);
-      audio.volume = fromVolume + (targetVolume - fromVolume) * progress;
+      this.setVolume(audio, fromVolume + (targetVolume - fromVolume) * progress);
       if (progress < 1) {
         this.duckRafId = requestAnimationFrame(step);
       } else {
@@ -540,7 +567,7 @@ export class AudioService {
       const elapsed = now - start;
       const progress = Math.min(elapsed / durationMs, 1);
       const target = this.settingsService.musicVolume() / 100;
-      audio.volume = target * progress;
+      this.setVolume(audio, target * progress);
       if (progress < 1 && this.settingsService.musicEnabled()) {
         this.fadeRafId = requestAnimationFrame(step);
       } else {
