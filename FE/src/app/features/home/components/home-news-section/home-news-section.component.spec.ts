@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HomeNewsSection } from './home-news-section';
+import { HomeNewsSectionComponent } from './home-news-section.component';
 import { CardService } from '../../../../shared/services/card.service';
 import { HomeService } from '../../home.service';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -7,9 +7,9 @@ import { of } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 
-describe('HomeNewsSection', () => {
-  let fixture: ComponentFixture<HomeNewsSection>;
-  let component: HomeNewsSection;
+describe('HomeNewsSectionComponent', () => {
+  let fixture: ComponentFixture<HomeNewsSectionComponent>;
+  let component: HomeNewsSectionComponent;
 
   beforeEach(async () => {
     const cardSpy = jasmine.createSpyObj('CardService', [
@@ -23,7 +23,7 @@ describe('HomeNewsSection', () => {
     homeSpy.getWeeklyActivePokemon.and.returnValue(of(null));
 
     await TestBed.configureTestingModule({
-      imports: [HomeNewsSection],
+      imports: [HomeNewsSectionComponent],
       providers: [
         provideTranslateService(),
         provideHttpClient(),
@@ -33,7 +33,7 @@ describe('HomeNewsSection', () => {
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(HomeNewsSection);
+    fixture = TestBed.createComponent(HomeNewsSectionComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

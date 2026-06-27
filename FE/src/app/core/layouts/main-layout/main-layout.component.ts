@@ -3,7 +3,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -39,6 +38,7 @@ import { LAUNCHER_ENTRY_KEY } from '../../../features/auth/shared/auth.service';
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:click)': 'closeContextMenu()' },
 })
 export class MainLayoutComponent implements OnInit, OnDestroy {
   @ViewChild('bgCanvas', { static: true })
@@ -82,8 +82,6 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
         this.entryTransitionTimer = null;
       }, 560);
     }
-    // Call initialize if available on the service; guard and cast to avoid TS error
-    (this.launcherCanvasService as any).initialize?.(this.canvasRef.nativeElement);
     this.shopService.getBalance().subscribe({ error: () => {} });
     this.launcherCanvasService.init(this.canvasRef.nativeElement);
     this.syncCanvasWithRoute();
@@ -98,7 +96,6 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     this.launcherCanvasService.destroy();
   }
 
-  @HostListener('document:click')
   closeContextMenu(): void {
     this.friendService.closeContextMenu();
   }

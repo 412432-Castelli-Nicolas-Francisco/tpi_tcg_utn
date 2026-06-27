@@ -483,11 +483,15 @@ describe('CardDetailComponent', () => {
     expect(component.close.emit).toHaveBeenCalled();
   }));
 
-  // ── ngOnChanges con displayMode ───────────────────────────────────────────
+  // ── cambio de displayMode resetea showCardBack ────────────────────────────
 
-  it('ngOnChanges con displayMode resetea showCardBack', () => {
+  it('cambiar displayMode resetea showCardBack', () => {
+    fixture.componentRef.setInput('cardId', detailCard.id);
+    fixture.componentRef.setInput('displayMode', 'collection');
+    fixture.detectChanges();
     component.showCardBack.set(true);
-    component.ngOnChanges({ displayMode: { currentValue: 'panel', previousValue: 'collection', firstChange: false, isFirstChange: () => false } });
+    fixture.componentRef.setInput('displayMode', 'panel');
+    fixture.detectChanges();
     expect(component.showCardBack()).toBeFalse();
   });
 

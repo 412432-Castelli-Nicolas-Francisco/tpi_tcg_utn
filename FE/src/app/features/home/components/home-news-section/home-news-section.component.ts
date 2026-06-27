@@ -40,7 +40,7 @@ function shuffle<T>(arr: T[]): T[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'home-news-section' },
 })
-export class HomeNewsSection implements OnInit {
+export class HomeNewsSectionComponent implements OnInit {
   private readonly cardService = inject(CardService);
   private readonly homeService = inject(HomeService);
   private readonly destroyRef  = inject(DestroyRef);
