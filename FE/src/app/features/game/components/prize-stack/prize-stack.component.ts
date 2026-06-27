@@ -90,7 +90,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       border-radius: 8px;
       background: var(--prize-back, #05070c);
       border: 2px solid #c9a227;
-      transform: translateX(calc(var(--i) * 12px)) translateY(calc(var(--i) * -1.5px));
+      transform: translateX(calc(var(--i) * 12px));
       animation: prize-spread 600ms ease-out both;
       box-shadow: 0 4px 10px rgba(0,0,0,.45), var(--prize-edge-shadow, 3px 3px 0 rgba(0,0,0,.50));
       display: flex;
@@ -117,16 +117,14 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       --prize-back: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 60%, #0f172a 100%);
       --prize-edge-shadow: 3px 3px 0 rgba(0,0,0,.55);
     }
-    /* Player side: center the spread horizontally inside the stack. The
-       parent zone already aligns this component to its lower edge, so an
-       additional vertical translation would move the cards out of the box. */
+    /* Keep both prize piles centered consistently inside their zones. */
     :host(.side--player) .stack {
       display: flex;
       flex-direction: column;
       align-items: center;
     }
     :host(.side--player) .pile {
-      margin-top: auto;
+      transform: translateY(5%);
     }
     :host(.side--opponent) .card-back {
       --prize-back: linear-gradient(135deg, #7f1d1d 0%, #450a0a 60%, #1a0a0a 100%);
@@ -156,6 +154,21 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     :host(.side--player) .prize-controls {
       top: auto;
       bottom: calc(100% + 4px);
+    }
+
+    /* Notebook boards place prize zones flush against the left edge. Keep the
+       controls inside that zone instead of centering their full width outside
+       the viewport. */
+    @media (min-width: 821px) and (max-width: 1500px),
+           (min-width: 821px) and (max-height: 820px) {
+      .prize-controls {
+        left: 0;
+        transform: none;
+      }
+
+      :host(.side--player) .prize-controls {
+        left: 0;
+      }
     }
     .badge { display: flex; flex-direction: column; align-items: center; padding: 2px 8px; background: rgba(0,0,0,.6); border: 1px solid var(--cta-yellow); border-radius: 4px; color: var(--cta-yellow); line-height: 1; }
     .label { font-size: .55rem; font-weight: 500; letter-spacing: .1em; }
@@ -196,7 +209,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     }
     @keyframes prize-spread {
       from { transform: translateX(0) translateY(0); }
-      to   { transform: translateX(calc(var(--i) * 12px)) translateY(calc(var(--i) * -1.5px)); }
+      to   { transform: translateX(calc(var(--i) * 12px)); }
     }
     @keyframes prize-leave {
       to { transform: translateX(52px) translateY(32px) scale(1.1); opacity: 0; }
@@ -218,7 +231,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       }
 
       :host(.side--player) .pile {
-        transform: none;
+        transform: translateY(5%);
       }
 
       .prize-controls {

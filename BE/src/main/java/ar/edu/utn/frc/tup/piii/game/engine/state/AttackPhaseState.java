@@ -23,6 +23,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 import ar.edu.utn.frc.tup.piii.game.engine.service.KnockOutResolver;
+import ar.edu.utn.frc.tup.piii.game.engine.service.DamageNarration;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
 import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
@@ -221,6 +222,7 @@ public class AttackPhaseState extends AbstractEmptyState {
         confDmg.put("direct", true);
         confDmg.put("selfDamage", true);
         confDmg.put("selfDamageCause", "CONFUSION");
+        confDmg.put("damageSteps", DamageNarration.direct("CONFUSION", 30, attacker.getCardId(), ""));
         ctx.enqueueEvent(GameEvent.builder()
             .eventType(DAMAGE_DEALT)
             .gameId(ctx.getGameId())
@@ -557,6 +559,8 @@ public class AttackPhaseState extends AbstractEmptyState {
                 "weaknessApplied", false,
                 "resistanceApplied", false,
                 "finalDamage", amount,
+                "damageSteps", DamageNarration.direct("BENCH_DAMAGE", amount,
+                    attacker == null ? "" : attacker.getCardId(), ""),
                 "direct", true
             ))
             .build());

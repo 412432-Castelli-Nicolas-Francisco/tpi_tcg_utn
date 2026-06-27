@@ -131,6 +131,13 @@ public class AttackEffectParser {
         Pattern.compile(
             "flip (\\d+) coins?\\.\\s*for each heads,? attach (?:a|an|\\d+) ([a-z]+) energy(?: card)?\\s+from your discard pile to your benched pokemon"
         );
+    // "Attach a Darkness Energy card from your discard pile to 1 of your
+    // Benched Pokémon." (Yveltal XY1 78 / Oblivion Wing). Requiring the attach
+    // clause to start the text or a sentence avoids also matching Seafaring.
+    private static final Pattern ATTACH_DISCARD_ENERGY_PAT =
+        Pattern.compile(
+            "(?:^|\\.\\s*)attach (a|an|\\d+) ([a-z]+) energy(?: card)?\\s+from your discard pile to (?:1 of )?your benched pokemon"
+        );
 
     private final ObjectMapper objectMapper;
 
@@ -366,6 +373,16 @@ public class AttackEffectParser {
                 .put("coins", Integer.parseInt(m.group(1)))
                 .put("energyType", capitalize(m.group(2)));
             effects.add(new ParsedAttackEffect(cardId, attackName, "ATTACH_DISCARD_ENERGY_ON_FLIP", p));
+        }
+
+        m = ATTACH_DISCARD_ENERGY_PAT.matcher(normalized);
+        if (m.find()) {
+            int count = "a".equals(m.group(1)) || "an".equals(m.group(1))
+                ? 1 : Integer.parseInt(m.group(1));
+            ObjectNode p = objectMapper.createObjectNode()
+                .put("count", count)
+                .put("energyType", capitalize(m.group(2)));
+            effects.add(new ParsedAttackEffect(cardId, attackName, "ATTACH_DISCARD_ENERGY", p));
         }
 
         return effects;

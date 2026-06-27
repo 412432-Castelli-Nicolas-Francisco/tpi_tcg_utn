@@ -237,7 +237,8 @@ public class StatusEffectManager {
                 "targetInstanceId", pokemon.getInstanceId(),
                 "pokemonName", safeName(pokemon),
                 "source", source.name(),
-                "amount", amount
+                "amount", amount,
+                "damageSteps", DamageNarration.direct(source.name(), amount, pokemon.getCardId(), "")
             ))
             .build());
     }

@@ -4,7 +4,9 @@ import { of } from 'rxjs';
 import { DamageBreakdownOverlayComponent } from './damage-breakdown-overlay.component';
 
 class EmptyTranslationLoader implements TranslateLoader {
-  getTranslation() { return of({}); }
+  getTranslation() {
+    return of({ GAME: { DAMAGE_CALC: { ENERGY_BONUS: '{{count}} Energies × {{perEnergy}}' } } });
+  }
 }
 
 describe('DamageBreakdownOverlayComponent', () => {
@@ -42,6 +44,47 @@ describe('DamageBreakdownOverlayComponent', () => {
     expect(text).toContain('+20');
     expect(text).toContain('−20');
     expect(fixture.nativeElement.querySelector('[data-resistance]')).not.toBeNull();
+  });
+
+  it('shows how attached energies contribute to variable damage', () => {
+    fixture.componentRef.setInput('breakdown', {
+      tick: 2,
+      attackerName: 'Yveltal-EX',
+      defenderName: 'Xerneas-EX',
+      attackName: 'Evil Ball',
+      baseDamage: 20,
+      damageSteps: [
+        { kind: 'BASE', sourceKey: 'DAMAGE_BASE', amount: 20, valueBefore: 0, valueAfter: 20 },
+        { kind: 'ADD', sourceKey: 'ENERGY_BONUS_BOTH_ACTIVE', amount: 60, valueBefore: 20,
+          valueAfter: 80, count: 3, unitAmount: 20 },
+      ],
+      preResistanceDamage: 80,
+      flatModifier: 0,
+      modifierSourceCardId: '',
+      weaknessAdded: 0,
+      resistanceReduced: 0,
+      finalDamage: 80,
+    });
+    fixture.detectChanges();
+
+    const energyBonus = fixture.nativeElement.querySelector('[data-kind="ADD"]');
+    expect(energyBonus).not.toBeNull();
+    expect(energyBonus?.textContent).toContain('+60');
+  });
+
+  it('shows prevention as an explicit structured step', () => {
+    fixture.componentRef.setInput('breakdown', {
+      tick: 3, attackerName: 'A', defenderName: 'B', attackName: 'Barrier', baseDamage: 40,
+      damageSteps: [
+        { kind: 'BASE', sourceKey: 'DAMAGE_BASE', amount: 40, valueBefore: 0, valueAfter: 40 },
+        { kind: 'PREVENT', sourceKey: 'CARD_EFFECT', amount: -40, valueBefore: 40, valueAfter: 0 },
+      ],
+      preResistanceDamage: 40, flatModifier: 0, modifierSourceCardId: '', weaknessAdded: 0,
+      resistanceReduced: 0, finalDamage: 0,
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-kind="PREVENT"]')).not.toBeNull();
   });
 
   it('does not render when there is no calculation', () => {

@@ -560,11 +560,11 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     /* Oponente (~82%): boxes más chicos = zona lejana en perspectiva.
        Todos los tops descontados 5vh para acompañar el .stage-mat
        desplazado 5% hacia arriba. */
-    .ghost--opp-prizes { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); left:  2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
+    .ghost--opp-prizes { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); left:  2%; width: 10%; height: calc(var(--resource-zone-h) * 0.78); }
     .ghost--opp-bench  { top: calc(var(--hand-zone-h) - 13vh); left: 50%; transform: translateX(-50%); width: 50%; height: calc(var(--resource-zone-h) * 0.85); }
     .ghost--opp-deck   { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); right: 2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
     /* Jugador (~108%): boxes más grandes = zona cercana */
-    .ghost--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); }
+    .ghost--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 13%; height: calc(var(--resource-zone-h) * 0.92); }
     .ghost--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 57%; height: calc(var(--resource-zone-h) * 1.10); }
     .ghost--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); }
 
@@ -584,7 +584,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       pointer-events: auto;
     }
 
-    .zone--opp-prizes     { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); left:  2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
+    .zone--opp-prizes     { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); left:  2%; width: 10%; height: calc(var(--resource-zone-h) * 0.78); }
     .zone--opp-bench      { top: calc(var(--hand-zone-h) - 13vh); left: 50%; transform: translateX(-50%); width: 50%; height: calc(var(--resource-zone-h) * 0.85); background: rgba(185, 28, 28, 0.15); border-radius: 10px; }
     .zone--opp-deck       { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); right: 2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
     .zone--opp-hand-count {
@@ -611,7 +611,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       display: block;
       z-index: 6;
     }
-    .zone--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); align-items: flex-end; }
+    .zone--my-prizes  { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); left:  2%; width: 13%; height: calc(var(--resource-zone-h) * 0.92); }
     .zone--my-bench   { bottom: calc(var(--hand-zone-h) - 8vh); left: 50%; transform: translateX(-50%); width: 57%; height: calc(var(--resource-zone-h) * 1.10); background: rgba(14, 58, 138, 0.15); border-radius: 10px; }
     .zone--my-deck    { bottom: calc(var(--hand-zone-h) - var(--deck-prize-offset)); right: 2%; width: 17%; height: calc(var(--resource-zone-h) * 1.10); }
 

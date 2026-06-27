@@ -44,6 +44,7 @@ public class XerneasGeomancyHandler extends Xy1CardHandler {
         PendingDiscardEnergyAttach pending = PendingDiscardEnergyAttach.builder()
             .attackerInstanceId(request.getAttacker().getInstanceId())
             .attackerCardId(CARD_ID).attackName(ATTACK)
+            .energyType("Fairy").selectionMode("FIXED")
             .energyCardIds(new ArrayList<>(energies)).count(energies.size())
             .sourceZone("DECK").distinctTargets(true).build();
         ctx.setAwaitingAttachSelection(true);
@@ -54,7 +55,8 @@ public class XerneasGeomancyHandler extends Xy1CardHandler {
             .gameId(ctx.getGameId()).payload(Map.of(
                 "playerId", request.getAttackerPlayerId(), "attackerId", request.getAttacker().getInstanceId(),
                 "attackName", ATTACK, "energyType", "Fairy", "count", energies.size(),
-                "energyCardIds", energies, "availableInstanceIds", targets, "distinctTargets", true
+                "energyCardIds", energies, "availableInstanceIds", targets, "distinctTargets", true,
+                "selectionMode", "FIXED"
             )).build());
     }
 

@@ -257,4 +257,46 @@ class AwaitPrizeStateTest {
             .filter(e -> eventType.equals(e.getEventType()))
             .toList();
     }
+
+    @Test
+    void take_prize_with_zero_prizes_count_skips_loop_and_emits_event() {
+        // Covers line 106: while condition false from the start (board.getPrizesCount() == 0)
+        // → loop body never entered
+        GameContext ctx = context(10);
+        ctx.setAwaitingPrize(true);
+        ctx.setAwaitingPrizePlayerId(P1);
+        ctx.setPendingPrizesCount(1);
+        // prizesCount is already 0 (set by context factory), prizes list also empty
+        ctx.getPlayerBoard(P1).setPrizesCount(0);
+
+        state().handleAction(ctx, takePrize(P1));
+
+        // taken == 0, prizesRemaining == 0 → PRIZE_TAKEN emitted with count=0
+        assertThat(ctx.getLastResult().success()).isTrue();
+        List<GameEvent> events = events(ctx, "PRIZE_TAKEN");
+        assertThat(events).hasSize(1);
+        assertThat(events.get(0).getPayload()).containsEntry("count", 0);
+        // hand unchanged
+        assertThat(ctx.getPlayerBoard(P1).getHand()).isEmpty();
+    }
+
+    @Test
+    void take_prize_with_empty_prizes_list_but_nonzero_count_still_decrements_count() {
+        // Covers line 107: board.getPrizes().isEmpty() == true → if-body skipped,
+        // but loop still decrements prizesCount
+        GameContext ctx = context(11);
+        ctx.setAwaitingPrize(true);
+        ctx.setAwaitingPrizePlayerId(P1);
+        ctx.setPendingPrizesCount(1);
+        // prizesCount > 0 but prizes list is empty (out-of-sync state)
+        ctx.getPlayerBoard(P1).setPrizesCount(1);
+        ctx.getPlayerBoard(P1).getPrizes().clear(); // ensure empty
+
+        state().handleAction(ctx, takePrize(P1));
+
+        // Loop body runs: prizes.isEmpty() so no card added to hand, but count decremented
+        assertThat(ctx.getPlayerBoard(P1).getHand()).isEmpty();
+        assertThat(ctx.getPlayerBoard(P1).getPrizesCount()).isZero();
+        assertThat(ctx.getLastResult().success()).isTrue();
+    }
 }

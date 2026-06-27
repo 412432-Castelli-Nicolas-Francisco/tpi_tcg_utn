@@ -998,4 +998,570 @@ class AttackPhaseStateAdditionalTest {
         // Should advance queue since no active to swap
         assertThat(ctx.isAwaitingSwitchSelection()).isFalse();
     }
+
+    // -------------------------------------------------------------------------
+    // Additional Coverage Gaps
+    // -------------------------------------------------------------------------
+
+    @Test
+    void resolveDeclaredAttack_withExtraMap_and_nullRandomizer() {
+        // Line 177: action.extra() is not null
+        // Line 195: randomizer on context is null
+        pb1.setActive(pokemon("attacker", 100));
+        pb2.setActive(pokemon("defender", 100));
+        
+        // Add a Confused status condition to attacker to trigger resolveConfusion -> flipCoin
+        pb1.getActive().getStatusConditions().add(StatusCondition.CONFUSED);
+
+        ctx.setRandomizer(null); // Line 195: null randomizer (uses SecureRandomizer)
+
+        // Make sure the attacker has an attack and energy
+        AttackDefinition attack = AttackDefinition.builder().name("Hit").cost(List.of()).build();
+        pb1.getActive().setAttacks(List.of(attack));
+
+        AttackPhaseState state = new AttackPhaseState(
+            new GameAction(ActionType.DECLARE_ATTACK, P1, null, null, "Hit", Map.of("key", "val")),
+            pipeline, registry, statusEffectManager
+        );
+        ctx.setCurrentState(state);
+        state.onEnter(ctx);
+
+        // It should complete ResolveConfusion using SecureRandomizer.
+        assertThat(ctx.getLastResult().success()).isTrue();
+    }
+
+    @Test
+    void finishAttack_allBranches() throws Exception {
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        java.lang.reflect.Method method = AttackPhaseState.class.getDeclaredMethod("finishAttack", GameContext.class);
+        method.setAccessible(true);
+
+        // 1. ctx.isFinished()
+        ctx.setFinished(true);
+        method.invoke(state, ctx);
+        ctx.setFinished(false);
+
+        // 2. ctx.isAwaitingBenchSelection()
+        ctx.setAwaitingBenchSelection(true);
+        method.invoke(state, ctx);
+        ctx.setAwaitingBenchSelection(false);
+
+        // 3. ctx.isAwaitingAttachSelection()
+        ctx.setAwaitingAttachSelection(true);
+        method.invoke(state, ctx);
+        ctx.setAwaitingAttachSelection(false);
+
+        // 4. ctx.isAwaitingEnergyMoveSelection()
+        ctx.setAwaitingEnergyMoveSelection(true);
+        method.invoke(state, ctx);
+        ctx.setAwaitingEnergyMoveSelection(false);
+
+        // 5. ctx.isAwaitingSwitchSelection()
+        ctx.setAwaitingSwitchSelection(true);
+        method.invoke(state, ctx);
+        ctx.setAwaitingSwitchSelection(false);
+
+        // 6. ctx.isAwaitingDeckSearchSelection()
+        ctx.setAwaitingDeckSearchSelection(true);
+        method.invoke(state, ctx);
+        ctx.setAwaitingDeckSearchSelection(false);
+
+        // 7. ctx.isAwaitingReplacement()
+        ctx.setAwaitingReplacement(true);
+        method.invoke(state, ctx);
+        ctx.setAwaitingReplacement(false);
+    }
+
+    @Test
+    void handleSelectEnergyMove_targetInstanceId_branches() {
+        ctx.setAwaitingEnergyMoveSelection(true);
+        ctx.setAwaitingEnergyMovePlayerId(P1);
+        ctx.setPendingEnergyMove(PendingEnergyMove.builder()
+            .attackName("Cyclone").availableTargetInstanceIds(List.of("bench-instance")).build());
+
+        pb1.setActive(pokemon("attacker", 100));
+        pb1.getActive().getAttachedEnergies().add("energy-1");
+
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        ctx.setCurrentState(state);
+
+        // Case 1: action.targetPokemonId() is null, action.extra() has energyIndex=0 but targetPokemonId key is missing -> Missing target Pokemon
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_ENERGY_MOVE, P1, null, null, null, Map.of("energyIndex", 0)));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Missing target bench Pokemon");
+
+        // Case 1b: action.targetPokemonId() is empty string "", extra missing key -> Missing target Pokemon
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_ENERGY_MOVE, P1, null, "", null, Map.of("energyIndex", 0)));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Missing target bench Pokemon");
+
+        // Case 1c: action.targetPokemonId() is null, extra has blank targetPokemonId -> Missing target Pokemon
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_ENERGY_MOVE, P1, null, null, null, Map.of("energyIndex", 0, "targetPokemonId", "   ")));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Missing target bench Pokemon");
+
+        // Case 2: action.targetPokemonId() is null, but action.extra() has targetPokemonId
+        // This will pass the target checks and fail on target validation (since no bench pokemon matches it)
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_ENERGY_MOVE, P1, null, null, null, 
+            Map.of("energyIndex", 0, "targetPokemonId", "non-existent-bench")));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Target is not a valid energy move destination");
+
+        // Case 3: invalid energy index (energyIndex >= size)
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_ENERGY_MOVE, P1, null, "bench-instance", null, Map.of("energyIndex", 5)));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Invalid energy index");
+
+        // Case 4: energy index < 0
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_ENERGY_MOVE, P1, null, "bench-instance", null, Map.of("energyIndex", -1)));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Invalid energy index");
+
+        // Case 5: identity mismatch
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_ENERGY_MOVE, P1, null, "bench-instance", null, 
+            Map.of("energyIndex", 0, "energyCardId", "wrong-id")));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("identity mismatch");
+    }
+
+    @Test
+    void handleSelectAttachTargets_distinctTargets_and_deckSource() {
+        ctx.setAwaitingAttachSelection(true);
+        ctx.setAwaitingAttachSelectionPlayerId(P1);
+        ctx.setPendingDiscardEnergyAttach(PendingDiscardEnergyAttach.builder()
+            .attackName("Attach").count(2).distinctTargets(true).sourceZone("DECK").energyCardIds(List.of("e1", "e2")).build());
+
+        pb1.setActive(pokemon("attacker", 100));
+        InPlayPokemon bench1 = pokemon("bench1", 100);
+        pb1.getBench().add(bench1);
+
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        ctx.setCurrentState(state);
+
+        // Case 1: distinctTargets is true, but duplicate targets selected (bench1, bench1)
+        Map<String, Object> extra = Map.of("selectedInstanceIds", List.of(bench1.getInstanceId(), bench1.getInstanceId()));
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_ATTACH_TARGETS, P1, null, null, null, extra));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("pick different bench Pokemon");
+        
+        // Case 2: rollback with DECK source zone (targets an invalid instance ID)
+        ctx.setAwaitingAttachSelection(true);
+        ctx.setPendingDiscardEnergyAttach(PendingDiscardEnergyAttach.builder()
+            .attackName("Attach").count(2).distinctTargets(false).sourceZone("DECK").energyCardIds(List.of("e1", "e2")).build());
+        Map<String, Object> extraRollback = Map.of("selectedInstanceIds", List.of(bench1.getInstanceId(), "invalid-instance"));
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_ATTACH_TARGETS, P1, null, null, null, extraRollback));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("not on your bench");
+
+        // Case 3: distinctTargets is true, distinct valid targets selected (bench1, bench2) -> success
+        ctx.setAwaitingAttachSelection(true);
+        ctx.setPendingDiscardEnergyAttach(PendingDiscardEnergyAttach.builder()
+            .attackName("Attach").count(2).distinctTargets(true).sourceZone("DISCARD").energyCardIds(List.of("e1", "e2")).build());
+        InPlayPokemon bench2 = pokemon("bench2", 100);
+        pb1.getBench().add(bench2);
+        pb2.setActive(pokemon("defender", 100));
+        ctx.setFinished(true); // avoid EndPhaseState transition checking issues
+        
+        Map<String, Object> extraSuccess = Map.of("selectedInstanceIds", List.of(bench1.getInstanceId(), bench2.getInstanceId()));
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_ATTACH_TARGETS, P1, null, null, null, extraSuccess));
+        assertThat(ctx.getLastResult().success()).isTrue();
+        assertThat(bench1.getAttachedEnergies()).contains("e1");
+        assertThat(bench2.getAttachedEnergies()).contains("e2");
+    }
+
+    @Test
+    void handleSelectDeckSearchTarget_various() {
+        ctx.setAwaitingDeckSearchSelection(true);
+        ctx.setAwaitingDeckSearchPlayerId(P1);
+        ctx.setPendingDeckSearch(ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch.builder()
+            .attackName("Search").eligibleCardIds(List.of("card-1")).shuffleAfter(true).build());
+
+        pb1.setActive(pokemon("attacker", 100));
+        pb1.getDeck().add("card-1");
+
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        ctx.setCurrentState(state);
+
+        // Case 1: pending is null in handleAction
+        ctx.setPendingDeckSearch(null);
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_DECK_SEARCH_TARGET, P1, "card-1", null, null, null));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("No pending deck search");
+
+        // Case 2: card is not in deck (simulate removal)
+        ctx.setPendingDeckSearch(ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch.builder()
+            .attackName("Search").eligibleCardIds(List.of("card-not-in-deck")).shuffleAfter(false).build());
+        ctx.setAwaitingDeckSearchSelection(true);
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_DECK_SEARCH_TARGET, P1, "card-not-in-deck", null, null, null));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("no longer in the deck");
+
+        // Case 3: chosen is empty/blank (no pick / skip)
+        ctx.setPendingDeckSearch(ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch.builder()
+            .attackName("Search").eligibleCardIds(List.of("card-1")).shuffleAfter(true).build());
+        ctx.setAwaitingDeckSearchSelection(true);
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_DECK_SEARCH_TARGET, P1, "", null, null, null));
+        assertThat(ctx.getLastResult().success()).isTrue();
+    }
+
+    @Test
+    void rollbackAttaches_energyCardNotFound() throws Exception {
+        // Line 526: idx < 0 branch
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        java.lang.reflect.Method method = AttackPhaseState.class.getDeclaredMethod(
+            "rollbackAttaches", PlayerBoard.class, List.class, List.class, String.class
+        );
+        method.setAccessible(true);
+
+        PlayerBoard board = PlayerBoard.builder()
+            .userId(P1)
+            .deck(new ArrayList<>())
+            .discardPile(new ArrayList<>())
+            .bench(new ArrayList<>(List.of(pokemon("bench", 100))))
+            .build();
+
+        // attachLog has an entry for "bench-instance" and energy card "e1"
+        List<Map<String, Object>> attachLog = List.of(Map.of(
+            "pokemonInstanceId", "bench-instance",
+            "energyCardId", "e1"
+        ));
+
+        // bench-instance does NOT have "e1" attached (so lastIndexOf will be -1)
+        method.invoke(state, board, List.of("e1"), attachLog, "DISCARD");
+
+        // Should return early and place e1 in discard pile
+        assertThat(board.getDiscardPile()).containsExactly("e1");
+    }
+
+    @Test
+    void handleSelectSwitchTarget_errors() {
+        ctx.setAwaitingSwitchSelection(true);
+        ctx.setAwaitingSwitchPlayerId(P1);
+        ctx.setPendingSwitches(new java.util.ArrayDeque<>(List.of(
+            PendingSwitchRequest.builder().playerId(P1).reason("ATTACK").build()
+        )));
+
+        pb1.setActive(pokemon("attacker", 100));
+
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        ctx.setCurrentState(state);
+
+        // Case 1: blank targetPokemonId and no extra map -> Missing targetInstanceId
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_SWITCH_TARGET, P1, null, null, null, null));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Missing targetInstanceId");
+
+        // Case 1b: targetPokemonId is empty string
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_SWITCH_TARGET, P1, null, "", null, null));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Missing targetInstanceId");
+
+        // Case 1c: targetPokemonId is spaces in extra map
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_SWITCH_TARGET, P1, null, null, null, Map.of("targetInstanceId", "   ")));
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Missing targetInstanceId");
+
+        // Case 2: oldActive.getStatusConditions() is null
+        pb1.setActive(pokemon("attacker", 100));
+        pb1.getActive().setStatusConditions(null); // set to null
+        InPlayPokemon bench = pokemon("bench", 100);
+        pb1.getBench().add(bench);
+        ctx.getPendingSwitches().clear();
+        ctx.getPendingSwitches().add(PendingSwitchRequest.builder().playerId(P1).reason("ATTACK").build());
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_SWITCH_TARGET, P1, null, bench.getInstanceId(), null, null));
+        assertThat(ctx.getLastResult().success()).isTrue();
+    }
+
+    @Test
+    void advanceQueueAfterSwitch_nextBoard_edge_cases() {
+        // Next board has null, or KO'd pokemon
+        ctx.setAwaitingSwitchSelection(true);
+        ctx.setAwaitingSwitchPlayerId(P1);
+        ctx.setPendingSwitches(new java.util.ArrayDeque<>(List.of(
+            PendingSwitchRequest.builder().playerId(P1).reason("ATTACK").build(),
+            PendingSwitchRequest.builder().playerId(P2).reason("ATTACK").build()
+        )));
+
+        pb1.setActive(pokemon("attacker", 100));
+        InPlayPokemon bench1 = pokemon("bench1", 100);
+        pb1.getBench().add(bench1);
+
+        // Setup Player 2 board with a null bench item, a KO'd pokemon, and a null instanceId pokemon
+        pb2.setActive(pokemon("defender", 100));
+        InPlayPokemon kod = pokemon("kod", 100);
+        kod.setCurrentHp(0);
+        InPlayPokemon nullInstance = pokemon("null-inst", 100);
+        nullInstance.setInstanceId(null);
+
+        pb2.setBench(new ArrayList<>());
+        pb2.getBench().add(null);          // null element
+        pb2.getBench().add(kod);           // KO'd element
+        pb2.getBench().add(nullInstance);  // null instanceId element
+
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        ctx.setCurrentState(state);
+
+        // Set finished=true so finishAttack returns early instead of transitioning to EndPhaseState (where NullPointer would occur on the P2 null bench element)
+        ctx.setFinished(true);
+
+        // Trigger switch for P1, which advances queue to P2. P2 has no valid bench, so it shoud skip and finish.
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_SWITCH_TARGET, P1, null, bench1.getInstanceId(), null, null));
+
+        assertThat(ctx.getLastResult().success()).isTrue();
+        assertThat(ctx.isAwaitingSwitchSelection()).isFalse();
+    }
+
+    @Test
+    void extractSwitchTargetInstanceId_null_extra() {
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        GameAction action = new GameAction(ActionType.SELECT_SWITCH_TARGET, P1, null, null, null, null);
+        
+        // targetPokemonId is null, extra is null
+        try {
+            java.lang.reflect.Method method = AttackPhaseState.class.getDeclaredMethod("extractSwitchTargetInstanceId", GameAction.class);
+            method.setAccessible(true);
+            String res = (String) method.invoke(state, action);
+            assertThat(res).isNull();
+        } catch (Exception e) {
+            org.assertj.core.api.Assertions.fail(e.getMessage());
+        }
+    }
+
+    @Test
+    void handleReplaceActiveAfterKnockOut_noNextReplacement() {
+        // Clear replacements queue first, to prevent it from clearing awaitingReplacement flags
+        ctx.clearPendingReplacements();
+        
+        ctx.setAwaitingReplacement(true);
+        ctx.setAwaitingReplacementPlayerId(P1);
+
+        pb1.setActive(null);
+        InPlayPokemon bench = pokemon("bench", 100);
+        pb1.getBench().add(bench);
+        pb2.setActive(pokemon("defender", 100));
+
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        ctx.setCurrentState(state);
+
+        // Replace active, should successfully finish attack
+        state.handleAction(ctx, new GameAction(ActionType.REPLACE_ACTIVE_AFTER_KO, P1, null, bench.getInstanceId(), null, null));
+        
+        assertThat(ctx.getLastResult().success()).isTrue();
+        assertThat(ctx.isAwaitingReplacement()).isFalse();
+        assertThat(pb1.getActive().getInstanceId()).isEqualTo(bench.getInstanceId());
+    }
+
+    @Test
+    void resolveDeclaredAttack_pipeline_exceptions() {
+        pb1.setActive(pokemon("attacker", 100));
+        pb2.setActive(pokemon("defender", 100));
+        AttackDefinition attack = AttackDefinition.builder().name("Hit").cost(List.of()).build();
+        pb1.getActive().setAttacks(List.of(attack));
+
+        // 1. Throw GameActionBlockedException
+        AttackPipeline mockPipeline = org.mockito.Mockito.mock(AttackPipeline.class);
+        org.mockito.Mockito.doThrow(new ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException("Blocked"))
+            .when(mockPipeline).process(org.mockito.Mockito.any());
+            
+        AttackPhaseState state1 = new AttackPhaseState(
+            new GameAction(ActionType.DECLARE_ATTACK, P1, null, null, "Hit", null),
+            mockPipeline, registry, statusEffectManager
+        );
+        ctx.setCurrentState(state1);
+        state1.onEnter(ctx);
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Blocked");
+
+        // 2. Throw RuntimeException
+        org.mockito.Mockito.doThrow(new RuntimeException("Crash"))
+            .when(mockPipeline).process(org.mockito.Mockito.any());
+            
+        AttackPhaseState state2 = new AttackPhaseState(
+            new GameAction(ActionType.DECLARE_ATTACK, P1, null, null, "Hit", null),
+            mockPipeline, registry, statusEffectManager
+        );
+        ctx.setCurrentState(state2);
+        state2.onEnter(ctx);
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(ctx.getLastResult().error()).contains("Internal error processing attack: Crash");
+    }
+
+    @Test
+    void handleSelectEnergyMove_nullPlayerBoard() {
+        GameContext spyContext = org.mockito.Mockito.spy(ctx);
+        org.mockito.Mockito.doReturn(null).when(spyContext).getPlayerBoard(P1);
+
+        spyContext.setAwaitingEnergyMoveSelection(true);
+        spyContext.setAwaitingEnergyMovePlayerId(P1);
+        spyContext.setPendingEnergyMove(PendingEnergyMove.builder().build());
+
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        state.handleAction(spyContext, new GameAction(ActionType.SELECT_ENERGY_MOVE, P1, null, "bench-instance", null, Map.of("energyIndex", 0)));
+        assertThat(spyContext.getLastResult().success()).isFalse();
+        assertThat(spyContext.getLastResult().error()).contains("Invalid energy index");
+    }
+
+    @Test
+    void handleSelectSwitchTarget_nullPlayerBoard() {
+        GameContext spyContext = org.mockito.Mockito.spy(ctx);
+        org.mockito.Mockito.doReturn(null).when(spyContext).getPlayerBoard(P1);
+
+        spyContext.setAwaitingSwitchSelection(true);
+        spyContext.setAwaitingSwitchPlayerId(P1);
+        spyContext.setPendingSwitches(new java.util.ArrayDeque<>(List.of(
+            PendingSwitchRequest.builder().playerId(P1).reason("ATTACK").build()
+        )));
+        spyContext.setFinished(true);
+
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        state.handleAction(spyContext, new GameAction(ActionType.SELECT_SWITCH_TARGET, P1, null, "bench-instance", null, null));
+        assertThat(spyContext.isAwaitingSwitchSelection()).isFalse();
+    }
+
+    @Test
+    void handleSelectAttachTargets_deckSource_success() {
+        ctx.setAwaitingAttachSelection(true);
+        ctx.setAwaitingAttachSelectionPlayerId(P1);
+        ctx.setPendingDiscardEnergyAttach(PendingDiscardEnergyAttach.builder()
+            .attackName("Attach").count(1).distinctTargets(false).sourceZone("DECK").energyCardIds(List.of("e1")).build());
+
+        pb1.setActive(pokemon("attacker", 100));
+        InPlayPokemon bench = pokemon("bench", 100);
+        pb1.getBench().add(bench);
+        pb2.setActive(pokemon("defender", 100));
+
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        ctx.setCurrentState(state);
+        
+        ctx.setFinished(true);
+        
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_ATTACH_TARGETS, P1, null, null, null, 
+            Map.of("selectedInstanceIds", List.of(bench.getInstanceId()))));
+        assertThat(ctx.getLastResult().success()).isTrue();
+        assertThat(bench.getAttachedEnergies()).containsExactly("e1");
+    }
+
+    @Test
+    void handleSelectDeckSearchTarget_nullChosen_and_noShuffle() {
+        ctx.setAwaitingDeckSearchSelection(true);
+        ctx.setAwaitingDeckSearchPlayerId(P1);
+        ctx.setPendingDeckSearch(ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch.builder()
+            .attackName("Search").eligibleCardIds(List.of("card-1")).shuffleAfter(false).build());
+
+        pb1.setActive(pokemon("attacker", 100));
+        pb1.getDeck().add("card-1");
+        pb2.setActive(pokemon("defender", 100));
+
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        ctx.setCurrentState(state);
+
+        ctx.setFinished(true);
+
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_DECK_SEARCH_TARGET, P1, null, null, null, null));
+        assertThat(ctx.getLastResult().success()).isTrue();
+
+        pb1.setDeck(null);
+        ctx.setAwaitingDeckSearchSelection(true);
+        ctx.setAwaitingDeckSearchPlayerId(P1);
+        ctx.setPendingDeckSearch(ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch.builder().attackName("Search").eligibleCardIds(List.of()).shuffleAfter(true).build());
+        state.handleAction(ctx, new GameAction(ActionType.SELECT_DECK_SEARCH_TARGET, P1, null, null, null, null));
+        assertThat(ctx.getLastResult().success()).isTrue();
+    }
+
+    @Test
+    void rollbackAttaches_mismatchedBenchInstance() throws Exception {
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        java.lang.reflect.Method method = AttackPhaseState.class.getDeclaredMethod(
+            "rollbackAttaches", PlayerBoard.class, List.class, List.class, String.class
+        );
+        method.setAccessible(true);
+
+        PlayerBoard board1 = PlayerBoard.builder().userId(P1).deck(new ArrayList<>()).discardPile(new ArrayList<>()).bench(new ArrayList<>()).build();
+        method.invoke(state, board1, List.of("e1"), List.of(Map.of("pokemonInstanceId", "bench-instance", "energyCardId", "e1")), "DISCARD");
+        assertThat(board1.getDiscardPile()).containsExactly("e1");
+
+        PlayerBoard board2 = PlayerBoard.builder().userId(P1).deck(new ArrayList<>()).discardPile(new ArrayList<>()).bench(new ArrayList<>(List.of(pokemon("bench", 100)))).build();
+        method.invoke(state, board2, List.of("e1"), List.of(Map.of("pokemonInstanceId", "wrong-instance", "energyCardId", "e1")), "DECK");
+        assertThat(board2.getDeck()).containsExactly("e1");
+    }
+
+    @Test
+    void extractSelected_notAList_and_nullElements() throws Exception {
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        java.lang.reflect.Method method = AttackPhaseState.class.getDeclaredMethod("extractSelected", GameAction.class);
+        method.setAccessible(true);
+
+        GameAction action1 = new GameAction(ActionType.SELECT_ATTACH_TARGETS, P1, null, null, null, Map.of("selectedInstanceIds", 123));
+        @SuppressWarnings("unchecked")
+        List<String> res1 = (List<String>) method.invoke(state, action1);
+        assertThat(res1).isEmpty();
+
+        List<String> rawList = new ArrayList<>();
+        rawList.add("inst-1");
+        rawList.add(null);
+        GameAction action2 = new GameAction(ActionType.SELECT_ATTACH_TARGETS, P1, null, null, null, Map.of("selectedInstanceIds", rawList));
+        @SuppressWarnings("unchecked")
+        List<String> res2 = (List<String>) method.invoke(state, action2);
+        assertThat(res2).containsExactly("inst-1");
+    }
+
+    @Test
+    void advanceQueueAfterSwitch_nullNextBoard_and_nullBench() throws Exception {
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        java.lang.reflect.Method method = AttackPhaseState.class.getDeclaredMethod("advanceQueueAfterSwitch", GameContext.class);
+        method.setAccessible(true);
+
+        ctx.setAwaitingSwitchSelection(true);
+        ctx.setPendingSwitches(new java.util.ArrayDeque<>(List.of(
+            PendingSwitchRequest.builder().playerId(P2).reason("ATTACK").build()
+        )));
+
+        ctx.getBoard().setPlayer2Board(null);
+        ctx.setFinished(true);
+        method.invoke(state, ctx);
+        assertThat(ctx.isAwaitingSwitchSelection()).isFalse();
+
+        PlayerBoard pb2WithNullBench = PlayerBoard.builder().userId(P2).bench(null).build();
+        ctx.getBoard().setPlayer2Board(pb2WithNullBench);
+        ctx.setAwaitingSwitchSelection(true);
+        ctx.getPendingSwitches().clear();
+        ctx.getPendingSwitches().add(PendingSwitchRequest.builder().playerId(P2).reason("ATTACK").build());
+        method.invoke(state, ctx);
+        assertThat(ctx.isAwaitingSwitchSelection()).isFalse();
+    }
+
+    @Test
+    void extractSwitchTargetInstanceId_nullRaw() throws Exception {
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        java.lang.reflect.Method method = AttackPhaseState.class.getDeclaredMethod("extractSwitchTargetInstanceId", GameAction.class);
+        method.setAccessible(true);
+
+        GameAction action = new GameAction(ActionType.SELECT_SWITCH_TARGET, P1, null, null, null, Map.of("other-key", "value"));
+        String res = (String) method.invoke(state, action);
+        assertThat(res).isNull();
+    }
+
+    @Test
+    void handleReplaceActiveAfterKnockOut_multipleReplacements() {
+        ctx.clearPendingReplacements();
+        ctx.setAwaitingReplacement(true);
+        ctx.setAwaitingReplacementPlayerId(P1);
+        
+        ctx.getPendingReplacementPlayerIds().add(P2);
+
+        pb1.setActive(null);
+        InPlayPokemon bench1 = pokemon("bench1", 100);
+        pb1.getBench().add(bench1);
+        pb2.setActive(pokemon("defender", 100));
+
+        AttackPhaseState state = new AttackPhaseState(null, pipeline, registry, statusEffectManager);
+        ctx.setCurrentState(state);
+
+        state.handleAction(ctx, new GameAction(ActionType.REPLACE_ACTIVE_AFTER_KO, P1, null, bench1.getInstanceId(), null, null));
+        
+        assertThat(ctx.getLastResult().success()).isTrue();
+        assertThat(ctx.isAwaitingReplacement()).isTrue();
+        assertThat(ctx.getAwaitingReplacementPlayerId()).isEqualTo(P2);
+    }
 }
+

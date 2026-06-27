@@ -17,5 +17,8 @@ public class DamagePerOwnBenchStrategy implements AttackEffectStrategy {
         if (board == null) return;
         int benchCount = board.getBench() == null ? 0 : board.getBench().size();
         ctx.request().setBonusDamage(benchCount);
+        ctx.request().getExtra().put("narrationSourceKey", "BENCH_MULTIPLIER");
+        ctx.request().getExtra().put("narrationCount", benchCount);
+        ctx.request().getExtra().put("narrationUnitAmount", ctx.request().getBaseDamage());
     }
 }

@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.game.engine;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import lombok.AllArgsConstructor;
@@ -44,6 +45,9 @@ public class GameStateDTO {
     private boolean awaitingEnergyMoveSelection;
     private Long awaitingEnergyMovePlayerId;
     private PendingEnergyMove pendingEnergyMove;
+    private boolean awaitingAttachSelection;
+    private Long awaitingAttachSelectionPlayerId;
+    private PendingDiscardEnergyAttach pendingDiscardEnergyAttach;
     /**
      * True while Illumise Pheromotion-style attacks are waiting for the owner to
      * pick a card from their deck. Included in STATE_SYNC so reconnects or missed
@@ -144,6 +148,9 @@ public class GameStateDTO {
         /** Rich summaries of energies on the active Pokemon; computed from energyProfileLookup. */
         private List<AttachedEnergySummary> activeEnergySummaries;
 
+        /** Rich energy summaries for each benched Pokemon, keyed by Pokemon instance id. */
+        private Map<String, List<AttachedEnergySummary>> benchEnergySummaries;
+
         /**
          * Card IDs in this player's hand that cannot be played right now because
          * they would have no effect (TCG rule: "you can't play a Trainer that has no effect").
@@ -194,6 +201,9 @@ public class GameStateDTO {
             .awaitingEnergyMoveSelection(ctx.isAwaitingEnergyMoveSelection())
             .awaitingEnergyMovePlayerId(ctx.getAwaitingEnergyMovePlayerId())
             .pendingEnergyMove(ctx.getPendingEnergyMove())
+            .awaitingAttachSelection(ctx.isAwaitingAttachSelection())
+            .awaitingAttachSelectionPlayerId(ctx.getAwaitingAttachSelectionPlayerId())
+            .pendingDiscardEnergyAttach(ctx.getPendingDiscardEnergyAttach())
             .awaitingDeckSearchSelection(ctx.isAwaitingDeckSearchSelection())
             .awaitingDeckSearchPlayerId(ctx.getAwaitingDeckSearchPlayerId())
             .pendingDeckSearch(ctx.getPendingDeckSearch())
@@ -243,8 +253,25 @@ public class GameStateDTO {
             .bench(board.getBench())
             .discardPile(board.getDiscardPile())
             .activeEnergySummaries(buildSummaries(board.getActive(), profiles, cardLookup))
+            .benchEnergySummaries(buildBenchSummaries(board.getBench(), profiles, cardLookup))
             .unplayableItemCardIds(unplayableItemCardIds)
             .build();
+    }
+
+    private static Map<String, List<AttachedEnergySummary>> buildBenchSummaries(
+            List<InPlayPokemon> bench,
+            Map<String, EnergyProfile> profiles,
+            Map<String, ar.edu.utn.frc.tup.piii.cards.entity.Card> cardLookup) {
+        if (bench == null || bench.isEmpty()) {
+            return Map.of();
+        }
+        return bench.stream()
+            .filter(pokemon -> pokemon != null && pokemon.getInstanceId() != null)
+            .collect(java.util.stream.Collectors.toMap(
+                InPlayPokemon::getInstanceId,
+                pokemon -> buildSummaries(pokemon, profiles, cardLookup),
+                (first, ignored) -> first,
+                java.util.LinkedHashMap::new));
     }
 
     private static List<AttachedEnergySummary> buildSummaries(

@@ -78,6 +78,9 @@
       >
         <ng-icon name="heroSparkles" size="13" />
         {{ 'COLLECTION.FILTER_COLLECTIBLE' | translate }}
+        @if (!showCollectible()) {
+          <span class="collectible-notif-dot" aria-hidden="true"></span>
+        }
       </button>
     </div>
   </div>

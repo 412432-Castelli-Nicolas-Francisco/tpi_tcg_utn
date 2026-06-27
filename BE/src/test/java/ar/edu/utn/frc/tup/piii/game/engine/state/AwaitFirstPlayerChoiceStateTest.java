@@ -164,4 +164,19 @@ class AwaitFirstPlayerChoiceStateTest {
             .filter(e -> eventType.equals(e.getEventType()))
             .toList();
     }
+
+    @Test
+    void null_extra_map_defaults_to_goes_first_false() {
+        // Covers line 31: action.extra() == null → ternary takes the null branch
+        // Boolean.TRUE.equals(null) == false → opponent goes first
+        GameContext ctx = context(8, P1);
+
+        // extra = null → goesFirst = false → opponent (P2) goes first
+        GameAction action = new GameAction(ActionType.CHOOSE_FIRST_PLAYER, P1, null, null, null, null);
+        state().handleAction(ctx, action);
+
+        assertThat(ctx.getLastResult().success()).isTrue();
+        // goesFirst==false → opponent of coinFlipWinner (P1) → P2 goes first
+        assertThat(ctx.getCurrentTurnPlayerId()).isEqualTo(P2);
+    }
 }

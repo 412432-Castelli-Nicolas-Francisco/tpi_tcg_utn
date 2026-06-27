@@ -20,6 +20,9 @@ public class FlipHeadsBonusDamageStrategy implements AttackEffectStrategy {
         if (result == CoinResult.HEADS) {
             AttackRequest req = ctx.request();
             req.setBonusDamage(req.getBonusDamage() + bonus);
+            req.getExtra().put("narrationSourceKey", "COIN_HEADS_BONUS");
+            req.getExtra().put("narrationCount", 1);
+            req.getExtra().put("narrationUnitAmount", bonus);
         }
     }
 

@@ -197,6 +197,37 @@ class AttackPipelineTest {
     }
 
     @Test
+    void oblivion_wing_deals_damage_and_requests_darkness_attach_target() {
+        ObjectNode params = MAPPER.createObjectNode()
+            .put("count", 1)
+            .put("energyType", "Darkness");
+        Fixture fixture = fixture(List.of(), new DeterministicRandomizer(),
+            effect("xy1-78", "Oblivion Wing", "ATTACH_DISCARD_ENERGY", params));
+        fixture.attacker.setCardId("xy1-78");
+        fixture.attack.setName("Oblivion Wing");
+        fixture.attack.setBaseDamage(30);
+        InPlayPokemon bench = pokemon("yveltal-bench", "Darkness", 100);
+        fixture.context.getPlayerBoard(P1).getBench().add(bench);
+        fixture.context.getPlayerBoard(P1).getDiscardPile().add("darkness-discard");
+        fixture.context.getEnergyProfileLookup().put("darkness-discard",
+            new EnergyProfile(EnergyKind.BASIC, List.of("Darkness"), 1, false, false, 0));
+
+        fixture.pipeline.process(fixture.request());
+
+        assertThat(fixture.defender.getDamage()).isEqualTo(30);
+        assertThat(fixture.context.isAwaitingAttachSelection()).isTrue();
+        assertThat(fixture.context.getPendingDiscardEnergyAttach().getEnergyCardIds())
+            .containsExactly("darkness-discard");
+        assertThat(fixture.context.getPendingEvents())
+            .anyMatch(event -> "ATTACH_ENERGY_TARGETS_REQUESTED".equals(event.getEventType()));
+        var reconnectState = ar.edu.utn.frc.tup.piii.game.engine.GameStateDTO.fromContext(fixture.context);
+        assertThat(reconnectState.isAwaitingAttachSelection()).isTrue();
+        assertThat(reconnectState.getAwaitingAttachSelectionPlayerId()).isEqualTo(P1);
+        assertThat(reconnectState.getPendingDiscardEnergyAttach().getSelectionMode()).isEqualTo("FIXED");
+        assertThat(reconnectState.getPendingDiscardEnergyAttach().getEnergyType()).isEqualTo("Darkness");
+    }
+
+    @Test
     void muscle_band_is_applied_once_when_another_copy_is_in_play() {
         Fixture fixture = fixture(List.of(new MuscleBandHandler()), new DeterministicRandomizer());
         fixture.attacker.setAttachedTool("xy1-121");

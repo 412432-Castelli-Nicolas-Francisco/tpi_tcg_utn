@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackResult;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.service.DamageNarration;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,7 +27,8 @@ public class DealDamageHandler extends AttackHandler {
 
         // Emit for any attack that had printed damage, even if reduced to 0 by tools/resistance.
         // Pure-effect attacks (baseDamage = 0) are excluded to avoid spurious events.
-        if (finalDamage > 0 || request.getBaseDamage() > 0) {
+        if (finalDamage > 0 || request.getBaseDamage() > 0
+            || Boolean.TRUE.equals(request.getExtra().get("narrationPrevented"))) {
             publishDamageDealt(request, finalDamage, false);
         }
         return proceed(request);
@@ -42,6 +44,7 @@ public class DealDamageHandler extends AttackHandler {
         payload.put("defenderId", safeValue(request.getDefender().getInstanceId()));
         payload.put("baseDamage", request.getBaseDamage());
         payload.put("bonusDamage", request.getBonusDamage());
+        payload.put("damageSteps", DamageNarration.forAttack(request, finalDamage));
         payload.put("flatDamageModifier", request.getFlatDamageModifier());
         payload.put("damageBeforeWeaknessResistance", request.damageBeforeWeaknessAndResistance());
         payload.put("weaknessDamageAdded", numericExtra(request, "weaknessDamageAdded"));

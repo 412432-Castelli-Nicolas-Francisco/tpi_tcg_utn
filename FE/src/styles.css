@@ -188,6 +188,7 @@ html, body {
   will-change: transform, opacity;
 }
 
+
 /* ── Type palettes ─────────────────────────────────────────────────────
    --proj-mid / --proj-edge / --proj-rim drive the radial-gradient inside
    the orb; the three --proj-glow* slots paint the outer box-shadow halo,
