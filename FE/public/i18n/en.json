@@ -713,13 +713,14 @@
       "INCOMPLETE": "Deck incomplete",
       "EMPTY_DECK": "Drag or click cards from the left panel",
       "SAVE": "Save Deck",
+      "SAVING": "Saving...",
       "AUTOFILL": "Auto-fill",
       "CLEAR_ALL": "Clear All",
       "CHECK_NAME": "Deck name",
       "CHECK_COUNT": "Exactly 60 cards",
       "CHECK_BASIC": "At least 1 Basic Pokemon",
       "CHECK_DUPLICATES": "Max 4 copies per card",
-      "GRID_EMPTY": "No cards of this type in the deck",
+      "GRID_EMPTY": "Your deck is empty. Click a card to add it.",
       "MODAL_DISCARD": {
         "TITLE": "Discard Changes",
         "MESSAGE": "Are you sure you want to leave? Unsaved changes will be lost."

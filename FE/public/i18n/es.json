@@ -712,13 +712,14 @@
       "INCOMPLETE": "Mazo incompleto",
       "EMPTY_DECK": "Arrastrá o hacé clic en cartas del panel izquierdo",
       "SAVE": "Guardar Mazo",
+      "SAVING": "Guardando...",
       "AUTOFILL": "Auto-completar",
       "CLEAR_ALL": "Limpiar todo",
       "CHECK_NAME": "Nombre del mazo",
       "CHECK_COUNT": "60 cartas exactas",
       "CHECK_BASIC": "Al menos 1 Pokemon Básico",
       "CHECK_DUPLICATES": "Máximo 4 copias por carta",
-      "GRID_EMPTY": "No hay cartas de este tipo en el mazo",
+      "GRID_EMPTY": "Tu mazo está vacío. Hacé clic en una carta para agregarla.",
       "MODAL_DISCARD": {
         "TITLE": "Descartar Cambios",
         "MESSAGE": "¿Seguro que querés salir? Los cambios sin guardar se perderán."
