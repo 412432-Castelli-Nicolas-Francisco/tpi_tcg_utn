@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick, discardPeriodicTasks } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
@@ -44,7 +44,10 @@ describe('ShopComponent', () => {
         { provide: ShopThemeService, useValue: themeSpy },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: { get: () => null } } },
+          useValue: {
+            snapshot: { queryParamMap: { get: () => null } },
+            queryParamMap: of(convertToParamMap({})),
+          },
         },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -472,7 +475,8 @@ describe('ShopComponent', () => {
 
   it('queryParam tab=coins activa tab de coins al iniciar', async () => {
     const routeSpy = jasmine.createSpyObj('ActivatedRoute', [], {
-      snapshot: { queryParamMap: { get: (k: string) => k === 'tab' ? 'coins' : null } }
+      snapshot: { queryParamMap: { get: (k: string) => k === 'tab' ? 'coins' : null } },
+      queryParamMap: of(convertToParamMap({ tab: 'coins' })),
     });
     shopSpy.confirmPayment.and.returnValue(of(undefined as any));
     await TestBed.resetTestingModule().configureTestingModule({

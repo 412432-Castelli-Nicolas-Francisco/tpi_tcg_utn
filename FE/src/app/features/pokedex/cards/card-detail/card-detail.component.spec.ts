@@ -95,8 +95,9 @@ describe('CardDetailComponent', () => {
   }));
 
   it('should render None for empty attribute arrays', fakeAsync(() => {
-    // El modo "match" muestra siempre Types y Retreat con formatList(),
-    // que devuelve "None" para arreglos vacíos.
+    // El modo "collection" muestra siempre el Type con formatList(), que
+    // devuelve la clave COMMON.NONE para arreglos vacíos (sin traducciones
+    // cargadas el pipe devuelve la clave cruda).
     cardService.response$ = of({
       ...detailCard,
       types: [],
@@ -108,13 +109,13 @@ describe('CardDetailComponent', () => {
       convertedRetreatCost: undefined,
     });
 
-    fixture.componentRef.setInput('displayMode', 'match');
+    fixture.componentRef.setInput('displayMode', 'collection');
     fixture.componentRef.setInput('cardId', detailCard.id);
     fixture.detectChanges();
     tick();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('None');
+    expect(fixture.nativeElement.textContent).toContain('COMMON.NONE');
   }));
 
   it('should show a not found message for 404 errors', fakeAsync(() => {
@@ -179,7 +180,7 @@ describe('CardDetailComponent', () => {
     fixture.componentRef.setInput('displayMode', 'split');
     fixture.componentRef.setInput('cardId', detailCard.id);
     fixture.detectChanges(); tick(); fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('ATAQUES');
+    expect(fixture.nativeElement.textContent).toContain('POKEDEX.DETAIL.ATTACKS');
   }));
 
   // ── displayMode: fullscreen ───────────────────────────────────────────────
@@ -258,12 +259,12 @@ describe('CardDetailComponent', () => {
     expect(component.rarityKey({ rarity: 'Secret Rare' } as any)).toBe('legendary');
   });
 
-  it('rarityKey: holo para "Rare Holo EX"', () => {
-    expect(component.rarityKey({ rarity: 'Rare Holo EX' } as any)).toBe('holo');
+  it('rarityKey: legendary para "Rare Holo EX"', () => {
+    expect(component.rarityKey({ rarity: 'Rare Holo EX' } as any)).toBe('legendary');
   });
 
-  it('rarityKey: holo para "Ultra Rare"', () => {
-    expect(component.rarityKey({ rarity: 'Ultra Rare' } as any)).toBe('holo');
+  it('rarityKey: epic para "Ultra Rare"', () => {
+    expect(component.rarityKey({ rarity: 'Ultra Rare' } as any)).toBe('epic');
   });
 
   it('rarityKey: rare para "Rare"', () => {
@@ -294,9 +295,9 @@ describe('CardDetailComponent', () => {
     expect(component.rarityGlow('unknown')).toContain('156,163,175');
   });
 
-  it('rarityLabel devuelve la etiqueta correcta y fallback', () => {
-    expect(component.rarityLabel('holo')).toBe('Holo Rare');
-    expect(component.rarityLabel('unknown')).toBe('Common');
+  it('rarityLabel devuelve la clave i18n correcta y fallback', () => {
+    expect(component.rarityLabel('holo')).toBe('SHOP.RARITY.HOLOGRAPHIC');
+    expect(component.rarityLabel('unknown')).toBe('unknown');
   });
 
   it('hasShimmer es true para rare/epic/holo/legendary, false para common', () => {
@@ -334,30 +335,30 @@ describe('CardDetailComponent', () => {
 
   it('formatTypeLine para Pokémon con subtypes y types', () => {
     const result = component.formatTypeLine(detailCard);
-    expect(result).toContain('Pokémon');
+    expect(result).toContain('POKEDEX.FILTER.POKEMON');
     expect(result).toContain('Stage 1');
     expect(result).toContain('Lightning');
   });
 
   it('formatTypeLine para Pokémon sin subtypes ni types', () => {
     const result = component.formatTypeLine({ ...detailCard, subtypes: [], types: [] } as any);
-    expect(result).toBe('Pokémon');
+    expect(result).toBe('POKEDEX.FILTER.POKEMON');
   });
 
   it('formatTypeLine para Trainer', () => {
     const result = component.formatTypeLine({ ...detailCard, supertype: 'Trainer', subtypes: ['Item'] } as any);
-    expect(result).toContain('Trainer');
+    expect(result).toContain('POKEDEX.FILTER.TRAINER');
     expect(result).toContain('Item');
   });
 
   it('formatTypeLine para Trainer sin subtypes', () => {
     const result = component.formatTypeLine({ ...detailCard, supertype: 'Trainer', subtypes: [] } as any);
-    expect(result).toBe('Trainer');
+    expect(result).toBe('POKEDEX.FILTER.TRAINER');
   });
 
   it('formatTypeLine para Energy', () => {
     const result = component.formatTypeLine({ ...detailCard, supertype: 'Energy', subtypes: ['Basic'] } as any);
-    expect(result).toContain('Energy');
+    expect(result).toContain('POKEDEX.FILTER.ENERGY');
   });
 
   it('formatTypeLine para supertype desconocido devuelve string vacío', () => {
@@ -388,11 +389,11 @@ describe('CardDetailComponent', () => {
   });
 
   it('formatList devuelve None para lista vacía', () => {
-    expect(component.formatList([])).toBe('None');
+    expect(component.formatList([])).toBe('COMMON.NONE');
   });
 
   it('formatList devuelve None para undefined', () => {
-    expect(component.formatList(undefined)).toBe('None');
+    expect(component.formatList(undefined)).toBe('COMMON.NONE');
   });
 
   it('matchupKey genera clave tipo:valor', () => {

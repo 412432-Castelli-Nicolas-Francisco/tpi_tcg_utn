@@ -285,10 +285,11 @@ describe('PackOpeningOverlayComponent', () => {
     it('incrementa flips al avanzar una carta', fakeAsync(async () => {
       const { component, audioSpy } = await createComponent(BATCH_WITH_CARDS);
       component.phase.set('reveal');
-      component.flips.set(0);
+      // Avanza sobre la carta 'Rare' (cards[1]) para disparar playSfxRarity.
+      component.flips.set(1);
       (component as any).isFlipping = false;
       component.advance();
-      expect(component.flips()).toBe(1);
+      expect(component.flips()).toBe(2);
       expect(audioSpy.playSfxRarity).toHaveBeenCalled();
       tick(1000); // deja terminar los timeouts internos
     }));

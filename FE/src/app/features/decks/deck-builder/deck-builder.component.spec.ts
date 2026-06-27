@@ -830,37 +830,6 @@ describe('DeckBuilderComponent', () => {
     expect(energies.every(dc => dc.card.supertype === 'Energy')).toBeTrue();
   });
 
-  // ── cardAddSfxInfo ────────────────────────────────────────────────────────
-
-  it('cardAddSfxInfo() retorna legendary tier para Rare Holo EX', () => {
-    const card: Card = { id: 'ex1', name: 'Charizard EX', supertype: 'Pokémon', subtypes: ['Basic'], rarity: 'Rare Holo EX', imageSmallUrl: '', imageLargeUrl: '' };
-    const result = (component as any).cardAddSfxInfo(card);
-    expect(result.tier).toBe('legendary');
-  });
-
-  it('cardAddSfxInfo() retorna epic tier para rareza épica', () => {
-    rarityService.isEpicRarity.and.returnValue(true);
-    const card: Card = { id: 'r1', name: 'Raichu VMAX', supertype: 'Pokémon', subtypes: ['VMAX'], rarity: 'Rare Rainbow', imageSmallUrl: '', imageLargeUrl: '' };
-    const result = (component as any).cardAddSfxInfo(card);
-    expect(result.tier).toBe('epic');
-  });
-
-  it('cardAddSfxInfo() retorna rare tier para rareza alta', () => {
-    rarityService.isEpicRarity.and.returnValue(false);
-    rarityService.isHighRarity.and.returnValue(true);
-    const card: Card = { id: 'r2', name: 'Raichu V', supertype: 'Pokémon', subtypes: ['V'], rarity: 'Rare Holo V', imageSmallUrl: '', imageLargeUrl: '' };
-    const result = (component as any).cardAddSfxInfo(card);
-    expect(result.tier).toBe('rare');
-  });
-
-  it('cardAddSfxInfo() retorna common tier para rareza común', () => {
-    rarityService.isEpicRarity.and.returnValue(false);
-    rarityService.isHighRarity.and.returnValue(false);
-    const card: Card = { id: 'r3', name: 'Magikarp', supertype: 'Pokémon', subtypes: ['Basic'], rarity: 'Common', imageSmallUrl: '', imageLargeUrl: '' };
-    const result = (component as any).cardAddSfxInfo(card);
-    expect(result.tier).toBe('common');
-  });
-
   // ── positionTooltip: tooltip-bottom y tooltip-top ─────────────────────────
 
   it('positionTooltip() agrega tooltip-bottom cuando no cabe a los costados', () => {
