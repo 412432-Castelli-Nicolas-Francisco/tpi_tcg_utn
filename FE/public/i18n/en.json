@@ -1212,6 +1212,7 @@
       "DIRECT_DAMAGE": "direct damage",
       "NO_DAMAGE": "no damage",
       "COMBAT_ATTACK_ANNOUNCEMENT": "Pokémon {{pokemon}} uses {{action}}",
+      "COMBAT_ACTION_ANNOUNCEMENT": "{{pokemon}} prepares the support action {{action}}",
       "COMBAT_DAMAGE_ACTION": "Pokémon {{pokemon}} uses the attack {{attack}}: {{damage}} damage",
       "COMBAT_NO_DAMAGE_ACTION": "Pokémon {{pokemon}} uses {{action}}: no damage",
       "COMBAT_STATUS_RESULT": "Condition applied: {{condition}}",

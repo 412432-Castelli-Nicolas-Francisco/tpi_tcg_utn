@@ -41,6 +41,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     .stack {
       position: relative;
       display: block;
+      width: 100%;
+      height: 100%;
       color: inherit;
     }
     .stack--actionable .pile { animation: pulse 1.4s infinite; }
@@ -78,6 +80,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       position: relative;
       width: calc(var(--resource-card-w, 56px) + 60px);
       height: calc(var(--resource-card-w, 56px) * 1.43);
+      margin-inline: auto;
       flex: 0 0 auto;
     }
     .card-back {
@@ -114,10 +117,9 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       --prize-back: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 60%, #0f172a 100%);
       --prize-edge-shadow: 3px 3px 0 rgba(0,0,0,.55);
     }
-    /* Player side: center the spread horizontally inside the stack (the
-       stack is full-zone width; the .pile box has explicit width and was
-       left-aligned, leaving the controls floating off-center) and push
-       the pile downward so it sits closer to the player edge of the zone. */
+    /* Player side: center the spread horizontally inside the stack. The
+       parent zone already aligns this component to its lower edge, so an
+       additional vertical translation would move the cards out of the box. */
     :host(.side--player) .stack {
       display: flex;
       flex-direction: column;
@@ -125,7 +127,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     }
     :host(.side--player) .pile {
       margin-top: auto;
-      transform: translateY(3vh);
     }
     :host(.side--opponent) .card-back {
       --prize-back: linear-gradient(135deg, #7f1d1d 0%, #450a0a 60%, #1a0a0a 100%);
@@ -253,7 +254,12 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       }
     }
   `],
-  host: { class: 'block', '[class.side--player]': 'side() === "player"', '[class.side--opponent]': 'side() === "opponent"' },
+  host: {
+    class: 'block',
+    style: 'width: 100%; height: 100%;',
+    '[class.side--player]': 'side() === "player"',
+    '[class.side--opponent]': 'side() === "opponent"',
+  },
 })
 export class PrizeStackComponent {
   private readonly translate = inject(TranslateService);

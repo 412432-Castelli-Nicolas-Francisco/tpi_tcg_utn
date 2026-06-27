@@ -77,6 +77,7 @@ import { SettingsMenuComponent } from '../components/settings-menu/settings-menu
 import { StadiumZoneComponent } from '../components/stadium-zone/stadium-zone.component';
 import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from '../utils/game.utils';
 import { canAttachEnergy } from '../utils/energy-attach.utils';
+import { isEffectOnlyMove } from '../utils/attack-visual-target.utils';
 import { gsap } from 'gsap';
 import {
   buildEnergyMoveAction,
@@ -1155,6 +1156,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   onDamageBreakdownEnabledChange(enabled: boolean): void {
     this.damageBreakdownEnabled.set(enabled);
     localStorage.setItem('codemon_damage_breakdown_enabled', String(enabled));
+    this.combatBanner.set(null);
     if (!enabled) this.damageBreakdown.set(null);
   }
 
@@ -2788,7 +2790,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.lastAnnouncedAttackName = attackName;
     this.lastAnnouncedAttackerName = this.inPlayPokemonName(attackerId);
     if (attackName) {
-      if (this.damageBreakdownEnabled()) {
+      if (this.damageBreakdownEnabled() && !selfTargeted) {
         this.damageBreakdown.set({
           tick: ++this.damageBreakdownTick,
           phase: 'announcement',
@@ -2804,7 +2806,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           finalDamage: 0,
         });
       }
-      this.showCombatBanner(this.translate.instant('GAME.BOARD.COMBAT_ATTACK_ANNOUNCEMENT', {
+      const announcementKey = selfTargeted
+        ? 'GAME.BOARD.COMBAT_ACTION_ANNOUNCEMENT'
+        : 'GAME.BOARD.COMBAT_ATTACK_ANNOUNCEMENT';
+      this.showCombatBanner(this.translate.instant(announcementKey, {
         pokemon: this.lastAnnouncedAttackerName,
         action: attackName,
       }));
@@ -3514,22 +3519,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     for (const c of candidates) {
       if (!c || c.instanceId !== attackerInstanceId) continue;
       const def = c.attacks?.find(a => a.name === attackName);
-      if (!def) return false;
-      if ((def.baseDamage ?? 0) > 0) return false;
-      const text = (def.text ?? '').toLowerCase();
-      // "Heal X damage from this Pokémon" — canonical self-heal wording.
-      const selfHeal = /from this pok[eé]mon/.test(text) && /heal/.test(text);
-      // "Attach … from your discard pile to your Benched Pokémon" — Seafaring.
-      const attachToBench = /attach .*from your discard pile.*to your benched pok[eé]mon/.test(text);
-      // "Heal … from 1 of your (Benched) Pokémon" — own-pokemon heal.
-      const ownHeal = /heal \d+ damage from 1 of your(?: benched)? pok[eé]mon/.test(text);
-      // "Search your deck for a [Type] Pokémon" — deck search utility (Illumise Pheromotion).
-      const searchDeck = /search your deck for a? ?\w+ pok[eé]mon/.test(text);
-      // "Switch 1 of your opponent's Benched Pokémon" — force-swap utility (Volbeat Luring Glow).
-      const forceOpponentSwap = /switch 1 of your opponent's benched pok[eé]mon/.test(text);
-      // "Draw a card" / "Draw N cards" — pure draw utility (Sableye Filch).
-      const drawCards = /^draw \w+ cards?\.?$/.test(text.trim());
-      return selfHeal || attachToBench || ownHeal || searchDeck || forceOpponentSwap || drawCards;
+      return isEffectOnlyMove(def);
     }
     return false;
   }

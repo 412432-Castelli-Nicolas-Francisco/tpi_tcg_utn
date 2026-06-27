@@ -36,25 +36,22 @@ export interface DamageBreakdown {
               <strong>{{ damage.baseDamage }}</strong>
             </div>
             @if (damage.flatModifier !== 0) {
-              <div class="damage-calc__operator" aria-hidden="true">+</div>
               <div class="damage-calc__step damage-calc__step--bonus" data-step>
                 <span class="damage-calc__source">{{ sourceName(damage.modifierSourceCardId) }}</span>
-                <strong>{{ damage.flatModifier }}</strong>
+                <strong>+{{ damage.flatModifier }}</strong>
               </div>
             }
             @if (damage.weaknessAdded > 0) {
-              <div class="damage-calc__operator" aria-hidden="true">+</div>
               <div class="damage-calc__step damage-calc__step--weakness" data-step>
                 <span>{{ 'GAME.DAMAGE_CALC.WEAKNESS' | translate }}</span>
-                <strong>{{ damage.weaknessAdded }}</strong>
+                <strong>+{{ damage.weaknessAdded }}</strong>
               </div>
             }
             @if (damage.resistanceReduced > 0) {
-              <div class="damage-calc__operator" aria-hidden="true">−</div>
               <div class="damage-calc__step damage-calc__step--resistance" data-step data-resistance>
                 <span class="damage-calc__shield">◆</span>
                 <span>{{ 'GAME.DAMAGE_CALC.RESISTANCE' | translate }}</span>
-                <strong>{{ damage.resistanceReduced }}</strong>
+                <strong>−{{ damage.resistanceReduced }}</strong>
               </div>
             }
             <div class="damage-calc__equals" data-equals>=</div>
@@ -86,7 +83,7 @@ export interface DamageBreakdown {
     .damage-calc__step--weakness { border-color: rgba(248,113,113,.5); color: #fca5a5; }
     .damage-calc__step--resistance { position: relative; overflow: hidden; border-color: rgba(56,189,248,.65); color: #7dd3fc; background: linear-gradient(135deg, rgba(14,116,144,.22), rgba(30,64,175,.22)); }
     .damage-calc__shield { color: #38bdf8 !important; filter: drop-shadow(0 0 7px #38bdf8); }
-    .damage-calc__operator, .damage-calc__equals { padding-left: 8px; color: #64748b; font-size: .8rem; font-weight: 900; line-height: 1; }
+    .damage-calc__equals { padding-left: 8px; color: #64748b; font-size: .8rem; font-weight: 900; line-height: 1; }
     .damage-calc__final { border-color: rgba(147,197,253,.5); background: rgba(59,130,246,.16); }
     .damage-calc__final strong { font-size: 1.25rem; color: #fff; text-shadow: 0 0 20px rgba(255,255,255,.35); }
     .damage-calc__verdict { margin: 8px 0 0; color: #f8fafc; font-size: .7rem; font-weight: 700; line-height: 1.35; }

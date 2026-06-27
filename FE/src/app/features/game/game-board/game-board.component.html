@@ -23,7 +23,7 @@
   [myUserId]="myUserId()"
   [myPlayerName]="playerUsername()"
   [opponentPlayerName]="opponentLabel()"
-  [attackMessage]="damageBreakdownEnabled() && damageBreakdown() ? null : combatBanner()"
+  [attackMessage]="damageBreakdownEnabled() ? null : combatBanner()"
   [errorMessage]="actionError()"
   [feedbackMessage]="actionFeedback()"
   (dismissAttack)="combatBanner.set(null)"

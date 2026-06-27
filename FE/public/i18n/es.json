@@ -1208,6 +1208,7 @@
       "DIRECT_DAMAGE": "daño directo",
       "NO_DAMAGE": "sin daño",
       "COMBAT_ATTACK_ANNOUNCEMENT": "Pokémon {{pokemon}} realiza {{action}}",
+      "COMBAT_ACTION_ANNOUNCEMENT": "{{pokemon}} prepara la acción de apoyo {{action}}",
       "COMBAT_DAMAGE_ACTION": "Pokémon {{pokemon}} realiza el ataque {{attack}}: {{damage}} de daño",
       "COMBAT_NO_DAMAGE_ACTION": "Pokémon {{pokemon}} realiza {{action}}: sin daño",
       "COMBAT_STATUS_RESULT": "Condición aplicada: {{condition}}",

@@ -12,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { gsap } from 'gsap';
+import { TranslateService } from '@ngx-translate/core';
 import { Card } from '../../../../shared/models/card.models';
 import { CardService } from '../../../../shared/services/card.service';
 
@@ -32,17 +33,33 @@ import { CardService } from '../../../../shared/services/card.service';
     <div #backdrop class="tpb-backdrop">
       <div #box class="tpb-box">
         <div class="tpb-eyebrow">{{ side() === 'me' ? 'You played' : 'Opponent played' }}</div>
-        <div #imgWrap class="tpb-img-wrap">
+        <div class="tpb-content">
+          <div #imgWrap class="tpb-img-wrap">
+            @if (card(); as c) {
+              <img
+                class="tpb-img"
+                [src]="imageUrl(c)"
+                [alt]="c.name"
+                (error)="onImgError()"
+                draggable="false"
+              />
+            } @else {
+              <div class="tpb-img-placeholder"></div>
+            }
+          </div>
           @if (card(); as c) {
-            <img
-              class="tpb-img"
-              [src]="imageUrl(c)"
-              [alt]="c.name"
-              (error)="onImgError()"
-              draggable="false"
-            />
-          } @else {
-            <div class="tpb-img-placeholder"></div>
+            @if (c.rules?.length || c.flavorText) {
+              <aside #description class="tpb-description" aria-live="polite">
+                <span class="tpb-description-type">{{ c.subtypes?.[0] ?? c.supertype }}</span>
+                <h2>{{ c.name }}</h2>
+                @for (rule of c.rules; track $index; let ruleIndex = $index) {
+                  <p>{{ translatedRule(c, ruleIndex, rule) }}</p>
+                }
+                @if (!c.rules?.length && c.flavorText) {
+                  <p>{{ c.flavorText }}</p>
+                }
+              </aside>
+            }
           }
         </div>
         <div #label class="tpb-label">
@@ -76,6 +93,13 @@ import { CardService } from '../../../../shared/services/card.service';
       align-items: center;
       gap: 0.85rem;
       transform-origin: center center;
+    }
+
+    .tpb-content {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(1.25rem, 3vw, 3rem);
     }
 
     .tpb-eyebrow {
@@ -117,6 +141,37 @@ import { CardService } from '../../../../shared/services/card.service';
       border-radius: 16px;
     }
 
+    .tpb-description {
+      width: clamp(250px, 28vw, 390px);
+      max-height: min(62vh, 520px);
+      overflow: auto;
+      padding: 1.4rem 1.5rem;
+      border: 1px solid rgba(201,162,39,.25);
+      border-radius: 14px;
+      background: rgba(15, 15, 26, .94);
+      box-shadow: 0 24px 55px rgba(0,0,0,.55), inset 0 1px rgba(255,255,255,.04);
+      color: var(--text-primary, #f0e8d0);
+    }
+    .tpb-description-type {
+      color: var(--gold, #c9a227);
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .tpb-description h2 {
+      margin: .45rem 0 1rem;
+      font-size: clamp(1.2rem, 2vw, 1.65rem);
+      line-height: 1.15;
+    }
+    .tpb-description p {
+      margin: 0;
+      color: rgba(240,232,208,.88);
+      font-size: clamp(.9rem, 1.25vw, 1.02rem);
+      line-height: 1.65;
+    }
+    .tpb-description p + p { margin-top: .85rem; }
+
     .tpb-label {
       display: flex;
       align-items: center;
@@ -145,6 +200,14 @@ import { CardService } from '../../../../shared/services/card.service';
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    @media (max-width: 700px) {
+      .tpb-box { gap: .55rem; }
+      .tpb-content { gap: .75rem; padding: 0 .75rem; }
+      .tpb-img-wrap { width: clamp(145px, 42vw, 220px); border-radius: 18px; }
+      .tpb-description { width: min(48vw, 260px); max-height: 54vh; padding: 1rem; }
+      .tpb-description h2 { margin-bottom: .65rem; }
+    }
   `],
   host: { class: 'block' },
 })
@@ -159,6 +222,7 @@ export class TrainerPlayBannerComponent implements OnInit, OnDestroy {
   @ViewChild('label', { static: true }) label!: ElementRef<HTMLElement>;
 
   private readonly cardService = inject(CardService);
+  private readonly translate = inject(TranslateService);
 
   readonly card = signal<Card | null>(null);
   private imgError = false;
@@ -212,7 +276,7 @@ export class TrainerPlayBannerComponent implements OnInit, OnDestroy {
         ease: 'sine.inOut',
       })
       // Hold
-      .to({}, { duration: 1.4 })
+      .to({}, { duration: 2.4 })
       // Exit
       .to(this.backdrop.nativeElement, { autoAlpha: 0, duration: 0.28, ease: 'sine.in' })
       .to(
@@ -238,6 +302,13 @@ export class TrainerPlayBannerComponent implements OnInit, OnDestroy {
 
   onImgError(): void {
     this.imgError = true;
+  }
+
+  translatedRule(card: Card, index: number, fallback: string): string {
+    const cardId = (card.cardId || card.id).toUpperCase().replace(/-/g, '_');
+    const key = `CARD_TEXT.${cardId}.RULES.${index}`;
+    const translated = this.translate.instant(key);
+    return translated && translated !== key ? translated : fallback;
   }
 
   private emit(): void {
