@@ -31,7 +31,7 @@
       <!-- Stats tiles -->
       <div class="viewer-stats-grid">
         <div class="viewer-stat-tile">
-          <span class="viewer-stat-icon" aria-hidden="true">⚡</span>
+          <ng-icon name="heroBolt" class="viewer-stat-icon" aria-hidden="true" />
           <div class="viewer-stat-body">
             <span class="viewer-stat-value">{{ pokemonCount() }}</span>
             <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.POKEMON' | translate }}</span>
@@ -45,14 +45,14 @@
           }
         </div>
         <div class="viewer-stat-tile">
-          <span class="viewer-stat-icon" aria-hidden="true">🎒</span>
+          <ng-icon name="heroRectangleStack" class="viewer-stat-icon" aria-hidden="true" />
           <div class="viewer-stat-body">
             <span class="viewer-stat-value">{{ trainerCount() }}</span>
             <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.TRAINER' | translate }}</span>
           </div>
         </div>
         <div class="viewer-stat-tile">
-          <span class="viewer-stat-icon" aria-hidden="true">✦</span>
+          <ng-icon name="heroSparkles" class="viewer-stat-icon" aria-hidden="true" />
           <div class="viewer-stat-body">
             <span class="viewer-stat-value">{{ energyCount() }}</span>
             <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.ENERGY' | translate }}</span>
@@ -158,14 +158,6 @@
         }
       </div>
 
-      <!-- Card detail modal -->
-      @if (selectedViewerCard(); as selected) {
-        <app-card-detail
-          [cardId]="selected.card.id"
-          [collectionCount]="selected.quantity"
-          (close)="closeViewerCardDetail()"
-        />
-      }
     </div>
   } @else {
     <!-- ═══════════════════════════════════════════════════════════════════
@@ -413,6 +405,19 @@
     }
     </div>
   </div>
+  }
+
+  @if (selectedViewerCard(); as selected) {
+    <div class="viewer-card-overlay" (click)="closeViewerCardDetail()">
+      <div class="viewer-card-modal" (click)="$event.stopPropagation()">
+        <app-card-detail
+          [cardId]="selected.card.id"
+          [displayMode]="'split'"
+          [collectionCount]="selected.quantity"
+          (close)="closeViewerCardDetail()"
+        />
+      </div>
+    </div>
   }
 
   @if (showCancelModal()) {

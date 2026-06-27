@@ -673,33 +673,15 @@
   color: #fee2e2;
 }
 
-.decks-empty {
-  display: flex;
-  min-height: 320px;
+.decks-empty-msg {
   grid-column: 1 / -1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 48px 24px;
-  border: 1px dashed rgba(201, 162, 39, 0.24);
-  border-radius: 10px;
-  color: var(--text-secondary);
   text-align: center;
-}
-
-.decks-empty > i {
-  font-size: 28px;
-  color: var(--gold-dim);
-}
-
-.decks-empty strong {
+  color: var(--text-dim);
+  font-family: var(--font-family-base);
   font-size: 13px;
-  font-weight: 500;
-}
-
-.decks-empty .deck-action-btn {
-  flex: 0 0 auto;
+  letter-spacing: 0.04em;
+  padding: 60px 16px;
+  margin: 0;
 }
 
 button:focus-visible {

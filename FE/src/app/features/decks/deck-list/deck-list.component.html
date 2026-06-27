@@ -146,13 +146,7 @@
           </div>
         </article>
       } @empty {
-        <div class="decks-empty">
-          <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-          <strong>{{ 'DECKS.EMPTY' | translate }}</strong>
-          <button type="button" class="deck-action-btn primary" (click)="onCreateDeck()">
-            {{ 'DECKS.CREATE_NEW' | translate }}
-          </button>
-        </div>
+        <p class="decks-empty-msg">{{ 'DECKS.EMPTY' | translate }}</p>
       }
     </div>
   }
