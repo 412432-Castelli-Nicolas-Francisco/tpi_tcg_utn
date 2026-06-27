@@ -51,6 +51,16 @@
   to   { opacity: 1; transform: translateX(0); }
 }
 
+@keyframes notifFadeOut {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(16px); }
+}
+
+.notif-card.fading {
+  animation: notifFadeOut 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  pointer-events: none;
+}
+
 .notif-avatar {
   display: flex;
   align-items: center;

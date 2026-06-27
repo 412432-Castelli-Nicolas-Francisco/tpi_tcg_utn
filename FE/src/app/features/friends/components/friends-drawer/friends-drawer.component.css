@@ -108,40 +108,45 @@
   background: rgba(201, 162, 39, 0.07);
 }
 
-.header-btn {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
+.search-row-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
   border-radius: 5px;
   border: 1px solid;
   cursor: pointer;
-  font-family: 'Nunito', sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  transition: all 0.15s;
+  padding: 0;
   flex-shrink: 0;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
-.header-btn.add-btn {
+.search-row-btn.add-btn {
   background: rgba(201, 162, 39, 0.08);
   border-color: rgba(201, 162, 39, 0.25);
   color: #c9a227;
 }
 
-.header-btn.add-btn:hover {
+.search-row-btn.add-btn:hover {
   background: rgba(201, 162, 39, 0.16);
   border-color: rgba(201, 162, 39, 0.45);
 }
 
-/* ── Search Bar ── */
-.search-bar {
+/* ── Search Row ── */
+.search-row {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
   margin: 6px 8px;
+}
+
+/* ── Search Bar ── */
+.search-bar {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   padding: 5px 9px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.07);
