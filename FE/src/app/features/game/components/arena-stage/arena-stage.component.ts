@@ -470,14 +470,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     /* ── 3D board tilt ─────────────────────────────────────────────── */
     .stage-tilt {
       position: absolute; inset: 0;
-      /* Rotate around the bottom edge: the player's hand stays anchored
-         at the bottom of the viewport; the opponent's side tilts away.
-         This is the "sitting at the near edge of the table" perspective.
-         transform-origin: center bottom keeps bottom fixed so the hand
-         zone never gets clipped by :host { overflow: hidden }. */
-      transform-origin: center bottom;
-      transform: rotateX(8deg);
-      transform-style: preserve-3d;
+      /* Interactive cards live in this plane. A 3D transform here makes the
+         browser project their painted pixels and pointer hitboxes through
+         different rounding paths, producing dead strips on bench/active.
+         Depth remains expressed by zone sizing, shadows and card animations. */
+      transform: none;
+      transform-style: flat;
     }
 
     /* Layer 0 — outside-mat backdrop: rich deep space.

@@ -211,6 +211,25 @@ describe('CardDetailComponent', () => {
 
   // ── Trainer supertype en split ────────────────────────────────────────────
 
+  it('match mode renders Trainer rules and omits the empty HP stat', fakeAsync(() => {
+    cardService.response$ = of({
+      ...detailCard,
+      name: 'Evosoda',
+      supertype: 'Trainer',
+      subtypes: ['Item'],
+      hp: undefined,
+      attacks: [],
+      abilities: [],
+      rules: ['Search your deck for a card that evolves from 1 of your Pokémon.'],
+    } as any);
+    fixture.componentRef.setInput('displayMode', 'match');
+    fixture.componentRef.setInput('cardId', 'xy1-116');
+    fixture.detectChanges(); tick(); fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Search your deck');
+    expect(fixture.nativeElement.textContent).not.toContain('POKEDEX.DETAIL.MATCH.HP');
+  }));
+
   it('split mode renders Trainer card correctly', fakeAsync(() => {
     cardService.response$ = of({ ...detailCard, supertype: 'Trainer', subtypes: ['Item'], attacks: [], abilities: [], rules: ['Draw 2 cards.'] } as any);
     fixture.componentRef.setInput('displayMode', 'split');

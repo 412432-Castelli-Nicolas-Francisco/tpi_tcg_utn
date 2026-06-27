@@ -247,14 +247,13 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
        the bench-zoom button keeps its own explicit cursor. */
     .bench-slot--occupied *:not(button) { cursor: inherit; }
 
-    /* Occupied slot — 3D pop: counter-tilt against the board so cards face the
-       viewer, plus translateZ to lift off the table surface. Uses the slot's
-       own perspective() so we don't depend on a preserve-3d chain. */
+    /* Keep the interactive surface in 2D. Perspective/rotateX made the painted
+       card diverge from the browser's pointer hitbox on some viewport scales. */
     .bench-slot--occupied.bench-slot--player {
       border-color: rgba(147, 197, 253, 0.65);
       /* --evolve-lift-y is tweened by EvolutionOverlayService to raise the slot
-         during evolution; defaults to 0 so the base 3D tilt is preserved. */
-      transform: perspective(900px) rotateX(-6deg) translateZ(6px) translateY(var(--evolve-lift-y, 0px));
+         during evolution; keep it composed with the stable hit surface. */
+      transform: translateY(var(--evolve-lift-y, 0px));
       box-shadow:
         0 1px 0 0 #a07c18,
         0 3px 0 0 rgba(0,0,0,.78),
@@ -263,7 +262,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
     }
     .bench-slot--occupied.bench-slot--opponent {
       border-color: rgba(252, 165, 165, 0.65);
-      transform: perspective(900px) rotateX(6deg) translateZ(6px) translateY(var(--evolve-lift-y, 0px));
+      transform: translateY(var(--evolve-lift-y, 0px));
       box-shadow:
         0 -1px 0 0 #8b1a1a,
         0 -3px 0 0 rgba(0,0,0,.65),
@@ -271,11 +270,10 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         0 -18px 32px -8px rgba(0,0,0,.42);
     }
 
-    /* Hover: aumenta la elevación 3D — más translateZ, scale y glow direccional.
-       Includes translateY(var(--evolve-lift-y, 0px)) so the EvolutionOverlay
-       lift survives even when the cursor is still over the slot at tap-time. */
+    /* Hover remains a 2D scale + glow, so the element and its hitbox use the
+       same geometry. Evolution lift still composes at tap-time. */
     .bench-slot--occupied:not(.bench-slot--suppress-hover-lift):hover.bench-slot--player {
-      transform: perspective(900px) rotateX(-6deg) translateZ(18px) scale(1.10) translateY(var(--evolve-lift-y, 0px));
+      transform: translateY(var(--evolve-lift-y, 0px)) scale(1.10);
       border-color: #93c5fd;
       box-shadow:
         0 1px 0 0 #a07c18,
@@ -286,7 +284,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
       z-index: 10;
     }
     .bench-slot--occupied:not(.bench-slot--suppress-hover-lift):hover.bench-slot--opponent {
-      transform: perspective(900px) rotateX(6deg) translateZ(18px) scale(1.10) translateY(var(--evolve-lift-y, 0px));
+      transform: translateY(var(--evolve-lift-y, 0px)) scale(1.10);
       border-color: #fca5a5;
       box-shadow:
         0 -1px 0 0 #8b1a1a,

@@ -23,7 +23,6 @@ public class GameEventPublisher implements EventPublisherPort {
 
     private final SimpMessagingTemplate messagingTemplate;
     private final ApplicationEventPublisher applicationEventPublisher;
-
     @Override
     public void publish(GameEvent event) {
         if (event.isPrivate()) {

@@ -120,6 +120,7 @@ app:
   dev-email: codemon@utn.edu.ar
 
 codemon:
+  frontend-url: ${FRONTEND_URL:http://localhost:8088}
   auth:
     # Step-up 2FA por IP nueva. Default seguro (false). Solo el perfil `e2e` lo pone en true
     # para permitir login automatizado en tests E2E. Producción no lo activa.

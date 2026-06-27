@@ -700,7 +700,7 @@
 .card-detail-modal {
   position: relative;
   width: min(900px, 92vw);
-  height: min(86vh, 600px);
+  height: min(76vh, 600px);
   background: #12121a;
   border: 1px solid rgba(201, 162, 39, 0.18);
   border-radius: 16px;

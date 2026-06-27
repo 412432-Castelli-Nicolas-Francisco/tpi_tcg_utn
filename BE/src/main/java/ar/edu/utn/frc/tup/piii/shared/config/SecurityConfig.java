@@ -52,7 +52,7 @@ public class SecurityConfig {
             "/error"
     };
 
-    @Value("${codemon.cors.allowed-origins}")
+    @Value("${codemon.frontend-url}")
     private String frontendUrl;
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;

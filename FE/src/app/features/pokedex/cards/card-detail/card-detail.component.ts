@@ -101,7 +101,7 @@ const RARITY_LABELS: Record<string, string> = {
                 <section class="match-spec-grid">
                   @if (inPlayPokemon) {
                     <div class="match-spec"><span>{{ 'POKEDEX.DETAIL.MATCH.CURRENT_HP' | translate }}</span><strong>{{ inPlayPokemon.currentHp }} / {{ inPlayPokemon.maxHp }}</strong></div>
-                  } @else {
+                  } @else if (isPokemon(cardValue) && cardValue.hp) {
                     <div class="match-spec"><span>{{ 'POKEDEX.DETAIL.MATCH.HP' | translate }}</span><strong>{{ cardValue.hp }}</strong></div>
                   }
                   
@@ -160,6 +160,13 @@ const RARITY_LABELS: Record<string, string> = {
                         }
                       </div>
                       <p>{{ translatedAttackText(cardValue, attackIndex, attack.text) }}</p>
+                    </article>
+                  }
+                }
+                @if (cardValue.rules?.length) {
+                  @for (rule of cardValue.rules; track rule; let ruleIndex = $index) {
+                    <article class="match-rule">
+                      <p>{{ translatedRule(cardValue, ruleIndex, rule) }}</p>
                     </article>
                   }
                 }

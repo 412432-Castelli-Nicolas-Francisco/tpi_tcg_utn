@@ -176,7 +176,7 @@ const TOAST_STACK_GAP_PX = 58;
     }
     .toast {
       --toast-accent: var(--gold, #c9a227);
-      --toast-tint: rgba(201, 162, 39, .08);
+      --toast-tint: rgba(201, 162, 39, .16);
       position: relative;
       display: grid;
       grid-template-columns: 1.15rem minmax(0, 1fr) 1rem;
@@ -186,10 +186,13 @@ const TOAST_STACK_GAP_PX = 58;
       max-width: calc(100vw - 2rem);
       height: 3.25rem;
       padding: .65rem .85rem;
-      border: 1px solid color-mix(in srgb, var(--toast-accent) 28%, transparent);
+      border: 1px solid color-mix(in srgb, var(--toast-accent) 55%, #111827);
+      border-left-width: 3px;
       border-radius: 8px;
-      background: var(--toast-tint);
-      color: var(--toast-accent);
+      background:
+        linear-gradient(var(--toast-tint), var(--toast-tint)),
+        rgba(8, 13, 28, .94);
+      color: color-mix(in srgb, var(--toast-accent) 76%, white);
       font-family: var(--font-family-base);
       font-weight: 400;
       font-size: .8rem;
@@ -204,18 +207,23 @@ const TOAST_STACK_GAP_PX = 58;
       transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
     }
     .notification-left-hub .toast { animation-name: slideInLeft; }
-    .toast:hover { border-color: color-mix(in srgb, var(--toast-accent) 58%, transparent); background: color-mix(in srgb, var(--toast-accent) 15%, transparent); }
+    .toast:hover {
+      border-color: var(--toast-accent);
+      background:
+        linear-gradient(color-mix(in srgb, var(--toast-accent) 22%, transparent), color-mix(in srgb, var(--toast-accent) 22%, transparent)),
+        rgba(8, 13, 28, .98);
+    }
     .toast:active { transform: scale(.985); }
     .toast:focus-visible { outline: 2px solid var(--toast-accent); outline-offset: 2px; }
-    .toast__marker { color: var(--toast-accent); font-size: .95rem; font-weight: 700; text-align: center; }
+    .toast__marker { color: color-mix(in srgb, var(--toast-accent) 82%, white); font-size: .95rem; font-weight: 700; text-align: center; }
     .toast__message { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .toast__close { color: color-mix(in srgb, var(--toast-accent) 70%, #fff); font-size: 1.05rem; opacity: .7; text-align: right; }
-    .toast--attack { --toast-accent: #60a5fa; --toast-tint: rgba(37, 99, 235, .13); }
-    .toast--ko { --toast-accent: #f43f5e; --toast-tint: rgba(244, 63, 94, .08); }
-    .toast--prize { --toast-accent: #c9a227; --toast-tint: rgba(201, 162, 39, .08); }
-    .toast--status { --toast-accent: #a78bfa; --toast-tint: rgba(167, 139, 250, .08); }
-    .toast--turn { --toast-accent: #e8c547; --toast-tint: rgba(201, 162, 39, .08); }
-    .toast--info { --toast-accent: #8a8090; --toast-tint: rgba(138, 128, 144, .08); }
+    .toast--attack { --toast-accent: #60a5fa; --toast-tint: rgba(37, 99, 235, .20); }
+    .toast--ko { --toast-accent: #fb7185; --toast-tint: rgba(244, 63, 94, .17); }
+    .toast--prize { --toast-accent: #facc15; --toast-tint: rgba(201, 162, 39, .18); }
+    .toast--status { --toast-accent: #c4b5fd; --toast-tint: rgba(167, 139, 250, .18); }
+    .toast--turn { --toast-accent: #fde047; --toast-tint: rgba(201, 162, 39, .18); }
+    .toast--info { --toast-accent: #cbd5e1; --toast-tint: rgba(100, 116, 139, .18); }
     @keyframes slideInRight {
       from { transform: translateX(24px); opacity: 0; }
       to { transform: translateX(0); opacity: 1; }
@@ -256,6 +264,8 @@ export class NotificationCenterComponent implements OnDestroy {
   private readonly turnSound = new Audio('/audio/turn-notification.m4a');
 
   readonly myUserId = input<number | null>(null);
+  readonly myPlayerName = input<string>('');
+  readonly opponentPlayerName = input<string>('');
   readonly attackMessage = input<string | null>(null);
   readonly errorMessage = input<string | null>(null);
   readonly feedbackMessage = input<string | null>(null);
@@ -549,7 +559,10 @@ export class NotificationCenterComponent implements OnDestroy {
   }
 
   private playerLabel(playerId: unknown): string {
-    return Number(playerId) === this.myUserId()
+    const isMe = Number(playerId) === this.myUserId();
+    const playerName = isMe ? this.myPlayerName().trim() : this.opponentPlayerName().trim();
+    if (playerName) return playerName;
+    return isMe
       ? this.translate.instant('GAME.NOTIFICATION.YOU_LABEL')
       : this.translate.instant('GAME.NOTIFICATION.OPPONENT_LABEL');
   }

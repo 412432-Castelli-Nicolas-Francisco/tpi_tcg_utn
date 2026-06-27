@@ -46,4 +46,15 @@ describe('ArenaStageComponent pointer hit-testing', () => {
 
     expect(getComputedStyle(overlay).pointerEvents).toBe('none');
   });
+
+  it('keeps the interactive board on a flat hit-testing plane', () => {
+    const fixture = TestBed.createComponent(ArenaStageComponent);
+    fixture.detectChanges();
+
+    const stage = fixture.nativeElement.querySelector('.stage-tilt') as HTMLElement;
+    const style = getComputedStyle(stage);
+
+    expect(style.transform).toBe('none');
+    expect(style.transformStyle).toBe('flat');
+  });
 });

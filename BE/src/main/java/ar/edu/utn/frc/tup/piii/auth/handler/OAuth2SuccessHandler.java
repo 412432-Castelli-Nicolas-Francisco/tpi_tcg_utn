@@ -24,7 +24,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     private final AuthService authService;
     private final LoginEventService loginEventService;
 
-    @Value("${codemon.cors.allowed-origins}")
+    @Value("${codemon.frontend-url}")
     private String frontendUrl;
 
     @Override

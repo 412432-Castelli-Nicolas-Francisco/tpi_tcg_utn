@@ -1492,7 +1492,7 @@
       "CONDITION_ASLEEP": "Asleep",
       "CONDITION_CONFUSED": "Confused",
       "OPPONENT_LABEL": "Opponent",
-      "YOU_LABEL": "You",
+      "YOU_LABEL": "Player",
       "CARD_SEARCHED": "Found {{cardName}} in your deck."
     }
   },

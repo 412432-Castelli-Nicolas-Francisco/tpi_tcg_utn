@@ -19,6 +19,8 @@
 <!-- Stable notification lanes: combat on the right, turn/events on the left. -->
 <app-notification-center
   [myUserId]="myUserId()"
+  [myPlayerName]="youLabel()"
+  [opponentPlayerName]="opponentLabel()"
   [attackMessage]="combatBanner()"
   [errorMessage]="actionError()"
   [feedbackMessage]="actionFeedback()"
