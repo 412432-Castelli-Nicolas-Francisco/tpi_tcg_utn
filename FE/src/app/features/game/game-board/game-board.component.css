@@ -606,7 +606,8 @@
 
 .game-selection-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(7.25rem, 8rem));
+  justify-content: center;
   gap: .75rem;
   margin: 0;
   padding: .15rem;
@@ -653,7 +654,7 @@
   box-shadow: 0 0 0 3px rgba(201, 162, 39, .12);
 }
 
-.game-selection-card img {
+.game-selection-card > img {
   display: block;
   width: 100%;
   height: auto;

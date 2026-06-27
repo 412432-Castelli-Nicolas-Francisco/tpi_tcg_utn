@@ -18,7 +18,11 @@ import { TranslatePipe } from '@ngx-translate/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe],
   template: `
-    <section class="stadium-zone" [class.stadium-zone--opponent]="side() === 'opponent'">
+    <section
+      class="stadium-zone"
+      [class.stadium-zone--opponent]="side() === 'opponent'"
+      [attr.data-stadium-drop-zone]="side()"
+    >
       <!-- Outgoing card (kept in DOM briefly during a swap to play the exit animation) -->
       @if (outgoingCard(); as stadium) {
         <div class="stadium-card stadium-card--leaving" aria-hidden="true">

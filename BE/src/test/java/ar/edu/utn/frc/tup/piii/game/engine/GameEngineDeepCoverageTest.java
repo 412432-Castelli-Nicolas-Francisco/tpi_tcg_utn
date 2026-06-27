@@ -1752,6 +1752,30 @@ class GameEngineDeepCoverageTest {
         }
 
         @Test
+        void expiredVisibleTurnDeadline_countsTimeoutAndAutoConcedesAtThree() {
+            Lock tLock = mock(Lock.class);
+            when(tLock.tryLock()).thenReturn(true);
+            when(lockRegistry.obtain(anyString())).thenReturn(tLock);
+
+            Game game = activeGame();
+            game.setCurrentTurnPlayerId(P1);
+            game.setConsecutiveTimeoutsP1(GameEngine.CONSECUTIVE_TIMEOUTS_FOR_CONCEDE - 1);
+            when(gameRepository.findByStatusAndTurnDeadlineAtLessThanEqual(anyString(), any()))
+                .thenReturn(List.of(game));
+
+            GameContext ctx = minCtx("MAIN_PHASE");
+            when(snapshotRepo.loadLatest(GAME_ID)).thenReturn(Optional.of(ctx));
+            when(gameRepository.findById(GAME_ID)).thenReturn(Optional.of(game));
+
+            engine.processTurnTimeouts();
+
+            assertThat(game.getConsecutiveTimeoutsP1()).isEqualTo(3);
+            assertThat(ctx.isFinished()).isTrue();
+            assertThat(game.getTurnDeadlineAt()).isNull();
+            assertThat(game.getNextTimeoutAt()).isNull();
+        }
+
+        @Test
         void expiredGame_consecutiveTimeouts_unknownPlayer_updatedCountZero() {
             Lock tLock = mock(Lock.class);
             when(tLock.tryLock()).thenReturn(true);

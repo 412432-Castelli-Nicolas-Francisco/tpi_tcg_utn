@@ -75,7 +75,7 @@ const MESSAGE_GAP_MS = 1450;
 const TURN_AFTER_COMBAT_GAP_MS = 2200;
 const OPPONENT_ACTION_AFTER_COMBAT_GAP_MS = 1700;
 const ATTACK_FALLBACK_DELAY_MS = 900;
-const TOAST_LIFETIME_MS = 3800;
+const TOAST_LIFETIME_MS = 9000;
 const TOAST_STACK_GAP_PX = 58;
 
 @Component({
@@ -218,7 +218,14 @@ const TOAST_STACK_GAP_PX = 58;
     .toast__marker { color: color-mix(in srgb, var(--toast-accent) 82%, white); font-size: .95rem; font-weight: 700; text-align: center; }
     .toast__message { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .toast__close { color: color-mix(in srgb, var(--toast-accent) 70%, #fff); font-size: 1.05rem; opacity: .7; text-align: right; }
-    .toast--attack { --toast-accent: #60a5fa; --toast-tint: rgba(37, 99, 235, .20); }
+    .toast--attack {
+      --toast-accent: #93c5fd;
+      --toast-tint: rgba(37, 99, 235, .32);
+      border-width: 2px;
+      border-left-width: 4px;
+      box-shadow: 0 14px 34px rgba(0,0,0,.68), 0 0 22px rgba(59,130,246,.34);
+      font-weight: 600;
+    }
     .toast--ko { --toast-accent: #fb7185; --toast-tint: rgba(244, 63, 94, .17); }
     .toast--prize { --toast-accent: #facc15; --toast-tint: rgba(201, 162, 39, .18); }
     .toast--status { --toast-accent: #c4b5fd; --toast-tint: rgba(167, 139, 250, .18); }
@@ -283,6 +290,7 @@ export class NotificationCenterComponent implements OnDestroy {
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
   private queueTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly toastQueue: QueuedToast[] = [];
+  private readonly eventsAwaitingPlayerName: GameEvent[] = [];
   private processedEventCount = 0;
   private lastToastAt = 0;
   private lastCombatToastAt = 0;
@@ -304,6 +312,20 @@ export class NotificationCenterComponent implements OnDestroy {
         this.handleToastEvent(event);
       }
     });
+
+    effect(() => {
+      this.myPlayerName();
+      this.opponentPlayerName();
+      if (this.eventsAwaitingPlayerName.length === 0) return;
+
+      const ready = this.eventsAwaitingPlayerName.filter((event) => this.hasPlayerNameFor(event));
+      if (ready.length === 0) return;
+      for (const event of ready) {
+        const index = this.eventsAwaitingPlayerName.indexOf(event);
+        if (index >= 0) this.eventsAwaitingPlayerName.splice(index, 1);
+        this.enqueue(event);
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -320,7 +342,25 @@ export class NotificationCenterComponent implements OnDestroy {
     if (!TOAST_EVENTS.has(event.eventType)) return;
     // MULLIGAN for own player is handled by the game-board modal — skip it here
     if (event.eventType === 'MULLIGAN' && event.payload['playerId'] === this.myUserId()) return;
+    if (!this.hasPlayerNameFor(event)) {
+      this.eventsAwaitingPlayerName.push(event);
+      return;
+    }
     this.enqueue(event);
+  }
+
+  private hasPlayerNameFor(event: GameEvent): boolean {
+    const eventsWithNamedActor = new Set([
+      'POKEMON_PLAYED',
+      'ENERGY_ATTACHED',
+      'TRAINER_PLAYED',
+      'ABILITY_USED',
+      'RETREAT',
+      'ACTIVE_REPLACED',
+    ]);
+    if (!eventsWithNamedActor.has(event.eventType)) return true;
+    const isMe = Number(event.payload['playerId']) === this.myUserId();
+    return (isMe ? this.myPlayerName() : this.opponentPlayerName()).trim().length > 0;
   }
 
   private enqueue(event: GameEvent): void {
@@ -562,9 +602,7 @@ export class NotificationCenterComponent implements OnDestroy {
     const isMe = Number(playerId) === this.myUserId();
     const playerName = isMe ? this.myPlayerName().trim() : this.opponentPlayerName().trim();
     if (playerName) return playerName;
-    return isMe
-      ? this.translate.instant('GAME.NOTIFICATION.YOU_LABEL')
-      : this.translate.instant('GAME.NOTIFICATION.OPPONENT_LABEL');
+    return '';
   }
 
   private damageMessage(event: GameEvent): string {

@@ -60,7 +60,7 @@ public class GameEngine {
 
     /** Per-turn deadline used by TurnTimeoutJob and the FE timer overlay. */
     public static final int TURN_LIMIT_SECONDS = 120;
-    /** Visible hard cap for a player turn. This does not increment anti-stall timeouts. */
+    /** Visible hard cap for a player turn. Expiry counts toward auto-concede. */
     public static final int TURN_ACTION_LIMIT_SECONDS = 90;
 
     /**
@@ -70,8 +70,8 @@ public class GameEngine {
      * opponent to escalate it) and keeps the timeout job from forever pumping
      * STATE_SYNC / TURN_STARTED events at the user's other sessions.
      *
-     * At {@link #TURN_LIMIT_SECONDS} = 120s, three timeouts means a game
-     * abandoned for ~6 minutes ends on its own.
+     * At {@link #TURN_ACTION_LIMIT_SECONDS} = 90s, the third consecutive
+     * expired turn ends the game automatically.
      */
     public static final int CONSECUTIVE_TIMEOUTS_FOR_CONCEDE = 3;
 
@@ -1445,20 +1445,6 @@ public class GameEngine {
             return;
         }
 
-        if (!antiStallTimeout) {
-            game.setTurnDeadlineAt(null);
-            gameRepository.save(game);
-            log.info("Turn deadline: forcing END_TURN for game={} player={}", gameId, currentPlayerId);
-            eventPublisher.publish(GameEvent.builder()
-                .eventType("TURN_DEADLINE_EXPIRED")
-                .gameId(gameId)
-                .payload(Map.of("playerId", currentPlayerId))
-                .build());
-            processAction(gameId, currentPlayerId,
-                new GameAction(ActionType.END_TURN, currentPlayerId, null, null, null, null));
-            return;
-        }
-
         // Bump consecutive-timeout counter on the player who timed out
         int updatedCount;
         if (currentPlayerId.equals(game.getPlayer1Id())) {
@@ -1473,6 +1459,7 @@ public class GameEngine {
         // Clear the deadline before processing so a slow END_TURN doesn't get
         // re-picked-up by the next tick.
         game.setNextTimeoutAt(null);
+        game.setTurnDeadlineAt(null);
         gameRepository.save(game);
 
         // After CONSECUTIVE_TIMEOUTS_FOR_CONCEDE consecutive timeouts, retire

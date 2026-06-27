@@ -97,6 +97,25 @@ import { SettingsService } from '../../../../shared/services/settings.service';
             </div>
           </div>
 
+          <div class="music-control" role="group" [attr.aria-label]="'GAME.SETTINGS.DAMAGE_BREAKDOWN' | translate">
+            <div class="music-control__row music-control__row--single">
+              <span class="item__icon" aria-hidden="true">⚔</span>
+              <span class="item__label">
+                {{ 'GAME.SETTINGS.DAMAGE_BREAKDOWN' | translate }}
+                <small class="item__hint">{{ 'GAME.SETTINGS.DAMAGE_BREAKDOWN_HINT' | translate }}</small>
+              </span>
+              <button
+                class="music-toggle"
+                type="button"
+                role="switch"
+                [attr.aria-checked]="damageBreakdownEnabled()"
+                [class.music-toggle--off]="!damageBreakdownEnabled()"
+                (click)="damageBreakdownEnabledChange.emit(!damageBreakdownEnabled())">
+                {{ (damageBreakdownEnabled() ? 'GAME.SETTINGS.ON' : 'GAME.SETTINGS.OFF') | translate }}
+              </button>
+            </div>
+          </div>
+
           <hr class="divider" />
 
           @if (!gameFinished()) {
@@ -191,9 +210,11 @@ import { SettingsService } from '../../../../shared/services/settings.service';
       top: 3.5rem;
       right: 1rem;
       z-index: 20;
-      width: 230px;
+      width: 286px;
       max-width: calc(100vw - 2rem);
-      background: var(--bg-card, #0f0f1a);
+      background: rgba(15, 15, 26, .84);
+      backdrop-filter: blur(14px) saturate(125%);
+      -webkit-backdrop-filter: blur(14px) saturate(125%);
       border: 1px solid var(--border, rgba(201,162,39,.2));
       border-radius: 16px;
       font-family: var(--font-family-base);
@@ -214,7 +235,7 @@ import { SettingsService } from '../../../../shared/services/settings.service';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: .6rem .9rem .5rem;
+      padding: .8rem 1rem .7rem;
       border-bottom: 1px solid rgba(201,162,39,.08);
     }
     .popover__title {
@@ -226,7 +247,7 @@ import { SettingsService } from '../../../../shared/services/settings.service';
       text-transform: uppercase;
     }
     .popover__close {
-      width: 22px; height: 22px;
+      width: 26px; height: 26px;
       display: grid; place-items: center;
       background: rgba(255,255,255,.03);
       border: 1px solid var(--border);
@@ -239,18 +260,18 @@ import { SettingsService } from '../../../../shared/services/settings.service';
     .popover__close:hover { background: rgba(255,255,255,.05); color: var(--text-primary); border-color: var(--border-hover); }
 
     .popover__body {
-      padding: .4rem .5rem;
+      padding: .65rem .7rem .75rem;
       display: flex;
       flex-direction: column;
-      gap: .15rem;
+      gap: .4rem;
     }
 
     .item {
       display: flex;
       align-items: center;
-      gap: .7rem;
+      gap: .8rem;
       width: 100%;
-      padding: .6rem .75rem;
+      padding: .75rem .85rem;
       border-radius: 7px;
       background: rgba(255,255,255,.03);
       border: 1px solid var(--border);
@@ -271,7 +292,7 @@ import { SettingsService } from '../../../../shared/services/settings.service';
     .item--exit:hover { background: rgba(255, 255, 255, .05); }
 
     .music-control {
-      padding: .6rem .75rem .7rem;
+      padding: .75rem .85rem .85rem;
       border-radius: 8px;
       background: rgba(255, 255, 255, .035);
       color: #e2e8f0;
@@ -279,9 +300,12 @@ import { SettingsService } from '../../../../shared/services/settings.service';
     .music-control__row {
       display: flex;
       align-items: center;
-      gap: .7rem;
-      margin-bottom: .55rem;
+      gap: .8rem;
+      margin-bottom: .7rem;
     }
+    .music-control__row--single { margin-bottom: 0; }
+    .item__label { min-width: 0; }
+    .item__hint { display: block; margin-top: 2px; color: #94a3b8; font-size: .62rem; line-height: 1.25; }
     .music-toggle {
       margin-left: auto;
       min-width: 44px;
@@ -307,26 +331,26 @@ import { SettingsService } from '../../../../shared/services/settings.service';
       display: grid;
       grid-template-columns: auto 1fr auto;
       align-items: center;
-      gap: .55rem;
+      gap: .7rem;
       color: #94a3b8;
       font-size: .7rem;
       font-weight: 600;
     }
     .music-slider input {
-      min-width: 86px;
+      min-width: 104px;
       accent-color: #fbbf24;
     }
     .music-track {
       display: grid;
-      grid-template-columns: 26px minmax(0, 126px) 26px;
+      grid-template-columns: 28px minmax(0, 160px) 28px;
       justify-content: center;
       align-items: center;
-      gap: .45rem;
-      margin-top: .55rem;
+      gap: .55rem;
+      margin-top: .7rem;
     }
     .music-track__arrow {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       display: grid;
       place-items: center;
       border: 1px solid rgba(251, 191, 36, .35);
@@ -387,7 +411,7 @@ import { SettingsService } from '../../../../shared/services/settings.service';
     .divider {
       border: none;
       border-top: 1px solid rgba(255, 255, 255, .07);
-      margin: .2rem 0;
+      margin: .15rem 0;
     }
 
     .language-toggle {
@@ -413,6 +437,13 @@ import { SettingsService } from '../../../../shared/services/settings.service';
       color: #facc15;
       border-color: rgba(251, 191, 36, 0.4);
     }
+
+    @media (max-width: 420px) {
+      .popover {
+        right: .65rem;
+        width: min(286px, calc(100vw - 1.3rem));
+      }
+    }
   `],
   host: { class: 'block' },
 })
@@ -426,6 +457,7 @@ export class SettingsMenuComponent {
   readonly musicVolume = input<number>(32);
   readonly musicTrackName = input<string>('Battle Theme');
   readonly canChangeMusicTrack = input<boolean>(false);
+  readonly damageBreakdownEnabled = input<boolean>(true);
 
   readonly close = output<void>();
   readonly concedeRequested = output<void>();
@@ -435,6 +467,7 @@ export class SettingsMenuComponent {
   readonly musicVolumeChange = output<number>();
   readonly previousMusicTrack = output<void>();
   readonly nextMusicTrack = output<void>();
+  readonly damageBreakdownEnabledChange = output<boolean>();
 
   readonly showConcedeConfirm = signal(false);
   readonly showExitConfirm = signal(false);

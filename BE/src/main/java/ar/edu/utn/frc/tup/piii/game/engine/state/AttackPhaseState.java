@@ -395,6 +395,10 @@ public class AttackPhaseState extends AbstractEmptyState {
             fail(ctx, "You must pick exactly " + pending.getCount() + " bench target(s)");
             return;
         }
+        if (pending.isDistinctTargets() && new java.util.HashSet<>(selected).size() != selected.size()) {
+            fail(ctx, "You must pick different bench Pokemon");
+            return;
+        }
         PlayerBoard board = ctx.getPlayerBoard(action.playerId());
 
         // Resolve each selected instance to a bench Pokémon and apply the attach.
@@ -415,7 +419,7 @@ public class AttackPhaseState extends AbstractEmptyState {
                 // Roll back the energies we already attached this turn — return them
                 // to the discard pile, then fail. Without this, a malformed action
                 // would leak energies onto the bench and out of the discard.
-                rollbackAttaches(board, energyCardIds, attachLog);
+                rollbackAttaches(board, energyCardIds, attachLog, pending.getSourceZone());
                 fail(ctx, "Selected Pokemon is not on your bench: " + safeValue(iid));
                 return;
             }
@@ -430,6 +434,10 @@ public class AttackPhaseState extends AbstractEmptyState {
         ctx.setAwaitingAttachSelection(false);
         ctx.setAwaitingAttachSelectionPlayerId(null);
         ctx.setPendingDiscardEnergyAttach(null);
+
+        if ("DECK".equals(pending.getSourceZone())) {
+            java.util.Collections.shuffle(board.getDeck());
+        }
 
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("ATTACH_FROM_DISCARD_RESOLVED")
@@ -502,7 +510,7 @@ public class AttackPhaseState extends AbstractEmptyState {
     }
 
     private void rollbackAttaches(PlayerBoard board, List<String> energyCardIds,
-                                  List<Map<String, Object>> attachLog) {
+                                  List<Map<String, Object>> attachLog, String sourceZone) {
         // attachLog holds the ones already applied. Pop the energy off each and
         // push it back into the discard pile, preserving the original FIFO order.
         for (int i = attachLog.size() - 1; i >= 0; i--) {
@@ -519,7 +527,8 @@ public class AttackPhaseState extends AbstractEmptyState {
             }
         }
         for (String cardId : energyCardIds) {
-            board.getDiscardPile().add(cardId);
+            if ("DECK".equals(sourceZone)) board.getDeck().add(cardId);
+            else board.getDiscardPile().add(cardId);
         }
     }
 

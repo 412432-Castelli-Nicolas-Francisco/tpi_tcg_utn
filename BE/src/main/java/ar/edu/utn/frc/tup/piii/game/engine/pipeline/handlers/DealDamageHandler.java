@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackResult;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackHandler;
 
+import java.util.HashMap;
 import java.util.Map;
 
 public class DealDamageHandler extends AttackHandler {
@@ -36,20 +37,31 @@ public class DealDamageHandler extends AttackHandler {
         if (context == null) {
             return;
         }
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("attackerId", safeValue(request.getAttacker().getInstanceId()));
+        payload.put("defenderId", safeValue(request.getDefender().getInstanceId()));
+        payload.put("baseDamage", request.getBaseDamage());
+        payload.put("bonusDamage", request.getBonusDamage());
+        payload.put("flatDamageModifier", request.getFlatDamageModifier());
+        payload.put("damageBeforeWeaknessResistance", request.damageBeforeWeaknessAndResistance());
+        payload.put("weaknessDamageAdded", numericExtra(request, "weaknessDamageAdded"));
+        payload.put("resistanceDamageReduced", numericExtra(request, "resistanceDamageReduced"));
+        payload.put("modifierSourceCardId", request.getFlatDamageModifier() != 0
+            ? safeValue(request.getAttacker().getAttachedTool()) : "");
+        payload.put("weaknessApplied", request.getResult().isWeaknessApplied());
+        payload.put("resistanceApplied", request.getResult().isResistanceApplied());
+        payload.put("finalDamage", finalDamage);
+        payload.put("direct", direct);
         context.enqueueEvent(GameEvent.builder()
             .eventType(DAMAGE_DEALT)
             .gameId(context.getGameId())
-            .payload(Map.of(
-                "attackerId", safeValue(request.getAttacker().getInstanceId()),
-                "defenderId", safeValue(request.getDefender().getInstanceId()),
-                "baseDamage", request.getBaseDamage(),
-                "bonusDamage", request.getBonusDamage(),
-                "weaknessApplied", request.getResult().isWeaknessApplied(),
-                "resistanceApplied", request.getResult().isResistanceApplied(),
-                "finalDamage", finalDamage,
-                "direct", direct
-            ))
+            .payload(payload)
             .build());
+    }
+
+    private int numericExtra(AttackRequest request, String key) {
+        Object value = request.getExtra() == null ? null : request.getExtra().get(key);
+        return value instanceof Number number ? number.intValue() : 0;
     }
 
     private String safeValue(String value) {

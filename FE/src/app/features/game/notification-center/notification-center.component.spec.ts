@@ -95,6 +95,14 @@ describe('NotificationCenterComponent', () => {
     expect((component as any).playerLabel(20)).toBe('Misty');
   });
 
+  it('playerLabel() no muestra una etiqueta genérica mientras carga el perfil', () => {
+    fixture.componentRef.setInput('myUserId', 10);
+    fixture.componentRef.setInput('myPlayerName', '');
+    fixture.detectChanges();
+
+    expect((component as any).playerLabel(10)).toBe('');
+  });
+
   it('messageFor() ENERGY_ATTACHED', () => {
     const msg = (component as any).messageFor(makeEvent('ENERGY_ATTACHED', { playerId: 1 }));
     expect(typeof msg).toBe('string');
@@ -473,6 +481,8 @@ describe('NotificationCenterComponent', () => {
 
   it('enqueue() POKEMON_PLAYED como acción de oponente incluye afterCombatDelayMs', () => {
     (component as any).myUserId = () => 10;
+    fixture.componentRef.setInput('opponentPlayerName', 'Misty');
+    fixture.detectChanges();
     (component as any).handleToastEvent(makeEvent('POKEMON_PLAYED', { playerId: 99 }));
     const q = (component as any).toastQueue[0] as any;
     expect(q.afterCombatDelayMs).toBeGreaterThan(0);

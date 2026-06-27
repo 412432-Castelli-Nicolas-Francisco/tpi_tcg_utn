@@ -1000,11 +1000,7 @@ export class BenchZoneComponent {
   statusColor(s: StatusCondition): string { return STATUS_COLOR[s] ?? '#6b7280'; }
 
   benchTooltip(p: InPlayPokemonDTO): string {
-    const damage = p.damage > 0 ? ' · ' + this.translate.instant('GAME.BOARD.DAMAGE_TAKEN', { damage: p.damage }) : '';
-    const energies = p.attachedEnergies.length > 0 ? ' · ' + this.translate.instant('GAME.BOARD.ENERGIES_ATTACHED', { count: p.attachedEnergies.length }) : '';
-    if (this.highlight()) return `${p.name} · ${this.translate.instant('GAME.BOARD.CHOOSE_REPLACEMENT_OR_TARGET')}${damage}${energies}`;
-    if (this.side() === 'opponent') return `${p.name} · ${this.translate.instant('GAME.BOARD.CHOOSE_AS_TARGET')}${damage}${energies}`;
-    return `${p.name} · ${this.translate.instant('GAME.BOARD.SELECT_OR_CHOOSE_TARGET')}${damage}${energies}`;
+    return this.translate.instant('GAME.BOARD.CARD_INTERACTION_TOOLTIP', { name: p.name });
   }
 
   emptyTooltip(): string {

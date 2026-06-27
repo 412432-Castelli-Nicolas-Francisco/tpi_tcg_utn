@@ -33,4 +33,9 @@ public class PendingDiscardEnergyAttach {
     private List<String> energyCardIds = new ArrayList<>();
     /** Number of attaches the player must distribute (equals energyCardIds.size()). */
     private int count;
+    /** Origin of the reserved cards; used to roll back malformed selections safely. */
+    @Builder.Default
+    private String sourceZone = "DISCARD";
+    /** Some effects (Geomancy) require a different Benched Pokemon for each Energy. */
+    private boolean distinctTargets;
 }
