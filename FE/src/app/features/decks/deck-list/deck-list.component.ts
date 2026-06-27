@@ -76,6 +76,15 @@ export class DeckListComponent implements OnInit {
     };
   }
 
+  get deleteModalConfig() {
+    return {
+      title: this.translate.instant('DECKS.DELETE.TITLE'),
+      message: this.translate.instant('DECKS.DELETE.MESSAGE', { name: this.pendingDeleteDeck()?.name }),
+      confirmLabel: this.translate.instant('COMMON.DELETE'),
+      cancelLabel: this.translate.instant('COMMON.CANCEL'),
+    };
+  }
+
   getDeckStatusKey(deck: DeckListItem): string {
     if (deck.isValid) return 'DECKS.STATUS.READY';
     return deck.cardCount === 60 ? 'DECKS.STATUS.INVALID' : 'DECKS.STATUS.INCOMPLETE';
