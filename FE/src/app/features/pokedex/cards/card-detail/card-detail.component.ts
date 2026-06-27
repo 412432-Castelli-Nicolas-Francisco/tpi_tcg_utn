@@ -4,16 +4,13 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  EventEmitter,
   HostListener,
-  Input,
   NgZone,
-  OnChanges,
-  Output,
-  SimpleChanges,
   ViewChild,
   effect,
   inject,
+  input,
+  output,
   signal,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -53,11 +50,11 @@ const RARITY_GLOWS: Record<string, string> = {
     @let rk = cardValue ? rarityKey(cardValue) : 'common';
 
     <!-- OVERLAY / MATCH MODES (COLLECTION OVERLAY & MATCH SPECS) -->
-    @if (displayMode === 'collection' || displayMode === 'match') {
+    @if (displayMode() === 'collection' || displayMode() === 'match') {
       <div
         class="card-spotlight-overlay"
         [class]="'card-spotlight-overlay spotlight-bg-' + rk + (hasCosmos(rk) ? ' has-cosmos' : '')"
-        [class.match-detail-overlay]="displayMode === 'match'"
+        [class.match-detail-overlay]="displayMode() === 'match'"
         [style.--rarity-color]="rarityColor(rk)"
         [style.--rarity-glow]="rarityGlow(rk)"
         role="dialog"
@@ -76,7 +73,7 @@ const RARITY_GLOWS: Record<string, string> = {
             <span>{{ 'POKEDEX.DETAIL.ERROR_HINT' | translate }}</span>
           </div>
         } @else if (cardValue) {
-          @if (displayMode === 'match') {
+          @if (displayMode() === 'match') {
             <!-- MATCH MODE STAGE -->
             <div class="match-detail-stage" (click)="$event.stopPropagation()">
               <div class="match-card-shell">
@@ -100,8 +97,8 @@ const RARITY_GLOWS: Record<string, string> = {
                   }
                 </header>
                 <section class="match-spec-grid">
-                  @if (inPlayPokemon) {
-                    <div class="match-spec"><span>{{ 'POKEDEX.DETAIL.MATCH.CURRENT_HP' | translate }}</span><strong>{{ inPlayPokemon.currentHp }} / {{ inPlayPokemon.maxHp }}</strong></div>
+                  @if (inPlayPokemon(); as ip) {
+                    <div class="match-spec"><span>{{ 'POKEDEX.DETAIL.MATCH.CURRENT_HP' | translate }}</span><strong>{{ ip.currentHp }} / {{ ip.maxHp }}</strong></div>
                   } @else if (isPokemon(cardValue) && cardValue.hp) {
                     <div class="match-spec"><span>{{ 'POKEDEX.DETAIL.MATCH.HP' | translate }}</span><strong>{{ cardValue.hp }}</strong></div>
                   }
@@ -156,29 +153,29 @@ const RARITY_GLOWS: Record<string, string> = {
                     </div>
                   }
                   
-                  @if (inPlayPokemon?.attachedEnergies?.length) {
+                  @if (inPlayPokemon()?.attachedEnergies?.length) {
                     <div class="match-spec match-spec--wide">
                       <span>{{ 'POKEDEX.DETAIL.MATCH.ATTACHED_ENERGIES' | translate }}</span>
                       <div class="match-energy-pips">
-                        @for (e of inPlayPokemon!.attachedEnergies; track $index) {
+                        @for (e of inPlayPokemon()!.attachedEnergies; track $index) {
                           <img [src]="energyIconUrl(e)" alt="" />
                         }
                       </div>
                     </div>
                   }
-                  
-                  @if (inPlayPokemon?.damage) {
+
+                  @if (inPlayPokemon()?.damage) {
                     <div class="match-spec">
                       <span>{{ 'POKEDEX.DETAIL.MATCH.DAMAGE' | translate }}</span>
-                      <strong class="match-damage">{{ inPlayPokemon!.damage }}</strong>
+                      <strong class="match-damage">{{ inPlayPokemon()!.damage }}</strong>
                     </div>
                   }
-                  
-                  @if (inPlayPokemon?.statusConditions?.length) {
+
+                  @if (inPlayPokemon()?.statusConditions?.length) {
                     <div class="match-spec match-spec--wide">
                       <span>{{ 'POKEDEX.DETAIL.MATCH.STATUS' | translate }}</span>
                       <div class="match-status-list">
-                        @for (s of inPlayPokemon!.statusConditions; track s) {
+                        @for (s of inPlayPokemon()!.statusConditions; track s) {
                           <span [style.background-color]="statusColor(s)">
                             {{ statusLabel(s) }}
                           </span>
@@ -265,7 +262,7 @@ const RARITY_GLOWS: Record<string, string> = {
       </div>
     }
 
-    @if (displayMode === 'panel') {
+    @if (displayMode() === 'panel') {
       <div class="card-spotlight-panel"
         [style.--rarity-color]="rarityColor(rk)"
         [style.--rarity-glow]="rarityGlow(rk)">
@@ -299,8 +296,8 @@ const RARITY_GLOWS: Record<string, string> = {
             </div>
             <div class="panel-header-right">
               <span class="rarity-eyebrow">* {{ rarityLabel(cardValue.rarity ?? '') }}</span>
-              @if (collectionCount) {
-                <span class="collection-count-badge">x{{ collectionCount }}</span>
+              @if (collectionCount()) {
+                <span class="collection-count-badge">x{{ collectionCount() }}</span>
               }
               <button class="panel-close-btn" (click)="closePanel($event)" [attr.aria-label]="'COMMON.CLOSE' | translate">
                 <ng-icon name="heroXMark" size="20" />
@@ -452,7 +449,7 @@ const RARITY_GLOWS: Record<string, string> = {
       </div>
     }
 
-    @if (displayMode === 'fullscreen') {
+    @if (displayMode() === 'fullscreen') {
       <div class="card-fullscreen" (click)="$event.stopPropagation()">
 
         @if (isLoading()) {
@@ -484,8 +481,8 @@ const RARITY_GLOWS: Record<string, string> = {
             </div>
             <div class="fullscreen-extra">
               <span class="rarity-eyebrow">* {{ rarityLabel(cardValue.rarity ?? '') }}</span>
-              @if (collectionCount) {
-                <span class="collection-count-badge">x{{ collectionCount }}</span>
+              @if (collectionCount()) {
+                <span class="collection-count-badge">x{{ collectionCount() }}</span>
               }
             </div>
           </header>
@@ -651,7 +648,7 @@ const RARITY_GLOWS: Record<string, string> = {
       </div>
     }
 
-    @if (displayMode === 'split') {
+    @if (displayMode() === 'split') {
       <div class="card-split card-detail-root">
 
         @if (isLoading()) {
@@ -687,7 +684,7 @@ const RARITY_GLOWS: Record<string, string> = {
                     <div class="card__rotator">
                       <img class="card__front"
                            [src]="cardValue.imageLargeUrl"
-                           [alt]="cardName || cardValue.name"
+                           [alt]="cardName() || cardValue.name"
                            draggable="false" />
                       <div class="card__shine"></div>
                       @if (!holoRarity(cardValue)) {
@@ -1932,7 +1929,7 @@ const RARITY_GLOWS: Record<string, string> = {
     }
   `,
 })
-export class CardDetailComponent implements OnChanges, AfterViewInit {
+export class CardDetailComponent implements AfterViewInit {
   private readonly cardService = inject(CardService);
   private readonly anim = inject(AnimationService);
   private readonly destroyRef = inject(DestroyRef);
@@ -1948,11 +1945,11 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   /** Cleanups de los listeners de tilt (registrados fuera de la zona de Angular). */
   private tiltCleanups: (() => void)[] = [];
 
-  @Input({ required: true }) cardId!: string;
-  @Input() displayMode: 'collection' | 'match' | 'panel' | 'fullscreen' | 'split' = 'collection';
-  @Input() collectionCount?: number;
-  @Input() cardName?: string;
-  @Input() inPlayPokemon?: InPlayPokemonDTO | null;
+  readonly cardId = input.required<string>();
+  readonly displayMode = input<'collection' | 'match' | 'panel' | 'fullscreen' | 'split'>('collection');
+  readonly collectionCount = input<number | undefined>(undefined);
+  readonly cardName = input<string | undefined>(undefined);
+  readonly inPlayPokemon = input<InPlayPokemonDTO | null | undefined>(undefined);
 
   readonly energyIconUrl = energyIconUrl;
 
@@ -1978,7 +1975,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     }
   }
 
-  @Output() close = new EventEmitter<void>();
+  readonly close = output<void>();
 
   @ViewChild('holoCard') holoCardEl?: ElementRef<HTMLElement>;
 
@@ -1986,16 +1983,6 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
   isLoading = signal(false);
   error = signal('');
   showCardBack = signal(false);
-
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes['cardId'] && this.cardId) {
-      this.loadCard(this.cardId);
-      this.showCardBack.set(false);
-    }
-    if (changes['displayMode']) {
-      this.showCardBack.set(false);
-    }
-  }
 
   @HostListener('document:keydown.escape')
   onEscapeKey() {
@@ -2040,9 +2027,21 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
       }
     });
 
+    effect(() => {
+      const id = this.cardId();
+      this.showCardBack.set(false);
+      this.loadCard(id);
+    });
+
+    effect(() => {
+      this.displayMode();
+      this.showCardBack.set(false);
+    });
+
     this.translate.onLangChange.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.cardId) {
-        this.loadCard(this.cardId);
+      const id = this.cardId();
+      if (id) {
+        this.loadCard(id);
       }
     });
 
@@ -2064,7 +2063,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     // Re-engancha los listeners de tilt sobre las cartas ya renderizadas.
     this.attachTiltListeners();
 
-    if (this.displayMode === 'split') {
+    if (this.displayMode() === 'split') {
       setTimeout(() => this.runSplitCardAnim());
       return;
     }
@@ -2080,7 +2079,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
     img.style.animation = 'none';
     const tl = this.anim.timeline();
 
-    if (this.displayMode === 'panel' || this.displayMode === 'fullscreen') {
+    if (this.displayMode() === 'panel' || this.displayMode() === 'fullscreen') {
       tl.fromTo(img,
         { opacity: 0, scale: 0.85, y: 25 },
         { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: 'back.out(1.2)' },
@@ -2164,7 +2163,7 @@ export class CardDetailComponent implements OnChanges, AfterViewInit {
       ) as NodeListOf<HTMLElement>;
 
       // El giro 360° por arrastre sólo se habilita en el detalle (split).
-      const dragEnabled = this.displayMode === 'split';
+      const dragEnabled = this.displayMode() === 'split';
       const DRAG_SENSITIVITY = 0.5; // grados por píxel arrastrado
 
       wraps.forEach((wrap) => {

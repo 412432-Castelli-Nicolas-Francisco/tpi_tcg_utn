@@ -3,9 +3,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  Input,
   OnDestroy,
   ViewChild,
+  input,
 } from '@angular/core';
 import * as THREE from 'three';
 
@@ -93,8 +93,8 @@ void main() {
 export class FlameCanvasComponent implements AfterViewInit, OnDestroy {
   @ViewChild('canvas') canvasRef!: ElementRef<HTMLCanvasElement>;
 
-  @Input() color1: [number, number, number] = [255, 80, 20];
-  @Input() color2: [number, number, number] = [200, 0, 0];
+  readonly color1 = input<[number, number, number]>([255, 80, 20]);
+  readonly color2 = input<[number, number, number]>([200, 0, 0]);
 
   private renderer!: THREE.WebGLRenderer;
   private material!: THREE.ShaderMaterial;
@@ -147,8 +147,8 @@ export class FlameCanvasComponent implements AfterViewInit, OnDestroy {
       uniforms: {
         uResolution: { value: new THREE.Vector2(w, h) },
         uTime: { value: 0 },
-        uColor1: { value: new THREE.Vector3(...this.color1) },
-        uColor2: { value: new THREE.Vector3(...this.color2) },
+        uColor1: { value: new THREE.Vector3(...this.color1()) },
+        uColor2: { value: new THREE.Vector3(...this.color2()) },
       },
       vertexShader: vertex,
       fragmentShader: fragment,

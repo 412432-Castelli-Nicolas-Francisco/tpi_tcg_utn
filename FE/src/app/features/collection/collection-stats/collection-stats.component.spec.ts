@@ -96,7 +96,7 @@ describe('CollectionStatsComponent', () => {
 
     const cardDetail = fixture.debugElement.query(By.css('app-card-detail'));
     expect(cardDetail).toBeTruthy();
-    expect(cardDetail.componentInstance.cardId).toBe('xy1-1');
+    expect(cardDetail.componentInstance.cardId()).toBe('xy1-1');
   });
 
   it('should use split displayMode for CardDetailComponent', () => {
@@ -105,7 +105,7 @@ describe('CollectionStatsComponent', () => {
     fixture.detectChanges();
 
     const cardDetail = fixture.debugElement.query(By.css('app-card-detail'));
-    expect(cardDetail.componentInstance.displayMode).toBe('split');
+    expect(cardDetail.componentInstance.displayMode()).toBe('split');
   });
 
   it('should close CardDetailComponent when close is emitted', () => {

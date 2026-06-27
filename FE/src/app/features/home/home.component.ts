@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { HomeHeroSectionComponent } from './components/home-hero-section/home-hero-section.component';
-import { HomeNewsSection } from './components/home-news-section/home-news-section';
+import { HomeNewsSectionComponent } from './components/home-news-section/home-news-section.component';
 
 @Component({
   selector: 'app-home',
   imports: [
     HomeHeroSectionComponent,
-    HomeNewsSection,
+    HomeNewsSectionComponent,
   ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
