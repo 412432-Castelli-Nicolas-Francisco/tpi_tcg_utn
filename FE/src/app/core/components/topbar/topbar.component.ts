@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NgIconComponent } from '@ng-icons/core';
 
+import { CoinIconComponent } from '../../../features/shop/components/coin-icon/coin-icon.component';
 import { AuthService } from '../../../features/auth/shared/auth.service';
 import { CollectionService } from '../../../shared/services/collection.service';
 import { FriendService } from '../../../shared/services/friend.service';
@@ -24,7 +25,7 @@ interface NavItem {
 
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink, RouterLinkActive, TranslatePipe, NgIconComponent],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe, NgIconComponent, CoinIconComponent],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
