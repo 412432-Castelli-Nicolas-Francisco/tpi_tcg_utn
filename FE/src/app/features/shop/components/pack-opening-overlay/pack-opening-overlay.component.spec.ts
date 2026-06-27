@@ -249,7 +249,7 @@ describe('PackOpeningOverlayComponent', () => {
       const { component, audioSpy } = await createComponent(BATCH_SINGLE);
       expect(component.introExiting()).toBeFalse();
       component.startOpening();
-      expect(audioSpy.playSfx).toHaveBeenCalledWith('/audio/pack-opening.mp3');
+      expect(audioSpy.playSfx).toHaveBeenCalledWith('/audio/opening_pack.mp3');
       expect(component.introExiting()).toBeTrue();
     });
 
