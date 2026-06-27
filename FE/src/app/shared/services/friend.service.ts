@@ -74,7 +74,6 @@ export class FriendService {
   }
 
   toggleDrawer(): void {
-    if (this.isDrawerOpen() && this.chatService.activeFriendshipId()) return;
     this.isDrawerOpen.update((v) => !v);
   }
 
@@ -181,6 +180,17 @@ export class FriendService {
 
   declineInvitation(id: number): void {
     this.invitations.update(inv => inv.filter(i => i.id !== id));
+  }
+
+  /** Clears all per-user friend state. Call on logout so a new user does not inherit it. */
+  reset(): void {
+    this.friends.set([]);
+    this.requests.set([]);
+    this.invitations.set([]);
+    this.isDrawerOpen.set(false);
+    this.searchQuery.set('');
+    this.contextMenuState.set(null);
+    this.pendingContextRemoveFriend.set(null);
   }
 
   // -------------------------------------------------------------------------

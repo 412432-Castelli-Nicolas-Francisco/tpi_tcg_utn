@@ -153,13 +153,10 @@
 
     <div class="coin-counter-wrap" (click)="$event.stopPropagation()">
       <div class="coin-counter" aria-label="Coins">
-        <span class="coin-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="8" />
-            <circle cx="12" cy="12" r="4" />
-          </svg>
-        </span>
+        <app-coin-icon class="coin-icon" aria-hidden="true" />
         <span class="coin-amount">{{ coins() ?? '' }}</span>
+        <span class="coin-counter-sep" aria-hidden="true"></span>
+        <button type="button" class="coin-add-btn" aria-label="Buy coins" (click)="goToShopCoins()">+</button>
         @if (coinDelta(); as delta) {
           <span class="coin-delta" [class.positive]="delta > 0" [class.negative]="delta < 0">{{ delta > 0 ? '+' : '' }}{{ delta }}</span>
         }

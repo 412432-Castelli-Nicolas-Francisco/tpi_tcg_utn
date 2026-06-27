@@ -5,10 +5,9 @@
       <router-outlet />
     </main>
   </div>
+  <app-friends-drawer [class.open]="friendService.isDrawerOpen()" />
+  <app-message-notification [class.drawer-open]="friendService.isDrawerOpen()" />
 </div>
-
-<app-friends-drawer [class.open]="friendService.isDrawerOpen()" />
-<app-message-notification [class.drawer-open]="friendService.isDrawerOpen()" />
 
 @if (friendService.contextMenuState()) {
   <div

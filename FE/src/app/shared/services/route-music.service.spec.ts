@@ -11,7 +11,7 @@ describe('RouteMusicService', () => {
   let routerEvents$: Subject<any>;
 
   beforeEach(() => {
-    audioSpy = jasmine.createSpyObj('AudioService', ['stopMusic', 'playMusic', 'playOverlay', 'playPlaylist', 'fadeOutAndStop', 'updateVolumes']);
+    audioSpy = jasmine.createSpyObj('AudioService', ['stopMusic', 'playMusic', 'playPlaylist', 'fadeOutAndStop', 'updateVolumes']);
     routerEvents$ = new Subject();
 
     const routerSpy = {
@@ -47,17 +47,24 @@ describe('RouteMusicService', () => {
     expect(audioSpy.fadeOutAndStop).toHaveBeenCalled();
   });
 
-  it('plays default playlist for /launcher/shop', () => {
+  it('plays shop theme for /launcher/shop', () => {
     routerEvents$.next(new NavigationEnd(3, '/launcher/shop', '/launcher/shop'));
-    expect(audioSpy.playPlaylist).toHaveBeenCalledWith(
-      jasmine.arrayContaining([jasmine.stringContaining('bg_music')]),
+    expect(audioSpy.playMusic).toHaveBeenCalledWith(
+      jasmine.stringContaining('shop-theme'),
+      true,
+      jasmine.any(Number),
       jasmine.any(Number),
     );
   });
 
   it('plays play track for /launcher/play', () => {
     routerEvents$.next(new NavigationEnd(4, '/launcher/play/ranked', '/launcher/play/ranked'));
-    expect(audioSpy.playOverlay).toHaveBeenCalledWith(jasmine.stringContaining('phoenix'), jasmine.any(Number));
+    expect(audioSpy.playMusic).toHaveBeenCalledWith(
+      jasmine.stringContaining('phoenix'),
+      true,
+      jasmine.any(Number),
+      jasmine.any(Number),
+    );
   });
 
   it('plays menu playlist for /launcher/ (not shop/play)', () => {

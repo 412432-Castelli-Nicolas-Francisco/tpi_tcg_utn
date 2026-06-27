@@ -21,6 +21,7 @@ export class ChatService {
   readonly unreadByFriendship = signal<Record<number, number>>({});
   readonly isChatMinimized = signal(false);
   readonly hasNewWhileMinimized = signal(false);
+  readonly newWhileMinimizedCount = signal(0);
 
   private historyLoaded = new Set<number>();
 
@@ -45,15 +46,27 @@ export class ChatService {
   }
 
   closeChat(): void {
+    const activeId = this.activeFriendshipId();
+    const pendingCount = this.newWhileMinimizedCount();
+    if (activeId !== null && pendingCount > 0) {
+      this.unreadByFriendship.update(map => ({
+        ...map,
+        [activeId]: (map[activeId] ?? 0) + pendingCount,
+      }));
+    }
     this.activeFriendshipId.set(null);
     this.isChatMinimized.set(false);
     this.hasNewWhileMinimized.set(false);
+    this.newWhileMinimizedCount.set(0);
   }
 
   toggleMinimize(): void {
     const minimizing = !this.isChatMinimized();
     this.isChatMinimized.set(minimizing);
-    if (!minimizing) this.hasNewWhileMinimized.set(false);
+    if (!minimizing) {
+      this.hasNewWhileMinimized.set(false);
+      this.newWhileMinimizedCount.set(0);
+    }
   }
 
   loadUnreadCounts(): void {
@@ -93,19 +106,37 @@ export class ChatService {
       .publish(`/app/chat/${friendshipId}/send`, { content: trimmed });
   }
 
+  /** Clears all per-user chat state. Call on logout so a new user does not inherit it. */
+  reset(): void {
+    this.conversations.set({});
+    this.activeFriendshipId.set(null);
+    this.unreadByFriendship.set({});
+    this.isChatMinimized.set(false);
+    this.hasNewWhileMinimized.set(false);
+    this.newWhileMinimizedCount.set(0);
+    this.historyLoaded.clear();
+  }
+
   appendIncoming(notification: DirectMessageNotification): void {
     const message = notification.message;
+    let isDuplicate = false;
     this.conversations.update(map => {
       const existing = map[message.friendshipId] ?? [];
-      if (existing.some(m => m.id === message.id)) return map;
+      if (existing.some(m => m.id === message.id)) {
+        isDuplicate = true;
+        return map;
+      }
       return { ...map, [message.friendshipId]: [...existing, message] };
     });
+
+    if (isDuplicate) return;
 
     const isOwnMessage = message.senderId === this.authService.getCurrentUser()?.id;
     if (!isOwnMessage) {
       if (this.activeFriendshipId() === message.friendshipId) {
         if (this.isChatMinimized()) {
           this.hasNewWhileMinimized.set(true);
+          this.newWhileMinimizedCount.update(n => n + 1);
         } else {
           this.markAsRead(message.friendshipId);
         }

@@ -17,6 +17,11 @@
   min-height: 0;
 }
 
+.pi-wrap--public {
+  grid-template-columns: 290px;
+  justify-content: center;
+}
+
 /* ── Player card (columna izquierda) ─────────────────── */
 
 .pi-player-card {

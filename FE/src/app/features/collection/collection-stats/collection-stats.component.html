@@ -62,6 +62,7 @@
               <button
                 class="energy-type-btn"
                 [class.on]="activeEnergyType() === et.type"
+                [attr.data-energy]="et.type"
                 (click)="setEnergyType(et.type); showEnergyDropdown.set(false)"
               >
                 <img [src]="'/energyTypeIconsv3/' + et.icon + '.svg'" [alt]="et.type" class="energy-type-icon" />
@@ -146,6 +147,7 @@
         <app-card-item
           [card]="item.card"
           [index]="i"
+          [owned]="item.count > 0"
           (click)="openSpotlight(item.card, item.count, $event)"
         />
       }
@@ -153,7 +155,7 @@
   }
 
   @if (spotlightCardId(); as id) {
-    <div class="card-detail-backdrop" (click)="closeSpotlight()" role="dialog" aria-modal="true">
+    <div class="card-detail-backdrop" role="dialog" aria-modal="true">
       <div class="card-detail-modal" (click)="$event.stopPropagation()">
         <button class="card-detail-close" (click)="closeSpotlight()" aria-label="Cerrar">
           <ng-icon name="heroXMark" size="18" />

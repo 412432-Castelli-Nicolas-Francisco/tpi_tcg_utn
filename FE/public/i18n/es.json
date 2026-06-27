@@ -583,6 +583,18 @@
       "DRAGON": "Dragón",
       "COLORLESS": "Incolora"
     },
+    "SUBTYPES_LIST": {
+      "BASIC": "Básico",
+      "STAGE_1": "Fase 1",
+      "STAGE_2": "Fase 2",
+      "EX": "EX",
+      "MEGA": "MEGA",
+      "ITEM": "Objeto",
+      "SUPPORTER": "Apoyo",
+      "STADIUM": "Estadio",
+      "POKEMON_TOOL": "Herramienta Pokémon",
+      "SPECIAL": "Especial"
+    },
     "DETAIL": {
       "LOADING": "Cargando detalles de la carta",
       "ERROR_HINT": "Cerrá este panel y probá con otra carta.",
@@ -597,6 +609,8 @@
       "ABILITIES": "Habilidades",
       "WEAKNESSES": "Debilidades",
       "RESISTANCES": "Resistencias",
+      "WEAK_SHORT": "DEB",
+      "RESIST_SHORT": "RES",
       "NUMBER": "Número",
       "HP": "PV",
       "ENERGY": "Energía",
@@ -609,6 +623,7 @@
       "RETREAT": "Retirada",
       "RETREAT_VALUE": "Valor de Retirada",
       "CARD_DETAILS": "detalles de carta",
+      "PROVIDES_ENERGY": "Proporciona Energía {{type}} al ser unida a un Pokémon.",
       "MATCH": {
         "CURRENT_HP": "PV Actual",
         "HP": "PV",
@@ -697,13 +712,14 @@
       "INCOMPLETE": "Mazo incompleto",
       "EMPTY_DECK": "Arrastrá o hacé clic en cartas del panel izquierdo",
       "SAVE": "Guardar Mazo",
+      "SAVING": "Guardando...",
       "AUTOFILL": "Auto-completar",
       "CLEAR_ALL": "Limpiar todo",
       "CHECK_NAME": "Nombre del mazo",
       "CHECK_COUNT": "60 cartas exactas",
       "CHECK_BASIC": "Al menos 1 Pokemon Básico",
       "CHECK_DUPLICATES": "Máximo 4 copias por carta",
-      "GRID_EMPTY": "No hay cartas de este tipo en el mazo",
+      "GRID_EMPTY": "Tu mazo está vacío. Hacé clic en una carta para agregarla.",
       "MODAL_DISCARD": {
         "TITLE": "Descartar Cambios",
         "MESSAGE": "¿Seguro que querés salir? Los cambios sin guardar se perderán."
@@ -741,8 +757,8 @@
     "TOTAL_COPIES": "Copias Totales",
     "PROGRESS_LABEL": "Progreso de la Pokedex",
     "FILTER_POKEMON": "Pokemon",
-    "FILTER_TRAINER": "Trainer",
-    "FILTER_ENERGY": "Energy",
+    "FILTER_TRAINER": "Entrenador",
+    "FILTER_ENERGY": "Energía",
     "FILTER_COLLECTIBLE": "Coleccionables",
     "FILTER_SHOW_ALL": "Mostrar Todo",
     "SEARCH_PLACEHOLDER": "Buscar carta",

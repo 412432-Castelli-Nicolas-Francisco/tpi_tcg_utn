@@ -80,6 +80,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
   ownedQtyMap = signal<Map<string, number>>(new Map());
   isLoadingCards = signal(true);
   isLoadingDeck = signal(false);
+  isSaving = signal(false);
   loadError = signal<string | null>(null);
   saveError = signal<string | null>(null);
   isReadOnly = signal(false);
@@ -112,8 +113,6 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   activeEnergyType = signal<string | null>(null);
   readonly energyTypes = ENERGY_TYPES;
-
-  private readonly energyTypeDebounce$ = new Subject<string | null>();
 
   get unifiedFilterChips() {
     const type = this.activeFilterType();
@@ -211,6 +210,43 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
         return false;
       }
       return true;
+    });
+  });
+
+  // O(1) availability lookups: derived once per deck/collection change instead
+  // of scanning deckCards() on every template binding for every pool card.
+  private readonly availableToAddMap = computed(() => {
+    const owned = this.ownedQtyMap();
+    const inDeck = new Map<string, number>();
+    for (const dc of this.deckCards()) inDeck.set(dc.card.id, dc.quantity);
+    const map = new Map<string, number>();
+    for (const [id, qty] of owned) {
+      map.set(id, Math.max(0, qty - (inDeck.get(id) ?? 0)));
+    }
+    return map;
+  });
+
+  // Bumped on language change so the pool view model re-translates its labels.
+  private readonly langTick = signal(0);
+
+  // Per-card view model for the pool. Binding to these precomputed properties
+  // keeps getAvailableToAdd()/translated*() out of the template, so they don't
+  // re-run for every card on every change-detection pass — notably during a
+  // drag, where zone.js runs CD on each coalesced pointermove frame. Recomputes
+  // only when the filter, the deck/collection contents, or the language change.
+  poolCards = computed(() => {
+    const avail = this.availableToAddMap();
+    this.langTick();
+    return this.filteredCards().map(card => {
+      const available = avail.get(card.id) ?? 0;
+      return {
+        card,
+        available,
+        exhausted: available === 0,
+        supertypeLabel: this.translatedSupertype(card.supertype),
+        rarityLabel: card.rarity ? this.translatedRarity(card.rarity) : '',
+        typeLabels: (card.types ?? []).map(type => ({ type, label: this.translatedType(type) })),
+      };
     });
   });
 
@@ -354,10 +390,14 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(term => this.searchTerm.set(term));
 
-    this.energyTypeDebounce$.pipe(
-      debounceTime(300),
+    this.translate.onLangChange.pipe(
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(type => this.activeEnergyType.set(type));
+    ).subscribe(() => {
+      this.supertypeLabelCache.clear();
+      this.rarityLabelCache.clear();
+      this.typeLabelCache.clear();
+      this.langTick.update(n => n + 1);
+    });
 
     const readonly = this.route.snapshot.queryParams['readonly'] === 'true';
     this.isReadOnly.set(readonly);
@@ -467,7 +507,7 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
   onEnergyTypeClick(type: string) {
     this.audioService.playSfx('/audio/button-click.m4a');
     const next = this.activeEnergyType() === type ? null : type;
-    this.energyTypeDebounce$.next(next);
+    this.activeEnergyType.set(next);
   }
 
   onNameInput(event: Event) {
@@ -686,15 +726,14 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   getAvailableToAdd(cardId: string): number {
-    const owned = this.getOwnedQty(cardId);
-    const inDeck = this.getCardQtyInDeck(cardId);
-    return Math.max(0, owned - inDeck);
+    return this.availableToAddMap().get(cardId) ?? 0;
   }
 
   onSaveDeck() {
     if (!this.isValid()) return;
     this.audioService.playSfx('/audio/button-click.m4a');
     this.saveError.set(null);
+    this.isSaving.set(true);
 
     const payload = {
       name: this.deckName().trim(),
@@ -716,7 +755,10 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
         this.draftService.clear();
         this.router.navigate(['/launcher/decks']);
       },
-      error: () => this.saveError.set(this.translate.instant('DECKS.BUILDER.ERROR_SAVE'))
+      error: () => {
+        this.isSaving.set(false);
+        this.saveError.set(this.translate.instant('DECKS.BUILDER.ERROR_SAVE'));
+      }
     });
   }
 
@@ -858,5 +900,41 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
       SUPERTYPE_ORDER.indexOf(a.card.supertype) - SUPERTYPE_ORDER.indexOf(b.card.supertype)
     );
     this.deckCards.set(result);
+  }
+
+  // Memoized i18n lookups: these run for every card on every change-detection
+  // pass, so cache per distinct value and clear the caches on language change.
+  private readonly supertypeLabelCache = new Map<string, string>();
+  private readonly rarityLabelCache = new Map<string, string>();
+  private readonly typeLabelCache = new Map<string, string>();
+
+  translatedRarity(rarity: string): string {
+    const cached = this.rarityLabelCache.get(rarity);
+    if (cached !== undefined) return cached;
+    const label = this.rarityService.getLabel(rarity);
+    this.rarityLabelCache.set(rarity, label);
+    return label;
+  }
+
+  translatedSupertype(supertype: string): string {
+    const cached = this.supertypeLabelCache.get(supertype);
+    if (cached !== undefined) return cached;
+    let label: string;
+    if (isPokemonSupertype(supertype)) label = this.translate.instant('POKEDEX.FILTER.POKEMON');
+    else if (supertype === 'Trainer') label = this.translate.instant('POKEDEX.FILTER.TRAINER');
+    else if (supertype === 'Energy') label = this.translate.instant('POKEDEX.FILTER.ENERGY');
+    else label = supertype;
+    this.supertypeLabelCache.set(supertype, label);
+    return label;
+  }
+
+  translatedType(type: string): string {
+    const cached = this.typeLabelCache.get(type);
+    if (cached !== undefined) return cached;
+    const key = `POKEDEX.TYPES_LIST.${type.toUpperCase()}`;
+    const translated = this.translate.instant(key);
+    const label = translated !== key ? translated : type;
+    this.typeLabelCache.set(type, label);
+    return label;
   }
 }

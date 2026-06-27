@@ -10,7 +10,7 @@
 
 <!-- Public Profile Content -->
 @if (!loading() && !error() && isPublicMode() && publicProfile(); as p) {
-  <div class="pi-wrap">
+  <div class="pi-wrap pi-wrap--public">
 
     <!-- ════ FICHA DE JUGADOR ════ -->
     <aside [class]="'pi-player-card pi-hero--' + p.league.toLowerCase()">
@@ -64,17 +64,6 @@
         </div>
       </div>
     </aside>
-
-    <!-- ════ CONTENIDO ════ -->
-    <div class="pi-main">
-
-      <!-- Match history -->
-      <section class="pi-panel pi-history-panel">
-        <h3 class="pi-panel-title">{{ 'PROFILE.INFO.MATCH_HISTORY' | translate }}</h3>
-        <p class="pi-empty">{{ 'PROFILE.INFO.MATCH_HISTORY_UNAVAILABLE' | translate }}</p>
-      </section>
-
-    </div>
 
   </div>
 }

@@ -52,7 +52,7 @@
 </div>
 
 @if (spotlightCard(); as card) {
-  <div class="card-detail-backdrop" (click)="closeSpotlight()" role="dialog" aria-modal="true">
+  <div class="card-detail-backdrop" role="dialog" aria-modal="true">
     <div class="card-detail-modal" (click)="$event.stopPropagation()">
       <button class="card-detail-close" type="button" (click)="closeSpotlight()" [attr.aria-label]="'COMMON.CLOSE' | translate">
         <ng-icon name="heroXMark" size="18" />

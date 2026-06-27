@@ -31,7 +31,7 @@
       <!-- Stats tiles -->
       <div class="viewer-stats-grid">
         <div class="viewer-stat-tile">
-          <span class="viewer-stat-icon" aria-hidden="true">⚡</span>
+          <ng-icon name="heroBolt" class="viewer-stat-icon" aria-hidden="true" />
           <div class="viewer-stat-body">
             <span class="viewer-stat-value">{{ pokemonCount() }}</span>
             <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.POKEMON' | translate }}</span>
@@ -39,20 +39,20 @@
           @if (pokemonTypeDots().length) {
             <div class="viewer-stat-dots">
               @for (t of pokemonTypeDots(); track t) {
-                <span class="viewer-stat-dot" [attr.data-type]="t" [title]="t"></span>
+                <span class="viewer-stat-dot" [attr.data-type]="t" [title]="translatedType(t)"></span>
               }
             </div>
           }
         </div>
         <div class="viewer-stat-tile">
-          <span class="viewer-stat-icon" aria-hidden="true">🎒</span>
+          <ng-icon name="heroRectangleStack" class="viewer-stat-icon" aria-hidden="true" />
           <div class="viewer-stat-body">
             <span class="viewer-stat-value">{{ trainerCount() }}</span>
             <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.TRAINER' | translate }}</span>
           </div>
         </div>
         <div class="viewer-stat-tile">
-          <span class="viewer-stat-icon" aria-hidden="true">✦</span>
+          <ng-icon name="heroSparkles" class="viewer-stat-icon" aria-hidden="true" />
           <div class="viewer-stat-body">
             <span class="viewer-stat-value">{{ energyCount() }}</span>
             <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.ENERGY' | translate }}</span>
@@ -158,14 +158,6 @@
         }
       </div>
 
-      <!-- Card detail modal -->
-      @if (selectedViewerCard(); as selected) {
-        <app-card-detail
-          [cardId]="selected.card.id"
-          [collectionCount]="selected.quantity"
-          (close)="closeViewerCardDetail()"
-        />
-      }
     </div>
   } @else {
     <!-- ═══════════════════════════════════════════════════════════════════
@@ -209,6 +201,7 @@
             <button
               class="energy-type-btn"
               [class.on]="activeEnergyType() === et.type"
+              [attr.data-energy]="et.type"
               type="button"
               (click)="onEnergyTypeClick(et.type)"
             >
@@ -232,42 +225,42 @@
                (cdkDropListEntered)="onPoolEntered()"
                (cdkDropListExited)="onPoolExited()"
                (cdkDropListDropped)="onDropInPool($event)">
-            @for (card of filteredCards(); track card.id) {
+            @for (item of poolCards(); track item.card.id) {
               <div
                 class="builder-card"
-                [class.exhausted]="getAvailableToAdd(card.id) === 0"
-                [attr.data-rarity]="card.rarity"
-                [attr.data-pool-id]="card.id"
-                (click)="onCardDropFromPool(card)"
+                [class.exhausted]="item.exhausted"
+                [attr.data-rarity]="item.card.rarity"
+                [attr.data-pool-id]="item.card.id"
+                (click)="onCardDropFromPool(item.card)"
                 (mouseenter)="positionTooltip($event)"
               >
                 <!-- Transparent drag overlay: CDK lifts this, not the visible card -->
                 <div
                   class="builder-card-drag-handle"
                   cdkDrag
-                  [cdkDragData]="card"
-                  [cdkDragDisabled]="getAvailableToAdd(card.id) === 0"
+                  [cdkDragData]="item.card"
+                  [cdkDragDisabled]="item.exhausted"
                 >
-                  <img *cdkDragPreview [src]="card.imageSmallUrl" [alt]="card.name" class="drag-preview-img" draggable="false" />
+                  <img *cdkDragPreview [src]="item.card.imageSmallUrl" [alt]="item.card.name" class="drag-preview-img" draggable="false" />
                   <div *cdkDragPlaceholder class="drag-placeholder-hidden"></div>
                 </div>
                 <!-- Static card face: always visible regardless of drag state -->
-                <span class="builder-card-count">{{ getAvailableToAdd(card.id) }}</span>
+                <span class="builder-card-count">{{ item.available }}</span>
                 <div class="builder-card-face">
-                  <img [src]="card.imageSmallUrl" [alt]="card.name" loading="lazy" draggable="false" />
+                  <img [src]="item.card.imageSmallUrl" [alt]="item.card.name" loading="lazy" decoding="async" draggable="false" />
                   <div class="card-quick-tooltip" role="tooltip">
                     <div class="cqt-head">
-                      <span class="cqt-name">{{ card.name }}</span>
-                      @if (card.hp) { <span class="cqt-hp">HP {{ card.hp }}</span> }
+                      <span class="cqt-name">{{ item.card.name }}</span>
+                      @if (item.card.hp) { <span class="cqt-hp">HP {{ item.card.hp }}</span> }
                     </div>
                     <div class="cqt-meta">
-                      <span class="cqt-supertype">{{ card.supertype }}</span>
-                      @if (card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ card.rarity }}</span> }
+                      <span class="cqt-supertype">{{ item.supertypeLabel }}</span>
+                      @if (item.card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ item.rarityLabel }}</span> }
                     </div>
-                    @if (card.types?.length) {
+                    @if (item.typeLabels.length) {
                       <div class="cqt-types">
-                        @for (t of card.types; track t) {
-                          <span class="cqt-type" [attr.data-type]="t">{{ t }}</span>
+                        @for (t of item.typeLabels; track t.type) {
+                          <span class="cqt-type" [attr.data-type]="t.type">{{ t.label }}</span>
                         }
                       </div>
                     }
@@ -364,13 +357,13 @@
                     @if (dc.card.hp) { <span class="cqt-hp">HP {{ dc.card.hp }}</span> }
                   </div>
                   <div class="cqt-meta">
-                    <span class="cqt-supertype">{{ dc.card.supertype }}</span>
-                    @if (dc.card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ dc.card.rarity }}</span> }
+                    <span class="cqt-supertype">{{ translatedSupertype(dc.card.supertype) }}</span>
+                    @if (dc.card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ translatedRarity(dc.card.rarity) }}</span> }
                   </div>
                   @if (dc.card.types?.length) {
                     <div class="cqt-types">
                       @for (t of dc.card.types; track t) {
-                        <span class="cqt-type" [attr.data-type]="t">{{ t }}</span>
+                        <span class="cqt-type" [attr.data-type]="t">{{ translatedType(t) }}</span>
                       }
                     </div>
                   }
@@ -401,9 +394,18 @@
         <button
           class="builder-save-btn"
           type="button"
-          [disabled]="!isValid()"
+          [disabled]="!isValid() || isSaving()"
           (click)="onSaveDeck()"
-        >{{ 'DECKS.BUILDER.SAVE' | translate }}</button>
+        >
+          <span class="btn-inner">
+            @if (isSaving()) {
+              <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
+              {{ 'DECKS.BUILDER.SAVING' | translate }}
+            } @else {
+              {{ 'DECKS.BUILDER.SAVE' | translate }}
+            }
+          </span>
+        </button>
         <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CANCEL' | translate }}</button>
       </div>
     </div>
@@ -413,6 +415,22 @@
     }
     </div>
   </div>
+  }
+
+  @if (selectedViewerCard(); as selected) {
+    <div class="viewer-card-overlay">
+      <div class="viewer-card-modal">
+        <button class="viewer-card-close" type="button" (click)="closeViewerCardDetail()" [attr.aria-label]="'COMMON.CLOSE' | translate">
+          <ng-icon name="heroXMark" size="18" />
+        </button>
+        <app-card-detail
+          [cardId]="selected.card.id"
+          [displayMode]="'split'"
+          [collectionCount]="selected.quantity"
+          (close)="closeViewerCardDetail()"
+        />
+      </div>
+    </div>
   }
 
   @if (showCancelModal()) {

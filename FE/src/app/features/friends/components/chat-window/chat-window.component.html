@@ -16,6 +16,9 @@
         </span>
       }
     </div>
+    @if (isMinimized() && newWhileMinimizedCount() > 0) {
+      <span class="minimized-badge">{{ newWhileMinimizedCount() }}</span>
+    }
     @if (!isMinimized()) {
       <button type="button" class="chat-minimize" (click)="$event.stopPropagation(); minimize()" title="Minimizar">
         <ng-icon name="heroChevronDown" size="13" />

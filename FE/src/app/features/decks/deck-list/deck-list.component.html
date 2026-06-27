@@ -146,13 +146,7 @@
           </div>
         </article>
       } @empty {
-        <div class="decks-empty">
-          <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-          <strong>{{ 'DECKS.EMPTY' | translate }}</strong>
-          <button type="button" class="deck-action-btn primary" (click)="onCreateDeck()">
-            {{ 'DECKS.CREATE_NEW' | translate }}
-          </button>
-        </div>
+        <p class="decks-empty-msg">{{ 'DECKS.EMPTY' | translate }}</p>
       }
     </div>
   }
@@ -169,15 +163,13 @@
   }
 
   @if (pendingDeleteDeck()) {
-    <div class="modal-backdrop" (click)="onCancelDelete()">
-      <div class="modal-box" (click)="$event.stopPropagation()">
-        <h2 class="modal-title">{{ 'DECKS.DELETE.TITLE' | translate }}</h2>
-        <p class="modal-message">{{ 'DECKS.DELETE.MESSAGE' | translate:{name: pendingDeleteDeck()!.name} }}</p>
-        <div class="modal-actions">
-          <button type="button" class="deck-action-btn" (click)="onCancelDelete()">{{ 'COMMON.CANCEL' | translate }}</button>
-          <button type="button" class="deck-action-btn danger" (click)="onConfirmDelete()">{{ 'COMMON.DELETE' | translate }}</button>
-        </div>
-      </div>
-    </div>
+    <app-confirm-modal
+      [title]="deleteModalConfig.title"
+      [message]="deleteModalConfig.message"
+      [confirmLabel]="deleteModalConfig.confirmLabel"
+      [cancelLabel]="deleteModalConfig.cancelLabel"
+      (confirmed)="onConfirmDelete()"
+      (cancelled)="onCancelDelete()"
+    />
   }
 </div>

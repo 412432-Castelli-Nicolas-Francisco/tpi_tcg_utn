@@ -16,7 +16,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from '../../../auth/shared/auth.service';
 import { ChatService } from '../../../../shared/services/chat.service';
-import { OnlineStatus } from '../../../../shared/services/friend.service';
+import { FriendService, OnlineStatus } from '../../../../shared/services/friend.service';
 
 @Component({
   selector: 'app-chat-window',
@@ -28,6 +28,7 @@ import { OnlineStatus } from '../../../../shared/services/friend.service';
   host: {
     '[class.minimized]': 'isMinimized()',
     '[class.has-new]': 'hasNewWhileMinimized()',
+    '[class.drawer-open]': 'isDrawerOpen()',
   },
 })
 export class ChatWindowComponent implements OnInit, AfterViewChecked {
@@ -42,11 +43,14 @@ export class ChatWindowComponent implements OnInit, AfterViewChecked {
 
   private readonly chatService = inject(ChatService);
   private readonly authService = inject(AuthService);
+  private readonly friendService = inject(FriendService);
 
   readonly messages = computed(() => this.chatService.conversations()[this.friendshipId()] ?? []);
   readonly currentUserId = this.authService.getCurrentUser()?.id ?? null;
   readonly isMinimized = computed(() => this.chatService.isChatMinimized());
   readonly hasNewWhileMinimized = computed(() => this.chatService.hasNewWhileMinimized());
+  readonly newWhileMinimizedCount = computed(() => this.chatService.newWhileMinimizedCount());
+  readonly isDrawerOpen = computed(() => this.friendService.isDrawerOpen());
 
   inputText = '';
   private lastMessageCount = 0;

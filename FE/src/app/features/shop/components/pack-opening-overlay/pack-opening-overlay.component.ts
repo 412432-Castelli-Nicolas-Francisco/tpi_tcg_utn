@@ -175,6 +175,8 @@ export class PackOpeningOverlayComponent {
 
   startOpening(): void {
     if (this.introExiting()) return;
+    // SFX puntual de la apertura/desfragmentación del sobre (distinto del tema
+    // de fondo de la secuencia, bg_music_opening_pack.mp3, que maneja el ShopComponent).
     this.audioService.playSfx('/audio/opening_pack.mp3');
 
     // Resetea cualquier tilt activo para que el sobre quede plano antes de salir.
@@ -553,9 +555,10 @@ export class PackOpeningOverlayComponent {
     const card = this.cards()[f];
     if (card) {
       const tier = this.rarityTier(card.rarity);
+      // duck=false: el tema de la apertura no debe atenuarse por los SFX.
       this.audioService.playSfx('/audio/pass_card_opening.mp3');
       if (tier === 'legendary' || tier === 'epic' || tier === 'rare') {
-        this.audioService.playSfxRarity(this.sfxForRarity(card.rarity), tier);
+        this.audioService.playSfxRarity(this.sfxForRarity(card.rarity), tier, false);
       }
     }
 

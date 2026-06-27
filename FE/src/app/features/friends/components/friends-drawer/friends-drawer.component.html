@@ -64,37 +64,41 @@
         </div>
         <h2 class="drawer-title">{{ 'FRIENDS.TITLE' | translate }}</h2>
       </div>
-      <div class="drawer-header-actions">
-        <button
-          type="button"
-          class="folder-create-btn"
-          [class.active]="creatingFolder()"
-          (click)="startCreateFolder()"
-          [attr.title]="'FRIENDS.FOLDERS.NEW' | translate"
-        >
-          <ng-icon name="heroRectangleStack" size="13" />
-        </button>
-        <button type="button" class="header-btn add-btn" (click)="toggleAddFriend()">
-          <ng-icon name="heroUserPlus" size="14" />
-          {{ 'FRIENDS.ADD_FRIEND' | translate }}
-        </button>
-        <button type="button" class="drawer-close" (click)="close()" aria-label="Close">
-          <ng-icon name="heroXMark" size="14" />
-        </button>
-      </div>
+      <button type="button" class="drawer-close" (click)="close()" aria-label="Close">
+        <ng-icon name="heroXMark" size="14" />
+      </button>
     </div>
 
-    <!-- ── Search Bar ── -->
-    <div class="search-bar">
-      <ng-icon name="heroMagnifyingGlass" size="14" class="search-icon" />
-      <input
-        class="search-input"
-        type="text"
-        [placeholder]="'FRIENDS.SEARCH_PLACEHOLDER' | translate"
-        [value]="searchQuery()"
-        (input)="onSearchInput($event)"
-        autocomplete="off"
-      />
+    <!-- ── Search Bar + Actions ── -->
+    <div class="search-row">
+      <div class="search-bar">
+        <ng-icon name="heroMagnifyingGlass" size="14" class="search-icon" />
+        <input
+          class="search-input"
+          type="text"
+          [placeholder]="'FRIENDS.SEARCH_PLACEHOLDER' | translate"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+          autocomplete="off"
+        />
+      </div>
+      <button
+        type="button"
+        class="folder-create-btn"
+        [class.active]="creatingFolder()"
+        (click)="startCreateFolder()"
+        [attr.title]="'FRIENDS.FOLDERS.NEW' | translate"
+      >
+        <ng-icon name="heroRectangleStack" size="13" />
+      </button>
+      <button
+        type="button"
+        class="search-row-btn add-btn"
+        (click)="toggleAddFriend()"
+        [attr.title]="'FRIENDS.ADD_FRIEND' | translate"
+      >
+        <ng-icon name="heroUserPlus" size="14" />
+      </button>
     </div>
 
     <!-- ── Create Folder Inline Form ── -->
@@ -302,6 +306,11 @@
       @if (unreadByFriendship()[friend.id]) {
         <span class="unread-badge">
           {{ unreadByFriendship()[friend.id] > 9 ? '9+' : unreadByFriendship()[friend.id] }}
+        </span>
+      }
+      @if (friend.id === activeFriendshipId() && newWhileMinimizedCount() > 0) {
+        <span class="unread-badge">
+          {{ newWhileMinimizedCount() > 9 ? '9+' : newWhileMinimizedCount() }}
         </span>
       }
     </div>

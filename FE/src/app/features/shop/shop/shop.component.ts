@@ -72,6 +72,11 @@ export class ShopComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
 
   private readonly CASH_REGISTER_SFX = '/audio/compra_mercado_pago.mp3';
+  /** Música de fondo propia de la secuencia de apertura de sobres. */
+  private readonly OPENING_THEME = '/audio/bg_music/bg_music_opening_pack.mp3';
+  /** Tema de la tienda, a restaurar cuando se cierra el overlay de apertura. */
+  private readonly SHOP_THEME = '/audio/shop-theme.mp3';
+  private readonly MUSIC_FADE_MS = 400;
 
   readonly activeTab = signal<ShopTabId>('featured');
   readonly packs = signal<BoosterPack[]>([]);
@@ -130,10 +135,12 @@ export class ShopComponent implements OnInit, OnDestroy {
       }
     });
 
-    const initialTab = this.route.snapshot.queryParamMap.get('tab') as ShopTabId | null;
-    if (initialTab && (['featured', 'packs', 'coins', 'history'] as const).includes(initialTab)) {
-      this.activeTab.set(initialTab);
-    }
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      const tab = params.get('tab') as ShopTabId | null;
+      if (tab && (['featured', 'packs', 'coins', 'history'] as const).includes(tab)) {
+        this.activeTab.set(tab);
+      }
+    });
   }
 
   private loadPacks(skipBalance = false): void {
@@ -258,6 +265,8 @@ export class ShopComponent implements OnInit, OnDestroy {
           cards: r.cards.map(cardToRevealed),
         }));
         this.openingBatch.set(batch);
+        // Arranca el tema de la secuencia de apertura (crossfade desde el de la tienda).
+        this.audioService.playMusic(this.OPENING_THEME, true, this.MUSIC_FADE_MS, this.MUSIC_FADE_MS);
         this.selectedPackForModal.set(null);
         this.purchasingPack.set(false);
       },
@@ -273,17 +282,20 @@ export class ShopComponent implements OnInit, OnDestroy {
   /** Modal cancelled */
   onModalCancel(): void {
     if (this.purchasingPack()) return;
-    this.audioService.playSfx('/audio/cancel_btn_sfx.mp3');
     this.selectedPackForModal.set(null);
   }
 
   /** Overlay cerrado (desde el summary total). */
   onCloseOverlay(): void {
     this.openingBatch.set([]);
+    // Volvemos a la tienda: restauramos su tema (crossfade desde el de apertura).
+    this.audioService.playMusic(this.SHOP_THEME, true, this.MUSIC_FADE_MS, this.MUSIC_FADE_MS);
   }
 
   onGoToCollection(): void {
     this.openingBatch.set([]);
+    // No restauramos el tema de la tienda: al navegar a colección, RouteMusicService
+    // arranca el bg default y hace el crossfade desde el tema de apertura.
     this.router.navigate(['/launcher/collection']);
   }
 

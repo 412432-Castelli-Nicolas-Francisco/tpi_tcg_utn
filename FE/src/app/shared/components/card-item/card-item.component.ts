@@ -26,6 +26,7 @@ const RARITY_GLOWS: Record<string, string> = {
     <div
       class="card-item"
       [class.draggable]="draggable()"
+      [class.not-owned]="!owned()"
       [attr.draggable]="draggable() ? 'true' : null"
       [style.--rarity-color]="rarityColor()"
       [style.--rarity-glow]="rarityGlow()"
@@ -57,6 +58,10 @@ const RARITY_GLOWS: Record<string, string> = {
             draggable="false"
             (error)="onImageError()"
           />
+        }
+
+        @if (!owned()) {
+          <div class="not-owned-overlay" aria-hidden="true"></div>
         }
 
         <!-- Hover tooltip with quick specs -->
@@ -300,6 +305,29 @@ const RARITY_GLOWS: Record<string, string> = {
       }
     }
 
+    /* ── Cartas no obtenidas: escala de grises + estática ── */
+    .card-item.not-owned .card-image-wrapper img {
+      filter: grayscale(1) brightness(0.55) contrast(1.1);
+      box-shadow: 0 14px 20px rgba(0, 0, 0, 0.75);
+      transition: filter 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card-item.not-owned:hover .card-image-wrapper img {
+      box-shadow: 0 22px 28px rgba(0, 0, 0, 0.75), 0 0 18px rgba(90, 90, 90, 0.35);
+    }
+
+    .not-owned-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 5% / 3.6%;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.22;
+      mix-blend-mode: screen;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 160px 160px;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .card-item {
         --tilt-x: 0deg;
@@ -334,6 +362,7 @@ const RARITY_GLOWS: Record<string, string> = {
 export class CardItemComponent {
   card = input.required<Card>();
   draggable = input(false);
+  owned = input(true);
   /** Zero-based position in the grid. Cards with index < 12 load eagerly with high fetchpriority for LCP. */
   index = input(999);
   cardClick = output<Card>();

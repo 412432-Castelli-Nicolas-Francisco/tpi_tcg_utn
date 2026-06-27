@@ -242,18 +242,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  color: var(--gold);
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
   filter: drop-shadow(0 0 4px rgba(201, 162, 39, 0.5));
-}
-
-.coin-icon svg {
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
 }
 
 .coin-amount {
@@ -263,6 +255,42 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--gold-light);
+}
+
+.coin-counter-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(201, 162, 39, 0.25);
+  flex-shrink: 0;
+}
+
+.coin-add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(201, 162, 39, 0.55);
+  background: rgba(201, 162, 39, 0.1);
+  color: var(--gold-light);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+  flex-shrink: 0;
+}
+
+.coin-add-btn:hover {
+  background: rgba(201, 162, 39, 0.25);
+  border-color: var(--gold-light);
+  box-shadow: 0 0 6px rgba(201, 162, 39, 0.45);
+}
+
+.coin-add-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .coin-delta {
@@ -653,6 +681,18 @@
 .nav-play-btn:hover {
   border-color: rgba(232, 197, 71, 0.85);
   box-shadow: 0 0 16px rgba(201, 162, 39, 0.5);
+}
+
+.nav-play-btn.play-active {
+  background: linear-gradient(135deg, rgba(201,162,39,0.88), rgba(232,197,71,0.75));
+  border-color: rgba(232, 197, 71, 0.9);
+  color: #1a1400;
+  box-shadow: 0 0 22px rgba(201,162,39,0.55), 0 2px 8px rgba(0,0,0,0.4);
+  animation: none;
+}
+
+.nav-play-btn.play-active::after {
+  display: none;
 }
 
 @keyframes playSweep {

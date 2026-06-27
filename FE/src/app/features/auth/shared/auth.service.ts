@@ -1,7 +1,12 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, Injector, OnDestroy, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { CollectionService } from '../../../shared/services/collection.service';
+import { DeckService } from '../../../shared/services/deck.service';
+import { ChatService } from '../../../shared/services/chat.service';
+import { FriendService } from '../../../shared/services/friend.service';
+import { ShopService } from '../../../shared/services/shop.service';
+import { SocialNotificationService } from '../../../shared/services/social-notification.service';
 import { BehaviorSubject, Observable, catchError, finalize, map, of, shareReplay, switchMap, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
@@ -58,10 +63,13 @@ function generateSessionId(): string {
 }
 
 @Injectable({ providedIn: 'root' })
-export class AuthService {
+export class AuthService implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly collectionService = inject(CollectionService);
+  private readonly deckService = inject(DeckService);
+  // Resolved lazily via Injector to avoid a DI cycle: Chat/Friend/Social depend on AuthService.
+  private readonly injector = inject(Injector);
 
   private readonly currentUserSubject = new BehaviorSubject<User | null>(null);
 
@@ -80,30 +88,47 @@ export class AuthService {
   private proactiveRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingSessionDisplacement = false;
 
+  /**
+   * Stored handler references so they can be detached in {@link ngOnDestroy}.
+   * Without cleanup, every AuthService instance leaks listeners on `window`/
+   * `document`; in unit tests a destroyed instance's listener would still fire
+   * and call into its already-destroyed injector (NG0205).
+   */
+  private readonly onStorage = (event: StorageEvent): void => {
+    if (
+      event.key === SESSION_ID_KEY &&
+      event.newValue !== null &&
+      this.getCurrentUser() !== null
+    ) {
+      this.handleSessionDisplacement();
+    }
+    if (
+      event.key === ACCESS_TOKEN_KEY &&
+      event.newValue === null &&
+      this.getCurrentUser() !== null
+    ) {
+      this.forceLogout('logout_other_tab');
+    }
+  };
+  private readonly onShowPendingDisplacement = (): void => this.showPendingSessionDisplacement();
+
   constructor() {
     // Schedule a proactive refresh on app load so a returning user with a still-valid
     // (but soon-to-expire) token refreshes before the first HTTP 401 happens.
     this.scheduleProactiveRefresh();
     if (typeof window !== 'undefined') {
-      const showPendingSessionDisplacement = () => this.showPendingSessionDisplacement();
-      window.addEventListener('storage', (event: StorageEvent) => {
-        if (
-          event.key === SESSION_ID_KEY &&
-          event.newValue !== null &&
-          this.getCurrentUser() !== null
-        ) {
-          this.handleSessionDisplacement();
-        }
-        if (
-          event.key === ACCESS_TOKEN_KEY &&
-          event.newValue === null &&
-          this.getCurrentUser() !== null
-        ) {
-          this.forceLogout('logout_other_tab');
-        }
-      });
-      window.addEventListener('focus', showPendingSessionDisplacement);
-      document.addEventListener('visibilitychange', showPendingSessionDisplacement);
+      window.addEventListener('storage', this.onStorage);
+      window.addEventListener('focus', this.onShowPendingDisplacement);
+      document.addEventListener('visibilitychange', this.onShowPendingDisplacement);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.clearProactiveRefresh();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', this.onStorage);
+      window.removeEventListener('focus', this.onShowPendingDisplacement);
+      document.removeEventListener('visibilitychange', this.onShowPendingDisplacement);
     }
   }
 
@@ -405,8 +430,23 @@ export class AuthService {
     this.router.navigate(['/auth/login']);
   }
 
-  forceLogout(reason: string): void {
+  /**
+   * Clears all in-memory per-user state held by root singletons. SPA logout/login
+   * are router navigations (no page reload), so these singletons survive and would
+   * otherwise leak the previous user's data (decks, collection, chat, friends,
+   * balance) and keep the previous user's WebSocket open until a hard refresh.
+   */
+  private clearSessionState(): void {
     this.collectionService.invalidateAll();
+    this.deckService.invalidateAll();
+    this.injector.get(SocialNotificationService).disconnect();
+    this.injector.get(ChatService).reset();
+    this.injector.get(FriendService).reset();
+    this.injector.get(ShopService).reset();
+  }
+
+  forceLogout(reason: string): void {
+    this.clearSessionState();
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     this.currentUserSubject.next(null);
@@ -421,7 +461,7 @@ export class AuthService {
         .post(`${environment.apiUrl}/auth/logout`, { refreshToken })
         .subscribe({ error: () => {} });
     }
-    this.collectionService.invalidateAll();
+    this.clearSessionState();
     this.clearProactiveRefresh();
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);

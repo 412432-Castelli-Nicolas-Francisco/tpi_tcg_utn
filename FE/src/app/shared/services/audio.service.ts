@@ -22,12 +22,6 @@ export class AudioService {
   private playlistActive = false;
   private playlistTimeUpdate: (() => void) | null = null;
 
-  // Track de la playlist que dejamos sonando en MUTE por debajo de un overlay
-  // (tienda / play). No lo pausamos: así al volver sólo subimos el volumen, sin
-  // tener que re-invocar play() (que el navegador puede bloquear por autoplay en
-  // un callback de navegación). null = no hay overlay activo.
-  private mutedBaseKey: string | null = null;
-
   constructor() {
     this.setupResumeOnInteraction();
   }
@@ -97,29 +91,54 @@ export class AudioService {
 
   playPlaylist(tracks: string[], fadeMs = 400): void {
     if (tracks.length === 0) return;
-    // Si esta playlist quedó sonando en mute bajo un overlay (tienda/play), la
-    // reanudamos subiendo el volumen en lugar de reiniciarla con un play() nuevo.
-    if (this.mutedBaseKey && this.playlistTracksMatch(tracks)) {
-      this.resumeMutedBase(fadeMs);
-      return;
-    }
-    // Don't restart if this exact playlist is already running, pero si su track
-    // quedó pausado (autoplay bloqueado o música recién re-activada) hay que
-    // reanudarlo en lugar de no hacer nada.
+    // Esta misma playlist ya está activa: no la reiniciamos al re-navegar entre
+    // rutas que comparten el bg default. Sólo la reanudamos si su track quedó
+    // pausado (autoplay bloqueado o música recién re-activada).
     if (this.playlistActive && this.playlistTracksMatch(tracks)) {
       this.resumeCurrent();
       return;
     }
-    // Cambiar a una playlist distinta descarta cualquier base en mute previa.
-    this.teardownMutedBase();
-    // Cancel any in-flight duck RAF — it may carry a stale callback that would
-    // call stopMusic() and clobber the new playlist right after it starts.
+    // Cancelar cualquier duck en vuelo: podría arrastrar un callback viejo que
+    // pisara la playlist nueva justo después de arrancarla.
     if (this.duckRafId) { cancelAnimationFrame(this.duckRafId); this.duckRafId = 0; }
+
+    // Si venimos de un track simple (tienda/play) sonando, le hacemos fade-out
+    // antes de arrancar la playlist para que la transición no se corte de golpe.
+    const current = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
+    const shouldFadeOut = fadeMs > 0 && !!current && !current.paused && !this.playlistActive;
+
     this.stopPlaylistState();
     this.playlist = [...tracks];
     this.playlistFadeMs = fadeMs;
     this.playlistActive = true;
-    this.advancePlaylistTo(0);
+
+    // Arrancar la playlist en un track al azar: así volver al bg default desde
+    // tienda/play (o entrar al launcher) no suena siempre con la misma canción.
+    const startIndex = this.pickPlaylistStartIndex();
+
+    if (shouldFadeOut) {
+      this.cancelFade();
+      this.duckMusic(current!, 0, fadeMs, () => {
+        // Si mientras hacíamos el fade arrancó otra cosa, no pisarla.
+        if (!this.playlistActive || !this.playlistTracksMatch(tracks)) return;
+        current!.pause();
+        current!.currentTime = 0;
+        current!.onended = null;
+        this.currentMusicKey = null;
+        this.advancePlaylistTo(startIndex);
+      });
+    } else {
+      this.advancePlaylistTo(startIndex);
+    }
+  }
+
+  /** Índice aleatorio para arrancar la playlist, evitando repetir el último track. */
+  private pickPlaylistStartIndex(): number {
+    const len = this.playlist.length;
+    if (len <= 1) return 0;
+    let index = Math.floor(Math.random() * len);
+    if (index === this.playlistIndex) index = (index + 1) % len;
+    return index;
   }
 
   private playlistTracksMatch(tracks: string[]): boolean {
@@ -216,123 +235,8 @@ export class AudioService {
     this.playlistTimeUpdate = null;
   }
 
-  /**
-   * Reproduce un track "overlay" (tienda, sección play) por encima del bg.
-   * Si venimos de una playlist sonando, ésta NO se detiene: queda en mute y en
-   * loop por debajo, lista para reanudarse al volver con sólo subir el volumen
-   * (evita el play() que el navegador puede bloquear por autoplay). Si ya hay un
-   * overlay activo, sólo intercambia el track audible y conserva la base.
-   */
-  playOverlay(src: string, fadeMs = 400): void {
-    if (this.currentMusicKey === src) {
-      this.resumeCurrent();
-      return;
-    }
-
-    // Primera vez que pasamos de la playlist a un overlay: dejar el bg en mute.
-    if (this.playlistActive && this.currentMusicKey && this.mutedBaseKey === null) {
-      const base = this.musicCache.get(this.currentMusicKey);
-      if (base && !base.paused) {
-        this.suspendPlaylistAsMutedBase(base, fadeMs);
-      }
-    }
-
-    // Iniciar / cambiar el track audible sin tocar la base en mute.
-    const overlay = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
-    const swapOut = overlay && this.currentMusicKey !== this.mutedBaseKey;
-    this.cancelFade();
-
-    if (swapOut && fadeMs > 0 && !overlay!.paused) {
-      this.duckMusic(overlay!, 0, fadeMs, () => {
-        overlay!.pause();
-        overlay!.currentTime = 0;
-        this.currentMusicKey = null;
-        this.startNewTrack(src, true, fadeMs);
-      });
-    } else {
-      if (swapOut) {
-        overlay!.pause();
-        overlay!.currentTime = 0;
-      }
-      this.currentMusicKey = null;
-      this.startNewTrack(src, true, fadeMs);
-    }
-  }
-
-  private suspendPlaylistAsMutedBase(base: HTMLAudioElement, fadeMs: number): void {
-    if (this.playlistTimeUpdate) {
-      base.removeEventListener('timeupdate', this.playlistTimeUpdate);
-      this.playlistTimeUpdate = null;
-    }
-    base.onended = null;
-    base.loop = true; // que no se quede en silencio si termina durante el overlay
-    this.mutedBaseKey = this.currentMusicKey;
-    // Conservamos playlist[] y playlistIndex para reanudar en el mismo punto.
-    this.playlistActive = false;
-    this.cancelFade();
-    this.duckMusic(base, 0, Math.min(fadeMs, 300), () => {});
-    this.currentMusicKey = null;
-  }
-
-  private resumeMutedBase(fadeMs: number): void {
-    const base = this.mutedBaseKey ? this.musicCache.get(this.mutedBaseKey) : null;
-
-    // Cortar el overlay audible (tienda/play) si todavía suena.
-    if (this.currentMusicKey && this.currentMusicKey !== this.mutedBaseKey) {
-      const overlay = this.musicCache.get(this.currentMusicKey);
-      if (overlay) {
-        if (fadeMs > 0 && !overlay.paused) {
-          this.duckMusic(overlay, 0, fadeMs, () => {
-            overlay.pause();
-            overlay.currentTime = 0;
-          });
-        } else {
-          overlay.pause();
-          overlay.currentTime = 0;
-        }
-      }
-    }
-
-    if (!base) {
-      // No pudimos conservar la base: arrancar la playlist desde cero.
-      const tracks = [...this.playlist];
-      this.mutedBaseKey = null;
-      this.playlistActive = false;
-      this.currentMusicKey = null;
-      this.playPlaylist(tracks, fadeMs);
-      return;
-    }
-
-    this.currentMusicKey = this.mutedBaseKey;
-    this.mutedBaseKey = null;
-    base.loop = false;
-    this.playlistActive = true;
-
-    const enabled = this.settingsService.musicEnabled();
-    const target = enabled ? this.settingsService.musicVolume() / 100 : 0;
-    if (base.paused && enabled) base.play().catch(() => {});
-    this.cancelFade();
-    this.unduckMusic(base, target, fadeMs);
-
-    this.attachPlaylistAdvance(base, this.playlistIndex, this.playlistFadeMs);
-  }
-
-  /** Detiene y descarta la base en mute (al ir a un track no-playlist, game o auth). */
-  private teardownMutedBase(): void {
-    if (!this.mutedBaseKey) return;
-    const base = this.musicCache.get(this.mutedBaseKey);
-    if (base) {
-      base.pause();
-      base.currentTime = 0;
-      base.loop = false;
-      base.onended = null;
-    }
-    this.mutedBaseKey = null;
-  }
-
   playMusic(src: string, loop = true, fadeInMs = 0, fadeOutMs = 0): void {
     this.stopPlaylistState();
-    this.teardownMutedBase();
     if (this.currentMusicKey === src) {
       const audio = this.musicCache.get(src);
       if (audio && audio.paused && this.settingsService.musicEnabled()) {
@@ -391,7 +295,6 @@ export class AudioService {
   stopMusic(): void {
     this.cancelFade();
     this.stopPlaylistState();
-    this.teardownMutedBase();
     if (this.currentMusicKey) {
       const audio = this.musicCache.get(this.currentMusicKey);
       if (audio) {
@@ -463,8 +366,12 @@ export class AudioService {
    * - epic: duckea fuerte, volumen alto
    * - rare: duckea suave
    * - common: playback exclusivo normal
+   *
+   * Con `duck = false` el SFX suena a su volumen por rareza pero NO toca la
+   * música (la deja sonar a su nivel normal), p. ej. durante la apertura de
+   * sobres, donde el tema de fondo no debe atenuarse.
    */
-  playSfxRarity(src: string, tier: 'common' | 'rare' | 'epic' | 'legendary'): void {
+  playSfxRarity(src: string, tier: 'common' | 'rare' | 'epic' | 'legendary', duck = true): void {
     if (!this.settingsService.sfxEnabled()) return;
 
     const base = this.settingsService.sfxVolume() / 100;
@@ -489,7 +396,7 @@ export class AudioService {
     const musicAudio = this.currentMusicKey ? this.musicCache.get(this.currentMusicKey) : null;
     const originalVolume = musicAudio?.volume ?? 0;
 
-    if ((tier === 'legendary' || tier === 'epic') && musicAudio && this.settingsService.musicEnabled()) {
+    if (duck && (tier === 'legendary' || tier === 'epic') && musicAudio && this.settingsService.musicEnabled()) {
       const duckTarget  = tier === 'legendary' ? 0.04 : 0.10;
       const duckMs      = tier === 'legendary' ? 150  : 200;
       const unduckMs    = tier === 'legendary' ? 1200 : 900;
@@ -599,13 +506,23 @@ export class AudioService {
     }
   }
 
+  /**
+   * Asigna el volumen clampeado a [0,1]. Las interpolaciones por rAF pueden
+   * calcular valores mínimamente fuera de rango (overshoot por timing/redondeo,
+   * sobre todo cuando un fade y un duck escriben el mismo audio a la vez); sin
+   * el clamp, el navegador lanza IndexSizeError al asignar p. ej. -0.0038.
+   */
+  private setVolume(audio: HTMLAudioElement, v: number): void {
+    audio.volume = v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+
   private duckMusic(audio: HTMLAudioElement, targetVolume: number, durationMs: number, onDone: () => void): void {
     if (this.duckRafId) cancelAnimationFrame(this.duckRafId);
     const start = performance.now();
     const fromVolume = audio.volume;
     const step = (now: number) => {
       const progress = Math.min((now - start) / durationMs, 1);
-      audio.volume = fromVolume + (targetVolume - fromVolume) * progress;
+      this.setVolume(audio, fromVolume + (targetVolume - fromVolume) * progress);
       if (progress < 1) {
         this.duckRafId = requestAnimationFrame(step);
       } else {
@@ -622,7 +539,7 @@ export class AudioService {
     const fromVolume = audio.volume;
     const step = (now: number) => {
       const progress = Math.min((now - start) / durationMs, 1);
-      audio.volume = fromVolume + (targetVolume - fromVolume) * progress;
+      this.setVolume(audio, fromVolume + (targetVolume - fromVolume) * progress);
       if (progress < 1) {
         this.duckRafId = requestAnimationFrame(step);
       } else {
@@ -650,7 +567,7 @@ export class AudioService {
       const elapsed = now - start;
       const progress = Math.min(elapsed / durationMs, 1);
       const target = this.settingsService.musicVolume() / 100;
-      audio.volume = target * progress;
+      this.setVolume(audio, target * progress);
       if (progress < 1 && this.settingsService.musicEnabled()) {
         this.fadeRafId = requestAnimationFrame(step);
       } else {
