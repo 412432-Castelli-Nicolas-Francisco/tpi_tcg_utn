@@ -1,0 +1,158 @@
+# ═══════════════════════════════════════════════════════════════════
+# Overlay para deploy en el servidor remoto (capa8.servidin.net.ar)
+#
+# Uso:
+#   docker compose \
+#     -f docker-compose.yml \
+#     -f docker-compose.server.yml \
+#     --env-file .env.server \
+#     up -d --build
+#
+# Qué agrega este overlay sobre el compose base:
+#   - postgres, redis, minio y minio_setup propios (datos de producción,
+#     aislados del postgres/redis/minio de test que usan los compañeros)
+#   - front: usa nginx.server.conf que proxea /minio/ al contenedor minio
+#     de esta red en vez de host.docker.internal
+#   - api: conecta a los servicios de esta red (postgres:5432, redis:6379,
+#     minio:9000) en vez de host.docker.internal
+#   - exporters: conectan a postgres/redis de esta red
+#
+# El postgres/redis/minio de ~/codemon/ (compañeros) NO se toca.
+# ═══════════════════════════════════════════════════════════════════
+
+services:
+
+  # ─────────────────────────────────────────
+  # Override del API: conectar a servicios
+  # de la red Docker, no host.docker.internal
+  # ─────────────────────────────────────────
+  api:
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      MINIO_HOST: minio
+      MINIO_PORT: "9000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ─────────────────────────────────────────
+  # Override del front: puerto 80 (NAT lo
+  # reenvía) y nginx que proxea MinIO al
+  # contenedor de la red Docker
+  # ─────────────────────────────────────────
+  front:
+    ports:
+      - "80:80"
+    volumes:
+      - ./FE/nginx.server.conf:/etc/nginx/conf.d/default.conf:ro
+
+  # ─────────────────────────────────────────
+  # Override de exporters: conectar a la
+  # infra de esta red, no host.docker.internal
+  # ─────────────────────────────────────────
+  postgres_exporter:
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${DB_USER:-codemon_user}:${DB_PASSWORD:-codemon_pass}@postgres:5432/${DB_NAME:-codemon_db}?sslmode=disable"
+
+  redis_exporter:
+    environment:
+      REDIS_ADDR: "redis://redis:6379"
+
+  # ─────────────────────────────────────────
+  # INFRA PROPIA DE PRODUCCIÓN
+  # Aislada del stack de test de ~/codemon/
+  # ─────────────────────────────────────────
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: codemon_prod_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-codemon_db}
+      POSTGRES_USER: ${DB_USER:-codemon_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-codemon_pass}
+    # No expuesto al host — solo accesible desde la red Docker de este stack
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-codemon_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - codemon_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: codemon_prod_redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      # maxmemory: sin esto redis_memory_max_bytes=0 y el panel "Memoria Redis (%)"
+      # de Grafana queda dividiendo por cero (sin datos). Con un límite el % es real.
+      - --maxmemory
+      - 256mb
+      # volatile-lru: solo evicta claves que YA tienen TTL (presence, caché).
+      # No toca claves sin expiración, para no perder datos de sesión/auth.
+      - --maxmemory-policy
+      - volatile-lru
+    # No expuesto al host — solo accesible desde la red Docker de este stack
+    volumes:
+      - redis_prod_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - codemon_net
+
+  minio:
+    image: minio/minio:RELEASE.2024-09-22T00-33-43Z
+    container_name: codemon_prod_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:-codemon}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-codemon123}
+    # No expuesto al host — imágenes accesibles vía nginx en /minio/*
+    volumes:
+      - minio_prod_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - codemon_net
+
+  minio_setup:
+    image: minio/mc:latest
+    container_name: codemon_prod_minio_setup
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      /usr/bin/mc alias set local http://minio:9000 ${MINIO_USER:-codemon} ${MINIO_PASSWORD:-codemon123};
+      /usr/bin/mc mb --ignore-existing local/codemon-cards;
+      /usr/bin/mc anonymous set download local/codemon-cards;
+      echo 'Buckets listos.';
+      exit 0;
+      "
+    networks:
+      - codemon_net
+
+volumes:
+  postgres_prod_data:
+  redis_prod_data:
+  minio_prod_data:

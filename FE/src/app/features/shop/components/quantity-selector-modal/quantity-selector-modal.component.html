@@ -1,0 +1,96 @@
+<div class="modal-overlay" role="dialog" aria-modal="true" [attr.aria-label]="'SHOP.QUANTITY_MODAL.ARIA' | translate" [class.closing]="closing()">
+  <div class="modal-content">
+    <!-- Left panel: form -->
+    <div class="modal-left">
+      <div class="modal-header">
+        <h2 class="modal-title">{{ pack().name }}</h2>
+        <p class="modal-subtitle">{{ 'SHOP.QUANTITY_MODAL.SUBTITLE' | translate: {count: pack().cardsPerPack} }}</p>
+      </div>
+
+      <div class="modal-body">
+        <div class="quantity-label">{{ 'SHOP.QUANTITY_MODAL.LABEL' | translate }}</div>
+        <div class="quantity-stepper">
+          <button
+            type="button"
+            class="qty-step"
+            [disabled]="selectedQuantity() <= minQuantity || purchasing()"
+            (click)="decrement()"
+            [attr.aria-label]="'SHOP.QUANTITY_MODAL.DECREASE' | translate"
+          >−</button>
+          <span class="qty-value" aria-live="polite">{{ selectedQuantity() }}</span>
+          <button
+            type="button"
+            class="qty-step"
+            [disabled]="selectedQuantity() >= maxQuantity || purchasing()"
+            (click)="increment()"
+            [attr.aria-label]="'SHOP.QUANTITY_MODAL.INCREASE' | translate"
+          >+</button>
+        </div>
+
+        <div class="cost-row cost-row--unit">
+          <span>{{ 'SHOP.QUANTITY_MODAL.UNIT_PRICE' | translate }}</span>
+          <span class="unit-value">
+            <app-coin-icon style="width:12px;height:12px" />
+            {{ pack().priceCoins }}
+          </span>
+        </div>
+        <div class="cost-summary">
+          <div class="cost-row">
+            <span>{{ 'SHOP.QUANTITY_MODAL.TOTAL' | translate }}</span>
+            <span class="cost-value">
+              <app-coin-icon style="width:14px;height:14px" />
+              {{ totalCost() }}
+            </span>
+          </div>
+          <div class="cost-row cost-row--divider"></div>
+          <div class="cost-row">
+            <span>{{ 'SHOP.QUANTITY_MODAL.BALANCE' | translate }}</span>
+            <span class="balance-value">
+              <app-coin-icon style="width:12px;height:12px" />
+              {{ balance() }}
+            </span>
+          </div>
+          <div class="cost-row">
+            <span>{{ 'SHOP.QUANTITY_MODAL.NEW_BALANCE' | translate }}</span>
+            <span class="new-balance-value" [class.insufficient]="!canAfford()">
+              <app-coin-icon style="width:12px;height:12px" />
+              {{ newBalance() }}
+            </span>
+          </div>
+        </div>
+
+        @if (!canAfford()) {
+          <div class="error-text">{{ 'SHOP.QUANTITY_MODAL.INSUFFICIENT' | translate }}</div>
+        }
+      </div>
+
+      <div class="modal-actions">
+        <button
+          class="confirm-btn"
+          type="button"
+          [disabled]="!canAfford() || purchasing()"
+          (click)="onConfirm()"
+        >
+          <span class="btn-inner">
+            @if (purchasing()) {
+              <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
+              {{ 'SHOP.QUANTITY_MODAL.PROCESSING' | translate }}
+            } @else {
+              {{ 'SHOP.QUANTITY_MODAL.CONFIRM' | translate }}
+            }
+          </span>
+        </button>
+        <button class="cancel-btn" type="button" (click)="onCancel()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Right panel: pack asset -->
+    @if (theme().imageUrl) {
+      <div class="modal-right">
+        <img class="modal-pack-img" [src]="theme().imageUrl" [alt]="pack().name" />
+      </div>
+    }
+  </div>
+</div>

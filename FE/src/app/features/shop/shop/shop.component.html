@@ -1,0 +1,122 @@
+<div class="shop-page">
+  <header class="shop-hero">
+    <div class="shop-title-frame">
+      <span class="shop-title-rail shop-title-rail--left" aria-hidden="true"></span>
+      <h1 class="shop-page-title">{{ 'SHOP.TITLE' | translate }}</h1>
+      <span class="shop-title-rail shop-title-rail--right" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  <div class="shop-body">
+    <app-shop-tabs [activeTab]="activeTab()" (tabChange)="onTabChange($event)" />
+
+    <div class="shop-main">
+
+  @if (paymentStatus() === 'success') {
+    <div class="payment-toast success" role="alert">{{ 'SHOP.PAYMENT_TOAST.SUCCESS' | translate }}</div>
+  }
+  @if (paymentStatus() === 'pending') {
+    <div class="payment-toast pending" role="alert">{{ 'SHOP.PAYMENT_TOAST.PENDING' | translate }}</div>
+  }
+  @if (paymentStatus() === 'failure') {
+    <div class="payment-toast failure" role="alert">{{ 'SHOP.PAYMENT_TOAST.FAILURE' | translate }}</div>
+  }
+  @if (paymentStatus() === 'cancelled') {
+    <div class="payment-toast cancelled" role="alert">{{ 'SHOP.PAYMENT_TOAST.CANCELLED' | translate }}</div>
+  }
+
+  @if (errorMsg()) {
+    <div class="error-msg" role="alert">{{ errorMsg() }}</div>
+  }
+
+  <main class="shop-content">
+    <!-- FEATURED TAB -->
+    @if (activeTab() === 'featured') {
+      <div class="tab-content featured-content featured-only">
+        <div class="featured-wrapper">
+          <app-pack-carousel
+            [packs]="packs()"
+            [loading]="packsLoading()"
+            [disabled]="isOpening()"
+            (buyPack)="onBuyPack($event)"
+          />
+        </div>
+      </div>
+    }
+
+    <!-- CARD PACKS TAB -->
+    @if (activeTab() === 'packs') {
+      <div class="tab-content packs-content">
+        <div class="packs-container">
+          <app-classic-pack-shelf
+            [packs]="classicPacks()"
+            [loading]="packsLoading()"
+            [disabled]="isOpening()"
+            (buyPack)="onBuyPack($event)"
+          />
+          <div class="section-divider"></div>
+          <app-elemental-pack-grid
+            [packs]="elementalPacks()"
+            [loading]="packsLoading()"
+            [disabled]="isOpening()"
+            (buyPack)="onBuyPack($event)"
+          />
+        </div>
+      </div>
+    }
+
+    <!-- COINS TAB -->
+    @if (activeTab() === 'coins') {
+      <div class="tab-content coins-content">
+        <app-coin-package-grid
+          [packages]="coinPackages()"
+          [loading]="coinPackagesLoading()"
+          [purchasingId]="buyingPackageId()"
+          [balance]="balance() ?? 0"
+          (purchase)="onBuyCoins($event)"
+        />
+      </div>
+    }
+
+    <!-- HISTORY TAB -->
+    @if (activeTab() === 'history') {
+      <div class="tab-content history-content">
+        <app-purchase-history
+          [history]="paymentHistory()"
+          [loading]="historyLoading()"
+          [totalElements]="historyPage()?.totalElements ?? 0"
+          [totalPages]="historyPage()?.totalPages ?? 0"
+          [currentPage]="currentPage()"
+          [pageSize]="pageSize()"
+          [isFirstPage]="historyPage()?.first ?? true"
+          [isLastPage]="historyPage()?.last ?? true"
+          (nextPage)="nextHistoryPage()"
+          (prevPage)="prevHistoryPage()"
+        />
+      </div>
+    }
+  </main>
+    </div>
+  </div>
+</div>
+
+<!-- Pack Opening Overlay -->
+@if (openingBatch().length) {
+  <app-pack-opening-overlay
+    [batch]="openingBatch()"
+    (close)="onCloseOverlay()"
+    (goToCollection)="onGoToCollection()"
+  />
+}
+
+<!-- Quantity Selector Modal -->
+@if (isModalOpen()) {
+  <app-quantity-selector-modal
+    [pack]="selectedPackForModal()!"
+    [balance]="balance() ?? 0"
+    [purchasing]="purchasingPack()"
+    (confirm)="onModalConfirm($event)"
+    (cancel)="onModalCancel()"
+  />
+}
+

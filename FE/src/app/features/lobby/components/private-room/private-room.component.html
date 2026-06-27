@@ -1,0 +1,110 @@
+<div class="private-room">
+  <div class="mode-header">
+    <button type="button" class="btn-back" (click)="onBack()">{{ 'COMMON.BACK' | translate }}</button>
+  </div>
+
+  <div class="mode-body">
+    @if (!roomCode()) {
+      <!-- Mode toggle -->
+      <div class="tab-row">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="roomMode() === 'create'"
+        (click)="roomMode.set('create')"
+      >
+        {{ 'PRIVATE.CREATE_ROOM' | translate }}
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="roomMode() === 'join'"
+        (click)="roomMode.set('join')"
+      >
+        {{ 'PRIVATE.JOIN_ROOM' | translate }}
+      </button>
+      </div>
+
+      <div class="field-group">
+      <label class="field-label">{{ 'PRIVATE.SELECT_DECK' | translate }}</label>
+      <app-deck-selector
+        [decks]="decks()"
+        [selectedDeckId]="selectedDeckId()"
+        [disabled]="isJoining()"
+        (deckSelected)="onDeckSelected($event)"
+        (favoriteChanged)="onFavoriteChanged($event)"
+      />
+      </div>
+    }
+
+    @if (!roomCode()) {
+      @if (roomMode() === 'create') {
+        <button
+          type="button"
+          class="action-primary"
+          [disabled]="selectedDeckId() === null"
+          (click)="onCreateRoom()"
+        >
+          {{ 'PRIVATE.CREATE_PRIVATE_ROOM' | translate }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="action-primary"
+          [disabled]="selectedDeckId() === null || inputCode().length < 6 || isJoining()"
+          (click)="onJoinRoom()"
+        >
+          @if (isJoining()) { {{ 'PRIVATE.JOINING' | translate }} } @else { {{ 'PRIVATE.JOIN' | translate }} }
+        </button>
+
+        <div class="field-group">
+          <label class="field-label" for="room-code-input">{{ 'PRIVATE.ROOM_CODE_LABEL' | translate }}</label>
+          <input
+            id="room-code-input"
+            type="text"
+            class="code-input"
+            placeholder="ABC123"
+            maxlength="6"
+            [value]="inputCode()"
+            (input)="setInputCode($any($event.target).value)"
+          />
+        </div>
+      }
+    }
+
+    @if (roomCode()) {
+      <div class="room-code-panel">
+        <span class="room-code-label">{{ 'PRIVATE.ROOM_CODE_LABEL' | translate }}</span>
+        <div class="room-code">{{ roomCode() }}</div>
+        <button type="button" class="btn-copy" (click)="onCopyCode()">
+          @if (copied()) { {{ 'PRIVATE.COPIED' | translate }} } @else { {{ 'PRIVATE.COPY_CODE' | translate }} }
+        </button>
+        <p class="room-waiting">
+          {{ 'PRIVATE.PLAYERS_CONNECTED' | translate: { count: playerCount() } }}
+          @if (playerCount() < 2) {
+            {{ 'PRIVATE.WAITING_OPPONENT' | translate }}
+          } @else if (ownReady()) {
+            {{ 'PRIVATE.YOU_READY_WAIT' | translate }}
+          } @else {
+            {{ 'PRIVATE.BOTH_HERE' | translate }}
+          }
+        </p>
+        @if (playerCount() < 2 || ownReady()) {
+          <img class="codemon-spinner codemon-spinner--md" src="assets/codemon-loader.svg" alt="" aria-hidden="true">
+        }
+        <button
+          type="button"
+          class="action-primary"
+          [disabled]="!canMarkReady() || isMarkingReady()"
+          (click)="onReady()"
+        >
+          @if (isMarkingReady()) { {{ 'PRIVATE.CONFIRMING' | translate }} } @else { {{ 'PRIVATE.READY' | translate }} }
+        </button>
+      </div>
+    }
+
+    @if (error()) {
+      <p class="field-error">{{ error() }}</p>
+    }
+  </div>
+</div>

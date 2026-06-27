@@ -1,0 +1,31 @@
+:host { display: block; }
+.pokemon-zone {
+  width: 100px;
+  min-height: 140px;
+  border: 2px solid #374151;
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.25rem;
+  cursor: pointer;
+  position: relative;
+  background: #1f2937;
+  transition: border-color 0.15s;
+}
+.pokemon-zone.selected { border-color: #3b82f6; }
+.pokemon-zone--empty { justify-content: center; border-style: dashed; cursor: default; }
+.empty-label { color: #6b7280; font-size: 0.75rem; }
+.card-img { width: 88px; height: auto; border-radius: 0.25rem; }
+.hp-bar-wrapper { width: 88px; height: 6px; background: #374151; border-radius: 3px; margin-top: 4px; }
+.hp-bar { height: 100%; border-radius: 3px; transition: width 0.3s; }
+.hp-text { font-size: 0.65rem; color: #d1d5db; margin-top: 2px; }
+.status-badges { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 3px; }
+.status-badge { font-size: 0.6rem; padding: 1px 4px; border-radius: 3px; color: white; font-weight: 500; }
+.energies { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 3px; }
+.energy-icon { width: 14px; height: 14px; background: #374151; border-radius: 50%;
+  font-size: 0.55rem; display: flex; align-items: center; justify-content: center; color: #fff; }
+.badge-ex { position: absolute; top: 2px; right: 2px; background: #f59e0b; color: #000;
+  font-size: 0.55rem; font-weight: 500; padding: 1px 3px; border-radius: 2px; }
+.badge-mega { position: absolute; top: 2px; left: 2px; background: #8b5cf6; color: #fff;
+  font-size: 0.55rem; font-weight: 500; padding: 1px 3px; border-radius: 2px; }

@@ -5,9 +5,14 @@ Thumbs.db
 
 # ── Variables de entorno — NUNCA commitear ────────────────────
 .env
+.env.server
 *.env.local
+docker-compose.local.yml
+application-local.yml
+*.application-local.yml
 tunnel.sh
 rebuild.sh
+start.sh
 
 # ── Certificados TLS — NUNCA commitear claves privadas ─────────
 infra/certs/
@@ -16,6 +21,7 @@ front/certs/
 *.pem
 
 # ── Java / Maven ──────────────────────────────────────────────
+.m2repo/
 target/
 *.class
 *.jar
@@ -28,6 +34,9 @@ replay_pid*
 spring-*.log
 logs/
 *.log
+
+# ── Nginx local override ────────────────────────────────────
+FE/nginx.local.conf
 
 # ── Angular / Node ────────────────────────────────────────────
 node_modules/
@@ -47,6 +56,13 @@ playwright/.cache/
 # ── Docker ────────────────────────────────────────────────────
 .docker-data/
 
+# ── Scripts personales ────────────────────────────────────────
+scripts/up.sh
+scripts/down.sh
+.tunnel.pid
+es_sfx*.py
+PERFORMANCE_REPORT.md
+
 # ── IDEs ──────────────────────────────────────────────────────
 .idea/
 *.iml
@@ -57,3 +73,6 @@ playwright/.cache/
 
 # ── PDFs generados del handoff ────────────────────────────────
 docs/09-handoff/*.pdf
+
+# Playwright artifacts (root-level stray runs)
+/test-results/

@@ -9,6 +9,31 @@ Los primeros 6 son obligatorios por RNF-04. El séptimo es prerequisito de las c
 
 ---
 
+## Mapeo de componentes nombrados por RNF-02/RNF-04 → implementación real
+
+RNF-02 y RNF-04 (y la rúbrica de evaluación) nombran cinco componentes del Game Engine:
+`RuleValidator`, `DamageCalculator`, `StatusEffectManager`, `VictoryConditionChecker` y `TurnManager`.
+
+Tres de ellos existen como clase con ese nombre exacto. Los otros dos —**RuleValidator** y
+**TurnManager**— se implementaron de forma **deliberadamente distribuida**, porque agruparlos en una
+única clase monolítica habría violado el principio de Responsabilidad Única (SRP) que el propio RNF-02
+exige. Esta tabla documenta dónde vive cada responsabilidad:
+
+| Componente de la rúbrica | Implementación real en el código | Decisión de diseño |
+|---|---|---|
+| `DamageCalculator` | `game/engine/service/DamageCalculator.java` | Clase dedicada (nombre exacto). Cobertura 94,8%. |
+| `StatusEffectManager` | `game/engine/service/StatusEffectManager.java` | Clase dedicada (nombre exacto). Cobertura 99,4%. |
+| `VictoryConditionChecker` | `game/engine/service/VictoryConditionChecker.java` | Clase dedicada (nombre exacto). Cobertura 99,3%. |
+| **`RuleValidator`** (validación de legalidad de acciones) | `EnergyRequirementValidator` (energía para atacar) · `ValidateAttackHandler` (validación dentro del pipeline de ataque) · validación por estado en `DrawPhaseState` / `MainPhaseState` / `AttackPhaseState` (cada fase rechaza las acciones que no le corresponden) · `DeckValidationService` (reglas de construcción de mazo: 60 cartas, 4 copias, 1 AS TÁCTICO, ≥1 Básico) | **No es una clase única.** La validación se reparte según el patrón State: cada estado del turno es responsable de validar sus propias acciones legales (SRP + Open/Closed). El backend sigue siendo la única fuente de verdad: ninguna acción se aplica sin pasar por estas validaciones. |
+| **`TurnManager`** (gestión del ciclo y orden de turnos) | Patrón **State**: `GameState` (interfaz) + `GameContext` (contexto) + estados `SetupState`, `DrawPhaseState`, `MainPhaseState`, `AttackPhaseState`, `EndPhaseState` · orquestados por la fachada `GameEngine` · `TurnTimeoutJob` (timeout de turno) | **No es una clase única.** RNF-04 recomienda explícitamente el patrón State "para los estados del turno (DRAW, MAIN, ATTACK, BETWEEN_TURNS)". El ciclo de turno y su orden están gobernados por la máquina de estados, no por un controlador procedural. Esta es la forma idiomática y testeable de modelar el flujo de turno. |
+
+> **Nota de lectura:** los ejemplos de código de este documento usan los nombres conceptuales
+> `RuleValidator` / `TurnManager` por claridad expositiva (por ejemplo en el pipeline de ataque, sección 3,
+> y en la fachada `GameEngine`, sección 6). En el código real esas responsabilidades están cubiertas por
+> las clases listadas en la tabla de arriba.
+
+---
+
 ## 1. STATE — Estados de turno y partida
 
 ### Dónde aplica

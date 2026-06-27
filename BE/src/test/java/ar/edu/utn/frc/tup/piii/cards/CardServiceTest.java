@@ -132,6 +132,7 @@ class CardServiceTest {
             .number("1")
             .supertype("Pokémon")
             .rarity("Rare Holo EX")
+            .hp("180")
             .retreatCost(retreat)
             .convertedRetreatCost(retreat.size())
             .build();
@@ -143,6 +144,20 @@ class CardServiceTest {
         // Then
         assertThat(result.retreatCost()).isNotNull().hasSize(2);
         assertThat(result.convertedRetreatCost()).isEqualTo(result.retreatCost().size());
+    }
+
+    @Test
+    void findById_pokemonCard_returnsRawHpStringInResponse() {
+        // Given
+        Card card = mockCard("xy1-1", "Venusaur-EX", "Pokémon", "Rare Holo EX");
+        card.setHp("180");
+        when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(card));
+
+        // When
+        CardResponse result = cardService.findById("xy1-1");
+
+        // Then — CardResponse.hp is String; service forwards the raw value, no parsing.
+        assertThat(result.hp()).isEqualTo("180");
     }
 
     private Card mockCard(String id, String name, String supertype, String rarity) {

@@ -1,0 +1,99 @@
+.classic-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 24px;
+}
+
+.shelf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.shelf-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-family-base);
+  font-size: 16px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #fff 0%, #e8c547 50%, #c9a227 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0;
+}
+
+.shelf-scroll {
+  overflow-x: auto;
+  padding: 8px 0 12px;
+}
+
+.shelf-scroll::-webkit-scrollbar {
+  height: 3px;
+}
+
+.shelf-scroll::-webkit-scrollbar-thumb {
+  background: rgba(201, 162, 39, 0.3);
+  border-radius: 99px;
+}
+
+.shelf-track {
+  display: flex;
+  gap: 20px;
+  padding: 0 4px;
+  width: max-content;
+  margin: 0 auto;
+}
+
+.shelf-item {
+  flex-shrink: 0;
+  width: 155px;
+}
+
+.shelf-loading {
+  display: flex;
+  gap: 20px;
+  padding: 4px 4px 12px;
+}
+
+.loading-skeleton {
+  flex-shrink: 0;
+  width: 155px;
+  height: 290px;
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    rgba(22, 22, 34, 0.6) 0%,
+    rgba(40, 40, 60, 0.6) 50%,
+    rgba(22, 22, 34, 0.6) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes skeletonPulse {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+@media (max-width: 768px) {
+  .classic-shelf {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .shelf-title {
+    font-size: 14px;
+  }
+
+  .shelf-item {
+    width: 135px;
+  }
+
+  .loading-skeleton {
+    width: 135px;
+    height: 250px;
+  }
+}

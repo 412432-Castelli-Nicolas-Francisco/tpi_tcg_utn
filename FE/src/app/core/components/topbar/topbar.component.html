@@ -1,85 +1,223 @@
 <header class="topbar">
-  <h1 class="topbar-title">{{ currentSection() }}</h1>
-
-  <div class="topbar-spacer"></div>
-
-  <div class="coin-counter-wrap" (click)="$event.stopPropagation()">
-    <div class="coin-counter" aria-label="Coins">
-      <span class="coin-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="8" />
-          <circle cx="12" cy="12" r="4" />
-        </svg>
-      </span>
-      <span class="coin-amount">{{ coins() }}</span>
-      <button type="button" class="coin-add" aria-label="Add coins" (click)="toggleCoinsModal($event)">+</button>
-    </div>
-
-    @if (showCoinsModal()) {
-      <div class="coins-modal">
-        <div class="coins-modal-title">Obtener coins</div>
-        <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(500)">
-          <span class="coins-option-amount">+500</span>
-          <span class="coins-option-label">Pack básico</span>
-        </button>
-        <button type="button" class="coins-option" [disabled]="addingCoins()" (click)="addCoins(1000)">
-          <span class="coins-option-amount">+1000</span>
-          <span class="coins-option-label">Recompensa diaria</span>
-        </button>
-        <button type="button" class="coins-option featured" [disabled]="addingCoins()" (click)="addCoins(2000)">
-          <span class="coins-option-amount">+2000</span>
-          <span class="coins-option-label">Bono especial</span>
-        </button>
-      </div>
-    }
-  </div>
-
-  <button type="button" class="notification-btn" disabled aria-label="Notifications">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2Z" />
-      <path d="M10 20a2 2 0 0 0 4 0" />
-    </svg>
-    <span class="notification-badge">3</span>
-  </button>
-
-  <div class="trainer-menu-wrap" (click)="keepUserMenuOpen($event)">
-    <button type="button" class="trainer-chip" aria-haspopup="menu" [attr.aria-expanded]="showUserMenu()" (click)="toggleUserMenu($event)">
-      <span class="trainer-avatar">{{ userInitials() }}</span>
-      <span class="trainer-info">
-        <span class="trainer-name">{{ displayName() }}</span>
-        <span class="trainer-rank">Rookie</span>
-      </span>
-      <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m6 9 6 6 6-6" />
-      </svg>
+  <div class="topbar-left">
+    <button
+      type="button"
+      class="hamburger-btn"
+      [class.open]="showMobileMenu()"
+      aria-label="Menú"
+      [attr.aria-expanded]="showMobileMenu()"
+      (click)="toggleMobileMenu($event)"
+    >
+      <ng-icon [name]="showMobileMenu() ? 'heroXMark' : 'heroBars3'" size="20px" aria-hidden="true" />
     </button>
 
-    @if (showUserMenu()) {
-      <div class="trainer-dropdown" role="menu">
-        <a class="menu-item" routerLink="/launcher/profile" role="menuitem" (click)="showUserMenu.set(false)">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
-          Profile
+    <a class="topbar-logo" routerLink="/launcher/home" draggable="false" aria-label="Codemon home">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" class="logo-orb">
+        <circle cx="32" cy="32" r="30" stroke="#c9a227" stroke-width="1.5" opacity="0.6" stroke-dasharray="6 10" />
+        <circle cx="32" cy="32" r="30" stroke="#c9a227" stroke-width="1" opacity="0.25" />
+        <path d="M2 32 Q2 2 32 2 Q62 2 62 32 Z" fill="url(#tb-top)" opacity="0.75" />
+        <path d="M2 32 Q2 62 32 62 Q62 62 62 32 Z" fill="url(#tb-bot)" opacity="0.5" />
+        <ellipse cx="24" cy="18" rx="13" ry="7" fill="url(#tb-shine)" transform="rotate(-28 24 18)" />
+        <line x1="2" y1="32" x2="62" y2="32" stroke="#c9a227" stroke-width="1" opacity="0.6" />
+        <circle cx="32" cy="32" r="9" fill="#0a0a0f" stroke="#c9a227" stroke-width="1.5" />
+        <g>
+          <circle cx="32" cy="32" r="5" fill="url(#tb-ctr)" />
+          <circle cx="32" cy="32" r="2.4" fill="#fff8e0" />
+        </g>
+        <defs>
+          <radialGradient id="tb-top" cx="50%" cy="0%" r="80%">
+            <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.8" />
+            <stop offset="100%" stop-color="#c9a227" stop-opacity="0.2" />
+          </radialGradient>
+          <radialGradient id="tb-bot" cx="50%" cy="100%" r="80%">
+            <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.5" />
+            <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.1" />
+          </radialGradient>
+          <radialGradient id="tb-ctr" cx="30%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#fff3c4" />
+            <stop offset="55%" stop-color="#e8c547" />
+            <stop offset="100%" stop-color="#8a6e1a" />
+          </radialGradient>
+          <radialGradient id="tb-shine" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#fff" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+      </svg>
+    </a>
+@for (item of navItems; track item.id) {
+      @if (item.prominent) {
+        <div class="topbar-play-sep" aria-hidden="true"></div>
+        <a class="nav-play-btn" [routerLink]="item.route" draggable="false" routerLinkActive="play-active" aria-label="Play" (click)="playPlayBtn()">
+          <ng-icon name="heroPlay" aria-hidden="true" size="13px" />
+          {{ item.label | translate }}
         </a>
-        <a class="menu-item" routerLink="/launcher/settings" role="menuitem" (click)="showUserMenu.set(false)">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z" />
-            <path d="m19 13.5 1.5 1.2-2 3.5-1.8-.7a7.8 7.8 0 0 1-2 1.1L14.4 21h-4.8l-.3-2.4a7.8 7.8 0 0 1-2-1.1l-1.8.7-2-3.5L5 13.5a7.5 7.5 0 0 1 0-2.3L3.5 10l2-3.5 1.8.7a7.8 7.8 0 0 1 2-1.1L9.6 4h4.8l.3 2.1a7.8 7.8 0 0 1 2 1.1l1.8-.7 2 3.5-1.5 1.2a7.5 7.5 0 0 1 0 2.3Z" />
-          </svg>
-          Settings
-        </a>
-        <div class="dropdown-sep"></div>
-        <button type="button" class="menu-item danger" role="menuitem" (click)="logout()">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M10 17l5-5-5-5" />
-            <path d="M15 12H3" />
-            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
-          </svg>
-          Sign Out
-        </button>
-      </div>
+      }
     }
   </div>
+
+  <nav class="nav-desktop" aria-label="Main navigation">
+    @for (item of navItems; track item.id) {
+      @if (!item.prominent) {
+        <a
+          class="nav-item"
+          [routerLink]="item.route"
+          draggable="false"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: false }"
+          (mouseenter)="prefetchRoute(item.id)"
+          (focus)="prefetchRoute(item.id)"
+          (click)="playClick()"
+        >
+          {{ item.label | translate }}
+        </a>
+      }
+    }
+  </nav>
+
+  <div class="topbar-right">
+    <div class="social-group">
+      @if (activeGame(); as game) {
+        <div class="active-game-wrap">
+          <button
+            type="button"
+            class="active-game-btn"
+            [class.open]="showActiveGameMenu()"
+            aria-label="Active game"
+            [attr.aria-expanded]="showActiveGameMenu()"
+            (click)="toggleActiveGameMenu($event)"
+          >
+            <ng-icon [name]="activeGameIcon" aria-hidden="true" />
+            <span class="active-game-pulse" aria-hidden="true"></span>
+          </button>
+
+          @if (showActiveGameMenu()) {
+            <div class="active-game-dropdown" role="menu" (click)="$event.stopPropagation()">
+              @if (!showFinalizeConfirm()) {
+                <div class="agd-header">
+                  <span class="agd-title">{{ 'LOBBY.RESUME.TITLE' | translate }}</span>
+                  <span class="agd-meta">{{ 'LOBBY.RESUME.SUBTITLE' | translate: { turn: game.turnNumber, mode: game.matchType } }}</span>
+                </div>
+                <div class="dropdown-sep"></div>
+                <button type="button" class="menu-item agd-resume" role="menuitem" (click)="resumeActiveGame()">
+                  <ng-icon name="heroPlay" aria-hidden="true" />
+                  {{ 'LOBBY.RESUME.RESUME_BTN' | translate }}
+                </button>
+                <button type="button" class="menu-item agd-finalize" role="menuitem" (click)="openFinalizeConfirm()">
+                  <ng-icon name="heroXMark" aria-hidden="true" />
+                  {{ 'LOBBY.RESUME.FINALIZE' | translate }}
+                </button>
+                <div class="dropdown-sep"></div>
+                <button type="button" class="menu-item" role="menuitem" (click)="dismissActiveGame()">
+                  {{ 'LOBBY.RESUME.DISMISS' | translate }}
+                </button>
+              } @else {
+                <div class="agd-confirm">
+                  <p class="agd-confirm-title">{{ 'LOBBY.RESUME.FINALIZE_TITLE' | translate }}</p>
+                  <p class="agd-confirm-msg">{{ 'LOBBY.RESUME.FINALIZE_MSG' | translate }}</p>
+                  @if (finalizeError(); as err) {
+                    <p class="agd-confirm-error">{{ err }}</p>
+                  }
+                  <div class="agd-confirm-actions">
+                    <button type="button" class="menu-item" [disabled]="isFinalizing()" (click)="cancelFinalize()">
+                      {{ 'LOBBY.RESUME.CANCEL' | translate }}
+                    </button>
+                    <button type="button" class="menu-item agd-finalize" [disabled]="isFinalizing()" (click)="confirmFinalize()">
+                      @if (isFinalizing()) { {{ 'LOBBY.RESUME.FINALIZING' | translate }} }
+                      @else { {{ 'LOBBY.RESUME.FINALIZE' | translate }} }
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <div class="friends-menu-wrap">
+        <button
+          type="button"
+          class="friends-btn"
+          [class.active]="isFriendsDrawerOpen()"
+          aria-label="Friends list"
+          [attr.aria-expanded]="isFriendsDrawerOpen()"
+          (click)="toggleFriendsDrawer($event)"
+        >
+          <ng-icon [name]="friendsIcon" aria-hidden="true" />
+          @if (totalBadgeCount() > 0) {
+            <span class="friends-badge">{{ totalBadgeCount() }}</span>
+          }
+        </button>
+      </div>
+    </div>
+
+    <div class="coin-counter-wrap" (click)="$event.stopPropagation()">
+      <div class="coin-counter" aria-label="Coins">
+        <app-coin-icon class="coin-icon" aria-hidden="true" />
+        <span class="coin-amount">{{ coins() ?? '' }}</span>
+        <span class="coin-counter-sep" aria-hidden="true"></span>
+        <button type="button" class="coin-add-btn" aria-label="Buy coins" (click)="goToShopCoins()">+</button>
+        @if (coinDelta(); as delta) {
+          <span class="coin-delta" [class.positive]="delta > 0" [class.negative]="delta < 0">{{ delta > 0 ? '+' : '' }}{{ delta }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="trainer-menu-wrap" (click)="$event.stopPropagation()">
+      <button
+        type="button"
+        class="trainer-avatar-btn"
+        [class.has-avatar]="avatarUrl()"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="showUserMenu()"
+        (click)="toggleUserMenu($event)"
+      >
+        @if (avatarUrl(); as avatar) {
+          <img [src]="avatar" alt="" class="trainer-avatar-img" />
+        } @else {
+          {{ userInitials() }}
+        }
+      </button>
+
+      @if (showUserMenu()) {
+        <div class="trainer-dropdown" role="menu">
+          <a class="menu-item" routerLink="/launcher/profile" draggable="false" role="menuitem" (click)="playClick(); showUserMenu.set(false)">
+            <ng-icon [name]="profileIcon" aria-hidden="true" />
+            {{ 'TOPBAR.PROFILE' | translate }}
+          </a>
+          <button type="button" class="menu-item" role="menuitem" (click)="openSettings()">
+            <ng-icon [name]="settingsIcon" aria-hidden="true" />
+            {{ 'TOPBAR.SETTINGS' | translate }}
+          </button>
+          <div class="dropdown-sep"></div>
+          <button type="button" class="menu-item danger" role="menuitem" (click)="logout()">
+            <ng-icon [name]="signOutIcon" aria-hidden="true" />
+            {{ 'TOPBAR.SIGN_OUT' | translate }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (showMobileMenu()) {
+    <nav class="nav-mobile" aria-label="Mobile navigation" (click)="$event.stopPropagation()">
+      @for (item of navItems; track item.id) {
+        @if (!item.prominent) {
+          <a
+            class="nav-mobile__item"
+            [routerLink]="item.route"
+            draggable="false"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: false }"
+            (click)="playClick(); showMobileMenu.set(false)"
+          >
+            @if (item.icon) {
+              <ng-icon [name]="item.icon" size="18px" aria-hidden="true" />
+            }
+            {{ item.label | translate }}
+          </a>
+        }
+      }
+    </nav>
+  }
 </header>

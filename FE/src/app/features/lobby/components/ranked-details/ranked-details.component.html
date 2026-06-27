@@ -1,0 +1,276 @@
+@if (isOpen()) {
+  <div class="rd-backdrop" (click)="onBackdropClick($event)" role="dialog" aria-modal="true" aria-labelledby="rd-title">
+    <div class="rd-modal">
+
+      <!-- Ember particles (ranked theme) -->
+      <div class="rd-embers" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <!-- Header -->
+      <div class="rd-header">
+        <div class="rd-header-left">
+          <span class="rd-header-sword" aria-hidden="true">⚔</span>
+          <div>
+            <h2 class="rd-title" id="rd-title">{{ 'RANKED_GUIDE.TITLE' | translate }}</h2>
+            <p class="rd-subtitle">{{ 'RANKED_GUIDE.SUBTITLE' | translate }}</p>
+          </div>
+        </div>
+        <button type="button" class="rd-close" (click)="onClose()" [attr.aria-label]="'COMMON.CLOSE' | translate">✕</button>
+      </div>
+
+      <!-- Scrollable body -->
+      <div class="rd-body">
+
+        <!-- ── RANK TIERS ── -->
+        <section class="rd-section">
+          <h3 class="rd-section-title">
+            <span class="rd-section-line"></span>
+            <span>{{ 'RANKED_GUIDE.TIERS_TITLE' | translate }}</span>
+            <span class="rd-section-line"></span>
+          </h3>
+          <p class="rd-section-desc" [innerHTML]="'RANKED_GUIDE.TIERS_DESC' | translate"></p>
+
+          <div class="rd-ranks-grid">
+            @for (rank of ranks; track rank.name) {
+              <div
+                class="rd-rank-card"
+                [style.--rank-color]="rank.color"
+                [style.--rank-glow]="rank.glow"
+                (click)="onRankClick(rank)"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="('RANKED_GUIDE.ZOOM_ARIA' | translate) + ' ' + rank.name"
+              >
+                <div class="rd-rank-shine" aria-hidden="true"></div>
+                <div class="rd-rank-emblem-wrap">
+                  <div class="rd-rank-halo" aria-hidden="true"></div>
+                  @if (rank.imagePath) {
+                    <img [ngSrc]="rank.imagePath" width="640" height="440" [alt]="rank.name" class="rd-rank-img" />
+                  }
+                </div>
+                <div class="rd-rank-info">
+                  <span class="rd-rank-name">{{ rank.name }}</span>
+                  @if (rank.minElo === 0) {
+                    <span class="rd-rank-elo">{{ 'RANKED_GUIDE.STARTING_RANK' | translate }}</span>
+                    <span class="rd-rank-gap">{{ 'RANKED_GUIDE.STARTING_ELO_BASE' | translate }}</span>
+                  } @else {
+                    <span class="rd-rank-elo">{{ rank.minElo }}+ ELO</span>
+                    <span class="rd-rank-gap">{{ rank.gapKey | translate }}</span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+        </section>
+
+        <!-- ── ELO + XP (side by side), Rules debajo de ELO ── -->
+        <div class="rd-two-col">
+
+          <!-- Columna izquierda: ELO + Rules apiladas -->
+          <div class="rd-col-stack">
+
+            <!-- ELO -->
+            <section class="rd-section">
+              <h3 class="rd-section-title">
+                <span class="rd-section-line"></span>
+                <span>{{ 'RANKED_GUIDE.ELO_TITLE' | translate }}</span>
+                <span class="rd-section-line"></span>
+              </h3>
+
+              <div class="rd-info-row">
+                <div class="rd-info-card rd-info-card--gold">
+                  <span class="rd-info-label">{{ 'RANKED_GUIDE.K_FACTOR' | translate }}</span>
+                  <span class="rd-info-value">32</span>
+                  <span class="rd-info-note">{{ 'RANKED_GUIDE.K_FACTOR_NOTE' | translate }}</span>
+                </div>
+                <div class="rd-info-card">
+                  <span class="rd-info-label">{{ 'RANKED_GUIDE.STARTING_ELO' | translate }}</span>
+                  <span class="rd-info-value">1 000</span>
+                  <span class="rd-info-note">{{ 'RANKED_GUIDE.ALL_NEW_PLAYERS' | translate }}</span>
+                </div>
+                <div class="rd-info-card">
+                  <span class="rd-info-label">{{ 'RANKED_GUIDE.MATCHMAKING' | translate }}</span>
+                  <span class="rd-info-value rd-info-value--sm">{{ 'RANKED_GUIDE.MATCHMAKING_VALUE' | translate }}</span>
+                  <span class="rd-info-note">{{ 'RANKED_GUIDE.MATCHMAKING_NOTE' | translate }}</span>
+                </div>
+              </div>
+
+              <div class="rd-elo-rows">
+                <div class="rd-elo-row">
+                  <span class="rd-badge rd-badge--win">{{ 'RANKED_GUIDE.BADGE_WIN' | translate }}</span>
+                  <p>{{ 'RANKED_GUIDE.WIN_DESC' | translate }}</p>
+                </div>
+                <div class="rd-elo-row">
+                  <span class="rd-badge rd-badge--loss">{{ 'RANKED_GUIDE.BADGE_LOSS' | translate }}</span>
+                  <p>{{ 'RANKED_GUIDE.LOSS_DESC' | translate }}</p>
+                </div>
+                <div class="rd-elo-row">
+                  <span class="rd-badge rd-badge--abandon">{{ 'RANKED_GUIDE.BADGE_QUIT' | translate }}</span>
+                  <p [innerHTML]="'RANKED_GUIDE.QUIT_DESC' | translate"></p>
+                </div>
+              </div>
+            </section>
+
+            <!-- Rules -->
+            <section class="rd-section">
+              <h3 class="rd-section-title">
+                <span class="rd-section-line"></span>
+                <span>{{ 'RANKED_GUIDE.RULES_TITLE' | translate }}</span>
+                <span class="rd-section-line"></span>
+              </h3>
+              <ul class="rd-rules-list">
+                <li class="rd-rule">
+                  <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
+                  <span [innerHTML]="'RANKED_GUIDE.RULE_DECK' | translate"></span>
+                </li>
+                <li class="rd-rule">
+                  <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
+                  <span [innerHTML]="'RANKED_GUIDE.RULE_ELO' | translate"></span>
+                </li>
+                <li class="rd-rule">
+                  <span class="rd-rule-icon rd-rule-icon--warn">⚠</span>
+                  <span [innerHTML]="'RANKED_GUIDE.RULE_ABANDON' | translate"></span>
+                </li>
+                <li class="rd-rule">
+                  <span class="rd-rule-icon rd-rule-icon--warn">⚠</span>
+                  <span>{{ 'RANKED_GUIDE.RULE_DISCONNECT' | translate }}</span>
+                </li>
+                <li class="rd-rule">
+                  <span class="rd-rule-icon rd-rule-icon--ok">✓</span>
+                  <span [innerHTML]="'RANKED_GUIDE.RULE_PROMOTION' | translate"></span>
+                </li>
+              </ul>
+            </section>
+
+          </div><!-- /rd-col-stack -->
+
+          <!-- Columna derecha: XP -->
+          <section class="rd-section">
+            <h3 class="rd-section-title">
+              <span class="rd-section-line"></span>
+              <span>{{ 'RANKED_GUIDE.XP_TITLE' | translate }}</span>
+              <span class="rd-section-line"></span>
+            </h3>
+            <p class="rd-section-desc" [innerHTML]="'RANKED_GUIDE.XP_DESC' | translate"></p>
+
+            <table class="rd-xp-table">
+              <thead>
+                <tr>
+                  <th>{{ 'RANKED_GUIDE.COL_MODE' | translate }}</th>
+                  <th>{{ 'RANKED_GUIDE.COL_RESULT' | translate }}</th>
+                  <th>{{ 'RANKED_GUIDE.COL_XP' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of xpRewards; track row.modeKey + row.result) {
+                  <tr [class.rd-xp-row--zero]="row.xp === 0">
+                    <td>{{ row.modeKey | translate }}</td>
+                    <td>
+                      @if (row.result === 'Win') {
+                        <span class="rd-result rd-result--win">{{ row.resultKey | translate }}</span>
+                      } @else if (row.result === 'Loss') {
+                        <span class="rd-result rd-result--loss">{{ row.resultKey | translate }}</span>
+                      } @else {
+                        <span class="rd-result rd-result--neutral">{{ row.resultKey | translate }}</span>
+                      }
+                    </td>
+                    <td class="rd-xp-val" [class.rd-xp-val--zero]="row.xp === 0">
+                      @if (row.xp > 0) { +{{ row.xp }} XP } @else { 0 XP }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+
+            <!-- KO Bonus XP -->
+            <div class="rd-ko-block">
+              <div class="rd-ko-header">
+                <span class="rd-ko-icon">💀</span>
+                <span class="rd-ko-title">{{ 'RANKED_GUIDE.KO_TITLE' | translate }}</span>
+                <span class="rd-ko-sub">{{ 'RANKED_GUIDE.KO_SUB' | translate }}</span>
+              </div>
+              <div class="rd-ko-cards">
+                @for (ko of koRewards; track ko.tag) {
+                  <div class="rd-ko-card rd-ko-card--{{ ko.tag }}">
+                    <div class="rd-ko-card-top">
+                      <span class="rd-ko-type">{{ ko.typeKey | translate }}</span>
+                      <span class="rd-ko-xp">+{{ ko.xp }} XP</span>
+                    </div>
+                    <div class="rd-ko-card-bottom">
+                      <span class="rd-ko-prizes">
+                        {{ ko.prizes }}
+                        {{ (ko.prizes > 1 ? 'RANKED_GUIDE.PRIZE_CARDS' : 'RANKED_GUIDE.PRIZE_CARD') | translate }}
+                      </span>
+                      <span class="rd-ko-note">{{ ko.noteKey | translate }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </section>
+
+        </div><!-- /rd-two-col -->
+
+        <!-- ── LEVEL PROGRESSION ancho completo ── -->
+        <section class="rd-section">
+          <h3 class="rd-section-title">
+            <span class="rd-section-line"></span>
+            <span>{{ 'RANKED_GUIDE.LEVEL_TITLE' | translate }}</span>
+            <span class="rd-section-line"></span>
+          </h3>
+          <p class="rd-section-desc">{{ 'RANKED_GUIDE.LEVEL_DESC' | translate }}</p>
+          <div class="rd-level-track">
+            <div class="rd-level-node rd-level-node--lit">Lv 1</div>
+            <div class="rd-level-seg"><span>500 XP</span></div>
+            <div class="rd-level-node rd-level-node--lit">Lv 2</div>
+            <div class="rd-level-seg"><span>600 XP</span></div>
+            <div class="rd-level-node">Lv 3</div>
+            <div class="rd-level-seg"><span>700 XP</span></div>
+            <div class="rd-level-node rd-level-node--dim">Lv 4</div>
+            <div class="rd-level-seg rd-level-seg--fade"><span>+100 / lv</span></div>
+            <div class="rd-level-node rd-level-node--dim">…</div>
+          </div>
+        </section>
+
+      </div><!-- /rd-body -->
+    </div><!-- /rd-modal -->
+  </div><!-- /rd-backdrop -->
+}
+
+<!-- ── ZOOM OVERLAY ── -->
+@if (zoomedRank()) {
+  <div
+    class="rd-zoom-backdrop"
+    (click)="onZoomClose()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="zoomedRank()!.name"
+  >
+    <div
+      class="rd-zoom-card"
+      [style.--rank-color]="zoomedRank()!.color"
+      [style.--rank-glow]="zoomedRank()!.glow"
+      [style.transform]="zoomTransform()"
+      (mousemove)="onZoomMouseMove($event)"
+      (mouseleave)="onZoomMouseLeave()"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="rd-zoom-halo" aria-hidden="true"></div>
+      <div class="rd-zoom-img-wrap">
+        <img
+          [ngSrc]="zoomedRank()!.imagePath!"
+          width="640"
+          height="440"
+          [alt]="zoomedRank()!.name"
+          class="rd-zoom-img"
+        />
+      </div>
+      <div class="rd-zoom-name">{{ zoomedRank()!.name }}</div>
+    </div>
+    <p class="rd-zoom-hint">{{ 'RANKED_GUIDE.ZOOM_HINT' | translate }}</p>
+  </div>
+}

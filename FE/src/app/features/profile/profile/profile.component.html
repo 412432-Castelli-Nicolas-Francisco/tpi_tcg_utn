@@ -1,0 +1,23 @@
+<div class="profile-page">
+  @if (!isPublicMode()) {
+    <nav class="profile-tabs" aria-label="Profile navigation">
+      @for (tab of tabs; track tab.id) {
+        <a
+          class="profile-tab"
+          [routerLink]="tab.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          {{ tab.label | translate }}
+        </a>
+      }
+      <a class="profile-tab profile-tab--leaderboard" routerLink="/launcher/leaderboard">
+        <ng-icon name="heroTrophy" size="13" />
+        {{ 'PROFILE.TAB_LEADERBOARD' | translate }}
+      </a>
+    </nav>
+  }
+  <div class="profile-content">
+    <router-outlet />
+  </div>
+</div>

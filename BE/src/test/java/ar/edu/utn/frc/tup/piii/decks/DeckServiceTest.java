@@ -13,6 +13,7 @@ import ar.edu.utn.frc.tup.piii.decks.repository.DeckCardRepository;
 import ar.edu.utn.frc.tup.piii.decks.repository.DeckRepository;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckServiceImpl;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckValidationService;
+import ar.edu.utn.frc.tup.piii.decks.service.StarterDeckFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -24,9 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -34,6 +33,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -52,6 +52,9 @@ class DeckServiceTest {
 
     @Mock
     private DeckValidationService deckValidationService;
+
+    @Mock
+    private StarterDeckFactory starterDeckFactory;
 
     @InjectMocks
     private DeckServiceImpl deckService;
@@ -76,6 +79,7 @@ class DeckServiceTest {
         assertThat(result.isValid()).isFalse();
     }
 
+    @SuppressWarnings("unchecked")
     @Test
     void createDeck_withCards_savesDeckCardsAndReturnsTotal() {
         // Given
@@ -177,6 +181,7 @@ class DeckServiceTest {
             .containsExactly(org.assertj.core.groups.Tuple.tuple("xy1-11", "Charizard-EX", 4, "Ultra Rare"));
     }
 
+    @SuppressWarnings("unchecked")
     @Test
     void updateDeck_existingDeck_updatesSameDeckAndReplacesCards() {
         // Given
@@ -293,7 +298,7 @@ class DeckServiceTest {
     }
 
     @Test
-    void deleteDeck_starterDeck_throwsBadRequest() {
+    void deleteDeck_starterDeck_throwsUnprocessableEntity() {
         // Given
         Long deckId = 1L;
         Long userId = 1L;
@@ -304,44 +309,129 @@ class DeckServiceTest {
         assertThatThrownBy(() -> deckService.deleteDeck(deckId, userId))
             .isInstanceOf(ResponseStatusException.class)
             .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
-                .isEqualTo(HttpStatus.BAD_REQUEST));
+                .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
     }
 
     @Test
-    void assignStarterDecksToUser_withStarters_copiesAllStartersForUser() {
+    void deleteDeck_nonStarterDeck_softDeletesAndDoesNotDeleteCards() {
         // Given
-        Deck s1 = stubDeck(10L, null, "Grass Starter Deck", false, true);
-        Deck s2 = stubDeck(11L, null, "Fire Starter Deck", false, true);
-        DeckCard dc1 = DeckCard.builder().deckId(10L).cardId("xy1-1").quantity(4).build();
-        DeckCard dc2 = DeckCard.builder().deckId(11L).cardId("xy1-11").quantity(4).build();
+        Long deckId = 1L;
+        Long userId = 1L;
+        Deck deck = stubDeck(deckId, userId, "My Deck", false, false);
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of(s1, s2));
-        when(deckCardRepository.findByDeckId(10L)).thenReturn(List.of(dc1));
-        when(deckCardRepository.findByDeckId(11L)).thenReturn(List.of(dc2));
-        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> {
-            Deck d = inv.getArgument(0);
-            ReflectionTestUtils.setField(d, "id", 99L);
-            return d;
+        // When
+        deckService.deleteDeck(deckId, userId);
+
+        // Then
+        ArgumentCaptor<Deck> captor = ArgumentCaptor.forClass(Deck.class);
+        verify(deckRepository).save(captor.capture());
+        assertThat(captor.getValue().getDeletedAt()).isNotNull();
+        verify(deckCardRepository, never()).deleteByDeckId(deckId);
+    }
+
+    @Test
+    void deleteDeck_notOwner_throwsForbidden() {
+        // Given
+        Long deckId = 1L;
+        Long userId = 99L;
+        Deck deck = stubDeck(deckId, 1L, "My Deck", false, false);
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+
+        // When / Then
+        assertThatThrownBy(() -> deckService.deleteDeck(deckId, userId))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void toggleFavorite_unfavoritedDeck_setsFavoriteAndDeselectsPrevious() {
+        // Given
+        Long userId = 1L;
+        Deck previous = stubDeck(5L, userId, "Previous Favorite", true, false);
+        Deck target = stubDeck(9L, userId, "New Favorite", false, false);
+        when(deckRepository.findById(9L)).thenReturn(Optional.of(target));
+        when(deckRepository.findByUserIdAndIsFavoriteTrue(userId)).thenReturn(Optional.of(previous));
+        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // When
+        Boolean result = deckService.toggleFavorite(9L, userId);
+
+        // Then
+        assertThat(result).isTrue();
+        ArgumentCaptor<Deck> captor = ArgumentCaptor.forClass(Deck.class);
+        verify(deckRepository, times(2)).save(captor.capture());
+        List<Deck> saved = captor.getAllValues();
+        assertThat(saved).anySatisfy(d -> {
+            assertThat(d.getId()).isEqualTo(5L);
+            assertThat(d.isFavorite()).isFalse();
         });
-        when(deckCardRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(saved).anySatisfy(d -> {
+            assertThat(d.getId()).isEqualTo(9L);
+            assertThat(d.isFavorite()).isTrue();
+        });
+    }
+
+    @Test
+    void toggleFavorite_alreadyFavoriteDeck_unsetsIt() {
+        // Given
+        Long userId = 1L;
+        Deck deck = stubDeck(7L, userId, "Currently Favorite", true, false);
+        when(deckRepository.findById(7L)).thenReturn(Optional.of(deck));
+        when(deckRepository.save(any(Deck.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // When
+        Boolean result = deckService.toggleFavorite(7L, userId);
+
+        // Then
+        assertThat(result).isFalse();
+        verify(deckRepository, never()).findByUserIdAndIsFavoriteTrue(userId);
+        ArgumentCaptor<Deck> captor = ArgumentCaptor.forClass(Deck.class);
+        verify(deckRepository, times(1)).save(captor.capture());
+        assertThat(captor.getValue().isFavorite()).isFalse();
+    }
+
+    @Test
+    void toggleFavorite_notOwner_throwsForbidden() {
+        // Given
+        Long deckId = 3L;
+        Long ownerId = 1L;
+        Long requestingUserId = 99L;
+        Deck deck = stubDeck(deckId, ownerId, "Owner Deck", false, false);
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+
+        // When / Then
+        assertThatThrownBy(() -> deckService.toggleFavorite(deckId, requestingUserId))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void assignStarterDecksToUser_withCards_delegatesToFactory() {
+        // Given
+        Card card = Card.builder().id("p1").supertype("Pokémon")
+            .subtypes(List.of("Basic")).types(List.of("Grass")).name("Bulbasaur").build();
+        when(cardRepository.findAll()).thenReturn(List.of(card));
 
         // When
         deckService.assignStarterDecksToUser(1L);
 
-        // Then — se crean 2 copias (una por starter)
-        verify(deckRepository, times(2)).save(any(Deck.class));
-        verify(deckCardRepository, times(2)).saveAll(any());
+        // Then — el servicio delega completamente a la factory
+        verify(starterDeckFactory).createAndPersist(1L, List.of(card));
     }
 
     @Test
-    void assignStarterDecksToUser_withoutStarters_throwsIllegalStateException() {
+    void assignStarterDecksToUser_withoutCards_throwsIllegalStateException() {
         // Given
-        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of());
+        when(cardRepository.findAll()).thenReturn(List.of());
 
         // When / Then
         assertThatThrownBy(() -> deckService.assignStarterDecksToUser(1L))
             .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("No starter decks available");
+            .hasMessageContaining("No cards available to build starter decks");
     }
 
     private Deck stubDeck(Long id, Long userId, String name, boolean isFavorite, boolean isStarter) {

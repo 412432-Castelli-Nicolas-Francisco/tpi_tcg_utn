@@ -1,0 +1,130 @@
+<div class="lobby-page">
+  <div class="mode-selector">
+
+    <div class="lobby-header">
+      @if (headerKeys().eyebrow; as eyebrow) {
+        <div class="lobby-eyebrow">{{ eyebrow | translate }}</div>
+      }
+      <div class="lobby-title-frame">
+        <span class="lobby-title-rail lobby-title-rail--left" aria-hidden="true"></span>
+        <h1 class="lobby-title">{{ headerKeys().title | translate }}</h1>
+        <span class="lobby-title-rail lobby-title-rail--right" aria-hidden="true"></span>
+      </div>
+      <div class="lobby-sub-row">
+        <span aria-hidden="true"></span>
+        <p class="lobby-sub">{{ headerKeys().subtitle | translate }}</p>
+        <span aria-hidden="true"></span>
+      </div>
+    </div>
+
+    @switch (selectedMode()) {
+
+      @case ('pve') {
+        <div class="mode-panel">
+          <div class="mode-art-panel mode-art-panel--pve">
+            <img class="art-img" src="/lobby-modes/pve-mode-detail.jpg" alt="" aria-hidden="true" />
+            <span class="art-shade" aria-hidden="true"></span>
+            <span class="art-accent-layer" aria-hidden="true"></span>
+            <div class="art-overlay">
+              <p class="art-mode-label">{{ 'LOBBY.MODE.PVE.EYEBROW' | translate }}</p>
+              <h2 class="art-title">{{ 'LOBBY.MODE.PVE.TITLE' | translate }}</h2>
+              <p class="art-flavor">{{ 'LOBBY.MODE.PVE.FLAVOR' | translate }}</p>
+            </div>
+          </div>
+          <div class="mode-panel-form">
+            <app-pve-mode (back)="goBack()" />
+          </div>
+        </div>
+      }
+
+      @case ('ranked') {
+        <div class="mode-panel mode-panel--ranked-active">
+          <div class="mode-art-panel mode-art-panel--ranked">
+            <img class="art-img" src="/lobby-modes/ranked-mode-detail.jpg" alt="" aria-hidden="true" />
+            <span class="art-shade" aria-hidden="true"></span>
+            <span class="art-accent-layer" aria-hidden="true"></span>
+            <div class="art-overlay">
+              <p class="art-mode-label">{{ 'LOBBY.MODE.RANKED.EYEBROW' | translate }}</p>
+              <h2 class="art-title">{{ 'LOBBY.MODE.RANKED.TITLE' | translate }}</h2>
+              <p class="art-flavor">{{ 'LOBBY.MODE.RANKED.FLAVOR' | translate }}</p>
+            </div>
+          </div>
+          <div class="mode-panel-form">
+            <app-ranked-mode (back)="goBack()" (showGuide)="showRankedGuide.set(true)" />
+          </div>
+        </div>
+      }
+
+      @case ('private') {
+        <div class="mode-panel">
+          <div class="mode-art-panel mode-art-panel--private">
+            <img class="art-img" src="/lobby-modes/private-mode-detail.jpg" alt="" aria-hidden="true" />
+            <span class="art-shade" aria-hidden="true"></span>
+            <span class="art-accent-layer" aria-hidden="true"></span>
+            <div class="art-overlay">
+              <p class="art-mode-label">{{ 'LOBBY.MODE.PRIVATE.EYEBROW' | translate }}</p>
+              <h2 class="art-title">{{ 'LOBBY.MODE.PRIVATE.TITLE' | translate }}</h2>
+              <p class="art-flavor">{{ 'LOBBY.MODE.PRIVATE.FLAVOR' | translate }}</p>
+            </div>
+          </div>
+          <div class="mode-panel-form">
+            <app-private-room (back)="goBack()" />
+          </div>
+        </div>
+      }
+
+      @default {
+        <div class="mode-grid" [class.mode-grid--transitioning]="transitioningMode()">
+          @for (mode of modes; track mode.id) {
+            <button
+              type="button"
+              class="mode-card mode-card--{{ mode.id }}"
+              [class.mode-card--selected]="transitioningMode() === mode.id"
+              [class.mode-card--dismissed]="transitioningMode() && transitioningMode() !== mode.id"
+              [attr.aria-label]="mode.title | translate"
+              [disabled]="transitioningMode() !== null"
+              (click)="selectMode(mode.id)"
+              (animationend)="completeModeTransition(mode.id, $event)"
+            >
+              <picture class="mode-picture" aria-hidden="true">
+                <source media="(max-width: 820px)" [srcset]="mode.mobileImageUrl" />
+                <img class="mode-art" [src]="mode.imageUrl" alt="" />
+              </picture>
+              <picture class="mode-picture mode-picture--color" aria-hidden="true">
+                <source media="(max-width: 820px)" [srcset]="mode.mobileImageUrl" />
+                <img class="mode-art mode-art--color" [src]="mode.imageUrl" alt="" />
+              </picture>
+              <span class="mode-shade" aria-hidden="true"></span>
+              <span class="mode-accent" aria-hidden="true"></span>
+              <span class="mode-transition-sweep" aria-hidden="true"></span>
+              @if (mode.id === 'pve') {
+                <span class="mode-pve-floor-breath" aria-hidden="true"></span>
+                <span class="mode-glow mode-glow--horns" aria-hidden="true"></span>
+                <span class="mode-glow mode-glow--crystals" aria-hidden="true"></span>
+              }
+              @if (mode.id === 'private') {
+                <span class="mode-pvp-wall-breath" aria-hidden="true"></span>
+                <span class="mode-eye-shine" aria-hidden="true"></span>
+                <span class="mode-lightning" aria-hidden="true"></span>
+                <span class="mode-lightning mode-lightning--extra" aria-hidden="true"></span>
+                <span class="mode-lightning mode-lightning--down" aria-hidden="true"></span>
+              }
+              @if (mode.id === 'ranked') {
+                <span class="ranked-ash" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span>
+                </span>
+              }
+            </button>
+          }
+        </div>
+      }
+    }
+
+    <app-ranked-details [isOpen]="showRankedGuide()" (closed)="showRankedGuide.set(false)" />
+
+  </div>
+</div>

@@ -1,0 +1,15 @@
+<nav class="shop-tabs" role="tablist" [attr.aria-label]="'SHOP.TABS.ARIA' | translate">
+  @for (tab of tabs; track tab.id) {
+    <button
+      role="tab"
+      type="button"
+      class="shop-tab"
+      [class.active]="activeTab() === tab.id"
+      [attr.aria-selected]="activeTab() === tab.id"
+      [attr.data-tooltip]="tab.label"
+      (click)="selectTab(tab.id)"
+    >
+      <ng-icon class="tab-icon" [name]="tab.icon" aria-hidden="true" />
+    </button>
+  }
+</nav>

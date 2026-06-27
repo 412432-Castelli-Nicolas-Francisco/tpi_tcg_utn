@@ -1,5 +1,30 @@
 # BD_Y_TABLAS.md - Cómo Gestionar la Base de Datos
 
+> Esquema completo en SQL: [SCHEMA_BD.sql](SCHEMA_BD.sql) (38 tablas, generado con
+> `pg_dump`). La fuente de verdad son las migraciones Flyway en
+> `BE/src/main/resources/db/migration/` (V1..V58).
+
+---
+
+## INVENTARIO DE TABLAS (38)
+
+| Dominio | Tablas |
+|---|---|
+| **Usuarios / cuentas** | `users`, `user_oauth_accounts` |
+| **Autenticación / seguridad** | `refresh_tokens`, `trusted_ips`, `two_factor_challenges`, `email_verifications`, `password_resets`, `login_events` |
+| **Cartas / colección** | `cards_catalog`, `attack_effects`, `user_collection`, `collectible_cards`, `user_collectible_cards` |
+| **Sobres (booster)** | `booster_packs`, `booster_pack_cards`, `user_booster_packs` |
+| **Mazos** | `decks`, `deck_cards` |
+| **Partidas / motor** | `games`, `game_events`, `game_state_snapshots`, `game_chat_messages`, `weekly_active_pokemon_usage` |
+| **Salas / matchmaking** | `game_rooms`, `game_room_players`, `queue_entries` |
+| **Ranking** | `skill_ratings`, `ranking_history` |
+| **Social** | `friendships`, `direct_messages` |
+| **Economía / pagos** | `coin_packages`, `wallet_transactions`, `experience_transactions`, `mp_payments`, `payment_records`, `payment_webhooks_log` |
+| **Contenido** | `news_posts` |
+
+> Detalle por dominio: seguridad en [SEGURIDAD_Y_AUTENTICACION.md](SEGURIDAD_Y_AUTENTICACION.md),
+> pagos en [PAGOS_MERCADOPAGO.md](PAGOS_MERCADOPAGO.md).
+
 ---
 
 ## REGLAS GENERALES
@@ -224,7 +249,7 @@ games
 ├── player1_id, player1_deck_id (FK)
 ├── player2_id, player2_deck_id (FK, nullable si PVE)
 ├── bot_difficulty (EASY|MEDIUM|HARD, nullable)
-├── bot_personality (HERNAN|SANTORO|RAMIRO, nullable)
+├── bot_personality (HERNAN|SANTORO|RAMIRO|JOAQUIN|FABIO|JUANSE|MARTIN, nullable)
 ├── status (WAITING|SETUP|ACTIVE|FINISHED|ABANDONED)
 ├── current_turn_player_id (FK users, nullable)
 ├── turn_number (default 0)

@@ -1,8 +1,11 @@
 package ar.edu.utn.frc.tup.piii.cards.service;
 
 import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CardSummaryResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.EnergyProfileDto;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -33,6 +36,13 @@ public class CardServiceImpl implements CardService {
     }
 
     @Override
+    public Page<CardSummaryResponse> findAllSummaries(String name, String supertype, String rarity,
+                                                      String type, Pageable pageable) {
+        return cardRepository.findAllWithFilters(name, supertype, rarity, type, pageable)
+            .map(this::toSummary);
+    }
+
+    @Override
     public CardResponse findById(String id) {
         return cardRepository.findById(id)
             .map(this::toResponse)
@@ -57,7 +67,34 @@ public class CardServiceImpl implements CardService {
             card.getResistances(),
             card.getAbilities(),
             card.getRetreatCost(),
-            card.getConvertedRetreatCost()
+            card.getConvertedRetreatCost(),
+            EnergyProfileDto.from(EnergyProfileMapper.forCard(card)),
+            card.getRules(),
+            card.getLegalities(),
+            card.getArtist(),
+            card.getFlavorText(),
+            card.getNationalPokedexNumbers()
         );
     }
+
+    @Override
+    public String catalogVersion() {
+        String fp = cardRepository.catalogFingerprint();
+        return fp != null ? fp : "0-0";
+    }
+
+    private CardSummaryResponse toSummary(Card card) {
+        return new CardSummaryResponse(
+            card.getId(),
+            card.getName(),
+            card.getSupertype(),
+            card.getSubtypes(),
+            card.getTypes(),
+            card.getRarity(),
+            card.getHp(),
+            card.getImageSmallUrl(),
+            card.getImageLargeUrl()
+        );
+    }
+
 }

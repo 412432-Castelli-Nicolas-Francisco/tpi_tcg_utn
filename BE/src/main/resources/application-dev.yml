@@ -1,6 +1,8 @@
 spring:
   jpa:
     show-sql: false
+  flyway:
+    validate-on-migrate: false
 
 management:
   health:

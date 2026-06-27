@@ -1,0 +1,454 @@
+:host {
+  display: contents;
+}
+
+.card-spotlight-overlay {
+  position: fixed; inset: 0; z-index: 950;
+  display: flex; align-items: center; justify-content: center;
+  padding: 28px;
+  background: radial-gradient(ellipse at center, var(--rarity-bg, rgba(201,162,39,0.15)) 0%, rgba(0,0,0,0.94) 75%);
+  backdrop-filter: blur(24px);
+  animation: spotIn 0.35s ease both;
+  overflow: hidden;
+  perspective: 1500px;
+}
+@keyframes spotIn { from { opacity: 0; } to { opacity: 1; } }
+
+.card-spotlight-overlay::before {
+  content: ''; position: absolute; inset: -20%;
+  background: radial-gradient(ellipse 40% 50% at 50% 50%, var(--rarity-bg, transparent) 0%, transparent 60%);
+  animation: spotAura 6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes spotAura {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+
+.card-spotlight-overlay.has-cosmos::after {
+  content:''; position:absolute; inset:-50%;
+  background:
+    radial-gradient(ellipse 30% 40% at 25% 35%, var(--rarity-bg) 0%, transparent 60%),
+    radial-gradient(ellipse 35% 35% at 75% 60%, var(--rarity-bg) 0%, transparent 60%);
+  animation: cosmosRotate 40s linear infinite;
+  pointer-events:none; opacity: 0.6;
+}
+@keyframes cosmosRotate { to { transform: rotate(360deg); } }
+
+.card-spotlight-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(360px, 520px);
+  align-items: center;
+  gap: 34px;
+  z-index: 2;
+  width: min(100%, 960px);
+  max-height: calc(100vh - 56px);
+  animation: spotStageIn 0.5s 0.15s ease both;
+}
+@keyframes spotStageIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+.spotlight-card-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+}
+
+.spot-eyebrow {
+  font-family: var(--font-family-base); font-size: 10px; font-weight: 400;
+  letter-spacing: 0.4em; text-transform: uppercase;
+  color: var(--rarity-color, rgba(201,162,39,0.7));
+}
+
+.spotlight-card {
+  position: relative;
+  width: min(300px, 74vw); height: min(440px, 108vw);
+  border-radius: 18px;
+  display: flex; flex-direction: column;
+  padding: 12px; gap: 8px;
+  background: linear-gradient(165deg, #1a1c2e, #0a0a14);
+  border: 2.5px solid var(--rarity-color);
+  box-shadow:
+    0 50px 100px rgba(0,0,0,0.85),
+    0 0 100px var(--rarity-glow),
+    inset 0 1px 0 rgba(255,255,255,0.06);
+  cursor: pointer;
+  transform-style: preserve-3d;
+  animation: spotCardIn 0.7s cubic-bezier(0.34,1.56,0.64,1) both;
+  transition: transform 0.18s ease-out, box-shadow 0.3s;
+  will-change: transform;
+}
+@keyframes spotCardIn {
+  0% { opacity: 0; transform: perspective(1000px) translateY(80px) scale(0.6) rotateY(-30deg); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: perspective(1000px) translateY(0) scale(1) rotateY(0); }
+}
+
+.spotlight-card.has-shimmer::before {
+  content:''; position: absolute; inset: 0;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.35) 0%, transparent 35%),
+    linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.18) 45%, var(--rarity-color) 50%, rgba(255,255,255,0.18) 55%, transparent 70%);
+  background-size: 100% 100%, 200% auto;
+  animation: cardShimmer 3s linear infinite;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+}
+@keyframes cardShimmer { to { background-position: 0 0, -200% center; } }
+
+.spotlight-card.rarity-legendary::after {
+  content: ''; position: absolute; inset: -2.5px; border-radius: 20px;
+  background: conic-gradient(from var(--holo-angle, 0deg),
+    #ff0080, #ff8c00, #ffd700, #00ff00, #00ffff, #0080ff, #8000ff, #ff0080);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  padding: 2.5px;
+  animation: holoSpin 3s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+@keyframes holoSpin { to { --holo-angle: 360deg; } }
+
+@property --holo-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.spot-card-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+}
+.spot-card-name {
+  font-family: var(--font-family-base); font-size: 14px; font-weight: 500;
+  color: #f0e8d0; max-width: 65%; line-height: 1.2;
+}
+.spot-card-hp {
+  font-family: var(--font-family-base); font-size: 14px; font-weight: 500;
+  color: #10b981;
+}
+.spot-card-art {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; overflow: hidden;
+  filter: drop-shadow(0 0 20px var(--rarity-color));
+}
+.spot-card-img {
+  width: 100%; height: 100%; object-fit: contain;
+  animation: cardArtFloat 2.8s ease-in-out infinite;
+}
+@keyframes cardArtFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.spot-card-info {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08);
+}
+.spot-card-rarity {
+  font-family: var(--font-family-base); font-size: 10px; font-weight: 500;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--rarity-color);
+}
+.spot-card-set {
+  font-family: var(--font-family-base); font-size: 10px;
+  color: rgba(240,232,208,0.4);
+}
+
+.spotlight-details-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-left: 2px solid var(--rarity-color);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.025)),
+    rgba(5,7,14,0.78);
+  box-shadow:
+    0 40px 80px rgba(0,0,0,0.55),
+    0 0 48px rgba(0,0,0,0.32),
+    inset 0 1px 0 rgba(255,255,255,0.06);
+  backdrop-filter: blur(14px);
+}
+
+.spotlight-details-panel::-webkit-scrollbar {
+  width: 4px;
+}
+.spotlight-details-panel::-webkit-scrollbar-thumb {
+  background: var(--rarity-color);
+  border-radius: 999px;
+}
+
+.detail-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.09);
+}
+.detail-panel-header h2 {
+  margin: 3px 0 0;
+  color: #f0e8d0;
+  font-family: var(--font-family-base);
+  font-size: 22px;
+  line-height: 1.15;
+}
+.detail-id {
+  color: rgba(240,232,208,0.42);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.rarity-badge {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--rarity-color), white 18%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rarity-color), transparent 84%);
+  color: var(--rarity-color);
+  font-family: var(--font-family-base);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.detail-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.detail-meta-item {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px;
+  background: rgba(255,255,255,0.035);
+}
+.detail-meta-item span {
+  display: block;
+  margin-bottom: 4px;
+  color: rgba(240,232,208,0.42);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.detail-meta-item strong {
+  color: rgba(240,232,208,0.86);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.detail-section h3 {
+  margin: 0;
+  color: var(--rarity-color);
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.attack-list,
+.ability-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.attack-item,
+.ability-item {
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px;
+  background: rgba(0,0,0,0.2);
+}
+.attack-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.attack-header strong,
+.ability-item strong {
+  color: #f0e8d0;
+  font-size: 14px;
+}
+.attack-header span {
+  color: var(--rarity-color);
+  font-family: var(--font-family-base);
+  font-size: 14px;
+  font-weight: 500;
+}
+.attack-cost,
+.ability-item span {
+  margin-top: 4px;
+  color: rgba(240,232,208,0.5);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.attack-item p,
+.ability-item p {
+  margin: 8px 0 0;
+  color: rgba(240,232,208,0.68);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.detail-matchups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.detail-section.compact {
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px;
+  background: rgba(255,255,255,0.03);
+}
+.matchup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: rgba(240,232,208,0.7);
+  font-size: 13px;
+}
+.matchup-row strong {
+  color: var(--rarity-color);
+  font-family: var(--font-family-base);
+  font-size: 13px;
+}
+.detail-empty {
+  margin: 0;
+  color: rgba(240,232,208,0.38);
+  font-size: 13px;
+}
+
+.spotlight-caption {
+  font-family: var(--font-family-base); font-size: 9px;
+  letter-spacing: 0.25em; text-transform: uppercase;
+  color: rgba(240,232,208,0.3);
+  animation: ctaPulse 1.6s ease-in-out infinite;
+  text-align: center;
+}
+@keyframes ctaPulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+.spotlight-close {
+  position: absolute; top: 24px; right: 24px;
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(0,0,0,0.55);
+  color: rgba(255,255,255,0.75);
+  cursor: pointer; font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; z-index: 20;
+  backdrop-filter: blur(8px);
+}
+.spotlight-close:hover { border-color: rgba(244,63,94,0.5); color: #f43f5e; background: rgba(244,63,94,0.1); }
+
+.spotlight-state {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: min(420px, calc(100vw - 48px));
+  min-height: 220px;
+  padding: 26px;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  background: rgba(5,7,14,0.78);
+  color: rgba(240,232,208,0.68);
+  backdrop-filter: blur(14px);
+  text-align: center;
+}
+.spotlight-error strong {
+  color: #f43f5e;
+  font-family: var(--font-family-base);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.spotlight-bg-common    { --rarity-bg: rgba(107,114,128,0.15); }
+.spotlight-bg-uncommon  { --rarity-bg: rgba(16,185,129,0.20); }
+.spotlight-bg-rare      { --rarity-bg: rgba(14,165,233,0.22); }
+.spotlight-bg-epic      { --rarity-bg: rgba(168,85,247,0.25); }
+.spotlight-bg-holo      { --rarity-bg: rgba(201,162,39,0.28); }
+.spotlight-bg-legendary { --rarity-bg: rgba(245,158,11,0.32); }
+
+.spot-rays {
+  position: absolute; top: 50%; left: 50%;
+  width: 800px; height: 800px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    rgba(255,255,255,0.03) 0deg 10deg,
+    transparent 10deg 20deg
+  );
+  animation: raysRotate 30s linear infinite;
+}
+@keyframes raysRotate { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+@media (max-width: 820px) {
+  .card-spotlight-overlay {
+    align-items: flex-start;
+    justify-content: center;
+    padding: 72px 16px 20px;
+    overflow-y: auto;
+  }
+
+  .card-spotlight-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    width: 100%;
+    max-height: none;
+  }
+
+  .spotlight-details-panel {
+    max-height: none;
+    width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .detail-meta-grid,
+  .detail-matchups {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-panel-header {
+    flex-direction: column;
+  }
+
+  .spotlight-card {
+    width: min(250px, 78vw);
+    height: min(368px, 115vw);
+  }
+}
+
+@media (max-width: 390px) {
+  .spotlight-close {
+    top: 12px;
+    right: 12px;
+  }
+
+  .card-spotlight-overlay {
+    padding: 60px 10px 16px;
+  }
+}

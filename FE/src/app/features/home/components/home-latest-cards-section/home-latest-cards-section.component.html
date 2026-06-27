@@ -1,0 +1,32 @@
+<div class="pack-section">
+  <span class="pack-title">{{ 'HOME.FEATURED_PACK' | translate }}</span>
+
+  <div class="pack-body">
+    <app-pack-card
+      [pack]="pack"
+      [theme]="packTheme"
+      [index]="0"
+      [compact]="true"
+    />
+
+    <div class="pack-info">
+      <span class="pack-name">{{ pack.name }}</span>
+      <span class="pack-desc">{{ pack.description }}</span>
+
+      <div class="pack-bottom">
+        <div class="pack-price">
+          <svg class="coin-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10" fill="url(#b-grad)" stroke="rgba(201,162,39,0.5)" stroke-width="1"/>
+            <text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Montserrat, sans-serif" fill="#0a0a0f">P</text>
+          </svg>
+          <span>{{ pack.priceCoins }}</span>
+        </div>
+
+        <a class="shop-btn" routerLink="/launcher/shop">
+          {{ 'HOME.GO_TO_SHOP' | translate }}
+          <ng-icon name="heroArrowRight" size="14" class="arrow-icon" />
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

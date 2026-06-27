@@ -47,7 +47,7 @@ public class Card {
 
     private String rarity;
 
-    /** Null for Trainer and Energy cards. */
+    /** Raw JSON value. Null for Trainer and Energy cards. */
     private String hp;
 
     @Column(columnDefinition = "text[]")
@@ -89,6 +89,10 @@ public class Card {
     @Column(columnDefinition = "jsonb")
     @JdbcTypeCode(SqlTypes.JSON)
     private JsonNode legalities;
+
+    @Column(columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private JsonNode energyProfile;
 
     private String imageSmallUrl;
     private String imageLargeUrl;

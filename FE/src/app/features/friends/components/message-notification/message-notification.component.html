@@ -1,0 +1,16 @@
+@if (notifications().length > 0) {
+  <div class="notifications-stack">
+    @for (item of notifications(); track item.friendshipId) {
+      <button type="button" class="notif-card" [class.fading]="isFading(item.friendshipId)" (click)="openChat(item.friendshipId)">
+        <span class="notif-avatar">{{ item.friend.avatarInitials }}</span>
+        <div class="notif-info">
+          <span class="notif-name">{{ item.friend.username }}</span>
+          @if (item.lastMessage) {
+            <span class="notif-preview">{{ item.lastMessage.content }}</span>
+          }
+        </div>
+        <span class="notif-badge">{{ item.count }}</span>
+      </button>
+    }
+  </div>
+}

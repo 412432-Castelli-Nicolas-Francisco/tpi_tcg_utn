@@ -1,0 +1,3283 @@
+{
+  "SETTINGS": {
+    "TITLE": "Settings",
+    "LANGUAGE": "Language",
+    "AUDIO": "Audio",
+    "SECURITY": "Security"
+  },
+  "LANGUAGE": {
+    "LABEL": "Language",
+    "DESC": "Choose your preferred interface language.",
+    "ES": "Spanish",
+    "EN": "English"
+  },
+  "MUSIC": {
+    "LABEL": "Music",
+    "DESC": "Enable background music during matches and menus."
+  },
+  "SFX": {
+    "LABEL": "Sound Effects",
+    "DESC": "Enable game sound effects (attacks, clicks, prizes)."
+  },
+  "VOLUME": "Volume",
+  "MUSIC_VOLUME": "Music Volume",
+  "SFX_VOLUME": "Sound Effects Volume",
+  "ENABLED": "On",
+  "DISABLED": "Off",
+  "TWOFA": {
+    "LABEL": "Two-Factor Authentication",
+    "DESC": "Require an email code on every login to protect your account."
+  },
+  "FEEDBACK": {
+    "2FA_ENABLED": "Two-factor authentication enabled.",
+    "2FA_DISABLED": "Two-factor authentication disabled.",
+    "ERROR": "Failed to update settings. Please try again."
+  },
+  "COMMON": {
+    "BACK": "← Back",
+    "SIGN_IN": "Sign In",
+    "SIGN_OUT": "Sign Out",
+    "CANCEL": "Cancel",
+    "STARTING": "Starting",
+    "SEARCHING": "Searching",
+    "CARDS": "cards",
+    "COPY": "Copy",
+    "COPIED": "Copied!",
+    "JOINING": "Joining",
+    "CLOSE": "Close",
+    "DELETE": "Delete",
+    "EDIT": "Edit",
+    "VIEW": "View",
+    "LEAVE": "Leave",
+    "KEEP_EDITING": "Keep Editing",
+    "NONE": "None",
+    "ALL": "All",
+    "LOADING": "Loading",
+    "CONFIRM": "Confirm"
+  },
+  "AUTH": {
+    "LOGIN": {
+      "TAB": "LOG IN",
+      "WELCOME": "Welcome!",
+      "SIGNING_IN": "Signing in",
+      "USERNAME_OR_EMAIL": "Username or Email",
+      "PASSWORD": "Password",
+      "REMEMBER_ME": "Remember me",
+      "FORGOT_PASSWORD": "Forgot password?",
+      "NO_ACCOUNT": "Don't have an account?",
+      "SIGN_UP_FREE": "Sign up for free"
+    },
+    "REGISTER": {
+      "TAB": "REGISTER",
+      "ACCOUNT_CREATED": "Account Created!",
+      "SIGNING_IN_AUTO": "Signing in automatically",
+      "TRAINER_NAME": "Trainer Name",
+      "EMAIL": "Email",
+      "PASSWORD": "Password",
+      "CONFIRM_PASSWORD": "Confirm Password",
+      "TERMS": "I accept the",
+      "TERMS_LINK": "Terms and Conditions",
+      "HAVE_ACCOUNT": "Already have an account?",
+      "SIGN_IN": "Sign in",
+      "CREATING": "Creating account",
+      "SUBMIT": "Create Account"
+    },
+    "TERMS": {
+      "TITLE": "Terms and Conditions"
+    },
+    "OR_CONTINUE_WITH": "Or continue with",
+    "GOOGLE": {
+      "CONTINUE": "Continue with Google"
+    },
+    "NARRATIVE": {
+      "SYSTEM": "Trainer system · Core online",
+      "LOGIN_TITLE": "Welcome, trainer",
+      "LOGIN_BODY": "Energy awakens and a new battle awaits. Identify yourself to return to your collection.",
+      "LOGIN_TITLE_0": "You're back.",
+      "LOGIN_BODY_0": "Your deck remembers every battle. The arena, every defeat. Come in — there are unfinished scores.",
+      "LOGIN_TITLE_1": "The system detected you.",
+      "LOGIN_BODY_1": "Doesn't matter how long it's been. Your collection is still there, intact. Verify your identity and pick up where you left off.",
+      "LOGIN_TITLE_2": "The arena never sleeps.",
+      "LOGIN_BODY_2": "Every second you're away, someone else is training. Your cards are waiting. Time isn't.",
+      "LOGIN_TITLE_3": "Your deck missed you.",
+      "LOGIN_BODY_3": "The cards are where you left them. The deck, ready. You were the only thing missing.",
+      "LOGIN_TITLE_4": "The arena doesn't forget.",
+      "LOGIN_BODY_4": "Your history, your rivals, your victories — it's all still there. Sign in and pick up where you left off.",
+      "REGISTER_TITLE": "Your adventure starts here",
+      "REGISTER_BODY": "Create your trainer identity and prepare to build strategies, discover affinities, and master the arena.",
+      "REGISTER_TITLE_0": "Nobody arrives here by accident.",
+      "REGISTER_BODY_0": "The system already registered your potential. All that's missing is a name. Choose wisely — it'll follow you for a long time.",
+      "REGISTER_TITLE_1": "Every trainer starts without cards.",
+      "REGISTER_BODY_1": "No history. No rivals. No victories. That's about to change. What you build from here will define you.",
+      "REGISTER_TITLE_2": "First card.\nFirst rival.\nFirst victory.",
+      "REGISTER_BODY_2": "A new trainer enters the arena. The Codemon world doesn't know your name yet. That's about to change.",
+      "REGISTER_TITLE_3": "The arena remembers those who persist.",
+      "REGISTER_BODY_3": "Every defeat is data. Every victory, a proven strategy. The best trainers aren't born — they're built.",
+      "REGISTER_TITLE_4": "No luck here. Just preparation.",
+      "REGISTER_BODY_4": "Every card in your deck was a decision. Every decision, a strategy. Those who win don't improvise — they anticipate.",
+      "SUCCESS_TITLE": "Welcome, {{name}}",
+      "SUCCESS_BODY": "Credentials confirmed. Synchronizing your Codemon console.",
+      "LOGIN_PROMISE_0_A": "Recall",
+      "LOGIN_PROMISE_0_B": "Dominate",
+      "LOGIN_PROMISE_0_C": "Conquer",
+      "LOGIN_PROMISE_1_A": "Collect",
+      "LOGIN_PROMISE_1_B": "Plan",
+      "LOGIN_PROMISE_1_C": "Compete",
+      "LOGIN_PROMISE_2_A": "Train",
+      "LOGIN_PROMISE_2_B": "Strategize",
+      "LOGIN_PROMISE_2_C": "Win",
+      "LOGIN_PROMISE_3_A": "Return",
+      "LOGIN_PROMISE_3_B": "Recall",
+      "LOGIN_PROMISE_3_C": "Play",
+      "LOGIN_PROMISE_4_A": "Sign In",
+      "LOGIN_PROMISE_4_B": "Resume",
+      "LOGIN_PROMISE_4_C": "Win",
+      "REGISTER_PROMISE_0_A": "Choose",
+      "REGISTER_PROMISE_0_B": "Plan",
+      "REGISTER_PROMISE_0_C": "Conquer",
+      "REGISTER_PROMISE_1_A": "Start",
+      "REGISTER_PROMISE_1_B": "Grow",
+      "REGISTER_PROMISE_1_C": "Evolve",
+      "REGISTER_PROMISE_2_A": "Collect",
+      "REGISTER_PROMISE_2_B": "Plan",
+      "REGISTER_PROMISE_2_C": "Triumph",
+      "REGISTER_PROMISE_3_A": "You Lose",
+      "REGISTER_PROMISE_3_B": "You Learn",
+      "REGISTER_PROMISE_3_C": "You Evolve",
+      "REGISTER_PROMISE_4_A": "Prepare",
+      "REGISTER_PROMISE_4_B": "Anticipate",
+      "REGISTER_PROMISE_4_C": "Win",
+      "COLLECT": "Collect",
+      "BUILD": "Build",
+      "COMPETE": "Compete",
+      "TRAINER": "Trainer",
+      "ACCESS_GRANTED": "Access granted",
+      "CREDENTIALS": "Secure trainer identification",
+      "AUTH_MODE": "Authentication mode",
+      "TOGGLE_PASSWORD": "Show or hide password"
+    },
+    "GITHUB": {
+      "CONTINUE": "Continue with GitHub"
+    },
+    "ERROR": {
+      "REQUIRED": "This field is required",
+      "MIN_LENGTH_8": "Minimum 8 characters",
+      "MIN_LENGTH_3": "Minimum 3 characters",
+      "MAX_LENGTH_20": "Maximum 20 characters",
+      "PASSWORD_REQUIRED": "Password is required",
+      "EMAIL_REQUIRED": "Email is required",
+      "EMAIL_INVALID": "Enter a valid email address",
+      "PASSWORDS_DONT_MATCH": "Passwords do not match",
+      "TERMS_REQUIRED": "You must accept the terms to continue",
+      "USERNAME_REQUIRED": "Trainer name is required"
+    },
+    "PASSWORD": {
+      "WEAK": "Weak",
+      "FAIR": "Fair",
+      "GOOD": "Good",
+      "STRONG": "Strong"
+    },
+    "SESSION_DISPLACED": "Your session was closed because you signed in from another device.",
+    "TERMS_UNAVAILABLE": "Terms and Conditions are currently unavailable.",
+    "SESSION_TAB": {
+      "TITLE": "Codemon open in another window",
+      "BODY": "Your account was opened in another tab or window. What would you like to do?",
+      "USE_HERE": "Use here",
+      "CLOSE": "Close this window"
+    },
+    "FORGOT": {
+      "TITLE": "FORGOT PASSWORD",
+      "SUBTITLE": "Enter your email to receive a reset code",
+      "SENDING": "Sending…",
+      "SUBMIT": "SEND RESET CODE",
+      "BACK_TO_LOGIN": "← Back to login"
+    },
+    "RESET": {
+      "TITLE": "RESET PASSWORD",
+      "SUBTITLE": "Enter the code sent to your email",
+      "CODE_EXPIRES": "Code expires in {{minutes}}:{{seconds}}",
+      "CODE_EXPIRED": "Code expired. Please resend.",
+      "NEW_PASSWORD": "New Password",
+      "NEW_PASSWORD_PLACEHOLDER": "Min. 8 characters",
+      "CONFIRM_PASSWORD_PLACEHOLDER": "Repeat password",
+      "RESETTING": "Resetting",
+      "SUBMIT": "RESET PASSWORD",
+      "NO_CODE": "Didn't receive the code?",
+      "RESENDING": "Resending…",
+      "RESEND_IN": "Resend in {{seconds}}s",
+      "RESEND": "Resend code",
+      "BACK": "← Back"
+    }
+  },
+  "HOME": {
+    "WELCOME": "Welcome,",
+    "MY_DECK": "My Deck",
+    "MY_DECK_DESC": "Build your deck",
+    "CATALOG": "Catalog",
+    "CATALOG_DESC": "Browse every card",
+    "SHOP": "Shop",
+    "SHOP_DESC": "Buy booster packs",
+    "WELCOME_BACK": "Welcome back, {name}!",
+    "START_BATTLE": "Start Battle",
+    "CREATE_DECK": "Create Deck",
+    "VIEW_COLLECTION": "View Collection",
+    "TRADE_CARDS": "Trade Cards",
+    "SETTINGS": "Settings",
+    "QUICK_PLAY": "Quick Play",
+    "RANKED": "Ranked Match",
+    "FRIEND_LIST": "Friend List",
+    "DECK_BUILDER": "Deck Builder",
+    "STATISTICS": "Statistics",
+    "DAILY_REWARD": "Daily Reward",
+    "MISSIONS": "Missions",
+    "ACHIEVEMENTS": "Achievements",
+    "NEWS": "News",
+    "EVENTS": "Events",
+    "SEASON_PASS": "Season Pass",
+    "OPEN_BOOSTER": "Open Booster",
+    "FACTION": "Faction",
+    "PROFILE": "Profile",
+    "FEATURED_SECTION_ARIA": "Codemon Highlights",
+    "PANEL_BASE_EYEBROW": "Base Set XY",
+    "PANEL_BASE_DESC": "Cards, decks, and fast duels from the first pack.",
+    "PANEL_WEEKLY_EYEBROW": "Weekly Meta",
+    "PANEL_WEEKLY_TITLE": "Most used card this week",
+    "PANEL_WEEKLY_USES": "Most played · {{uses}} uses this week",
+    "PANEL_WEEKLY_EMPTY": "No data yet for this week.",
+    "UPDATES_ARIA": "Recent updates",
+    "UPDATE_1_TITLE": "New rivals every week",
+    "UPDATE_1_TEXT": "Adjust your deck and challenge other players in private rooms.",
+    "UPDATE_2_TITLE": "Ranked Play",
+    "UPDATE_2_TEXT": "Prove you're a Codemon master, reach the highest level.",
+    "UPDATE_3_TITLE": "PvE for training",
+    "UPDATE_3_TEXT": "Test your decks against the bot at max difficulty.",
+    "FEATURED_PACK": "Featured Pack",
+    "GO_TO_SHOP": "Go to Shop"
+  },
+  "TOPBAR": {
+    "HOME": "Home",
+    "DECKS": "Decks",
+    "PLAY": "Play",
+    "COLLECTION": "Collection",
+    "CATALOG": "Catalog",
+    "SHOP": "Shop",
+    "WORLD": "World",
+    "FRIEND_REQUESTS": "Friend Requests",
+    "NO_REQUESTS": "No pending requests",
+    "INVITATIONS": "Game Invitations",
+    "NO_INVITATIONS": "No pending invitations",
+    "GET_COINS": "Get Coins",
+    "COINS_BASIC": "Basic Pack",
+    "COINS_DAILY": "Daily Reward",
+    "COINS_SPECIAL": "Special Bonus",
+    "PROFILE": "Profile",
+    "SETTINGS": "Settings",
+    "SIGN_OUT": "Sign Out",
+    "ARIA": {
+      "OPEN_MENU": "Open menu",
+      "CLOSE_MENU": "Close menu",
+      "NOTIFICATIONS": "Notifications",
+      "PROFILE": "User profile",
+      "SETTINGS": "Settings",
+      "LOGOUT": "Sign out"
+    }
+  },
+  "LOBBY": {
+    "EYEBROW": "Season 4 / Shadows of Time",
+    "TITLE": "Choose Game Mode",
+    "SUBTITLE": "Select how you want to play",
+    "RESUME": {
+      "TITLE": "You have a match in progress",
+      "SUBTITLE": "Turn {{turn}} · {{mode}}",
+      "RESUME_BTN": "Resume match",
+      "DISMISS": "Dismiss",
+      "FINALIZE": "Finalize match",
+      "FINALIZE_TITLE": "Finalize the match?",
+      "FINALIZE_MSG": "The match will end as a loss, just like conceding. This action cannot be undone.",
+      "FINALIZING": "Finalizing",
+      "CANCEL": "Cancel"
+    },
+    "MODE": {
+      "PVE": {
+        "EYEBROW": "Bots · Adjustable Difficulty",
+        "TITLE": "PVE · Play vs Bot",
+        "DESC": "Practice against computer opponents",
+        "FLAVOR": "Choose the difficulty, prepare your 60-card deck, and face the AI in a battle inspired by the Pokémon XY era."
+      },
+      "RANKED": {
+        "EYEBROW": "Competitive",
+        "TITLE": "Ranked Play",
+        "DESC": "Compete in ranked matchmaking",
+        "FLAVOR": "Prepare your best deck, find an opponent at your level, and win battles to climb the league rankings."
+      },
+      "PRIVATE": {
+        "EYEBROW": "PVP · With Friends",
+        "TITLE": "Private Room",
+        "DESC": "Play with friends using room codes",
+        "FLAVOR": "Create a private room or join with a code to battle your friends using the decks you choose."
+      }
+    }
+  },
+  "PVE": {
+    "TITLE": "Play vs AI",
+    "SUBTITLE": "Choose your difficulty and deck",
+    "DIFFICULTY": "Difficulty",
+    "SELECT_DECK": "Select Deck",
+    "NO_DECKS": "No valid decks (60 cards required).",
+    "BUILD_ONE": "Build one →",
+    "PLAY": "Play vs AI",
+    "STARTING": "Starting"
+  },
+  "RANKED_GUIDE": {
+    "TITLE": "Competitive Guide",
+    "SUBTITLE": "Ranked rules · Tiers · Progression · ELO",
+    "ZOOM_ARIA": "Zoom emblem",
+    "ZOOM_HINT": "Click anywhere to close",
+    "TIERS_TITLE": "🏆 Rank Tiers",
+    "TIERS_DESC": "All players start at <strong>1 000 ELO</strong>. Win ranked matches to climb. Each tier has a unique emblem that displays on your profile.",
+    "STARTING_RANK": "Starting rank",
+    "STARTING_ELO_BASE": "1 000 ELO base",
+    "ELO_TITLE": "ELO System",
+    "K_FACTOR": "K-Factor",
+    "K_FACTOR_NOTE": "Max swing / game",
+    "STARTING_ELO": "Starting ELO",
+    "ALL_NEW_PLAYERS": "All new players",
+    "MATCHMAKING": "Matchmaking",
+    "MATCHMAKING_VALUE": "Skill",
+    "MATCHMAKING_NOTE": "By rating proximity",
+    "BADGE_WIN": "WIN",
+    "WIN_DESC": "More ELO vs. stronger opponents, less vs. weaker.",
+    "BADGE_LOSS": "LOSS",
+    "LOSS_DESC": "Lose more ELO to a weaker opponent, less to a stronger one.",
+    "BADGE_QUIT": "QUIT",
+    "QUIT_DESC": "Abandon or disconnect → <strong>0 XP</strong> + full ELO penalty.",
+    "XP_TITLE": "⚡ XP Rewards",
+    "XP_DESC": "Daily cap: <strong class=\"rd-cap\">1 000 XP</strong>. Used for leveling your account profile.",
+    "COL_MODE": "Mode",
+    "COL_RESULT": "Result",
+    "COL_XP": "XP",
+    "MODE_RANKED": "Ranked",
+    "MODE_ROOM": "Room",
+    "MODE_PVE": "PvE",
+    "MODE_ABANDON": "Abandon",
+    "RESULT_WIN": "Win",
+    "RESULT_LOSS": "Loss",
+    "RESULT_NEUTRAL": "—",
+    "KO_TITLE": "KO Bonus XP",
+    "KO_SUB": "Earned per Pokémon knocked out, stacks with base XP",
+    "KO_TYPE_REGULAR": "Regular Pokémon",
+    "KO_TYPE_EX": "EX Pokémon",
+    "KO_TYPE_MEGA": "Mega Pokémon",
+    "KO_NOTE_REGULAR": "Any non-EX, non-Mega",
+    "KO_NOTE_EX": "Same XP, double prize cards",
+    "KO_NOTE_MEGA": "Highest XP per KO",
+    "PRIZE_CARD": "prize card",
+    "PRIZE_CARDS": "prize cards",
+    "LEVEL_TITLE": "🌟 Level Progression",
+    "LEVEL_DESC": "Levels require ever-increasing XP. Shown on your profile and leaderboard.",
+    "RULES_TITLE": "📋 Ranked Rules",
+    "RULE_DECK": "Deck of <strong>exactly 60 cards</strong> required to enter queue.",
+    "RULE_ELO": "ELO updates <strong>after every match</strong>, win or loss.",
+    "RULE_ABANDON": "Abandoning grants <strong>0 XP</strong> + full ELO loss penalty.",
+    "RULE_DISCONNECT": "Disconnection or timeout counts as a forfeit.",
+    "RULE_PROMOTION": "Promotions apply <strong>in real time</strong> — no end-of-season resets.",
+    "RANK_GAP_BRONZE": "—",
+    "RANK_GAP_SILVER": "+100 from start",
+    "RANK_GAP_GOLD": "+150 from Silver",
+    "RANK_GAP_DIAMOND": "+200 from Gold",
+    "RANK_GAP_CRIMSON": "+250 from Diamond",
+    "RANK_GAP_IRIDESCENT": "+300 from Crimson"
+  },
+  "RANKED": {
+    "TITLE": "Ranked PVP",
+    "SUBTITLE": "Compete for ranking points",
+    "CURRENT_RANK": "Current Rank",
+    "WL_RECORD": "W/L Record",
+    "POINTS": "Points",
+    "STATS_ERROR": "Statistics could not be refreshed. Showing the player's latest available data.",
+    "SELECT_DECK": "Select Deck",
+    "NO_DECKS": "No valid decks (60 cards required).",
+    "BUILD_ONE": "Build one →",
+    "FIND_MATCH": "Find Match",
+    "SEARCHING": "Searching",
+    "SEARCHING_OPPONENT": "Searching for opponent",
+    "QUEUE_POSITION": "Position in Queue",
+    "ESTIMATED_WAIT": "Estimated Wait",
+    "CANCEL": "Cancel",
+    "MATCH_FOUND": "Match Found!",
+    "YOU": "You",
+    "VS": "VS",
+    "STARTING_IN": "Starting in",
+    "PLAYER_NAME": "Player Name",
+    "RANKED_PLAY": "Ranked Play",
+    "RULES_LABEL": "Rules:",
+    "RULESET_NAME": "Pokemon TCG XY rules",
+    "MATCH_STARTS": "Match starts:",
+    "BATTLE_BEGINS": "BATTLE BEGINS",
+    "GUIDE_BUTTON": "Ranked Guide"
+  },
+  "BATTLE": {
+    "RANKED_PLAY": "Ranked Play",
+    "PLAYER_AVATAR": "Player Avatar",
+    "RANK": "Rank",
+    "RATING": "Rating",
+    "ELO_RATING": "ELO Rating",
+    "SELECTED_DECK": "Selected Deck",
+    "MATCH_DETAILS": "Match Details",
+    "RULE_SET": "Rule Set",
+    "RULESET": "Ruleset",
+    "RULESET_VALUE": "Pokemon XY Ruleset",
+    "STANDARD_BATTLE": "Standard Format",
+    "SINGLE_ELIM": "Single Elimination",
+    "TIME_UNTIL_START": "Time Until Start"
+  },
+  "PRIVATE": {
+    "TITLE": "Private Room",
+    "SUBTITLE": "Play with friends using a room code",
+    "CREATE_ROOM": "Create Room",
+    "JOIN_ROOM": "Join Room",
+    "SELECT_DECK": "Select Deck",
+    "NO_DECKS": "No valid decks (60 cards required).",
+    "BUILD_ONE": "Build one →",
+    "CREATE_PRIVATE_ROOM": "Create Private Room",
+    "YOUR_ROOM_CODE": "Your Room Code",
+    "COPY_CODE": "Copy Code",
+    "COPIED": "Copied!",
+    "WAITING": "Waiting for opponent to join",
+    "ROOM_CODE_LABEL": "Room Code",
+    "JOINING": "Joining",
+    "JOIN": "Join Room",
+    "PLAYERS_CONNECTED": "{{count}}/2 players connected.",
+    "WAITING_OPPONENT": "Waiting for an opponent",
+    "YOU_READY_WAIT": "You are ready. Waiting for the other player",
+    "BOTH_HERE": "Both players are here.",
+    "READY": "Ready",
+    "CONFIRMING": "Confirming"
+  },
+  "VERIFY": {
+    "TITLE": "Verify Email",
+    "SUBTITLE": "Enter the 6-digit code sent to your email",
+    "CODE_EXPIRES_IN": "Code expires in",
+    "CODE_EXPIRED": "Code expired. Please resend.",
+    "VERIFYING": "Verifying",
+    "SUBMIT": "Verify Email",
+    "NO_CODE": "Didn't receive the code?",
+    "RESENDING": "Resending",
+    "RESEND_IN": "Resend in {{seconds}}s",
+    "RESEND": "Resend code",
+    "BACK_TO_LOGIN": "← Back to login",
+    "ERROR_EMAIL_NOT_FOUND": "Email not found. Please go back and log in again.",
+    "ERROR_INVALID_CODE": "Invalid or expired code. Please try again.",
+    "SUCCESS_RESENT": "Code resent! Check your email.",
+    "ERROR_RESEND": "Could not resend the code. Please try again."
+  },
+  "2FA": {
+    "TITLE": "Two-Factor Auth",
+    "SUBTITLE": "Enter the 6-digit code sent to your email",
+    "CODE_EXPIRES_IN": "Code expires in",
+    "CODE_EXPIRED": "Code expired. Please log in again.",
+    "VERIFYING": "Verifying",
+    "SUBMIT": "Verify Code",
+    "BACK_TO_LOGIN": "← Back to login",
+    "ERROR_BLOCKED": "Too many attempts. 2FA is blocked for 15 minutes.",
+    "ERROR_EXPIRED": "Code expired. Please log in again.",
+    "ERROR_INVALID": "Invalid code. Please try again."
+  },
+  "OAUTH": {
+    "SIGNING_IN": "Signing you in"
+  },
+  "PROFILE": {
+    "TAB_INFO": "Profile",
+    "TAB_LEADERBOARD": "Leaderboard",
+    "STATS": {
+      "PLAYED": "Played",
+      "WINS": "Wins",
+      "LOSSES": "Losses",
+      "DRAWS": "Draws",
+      "WIN_RATE": "Win Rate"
+    },
+    "HISTORY": {
+      "TITLE": "Match History",
+      "EMPTY": "You haven't played any matches yet.",
+      "PRIVATE": "This player's match history is private."
+    },
+    "INFO": {
+      "TITLE": "Trainer Profile",
+      "DESC": "You will be able to see your information and statistics here soon.",
+      "LOADING": "Loading profile…",
+      "CHANGE_PHOTO": "Change photo",
+      "AVATAR_MODAL": {
+        "TITLE": "Choose your avatar",
+        "SUBTITLE": "Pick a trainer to represent you.",
+        "SAVING": "Saving…"
+      },
+      "EDIT_USERNAME": "Edit username",
+      "SAVE": "Save",
+      "MEMBER_SINCE": "Member since",
+      "PTS_TO_NEXT_LEAGUE": "pts to next league",
+      "MAX_RANK": "Max rank",
+      "COINS": "coins",
+      "STATISTICS": "Statistics",
+      "PLAYED": "Played",
+      "WINS": "Wins",
+      "LOSSES": "Losses",
+      "DRAWS": "Draws",
+      "WIN_RATE": "Win Rate",
+      "MATCH_HISTORY": "Match History",
+      "NO_MATCH_HISTORY": "No Match History",
+      "MATCH_HISTORY_UNAVAILABLE": "Match history is not available on public profiles.",
+      "BACK_TO_MY_PROFILE": "Back to my profile",
+      "VS": "vs.",
+      "YOU": "You:",
+      "RANK_TITLE": "League",
+      "PROGRESS_TO": "Progress to",
+      "RANK_REMAINING": "{{pts}} pts to rank up",
+      "MAX_LEAGUE": "Top league reached",
+      "NO_MATCH_HISTORY_SUB": "Your next matches will show up here.",
+      "NO_MATCH_FILTER": "No matches for this filter.",
+      "LEAGUE": {
+        "BRONZE": "Bronze",
+        "SILVER": "Silver",
+        "GOLD": "Gold",
+        "DIAMOND": "Diamond",
+        "CRIMSON": "Crimson",
+        "IRIDESCENT": "Iridescent"
+      },
+      "RESULT": {
+        "WIN": "Win",
+        "LOSS": "Loss",
+        "DRAW": "Draw"
+      },
+      "MATCH_TYPE": {
+        "PVP": "Player vs Player",
+        "PVE": "Player vs CPU",
+        "RANKED": "Ranked",
+        "QUEUE": "Quick Match",
+        "ROOM": "Private Room",
+        "TOURNAMENT": "Tournament"
+      },
+      "FILTER_ALL": "All",
+      "ERROR": {
+        "LOAD": "Could not load profile. Please try again.",
+        "TAKEN": "Username already taken.",
+        "SAVE": "Could not save. Try again."
+      }
+    }
+  },
+  "POKEDEX": {
+    "FILTER": {
+      "POKEMON": "Pokemon",
+      "TRAINER": "Trainer",
+      "ENERGY": "Energy"
+    },
+    "TYPES_LIST": {
+      "GRASS": "Grass",
+      "FIRE": "Fire",
+      "WATER": "Water",
+      "LIGHTNING": "Lightning",
+      "FIGHTING": "Fighting",
+      "PSYCHIC": "Psychic",
+      "DARKNESS": "Darkness",
+      "METAL": "Metal",
+      "FAIRY": "Fairy",
+      "DRAGON": "Dragon",
+      "COLORLESS": "Colorless"
+    },
+    "SUBTYPES_LIST": {
+      "BASIC": "Basic",
+      "STAGE_1": "Stage 1",
+      "STAGE_2": "Stage 2",
+      "EX": "EX",
+      "MEGA": "MEGA",
+      "ITEM": "Item",
+      "SUPPORTER": "Supporter",
+      "STADIUM": "Stadium",
+      "POKEMON_TOOL": "Pokémon Tool",
+      "SPECIAL": "Special"
+    },
+    "DETAIL": {
+      "LOADING": "Loading card details",
+      "ERROR_HINT": "Close this panel and try another card.",
+      "CAPTION": "Move cursor to tilt · Esc to close",
+      "SUPERTYPE": "Supertype",
+      "TYPES": "Types",
+      "SUBTYPES": "Subtypes",
+      "EVOLVES_FROM": "Evolves From",
+      "RETREAT_COST": "Retreat Cost",
+      "CONVERTED_RETREAT": "Converted Retreat Cost",
+      "ATTACKS": "Attacks",
+      "ABILITIES": "Abilities",
+      "WEAKNESSES": "Weaknesses",
+      "RESISTANCES": "Resistances",
+      "NUMBER": "Number",
+      "HP": "HP",
+      "ENERGY": "Energy",
+      "ENERGY_RULES": "Energy Rules",
+      "ARTIST": "Artist",
+      "NATIONAL_POKEDEX": "National Pokédex",
+      "RULES": "Rules",
+      "DESCRIPTION": "Description",
+      "LEGALITIES": "Legalities",
+      "RETREAT": "Retreat",
+      "RETREAT_VALUE": "Retreat Value",
+      "CARD_DETAILS": "card details",
+      "MATCH": {
+        "CURRENT_HP": "Current HP",
+        "HP": "HP",
+        "TYPES": "Types",
+        "RETREAT": "Retreat",
+        "ATTACHED_ENERGIES": "Attached Energies",
+        "DAMAGE": "Damage",
+        "STATUS": "Status"
+      },
+      "WEAK_SHORT": "WEAK",
+      "RESIST_SHORT": "RES",
+      "ABILITY": "ABILITY",
+      "PROVIDES_ENERGY": "Provides {{type}} Energy when attached to a Pokémon."
+    }
+  },
+  "DECKS": {
+    "EYEBROW": "Battle archive",
+    "TITLE": "My Decks",
+    "LOADING": "Preparing your decks",
+    "OPEN": "Open deck {{name}}",
+    "IMAGE_ALT": "Deck box for {{name}}",
+    "CREATE_NEW": "Create New Deck",
+    "CREATE": {
+      "KICKER": "New strategy",
+      "DESCRIPTION": "Build a 60-card deck from your collection.",
+      "ACTION": "Start building"
+    },
+    "LABEL_STARTER": "Starter",
+    "LABEL_STANDARD": "Standard",
+    "CARD_COUNT": "{{count}}/60 cards",
+    "SUMMARY": {
+      "LABEL": "Deck summary",
+      "TOTAL": "Total",
+      "READY": "Ready",
+      "CUSTOM": "Created",
+      "STARTER": "Starter"
+    },
+    "STATUS": {
+      "READY": "Ready",
+      "INVALID": "Invalid",
+      "INCOMPLETE": "Incomplete"
+    },
+    "CAPACITY": {
+      "EXACT": "Full card count",
+      "PROGRESS": "In progress"
+    },
+    "VALIDATION": {
+      "SIZE": "The deck must contain exactly 60 cards.",
+      "NO_BASIC": "At least one Basic Pokémon is required.",
+      "COPIES": "There are more than 4 copies of {{name}}.",
+      "ACE_SPEC": "Only one ACE SPEC card is allowed.",
+      "UNKNOWN_CARD": "a card",
+      "GENERIC": "Review the deck-building rules."
+    },
+    "FAVORITE": {
+      "MARK": "Mark as favorite",
+      "UNMARK": "Unmark as favorite"
+    },
+    "SEARCH_PLACEHOLDER": "Search deck",
+    "EMPTY": "You don't have any decks yet. Create your first one!",
+    "DELETE": {
+      "TITLE": "Delete Deck",
+      "MESSAGE": "Delete \"{{name}}\"? This action cannot be undone.",
+      "ACTION_LABEL": "Delete deck {{name}}"
+    },
+    "DRAFT": {
+      "TITLE": "Resume Draft?",
+      "MESSAGE": "You have an unfinished deck saved. Would you like to continue where you left off?",
+      "RESUME": "Resume Draft",
+      "CREATE_NEW": "Create New Deck"
+    },
+    "BUILDER": {
+      "UNTITLED": "Untitled Deck",
+      "COLLECTION_TITLE": "My Collection · {{count}} cards",
+      "SEARCH_PLACEHOLDER": "Search card",
+      "LOADING_CARDS": "Loading cards",
+      "NO_CARDS": "No cards match those filters.",
+      "AVAILABLE": "{{available}}/{{owned}} available",
+      "NAME_PLACEHOLDER": "Deck name",
+      "CARDS": "cards",
+      "DECK_CARD_COUNT": "{{count}}/60 CARDS",
+      "FORMAT_STANDARD": "Standard",
+      "VALID": "Valid deck",
+      "ERROR_NAME_REQUIRED": "Deck name is required",
+      "ERROR_NO_BASIC": "Must contain at least 1 Basic Pokemon",
+      "ERROR_DUPLICATES": "Some cards exceed 4 copies",
+      "ERROR_MISSING": "{{count}} cards missing",
+      "ERROR_OVER": "{{count}} cards over",
+      "INCOMPLETE": "Deck incomplete",
+      "EMPTY_DECK": "Drag or click cards from the left panel",
+      "SAVE": "Save Deck",
+      "SAVING": "Saving...",
+      "AUTOFILL": "Auto-fill",
+      "CLEAR_ALL": "Clear All",
+      "CHECK_NAME": "Deck name",
+      "CHECK_COUNT": "Exactly 60 cards",
+      "CHECK_BASIC": "At least 1 Basic Pokemon",
+      "CHECK_DUPLICATES": "Max 4 copies per card",
+      "GRID_EMPTY": "Your deck is empty. Click a card to add it.",
+      "MODAL_DISCARD": {
+        "TITLE": "Discard Changes",
+        "MESSAGE": "Are you sure you want to leave? Unsaved changes will be lost."
+      },
+      "MODAL_INCOMPLETE": {
+        "TITLE": "Incomplete Deck",
+        "MESSAGE": "Deck is incomplete: {{msg}}. Complete the deck before leaving."
+      },
+      "ERROR_LOAD_HINT": "Check the console (F12) for details or try reloading the page.",
+      "ERROR_SAVE": "Failed to save deck. Please try again."
+    }
+  },
+  "DECK_SELECTOR": {
+    "SELECTED": "Selected deck",
+    "FAVORITE": "Favorite deck",
+    "CARD_COUNT": "{{count}}/60 cards",
+    "CHANGE": "Change deck",
+    "CREATE": "Create a deck",
+    "VIEW_DECKS": "View my decks",
+    "NO_VALID_TITLE": "No deck is ready",
+    "NO_VALID_DESC": "You need a valid 60-card deck to play.",
+    "MODAL_EYEBROW": "Pre-match setup",
+    "MODAL_TITLE": "Choose your deck",
+    "CLOSE": "Close deck selector",
+    "PREVIOUS": "Previous deck",
+    "NEXT": "Next deck",
+    "POSITION": "Carousel position",
+    "INCOMPLETE": "Unavailable",
+    "INVALID_REASON": "Cannot be used: {{reason}}",
+    "SELECT_HINT": "Click the box again to use this deck."
+  },
+  "COLLECTION": {
+    "TITLE": "My Collection",
+    "UNIQUE_CARDS": "Unique Cards",
+    "TOTAL_COPIES": "Total Copies",
+    "PROGRESS_LABEL": "Pokedex Progress",
+    "FILTER_POKEMON": "Pokemon",
+    "FILTER_TRAINER": "Trainer",
+    "FILTER_ENERGY": "Energy",
+    "FILTER_COLLECTIBLE": "Collectible",
+    "FILTER_SHOW_ALL": "Show All",
+    "SEARCH_PLACEHOLDER": "Search card",
+    "LOADING": "Collection",
+    "EMPTY": {
+      "TITLE": "No cards found",
+      "HINT": "Try changing the filters."
+    },
+    "NOT_DISCOVERED": "Not discovered",
+    "RARITY": {
+      "EPIC": "Epic",
+      "HOLO_RARE": "Holo Rare",
+      "LEGENDARY": "Legendary"
+    },
+    "SPOTLIGHT_NOT_DISCOVERED": "Not discovered",
+    "SPOTLIGHT_TYPE": "Type · {{type}}",
+    "SPOTLIGHT_COPIES": "Copies · {{count}}",
+    "SPOTLIGHT_CAPTION_LOCKED": "Open packs to discover · Esc to close",
+    "COLLECTIBLE_EMPTY": "No collectible cards yet.",
+    "COLLECTIBLE": {
+      "EYEBROW": "Collectible card",
+      "DESC": "Non-playable piece from the Codemon collection. Hover to activate the hologram or drag to rotate it 360°.",
+      "ATTACKS": "Attacks",
+      "RARITY_ULTRA": "Ultra Rare",
+      "RARITY_SECRET": "Secret Rare",
+      "RARITY_LEGEND": "Legend",
+      "RARITY_MEGA": "Mega",
+      "CARDS": {
+        "SR_HERNAN": {
+          "A1_NAME": "You should know that",
+          "A1_TEXT": "If the Defending opponent fails to answer how to handle an error in Java, put 5 damage counters on it. It must return to the bench to study. Seriously, you should know that.",
+          "A2_NAME": "Big O Nightmare",
+          "A2_TEXT": "Your opponent must identify whether the algorithm runs in O(n), O(n²), or O(log n). If they fail, their brain enters an infinite loop and this attack does 100 more damage."
+        },
+        "RAMI_DEV": {
+          "A1_NAME": "I memorized all the code",
+          "A1_TEXT": "Your opponent must recite the entire code required to solve a complex search algorithm. If they fail, this attack does double damage.",
+          "A2_NAME": "This is overengineering",
+          "A2_TEXT": "For this midterm, you must overengineer twice as hard. This attack damages your mental stability."
+        },
+        "JUANSE": {
+          "A1_NAME": "Walking into punches",
+          "A1_TEXT": "The Active Pokémon takes 20 damage, and in addition, this Pokémon does 10 damage to itself due to the impact taken to its face.",
+          "A2_NAME": "Engineering Thesis",
+          "A2_TEXT": "As an engineering student, this Pokémon must prioritize its thesis documentation. Move all Energy from this Pokémon to 1 of your Benched Pokémon. Then, switch this Pokémon with that Benched Pokémon so it can retreat to write."
+        },
+        "PROF_FABIO": {
+          "A1_NAME": "Read before class",
+          "A1_TEXT": "The study material is uploaded ahead of time. If your opponent does not read it before class, this attack does double damage.",
+          "A2_NAME": "Belgrano ICE",
+          "A2_TEXT": "This attack does absolutely nothing. No damage, no effect, no purpose."
+        },
+        "PROF_JOACO": {
+          "A1_NAME": "Fabio's Work Exploitation",
+          "A1_TEXT": "Fabio forces you to work unpaid overtime. Your opponent loses 2 Energy cards and questions their career choices.",
+          "A2_NAME": "Eternal if err != nil",
+          "A2_TEXT": "A relentless barrage of repetitive error checks overwhelms your opponent's processing power."
+        },
+        "PROF_TINCHO": {
+          "A1_NAME": "I graded your exam",
+          "A1_TEXT": "Your opponent's exam is a complete disaster. For every mistake found, this attack does 50 more damage.",
+          "A2_NAME": "War room",
+          "A2_TEXT": "This attack does 50 extra damage for each pointless question asked in class. After using this attack, this card goes to the War Room for the entire night and is removed from play."
+        },
+        "TOROSAN": {
+          "A1_NAME": "This ain't for broke people",
+          "A1_TEXT": "Flip a coin. If heads, this attack does 999 damage and you're getting cheated on and broke. If tails, you dodged it... for now.",
+          "A2_NAME": "No tokens left",
+          "A2_TEXT": "If there are no tokens left, this attack does 50 more damage each turn. Lack of resources only makes it stronger."
+        }
+      }
+    }
+  },
+  "FRIENDS": {
+    "TITLE": "Friends",
+    "SEARCH_PLACEHOLDER": "Search friend",
+    "ADD_FRIEND": "Add Friend",
+    "ADD_PLACEHOLDER": "Username",
+    "ADD_SUCCESS": "Request sent",
+    "BACK": "Back",
+    "ADD_DESC": "Enter the exact username of the person you want to add.",
+    "SENT_REQUESTS": "SENT REQUESTS",
+    "SENT_REQUESTS_EMPTY": "No pending requests",
+    "REQUESTS_TITLE": "Friend requests",
+    "PENDING": "pending",
+    "INVITATIONS_TITLE": "Game invitations",
+    "EMPTY": "No friends yet. Add one above.",
+    "ARIA_PANEL": "Friends panel",
+    "ARIA_SEARCH": "Search friends",
+    "ARIA_ADD_FRIEND": "Add friend",
+    "ARIA_ACCEPT": "Accept",
+    "ARIA_DECLINE": "Decline",
+    "STATUS": {
+      "ONLINE": "Online",
+      "IN_GAME": "In Game",
+      "AWAY": "Away",
+      "OFFLINE": "Offline",
+      "PLAYING": "Playing"
+    },
+    "GAME_MODE": {
+      "PVE": "PvE",
+      "RANKED": "Ranked",
+      "ROOM": "Private room"
+    },
+    "ACTIONS": {
+      "VIEW_PROFILE": "View profile",
+      "REMOVE": "Remove",
+      "CHAT": "Chat"
+    },
+    "REMOVE_CONFIRM": {
+      "TITLE": "Remove friend",
+      "MESSAGE": "Remove {{name}} from your friends list?"
+    },
+    "FOLDERS": {
+      "DEFAULT_SECTION": "Friends",
+      "OFFLINE_SECTION": "Offline",
+      "NEW": "New folder",
+      "PLACEHOLDER": "Folder name",
+      "DELETE": "Delete folder",
+      "MOVE": "Move",
+      "MOVE_TO": "Move to folder",
+      "NO_FOLDER": "No folder",
+      "DROP_HERE": "Drop here",
+      "FOLDER_EMPTY": "Drag friends here"
+    },
+    "CHAT": {
+      "EMPTY": "No messages yet. Say hi!",
+      "PLACEHOLDER": "Type a message",
+      "OFFLINE_NOTICE": "Your friend is offline, they'll see your message once they reconnect."
+    }
+  },
+  "LEADERBOARD": {
+    "TITLE": "Leaderboard",
+    "LOADING": "Loading ranking…",
+    "SUBTITLE": "Top trainers ranked by skill rating",
+    "TRAINERS_COUNT": "{{count}} trainers",
+    "TRAINERS_COUNT_ONE": "{{count}} trainer",
+    "FILTER_RANKED": "PVP Ranked",
+    "FILTER_ALL": "All Modes",
+    "LOAD_ERROR": "Could not load leaderboard.",
+    "RETRY": "Retry",
+    "YOUR_POS": "Your pos.",
+    "RATING": "Rating",
+    "COL_LEAGUE": "League",
+    "COL_TRAINER": "Trainer",
+    "COL_MATCHES": "Matches",
+    "NO_MATCHES": "No matches",
+    "YOU": "(you)",
+    "EMPTY": "No players found.",
+    "GOTO_MY_POS": "Go to my position",
+    "PREV_PAGE": "Previous page",
+    "NEXT_PAGE": "Next page"
+  },
+  "SHOP": {
+    "TITLE": "Level Up Your Collection!",
+    "TABS": {
+      "FEATURED": "Featured",
+      "PACKS": "Card Packs",
+      "COINS": "Coins",
+      "HISTORY": "Purchase History",
+      "ARIA": "Shop sections"
+    },
+    "PACK_CATEGORY": {
+      "ARIA": "Pack category selector",
+      "CLASSIC": "Classic",
+      "SERIES": "Series",
+      "ELEMENTAL": "Elemental",
+      "FORCES": "Forces"
+    },
+    "PACK_DESC": {
+      "ELEMENTAL": "A thematic pack with {{count}} {{type}}-type cards.",
+      "XY1_BASIC": "A standard booster pack from the XY Base Set. 10 cards per pack.",
+      "XY1_HOLO": "A premium booster pack with a guaranteed holographic rare. 10 cards per pack.",
+      "XY1_EX": "An elite booster pack with a chance at EX and Ultra Rare cards. 5 cards per pack."
+    },
+    "PACK_CAROUSEL": {
+      "ARIA": "Card packs carousel",
+      "ARIA_PREV": "Previous pack",
+      "ARIA_NEXT": "Next pack",
+      "ARIA_GOTO": "Go to pack {{index}}"
+    },
+    "PACK_CARD": {
+      "HOT": "🔥 HOT",
+      "BUY": "BUY",
+      "LOADING": "Loading",
+      "ARIA_BUY": "Buy {{name}} pack for {{price}} coins",
+      "CARDS_PER_PACK": "{{count}} cards per pack"
+    },
+    "PACK_SUMMARY": {
+      "TITLE": "{{name}} opened!",
+      "TITLE_TOTAL": "All your cards",
+      "NEW": "NEW",
+      "CLOSE": "Close",
+      "CONTINUE": "Continue",
+      "GO_COLLECTION": "Go to Collection"
+    },
+    "PACK_OVERLAY": {
+      "ARIA": "Pack opening",
+      "ARIA_CLOSE": "Close",
+      "COUNTER": "Pack {{current}} of {{total}}",
+      "INTRO_EYEBROW": "New Pack",
+      "SEAL": "⭐ {{count}} Cards",
+      "CTA": "⟶ Click to open ⟵",
+      "REVEAL_COUNTER": "Card {{current}} of {{total}}",
+      "HINT_REVEAL": "Click to reveal",
+      "HINT_NEXT": "Click for next",
+      "HINT_SUMMARY": "See summary",
+      "FLIPBOOK_HINT": "Swipe to see all cards",
+      "SKIP": "Skip opening",
+      "SELECTOR_TITLE": "Choose a pack",
+      "SELECTOR_HINT": "Rotate and click a pack to open it",
+      "SELECTOR_PREV": "Previous pack",
+      "SELECTOR_NEXT": "Next pack",
+      "SKIP_ALL": "Skip opening"
+    },
+    "ELEMENTAL_GRID": {
+      "ARIA": "Elemental forces packs",
+      "ARIA_PILL": "{{type}} packs",
+      "TITLE": "Elementals"
+    },
+    "CLASSIC_SHELF": {
+      "ARIA": "Classic series packs",
+      "TITLE": "Classic Series"
+    },
+    "QUANTITY_MODAL": {
+      "ARIA": "Select quantity",
+      "SUBTITLE": "{{count}} cards per pack",
+      "LABEL": "How many packs?",
+      "DECREASE": "Remove one pack",
+      "INCREASE": "Add one pack",
+      "TOTAL": "Total:",
+      "UNIT_PRICE": "Unit price:",
+      "BALANCE": "Your balance:",
+      "NEW_BALANCE": "Balance after purchase:",
+      "INSUFFICIENT": "Insufficient balance",
+      "CONFIRM": "Confirm Purchase",
+      "PROCESSING": "Processing"
+    },
+    "HISTORY": {
+      "ARIA": "Purchase history",
+      "EMPTY": "No purchases yet",
+      "COL_DESC": "Description",
+      "COL_AMOUNT": "Amount",
+      "COL_STATUS": "Status",
+      "COL_DATE": "Date",
+      "ARIA_PREV": "Previous page",
+      "PREV": "Previous",
+      "PAGE_INFO": "Page {{current}} of {{total}}",
+      "ARIA_NEXT": "Next page",
+      "NEXT": "Next",
+      "STATUS": {
+        "APPROVED": "Approved",
+        "PENDING": "Pending",
+        "REJECTED": "Rejected",
+        "COMPLETED": "Completed"
+      },
+      "DESC_MP": "{{name}} ({{amount}} coins)",
+      "DESC_PACK": "Opened pack: {{name}}",
+      "DESC_FALLBACK": "Pack purchase"
+    },
+    "COIN_GRID": {
+      "ARIA": "Coin packages",
+      "BALANCE_LABEL": "Your balance",
+      "BALANCE_AMOUNT": "{{amount}} coins",
+      "HOW_TITLE": "How does it work?",
+      "STEP_1": "Choose your pack",
+      "STEP_2": "Pay with Mercado Pago",
+      "STEP_3": "Receive your coins",
+      "SECURE": "Secure payments with Mercado Pago",
+      "INSTANT": "Instant delivery",
+      "BEST_VALUE": "BEST VALUE",
+      "MOST_POPULAR": "MOST POPULAR"
+    },
+    "COIN_CARD": {
+      "FREE": "+{{percent}}% FREE",
+      "ARIA_PURCHASE": "Purchase {{name}} for {{price}}",
+      "PROCESSING": "Processing",
+      "PURCHASE": "Purchase",
+      "ALT_MP": "Mercado Pago"
+    },
+    "RARITY": {
+      "COMMON": "Common",
+      "UNCOMMON": "Uncommon",
+      "RARE": "Rare",
+      "EPIC": "Epic",
+      "HOLOGRAPHIC": "Holographic",
+      "LEGENDARY": "Legendary",
+      "HOLO_EX": "Holo EX",
+      "ULTRA_RARE": "Ultra Rare"
+    },
+    "ERROR": {
+      "LOAD_PACKS": "Failed to load packs.",
+      "OPEN_PACK": "Failed to open pack",
+      "PAYMENT_CREDIT": "Payment approved but coins could not be credited yet.",
+      "MERCADO_PAGO": "Could not open Mercado Pago.",
+      "INIT_FAIL_DETAIL": "Payment initiation failed: {{detail}}",
+      "INIT_FAIL": "Payment initiation failed.",
+      "TIMEOUT": "Payment timeout. If you paid, your balance will update shortly."
+    },
+    "PAYMENT_TOAST": {
+      "SUCCESS": "✅ Payment approved! Your coins have been credited.",
+      "PENDING": "⏳ Payment pending. We'll credit your coins once confirmed.",
+      "FAILURE": "❌ Payment failed. Please try again.",
+      "CANCELLED": "You closed the payment window. If you paid, your balance will update shortly."
+    },
+    "BATCH": {
+      "READY": "{{count}} packs ready",
+      "HOW_OPEN": "How do you want to open them?",
+      "OPEN_ALL": "Open all",
+      "OPEN_ONE_BY_ONE": "Open one by one",
+      "PACK_OPENED": "Pack {{number}} opened",
+      "REMAINING": "{{count}} pack(s) left. Open the next one?",
+      "OPEN_NEXT": "Open next",
+      "SKIP": "Skip"
+    }
+  },
+  "LOGOUT": {
+    "CONFIRM_TITLE": "Sign Out",
+    "CONFIRM_MESSAGE": "Are you sure you want to sign out?",
+    "CONFIRM_YES": "Yes, sign out",
+    "CONFIRM_NO": "No, cancel"
+  },
+  "GAME": {
+    "DAMAGE_CALC": {
+      "TITLE": "Damage calculation",
+      "LIVE": "Live battle commentary",
+      "ATTACK_CALL": "{{attacker}} takes the initiative with {{attack}}!",
+      "VERDICT": "After the exchange, {{defender}} takes {{damage}} damage.",
+      "ATTACK_FALLBACK": "their move",
+      "POKEMON_FALLBACK": "the defending Pokémon",
+      "COMMENTARY_TOOL_RESISTANCE": "Muscle Band drives the hit forward with +{{flatModifier}}, but {{defenderName}} answers with resistance and cuts {{resistanceReduced}} damage.",
+      "COMMENTARY_RESISTANCE": "{{defenderName}} holds firm: resistance absorbs {{resistanceReduced}} damage from the impact.",
+      "COMMENTARY_WEAKNESS": "The attack finds the weak spot and adds {{weaknessAdded}} damage!",
+      "COMMENTARY_TOOL": "Muscle Band enters the play and adds {{flatModifier}} damage to the attack.",
+      "COMMENTARY_STANDARD": "The hit connects. The referee checks the damage before the HP is updated.",
+      "BASE": "Base damage",
+      "ENERGY_BONUS": "{{count}} Energies × {{perEnergy}}",
+      "PREVENTED": "Prevented",
+      "SOURCE": {
+        "DAMAGE_BASE": "Base damage",
+        "ATTACK_BONUS": "{{attackName}} bonus",
+        "ATTACK_MULTIPLIER": "{{count}} × {{unitAmount}}",
+        "ENERGY_BONUS_OWN": "{{count}} attached Energy × {{unitAmount}}",
+        "ENERGY_BONUS_BOTH_ACTIVE": "{{count}} Energy on both Active Pokémon × {{unitAmount}}",
+        "BENCH_MULTIPLIER": "{{count}} Benched Pokémon × {{unitAmount}}",
+        "COIN_HEADS_DAMAGE": "{{count}} heads × {{unitAmount}}",
+        "COIN_HEADS_BONUS": "Heads bonus",
+        "COIN_TAILS_FAIL": "Tails: attack failed",
+        "DEFENDER_EX_BONUS": "Bonus against Pokémon-EX",
+        "TOOL_MODIFIER": "Tool modifier",
+        "WEAKNESS": "Weakness",
+        "RESISTANCE": "Resistance",
+        "CARD_EFFECT": "Card effect",
+        "DIRECT_DAMAGE": "Direct damage",
+        "BENCH_DAMAGE": "Bench damage",
+        "RECOIL": "Recoil",
+        "CONFUSION": "Confusion",
+        "FLIP_TAILS_SELF_DAMAGE": "Tails recoil",
+        "OTHER_EFFECT": "Other effect"
+      },
+      "CAUSE": {
+        "RECOIL": "Recoil",
+        "CONFUSION": "Confusion",
+        "FLIP_TAILS_SELF_DAMAGE": "Tails recoil",
+        "POISONED": "Poison",
+        "BURNED": "Burn"
+      },
+      "WEAKNESS": "Weakness",
+      "RESISTANCE": "Resistance",
+      "FINAL": "Final damage",
+      "RESOLVING": "Resolving attack…"
+    },
+    "BOARD": {
+      "BACK_TO_BOARD": "Back to Board",
+      "OPPONENT_HAND": "Opponent's Hand",
+      "PLAYER_DECK": "Deck",
+      "ACTIVE": "Active",
+      "ACTIVE_POKEMON": "Active Pokemon",
+      "BENCH": "Bench",
+      "DISCARD_PILE": "Discard Pile",
+      "PRIZE_CARDS": "Prize Cards",
+      "STADIUM": "Stadium",
+      "YOUR_TURN": "Your Turn",
+      "OPPONENT_TURN": "Opponent's Turn",
+      "DRAW_PHASE": "Draw Phase",
+      "TURN": "Turn",
+      "SUPPORTER": "Supporter",
+      "ITEM": "Item",
+      "SUPPORTER_CARD": "Supporter Card",
+      "ITEM_CARD": "Item Card",
+      "STADIUM_CARD": "Stadium Card",
+      "ENERGY_CARD": "Energy Card",
+      "POKEMON_CARD": "Pokemon Card",
+      "TRAINER_CARD": "Trainer Card",
+      "BASIC_POKEMON": "Basic Pokemon",
+      "STAGE_1": "Stage 1",
+      "STAGE_2": "Stage 2",
+      "POKEMON_EX": "Pokemon EX",
+      "POKEMON_V": "Pokemon V",
+      "POKEMON_VMAX": "Pokemon VMAX",
+      "POKEMON_VSTAR": "Pokemon V-STAR",
+      "SELECT_POKEMON": "Select Pokemon",
+      "DAMAGE": "Damage",
+      "HP": "HP",
+      "RETREAT_COST": "Retreat Cost",
+      "RETREAT": "Retreat",
+      "ATTACK": "Attack",
+      "ATTACKS": "Attacks",
+      "ABILITY": "Ability",
+      "WEAKNESS": "Weakness",
+      "RESISTANCE": "Resistance",
+      "POKEMON_POWER": "Pokemon Power",
+      "ENERGY": "Energy",
+      "NO_ENERGY": "No Energy",
+      "ATTACH": "Attach",
+      "DISCARD": "Discard",
+      "DRAW": "Draw",
+      "SHUFFLE": "Shuffle",
+      "END_TURN": "End Turn",
+      "FORFEIT": "Forfeit",
+      "YOU_WIN": "You Win",
+      "YOU_LOSE": "You Lose",
+      "DRAW_GAME": "Draw",
+      "PLAY_AGAIN": "Play Again",
+      "LEAVE_GAME": "Leave Game",
+      "WAITING_OPPONENT": "Waiting for opponent",
+      "OPPONENT_DISCONNECTED": "Opponent disconnected",
+      "CONNECTION_LOST": "Connection lost",
+      "RECONNECTING": "Reconnecting",
+      "MULLIGAN": "Mulligan",
+      "COIN_FLIP": "Coin Flip",
+      "HEADS": "Heads",
+      "TAILS": "Tails",
+      "DICE_ROLL": "Roll Dice",
+      "PLACE_ON_BENCH": "Place on Bench",
+      "EVOLVE": "Evolve",
+      "DEVOLVE": "Devolve",
+      "ATTACH_ENERGY": "Attach Energy",
+      "USE_ABILITY": "Use Ability",
+      "DONE": "Done",
+      "SKIP": "Skip",
+      "PASS": "Pass",
+      "THINKING": "Thinking",
+      "OPPONENT_THINKING": "Opponent is thinking",
+      "YOUR_ACTIVE": "Your Active Pokemon",
+      "OPPONENT_ACTIVE": "Opponent's Active Pokemon",
+      "YOUR_BENCH": "Your Bench",
+      "OPPONENT_BENCH": "Opponent's Bench",
+      "SEARCH_LABEL": "Search",
+      "CHOOSE": "Choose",
+      "TARGET": "Target",
+      "EFFECTS": "Effects",
+      "STATUS_CONDITIONS": "Special Conditions",
+      "ASLEEP": "Asleep",
+      "BURNED": "Burned",
+      "CONFUSED": "Confused",
+      "PARALYZED": "Paralyzed",
+      "POISONED": "Poisoned",
+      "GAME_LOG": "Game Log",
+      "NO_CARDS": "No cards",
+      "HAND_LIMIT": "Hand limit reached",
+      "DECK_EMPTY": "Deck is empty",
+      "KO_CONFIRMED": "KO confirmed",
+      "TAKE_PRIZE": "Take a Prize card",
+      "CHOOSE_TARGET": "Choose a target Pokemon",
+      "CHOOSE_BENCHED": "Choose an opponent Benched Pokemon",
+      "CODEMON_BATTLE": "CODEMON BATTLE",
+      "BATTLEFIELD_READY": "Battlefield ready",
+      "REVIEW_SETUP": "Review your setup and enter the arena when you are ready to begin.",
+      "MODE_LABEL": "Mode: {{mode}}",
+      "DIFFICULTY_LABEL": "Difficulty: {{difficulty}}",
+      "DECK_LABEL": "Deck: {{name}}",
+      "START_BATTLE": "Start battle",
+      "MUSIC_BLOCKED": "Music could not start automatically.",
+      "SETUP_READY": "Setup ready — waiting for the opponent",
+      "SETUP_CHOOSE_ACTIVE": "Tap a Basic Pokemon in your hand to set your Active.",
+      "SETUP_CHOOSE_BENCH": "Tap more Basics to add to your Bench, then confirm.",
+      "SETUP_CONFIRM": "Confirm Setup",
+      "KO_ACTIVE": "Your Active Pokemon was knocked out.",
+      "CHOOSE_REPLACEMENT": "Choose a replacement from your bench.",
+      "WAITING_REPLACEMENT": "Waiting for opponent to choose a replacement",
+      "COIN_FLIP_WIN": "You won the coin flip! Who goes first?",
+      "GO_FIRST": "Go First",
+      "GO_SECOND": "Go Second",
+      "WAITING_COIN_FLIP": "Waiting for opponent to decide who goes first",
+      "OPPONENT_TURN_WAIT": "Opponent's turn",
+      "WAITING_SERVER": "Waiting for server response…",
+      "CURED": "Cured!",
+      "BURN_REMAINS": "Burn remains",
+      "WOKE_UP": "Woke up!",
+      "STILL_ASLEEP": "Still asleep",
+      "WEAKNESS_X2": "weakness x2",
+      "RESISTANCE_MINUS_20": "resistance -20",
+      "DIRECT_DAMAGE": "direct damage",
+      "NO_DAMAGE": "no damage",
+      "COMBAT_ATTACK_ANNOUNCEMENT": "Pokémon {{pokemon}} uses {{action}}",
+      "COMBAT_ACTION_ANNOUNCEMENT": "{{pokemon}} prepares the support action {{action}}",
+      "COMBAT_DAMAGE_ACTION": "Pokémon {{pokemon}} uses the attack {{attack}}: {{damage}} damage",
+      "COMBAT_NO_DAMAGE_ACTION": "Pokémon {{pokemon}} uses {{action}}: no damage",
+      "COMBAT_STATUS_RESULT": "Condition applied: {{condition}}",
+      "COMBAT_HEAL_ACTION": "Pokémon {{pokemon}} uses {{action}}: restores {{amount}} HP",
+      "SELF_DAMAGE": "self damage",
+      "SELF_DAMAGE_CONFUSION": "confusion · self damage",
+      "SELF_DAMAGE_RECOIL": "recoil · self damage",
+      "BETWEEN_TURNS": "Between turns",
+      "CHECK_RESULT": "{{source}} check: {{result}}",
+      "DAMAGE_FORMAT": "-{{amount}} HP ({{source}})",
+      "END_TURN_LINE1": "END",
+      "END_TURN_LINE2": "TURN",
+      "SECONDS": "s",
+      "TIMEOUTS": "Timeouts",
+      "STATE_SETUP": "Setup",
+      "STATE_MAIN_PHASE": "Main Phase",
+      "STATE_ATTACK_PHASE": "Attack Phase",
+      "STATE_AWAIT_FIRST_PLAYER_CHOICE": "Choose First Player",
+      "STATE_UNKNOWN": "Unknown",
+      "YOU_WON_FLIP": "You won the flip!",
+      "OPPONENT_WON_FLIP": "Opponent won the flip!",
+      "YOUR_STADIUM": "Your Stadium",
+      "ACTION_ERROR": "Could not complete action",
+      "APPLYING_ACTION": "Applying action",
+      "CANNOT_PLAY_THERE": "Cannot play there",
+      "COMBAT_BANNER": "{{damage}} damage · {{tags}}",
+      "ATTACH_FROM_DISCARD_NO_HEADS": "{{attack}}: no heads — no Energies attached.",
+      "ATTACH_FROM_DISCARD_NO_ENERGY": "{{heads}} heads, but no {{type}} Energy in your discard pile.",
+      "ATTACH_FROM_DISCARD_NO_BENCH": "{{heads}} heads, but no Benched Pokémon.",
+      "ATTACH_FROM_DISCARD_FIXED_NO_ENERGY": "There is no basic {{type}} Energy in your discard pile.",
+      "ATTACH_FROM_DISCARD_FIXED_NO_BENCH": "There is no Benched Pokémon to receive the Energy.",
+      "ATTACH_FROM_DISCARD_RESOLVED": "Attached {{count}} Energy card(s) from the discard pile.",
+      "DECK_SEARCH_NO_RESULT": "No eligible Pokémon in your deck. Deck shuffled.",
+      "ENERGY_MOVE_RESOLVED": "The Energy was moved to the Bench.",
+      "ENERGY_MOVE_NO_ENERGY": "There was no attached Energy to move.",
+      "ENERGY_MOVE_NO_BENCH": "There was no valid Benched Pokemon to receive the Energy.",
+      "FIRST_TURN_NO_ATTACK": "Cannot attack on the first turn",
+      "TAP_ACTIVE_HINT": "Tap your Active Pokemon to see its actions",
+      "VIEW_DETAILS": "View details of",
+      "DAMAGE_TAKEN": "{{damage}} damage taken",
+      "ENERGIES_ATTACHED": "{{count}} Energy card(s)",
+      "SELECT_ACTIVE": "Select Active",
+      "VIEW_OPPONENT_STATUS": "View opponent status",
+      "CARD_INTERACTION_TOOLTIP": "{{name}} · Left click: select · Right click: inspect",
+      "CHOOSE_REPLACEMENT_OR_TARGET": "Choose as replacement or target",
+      "CHOOSE_AS_TARGET": "Choose as target",
+      "SELECT_OR_CHOOSE_TARGET": "Select or choose as target",
+      "OPEN_BENCH_SLOT": "Available Bench slot",
+      "OPPONENT_BENCH_EMPTY": "Opponent's Bench is empty",
+      "MULLIGAN_OWN": "Your hand had no Basic Pokemon and was reshuffled",
+      "MULLIGAN_OPPONENT_DRAWS": "Your opponent draws {{count}} extra card(s)",
+      "MULLIGAN_OPPONENT": "Opponent reshuffled their hand",
+      "MULLIGAN_YOU_DRAW": "You draw {{count}} extra card(s)",
+      "MULLIGAN_REVEAL_TITLE": "Opponent's Hand",
+      "MULLIGAN_REVEAL_SUBTITLE": "Opponent has no Basic Pokémon — mulligan #{{count}}",
+      "MULLIGAN_REVEAL_CONTINUE": "Continue",
+      "MULLIGAN_REVEAL_WAITING": "Showing your hand to opponent… ({{seconds}}s)",
+      "RETREAT_CHOOSE_REPLACEMENT": "Choose your replacement",
+      "RETREAT_DESCRIPTION": "Choose the Pokemon that will become Active and pay the retreat cost.",
+      "RETREAT_NO_BENCH": "No Pokemon on the bench.",
+      "RETREAT_CHOOSE_ENERGIES": "Choose energies to discard",
+      "RETREAT_COVERS": "covers {{paid}}/{{cost}}",
+      "RETREAT_NO_ENERGIES": "No energies assigned.",
+      "RETREAT_CONFIRM": "Confirm Retreat",
+      "TAKE_PRIZE_UNAVAILABLE": "Take Prize unavailable",
+      "PRIZE_TOOLTIP_TAKE": "Take a Prize card · {{count}} remaining",
+      "PRIZE_TOOLTIP": "Prize cards · {{count}} remaining",
+      "DECK_TOOLTIP_PLAYER": "Your deck · {{size}} card(s)",
+      "DECK_TOOLTIP_OPPONENT": "Opponent's deck · {{size}} card(s)",
+      "DISCARD_TOOLTIP_PLAYER": "Your discard · {{size}} card(s)",
+      "DISCARD_TOOLTIP_OPPONENT": "Opponent's discard · {{size}} card(s)",
+      "DISCARD_COUNT": "Discard: {{count}} card(s)",
+      "DECK_COUNT": "Deck: {{count}} card(s)",
+      "INSPECT_DISCARD_PLAYER_TITLE": "Your Discard Pile",
+      "INSPECT_DISCARD_OPPONENT_TITLE": "Opponent's Discard Pile",
+      "INSPECT_DISCARD_EMPTY": "The discard pile is empty.",
+      "INSPECT_DISCARD_SUBTITLE": "{{count}} card(s) · most recent first",
+      "PLAYER_DEFAULT": "Player",
+      "VIEW_STADIUM_DETAILS": "View details of Stadium"
+    },
+    "COIN_FLIP": {
+      "HEADS": "HEADS",
+      "TAILS": "TAILS",
+      "YOUR_SIDE": "You: {{face}}",
+      "OPPONENT_SIDE": "Opponent: {{face}}",
+      "OWNER": {
+        "YOU": "your",
+        "OPPONENT": "your opponent's"
+      },
+      "HEADER": {
+        "GENERIC": "Flipping coin…",
+        "GENERIC_ATTACK": "{{attack}} — flipping coin…",
+        "HEADS_BONUS": "{{attack}}: if heads, +{{bonus}} damage",
+        "TAILS_FAIL": "{{attack}}: if tails, the attack does nothing",
+        "COINS_TIMES": "{{attack}}: damage per HEADS",
+        "TAILS_SELF": "{{attack}}: if tails, this Pokémon hurts itself",
+        "DISCARD_ENERGY": "{{attack}}: if heads, discard an Energy",
+        "ATTACH_DISCARD_ENERGY": "{{attack}}: for each heads, attach an Energy from the discard pile to your Bench",
+        "CONFUSION": "Confused Pokémon — does it attack?",
+        "BURNED": "Burn — does it heal?",
+        "ASLEEP": "Asleep — does it wake?"
+      },
+      "SUB": {
+        "HEADS_BONUS_OK": "Heads! +{{bonus}} damage.",
+        "HEADS_BONUS_FAIL": "Tails. No bonus damage.",
+        "TAILS_FAIL_MISS": "Tails. The attack misses.",
+        "TAILS_FAIL_HIT": "Heads! The attack connects.",
+        "COINS_TIMES_RESULT": "{{heads}} of {{total}} HEADS.",
+        "COINS_TIMES_NONE": "No flips.",
+        "TAILS_SELF_HURT": "Tails. {{selfDamage}} damage to itself.",
+        "TAILS_SELF_SAFE": "Heads! No recoil.",
+        "DISCARD_ENERGY_OK": "Heads! An opponent Energy is discarded.",
+        "DISCARD_ENERGY_FAIL": "Tails. No Energy discarded.",
+        "ATTACH_DISCARD_ENERGY_RESULT": "{{heads}} of {{total}} HEADS.",
+        "ATTACH_DISCARD_ENERGY_NONE": "No flips.",
+        "GENERIC_HEADS": "Heads! Effect applies.",
+        "GENERIC_TAILS": "Tails. Effect does not apply.",
+        "CONFUSION_OK": "Heads! Attack proceeds.",
+        "CONFUSION_HURT": "Tails. 30 damage to itself.",
+        "BURNED_HEAL": "Heads! Burn is healed.",
+        "BURNED_DAMAGE": "Tails. Burn damage applies.",
+        "ASLEEP_WAKE": "Heads! Pokémon wakes up.",
+        "ASLEEP_STAY": "Tails. Still asleep."
+      }
+    },
+    "HAND": {
+      "TITLE": "Hand",
+      "NO_CARDS": "No cards in hand",
+      "SORT_BY_TYPE": "Sort by Type",
+      "SORT_BY_NAME": "Sort by Name",
+      "SORT_BY_ENERGY": "Sort by Energy",
+      "PLAY_CARD": "Play Card",
+      "CARD_COUNT": "{{count}} card(s)",
+      "ACTIVE": "Active",
+      "BENCH": "Bench",
+      "DETAILS": "Details",
+      "ATTACH": "Attach",
+      "EVOLVE": "Evolve",
+      "TOOL": "Tool",
+      "PLAY": "Play",
+      "CANNOT_PLAY": "Cannot play right now",
+      "PLACE_BASIC": "Place Basic Pokemon",
+      "ATTACH_ENERGY_TOOLTIP": "Attach Energy to a Pokemon",
+      "PLAY_BASIC_TOOLTIP": "Play Basic Pokemon",
+      "EVOLVE_TOOLTIP": "Evolve a Pokemon",
+      "PLAY_ITEM_TOOLTIP": "Play Item",
+      "PLAY_SUPPORTER_TOOLTIP": "Play Supporter",
+      "PLAY_STADIUM_TOOLTIP": "Play Stadium",
+      "STADIUM_ALREADY_ACTIVE": "Same stadium already in play",
+      "STADIUM_WILL_REPLACE": "Play Stadium · Will replace the active stadium",
+      "PLAY_TOOL_TOOLTIP": "Attach Tool to a Pokemon",
+      "VIEW_DETAILS_TOOLTIP": "View details",
+      "NO_EFFECT_TOOLTIP": "Can't play — would have no effect"
+    },
+    "DECK": {
+      "TITLE": "Deck",
+      "EDIT_NAME": "Edit Name",
+      "DELETE": "Delete Deck",
+      "EXPORT": "Export",
+      "IMPORT": "Import",
+      "VALIDATE": "Validate",
+      "INVALID": "Invalid deck",
+      "VALID": "Valid deck",
+      "REQUIREMENTS": "Requirements: exactly 60 cards",
+      "ENERGY_DISTRIBUTION": "Energy Distribution",
+      "CARD_COUNT": "{{count}} / 60 cards"
+    },
+    "CHAT": {
+      "BOT_SUFFIX": " [Bot]",
+      "PLACEHOLDER": "Type a message",
+      "SEND": "Send",
+      "LOAD_ERROR": "Could not load chat history.",
+      "SEND_ERROR": "Could not send the message."
+    },
+    "SETTINGS": {
+      "MATCH": "Match",
+      "CHAT": "Chat",
+      "MUSIC": "Music",
+      "VOLUME": "Volume",
+      "DAMAGE_BREAKDOWN": "Explain damage calculation",
+      "DAMAGE_BREAKDOWN_HINT": "Shows each calculation step; game rules are unchanged.",
+      "ON": "On",
+      "OFF": "Off",
+      "CONCEDE": "Concede",
+      "EXIT": "Exit to lobby",
+      "CONCEDE_TITLE": "Concede?",
+      "CONCEDE_MSG": "Your opponent wins automatically. This action cannot be undone.",
+      "EXIT_TITLE": "Exit to lobby?",
+      "EXIT_MSG": "You will leave the current match and return to the lobby.",
+      "CANCEL": "Cancel"
+    },
+    "MODAL": {
+      "ACTION_REQUIRED": "Action required",
+      "CARD_SELECTION": "Card selection",
+      "CONFIRM_ACTION": "Confirm action",
+      "SELECTED": "Selected",
+      "NO_MATCHING_CARDS": "No cards match the required conditions.",
+      "TAKE": "Take",
+      "REVIVE": "Revive",
+      "EVOSODA_TITLE": "Evosoda — choose an Evolution",
+      "EVOSODA_SUBTITLE": "Reveal it and put it into your hand. Then shuffle.",
+      "GREAT_BALL_TITLE": "Great Ball — top 7 of your deck",
+      "GREAT_BALL_SUBTITLE": "Choose a Pokémon to put in your hand. The rest is shuffled back.",
+      "PROFESSORS_LETTER_TITLE": "Professor's Letter — search basic Energy",
+      "PROFESSORS_LETTER_SUBTITLE": "Choose up to 2 basic Energy cards to put in your hand.",
+      "PROFESSORS_LETTER_SUBTITLE_EMPTY": "No basic Energy in your deck. Skip to shuffle.",
+      "MAX_REVIVE_TITLE": "Max Revive — choose a Pokémon from your discard",
+      "MAX_REVIVE_SUBTITLE": "It returns to your Bench (without attached cards).",
+      "DECK_SEARCH_TITLE": "{{attack}} — search your deck",
+      "DECK_SEARCH_SUBTITLE": "Choose a Pokémon, reveal it, and put it into your hand. Then shuffle.",
+      "DECK_SEARCH_SUBTITLE_TYPED": "Choose a {{type}} Pokémon, reveal it, and put it into your hand. Then shuffle.",
+      "DECK_SEARCH_REVEAL_TITLE": "{{attack}} — revealed card",
+      "DECK_SEARCH_REVEAL_SUBTITLE": "Your opponent took this card from their deck into their hand.",
+      "CHOOSE_TARGETS": "Choose {{count}} target(s)",
+      "BENCH_DAMAGE_DESCRIPTION": "{{attack}} will deal {{amount}} damage to each selected Benched Pokemon.",
+      "ATTACH_FROM_DISCARD_TITLE": "Attach {{count}} {{type}} Energy to your Bench",
+      "ATTACH_FROM_DISCARD_DESCRIPTION": "{{attack}} flipped {{heads}} heads. Distribute {{count}} {{type}} Energy from your discard pile across your Benched Pokémon (you may stack them).",
+      "ATTACH_FROM_DISCARD_FIXED_DESCRIPTION": "{{attack}} lets you attach {{count}} basic {{type}} Energy from your discard pile to a Benched Pokémon.",
+      "GEOMANCY_TITLE": "Choose {{count}} Benched Pokémon",
+      "GEOMANCY_DESCRIPTION": "Geomancy searches for one Fairy Energy for each chosen Pokémon. They must be different Pokémon; then shuffle your deck.",
+      "ATTACH_FROM_DISCARD_REMOVE_ONE": "Remove one",
+      "ATTACH_FROM_DISCARD_RESET": "Start over",
+      "ENERGY_MOVE_TITLE": "Move an Energy to your Bench",
+      "ENERGY_MOVE_DESCRIPTION": "{{attack}} requires moving one Energy card from the Active Pokemon to a Benched Pokemon.",
+      "ENERGY_MOVE_CHOOSE_ENERGY": "1. Choose the Energy",
+      "ENERGY_MOVE_CHOOSE_TARGET": "2. Choose the Benched Pokemon",
+      "ENERGY_UNITS": "Energy unit(s)",
+      "CONFIRM_SELECTION": "Confirm selection",
+      "CHOOSE_NEW_ACTIVE": "Choose your new Active Pokemon",
+      "SWITCH_FORCED_DESCRIPTION": "Your opponent's {{attack}} forces you to switch.",
+      "SWITCH_OWN_DESCRIPTION": "Your {{attack}} lets you switch your Active Pokemon."
+    },
+    "TRANSITION": {
+      "LEAVING": "Returning to lobby..."
+    },
+    "OVER": {
+      "MATCH_COMPLETE": "Match complete",
+      "YOU_WIN": "You Win!",
+      "YOU_LOSE": "You Lose",
+      "BACK_TO_LOBBY": "Back to Lobby",
+      "REASON_PRIZES": "All prize cards taken",
+      "REASON_DECK": "Deck ran out of cards",
+      "REASON_NO_POKEMON": "No Pokemon left in play",
+      "REASON_CONCEDED": "Opponent conceded",
+      "REASON_CONCEDED_YOU": "You conceded",
+      "RATING_LABEL": "ELO",
+      "LEAGUE_LABEL": "League",
+      "XP_LABEL": "XP",
+      "LEVEL_LABEL": "Level",
+      "XP_BREAKDOWN": "Match {{baseXp}} XP · KOs {{koXp}} XP · Daily {{dailyXp}}/{{dailyCap}}"
+    },
+    "LOG": {
+      "TITLE": "Battle log",
+      "OPEN": "Open battle log",
+      "CLOSE": "Close battle log",
+      "EMPTY": "Match actions will appear here.",
+      "GAME_START": "The match started. {{player}} goes first.",
+      "TURN_START": "Turn {{turn}}: {{player}} plays.",
+      "CARD_DRAWN": "{{player}} drew a card.",
+      "CARDS_DRAWN": "{{player}} drew {{count}} cards.",
+      "MULLIGAN": "{{player}} took a mulligan ({{count}}).",
+      "POKEMON_PLAYED": "{{player}} played {{pokemon}}.",
+      "POKEMON_EVOLVED": "{{player}} evolved into {{pokemon}}.",
+      "ENERGY_ATTACHED": "{{player}} attached an Energy.",
+      "TRAINER_PLAYED": "{{player}} played a {{type}} card.",
+      "ABILITY_USED": "{{player}} used the {{ability}} ability.",
+      "RETREAT": "{{player}} retreated their Active Pokemon.",
+      "ACTIVE_REPLACED": "{{player}} changed their Active Pokemon.",
+      "ATTACK_DECLARED": "Attack declared: {{attack}}.",
+      "DAMAGE_DEALT": "{{damage}} damage was dealt.",
+      "POKEMON_KO": "A Pokemon was knocked out.",
+      "PRIZE_AVAILABLE": "{{player}} may take a Prize card.",
+      "PRIZE_TAKEN": "{{player}} took a Prize card.",
+      "ENERGY_DISCARDED": "{{count}} Energy card(s) were discarded.",
+      "ENERGY_MOVED": "{{player}} moved an Energy.",
+      "STATUS_APPLIED": "{{pokemon}} became {{condition}}.",
+      "STATUS_BLOCKED": "{{pokemon}} blocked the {{condition}} condition.",
+      "STATUS_REMOVED": "{{pokemon}} recovered from {{condition}}.",
+      "BETWEEN_TURNS_DAMAGE": "{{pokemon}} took {{damage}} damage from {{condition}}.",
+      "POKEMON_HEALED": "A Pokemon recovered {{amount}} HP.",
+      "COIN_FLIP": "Coin flip: {{result}}.",
+      "HEADS": "heads",
+      "TAILS": "tails",
+      "PLAYER_DISCONNECTED": "{{player}} disconnected.",
+      "PLAYER_RECONNECTED": "{{player}} reconnected.",
+      "TURN_DEADLINE_EXPIRED": "{{player}}'s turn ended on time.",
+      "TURN_TIMEOUT": "{{player}} ran out of turn time.",
+      "SUDDEN_DEATH_START": "Sudden death started.",
+      "GAME_OVER": "The match ended. {{player}} won.",
+      "ACTION_REJECTED": "Action rejected: {{reason}}",
+      "A_POKEMON": "a Pokemon"
+    },
+    "NOTIFICATION": {
+      "DISMISS": "Dismiss notification",
+      "KNOCKED_OUT": "Pokemon knocked out!",
+      "PLAYED_BENCH": "{{label}} played a Pokemon to the Bench.",
+      "ATTACHED_ENERGY": "{{label}} attached an Energy card.",
+      "PLAYED_TYPE": "{{label}} played a {{type}} card.",
+      "USED_ABILITY": "{{label}} used {{ability}}.",
+      "RETREATED": "{{label}} retreated their Active Pokemon.",
+      "PROMOTED": "{{label}} promoted a new Active Pokemon.",
+      "TAKE_PRIZE": "KO! Take your Prize card.",
+      "OPPONENT_TAKE_PRIZE": "Opponent must take a Prize card.",
+      "PRIZE_TAKEN": "Prize card taken!",
+      "EFFECT_DISCARD_ENERGY": "Effect: {{name}} discards {{count}} Energy card(s).",
+      "EFFECT_CONDITION": "Effect: {{name}} is now {{condition}}.",
+      "EFFECT_RECOVERED": "Effect: {{name}} recovered from {{condition}}.",
+      "EFFECT_BLOCKED": "Effect blocked: {{condition}} does not affect {{name}}.",
+      "EFFECT_BETWEEN_TURNS": "Between-turns effect: {{name}} takes {{amount}} damage from {{source}}.",
+      "OPPONENT_RESHUFFLED": "Opponent reshuffled their hand",
+      "TURN_STARTED": "Turn {{turnNumber}} started",
+      "ATTACK_DEALS": "{{attacker}} attacks {{defender}} with {{attack}} and deals {{damage}} damage.",
+      "MEGA_EVOLUTION": "Mega Evolution — your turn ends!",
+      "AN_ABILITY": "an ability",
+      "A_POKEMON": "a Pokemon",
+      "ATTACK_DEALS_FALLBACK": "{{attacker}} deals {{damage}} damage to {{defender}}.",
+      "CONDITION_POISONED": "Poisoned",
+      "CONDITION_BURNED": "Burned",
+      "CONDITION_PARALYZED": "Paralyzed",
+      "CONDITION_ASLEEP": "Asleep",
+      "CONDITION_CONFUSED": "Confused",
+      "OPPONENT_LABEL": "Opponent",
+      "YOU_LABEL": "Player",
+      "CARD_SEARCHED": "Found {{cardName}} in your deck."
+    }
+  },
+  "NAV": {
+    "HOME": "Home",
+    "PLAY": "Play",
+    "CARDS": "Card Dex",
+    "SHOP": "Shop",
+    "LEADERBOARD": "Leaderboard",
+    "PROFILE": "Profile",
+    "DECKS": "My Decks",
+    "NEW_DECK": "New Deck",
+    "EDIT_DECK": "Edit Deck",
+    "COLLECTION": "Collection",
+    "LOGIN": "Sign In",
+    "REGISTER": "Sign Up",
+    "MATCH": "Match",
+    "FORGOT_PASSWORD": "Forgot Password",
+    "RESET_PASSWORD": "Reset Password",
+    "VERIFY_EMAIL": "Verify Email",
+    "TWO_FACTOR": "Two-Factor Auth",
+    "OAUTH_CALLBACK": "Authenticating",
+    "ARENA_PREVIEW": "Arena Preview",
+    "WORLD": "3D World"
+  },
+  "WORLD": {
+    "TITLE": "3D World",
+    "LOADING": "Loading the world…",
+    "BACK": "← Back to the web",
+    "HINT": "WASD or arrows to move",
+    "SELECT_TITLE": "Choose your lobby",
+    "SELECT_SUBTITLE": "Each lobby is a different map to explore"
+  },
+  "ABOUT": {
+    "TITLE": "About the Project",
+    "PROJECT_LABEL": "The Project",
+    "PROJECT_DESC": "Codemon TCG is an online collectible card game inspired by Pokémon TCG, built as the Integrative Practical Work for Programming 3 at the UTN FRC Associate Degree in Computer Programming, 2W2-2026.",
+    "TECH_LABEL": "Tech Stack",
+    "TECH_DESC": "Java 21 · Spring Boot 3 · Angular 21 · PostgreSQL · Redis · MinIO · WebSocket STOMP · Tailwind CSS · Docker",
+    "TEAM_LABEL": "The Team",
+    "TEAM_DESC": "We are six programming students who built this fullstack application from the ground up.",
+    "MEMBER_FACU": "Facundo Soria",
+    "MEMBER_FRANCO": "Franco Brizzio",
+    "MEMBER_GONZA": "Gonzalo Fernández",
+    "MEMBER_JOACO": "Joaquín Zambrano",
+    "MEMBER_NICO": "Nicolás Castelli",
+    "MEMBER_RAFA": "Rafael Castro",
+    "YEAR": "UTN FRC · Programming 3 · 2026"
+  },
+  "CARD_TEXT": {
+    "XY1_1": {
+      "ATTACKS": [
+        {
+          "NAME": "Poison Powder",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned."
+        },
+        {
+          "NAME": "Jungle Hammer",
+          "TEXT": "Heal 30 damage from this Pokémon."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_2": {
+      "ATTACKS": [
+        {
+          "NAME": "Crisis Vine",
+          "TEXT": "Your opponent's Active Pokémon is now Paralyzed and Poisoned."
+        }
+      ],
+      "RULES": [
+        "Mega Evolution rule: When 1 of your Pokémon becomes a Mega Evolution Pokémon, your turn ends.",
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_3": {
+      "ATTACKS": [
+        {
+          "NAME": "Leaf Munch",
+          "TEXT": "If your opponent's Active Pokémon is a Grass Pokémon, this attack does 20 more damage."
+        }
+      ],
+      "FLAVOR": "Often found in forests and grasslands. It has a sharp, toxic barb of around two inches on top of its head."
+    },
+    "XY1_4": {
+      "ATTACKS": [
+        {
+          "NAME": "Harden",
+          "TEXT": "During your opponent's next turn, if this Pokémon would be damaged by an attack, prevent that attack's damage done to this Pokémon if that damage is 60 or less."
+        }
+      ],
+      "FLAVOR": "Almost incapable of moving, this Pokémon can only harden its shell to protect itself when it is in danger."
+    },
+    "XY1_5": {
+      "ATTACKS": [
+        {
+          "NAME": "Poison Jab",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned."
+        },
+        {
+          "NAME": "Flash Needle",
+          "TEXT": "Flip 3 coins. This attack does 40 damage times the number of heads. If all of them are heads, prevent all effects of attacks, including damage, done to this Pokémon during your opponent's next turn."
+        }
+      ],
+      "FLAVOR": "It has three poisonous stingers on its forelegs and its tail. They are used to jab its enemy repeatedly."
+    },
+    "XY1_6": {
+      "ATTACKS": [
+        {
+          "NAME": "Spinning Attack",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "When the weather turns cold, lots of Ledyba gather from everywhere to cluster and keep each other warm."
+    },
+    "XY1_7": {
+      "ATTACKS": [
+        {
+          "NAME": "Tackle",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Mach Punch",
+          "TEXT": "This attack does 10 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        }
+      ],
+      "FLAVOR": "When the stars flicker in the night sky, it flutters about, scattering a glowing powder."
+    },
+    "XY1_8": {
+      "ATTACKS": [
+        {
+          "NAME": "Luring Glow",
+          "TEXT": "Switch 1 of your opponent's Benched Pokémon with your opponent's Active Pokémon."
+        },
+        {
+          "NAME": "Signal Beam",
+          "TEXT": "Your opponent's Active Pokémon is now Confused."
+        }
+      ],
+      "FLAVOR": "It communicates with others by lighting up its rear at night. It loves Illumise's sweet aroma."
+    },
+    "XY1_9": {
+      "ATTACKS": [
+        {
+          "NAME": "Pheromotion",
+          "TEXT": "Search your deck for a Grass Pokémon, reveal it, and put it into your hand. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Quick Attack",
+          "TEXT": "Flip a coin. If heads, this attack does 20 more damage."
+        }
+      ],
+      "FLAVOR": "Its fragrance attracts a swarm of Volbeat, so they draw over 200 patterns in the night sky."
+    },
+    "XY1_10": {
+      "ATTACKS": [
+        {
+          "NAME": "Vine Whip",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Leech Seed",
+          "TEXT": "Heal 10 damage from this Pokémon."
+        }
+      ],
+      "FLAVOR": "It shares the leaf on its head with weary-looking Pokémon. These leaves are known to relieve stress."
+    },
+    "XY1_11": {
+      "ATTACKS": [
+        {
+          "NAME": "Torment",
+          "TEXT": "Choose 1 of your opponent's Active Pokémon's attacks. That Pokémon can't use that attack during your opponent's next turn."
+        },
+        {
+          "NAME": "Solar Beam",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It attacks enemies with strikes of its thorn-covered tail. This Pokémon is wild tempered."
+    },
+    "XY1_12": {
+      "ATTACKS": [
+        {
+          "NAME": "Pin Missile",
+          "TEXT": "Flip 4 coins. This attack does 10 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "The quills on its head are usually soft. When it flexes them, the points become so hard and sharp that they can pierce rock."
+    },
+    "XY1_13": {
+      "ATTACKS": [
+        {
+          "NAME": "Scrunch",
+          "TEXT": "Flip a coin. If heads, prevent all damage done to this Pokémon by attacks during your opponent's next turn."
+        },
+        {
+          "NAME": "Wood Hammer",
+          "TEXT": "This Pokémon does 10 damage to itself."
+        }
+      ],
+      "FLAVOR": "It relies on its sturdy shell to deflect predators' attacks. It counterattacks with its sharp quills."
+    },
+    "XY1_14": {
+      "ATTACKS": [
+        {
+          "NAME": "Touchdown",
+          "TEXT": "Heal 20 damage from this Pokémon."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Spiky Shield",
+          "TEXT": "If this Pokémon is your Active Pokémon and is damaged by an opponent's attack (even if this Pokémon is Knocked Out), put 3 damage counters on the Attacking Pokémon.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "Its Tackle is forceful enough to flip a 50-ton tank. It shields its allies from danger with its own body."
+    },
+    "XY1_15": {
+      "ATTACKS": [
+        {
+          "NAME": "Bug Bite",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "When under attack from bird Pokémon, it spews a poisonous black powder that causes paralysis on contact."
+    },
+    "XY1_16": {
+      "ATTACKS": [
+        {
+          "NAME": "Bug Bite",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Stun Spore",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        }
+      ],
+      "FLAVOR": "It lives hidden within thicket shadows. When predators attack, it quickly bristles the fur covering its body in an effort to threaten them."
+    },
+    "XY1_17": {
+      "ATTACKS": [
+        {
+          "NAME": "Conversion Powder",
+          "TEXT": "Choose either Asleep or Poisoned. Your opponent's Active Pokémon is now affected by that Special Condition."
+        },
+        {
+          "NAME": "Colorful Wind",
+          "TEXT": "This attack does 30 more damage for each different type of basic Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "Vivillon with many different patterns are found all over the world. These patterns are affected by the climate of their habitat."
+    },
+    "XY1_18": {
+      "ATTACKS": [
+        {
+          "NAME": "Lead",
+          "TEXT": "Flip a coin. If heads, search your deck for a Supporter card, reveal it, and put it into your hand. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Tackle",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Thought to be one of the first Pokémon to live in harmony with humans, it has a placid disposition."
+    },
+    "XY1_19": {
+      "ATTACKS": [
+        {
+          "NAME": "Lead",
+          "TEXT": "Search your deck for up to 2 Supporter cards, reveal them, and put them into your hand. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Charge Dash",
+          "TEXT": "You may do 20 more damage. If you do, this Pokémon does 20 damage to itself."
+        }
+      ],
+      "FLAVOR": "It can tell how its trainer is feeling by subtle shifts in the grip on its horns. This empathetic sense lets them run as if one being."
+    },
+    "XY1_20": {
+      "ATTACKS": [
+        {
+          "NAME": "Flamethrower",
+          "TEXT": "Discard an Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "A common sight in volcanic areas, it slowly slithers around in a constant search for warm places."
+    },
+    "XY1_21": {
+      "ATTACKS": [
+        {
+          "NAME": "Magma Mantle",
+          "TEXT": "You may discard the top card of your deck. If that card is a Fire Energy card, this attack does 50 more damage."
+        },
+        {
+          "NAME": "Heat Blast",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Its brittle shell occasionally spouts intense flames that circulate throughout its body."
+    },
+    "XY1_22": {
+      "ATTACKS": [
+        {
+          "NAME": "Live Coal",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Fireworks",
+          "TEXT": "Discard an Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "Very intelligent, it roasts berries before eating them. It likes to help people."
+    },
+    "XY1_23": {
+      "ATTACKS": [
+        {
+          "NAME": "Yawn",
+          "TEXT": "Your opponent's Active Pokémon is now Asleep."
+        },
+        {
+          "NAME": "Flamethrower",
+          "TEXT": "Discard a Fire Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "A flame burns inside its body. It scatters embers from its head and tail to sear its opponents."
+    },
+    "XY1_24": {
+      "ATTACKS": [
+        {
+          "NAME": "Will-O-Wisp",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Eating a twig fills it with energy, and its roomy ears give vent to air hotter than 390 degrees Fahrenheit."
+    },
+    "XY1_25": {
+      "ATTACKS": [
+        {
+          "NAME": "Clairvoyant Eye",
+          "TEXT": "Look at the top 3 cards of your deck and put them back on top of your deck in any order."
+        },
+        {
+          "NAME": "Fire Tail Slap",
+          "TEXT": "Discard a Fire Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "It has a twig stuck in its tail. With friction from its tail fur, it sets the twig on fire and launches into battle."
+    },
+    "XY1_26": {
+      "ATTACKS": [
+        {
+          "NAME": "Blaze Ball",
+          "TEXT": "This attack does 20 more damage for each Fire Energy attached to this Pokémon."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Mystical Fire",
+          "TEXT": "Once during your turn (before your attack), you may draw cards until you have 6 cards in your hand.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It gazes into the flame at the tip of its branch to achieve a focused state, which allows it to see into the future."
+    },
+    "XY1_27": {
+      "ATTACKS": [
+        {
+          "NAME": "Flame Charge",
+          "TEXT": "Search your deck for a Fire Energy card and attach it to this Pokémon. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Fire Wing",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "From its beak, it expels embers that set the tall grass on fire. Then it pounces on the bewildered prey that pop out of the grass."
+    },
+    "XY1_28": {
+      "ATTACKS": [
+        {
+          "NAME": "Devastating Wind",
+          "TEXT": "Your opponent shuffles his or her hand into his or her deck and draws 4 cards."
+        },
+        {
+          "NAME": "Flare Blitz",
+          "TEXT": "Discard all Fire Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "In the fever of an exciting battle, it showers embers from the gaps between its feathers and takes to the air."
+    },
+    "XY1_29": {
+      "ATTACKS": [
+        {
+          "NAME": "Rapid Spin",
+          "TEXT": "Switch this Pokémon with 1 of your Benched Pokémon. Then, your opponent switches his or her Active Pokémon with 1 of his or her Benched Pokémon."
+        },
+        {
+          "NAME": "Splash Bomb",
+          "TEXT": "Flip a coin. If tails, this Pokémon does 30 damage to itself."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_30": {
+      "ATTACKS": [
+        {
+          "NAME": "Hydro Bombard",
+          "TEXT": "This attack does 30 damage to 2 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        }
+      ],
+      "RULES": [
+        "Mega Evolution rule: When 1 of your Pokémon becomes a Mega Evolution Pokémon, your turn ends.",
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_31": {
+      "ATTACKS": [
+        {
+          "NAME": "Rain Splash",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Its hard shell repels any kind of attack. It is vulnerable only when its shell is open."
+    },
+    "XY1_32": {
+      "ATTACKS": [
+        {
+          "NAME": "Clamp Crush",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed and discard an Energy attached to that Pokémon."
+        },
+        {
+          "NAME": "Spike Cannon",
+          "TEXT": "Flip 5 coins. This attack does 30 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "Cloyster that live in seas with harsh tidal currents grow large, sharp spikes on their shells."
+    },
+    "XY1_33": {
+      "ATTACKS": [
+        {
+          "NAME": "Reckless Charge",
+          "TEXT": "This Pokémon does 10 damage to itself."
+        }
+      ],
+      "FLAVOR": "Even if its body is torn, it can regenerate as long as the glowing central core remains intact."
+    },
+    "XY1_34": {
+      "ATTACKS": [
+        {
+          "NAME": "Recover",
+          "TEXT": "Discard an Energy attached to this Pokémon and heal all damage from it."
+        },
+        {
+          "NAME": "Core Splash",
+          "TEXT": "If this Pokémon has any Psychic Energy attached to it, this attack does 30 more damage."
+        }
+      ],
+      "FLAVOR": "Its central core glows with the seven colors of the rainbow. Some people value the core as a gem."
+    },
+    "XY1_35": {
+      "ATTACKS": [
+        {
+          "NAME": "Seafaring",
+          "TEXT": "Flip 3 coins. For each heads, attach a Water Energy card from your discard pile to your Benched Pokémon in any way you like."
+        },
+        {
+          "NAME": "Hydro Pump",
+          "TEXT": "This attack does 20 more damage for each Water Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "They have gentle hearts. Because they rarely fight, many have been caught. Their number has dwindled."
+    },
+    "XY1_36": {
+      "ATTACKS": [
+        {
+          "NAME": "Refresh",
+          "TEXT": "Heal 30 damage and remove all Special Conditions from this Pokémon."
+        },
+        {
+          "NAME": "Spiny Rush",
+          "TEXT": "Flip a coin until you get tails. This attack does 20 more damage for each heads."
+        }
+      ],
+      "FLAVOR": "It continuously sheds and grows. The tip of its head is prized as a treasure because of its beauty."
+    },
+    "XY1_37": {
+      "ATTACKS": [
+        {
+          "NAME": "Wave Splash",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Water Splash",
+          "TEXT": "Flip a coin. If heads, this attack does 20 more damage."
+        }
+      ],
+      "FLAVOR": "The water stored inside the tuft on its head is full of nutrients. It waters plants with it using its tail."
+    },
+    "XY1_38": {
+      "ATTACKS": [
+        {
+          "NAME": "Recycle",
+          "TEXT": "Put a card from your discard pile on top of your deck."
+        },
+        {
+          "NAME": "Surf",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "The high-pressure water expelled from its tail is so powerful, it can destroy a concrete wall."
+    },
+    "XY1_39": {
+      "ATTACKS": [
+        {
+          "NAME": "Bounce",
+          "TEXT": "Flip a coin. If heads, switch this Pokémon with 1 of your Benched Pokémon."
+        }
+      ],
+      "FLAVOR": "It secretes flexible bubbles from its chest and back. The bubbles reduce the damage it would otherwise take when attacked."
+    },
+    "XY1_40": {
+      "ATTACKS": [
+        {
+          "NAME": "Lick",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        }
+      ],
+      "FLAVOR": "It can throw bubble-covered pebbles with precise control, hitting empty cans up to a hundred feet away."
+    },
+    "XY1_41": {
+      "ATTACKS": [
+        {
+          "NAME": "Mist Slash",
+          "TEXT": "This attack's damage isn't affected by Weakness, Resistance, or any other effects on your opponent's Active Pokémon."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Water Shuriken",
+          "TEXT": "Once during your turn (before your attack), you may discard a Water Energy card from your hand. If you do, put 3 damage counters on 1 of your opponent's Pokémon.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It creates throwing stars out of compressed water. When it spins them and throws them at high speed, these stars can split metal in two."
+    },
+    "XY1_42": {
+      "ATTACKS": [
+        {
+          "NAME": "Nuzzle",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        },
+        {
+          "NAME": "Quick Attack",
+          "TEXT": "Flip a coin. If heads, this attack does 10 more damage."
+        }
+      ],
+      "FLAVOR": "It raises its tail to check its surroundings. The tail is sometimes struck by lightning in this pose."
+    },
+    "XY1_43": {
+      "ATTACKS": [
+        {
+          "NAME": "Circle Circuit",
+          "TEXT": "This attack does 20 damage times the number of your Benched Pokémon."
+        },
+        {
+          "NAME": "Thunderbolt",
+          "TEXT": "Discard all Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "When its electricity builds, its muscles are stimulated, and it becomes more aggressive than usual."
+    },
+    "XY1_44": {
+      "ATTACKS": [
+        {
+          "NAME": "Rollout",
+          "TEXT": ""
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Destiny Burst",
+          "TEXT": "If this Pokémon is your Active Pokémon and is Knocked Out by damage from an opponent's attack, flip a coin. If heads, put 5 damage counters on the Attacking Pokémon.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It was discovered when Poké Balls were introduced. It is said that there is some connection."
+    },
+    "XY1_45": {
+      "ATTACKS": [
+        {
+          "NAME": "Eerie Impulse",
+          "TEXT": "Flip a coin. If heads, discard an Energy attached to 1 of your opponent's Pokémon."
+        },
+        {
+          "NAME": "Rollout",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It explodes in response to even minor stimuli. It is feared, with the nickname of \"The Bomb Ball.\""
+    },
+    "XY1_46": {
+      "ATTACKS": [
+        {
+          "NAME": "Energy Glide",
+          "TEXT": "Search your deck for a Lightning Energy card and attach it to this Pokémon. Shuffle your deck afterward. If you attached Energy in this way, switch this Pokémon with 1 of your Benched Pokémon."
+        },
+        {
+          "NAME": "Electron Crush",
+          "TEXT": "You may discard an Energy attached to this Pokémon. If you do, this attack does 30 more damage."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_47": {
+      "ATTACKS": [
+        {
+          "NAME": "Bite",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "The older it gets, the longer it grows. At night, it wraps its long body around tree branches to rest."
+    },
+    "XY1_48": {
+      "ATTACKS": [
+        {
+          "NAME": "Gastro Acid",
+          "TEXT": "The Defending Pokémon has no Abilities until the end of your next turn."
+        },
+        {
+          "NAME": "Poison Jab",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned."
+        }
+      ],
+      "FLAVOR": "The pattern on its belly appears to be a frightening face. Weak foes will flee just at the sight of the pattern."
+    },
+    "XY1_49": {
+      "ATTACKS": [
+        {
+          "NAME": "Splash",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It bounces constantly, using its tail like a spring. The shock of bouncing keeps its heart beating."
+    },
+    "XY1_50": {
+      "ATTACKS": [
+        {
+          "NAME": "Tricky Steps",
+          "TEXT": "You may move an Energy attached to your opponent's Active Pokémon to 1 of your opponent's Benched Pokémon."
+        },
+        {
+          "NAME": "Psybeam",
+          "TEXT": "Your opponent's Active Pokémon is now Confused."
+        }
+      ],
+      "FLAVOR": "It uses black pearls to amplify its psychic power. It does a strange dance to control foes' minds."
+    },
+    "XY1_51": {
+      "ATTACKS": [
+        {
+          "NAME": "Poison Sting",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned."
+        }
+      ],
+      "FLAVOR": "It discovers what is going on around it by using the feelers on its head and tail. It is brutally aggressive."
+    },
+    "XY1_52": {
+      "ATTACKS": [
+        {
+          "NAME": "Continuous Tumble",
+          "TEXT": "Flip a coin until you get tails. This attack does 30 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "Protected by a hard shell, it spins its body like a wheel and crashes furiously into its enemies."
+    },
+    "XY1_53": {
+      "ATTACKS": [
+        {
+          "NAME": "Random Peck",
+          "TEXT": "Flip 2 coins. This attack does 20 more damage for each heads."
+        },
+        {
+          "NAME": "Poison Ring",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned. That Pokémon can't retreat during your opponent's next turn."
+        }
+      ],
+      "FLAVOR": "It clasps its prey with the claws on its neck until it stops moving. Then it finishes it off with deadly poison."
+    },
+    "XY1_54": {
+      "ATTACKS": [
+        {
+          "NAME": "Astonish",
+          "TEXT": "Choose a random card from your opponent's hand. Your opponent reveals that card and shuffles it into his or her deck."
+        },
+        {
+          "NAME": "Hook",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "These Pokémon are created when spirits possess rotten tree stumps. They prefer to live in abandoned forests."
+    },
+    "XY1_55": {
+      "ATTACKS": [
+        {
+          "NAME": "Tree Slam",
+          "TEXT": "This attack does 20 damage to 2 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Forest's Curse",
+          "TEXT": "As long as this Pokémon is your Active Pokémon, your opponent can't play any Item cards from his or her hand.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It can control trees at will. It will trap people who harm the forest, so they can never leave."
+    },
+    "XY1_56": {
+      "ATTACKS": [
+        {
+          "NAME": "Confuse Ray",
+          "TEXT": "Your opponent's Active Pokémon is now Confused."
+        }
+      ],
+      "FLAVOR": "The pumpkin body is inhabited by a spirit trapped in this world. As the sun sets, it becomes restless and active."
+    },
+    "XY1_57": {
+      "ATTACKS": [
+        {
+          "NAME": "Eerie Voice",
+          "TEXT": "Put 2 damage counters on each of your opponent's Pokémon."
+        },
+        {
+          "NAME": "Spirit Scream",
+          "TEXT": "Put damage counters on both Active Pokémon until the remaining HP of each Pokémon is 10."
+        }
+      ],
+      "FLAVOR": "Singing in eerie voices, they wander town streets on the night of the new moon. Anyone who hears their song is cursed."
+    },
+    "XY1_58": {
+      "ATTACKS": [
+        {
+          "NAME": "Mine",
+          "TEXT": "Look at the top card of your opponent's deck. Then, you may have your opponent shuffle his or her deck."
+        },
+        {
+          "NAME": "Mud-Slap",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Lives about one yard underground where it feeds on plant roots. It sometimes appears aboveground."
+    },
+    "XY1_59": {
+      "ATTACKS": [
+        {
+          "NAME": "Earthquake",
+          "TEXT": "This attack does 10 damage to each of your Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        },
+        {
+          "NAME": "Rock Tumble",
+          "TEXT": "This attack's damage isn't affected by Resistance."
+        }
+      ],
+      "FLAVOR": "In battle, it digs through the ground and strikes the unsuspecting foe from an unexpected direction."
+    },
+    "XY1_60": {
+      "ATTACKS": [
+        {
+          "NAME": "Dig Out",
+          "TEXT": "Discard the top card of your deck. If that card is a Fighting Energy card, attach it to this Pokémon."
+        },
+        {
+          "NAME": "Horn Drill",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Strong, but not too bright, this Pokémon can shatter even a skyscraper with its charging Tackles."
+    },
+    "XY1_61": {
+      "ATTACKS": [
+        {
+          "NAME": "Horn Drill",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Mad Mountain",
+          "TEXT": "Flip 2 coins. If both are heads, discard the top card of your opponent's deck for each damage counter on this Pokémon."
+        }
+      ],
+      "FLAVOR": "Protected by an armor-like hide, it is capable of living in molten lava of 3,600 degrees Fahrenheit."
+    },
+    "XY1_62": {
+      "ATTACKS": [
+        {
+          "NAME": "Rock Blast",
+          "TEXT": "Flip a coin for each Fighting Energy attached to this Pokémon. This attack does 50 damage times the number of heads."
+        },
+        {
+          "NAME": "Rock Wrecker",
+          "TEXT": "This attack's damage isn't affected by Weakness or Resistance. This Pokémon can't attack during your next turn."
+        }
+      ],
+      "FLAVOR": "From holes in its palms, it fires out Geodude. Its carapace can withstand volcanic eruptions."
+    },
+    "XY1_63": {
+      "ATTACKS": [
+        {
+          "NAME": "Double Draw",
+          "TEXT": "Draw 2 cards."
+        },
+        {
+          "NAME": "Moonblast",
+          "TEXT": "During your opponent's next turn, any damage done by attacks from the Defending Pokémon is reduced by 20 (before applying Weakness and Resistance)."
+        }
+      ],
+      "FLAVOR": "Because it turns active on nights of the full moon, it is said to have some link to the lunar phases."
+    },
+    "XY1_64": {
+      "ATTACKS": [
+        {
+          "NAME": "Cosmic Spin",
+          "TEXT": "If Lunatone is on your Bench, this attack does 30 more damage."
+        },
+        {
+          "NAME": "Solar Beam",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Solar energy is the source of its power, so it is strong during the daytime. When it spins, its body shines."
+    },
+    "XY1_65": {
+      "ATTACKS": [
+        {
+          "NAME": "Pummel",
+          "TEXT": "Flip a coin. If heads, this attack does 20 more damage."
+        }
+      ],
+      "FLAVOR": "These Pokémon appear at building sites and help out with construction. They always carry squared logs."
+    },
+    "XY1_66": {
+      "ATTACKS": [
+        {
+          "NAME": "Pummel",
+          "TEXT": "Flip a coin. If heads, this attack does 20 more damage."
+        },
+        {
+          "NAME": "Hammer Arm",
+          "TEXT": "Discard the top card of your opponent's deck."
+        }
+      ],
+      "FLAVOR": "With strengthened bodies, they skillfully wield steel beams to take down buildings."
+    },
+    "XY1_67": {
+      "ATTACKS": [
+        {
+          "NAME": "Wake-Up Slap",
+          "TEXT": "If your opponent's Active Pokémon is affected by a Special Condition, this attack does 60 more damage. Then, remove all Special Conditions from that Pokémon."
+        },
+        {
+          "NAME": "Dynamic Punch",
+          "TEXT": "Flip a coin. If heads, this attack does 40 more damage and your opponent's Active Pokémon is now Confused."
+        }
+      ],
+      "FLAVOR": "It is thought that Conkeldurr taught humans how to make concrete more than 2,000 years ago."
+    },
+    "XY1_68": {
+      "ATTACKS": [
+        {
+          "NAME": "Filch",
+          "TEXT": "Draw a card."
+        },
+        {
+          "NAME": "Rip Claw",
+          "TEXT": "Flip a coin. If heads, discard an Energy attached to your opponent's Active Pokémon."
+        }
+      ],
+      "FLAVOR": "It hides in the darkness of caves. Its diet of gems has transformed its eyes into gemstones."
+    },
+    "XY1_69": {
+      "ATTACKS": [
+        {
+          "NAME": "Ram",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Darkness Fang",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It moves along below the sand's surface, except for its nose and eyes. A dark membrane shields its eyes from the sun."
+    },
+    "XY1_70": {
+      "ATTACKS": [
+        {
+          "NAME": "Crunch",
+          "TEXT": "Flip a coin. If heads, discard an Energy attached to your opponent's Active Pokémon."
+        },
+        {
+          "NAME": "Darkness Fang",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "They live in groups of a few individuals. Protective membranes shield their eyes from sandstorms."
+    },
+    "XY1_71": {
+      "ATTACKS": [
+        {
+          "NAME": "Bother",
+          "TEXT": "Flip a coin. If heads, your opponent can't play any Supporter cards from his or her hand during his or her next turn."
+        },
+        {
+          "NAME": "Knock Back",
+          "TEXT": "Your opponent switches his or her Active Pokémon with 1 of his or her Benched Pokémon."
+        }
+      ],
+      "FLAVOR": "Very violent Pokémon, they try to clamp down on anything that moves in front of their eyes."
+    },
+    "XY1_72": {
+      "ATTACKS": [
+        {
+          "NAME": "Scratch",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Nasty Plot",
+          "TEXT": "Search your deck for a card and put it into your hand. Shuffle your deck afterward."
+        }
+      ],
+      "FLAVOR": "It changes so it looks like its foe, tricks it, and then uses that opportunity to flee."
+    },
+    "XY1_73": {
+      "ATTACKS": [
+        {
+          "NAME": "Corner",
+          "TEXT": "The Defending Pokémon can't retreat during your opponent's next turn."
+        },
+        {
+          "NAME": "Night Claw",
+          "TEXT": "Flip a coin. If tails, discard 2 Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "Each has the ability to fool a large group of people simultaneously. They protect their lair with illusory scenery."
+    },
+    "XY1_74": {
+      "ATTACKS": [
+        {
+          "NAME": "Confusion Wave",
+          "TEXT": "Both Active Pokémon are now Confused."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Upside-Down Evolution",
+          "TEXT": "Once during your turn (before your attack), if this Pokémon is Confused, you may search your deck for a card that evolves from this Pokémon and put it onto this Pokémon. (This counts as evolving this Pokémon.) Shuffle your deck afterward.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "Opponents who stare at the flashing of the light-emitting spots on its body become dazed and lose their will to fight."
+    },
+    "XY1_75": {
+      "ATTACKS": [
+        {
+          "NAME": "Tackle",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Puncture",
+          "TEXT": "This attack's damage isn't affected by Resistance."
+        }
+      ],
+      "FLAVOR": "Opponents who stare at the flashing of the light-emitting spots on its body become dazed and lose their will to fight."
+    },
+    "XY1_76": {
+      "ATTACKS": [
+        {
+          "NAME": "Mental Trash",
+          "TEXT": "Your opponent flips 4 coins. For each tails, he or she discards a card from his or her hand."
+        },
+        {
+          "NAME": "Distortion Beam",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Asleep. If tails, your opponent's Active Pokémon is now Confused."
+        }
+      ],
+      "FLAVOR": "It wields the most compelling hypnotic powers of any Pokémon, and it forces others to do whatever it wants."
+    },
+    "XY1_77": {
+      "ATTACKS": [
+        {
+          "NAME": "Mental Panic",
+          "TEXT": "If the Defending Pokémon tries to attack during your opponent's next turn, your opponent flips a coin. If tails, that attack does nothing."
+        },
+        {
+          "NAME": "Puncture",
+          "TEXT": "This attack's damage isn't affected by Resistance."
+        }
+      ],
+      "FLAVOR": "It wields the most compelling hypnotic powers of any Pokémon, and it forces others to do whatever it wants."
+    },
+    "XY1_78": {
+      "ATTACKS": [
+        {
+          "NAME": "Oblivion Wing",
+          "TEXT": "Attach a Darkness Energy card from your discard pile to 1 of your Benched Pokémon."
+        },
+        {
+          "NAME": "Darkness Blade",
+          "TEXT": "Flip a coin. If tails, this Pokémon can't attack during your next turn."
+        }
+      ],
+      "FLAVOR": "When this legendary Pokémon's wings and tail feathers spread wide and glow red, it absorbs the life force of all living creatures."
+    },
+    "XY1_79": {
+      "ATTACKS": [
+        {
+          "NAME": "Evil Ball",
+          "TEXT": "This attack does 20 more damage times the amount of Energy attached to both Active Pokémon."
+        },
+        {
+          "NAME": "Y Cyclone",
+          "TEXT": "Move an Energy from this Pokémon to 1 of your Benched Pokémon."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_80": {
+      "ATTACKS": [
+        {
+          "NAME": "Joust",
+          "TEXT": "Before doing damage, discard all Pokémon Tool cards attached to your opponent's Active Pokémon."
+        },
+        {
+          "NAME": "Tailspin Piledriver",
+          "TEXT": "If your opponent's Active Pokémon already has any damage counters on it, this attack does 40 more damage."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_81": {
+      "ATTACKS": [
+        {
+          "NAME": "Cut Down",
+          "TEXT": "Flip a coin. If heads, discard an Energy attached to your opponent's Active Pokémon."
+        },
+        {
+          "NAME": "Metal Claw",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Blades comprise this Pokémon's entire body. If battling dulls the blades, it sharpens them on stones by the river."
+    },
+    "XY1_82": {
+      "ATTACKS": [
+        {
+          "NAME": "Metal Sound",
+          "TEXT": "Your opponent's Active Pokémon is now Confused."
+        },
+        {
+          "NAME": "Metal Wallop",
+          "TEXT": "During your next turn, this Pokémon's Metal Wallop attack does 40 more damage (before applying Weakness and Resistance)."
+        }
+      ],
+      "FLAVOR": "This pitiless Pokémon commands a group of Pawniard to hound prey into immobility. It then moves in to finish the prey off."
+    },
+    "XY1_83": {
+      "ATTACKS": [
+        {
+          "NAME": "Pierce",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "Apparently this Pokémon is born when a departed spirit inhabits a sword. It attaches itself to people and drinks their life force."
+    },
+    "XY1_84": {
+      "ATTACKS": [
+        {
+          "NAME": "Dual Blades",
+          "TEXT": "Flip 2 coins. This attack does 30 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "When Honedge evolves, it divides into two swords, which cooperate via telepathy to coordinate attacks and slash their enemies to ribbons."
+    },
+    "XY1_85": {
+      "ATTACKS": [
+        {
+          "NAME": "Buster Swing",
+          "TEXT": "This attack's damage isn't affected by Resistance."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Stance Change",
+          "TEXT": "Once during your turn (before your attack), you may switch this Pokémon with an Aegislash in your hand. (Any cards attached to this Pokémon, damage counters, Special Conditions, turns in play, and any other effects remain on the new Pokémon.)",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "Generations of kings were attended by these Pokémon, which used their spectral power to manipulate and control people and Pokémon."
+    },
+    "XY1_86": {
+      "ATTACKS": [
+        {
+          "NAME": "King's Shield",
+          "TEXT": "Prevent all damage done to this Pokémon by attacks during your opponent's next turn. This Pokémon can't use King's Shield during your next turn."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Stance Change",
+          "TEXT": "Once during your turn (before your attack), you may switch this Pokémon with an Aegislash in your hand. (Any cards attached to this Pokémon, damage counters, Special Conditions, turns in play, and any other effects remain on the new Pokémon.)",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "Generations of kings were attended by these Pokémon, which used their spectral power to manipulate and control people and Pokémon."
+    },
+    "XY1_87": {
+      "ATTACKS": [
+        {
+          "NAME": "Rollout",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Heartfelt Song",
+          "TEXT": "Discard a Darkness Energy attached to your opponent's Active Pokémon."
+        }
+      ],
+      "FLAVOR": "It captivates foes with its huge, round eyes, then lulls them to sleep by singing a soothing melody."
+    },
+    "XY1_88": {
+      "ATTACKS": [
+        {
+          "NAME": "Body Slam",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        }
+      ],
+      "FLAVOR": "It captivates foes with its huge, round eyes, then lulls them to sleep by singing a soothing melody."
+    },
+    "XY1_89": {
+      "ATTACKS": [
+        {
+          "NAME": "Gather Energy",
+          "TEXT": "Search your deck for a basic Energy card and attach it to 1 of your Pokémon. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Hocus Pinkus",
+          "TEXT": "The Defending Pokémon can't attack during your opponent's next turn."
+        }
+      ],
+      "FLAVOR": "Their fur feels so good that if two of them snuggle together, they won't want to be separated."
+    },
+    "XY1_90": {
+      "ATTACKS": [
+        {
+          "NAME": "Balloon Barrage",
+          "TEXT": "This attack does 20 damage times the amount of Energy attached to this Pokémon."
+        },
+        {
+          "NAME": "Double-Edge",
+          "TEXT": "This Pokémon does 10 damage to itself."
+        }
+      ],
+      "FLAVOR": "Their fur feels so good that if two of them snuggle together, they won't want to be separated."
+    },
+    "XY1_91": {
+      "ATTACKS": [
+        {
+          "NAME": "Massage",
+          "TEXT": "Heal 60 damage from 1 of your Benched Pokémon."
+        },
+        {
+          "NAME": "Slap Down",
+          "TEXT": "Flip 2 coins. This attack does 20 more damage for each heads."
+        }
+      ],
+      "FLAVOR": "Emanations from its fingertips solidify the air into invisible walls that repel even harsh attacks."
+    },
+    "XY1_92": {
+      "ATTACKS": [
+        {
+          "NAME": "Sweet Scent",
+          "TEXT": "Heal 20 damage from 1 of your Pokémon."
+        },
+        {
+          "NAME": "Flop",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It emits a scent that enraptures those who smell it. This fragrance changes depending on what it has eaten."
+    },
+    "XY1_93": {
+      "ATTACKS": [
+        {
+          "NAME": "Fairy Wind",
+          "TEXT": ""
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Fairy Transfer",
+          "TEXT": "As often as you like during your turn (before your attack), you may move a Fairy Energy attached to 1 of your Pokémon to another of your Pokémon.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It devises various scents, pleasant and unpleasant, and emits scents that its enemies dislike in order to gain an edge in battle."
+    },
+    "XY1_94": {
+      "ATTACKS": [
+        {
+          "NAME": "Tackle",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Fairy Wind",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "To entangle its opponents in battle, it extrudes white threads as sweet and as sticky as cotton candy."
+    },
+    "XY1_95": {
+      "ATTACKS": [
+        {
+          "NAME": "Draining Kiss",
+          "TEXT": "Heal 30 damage from this Pokémon."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Sweet Veil",
+          "TEXT": "Each of your Pokémon that has any Fairy Energy attached to it can't be affected by any Special Conditions. (Remove any Special Conditions affecting those Pokémon.)",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "It can distinguish the faintest of scents. It puts its sensitive sense of smell to use by helping pastry chefs in their work."
+    },
+    "XY1_96": {
+      "ATTACKS": [
+        {
+          "NAME": "Geomancy",
+          "TEXT": "Choose 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a Fairy Energy card and attach it to that Pokémon. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Rainbow Spear",
+          "TEXT": "Discard an Energy attached to this Pokémon."
+        }
+      ],
+      "FLAVOR": "Legends say it can share eternal life. It slept for a thousand years in the form of a tree before its revival."
+    },
+    "XY1_97": {
+      "ATTACKS": [
+        {
+          "NAME": "Break Through",
+          "TEXT": "This attack does 30 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        },
+        {
+          "NAME": "X Blast",
+          "TEXT": "This Pokémon can't use X Blast during your next turn."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_98": {
+      "ATTACKS": [
+        {
+          "NAME": "Double Hit",
+          "TEXT": "Flip 2 coins. This attack does 30 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "A two-headed Pokémon that was discovered as a sudden mutation. It runs at a pace of over 60 miles per hour."
+    },
+    "XY1_99": {
+      "ATTACKS": [
+        {
+          "NAME": "Rage",
+          "TEXT": "This attack does 10 more damage for each damage counter on this Pokémon."
+        },
+        {
+          "NAME": "Endeavor",
+          "TEXT": "Flip 2 coins. This attack does 20 more damage for each heads."
+        }
+      ],
+      "FLAVOR": "An enemy that takes its eyes off any of the three heads—even for a second—will get pecked severely."
+    },
+    "XY1_100": {
+      "ATTACKS": [
+        {
+          "NAME": "Take Down",
+          "TEXT": "This Pokémon does 10 damage to itself."
+        },
+        {
+          "NAME": "Seething Anger",
+          "TEXT": "Flip a coin for each damage counter on this Pokémon. This attack does 30 damage times the number of heads."
+        }
+      ],
+      "FLAVOR": "After heightening its will to fight by whipping itself with its three tails, it charges at full speed."
+    },
+    "XY1_101": {
+      "ATTACKS": [
+        {
+          "NAME": "Glare",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        },
+        {
+          "NAME": "Second Bite",
+          "TEXT": "This attack does 10 more damage for each damage counter on your opponent's Active Pokémon."
+        }
+      ],
+      "FLAVOR": "When spotted, this Pokémon escapes backwards by furiously boring into the ground with its tail."
+    },
+    "XY1_102": {
+      "ATTACKS": [
+        {
+          "NAME": "Aerial Ace",
+          "TEXT": "Flip a coin. If heads, this attack does 30 more damage."
+        }
+      ],
+      "FLAVOR": "It has a gutsy spirit that makes it bravely take on tough foes. It flies in search of warm climates."
+    },
+    "XY1_103": {
+      "ATTACKS": [
+        {
+          "NAME": "Wing Attack",
+          "TEXT": ""
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Drive Off",
+          "TEXT": "Once during your turn (before your attack), you may have your opponent switch his or her Active Pokémon with 1 of his or her Benched Pokémon.",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "If its two tail feathers are standing at attention, it is proof of good health. It soars elegantly in the sky."
+    },
+    "XY1_104": {
+      "ATTACKS": [
+        {
+          "NAME": "Heal Bell",
+          "TEXT": "Heal 10 damage from each of your Pokémon."
+        },
+        {
+          "NAME": "Tail Whap",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "It can't stop itself from chasing moving things, and it runs in a circle, chasing its own tail."
+    },
+    "XY1_105": {
+      "ATTACKS": [
+        {
+          "NAME": "Energy Salon",
+          "TEXT": "Search your deck for up to 3 different types of basic Energy cards, reveal them, and put them into your hand. Shuffle your deck afterward."
+        },
+        {
+          "NAME": "Fake Out",
+          "TEXT": "Flip a coin. If heads, your opponent's Active Pokémon is now Paralyzed."
+        }
+      ],
+      "FLAVOR": "It dislikes dirty places. It often searches for a comfortable place in which to groom itself."
+    },
+    "XY1_106": {
+      "ATTACKS": [
+        {
+          "NAME": "Hyper Fang",
+          "TEXT": "Flip a coin. If tails, this attack does nothing."
+        }
+      ],
+      "FLAVOR": "With nerves of steel, nothing can perturb it. It is more agile and active than it appears."
+    },
+    "XY1_107": {
+      "ATTACKS": [
+        {
+          "NAME": "Double Headbutt",
+          "TEXT": "Flip 2 coins. This attack does 30 damage times the number of heads."
+        },
+        {
+          "NAME": "Hypno Headbutt",
+          "TEXT": "You may do 30 more damage. If you do, this Pokémon is now Asleep."
+        }
+      ],
+      "FLAVOR": "It busily makes its nest with stacks of branches and roots it has cut up with its sharp incisors."
+    },
+    "XY1_108": {
+      "ATTACKS": [
+        {
+          "NAME": "Tackle",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Bite",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "The long hair around its face provides an amazing radar that lets it sense subtle changes in its surroundings."
+    },
+    "XY1_109": {
+      "ATTACKS": [
+        {
+          "NAME": "Bite",
+          "TEXT": ""
+        },
+        {
+          "NAME": "Jump On",
+          "TEXT": "Flip a coin. If heads, this attack does 20 more damage."
+        }
+      ],
+      "FLAVOR": "This very loyal Pokémon helps Trainers, and it also takes care of other Pokémon."
+    },
+    "XY1_110": {
+      "ATTACKS": [
+        {
+          "NAME": "Bite Off",
+          "TEXT": "If your opponent's Active Pokémon is a Pokémon-EX, this attack does 60 more damage."
+        },
+        {
+          "NAME": "Wild Barking",
+          "TEXT": "This attack does 20 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        }
+      ],
+      "FLAVOR": "It rescues people stranded by blizzards in the mountains. Its shaggy fur shields it from the cold."
+    },
+    "XY1_111": {
+      "ATTACKS": [
+        {
+          "NAME": "Dig",
+          "TEXT": "Flip a coin. If heads, prevent all effects of attacks, including damage, done to this Pokémon during your opponent's next turn."
+        }
+      ],
+      "FLAVOR": "They use their large ears to dig burrows. They will dig the whole night through."
+    },
+    "XY1_112": {
+      "ATTACKS": [
+        {
+          "NAME": "Pickup",
+          "TEXT": "Put 2 Item cards from your discard pile into your hand."
+        },
+        {
+          "NAME": "Dig",
+          "TEXT": "Flip a coin. If heads, prevent all effects of attacks, including damage, done to this Pokémon during your opponent's next turn."
+        }
+      ],
+      "FLAVOR": "With their powerful ears, they can heft boulders of a ton or more with ease. They can be a big help at construction sites."
+    },
+    "XY1_113": {
+      "ATTACKS": [
+        {
+          "NAME": "Me First",
+          "TEXT": "Draw a card."
+        },
+        {
+          "NAME": "Peck",
+          "TEXT": ""
+        }
+      ],
+      "FLAVOR": "These friendly Pokémon send signals to one another with beautiful chirps and tail-feather movements."
+    },
+    "XY1_114": {
+      "ATTACKS": [
+        {
+          "NAME": "Energy Cutoff",
+          "TEXT": "Flip a coin. If heads, discard an Energy attached to your opponent's Active Pokémon."
+        }
+      ],
+      "ABILITIES": [
+        {
+          "NAME": "Fur Coat",
+          "TEXT": "Any damage done to this Pokémon by attacks is reduced by 20 (after applying Weakness and Resistance).",
+          "TYPE": "Ability"
+        }
+      ],
+      "FLAVOR": "Trimming its fluffy fur not only makes it more elegant but also increases the swiftness of its movements."
+    },
+    "XY1_115": {
+      "EFFECT": "Shuffle 1 of your Pokémon and all cards attached to it into your deck.",
+      "RULES": [
+        "Shuffle 1 of your Pokémon and all cards attached to it into your deck.",
+        "You may play only 1 Supporter card during your turn (before your attack)."
+      ]
+    },
+    "XY1_116": {
+      "EFFECT": "Search your deck for a card that evolves from 1 of your Pokémon and put it onto that Pokémon. (This counts as evolving that Pokémon.) Shuffle your deck afterward. You can't use this card during your first turn or on a Pokémon that was put into play this turn.",
+      "RULES": [
+        "Search your deck for a card that evolves from 1 of your Pokémon and put it onto that Pokémon. (This counts as evolving that Pokémon.) Shuffle your deck afterward. You can't use this card during your first turn or on a Pokémon that was put into play this turn.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_117": {
+      "EFFECT": "Each Pokémon that has any Fairy Energy attached to it (both yours and your opponent's) has no Retreat Cost.",
+      "RULES": [
+        "Each Pokémon that has any Fairy Energy attached to it (both yours and your opponent's) has no Retreat Cost.",
+        "This card stays in play when you play it. Discard this card if another Stadium card comes into play. If another card with the same name is in play, you can't play this card."
+      ]
+    },
+    "XY1_118": {
+      "EFFECT": "Look at the top 7 cards of your deck. You may reveal a Pokémon you find there and put it into your hand. Shuffle the other cards back into your deck.",
+      "RULES": [
+        "Look at the top 7 cards of your deck. You may reveal a Pokémon you find there and put it into your hand. Shuffle the other cards back into your deck.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_119": {
+      "EFFECT": "Any damage done to the Pokémon this card is attached to by an opponent's attack is reduced by 20 (after applying Weakness and Resistance).",
+      "RULES": [
+        "Attach a Pokémon Tool to 1 of your Pokémon that doesn't already have a Pokémon Tool attached to it.",
+        "Any damage done to the Pokémon this card is attached to by an opponent's attack is reduced by 20 (after applying Weakness and Resistance).",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_120": {
+      "EFFECT": "Put a Pokémon from your discard pile on top of your deck.",
+      "RULES": [
+        "Put a Pokémon from your discard pile on top of your deck.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_121": {
+      "EFFECT": "The attacks of the Pokémon this card is attached to do 20 more damage to your opponent's Active Pokémon (before applying Weakness and Resistance).",
+      "RULES": [
+        "Attach a Pokémon Tool to 1 of your Pokémon that doesn't already have a Pokémon Tool attached to it.",
+        "The attacks of the Pokémon this card is attached to do 20 more damage to your opponent's Active Pokémon (before applying Weakness and Resistance).",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_122": {
+      "EFFECT": "Discard your hand and draw 7 cards.",
+      "RULES": [
+        "Discard your hand and draw 7 cards.",
+        "You may play only 1 Supporter card during your turn (before your attack)."
+      ]
+    },
+    "XY1_123": {
+      "EFFECT": "Search your deck for up to 2 basic Energy cards, reveal them, and put them into your hand. Shuffle your deck afterward.",
+      "RULES": [
+        "Search your deck for up to 2 basic Energy cards, reveal them, and put them into your hand. Shuffle your deck afterward.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_124": {
+      "EFFECT": "Your opponent shuffles his or her hand into his or her deck and draws 4 cards.",
+      "RULES": [
+        "Your opponent shuffles his or her hand into his or her deck and draws 4 cards.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_125": {
+      "EFFECT": "Flip a coin. If heads, draw 3 cards.",
+      "RULES": [
+        "Flip a coin. If heads, draw 3 cards.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_126": {
+      "EFFECT": "Each Pokémon that has any Darkness Energy attached to it (both yours and your opponent's) has no Weakness.",
+      "RULES": [
+        "Each Pokémon that has any Darkness Energy attached to it (both yours and your opponent's) has no Weakness.",
+        "This card stays in play when you play it. Discard this card if another Stadium card comes into play. If another card with the same name is in play, you can't play this card."
+      ]
+    },
+    "XY1_127": {
+      "EFFECT": "Shuffle your hand into your deck. Then, draw 5 cards.",
+      "RULES": [
+        "Shuffle your hand into your deck. Then, draw 5 cards.",
+        "You may play only 1 Supporter card during your turn (before your attack)."
+      ]
+    },
+    "XY1_128": {
+      "EFFECT": "Heal 60 damage from 1 of your Pokémon. If you do, discard an Energy attached to that Pokémon.",
+      "RULES": [
+        "Heal 60 damage from 1 of your Pokémon. If you do, discard an Energy attached to that Pokémon.",
+        "You may play as many Item cards as you like during your turn (before your attack)."
+      ]
+    },
+    "XY1_129": {
+      "EFFECT": "Discard an Energy attached to your opponent's Active Pokémon.",
+      "RULES": [
+        "Discard an Energy attached to your opponent's Active Pokémon.",
+        "You may play only 1 Supporter card during your turn (before your attack)."
+      ]
+    },
+    "XY1_130": {
+      "EFFECT": "Double Colorless Energy provides ColorlessColorless Energy.",
+      "RULES": [
+        "Double Colorless Energy provides ColorlessColorless Energy."
+      ]
+    },
+    "XY1_131": {
+      "EFFECT": "This card provides Colorless Energy. While in play, this card provides every type of Energy but provides only 1 Energy at a time. When you attach this card from your hand to 1 of your Pokémon, put 1 damage counter on that Pokémon.",
+      "RULES": [
+        "This card provides Colorless Energy. While in play, this card provides every type of Energy but provides only 1 Energy at a time. When you attach this card from your hand to 1 of your Pokémon, put 1 damage counter on that Pokémon."
+      ]
+    },
+    "XY1_141": {
+      "ATTACKS": [
+        {
+          "NAME": "Poison Powder",
+          "TEXT": "Your opponent's Active Pokémon is now Poisoned."
+        },
+        {
+          "NAME": "Jungle Hammer",
+          "TEXT": "Heal 30 damage from this Pokémon."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_142": {
+      "ATTACKS": [
+        {
+          "NAME": "Rapid Spin",
+          "TEXT": "Switch this Pokémon with 1 of your Benched Pokémon. Then, your opponent switches his or her Active Pokémon with 1 of his or her Benched Pokémon."
+        },
+        {
+          "NAME": "Splash Bomb",
+          "TEXT": "Flip a coin. If tails, this Pokémon does 30 damage to itself."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_143": {
+      "ATTACKS": [
+        {
+          "NAME": "Energy Glide",
+          "TEXT": "Search your deck for a Lightning Energy card and attach it to this Pokémon. Shuffle your deck afterward. If you attached Energy in this way, switch this Pokémon with 1 of your Benched Pokémon."
+        },
+        {
+          "NAME": "Electron Crush",
+          "TEXT": "You may discard an Energy attached to this Pokémon. If you do, this attack does 30 more damage."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_144": {
+      "ATTACKS": [
+        {
+          "NAME": "Evil Ball",
+          "TEXT": "This attack does 20 more damage times the amount of Energy attached to both Active Pokémon."
+        },
+        {
+          "NAME": "Y Cyclone",
+          "TEXT": "Move an Energy from this Pokémon to 1 of your Benched Pokémon."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_145": {
+      "ATTACKS": [
+        {
+          "NAME": "Joust",
+          "TEXT": "Before doing damage, discard all Pokémon Tool cards attached to your opponent's Active Pokémon."
+        },
+        {
+          "NAME": "Tailspin Piledriver",
+          "TEXT": "If your opponent's Active Pokémon already has any damage counters on it, this attack does 40 more damage."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_146": {
+      "ATTACKS": [
+        {
+          "NAME": "Break Through",
+          "TEXT": "This attack does 30 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"
+        },
+        {
+          "NAME": "X Blast",
+          "TEXT": "This Pokémon can't use X Blast during your next turn."
+        }
+      ],
+      "RULES": [
+        "Pokémon-EX rule: When a Pokémon-EX has been Knocked Out, your opponent takes 2 Prize cards."
+      ]
+    },
+    "XY1_132": {},
+    "XY1_133": {},
+    "XY1_134": {},
+    "XY1_135": {},
+    "XY1_136": {},
+    "XY1_137": {},
+    "XY1_138": {},
+    "XY1_139": {},
+    "XY1_140": {}
+  }
+}

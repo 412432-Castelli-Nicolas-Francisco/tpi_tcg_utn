@@ -1,0 +1,75 @@
+<div
+  class="pack-wrapper"
+  [class.has-image]="!!theme().imageUrl"
+>
+  <article
+    class="pack-card"
+    [class.classic]="isClassic()"
+    [class.compact]="compact()"
+    [class.large]="large()"
+    [class.rarity-common]="rarity() === 'common'"
+    [class.rarity-uncommon]="rarity() === 'uncommon'"
+    [class.rarity-rare]="rarity() === 'rare'"
+    [style.--pack-border]="normalizedBorderColor"
+    [style.--pack-glow]="theme().packColors.glow"
+    [style.--pack-c1]="theme().packColors.c1"
+    [style.--pack-c2]="theme().packColors.c2"
+    [style.--pack-border-width.px]="borderWidth()"
+  >
+    @if (showBadges() && theme().hot) {
+      <span class="hot-badge">
+        <span class="hot-text" aria-hidden="true">&bull; HOT &bull;</span>
+        <span class="hot-text" aria-hidden="true">&bull; HOT &bull;</span>
+      </span>
+    }
+
+    @if (theme().imageUrl) {
+      <img class="pack-image" [src]="theme().imageUrl" [alt]="pack().name" />
+    } @else {
+      <div class="pack-art" [style.background]="theme().bg">
+        <span class="pack-emoji">{{ theme().emoji }}</span>
+      </div>
+
+      <div class="pack-body">
+        <h3 class="pack-name">{{ pack().name }}</h3>
+        @if (descriptionKey()) {
+          <p class="pack-desc">{{ descriptionKey() | translate: descriptionParams() }}</p>
+        } @else {
+          <p class="pack-desc">{{ pack().cardsPerPack }} {{ 'SHOP.PACK_CARD.CARDS_PER_PACK' | translate: {count: pack().cardsPerPack} }}</p>
+        }
+        <button
+          class="buy-btn"
+          type="button"
+          [disabled]="disabled()"
+          (click)="onBuy()"
+          [attr.aria-label]="'SHOP.PACK_CARD.ARIA_BUY' | translate: {name: pack().name, price: pack().priceCoins}"
+        >
+          <span class="btn-price">
+            <app-coin-icon class="coin-icon" />
+            <span>{{ pack().priceCoins }}</span>
+          </span>
+          <ng-icon class="btn-cart" name="heroShoppingCart" size="16" />
+        </button>
+      </div>
+    }
+  </article>
+
+  @if (theme().imageUrl) {
+    <div class="pack-body-below">
+      <h3 class="pack-name">{{ pack().name }}</h3>
+      <button
+        class="buy-btn"
+        type="button"
+        [disabled]="disabled()"
+        (click)="onBuy()"
+        [attr.aria-label]="'SHOP.PACK_CARD.ARIA_BUY' | translate: {name: pack().name, price: pack().priceCoins}"
+      >
+        <span class="btn-price">
+          <app-coin-icon class="coin-icon" />
+          <span>{{ pack().priceCoins }}</span>
+        </span>
+        <ng-icon class="btn-cart" name="heroShoppingCart" size="16" />
+      </button>
+    </div>
+  }
+</div>

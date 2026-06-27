@@ -11,22 +11,36 @@ context_files:
   - PATRON_CARD_HANDLER.md
   - CONVENCIONES.md
 outputs:
-  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/damage/DamageCalculator.java
-  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/effects/StatusEffectManager.java
-  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/strategy/AttackEffectStrategy.java
-  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/strategy/EffectStrategyResolver.java
-  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/strategy/effects/PoisonEffectStrategy.java
-  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/strategy/effects/BurnEffectStrategy.java
-  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/strategy/effects/SleepEffectStrategy.java
-  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/strategy/effects/ParalyzeEffectStrategy.java
-  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/strategy/effects/ConfuseEffectStrategy.java
-  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/strategy/effects/NoEffectStrategy.java
-  - BE/src/test/java/ar/edu/utn/frc/tup/piii/game/DamageCalculatorTest.java
-  - BE/src/test/java/ar/edu/utn/frc/tup/piii/game/StatusEffectManagerTest.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/service/DamageCalculator.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/service/StatusEffectManager.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/service/EffectStrategyResolver.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/service/strategy/AttackEffectStrategy.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/service/strategy/PoisonEffectStrategy.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/service/strategy/BurnEffectStrategy.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/service/strategy/SleepEffectStrategy.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/service/strategy/ParalyzeEffectStrategy.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/service/strategy/ConfuseEffectStrategy.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/service/strategy/NoEffectStrategy.java
+  - BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/state/EndPhaseState.java
+  - BE/src/test/java/ar/edu/utn/frc/tup/piii/game/engine/service/DamageCalculatorTest.java
+  - BE/src/test/java/ar/edu/utn/frc/tup/piii/game/engine/service/StatusEffectManagerTest.java
+  - BE/src/test/java/ar/edu/utn/frc/tup/piii/game/engine/service/EffectStrategyResolverTest.java
+  - BE/src/test/java/ar/edu/utn/frc/tup/piii/game/engine/state/EndPhaseStateTest.java
 ---
 
 # PASO 2.5 — DamageCalculator + StatusEffectManager
 **Grupo legacy:** 2 — Motor de Juego | **Equipo:** A | **Dificultad:** 🔴 | **Tiempo:** 4–6 h
+
+**Estado actual: Done!**
+
+## Cierre de implementación
+
+- Implementado en el paquete canónico del GLOSARIO: `game.engine.service`, `game.engine.service.strategy` y estados de `game.engine.state`.
+- `DamageCalculator` y `StatusEffectManager` quedaron como POJO del core, sin `@Component`, `@Service` ni `@Autowired`.
+- `EndPhaseState` ejecuta `onEndTurn`, procesa condiciones entre turnos, resuelve KO por daño de estado y avanza al `DrawPhaseState` del siguiente jugador.
+- `DamageCalculator.calculate()` es cálculo puro: el daño directo calcula contadores y salta modificadores, pero no muta al defensor. La aplicación del daño queda para `DealDamageHandler` / `ExecuteAttackEffectHandler` en `PASO_S04_02`.
+- Se creó un `AttackRequest` mínimo temporal en `game.engine.model` para compilar este paso. En `PASO_S04_02` debe reemplazarse o migrarse al contrato canónico `game.engine.pipeline.AttackRequest` con `AttackResult` y flags del pipeline.
+- Verificación ejecutada: `./scripts/verify_paso.sh PASO_S04_01` → PASS (3 PASS, 0 FAIL).
 
 ## Navegación
 ← **Anterior:** [PASO_S03_05](PASO_S03_05.md) — MainPhaseState (6 acciones del turno)
@@ -235,14 +249,17 @@ test_paralysis_cures_after_owner_turn()
 
 ```bash
 # Solo tests unitarios — no requiere servidor
-./mvnw test -pl api -Dtest=DamageCalculatorTest,StatusEffectManagerTest
+./mvnw test -Dtest=DamageCalculatorTest,StatusEffectManagerTest,EffectStrategyResolverTest,EndPhaseStateTest
 # PASS: todos los tests en verde, BUILD SUCCESS
 # FAIL: cualquier test fallido → verificar orden de pasos (bonus ANTES de weakness)
 
-# Reporte de cobertura
-./mvnw test jacoco:report
+# Suite completa y reporte de cobertura Jacoco
+./mvnw test
 # PASS: DamageCalculator ≥ 90%, StatusEffectManager ≥ 90% en target/site/jacoco/index.html
 # FAIL: cobertura < 90% → agregar casos de test para condiciones de borde
+
+# Gate mínimo de cobertura en clases críticas del paso
+awk -F, '$3=="DamageCalculator"||$3=="StatusEffectManager"{total=$4+$5; if (total==0 || ($5*100/total)<90) bad=1} END{exit bad}' BE/target/site/jacoco/jacoco.csv
 ```
 
 ## Dependencias

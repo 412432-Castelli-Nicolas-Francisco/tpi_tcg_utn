@@ -1,0 +1,20 @@
+<div class="hero">
+  <div class="hero-particles">
+    @for (i of particleArray; track i) {
+      <div
+        class="particle"
+        [style.--delay]="(i * 0.4) + 's'"
+        [style.--duration]="(4 + (i % 5)) + 's'"
+        [style.--size]="(1 + (i % 3)) + 'px'"
+        [style.--left]="((i * 4.2) % 100) + '%'"
+        [style.--top]="((i * 7.3) % 100) + '%'"
+      ></div>
+    }
+  </div>
+
+  <div class="hero-content">
+    <h1 class="welcome-title">
+      {{ 'HOME.WELCOME' | translate }} <span class="welcome-name">{{ displayName() }}</span>
+    </h1>
+  </div>
+</div>

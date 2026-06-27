@@ -1,10 +1,21 @@
 package ar.edu.utn.frc.tup.piii.auth.controller;
 
 import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
+import ar.edu.utn.frc.tup.piii.auth.dto.ForgotPasswordRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.VerifyResetCodeRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.dto.RefreshTokenRequest;
 import ar.edu.utn.frc.tup.piii.auth.dto.RegisterRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.ResendCodeRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.ResetPasswordRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.TwoFactorVerifyRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.VerifyEmailRequest;
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
+import ar.edu.utn.frc.tup.piii.auth.service.EmailVerificationService;
+import ar.edu.utn.frc.tup.piii.auth.service.PasswordResetService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,10 +33,13 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final EmailVerificationService emailVerificationService;
+    private final PasswordResetService passwordResetService;
 
     @PostMapping("/register")
-    public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request) {
-        AuthResponse response = authService.register(request);
+    public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request,
+                                                        HttpServletRequest httpRequest) {
+        AuthResponse response = authService.register(request, extractClientIp(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest));
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "message", "User registered successfully",
                 "accessToken", response.accessToken(),
@@ -35,8 +49,18 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.login(request));
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
+                                               HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(authService.login(request,
+                extractClientIp(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest)));
+    }
+
+    @PostMapping("/2fa/verify")
+    public ResponseEntity<AuthResponse> verify2FA(@Valid @RequestBody TwoFactorVerifyRequest request,
+                                                  HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(authService.verify2FA(
+                request.verificationToken(), request.code(),
+                extractClientIp(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest)));
     }
 
     @PostMapping("/refresh")
@@ -45,8 +69,69 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
-        authService.logout(request.refreshToken());
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request,
+                                       HttpServletRequest httpRequest) {
+        String header = httpRequest.getHeader("Authorization");
+        String accessToken = (header != null && header.startsWith("Bearer ")) ? header.substring(7) : null;
+        authService.logout(request.refreshToken(), accessToken);
         return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<AuthResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request,
+                                                    HttpServletRequest httpRequest) {
+        User verifiedUser = emailVerificationService.verifyCode(request.email(), request.code());
+        return ResponseEntity.ok(authService.issueTokensAndTrustIp(
+                verifiedUser, extractClientIp(httpRequest), extractUserAgent(httpRequest), extractAcceptLanguage(httpRequest)));
+    }
+
+    @PostMapping("/resend-code")
+    public ResponseEntity<Void> resendCode(@Valid @RequestBody ResendCodeRequest request) {
+        emailVerificationService.resendCode(request.email());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/verify-reset-code")
+    public ResponseEntity<Void> verifyResetCode(@Valid @RequestBody VerifyResetCodeRequest request) {
+        passwordResetService.verifyCode(request.email(), request.code());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetService.initiateReset(request.email());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request,
+                                              HttpServletRequest httpRequest) {
+        User user = passwordResetService.resetPassword(request.email(), request.code(), request.newPassword());
+        authService.trustClientIp(user, extractClientIp(httpRequest));
+        return ResponseEntity.ok().build();
+    }
+
+    private String extractClientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
+    }
+
+    private String extractUserAgent(HttpServletRequest request) {
+        String ua = request.getHeader("User-Agent");
+        if (ua != null && ua.length() > 500) {
+            return ua.substring(0, 500);
+        }
+        return ua;
+    }
+
+    private String extractAcceptLanguage(HttpServletRequest request) {
+        String lang = request.getHeader("Accept-Language");
+        if (lang != null && lang.length() > 100) {
+            return lang.substring(0, 100);
+        }
+        return lang;
     }
 }

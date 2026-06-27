@@ -1,0 +1,31 @@
+<div class="chat-window">
+  <div class="chat-messages" #messagesContainer>
+    @for (msg of messages(); track msg.id) {
+      <div class="chat-msg" [class.chat-msg--bot]="msg.messageType === 'BOT'">
+        <span class="chat-author">
+          {{ msg.username }}{{ msg.messageType === 'BOT' ? ('GAME.CHAT.BOT_SUFFIX' | translate) : '' }}:
+        </span>
+        <span class="chat-text">{{ msg.message }}</span>
+      </div>
+    }
+  </div>
+  @if (error()) {
+    <p class="chat-error">{{ error() }}</p>
+  }
+  <div class="chat-input-row">
+    <input
+      class="chat-input"
+      type="text"
+      [(ngModel)]="inputText"
+      [disabled]="gameFinished()"
+      maxlength="200"
+      [placeholder]="'GAME.CHAT.PLACEHOLDER' | translate"
+      (keydown.enter)="sendMessage()"
+    />
+    <button
+      class="chat-send"
+      [disabled]="gameFinished() || !inputText.trim()"
+      (click)="sendMessage()"
+    >{{ 'GAME.CHAT.SEND' | translate }}</button>
+  </div>
+</div>

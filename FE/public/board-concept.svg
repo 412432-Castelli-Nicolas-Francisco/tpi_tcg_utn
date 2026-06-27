@@ -1,0 +1,442 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" width="1400" height="900">
+  <defs>
+    <!-- ── Gradients ── -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#050810"/>
+      <stop offset="100%" stop-color="#0a0e1a"/>
+    </linearGradient>
+    <radialGradient id="bgGlow" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#101830" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#020408" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="redPanel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6b0d0d"/>
+      <stop offset="40%" stop-color="#a01515"/>
+      <stop offset="100%" stop-color="#7a1010"/>
+    </linearGradient>
+    <linearGradient id="bluePanel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b2c6b"/>
+      <stop offset="60%" stop-color="#1248b0"/>
+      <stop offset="100%" stop-color="#081e4a"/>
+    </linearGradient>
+    <linearGradient id="frameEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#555e6e"/>
+      <stop offset="30%" stop-color="#9aa3b2"/>
+      <stop offset="70%" stop-color="#7a8494"/>
+      <stop offset="100%" stop-color="#3d444f"/>
+    </linearGradient>
+    <linearGradient id="centerBevel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c0c8d8"/>
+      <stop offset="50%" stop-color="#6b7585"/>
+      <stop offset="100%" stop-color="#adb5c4"/>
+    </linearGradient>
+    <radialGradient id="arenaCenter" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#4a4f5a"/>
+      <stop offset="60%" stop-color="#363b44"/>
+      <stop offset="100%" stop-color="#23272e"/>
+    </radialGradient>
+    <radialGradient id="pokeballGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metalSlot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1c2130"/>
+      <stop offset="50%" stop-color="#111520"/>
+      <stop offset="100%" stop-color="#0d1018"/>
+    </linearGradient>
+    <linearGradient id="neonRedEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff4040" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#cc1a1a" stop-opacity="0.6"/>
+    </linearGradient>
+    <linearGradient id="neonBlueEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a90ff" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#00c8ff" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="sideRailRed" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff2020" stop-opacity="0.1"/>
+      <stop offset="50%" stop-color="#ff4040" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#ff2020" stop-opacity="0.1"/>
+    </linearGradient>
+    <linearGradient id="sideRailBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0080ff" stop-opacity="0.1"/>
+      <stop offset="50%" stop-color="#00c0ff" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#0080ff" stop-opacity="0.1"/>
+    </linearGradient>
+    <!-- Hex pattern for center arena -->
+    <pattern id="hexPat" x="0" y="0" width="46" height="40" patternUnits="userSpaceOnUse">
+      <polygon points="11.5,0 34.5,0 46,20 34.5,40 11.5,40 0,20"
+               fill="none" stroke="#5a6070" stroke-width="0.9" stroke-opacity="0.55"/>
+    </pattern>
+    <!-- Circuit lines pattern for panels -->
+    <pattern id="circuitPat" x="0" y="0" width="120" height="80" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="20" x2="40" y2="20" stroke="#ffffff" stroke-width="0.4" stroke-opacity="0.07"/>
+      <line x1="40" y1="20" x2="40" y2="0"  stroke="#ffffff" stroke-width="0.4" stroke-opacity="0.07"/>
+      <line x1="60" y1="60" x2="120" y2="60" stroke="#ffffff" stroke-width="0.4" stroke-opacity="0.07"/>
+      <line x1="60" y1="40" x2="60" y2="60"  stroke="#ffffff" stroke-width="0.4" stroke-opacity="0.07"/>
+      <circle cx="40" cy="20" r="2" fill="#ffffff" fill-opacity="0.08"/>
+      <circle cx="60" cy="60" r="2" fill="#ffffff" fill-opacity="0.08"/>
+    </pattern>
+    <!-- Neon glow filters -->
+    <filter id="glowRed" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowBlue" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowWhite" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#000000" flood-opacity="0.7"/>
+    </filter>
+    <filter id="innerShadow">
+      <feOffset dx="0" dy="2"/>
+      <feGaussianBlur stdDeviation="3" result="offset-blur"/>
+      <feFlood flood-color="#000" flood-opacity="0.5" result="color"/>
+      <feComposite in="color" in2="offset-blur" operator="in" result="shadow"/>
+      <feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <!-- Audience silhouette -->
+    <linearGradient id="audienceGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d1525" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#020508" stop-opacity="1"/>
+    </linearGradient>
+    <radialGradient id="spotlightLeft" cx="20%" cy="0%" r="60%">
+      <stop offset="0%" stop-color="#1a3060" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="spotlightRight" cx="80%" cy="0%" r="60%">
+      <stop offset="0%" stop-color="#1a3060" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- ══ BACKGROUND ══════════════════════════════════════════════════════════ -->
+  <rect width="1400" height="900" fill="url(#bgGlow)"/>
+
+  <!-- Audience/stadium background suggestion -->
+  <rect width="1400" height="900" fill="url(#spotlightLeft)"/>
+  <rect width="1400" height="900" fill="url(#spotlightRight)"/>
+  <!-- Audience dots/crowd suggestion -->
+  <g opacity="0.12">
+    <!-- Left crowd -->
+    <ellipse cx="120" cy="200" rx="80" ry="30" fill="#3a6090"/>
+    <ellipse cx="80"  cy="240" rx="60" ry="20" fill="#2a4870"/>
+    <ellipse cx="160" cy="260" rx="70" ry="22" fill="#304870"/>
+    <!-- Right crowd -->
+    <ellipse cx="1280" cy="200" rx="80" ry="30" fill="#3a6090"/>
+    <ellipse cx="1320" cy="240" rx="60" ry="20" fill="#2a4870"/>
+    <ellipse cx="1240" cy="260" rx="70" ry="22" fill="#304870"/>
+  </g>
+
+  <!-- ══ OUTER OCTAGONAL FRAME ══════════════════════════════════════════════ -->
+  <!-- Frame shadow -->
+  <polygon points="200,30 1200,30 1360,160 1360,740 1200,870 200,870 40,740 40,160"
+           fill="#000000" fill-opacity="0.6" transform="translate(6,8)"/>
+  <!-- Outer frame border -->
+  <polygon points="200,30 1200,30 1360,160 1360,740 1200,870 200,870 40,740 40,160"
+           fill="url(#frameEdge)" stroke="none"/>
+  <!-- Frame inner bevel -->
+  <polygon points="208,40 1192,40 1350,168 1350,732 1192,860 208,860 50,732 50,168"
+           fill="#1a1e28" stroke="none"/>
+
+  <!-- ══ RED PANEL (top — OPPONENT) ══════════════════════════════════════════ -->
+  <clipPath id="clipTop">
+    <polygon points="208,40 1192,40 1350,168 1350,450 50,450 50,168"/>
+  </clipPath>
+  <polygon points="208,40 1192,40 1350,168 1350,450 50,450 50,168"
+           fill="url(#redPanel)"/>
+  <!-- Red panel circuit overlay -->
+  <polygon points="208,40 1192,40 1350,168 1350,450 50,450 50,168"
+           fill="url(#circuitPat)" opacity="0.6"/>
+  <!-- Red panel top neon edge -->
+  <polyline points="208,40 1192,40 1350,168"
+            fill="none" stroke="url(#neonRedEdge)" stroke-width="3.5" filter="url(#glowRed)" opacity="0.9"/>
+  <polyline points="50,168 208,40"
+            fill="none" stroke="url(#neonRedEdge)" stroke-width="3.5" filter="url(#glowRed)" opacity="0.9"/>
+
+  <!-- ══ BLUE PANEL (bottom — PLAYER) ════════════════════════════════════════ -->
+  <polygon points="50,450 1350,450 1350,732 1192,860 208,860 50,732"
+           fill="url(#bluePanel)"/>
+  <!-- Blue panel circuit overlay -->
+  <polygon points="50,450 1350,450 1350,732 1192,860 208,860 50,732"
+           fill="url(#circuitPat)" opacity="0.5"/>
+  <!-- Blue panel bottom neon edge -->
+  <polyline points="1350,732 1192,860 208,860 50,732"
+            fill="none" stroke="url(#neonBlueEdge)" stroke-width="3.5" filter="url(#glowBlue)" opacity="0.9"/>
+
+  <!-- ══ CENTER ARENA (hexagonal arena zone) ════════════════════════════════ -->
+  <!-- Arena outer glow -->
+  <ellipse cx="700" cy="450" rx="310" ry="175" fill="#1a2030" filter="url(#softGlow)" opacity="0.8"/>
+  <!-- Arena surface -->
+  <ellipse cx="700" cy="450" rx="290" ry="160" fill="url(#arenaCenter)"/>
+  <ellipse cx="700" cy="450" rx="290" ry="160" fill="url(#hexPat)"/>
+  <!-- Arena border glow -->
+  <ellipse cx="700" cy="450" rx="293" ry="163" fill="none" stroke="#6a7585" stroke-width="2.5"/>
+  <ellipse cx="700" cy="450" rx="296" ry="166" fill="none" stroke="#888fa0" stroke-width="1" opacity="0.5"/>
+
+  <!-- Bevel divider (center horizontal band) -->
+  <rect x="50" y="440" width="1300" height="20" fill="url(#centerBevel)" opacity="0.45"/>
+  <!-- Neon divider lines -->
+  <line x1="50" y1="440" x2="400" y2="440" stroke="#ff4040" stroke-width="1.5" filter="url(#glowRed)" opacity="0.6"/>
+  <line x1="1000" y1="440" x2="1350" y2="440" stroke="#ff4040" stroke-width="1.5" filter="url(#glowRed)" opacity="0.6"/>
+  <line x1="50" y1="460" x2="400" y2="460" stroke="#00aaff" stroke-width="1.5" filter="url(#glowBlue)" opacity="0.6"/>
+  <line x1="1000" y1="460" x2="1350" y2="460" stroke="#00aaff" stroke-width="1.5" filter="url(#glowBlue)" opacity="0.6"/>
+
+  <!-- ══ POKÉBALL CENTER WATERMARK ══════════════════════════════════════════ -->
+  <!-- Soft glow behind pokeball -->
+  <circle cx="700" cy="450" r="72" fill="url(#pokeballGlow)" filter="url(#softGlow)"/>
+  <!-- Pokeball outer ring -->
+  <circle cx="700" cy="450" r="68" fill="none" stroke="#7a8090" stroke-width="3"/>
+  <!-- Pokeball red half -->
+  <path d="M 632,450 A 68,68 0 0 1 768,450 Z" fill="#c0303a" opacity="0.85"/>
+  <!-- Pokeball blue half -->
+  <path d="M 632,450 A 68,68 0 0 0 768,450 Z" fill="#2a3560" opacity="0.85"/>
+  <!-- Pokeball divider -->
+  <line x1="632" y1="450" x2="768" y2="450" stroke="#8a9099" stroke-width="4.5"/>
+  <!-- Pokeball center circle outer -->
+  <circle cx="700" cy="450" r="22" fill="#3a3e48" stroke="#8a9099" stroke-width="4.5"/>
+  <!-- Pokeball center circle inner -->
+  <circle cx="700" cy="450" r="12" fill="#d8dce4" stroke="#b0b8c4" stroke-width="2"/>
+  <!-- Pokeball highlight -->
+  <circle cx="694" cy="444" r="4" fill="#ffffff" fill-opacity="0.55"/>
+
+  <!-- Side rails — left neon strip -->
+  <rect x="50" y="240" width="8" height="200" rx="4" fill="url(#sideRailRed)" filter="url(#glowRed)" opacity="0.8"/>
+  <rect x="50" y="460" width="8" height="200" rx="4" fill="url(#sideRailBlue)" filter="url(#glowBlue)" opacity="0.8"/>
+  <!-- Side rails — right neon strip -->
+  <rect x="1342" y="240" width="8" height="200" rx="4" fill="url(#sideRailRed)" filter="url(#glowRed)" opacity="0.8"/>
+  <rect x="1342" y="460" width="8" height="200" rx="4" fill="url(#sideRailBlue)" filter="url(#glowBlue)" opacity="0.8"/>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- OPPONENT (red, top) — layout: PRIZES LEFT | BENCH CENTRE | DECK RIGHT -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+
+  <!-- OPPONENT PRIZES (top-left) -->
+  <g filter="url(#shadow)">
+    <rect x="72" y="100" width="110" height="140" rx="10" fill="url(#metalSlot)" stroke="#cc2020" stroke-width="1.8" filter="url(#glowRed)"/>
+    <rect x="72" y="100" width="110" height="140" rx="10" fill="none" stroke="#ff5555" stroke-width="0.7" opacity="0.5"/>
+    <!-- Mini prize cards stacked -->
+    <rect x="82"  y="108" width="60" height="84" rx="5" fill="#1a1e28" stroke="#882222" stroke-width="1" transform="rotate(-4 112 150)"/>
+    <rect x="86"  y="112" width="60" height="84" rx="5" fill="#1a1e28" stroke="#992222" stroke-width="1" transform="rotate(-2 116 154)"/>
+    <rect x="90"  y="116" width="60" height="84" rx="5" fill="#222634" stroke="#bb2222" stroke-width="1.2"/>
+    <!-- Prize back pattern -->
+    <rect x="92" y="120" width="56" height="76" rx="4" fill="#6b0d0d" opacity="0.6"/>
+    <circle cx="120" cy="158" r="20" fill="none" stroke="#ff3333" stroke-width="1.5" opacity="0.4"/>
+    <!-- Prize count badge -->
+    <circle cx="163" cy="230" r="12" fill="#c0202a" stroke="#ff4040" stroke-width="1.5" filter="url(#glowRed)"/>
+    <text x="163" y="235" text-anchor="middle" font-family="'Arial', sans-serif" font-size="12" font-weight="bold" fill="#ffffff">6</text>
+  </g>
+  <text x="127" y="256" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#ff6060" letter-spacing="1" opacity="0.9">PREMIOS</text>
+
+  <!-- OPPONENT BENCH (5 slots, top centre area) -->
+  <g>
+    <!-- Bench slot 1 -->
+    <rect x="290" y="80" width="82" height="110" rx="8" fill="url(#metalSlot)" stroke="#cc2020" stroke-width="1.5" filter="url(#glowRed)"/>
+    <rect x="290" y="80" width="82" height="110" rx="8" fill="none" stroke="#ff5555" stroke-width="0.5" opacity="0.4"/>
+    <rect x="298" y="88" width="66" height="94" rx="5" fill="#180808" opacity="0.5"/>
+    <!-- Bench slot 2 -->
+    <rect x="382" y="80" width="82" height="110" rx="8" fill="url(#metalSlot)" stroke="#cc2020" stroke-width="1.5" filter="url(#glowRed)"/>
+    <rect x="382" y="80" width="82" height="110" rx="8" fill="none" stroke="#ff5555" stroke-width="0.5" opacity="0.4"/>
+    <rect x="390" y="88" width="66" height="94" rx="5" fill="#180808" opacity="0.5"/>
+    <!-- Bench slot 3 (center slot — slightly larger) -->
+    <rect x="476" y="72" width="88" height="118" rx="8" fill="url(#metalSlot)" stroke="#dd2222" stroke-width="2" filter="url(#glowRed)"/>
+    <rect x="476" y="72" width="88" height="118" rx="8" fill="none" stroke="#ff6666" stroke-width="0.6" opacity="0.5"/>
+    <rect x="484" y="80" width="72" height="102" rx="5" fill="#180808" opacity="0.5"/>
+    <!-- Bench slot 4 -->
+    <rect x="574" y="80" width="82" height="110" rx="8" fill="url(#metalSlot)" stroke="#cc2020" stroke-width="1.5" filter="url(#glowRed)"/>
+    <rect x="574" y="80" width="82" height="110" rx="8" fill="none" stroke="#ff5555" stroke-width="0.5" opacity="0.4"/>
+    <rect x="582" y="88" width="66" height="94" rx="5" fill="#180808" opacity="0.5"/>
+    <!-- Bench slot 5 -->
+    <rect x="666" y="80" width="82" height="110" rx="8" fill="url(#metalSlot)" stroke="#cc2020" stroke-width="1.5" filter="url(#glowRed)"/>
+    <rect x="666" y="80" width="82" height="110" rx="8" fill="none" stroke="#ff5555" stroke-width="0.5" opacity="0.4"/>
+    <rect x="674" y="88" width="66" height="94" rx="5" fill="#180808" opacity="0.5"/>
+  </g>
+  <text x="519" y="208" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#ff6060" letter-spacing="1" opacity="0.9">BANCA RIVAL</text>
+
+  <!-- OPPONENT ACTIVE POKEMON (centre, slightly above divider) -->
+  <g filter="url(#shadow)">
+    <rect x="620" y="240" width="160" height="190" rx="12" fill="url(#metalSlot)" stroke="#dd2222" stroke-width="2.5" filter="url(#glowRed)"/>
+    <rect x="620" y="240" width="160" height="190" rx="12" fill="none" stroke="#ff7070" stroke-width="0.8" opacity="0.5"/>
+    <!-- Damage counter badge -->
+    <rect x="756" y="236" width="36" height="22" rx="6" fill="#8b0000" stroke="#ff3030" stroke-width="1.2" filter="url(#glowRed)"/>
+    <text x="774" y="252" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#ff8888">HP</text>
+    <!-- Card inner -->
+    <rect x="628" y="248" width="144" height="174" rx="9" fill="#0d0f14" opacity="0.7"/>
+    <!-- Type energy symbol -->
+    <circle cx="700" cy="335" r="30" fill="#1a0505" stroke="#cc2020" stroke-width="1.5" opacity="0.5"/>
+    <text x="700" y="342" text-anchor="middle" font-family="'Arial', sans-serif" font-size="24" fill="#cc2020" opacity="0.4">⚡</text>
+  </g>
+  <text x="700" y="446" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#ff6060" letter-spacing="1" opacity="0.9">ACTIVO RIVAL</text>
+
+  <!-- OPPONENT DECK + DISCARD (top-right) -->
+  <g filter="url(#shadow)">
+    <!-- Deck -->
+    <rect x="1210" y="90" width="110" height="140" rx="10" fill="url(#metalSlot)" stroke="#cc2020" stroke-width="1.8" filter="url(#glowRed)"/>
+    <rect x="1210" y="90" width="110" height="140" rx="10" fill="none" stroke="#ff5555" stroke-width="0.7" opacity="0.5"/>
+    <!-- Stacked deck visual -->
+    <rect x="1215" y="95"  width="100" height="130" rx="8" fill="#150a0a"/>
+    <rect x="1217" y="97"  width="96"  height="126" rx="7" fill="#6b0d0d" opacity="0.5"/>
+    <!-- Deck cover lines -->
+    <line x1="1230" y1="130" x2="1305" y2="130" stroke="#ff2020" stroke-width="0.6" opacity="0.4"/>
+    <line x1="1230" y1="145" x2="1305" y2="145" stroke="#ff2020" stroke-width="0.6" opacity="0.4"/>
+    <line x1="1230" y1="160" x2="1305" y2="160" stroke="#ff2020" stroke-width="0.6" opacity="0.4"/>
+    <!-- Count badge -->
+    <circle cx="1295" cy="220" r="12" fill="#c0202a" stroke="#ff4040" stroke-width="1.5" filter="url(#glowRed)"/>
+    <text x="1295" y="225" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" font-weight="bold" fill="#ffffff">40</text>
+    <!-- Discard (small, slightly offset) -->
+    <rect x="1218" y="244" width="68" height="88" rx="7" fill="url(#metalSlot)" stroke="#aa2020" stroke-width="1.3" opacity="0.7"/>
+  </g>
+  <text x="1265" y="344" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#ff6060" letter-spacing="1" opacity="0.9">MAZO</text>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- PLAYER (blue, bottom) — layout: PRIZES LEFT | BENCH CENTRE | DECK RIGHT -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+
+  <!-- MY PRIZES (bottom-left) -->
+  <g filter="url(#shadow)">
+    <rect x="72" y="660" width="110" height="140" rx="10" fill="url(#metalSlot)" stroke="#1a80ee" stroke-width="1.8" filter="url(#glowBlue)"/>
+    <rect x="72" y="660" width="110" height="140" rx="10" fill="none" stroke="#44aaff" stroke-width="0.7" opacity="0.5"/>
+    <!-- Mini prize cards stacked -->
+    <rect x="82"  y="668" width="60" height="84" rx="5" fill="#1a1e28" stroke="#224488" stroke-width="1" transform="rotate(-4 112 710)"/>
+    <rect x="86"  y="672" width="60" height="84" rx="5" fill="#1a1e28" stroke="#225588" stroke-width="1" transform="rotate(-2 116 714)"/>
+    <rect x="90"  y="676" width="60" height="84" rx="5" fill="#222634" stroke="#2266bb" stroke-width="1.2"/>
+    <rect x="92" y="680" width="56" height="76" rx="4" fill="#0d2a6b" opacity="0.6"/>
+    <circle cx="120" cy="718" r="20" fill="none" stroke="#3399ff" stroke-width="1.5" opacity="0.4"/>
+    <circle cx="163" cy="650" r="12" fill="#1a60cc" stroke="#44aaff" stroke-width="1.5" filter="url(#glowBlue)"/>
+    <text x="163" y="655" text-anchor="middle" font-family="'Arial', sans-serif" font-size="12" font-weight="bold" fill="#ffffff">6</text>
+  </g>
+  <text x="127" y="812" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#44aaff" letter-spacing="1" opacity="0.9">PREMIOS</text>
+
+  <!-- MY BENCH (5 slots, bottom centre area) -->
+  <g>
+    <rect x="290" y="710" width="82" height="110" rx="8" fill="url(#metalSlot)" stroke="#1a80ee" stroke-width="1.5" filter="url(#glowBlue)"/>
+    <rect x="290" y="710" width="82" height="110" rx="8" fill="none" stroke="#44aaff" stroke-width="0.5" opacity="0.4"/>
+    <rect x="298" y="718" width="66" height="94" rx="5" fill="#080d18" opacity="0.5"/>
+    <rect x="382" y="710" width="82" height="110" rx="8" fill="url(#metalSlot)" stroke="#1a80ee" stroke-width="1.5" filter="url(#glowBlue)"/>
+    <rect x="382" y="710" width="82" height="110" rx="8" fill="none" stroke="#44aaff" stroke-width="0.5" opacity="0.4"/>
+    <rect x="390" y="718" width="66" height="94" rx="5" fill="#080d18" opacity="0.5"/>
+    <rect x="476" y="702" width="88" height="118" rx="8" fill="url(#metalSlot)" stroke="#2090ff" stroke-width="2" filter="url(#glowBlue)"/>
+    <rect x="476" y="702" width="88" height="118" rx="8" fill="none" stroke="#66ccff" stroke-width="0.6" opacity="0.5"/>
+    <rect x="484" y="710" width="72" height="102" rx="5" fill="#080d18" opacity="0.5"/>
+    <rect x="574" y="710" width="82" height="110" rx="8" fill="url(#metalSlot)" stroke="#1a80ee" stroke-width="1.5" filter="url(#glowBlue)"/>
+    <rect x="574" y="710" width="82" height="110" rx="8" fill="none" stroke="#44aaff" stroke-width="0.5" opacity="0.4"/>
+    <rect x="582" y="718" width="66" height="94" rx="5" fill="#080d18" opacity="0.5"/>
+    <rect x="666" y="710" width="82" height="110" rx="8" fill="url(#metalSlot)" stroke="#1a80ee" stroke-width="1.5" filter="url(#glowBlue)"/>
+    <rect x="666" y="710" width="82" height="110" rx="8" fill="none" stroke="#44aaff" stroke-width="0.5" opacity="0.4"/>
+    <rect x="674" y="718" width="66" height="94" rx="5" fill="#080d18" opacity="0.5"/>
+  </g>
+  <text x="519" y="836" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#44aaff" letter-spacing="1" opacity="0.9">BANCA</text>
+
+  <!-- MY ACTIVE POKEMON (centre, slightly below divider) -->
+  <g filter="url(#shadow)">
+    <rect x="620" y="470" width="160" height="190" rx="12" fill="url(#metalSlot)" stroke="#2090ff" stroke-width="2.5" filter="url(#glowBlue)"/>
+    <rect x="620" y="470" width="160" height="190" rx="12" fill="none" stroke="#66ccff" stroke-width="0.8" opacity="0.5"/>
+    <rect x="756" y="466" width="36" height="22" rx="6" fill="#063070" stroke="#3399ff" stroke-width="1.2" filter="url(#glowBlue)"/>
+    <text x="774" y="482" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#66bbff">HP</text>
+    <rect x="628" y="478" width="144" height="174" rx="9" fill="#0d0f14" opacity="0.7"/>
+    <circle cx="700" cy="565" r="30" fill="#050d1a" stroke="#1a70cc" stroke-width="1.5" opacity="0.5"/>
+    <text x="700" y="572" text-anchor="middle" font-family="'Arial', sans-serif" font-size="24" fill="#1a70cc" opacity="0.4">💧</text>
+    <!-- Selection highlight ring -->
+    <rect x="618" y="468" width="164" height="194" rx="13" fill="none" stroke="#00d4ff" stroke-width="1.5" stroke-dasharray="6,3" opacity="0.7"/>
+  </g>
+  <text x="700" y="676" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#44aaff" letter-spacing="1" opacity="0.9">ACTIVO</text>
+
+  <!-- MY DECK + DISCARD (bottom-right) -->
+  <g filter="url(#shadow)">
+    <rect x="1210" y="670" width="110" height="140" rx="10" fill="url(#metalSlot)" stroke="#1a80ee" stroke-width="1.8" filter="url(#glowBlue)"/>
+    <rect x="1210" y="670" width="110" height="140" rx="10" fill="none" stroke="#44aaff" stroke-width="0.7" opacity="0.5"/>
+    <rect x="1215" y="675" width="100" height="130" rx="8" fill="#060c18"/>
+    <rect x="1217" y="677" width="96"  height="126" rx="7" fill="#0d2a6b" opacity="0.5"/>
+    <line x1="1230" y1="710" x2="1305" y2="710" stroke="#2080ff" stroke-width="0.6" opacity="0.4"/>
+    <line x1="1230" y1="725" x2="1305" y2="725" stroke="#2080ff" stroke-width="0.6" opacity="0.4"/>
+    <line x1="1230" y1="740" x2="1305" y2="740" stroke="#2080ff" stroke-width="0.6" opacity="0.4"/>
+    <circle cx="1295" cy="680" r="12" fill="#1040c0" stroke="#44aaff" stroke-width="1.5" filter="url(#glowBlue)"/>
+    <text x="1295" y="685" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" font-weight="bold" fill="#ffffff">38</text>
+    <!-- Discard -->
+    <rect x="1218" y="570" width="68" height="88" rx="7" fill="url(#metalSlot)" stroke="#1060aa" stroke-width="1.3" opacity="0.7"/>
+  </g>
+  <text x="1265" y="822" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#44aaff" letter-spacing="1" opacity="0.9">MAZO</text>
+
+  <!-- ══ HUD ELEMENTS ══════════════════════════════════════════════════════ -->
+
+  <!-- HAND ZONE (bottom, card fan) -->
+  <g>
+    <!-- Hand area indicator -->
+    <rect x="760" y="775" width="460" height="90" rx="16" fill="#0a0e1c" fill-opacity="0.8" stroke="#1a4080" stroke-width="1" opacity="0.6"/>
+    <!-- Cards in hand (fan) -->
+    <rect x="775" y="782" width="56" height="76" rx="5" fill="#111828" stroke="#2266aa" stroke-width="1.2" transform="rotate(-12 803 820)"/>
+    <rect x="830" y="778" width="56" height="76" rx="5" fill="#111828" stroke="#2266aa" stroke-width="1.2" transform="rotate(-6 858 816)"/>
+    <rect x="890" y="776" width="56" height="76" rx="5" fill="#111828" stroke="#2877bb" stroke-width="1.5" transform="rotate(0 918 814)"/>
+    <rect x="950" y="778" width="56" height="76" rx="5" fill="#111828" stroke="#2266aa" stroke-width="1.2" transform="rotate(6 978 816)"/>
+    <rect x="1010" y="782" width="56" height="76" rx="5" fill="#111828" stroke="#2266aa" stroke-width="1.2" transform="rotate(12 1038 820)"/>
+    <!-- Glow on selected card -->
+    <rect x="886" y="772" width="64" height="84" rx="7" fill="none" stroke="#00d4ff" stroke-width="1.5" opacity="0.7" transform="rotate(0 918 814)"/>
+  </g>
+
+  <!-- TURN PILL (centre) -->
+  <rect x="634" y="830" width="132" height="38" rx="19" fill="#0d1220" stroke="#3a4460" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="636" y="832" width="128" height="34" rx="17" fill="none" stroke="#2a3450" stroke-width="0.8"/>
+  <text x="700" y="845" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#6a80a0" letter-spacing="1">TURNO</text>
+  <text x="700" y="860" text-anchor="middle" font-family="'Arial', sans-serif" font-size="11" font-weight="bold" fill="#8090b8" letter-spacing="2">3</text>
+
+  <!-- ACTION BUTTONS (right rail) -->
+  <g>
+    <rect x="1080" y="530" width="110" height="36" rx="8" fill="#0a2060" stroke="#2255bb" stroke-width="1.5" filter="url(#glowBlue)"/>
+    <text x="1135" y="553" text-anchor="middle" font-family="'Arial', sans-serif" font-size="11" fill="#6aabff" letter-spacing="1">ATACAR</text>
+    <rect x="1080" y="578" width="110" height="36" rx="8" fill="#1a3a00" stroke="#44aa22" stroke-width="1.5"/>
+    <text x="1135" y="601" text-anchor="middle" font-family="'Arial', sans-serif" font-size="11" fill="#88dd44" letter-spacing="1">RETIRAR</text>
+    <rect x="1080" y="626" width="110" height="36" rx="8" fill="#2a1a00" stroke="#aa7722" stroke-width="1.2"/>
+    <text x="1135" y="649" text-anchor="middle" font-family="'Arial', sans-serif" font-size="11" fill="#ddaa44" letter-spacing="1">FIN TURNO</text>
+  </g>
+
+  <!-- OPPONENT HAND COUNT (top, chip) -->
+  <rect x="648" y="48" width="104" height="24" rx="12" fill="#1a0a0a" stroke="#882222" stroke-width="1.2" filter="url(#glowRed)"/>
+  <text x="700" y="64" text-anchor="middle" font-family="'Arial', sans-serif" font-size="10" fill="#ff7070" letter-spacing="1">MANO: 6</text>
+
+  <!-- PLAYER FRAME chips -->
+  <!-- Opponent (top-left corner chip) -->
+  <rect x="58" y="46" width="130" height="30" rx="8" fill="#1a0808" stroke="#882222" stroke-width="1.2"/>
+  <circle cx="75" cy="61" r="10" fill="#3a1010" stroke="#aa3333" stroke-width="1"/>
+  <text x="75" y="65" text-anchor="middle" font-family="'Arial', sans-serif" font-size="7" fill="#cc5555">OPP</text>
+  <text x="115" y="65" text-anchor="start" font-family="'Arial', sans-serif" font-size="10" fill="#dd6666">HEX MANIAC</text>
+
+  <!-- Player (bottom-left) -->
+  <rect x="58" y="824" width="130" height="30" rx="8" fill="#060e1a" stroke="#1a4488" stroke-width="1.2"/>
+  <circle cx="75" cy="839" r="10" fill="#0a1e3a" stroke="#2255aa" stroke-width="1"/>
+  <text x="75" y="843" text-anchor="middle" font-family="'Arial', sans-serif" font-size="7" fill="#4488cc">YOU</text>
+  <text x="115" y="843" text-anchor="start" font-family="'Arial', sans-serif" font-size="10" fill="#4488cc">ACE TRAINER</text>
+
+  <!-- ══ NEXUS AI LOGO (top-left) ══════════════════════════════════════════ -->
+  <text x="24" y="26" font-family="'Arial', sans-serif" font-size="16" font-weight="bold" fill="#8090b0" letter-spacing="3" opacity="0.85">CODEMON</text>
+  <line x1="24" y1="29" x2="140" y2="29" stroke="#4a5878" stroke-width="0.8" opacity="0.6"/>
+
+  <!-- ══ SETTINGS GEAR (top-right) ════════════════════════════════════════ -->
+  <rect x="1344" y="14" width="42" height="42" rx="8" fill="#0d1220" stroke="#3a4460" stroke-width="1.5"/>
+  <!-- Gear icon simplified -->
+  <circle cx="1365" cy="35" r="8" fill="none" stroke="#6a80a0" stroke-width="2"/>
+  <circle cx="1365" cy="35" r="3" fill="#6a80a0"/>
+  <line x1="1365" y1="21" x2="1365" y2="25" stroke="#6a80a0" stroke-width="2" stroke-linecap="round"/>
+  <line x1="1365" y1="45" x2="1365" y2="49" stroke="#6a80a0" stroke-width="2" stroke-linecap="round"/>
+  <line x1="1351" y1="35" x2="1355" y2="35" stroke="#6a80a0" stroke-width="2" stroke-linecap="round"/>
+  <line x1="1375" y1="35" x2="1379" y2="35" stroke="#6a80a0" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- ══ CHAT BUBBLE (bottom-left) ════════════════════════════════════════ -->
+  <rect x="20" y="840" width="42" height="36" rx="10" fill="#0d1220" stroke="#3a4460" stroke-width="1.5"/>
+  <rect x="26" y="847" width="30" height="3" rx="1.5" fill="#6a80a0"/>
+  <rect x="26" y="854" width="22" height="3" rx="1.5" fill="#6a80a0"/>
+  <rect x="26" y="861" width="26" height="3" rx="1.5" fill="#6a80a0"/>
+
+  <!-- ══ ZONE LABELS (floating above zones) ══════════════════════════════ -->
+  <!-- Top label separator lines (subtle) -->
+  <line x1="290" y1="74" x2="748" y2="74" stroke="#ff3030" stroke-width="0.6" stroke-dasharray="4,6" opacity="0.3"/>
+  <line x1="290" y1="826" x2="748" y2="826" stroke="#3399ff" stroke-width="0.6" stroke-dasharray="4,6" opacity="0.3"/>
+
+</svg>

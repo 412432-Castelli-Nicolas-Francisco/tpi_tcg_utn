@@ -1,0 +1,54 @@
+<section class="carousel-section" [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA' | translate">
+  @if (loading()) {
+    <div class="carousel-loading">
+      <div class="loading-skeleton"></div>
+      <div class="loading-skeleton"></div>
+      <div class="loading-skeleton"></div>
+    </div>
+  } @else {
+    <div class="gallery">
+      <ul class="cards">
+        @for (pack of repeatedPacks; track $index; let i = $index) {
+          <li (click)="onCardFocus(i)">
+            <app-pack-card
+              [pack]="pack"
+              [theme]="getTheme(pack, packIndex(i))"
+              [index]="packIndex(i)"
+              [disabled]="disabled()"
+              (buy)="onBuyPack($event)"
+            />
+          </li>
+        }
+      </ul>
+
+    </div>
+
+    <div class="drag-proxy"></div>
+
+    <div class="carousel-dots">
+      <button
+        class="nav-arrow nav-prev"
+        type="button"
+        [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA_PREV' | translate"
+        (click)="prev()"
+      >‹</button>
+
+      @for (pack of carouselPacks; track pack.id; let i = $index) {
+        <button
+          type="button"
+          class="dot"
+          [class.active]="i === activeIndex()"
+          (click)="selectPack(i)"
+          [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA_GOTO' | translate: {index: i + 1}"
+        ></button>
+      }
+
+      <button
+        class="nav-arrow nav-next"
+        type="button"
+        [attr.aria-label]="'SHOP.PACK_CAROUSEL.ARIA_NEXT' | translate"
+        (click)="next()"
+      >›</button>
+    </div>
+  }
+</section>

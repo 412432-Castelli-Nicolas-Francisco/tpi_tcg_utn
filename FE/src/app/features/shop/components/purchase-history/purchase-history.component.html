@@ -1,0 +1,77 @@
+<section class="history-section" [attr.aria-label]="'SHOP.HISTORY.ARIA' | translate">
+  @if (loading()) {
+    <div class="history-loading">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="loading-skeleton"></div>
+      }
+    </div>
+  } @else if (history().length === 0) {
+    <div class="history-empty">
+      <span class="empty-icon">
+        <ng-icon name="heroArchiveBox" size="24" class="empty-svg" />
+      </span>
+      <span class="empty-text">{{ 'SHOP.HISTORY.EMPTY' | translate }}</span>
+    </div>
+  } @else {
+    <div class="history-table-wrapper">
+      <div class="history-row header-row">
+        <span class="col-type"></span>
+        <span class="col-desc">{{ 'SHOP.HISTORY.COL_DESC' | translate }}</span>
+        <span class="col-amount">{{ 'SHOP.HISTORY.COL_AMOUNT' | translate }}</span>
+        <span class="col-status">{{ 'SHOP.HISTORY.COL_STATUS' | translate }}</span>
+        <span class="col-date">{{ 'SHOP.HISTORY.COL_DATE' | translate }}</span>
+      </div>
+
+      <div class="history-list">
+        @for (item of history(); track item.paymentId) {
+          <div class="history-row" [class.dimmed]="isFailedStatus(item.status)">
+            <span class="col-type">
+              @if (getTypeIcon(item.currency) === 'coin') {
+                <ng-icon name="lucideHandCoins" size="16" class="type-icon coin-icon" />
+              } @else {
+                <ng-icon name="heroRectangleStack" size="16" class="type-icon pack-icon" />
+              }
+            </span>
+            <span class="col-desc">{{ getDescriptionLabel(item) }}</span>
+            <span class="col-amount">{{ item.amount | currencyByType:item.currency }}</span>
+            <span class="col-status">
+              <span class="status-badge" [class]="getStatusClass(item.status)">
+                <span class="status-dot"></span>
+                <span class="status-text">{{ getStatusKey(item.status) | translate }}</span>
+              </span>
+            </span>
+            <span class="col-date">{{ item.createdAt | arrayToDate | date:'dd MMM yyyy' }}</span>
+          </div>
+        }
+      </div>
+
+      @if (totalElements() > 20) {
+        <div class="history-pagination">
+          <button
+            class="page-btn"
+            type="button"
+            [disabled]="isFirstPage()"
+            (click)="onPrevPage()"
+            [attr.aria-label]="'SHOP.HISTORY.ARIA_PREV' | translate"
+          >
+            <ng-icon name="heroChevronLeft" size="16" class="page-icon" />
+            <span>{{ 'SHOP.HISTORY.PREV' | translate }}</span>
+          </button>
+
+          <span class="page-info">{{ 'SHOP.HISTORY.PAGE_INFO' | translate: {current: currentPage() + 1, total: totalPages()} }}</span>
+
+          <button
+            class="page-btn"
+            type="button"
+            [disabled]="isLastPage()"
+            (click)="onNextPage()"
+            [attr.aria-label]="'SHOP.HISTORY.ARIA_NEXT' | translate"
+          >
+            <span>{{ 'SHOP.HISTORY.NEXT' | translate }}</span>
+            <ng-icon name="heroChevronRight" size="16" class="page-icon" />
+          </button>
+        </div>
+      }
+    </div>
+  }
+</section>

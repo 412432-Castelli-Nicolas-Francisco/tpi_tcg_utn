@@ -1,0 +1,27 @@
+<nav class="category-selector" [attr.aria-label]="'SHOP.PACK_CATEGORY.ARIA' | translate">
+  <button
+    class="shield"
+    [class.active]="selected() === 'classic'"
+    type="button"
+    (click)="select('classic')"
+    [attr.aria-pressed]="selected() === 'classic'"
+  >
+    <ng-icon [name]="categoryIcons['classic']" class="shield-icon" aria-hidden="true" />
+    <span class="shield-label">{{ 'SHOP.PACK_CATEGORY.CLASSIC' | translate }}</span>
+    <span class="shield-sub">{{ 'SHOP.PACK_CATEGORY.SERIES' | translate }}</span>
+  </button>
+
+  <div class="shield-divider"></div>
+
+  <button
+    class="shield"
+    [class.active]="selected() === 'elemental'"
+    type="button"
+    (click)="select('elemental')"
+    [attr.aria-pressed]="selected() === 'elemental'"
+  >
+    <ng-icon [name]="categoryIcons['elemental']" class="shield-icon" aria-hidden="true" />
+    <span class="shield-label">{{ 'SHOP.PACK_CATEGORY.ELEMENTAL' | translate }}</span>
+    <span class="shield-sub">{{ 'SHOP.PACK_CATEGORY.FORCES' | translate }}</span>
+  </button>
+</nav>

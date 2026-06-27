@@ -197,8 +197,19 @@ export class LauncherCanvasService {
   private canvas?: HTMLCanvasElement;
   private ctx?: CanvasRenderingContext2D;
   private rafId = 0;
+  private frameTimer: ReturnType<typeof setTimeout> | null = null;
   private frame = 0;
   private resizeHandler?: () => void;
+  /** El loop está corriendo. Evita apilar dos cadenas de draw() al reanudar. */
+  private running = false;
+  /** Pausado por la app (ej. ruta tapada). Distinto de destroy(): conserva estado. */
+  private paused = false;
+  /** Fondo decorativo autónomo: 18fps baja el costo sin perder identidad visual. */
+  private readonly frameIntervalMs = 1000 / 18;
+  /** true si el usuario pidió menos animación a nivel SO. */
+  private reducedMotion = false;
+  /** Factor 0.4–1 según núcleos de CPU: menos partículas en equipos modestos. */
+  private quality = 1;
 
   private stars: Star[] = [];
   private cards: Card[] = [];
@@ -207,6 +218,7 @@ export class LauncherCanvasService {
   private beams: Beam[] = [];
   private orbs: Orb[] = [];
   private shootingStars: ShootingStar[] = [];
+  private glowSpriteCache = new Map<string, HTMLCanvasElement>();
 
   init(canvas: HTMLCanvasElement): void {
     this.destroy();
@@ -217,29 +229,99 @@ export class LauncherCanvasService {
     }
 
     this.ctx = ctx;
+    this.glowSpriteCache.clear();
+    this.reducedMotion =
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.quality = this.computeQuality();
     this.resize();
     this.resizeHandler = () => this.resize();
     window.addEventListener('resize', this.resizeHandler);
     this.initEntities();
-    this.draw();
+
+    if (this.reducedMotion) {
+      // Un solo frame estático: misma estética, cero animación.
+      this.renderFrame();
+      return;
+    }
+
+    this.startLoop();
   }
 
   destroy(): void {
-    cancelAnimationFrame(this.rafId);
+    this.stopLoop();
+    this.glowSpriteCache.clear();
     if (this.resizeHandler) {
       window.removeEventListener('resize', this.resizeHandler);
       this.resizeHandler = undefined;
     }
   }
 
+  /**
+   * Pausa el redibujado (ej. rutas con mucho contenido que tapan el fondo, como
+   * collection/decks/shop). Conserva el estado para reanudar sin reinicializar.
+   */
+  pause(): void {
+    this.paused = true;
+    this.stopLoop();
+  }
+
+  /** Reanuda el redibujado si estaba pausado. */
+  resume(): void {
+    this.paused = false;
+    if (!this.reducedMotion) {
+      this.startLoop();
+    }
+  }
+
+  private startLoop(): void {
+    if (this.running || this.paused || this.reducedMotion || !this.canvas || !this.ctx) {
+      return;
+    }
+    this.running = true;
+    this.draw();
+  }
+
+  private stopLoop(): void {
+    this.running = false;
+    cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
+    if (this.frameTimer) {
+      clearTimeout(this.frameTimer);
+      this.frameTimer = null;
+    }
+  }
+
+  /**
+   * Factor para las entidades CARAS (orbes/beams/cards/siluetas: usan gradientes
+   * por frame). Las partículas/estrellas son `arc`+`fill` baratas y casi no se
+   * recortan: el ahorro real ya viene del throttle 30fps + pausa por pestaña.
+   */
+  private computeQuality(): number {
+    const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
+    if (cores <= 4) return 0.7;
+    if (cores <= 8) return 0.85;
+    return 1;
+  }
+
+  /** Entidades caras (gradiente por frame): escalan con `quality`. */
+  private fx(base: number): number {
+    return Math.max(1, Math.round(base * this.quality));
+  }
+
+  /** Partículas/estrellas baratas: piso alto, prácticamente sin recorte. */
+  private cheap(base: number): number {
+    return Math.max(1, Math.round(base * Math.max(0.9, this.quality)));
+  }
+
   private initEntities(): void {
-    this.stars = Array.from({ length: 100 }, () => this.createStar());
-    this.cards = Array.from({ length: 18 }, () => this.createCard(true));
-    this.silhouettes = Array.from({ length: 20 }, () => this.createSilhouette(true));
-    this.particles = Array.from({ length: 150 }, () => this.createParticle(true));
-    this.beams = Array.from({ length: 8 }, () => this.createBeam());
-    this.orbs = Array.from({ length: 16 }, () => this.createOrb(true));
-    this.shootingStars = Array.from({ length: 6 }, () => this.createShootingStar(true));
+    this.stars = Array.from({ length: this.cheap(130) }, () => this.createStar());
+    this.cards = [];
+    this.silhouettes = Array.from({ length: this.fx(20) }, () => this.createSilhouette(true));
+    this.particles = Array.from({ length: this.cheap(210) }, () => this.createParticle(true));
+    this.beams = Array.from({ length: this.fx(8) }, () => this.createBeam());
+    this.orbs = Array.from({ length: this.fx(16) }, () => this.createOrb(true));
+    this.shootingStars = Array.from({ length: this.fx(6) }, () => this.createShootingStar(true));
   }
 
   private resize(): void {
@@ -252,6 +334,17 @@ export class LauncherCanvasService {
   }
 
   private draw(): void {
+    if (!this.running || !this.canvas || !this.ctx) {
+      return;
+    }
+
+    this.renderFrame();
+    this.frameTimer = setTimeout(() => {
+      this.rafId = requestAnimationFrame(() => this.draw());
+    }, this.frameIntervalMs);
+  }
+
+  private renderFrame(): void {
     if (!this.canvas || !this.ctx) {
       return;
     }
@@ -262,11 +355,9 @@ export class LauncherCanvasService {
     this.drawStars();
     this.drawBeams(width, height);
     this.drawOrbs(width, height);
-    this.drawCards(width, height);
     this.drawSilhouettes(width, height);
     this.drawShootingStars(width);
     this.drawParticles(height);
-    this.rafId = requestAnimationFrame(() => this.draw());
   }
 
   private drawStars(): void {
@@ -327,14 +418,7 @@ export class LauncherCanvasService {
       }
 
       const alpha = orb.alpha * (0.7 + 0.3 * Math.sin(orb.pulse));
-      const gradient = ctx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, orb.radius);
-      gradient.addColorStop(0, this.rgba(orb.color, alpha * 2));
-      gradient.addColorStop(0.4, this.rgba(orb.color, alpha));
-      gradient.addColorStop(1, this.rgba(orb.color, 0));
-      ctx.fillStyle = gradient;
-      ctx.beginPath();
-      ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
-      ctx.fill();
+      this.drawGlowSprite(orb.x, orb.y, orb.radius, orb.color, alpha * 2, 'orb');
     });
   }
 
@@ -394,20 +478,14 @@ export class LauncherCanvasService {
 
       const alpha = silhouette.alpha * (0.8 + 0.2 * Math.sin(silhouette.pulse));
       const glowRadius = 50 * silhouette.scale;
-      const glow = ctx.createRadialGradient(
+      this.drawGlowSprite(
         silhouette.x,
         silhouette.y,
-        0,
-        silhouette.x,
-        silhouette.y,
-        glowRadius
+        glowRadius,
+        silhouette.color,
+        alpha * 0.4,
+        'soft'
       );
-      glow.addColorStop(0, this.rgba(silhouette.color, alpha * 0.4));
-      glow.addColorStop(1, this.rgba(silhouette.color, 0));
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(silhouette.x, silhouette.y, glowRadius, 0, Math.PI * 2);
-      ctx.fill();
 
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -623,6 +701,54 @@ export class LauncherCanvasService {
 
   private rgba(color: RGB, alpha: number): string {
     return `rgba(${color[0]},${color[1]},${color[2]},${Math.max(0, alpha)})`;
+  }
+
+  private drawGlowSprite(
+    x: number,
+    y: number,
+    radius: number,
+    color: RGB,
+    alpha: number,
+    variant: 'orb' | 'soft'
+  ): void {
+    const ctx = this.ctx!;
+    const sprite = this.getGlowSprite(color, radius, variant);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
+    ctx.restore();
+  }
+
+  private getGlowSprite(color: RGB, radius: number, variant: 'orb' | 'soft'): HTMLCanvasElement {
+    const roundedRadius = Math.max(1, Math.round(radius));
+    const key = `${variant}:${color.join(',')}:${roundedRadius}`;
+    const cached = this.glowSpriteCache.get(key);
+    if (cached) {
+      return cached;
+    }
+
+    const size = roundedRadius * 2;
+    const sprite = document.createElement('canvas');
+    sprite.width = size;
+    sprite.height = size;
+    const spriteCtx = sprite.getContext('2d')!;
+    const gradient = spriteCtx.createRadialGradient(
+      roundedRadius,
+      roundedRadius,
+      0,
+      roundedRadius,
+      roundedRadius,
+      roundedRadius
+    );
+    gradient.addColorStop(0, `rgba(${color[0]},${color[1]},${color[2]},1)`);
+    if (variant === 'orb') {
+      gradient.addColorStop(0.4, `rgba(${color[0]},${color[1]},${color[2]},0.5)`);
+    }
+    gradient.addColorStop(1, `rgba(${color[0]},${color[1]},${color[2]},0)`);
+    spriteCtx.fillStyle = gradient;
+    spriteCtx.fillRect(0, 0, size, size);
+    this.glowSpriteCache.set(key, sprite);
+    return sprite;
   }
 
   private get width(): number {

@@ -1,0 +1,27 @@
+# Configuración mínima de Grafana Tempo para el stack de Codemon.
+# Single-binary, almacenamiento local en disco. Suficiente para demo/defensa.
+
+server:
+  http_listen_port: 3200
+
+# Receptores de spans. Habilitamos solo OTLP/HTTP (:4318), que es por donde
+# la API Spring Boot (Micrometer Tracing -> OTel exporter) envía las trazas.
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: 0.0.0.0:4318
+
+# Retención corta: las trazas de demo no necesitan vivir mucho.
+compactor:
+  compaction:
+    block_retention: 48h
+
+storage:
+  trace:
+    backend: local
+    local:
+      path: /var/tempo/blocks
+    wal:
+      path: /var/tempo/wal

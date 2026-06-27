@@ -1,0 +1,171 @@
+:host {
+  display: block;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+}
+
+.layout-container {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.layout-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.content-area {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.content-area::-webkit-scrollbar {
+  width: 4px;
+}
+
+.content-area::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgba(201, 162, 39, 0.25);
+}
+
+.bg-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  height: 100%;
+  width: 100%;
+  background:
+    radial-gradient(ellipse 80% 50% at 25% 15%, rgba(201, 162, 39, 0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 70% at 75% 85%, rgba(124, 58, 237, 0.04) 0%, transparent 60%),
+    var(--bg-deep);
+  /* Antes había `animation: bgAmbient infinite` animando background-position →
+     repintaba el gradiente a pantalla completa en cada frame, para siempre. El
+     movimiento ambiente ya lo da el canvas JS, así que el gradiente queda estático. */
+  pointer-events: none;
+}
+
+/* ── Context Menu ── */
+.ctx-menu {
+  position: fixed;
+  z-index: 500;
+  background: rgba(10, 10, 18, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+  min-width: 160px;
+  padding: 4px;
+  animation: ctxFadeIn 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ctxFadeIn {
+  from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  background: transparent;
+  border-radius: 5px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s;
+  text-align: left;
+}
+
+.ctx-item--profile {
+  color: #a5b4fc;
+}
+
+.ctx-item--profile:hover {
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.ctx-item--remove {
+  color: #f87171;
+}
+
+.ctx-item--remove:hover {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.drawer-overlay {
+  position: fixed;
+  inset: 64px 0 0 0;
+  z-index: 199;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.drawer-overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.launcher-entry {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.launcher-entry__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(201, 162, 39, .13), transparent 28%),
+    #05060a;
+  animation: launcher-veil-reveal 560ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.launcher-entry__particle {
+  position: absolute;
+  top: var(--entry-y);
+  left: var(--entry-x);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #f0d76a;
+  box-shadow: 0 0 10px rgba(240, 215, 106, .9);
+  animation: launcher-particle-reveal 520ms ease-out both;
+  animation-delay: calc(var(--entry-i) * 8ms);
+}
+
+@keyframes launcher-veil-reveal {
+  0% { opacity: 1; clip-path: circle(100% at 50% 50%); }
+  55% { opacity: .96; }
+  100% { opacity: 0; clip-path: circle(0% at 50% 50%); }
+}
+
+@keyframes launcher-particle-reveal {
+  0% { opacity: 0; transform: translateY(18px) scale(.4); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-42px) scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launcher-entry__veil,
+  .launcher-entry__particle {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
+}

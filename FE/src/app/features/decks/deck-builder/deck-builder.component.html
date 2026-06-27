@@ -1,0 +1,457 @@
+<div class="deck-builder" [class.read-only]="isReadOnly()">
+
+  @if (isReadOnly()) {
+    <!-- ═══════════════════════════════════════════════════════════════════
+         READ-ONLY: Gallery view for starter / shared decks
+         ═══════════════════════════════════════════════════════════════════ -->
+    <div class="deck-viewer">
+
+      <!-- Hero header -->
+      <header class="viewer-hero">
+        <div class="viewer-hero-main">
+          <div class="viewer-hero-eyebrow">
+            <span class="viewer-hero-badge">{{ 'DECKS.LABEL_STARTER' | translate }}</span>
+            <span class="viewer-hero-format">{{ 'DECKS.BUILDER.FORMAT_STANDARD' | translate }}</span>
+          </div>
+          <h1 class="viewer-hero-title">{{ deckName() }}</h1>
+          <div class="viewer-hero-meta">
+            <span class="viewer-hero-count"
+                  [class.valid]="totalCards() === 60"
+                  [class.over]="totalCards() > 60">
+              {{ totalCards() }}<span class="viewer-hero-count-sep">/60</span>
+            </span>
+            <span class="viewer-hero-label">{{ 'DECKS.BUILDER.CARDS' | translate }}</span>
+          </div>
+        </div>
+        <button class="viewer-hero-close" type="button" (click)="onCancel()" [attr.aria-label]="'COMMON.CLOSE' | translate">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </header>
+
+      <!-- Stats tiles -->
+      <div class="viewer-stats-grid">
+        <div class="viewer-stat-tile">
+          <ng-icon name="heroBolt" class="viewer-stat-icon" aria-hidden="true" />
+          <div class="viewer-stat-body">
+            <span class="viewer-stat-value">{{ pokemonCount() }}</span>
+            <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.POKEMON' | translate }}</span>
+          </div>
+          @if (pokemonTypeDots().length) {
+            <div class="viewer-stat-dots">
+              @for (t of pokemonTypeDots(); track t) {
+                <span class="viewer-stat-dot" [attr.data-type]="t" [title]="translatedType(t)"></span>
+              }
+            </div>
+          }
+        </div>
+        <div class="viewer-stat-tile">
+          <ng-icon name="heroRectangleStack" class="viewer-stat-icon" aria-hidden="true" />
+          <div class="viewer-stat-body">
+            <span class="viewer-stat-value">{{ trainerCount() }}</span>
+            <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.TRAINER' | translate }}</span>
+          </div>
+        </div>
+        <div class="viewer-stat-tile">
+          <ng-icon name="heroSparkles" class="viewer-stat-icon" aria-hidden="true" />
+          <div class="viewer-stat-body">
+            <span class="viewer-stat-value">{{ energyCount() }}</span>
+            <span class="viewer-stat-label">{{ 'POKEDEX.FILTER.ENERGY' | translate }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Utility bar -->
+      <div class="viewer-utility-bar">
+        <input
+          class="builder-search viewer-search"
+          type="text"
+          placeholder="{{ 'DECKS.BUILDER.SEARCH_PLACEHOLDER' | translate }}"
+          [value]="viewerSearchTerm()"
+          (input)="onViewerSearchInput($event)"
+        />
+        <div class="viewer-filter-chips">
+          <button class="filter-chip" [class.on]="viewerActiveFilter() === 'all'" (click)="onViewerFilterClick('all')" type="button">{{ 'COMMON.ALL' | translate }}</button>
+          <button class="filter-chip" [class.on]="viewerActiveFilter() === 'pokemon'" (click)="onViewerFilterClick('pokemon')" type="button">{{ 'POKEDEX.FILTER.POKEMON' | translate }}</button>
+          <button class="filter-chip" [class.on]="viewerActiveFilter() === 'trainer'" (click)="onViewerFilterClick('trainer')" type="button">{{ 'POKEDEX.FILTER.TRAINER' | translate }}</button>
+          <button class="filter-chip" [class.on]="viewerActiveFilter() === 'energy'" (click)="onViewerFilterClick('energy')" type="button">{{ 'POKEDEX.FILTER.ENERGY' | translate }}</button>
+        </div>
+      </div>
+
+      <div class="deck-viewer-body">
+        @if (isLoadingDeck()) {
+          <app-loading-spinner [message]="'DECKS.LOADING' | translate" />
+        } @else if (loadError()) {
+          <div class="builder-error" role="alert">
+            <p>{{ loadError() }}</p>
+            <p class="builder-error-hint">{{ 'DECKS.BUILDER.ERROR_LOAD_HINT' | translate }}</p>
+          </div>
+        } @else {
+          @if (viewerShowSection('pokemon') && viewerFilteredPokemon().length) {
+            <section class="viewer-section">
+              <h2 class="viewer-section-title">
+                <span class="viewer-section-name">{{ 'POKEDEX.FILTER.POKEMON' | translate }}</span>
+                <span class="viewer-section-count">· {{ pokemonCount() }}</span>
+              </h2>
+              <div class="viewer-grid">
+                @for (dc of viewerFilteredPokemon(); track dc.card.id; let index = $index) {
+                  <div class="viewer-card-shell">
+                    <app-card-item
+                      [card]="dc.card"
+                      [index]="index"
+                      (cardClick)="openViewerCardDetail(dc)"
+                    />
+                    @if (dc.quantity > 1) {
+                      <span class="viewer-card-qty">×{{ dc.quantity }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            </section>
+          }
+          @if (viewerShowSection('trainer') && viewerFilteredTrainer().length) {
+            <section class="viewer-section">
+              <h2 class="viewer-section-title">
+                <span class="viewer-section-name">{{ 'POKEDEX.FILTER.TRAINER' | translate }}</span>
+                <span class="viewer-section-count">· {{ trainerCount() }}</span>
+              </h2>
+              <div class="viewer-grid">
+                @for (dc of viewerFilteredTrainer(); track dc.card.id; let index = $index) {
+                  <div class="viewer-card-shell">
+                    <app-card-item
+                      [card]="dc.card"
+                      [index]="index"
+                      (cardClick)="openViewerCardDetail(dc)"
+                    />
+                    @if (dc.quantity > 1) {
+                      <span class="viewer-card-qty">×{{ dc.quantity }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            </section>
+          }
+          @if (viewerShowSection('energy') && viewerFilteredEnergy().length) {
+            <section class="viewer-section">
+              <h2 class="viewer-section-title">
+                <span class="viewer-section-name">{{ 'POKEDEX.FILTER.ENERGY' | translate }}</span>
+                <span class="viewer-section-count">· {{ energyCount() }}</span>
+              </h2>
+              <div class="viewer-grid">
+                @for (dc of viewerFilteredEnergy(); track dc.card.id; let index = $index) {
+                  <div class="viewer-card-shell">
+                    <app-card-item
+                      [card]="dc.card"
+                      [index]="index"
+                      (cardClick)="openViewerCardDetail(dc)"
+                    />
+                    @if (dc.quantity > 1) {
+                      <span class="viewer-card-qty">×{{ dc.quantity }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            </section>
+          }
+          @if (viewerSearchTerm() && !viewerFilteredPokemon().length && !viewerFilteredTrainer().length && !viewerFilteredEnergy().length) {
+            <div class="viewer-empty">{{ 'DECKS.BUILDER.NO_CARDS' | translate }}</div>
+          }
+        }
+      </div>
+
+    </div>
+  } @else {
+    <!-- ═══════════════════════════════════════════════════════════════════
+         EDIT MODE: Card pool + deck builder
+         ═══════════════════════════════════════════════════════════════════ -->
+    <div class="builder-pane">
+      <div class="builder-pane-head">
+        <div class="builder-pane-head-title-wrap">
+          <input
+            class="deck-name-input builder-pane-title-input"
+            type="text"
+            [value]="deckName()"
+            (input)="onNameInput($event)"
+            placeholder="{{ 'DECKS.BUILDER.NAME_PLACEHOLDER' | translate }}"
+          />
+        </div>
+        <input
+          class="builder-search"
+          type="text"
+          placeholder="{{ 'DECKS.BUILDER.SEARCH_PLACEHOLDER' | translate }}"
+          [value]="searchTerm()"
+          (input)="onSearchInput($event)"
+        />
+      </div>
+
+      <!-- Supertype chips + energy type filter (same row) -->
+      <div class="filter-row">
+        <div class="filter-row-chips">
+          @for (chip of unifiedFilterChips; track chip.value) {
+            <button
+              class="filter-chip"
+              [class.on]="chip.active"
+              (click)="onFilterChipClick(chip.value)"
+              type="button"
+            >{{ chip.label }}</button>
+          }
+        </div>
+        <div class="filter-row-divider"></div>
+        <div class="filter-row-energy">
+          @for (et of energyTypes; track et.type) {
+            <button
+              class="energy-type-btn"
+              [class.on]="activeEnergyType() === et.type"
+              [attr.data-energy]="et.type"
+              type="button"
+              (click)="onEnergyTypeClick(et.type)"
+            >
+              <img [src]="'energyTypeIconsv3/' + et.icon + '.svg'" [alt]="et.type" class="energy-type-icon" />
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Cards grid -->
+      @if (isLoadingCards()) {
+        <app-loading-spinner [message]="'DECKS.BUILDER.LOADING_CARDS' | translate" />
+      } @else {
+        <div class="builder-body" [class.drag-over]="isDragOverPool()">
+          <div class="builder-cards-grid"
+               cdkDropList
+               id="card-pool"
+               [cdkDropListSortingDisabled]="true"
+               [cdkDropListConnectedTo]="['deck-all']"
+               [cdkDropListData]="filteredCards()"
+               (cdkDropListEntered)="onPoolEntered()"
+               (cdkDropListExited)="onPoolExited()"
+               (cdkDropListDropped)="onDropInPool($event)">
+            @for (item of poolCards(); track item.card.id) {
+              <div
+                class="builder-card"
+                [class.exhausted]="item.exhausted"
+                [attr.data-rarity]="item.card.rarity"
+                [attr.data-pool-id]="item.card.id"
+                (click)="onCardDropFromPool(item.card)"
+                (mouseenter)="positionTooltip($event)"
+              >
+                <!-- Transparent drag overlay: CDK lifts this, not the visible card -->
+                <div
+                  class="builder-card-drag-handle"
+                  cdkDrag
+                  [cdkDragData]="item.card"
+                  [cdkDragDisabled]="item.exhausted"
+                >
+                  <img *cdkDragPreview [src]="item.card.imageSmallUrl" [alt]="item.card.name" class="drag-preview-img" draggable="false" />
+                  <div *cdkDragPlaceholder class="drag-placeholder-hidden"></div>
+                </div>
+                <!-- Static card face: always visible regardless of drag state -->
+                <span class="builder-card-count">{{ item.available }}</span>
+                <div class="builder-card-face">
+                  <img [src]="item.card.imageSmallUrl" [alt]="item.card.name" loading="lazy" decoding="async" draggable="false" />
+                  <div class="card-quick-tooltip" role="tooltip">
+                    <div class="cqt-head">
+                      <span class="cqt-name">{{ item.card.name }}</span>
+                      @if (item.card.hp) { <span class="cqt-hp">HP {{ item.card.hp }}</span> }
+                    </div>
+                    <div class="cqt-meta">
+                      <span class="cqt-supertype">{{ item.supertypeLabel }}</span>
+                      @if (item.card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ item.rarityLabel }}</span> }
+                    </div>
+                    @if (item.typeLabels.length) {
+                      <div class="cqt-types">
+                        @for (t of item.typeLabels; track t.type) {
+                          <span class="cqt-type" [attr.data-type]="t.type">{{ t.label }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            } @empty {
+              <div class="builder-empty">{{ 'DECKS.BUILDER.NO_CARDS' | translate }}</div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (!isReadOnly()) {
+    <!-- ═══════════════════════════════════════════════════════════════════
+         DECK PANE (edit mode only)
+         ═══════════════════════════════════════════════════════════════════ -->
+    <div class="deck-pane-wrap" [class.collapsed]="deckPaneCollapsed()">
+    <div class="builder-pane deck-pane">
+    <div class="deck-stats-bar">
+      <div class="deck-count-row">
+          <span class="deck-count" [class.valid]="totalCards() === 60" [class.over]="totalCards() > 60">
+            {{ 'DECKS.BUILDER.DECK_CARD_COUNT' | translate:{count: totalCards()} }}
+          </span>
+        <span class="deck-format">{{ 'DECKS.BUILDER.FORMAT_STANDARD' | translate }}</span>
+      </div>
+
+      <div class="deck-progress-wrap">
+        <div class="deck-progress-bar">
+          <div
+            class="deck-progress-fill"
+            [class.full]="totalCards() === 60"
+            [class.over]="totalCards() > 60"
+            [style.width.%]="progressWidth()"
+          ></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Validation checklist -->
+    <div class="validation-checklist">
+      @for (check of validationChecks(); track check.key) {
+        <div class="check-item" [class.passed]="check.passed" [class.failed]="!check.passed">
+          <ng-icon
+            [name]="check.passed ? 'heroCheckCircle' : 'heroExclamationTriangle'"
+            class="check-icon"
+            [class.icon-pass]="check.passed"
+            [class.icon-fail]="!check.passed"
+          />
+          <span class="check-label">{{ check.key | translate }}</span>
+        </div>
+      }
+    </div>
+
+    <!-- Card grid scroll container -->
+    <div class="deck-body" [class.drag-over]="isDragOverDeck()">
+      <div class="deck-grid"
+           cdkDropList
+           id="deck-all"
+           [cdkDropListSortingDisabled]="true"
+           [cdkDropListConnectedTo]="['card-pool']"
+           (cdkDropListEntered)="onDeckEntered()"
+           (cdkDropListExited)="onDeckExited()"
+           (cdkDropListDropped)="onDropInDeck($event)">
+        @if (isLoadingDeck()) {
+          <app-loading-spinner [message]="'DECKS.LOADING' | translate" />
+        } @else if (filteredDeckCards().length === 0) {
+          <div class="deck-grid-empty">
+            <p>{{ 'DECKS.BUILDER.GRID_EMPTY' | translate }}</p>
+          </div>
+        } @else {
+          @for (dc of filteredDeckCards(); track dc.card.id) {
+            <div class="deck-grid-card" #deckGridCard
+                 [attr.data-card-id]="dc.card.id" [attr.data-rarity]="dc.card.rarity"
+                 (click)="onGridCardClick(dc)" (mouseenter)="positionTooltip($event)">
+              <!-- Transparent drag overlay: CDK lifts this, static face stays visible -->
+              <div class="deck-card-drag-handle" cdkDrag [cdkDragData]="dc">
+                <img *cdkDragPreview [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" class="drag-preview-img" draggable="false" />
+                <div *cdkDragPlaceholder class="drag-placeholder-hidden"></div>
+              </div>
+              <div class="deck-grid-qty">{{ dc.quantity }}</div>
+              <div class="deck-grid-face">
+                <img [src]="dc.card.imageSmallUrl" [alt]="dc.card.name" loading="lazy" draggable="false" />
+                <div class="deck-grid-actions">
+                  <button type="button" class="grid-action-btn minus" (click)="onCardRemove(dc); $event.stopPropagation()">−</button>
+                  <button type="button" class="grid-action-btn plus" (click)="onCardDropFromPool(dc.card); $event.stopPropagation()">+</button>
+                </div>
+                <div class="card-quick-tooltip" role="tooltip">
+                  <div class="cqt-head">
+                    <span class="cqt-name">{{ dc.card.name }}</span>
+                    @if (dc.card.hp) { <span class="cqt-hp">HP {{ dc.card.hp }}</span> }
+                  </div>
+                  <div class="cqt-meta">
+                    <span class="cqt-supertype">{{ translatedSupertype(dc.card.supertype) }}</span>
+                    @if (dc.card.rarity) { <span class="cqt-dot">·</span><span class="cqt-rarity">{{ translatedRarity(dc.card.rarity) }}</span> }
+                  </div>
+                  @if (dc.card.types?.length) {
+                    <div class="cqt-types">
+                      @for (t of dc.card.types; track t) {
+                        <span class="cqt-type" [attr.data-type]="t">{{ translatedType(t) }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="builder-footer">
+      <div class="footer-secondary-row">
+        <button
+          class="builder-autofill-btn"
+          type="button"
+          [disabled]="totalCards() >= 60"
+          (click)="onAutoFill()"
+        >{{ 'DECKS.BUILDER.AUTOFILL' | translate }}</button>
+        <button
+          class="builder-clear-btn"
+          type="button"
+          [disabled]="deckCards().length === 0"
+          (click)="onClearAll()"
+        >{{ 'DECKS.BUILDER.CLEAR_ALL' | translate }}</button>
+      </div>
+      <div class="footer-primary-row">
+        <button
+          class="builder-save-btn"
+          type="button"
+          [disabled]="!isValid() || isSaving()"
+          (click)="onSaveDeck()"
+        >
+          <span class="btn-inner">
+            @if (isSaving()) {
+              <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
+              {{ 'DECKS.BUILDER.SAVING' | translate }}
+            } @else {
+              {{ 'DECKS.BUILDER.SAVE' | translate }}
+            }
+          </span>
+        </button>
+        <button class="builder-cancel-btn" type="button" (click)="onCancel()">{{ 'COMMON.CANCEL' | translate }}</button>
+      </div>
+    </div>
+
+    @if (saveError()) {
+      <div class="save-error">{{ saveError() }}</div>
+    }
+    </div>
+  </div>
+  }
+
+  @if (selectedViewerCard(); as selected) {
+    <div class="viewer-card-overlay">
+      <div class="viewer-card-modal">
+        <button class="viewer-card-close" type="button" (click)="closeViewerCardDetail()" [attr.aria-label]="'COMMON.CLOSE' | translate">
+          <ng-icon name="heroXMark" size="18" />
+        </button>
+        <app-card-detail
+          [cardId]="selected.card.id"
+          [displayMode]="'split'"
+          [collectionCount]="selected.quantity"
+          (close)="closeViewerCardDetail()"
+        />
+      </div>
+    </div>
+  }
+
+  @if (showCancelModal()) {
+    <app-confirm-modal
+      [title]="cancelModalConfig.title"
+      [message]="cancelModalConfig.message"
+      [confirmLabel]="cancelModalConfig.confirmLabel"
+      [cancelLabel]="cancelModalConfig.cancelLabel"
+      (confirmed)="onConfirmCancel()"
+      (cancelled)="onDismissCancel()"
+    />
+  }
+
+  @if (showIncompleteModal()) {
+    <app-confirm-modal
+      [title]="incompleteCancelModalConfig.title"
+      [message]="'DECKS.BUILDER.MODAL_INCOMPLETE.MESSAGE' | translate:{msg: validationMessage()}"
+      [confirmLabel]="incompleteCancelModalConfig.confirmLabel"
+      [showCancelButton]="false"
+      (confirmed)="onDismissIncompleteModal()"
+      (cancelled)="onDismissIncompleteModal()"
+    />
+  }
+</div>

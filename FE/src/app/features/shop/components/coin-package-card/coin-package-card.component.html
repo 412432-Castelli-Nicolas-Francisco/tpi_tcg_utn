@@ -1,0 +1,60 @@
+<article class="coin-card" [class]="'tier-' + tier()" [class.featured]="featured()">
+  @if (badge()) {
+    <span class="tier-badge">
+      @if (badgeIcon()) {
+        <ng-icon [name]="badgeIcon()!" size="12" aria-hidden="true" />
+      }
+      {{ badge() }}
+    </span>
+  }
+  @if (extraPercent() !== null) {
+    <span class="bonus-tag-flotante">{{ 'SHOP.COIN_CARD.FREE' | translate: {percent: extraPercent()} }}</span>
+  }
+
+  <div class="coin-visual">
+    <app-coin-icon
+      class="coin-svg"
+      [accentLight]="tierColorLight()"
+      [accentDark]="tierColorDark()"
+      [stroke]="tierStrokeColor()"
+    />
+    @if (tier() === 'platinum') {
+      <span class="coin-crown">
+        <ng-icon name="heroCrown" size="16" class="crown-icon" />
+      </span>
+    }
+  </div>
+
+  <div class="coin-main">
+    <div class="coin-total">
+      <app-coin-icon
+        class="coin-total-icon"
+        [accentLight]="tierColorLight()"
+        [accentDark]="tierColorDark()"
+        [stroke]="tierStrokeColor()"
+      />
+      <span>{{ pkg().coins | coinsFormat }}</span>
+    </div>
+  </div>
+
+  <div class="coin-price">
+    @if (tier() === 'platinum') {
+      <span class="coin-old-price-ars">{{ platinumOldPriceArs | arsCurrency }}</span>
+    }
+    <span>{{ pkg().priceArs | arsCurrency }}</span>
+  </div>
+
+  <button
+    class="mp-btn"
+    type="button"
+    [disabled]="loading()"
+    (click)="onPurchase()"
+    [attr.aria-label]="'SHOP.COIN_CARD.ARIA_PURCHASE' | translate: {name: pkg().name, price: pkg().priceArs | arsCurrency}"
+  >
+    @if (loading()) {
+      <span>{{ 'SHOP.COIN_CARD.PROCESSING' | translate }}</span>
+    } @else {
+      <span>{{ 'SHOP.COIN_CARD.PURCHASE' | translate }}</span>
+    }
+  </button>
+</article>

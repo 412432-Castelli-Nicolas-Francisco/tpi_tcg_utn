@@ -1,10 +1,78 @@
-<div class="layout-wrapper">
-  <app-sidebar />
-  <div class="main-area">
-    <app-topbar />
+<div class="layout-container" [class.fx-reduced]="fxReduced()">
+  <app-topbar />
+  <div class="layout-body">
     <main class="content-area">
       <router-outlet />
     </main>
   </div>
+  <app-friends-drawer [class.open]="friendService.isDrawerOpen()" />
+  <app-message-notification [class.drawer-open]="friendService.isDrawerOpen()" />
 </div>
+
+@if (friendService.contextMenuState()) {
+  <div
+    class="ctx-menu"
+    [style.left.px]="friendService.contextMenuState()!.x"
+    [style.top.px]="friendService.contextMenuState()!.y"
+    (click)="$event.stopPropagation()"
+  >
+    <button class="ctx-item ctx-item--profile" (click)="contextMenuViewProfile()">
+      <ng-icon name="heroUser" size="12" />
+      {{ 'FRIENDS.ACTIONS.VIEW_PROFILE' | translate }}
+    </button>
+    <button class="ctx-item ctx-item--remove" (click)="contextMenuRemove()">
+      <ng-icon name="heroUserMinus" size="12" />
+      {{ 'FRIENDS.ACTIONS.REMOVE' | translate }}
+    </button>
+  </div>
+}
+
+@if (friendService.pendingContextRemoveFriend()) {
+  <app-confirm-modal
+    [title]="'FRIENDS.REMOVE_CONFIRM.TITLE' | translate"
+    [message]="'FRIENDS.REMOVE_CONFIRM.MESSAGE' | translate:{name: friendService.pendingContextRemoveFriend()!.username}"
+    [confirmLabel]="'COMMON.DELETE' | translate"
+    [cancelLabel]="'COMMON.CANCEL' | translate"
+    (confirmed)="confirmContextRemove()"
+    (cancelled)="cancelContextRemove()"
+  />
+}
+@if (activeChatFriend()) {
+  <app-chat-window
+    [friendshipId]="activeChatFriend()!.id"
+    [friendUsername]="activeChatFriend()!.username"
+    [friendStatus]="activeChatFriend()!.status"
+    [friendInitials]="activeChatFriend()!.avatarInitials"
+    [friendAvatarUrl]="activeChatFriend()!.avatarUrl"
+  />
+}
 <canvas #bgCanvas class="bg-canvas" aria-hidden="true"></canvas>
+
+@if (showEntryTransition()) {
+  <div class="launcher-entry" aria-hidden="true">
+    <div class="launcher-entry__veil"></div>
+    @for (particle of entryParticles; track particle) {
+      <span
+        class="launcher-entry__particle"
+        [style.--entry-i]="particle"
+        [style.--entry-x]="((particle * 43) % 100) + '%'"
+        [style.--entry-y]="((particle * 67) % 100) + '%'"
+      ></span>
+    }
+  </div>
+}
+
+@if (logoutModalService.isOpen()) {
+  <app-confirm-modal
+    [title]="logoutModalService.modalConfig.title | translate"
+    [message]="logoutModalService.modalConfig.message | translate"
+    [confirmLabel]="logoutModalService.modalConfig.confirmLabel | translate"
+    [cancelLabel]="logoutModalService.modalConfig.cancelLabel | translate"
+    (confirmed)="logoutModalService.confirm()"
+    (cancelled)="logoutModalService.hide()"
+  />
+}
+
+@if (settingsModalService.isOpen()) {
+  <app-settings-modal [open]="true" (close)="settingsModalService.hide()" />
+}

@@ -1,0 +1,175 @@
+<div class="decks-page">
+  <header class="decks-header">
+    <div class="decks-title-frame">
+      <span class="decks-title-rail decks-title-rail--left" aria-hidden="true"></span>
+      <h1 class="decks-page-title">{{ 'DECKS.TITLE' | translate }}</h1>
+      <span class="decks-title-rail decks-title-rail--right" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  @if (!isLoading() && decks().length > 0) {
+    <div class="decks-toolbar">
+      <input
+        class="decks-search"
+        type="text"
+        [value]="searchTerm()"
+        (input)="onSearchInput($event)"
+        placeholder="{{ 'DECKS.SEARCH_PLACEHOLDER' | translate }}"
+      />
+      <div class="decks-filter-tabs" role="tablist">
+        <button class="decks-filter-tab" role="tab" type="button"
+                [class.on]="activeFilter() === 'all'"
+                (click)="setFilter('all')">
+          {{ 'COMMON.ALL' | translate }}
+          <span class="decks-filter-count">{{ decks().length }}</span>
+        </button>
+        <button class="decks-filter-tab" role="tab" type="button"
+                [class.on]="activeFilter() === 'favorite'"
+                (click)="setFilter('favorite')"
+                [attr.aria-label]="'DECKS.FAVORITE.MARK' | translate">
+          <i class="fa-solid fa-star" aria-hidden="true"></i>
+          <span class="decks-filter-count">{{ favoriteDeckCount() }}</span>
+        </button>
+        <button class="decks-filter-tab" role="tab" type="button"
+                [class.on]="activeFilter() === 'starter'"
+                (click)="setFilter('starter')">
+          {{ 'DECKS.LABEL_STARTER' | translate }}
+          <span class="decks-filter-count">{{ starterDeckCount() }}</span>
+        </button>
+        <button class="decks-filter-tab" role="tab" type="button"
+                [class.on]="activeFilter() === 'custom'"
+                (click)="setFilter('custom')">
+          {{ 'DECKS.SUMMARY.CUSTOM' | translate }}
+          <span class="decks-filter-count">{{ customDeckCount() }}</span>
+        </button>
+        <span class="decks-toolbar-divider" aria-hidden="true"></span>
+        <div class="decks-toolbar-stat" [title]="'DECKS.SUMMARY.READY' | translate">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+          <span>{{ validDeckCount() }}<span class="decks-toolbar-stat-sep">/</span>{{ decks().length }}</span>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <app-loading-spinner [message]="'DECKS.LOADING' | translate" />
+  }
+
+  @if (!isLoading()) {
+    <div class="decks-list">
+      <button type="button" class="new-deck-card" (click)="onCreateDeck()">
+        <span class="new-deck-art" aria-hidden="true">
+          <img ngSrc="/decks/custom-1.webp" alt="" fill priority />
+          <span class="new-deck-art-shade"></span>
+          <span class="new-deck-icon">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          </span>
+        </span>
+        <span class="deck-card-foot">
+          <span class="deck-card-foot-name">{{ 'DECKS.CREATE_NEW' | translate }}</span>
+          <span class="deck-card-foot-meta">{{ 'DECKS.CREATE.KICKER' | translate }}</span>
+        </span>
+      </button>
+
+      @for (deck of filteredDecks(); track deck.id) {
+        <article
+          class="deck-card"
+          [class.deck-card--favorite]="deck.isFavorite"
+          [class.deck-card--starter]="deck.isStarter"
+          [class.deck-card--invalid]="!deck.isValid"
+          [class.deck-card--fire]="getStarterDeckType(deck) === 'fire'"
+          [class.deck-card--grass]="getStarterDeckType(deck) === 'grass'"
+          [class.deck-card--water]="getStarterDeckType(deck) === 'water'"
+        >
+          <button
+            type="button"
+            class="deck-card-open"
+            (click)="onOpenDeck(deck)"
+            [attr.aria-label]="('DECKS.OPEN' | translate:{name: deck.name})"
+          >
+            <span class="deck-card-art">
+              <img
+                [ngSrc]="getDeckImage(deck)"
+                [alt]="('DECKS.IMAGE_ALT' | translate:{name: deck.name})"
+                fill
+              />
+              <span class="deck-art-atmosphere" aria-hidden="true"></span>
+            </span>
+
+          </button>
+
+          @if (!deck.isStarter) {
+            <button
+              type="button"
+              class="deck-favorite-btn"
+              [class.deck-favorite-btn--active]="deck.isFavorite"
+              [attr.aria-label]="deck.isFavorite ? ('DECKS.FAVORITE.UNMARK' | translate) : ('DECKS.FAVORITE.MARK' | translate)"
+              [attr.aria-pressed]="deck.isFavorite"
+              (click)="onToggleFavorite(deck, $event)">
+              <i
+                [class]="deck.isFavorite ? 'fa-solid fa-star' : 'fa-regular fa-star'"
+                aria-hidden="true"
+              ></i>
+            </button>
+          }
+
+          <div class="deck-card-hover-actions">
+            @if (!deck.isStarter) {
+              <button
+                type="button"
+                class="deck-mini-btn"
+                [attr.aria-label]="('DECKS.DELETE.ACTION_LABEL' | translate:{name: deck.name})"
+                (click)="onDeleteDeck(deck)"
+              >
+                <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="deck-mini-btn deck-mini-btn--primary" (click)="onEditDeck(deck)" [attr.aria-label]="'COMMON.EDIT' | translate">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
+            } @else {
+              <button type="button" class="deck-mini-btn deck-mini-btn--primary" (click)="onViewDeck(deck)" [attr.aria-label]="'COMMON.VIEW' | translate">
+                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
+
+          <div class="deck-card-foot">
+            <span class="deck-card-foot-name" [title]="deck.name">{{ deck.name }}</span>
+            <span class="deck-card-foot-meta">
+              <span class="deck-card-foot-type">{{ deck.isStarter ? ('DECKS.LABEL_STARTER' | translate) : ('DECKS.LABEL_STANDARD' | translate) }}</span>
+              <span class="deck-card-foot-sep" aria-hidden="true">·</span>
+              <span class="deck-card-foot-count" [class.is-ready]="deck.cardCount === 60">{{ deck.cardCount }}/60</span>
+              @if (deck.isValid) {
+                <i class="fa-solid fa-circle-check deck-card-valid-icon" aria-label="Mazo válido"></i>
+              }
+            </span>
+          </div>
+        </article>
+      } @empty {
+        <p class="decks-empty-msg">{{ 'DECKS.EMPTY' | translate }}</p>
+      }
+    </div>
+  }
+
+  @if (showDraftModal()) {
+    <app-confirm-modal
+      [title]="draftModalConfig.title"
+      [message]="draftModalConfig.message"
+      [confirmLabel]="draftModalConfig.confirmLabel"
+      [cancelLabel]="draftModalConfig.cancelLabel"
+      (confirmed)="onResumeDraft()"
+      (cancelled)="onDiscardDraft()"
+    />
+  }
+
+  @if (pendingDeleteDeck()) {
+    <app-confirm-modal
+      [title]="deleteModalConfig.title"
+      [message]="deleteModalConfig.message"
+      [confirmLabel]="deleteModalConfig.confirmLabel"
+      [cancelLabel]="deleteModalConfig.cancelLabel"
+      (confirmed)="onConfirmDelete()"
+      (cancelled)="onCancelDelete()"
+    />
+  }
+</div>

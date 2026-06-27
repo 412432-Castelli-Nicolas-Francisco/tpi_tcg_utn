@@ -1,5 +1,13 @@
 # Estructura del Proyecto Codemon
 
+> ℹ️ **Documento de planificación.** El árbol detallado de abajo refleja la
+> estructura *prevista* al inicio del proyecto; algunos nombres de clases/archivos
+> difieren de la implementación final (p. ej. la clase principal es `Application`,
+> el controller de colección es `UserCollectionController`, el de chat es
+> `GameChatController`). Para el mapa de carpetas de alto nivel **actual y
+> mantenido**, ver la sección "Estructura del repositorio" del
+> [README](../../README.md). Este documento se conserva como referencia de diseño.
+
 ## Visión general de carpetas
 
 ```

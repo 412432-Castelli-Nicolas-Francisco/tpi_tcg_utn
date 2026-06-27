@@ -31,7 +31,8 @@ public record CardSeedDto(
         String rarity,
         ImageUrls images,
         List<Integer> nationalPokedexNumbers,
-        Map<String, Object> legalities
+        Map<String, Object> legalities,
+        Map<String, Object> energyProfile
 ) {
 
     /**

@@ -1,0 +1,49 @@
+<section class="grid-section" [attr.aria-label]="'SHOP.COIN_GRID.ARIA' | translate">
+
+  
+  @if (loading()) {
+    <div class="grid-loading">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="loading-skeleton"></div>
+      }
+    </div>
+  } @else {
+    <div class="coin-grid" [class.asymmetric]="packages().length === 3">
+      @for (pkg of packages(); track pkg.id) {
+        <app-coin-package-card
+          [pkg]="pkg"
+          [loading]="isLoading(pkg)"
+          [badge]="getBadge(pkg)"
+          [showBreakdown]="true"
+          [featured]="isFeatured(pkg)"
+          [basePricePerThousand]="basePricePerThousand()"
+          (purchase)="onPurchase($event)"
+        />
+      }
+    </div>
+  }
+
+  <!-- How it works -->
+  <div class="how-section">
+    <h3 class="how-title">{{ 'SHOP.COIN_GRID.HOW_TITLE' | translate }}</h3>
+    <div class="how-steps">
+      @for (step of howItWorksSteps; track step.icon; let i = $index) {
+        @if (i > 0) {
+          <div class="step-connector"></div>
+        }
+        <div class="how-step">
+          <span class="step-num">{{ i + 1 }}</span>
+          <ng-icon [name]="step.icon" class="step-icon" aria-hidden="true" />
+          <span class="step-text">{{ step.labelKey | translate }}</span>
+        </div>
+      }
+    </div>
+  </div>
+  <!-- Security badge -->
+  <div class="security-badge">
+    <ng-icon name="heroShieldCheck" size="16" class="security-icon" />
+    <span>{{ 'SHOP.COIN_GRID.SECURE' | translate }}</span>
+    <span class="security-sep">•</span>
+    <span>{{ 'SHOP.COIN_GRID.INSTANT' | translate }}</span>
+  </div>
+</section>

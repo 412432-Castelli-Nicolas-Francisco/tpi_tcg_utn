@@ -1,0 +1,133 @@
+{
+  "uid": "codemon-sistema",
+  "title": "Codemon - Sistema",
+  "tags": ["codemon"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "gauge", "title": "CPU del proceso (%)",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 6 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "process_cpu_usage{application=\"codemon-api\"} * 100", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100, "unit": "percent",
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 60 },
+            { "color": "red", "value": 80 }
+          ]}
+        }
+      }
+    },
+    {
+      "id": 2, "type": "stat", "title": "Threads JVM activos",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 6 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "jvm_threads_live_threads{application=\"codemon-api\"}", "refId": "A" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Heap JVM usado (%)",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 6 },
+      "datasource": "Prometheus",
+      "targets": [{
+        "expr": "jvm_memory_used_bytes{area=\"heap\",application=\"codemon-api\"} / jvm_memory_max_bytes{area=\"heap\",application=\"codemon-api\"} * 100",
+        "legendFormat": "Heap %", "refId": "A"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "thresholds": { "steps": [{ "color": "red", "value": 80 }] } } }
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Memoria Non-Heap JVM",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "jvm_memory_used_bytes{area=\"nonheap\",application=\"codemon-api\"}", "legendFormat": "Non-Heap", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "GC pauses (segundos/minuto)",
+      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "increase(jvm_gc_pause_seconds_sum{application=\"codemon-api\"}[1m])", "legendFormat": "GC pause", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Requests/segundo",
+      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "rate(http_server_requests_seconds_count{application=\"codemon-api\"}[1m])", "legendFormat": "req/s", "refId": "A" }]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Requests por código HTTP (req/s)",
+      "description": "Tasa de requests de la API agrupada por clase de estado. Hoy la única fuente es la API (service=api); el front estático servido por Nginx no expone métricas de status (ver README de monitoring).",
+      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"2..\",application=\"codemon-api\"}[1m]))", "legendFormat": "2xx OK", "refId": "A" },
+        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"3..\",application=\"codemon-api\"}[1m]))", "legendFormat": "3xx Redirect", "refId": "B" },
+        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"4..\",application=\"codemon-api\"}[1m]))", "legendFormat": "4xx Cliente", "refId": "C" },
+        { "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\",application=\"codemon-api\"}[1m]))", "legendFormat": "5xx Servidor", "refId": "D" }
+      ],
+      "fieldConfig": {
+        "defaults": { "custom": { "stacking": { "mode": "normal" } } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "2xx OK" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }] },
+          { "matcher": { "id": "byName", "options": "3xx Redirect" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "blue" } }] },
+          { "matcher": { "id": "byName", "options": "4xx Cliente" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }] },
+          { "matcher": { "id": "byName", "options": "5xx Servidor" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }] }
+        ]
+      }
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Conexiones HikariCP (activas vs máximo)",
+      "gridPos": { "x": 0, "y": 22, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "hikaricp_connections_active{application=\"codemon-api\"}", "legendFormat": "Activas", "refId": "A" },
+        { "expr": "hikaricp_connections_max{application=\"codemon-api\"}", "legendFormat": "Máximo", "refId": "B" }
+      ]
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "Cache hits vs misses",
+      "gridPos": { "x": 12, "y": 22, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "increase(cache_gets_total{result=\"hit\",application=\"codemon-api\"}[1m])", "legendFormat": "Hits", "refId": "A" },
+        { "expr": "increase(cache_gets_total{result=\"miss\",application=\"codemon-api\"}[1m])", "legendFormat": "Misses", "refId": "B" }
+      ]
+    },
+    {
+      "id": 10, "type": "heatmap", "title": "Latencia de requests HTTP",
+      "gridPos": { "x": 0, "y": 30, "w": 24, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "http_server_requests_seconds_bucket{application=\"codemon-api\"}", "refId": "A", "format": "heatmap" }]
+    },
+    {
+      "id": 11, "type": "timeseries", "title": "Latencia HTTP — total (promedio y percentiles)",
+      "description": "Promedio = rate(sum)/rate(count) (siempre disponible). p50/p95/p99 requieren los buckets habilitados (percentiles-histogram en la API).",
+      "gridPos": { "x": 0, "y": 38, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "sum(rate(http_server_requests_seconds_sum{application=\"codemon-api\"}[1m])) / sum(rate(http_server_requests_seconds_count{application=\"codemon-api\"}[1m]))", "legendFormat": "Promedio", "refId": "A" },
+        { "expr": "histogram_quantile(0.50, sum(rate(http_server_requests_seconds_bucket{application=\"codemon-api\"}[5m])) by (le))", "legendFormat": "p50", "refId": "B" },
+        { "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{application=\"codemon-api\"}[5m])) by (le))", "legendFormat": "p95", "refId": "C" },
+        { "expr": "histogram_quantile(0.99, sum(rate(http_server_requests_seconds_bucket{application=\"codemon-api\"}[5m])) by (le))", "legendFormat": "p99", "refId": "D" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 12, "type": "timeseries", "title": "Latencia HTTP — por endpoint (p95)",
+      "description": "p95 de cada ruta de la API. Resalta qué endpoint es el más lento.",
+      "gridPos": { "x": 12, "y": 38, "w": 12, "h": 8 },
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{application=\"codemon-api\"}[5m])) by (le, uri))", "legendFormat": "{{uri}}", "refId": "A" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    }
+  ]
+}

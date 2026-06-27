@@ -2,8 +2,9 @@
 id: PASO_S07_02
 equipo: C
 bloque: 7
-dep: [PASO_S05_03]
+dep: [PASO_S05_03, PASO_S07_02_PRE]
 siguiente: PASO_S07_SMOKE
+Estado actual: Done!
 context_files:
   - BD_Y_TABLAS.md
   - CONVENCIONES.md

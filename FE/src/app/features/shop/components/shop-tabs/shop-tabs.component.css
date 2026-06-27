@@ -1,0 +1,87 @@
+.shop-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 8px;
+  background: transparent;
+  height: 100%;
+  width: fit-content;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 10;
+}
+
+.shop-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(201, 162, 39, 0.15);
+  border-radius: 10px;
+  background: rgba(5, 5, 15, 0.6);
+  color: rgba(240, 232, 208, 0.45);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.shop-tab:hover {
+  color: rgba(240, 232, 208, 0.9);
+  border-color: rgba(201, 162, 39, 0.4);
+  background: rgba(201, 162, 39, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 0 8px rgba(201, 162, 39, 0.15);
+  transform: translateX(2px);
+}
+
+.shop-tab.active {
+  background: rgba(201, 162, 39, 0.15);
+  border-color: rgba(201, 162, 39, 0.5);
+  color: #e8c547;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 0 12px rgba(201, 162, 39, 0.25);
+}
+
+.shop-tab.active:hover {
+  background: rgba(201, 162, 39, 0.22);
+  color: #f0d060;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 16px rgba(201, 162, 39, 0.35);
+}
+
+.tab-icon {
+  font-size: 16px;
+}
+
+.shop-tab[data-tooltip] {
+  position: relative;
+}
+
+.shop-tab[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) scale(0.85);
+  background: rgba(10, 8, 22, 0.95);
+  color: #f0e8d0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(201, 162, 39, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  z-index: 100;
+}
+
+.shop-tab[data-tooltip]:hover::after {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}

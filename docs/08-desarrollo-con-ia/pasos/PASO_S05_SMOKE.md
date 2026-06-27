@@ -4,6 +4,7 @@ equipo: A
 bloque: 5
 dep: [PASO_S03_01, PASO_S03_02, PASO_S03_03, PASO_S03_04, PASO_S03_05, PASO_S04_01, PASO_S04_02, PASO_S05_01, PASO_S05_02, PASO_S05_03]
 siguiente: PASO_S06_01
+Estado actual: Done!
 context_files:
   - GLOSARIO.md
   - CONVENCIONES.md

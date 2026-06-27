@@ -25,6 +25,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class RefreshToken {
 
+    public static final String REASON_DISPLACED = "DISPLACED_BY_NEW_LOGIN";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -42,6 +44,12 @@ public class RefreshToken {
 
     @Column(name = "revoked_at")
     private LocalDateTime revokedAt;
+
+    @Column(name = "revocation_reason", length = 50)
+    private String revocationReason;
+
+    @Column(name = "access_jti", length = 36)
+    private String accessJti;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default

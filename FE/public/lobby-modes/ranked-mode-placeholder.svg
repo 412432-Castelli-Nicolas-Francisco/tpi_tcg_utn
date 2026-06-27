@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200" role="img" aria-labelledby="title">
+  <title id="title">Temporary ranked game mode artwork</title>
+  <defs>
+    <linearGradient id="bg" x1="1" y1="0" x2="0" y2="1">
+      <stop stop-color="#123a2a"/>
+      <stop offset="1" stop-color="#060d0a"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#63e49a" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#16713e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1200" fill="url(#bg)"/>
+  <circle cx="400" cy="430" r="310" fill="url(#glow)" opacity=".56"/>
+  <g fill="none" stroke="#a2f5c3" stroke-linejoin="round">
+    <path d="M400 208l182 112v216L400 648 218 536V320z" stroke-width="4" opacity=".5"/>
+    <path d="M400 290l110 68v132l-110 68-110-68V358z" stroke-width="3" opacity=".65"/>
+    <path d="M400 338l64 39v76l-64 39-64-39v-76z" stroke-width="2" opacity=".8"/>
+  </g>
+  <path d="M400 350l26 52 58 8-42 41 10 58-52-27-52 27 10-58-42-41 58-8z" fill="#c7ffdb" opacity=".86"/>
+</svg>

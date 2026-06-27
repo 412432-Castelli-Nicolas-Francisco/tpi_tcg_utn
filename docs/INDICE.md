@@ -3,6 +3,8 @@
 Esta carpeta `docs/` contiene toda la documentacion del proyecto Codemon TCG bajo metodologia **Scrum** (sprints de 1 semana, 3 equipos en paralelo) e incluye el material operativo para trabajar con agentes de IA.
 
 > **Nuevo en el proyecto?** Leer primero [03-equipos/GUIA_PRIMER_DIA.md](03-equipos/GUIA_PRIMER_DIA.md) — prerequisitos, levantar el proyecto y comandos esenciales.
+>
+> **¿Evaluando la entrega?** Mapa de entregables obligatorios → ubicación en [ENTREGABLES.md](ENTREGABLES.md).
 
 ## Que hay en cada carpeta
 
@@ -14,7 +16,7 @@ Esta carpeta `docs/` contiene toda la documentacion del proyecto Codemon TCG baj
 | [04-diseno-ui/](04-diseno-ui/) | HTMLs de referencia visual | Alinear pantallas, layout y experiencia del frontend |
 | [05-referencia-tecnica/](05-referencia-tecnica/) | Contratos API, schema BD, glosario canonico, mocks, protocolo WebSocket, patrones | Implementar con naming y contratos consistentes |
 | [06-reglas-juego/](06-reglas-juego/) | Reglas XY1 completas (setup, turno, combate, victoria, validacion, logica, edge cases) | Implementar el motor de juego segun reglas oficiales del set XY1 |
-| [07-infraestructura/](07-infraestructura/) | Dockerfiles de referencia, gateway local, nginx, monitoreo | Levantar, debuguear y monitorear el stack |
+| [07-infraestructura/](07-infraestructura/) | Manual de despliegue (prod HTTP:80), gateway local, nginx, Dockerfiles, monitoreo | Levantar, desplegar, debuguear y monitorear el stack |
 | [08-desarrollo-con-ia/](08-desarrollo-con-ia/) | Convenciones, sistema de PASOS, estado, historial, trazabilidad HU<->Paso<->GitHub | Construir el proyecto con agentes de IA bajo contratos estrictos |
 | [09-handoff/](09-handoff/) | Handoff, checklist ejecutivo y documentos de entrega | Preparar la entrega final sin mezclarla con la ejecucion diaria |
 

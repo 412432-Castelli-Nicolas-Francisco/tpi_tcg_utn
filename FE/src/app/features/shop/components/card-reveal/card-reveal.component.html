@@ -1,0 +1,41 @@
+<div class="flip-stage" (click)="onFlip()" role="button" tabindex="0" (keydown.enter)="onFlip()" (keydown.space)="onFlip()">
+  <div class="flip-card" #flipCard>
+    <!-- Cara A: visible en giros pares (0, -360, ...) -->
+    <div class="flip-face flip-face--a" [style.--rarity-glow]="glowFor(faceA())">
+      @if (faceA(); as c) {
+        @if (isRareBorder(c)) {
+          <div class="rare-border-glow"
+               [class.rare-border--holo-ex]="c.rarity === 'Rare Holo EX'"
+               [class.rare-border--ultra]="c.rarity === 'Rare Ultra'"></div>
+        }
+        <img [src]="c.imageUrl" [alt]="c.name" class="flip-img" draggable="false" />
+        @if (isRareBorder(c)) {
+          <div class="rare-border-ring"
+               [class.rare-border--holo-ex]="c.rarity === 'Rare Holo EX'"
+               [class.rare-border--ultra]="c.rarity === 'Rare Ultra'"></div>
+        }
+      } @else {
+        <img src="/card-back.png" alt="" class="flip-img flip-back" draggable="false" />
+      }
+    </div>
+
+    <!-- Cara B: visible en giros impares (-180, -540, ...) -->
+    <div class="flip-face flip-face--b" [style.--rarity-glow]="glowFor(faceB())">
+      @if (faceB(); as c) {
+        @if (isRareBorder(c)) {
+          <div class="rare-border-glow"
+               [class.rare-border--holo-ex]="c.rarity === 'Rare Holo EX'"
+               [class.rare-border--ultra]="c.rarity === 'Rare Ultra'"></div>
+        }
+        <img [src]="c.imageUrl" [alt]="c.name" class="flip-img" draggable="false" />
+        @if (isRareBorder(c)) {
+          <div class="rare-border-ring"
+               [class.rare-border--holo-ex]="c.rarity === 'Rare Holo EX'"
+               [class.rare-border--ultra]="c.rarity === 'Rare Ultra'"></div>
+        }
+      } @else {
+        <img src="/card-back.png" alt="" class="flip-img flip-back" draggable="false" />
+      }
+    </div>
+  </div>
+</div>

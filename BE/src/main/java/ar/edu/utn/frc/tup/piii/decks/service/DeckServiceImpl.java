@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -32,6 +33,7 @@ public class DeckServiceImpl implements DeckService {
     private final DeckCardRepository deckCardRepository;
     private final CardRepository cardRepository;
     private final DeckValidationService deckValidationService;
+    private final StarterDeckFactory starterDeckFactory;
 
     private static final int MAX_DECKS_PER_USER = 20;
 
@@ -69,7 +71,7 @@ public class DeckServiceImpl implements DeckService {
         int total = newCards.stream().mapToInt(DeckCard::getQuantity).sum();
         Map<String, Card> cardMap = loadCardMap(newCards);
         ValidationResponse validation = deckValidationService.validate(newCards, cardMap);
-        return toDeckResponse(deck, total, validation);
+        return toDeckResponse(deck, total, validation, cardMap);
     }
 
     @Override
@@ -81,8 +83,9 @@ public class DeckServiceImpl implements DeckService {
                 Map<String, Card> cardMap = loadCardMap(deckCards);
                 ValidationResponse validation = deckValidationService.validate(deckCards, cardMap);
                 int total = deckCards.stream().mapToInt(DeckCard::getQuantity).sum();
-                return toDeckResponse(deck, total, validation);
+                return toDeckResponse(deck, total, validation, cardMap);
             })
+            .sorted((a, b) -> Boolean.compare(b.isFavorite(), a.isFavorite()))
             .toList();
     }
 
@@ -139,10 +142,10 @@ public class DeckServiceImpl implements DeckService {
         log.debug("deleteDeck deckId={} userId={}", deckId, userId);
         Deck deck = requireDeckOwnership(deckId, userId);
         if (deck.isStarter()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CANNOT_DELETE_STARTER_DECK");
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "CANNOT_DELETE_STARTER");
         }
-        deckCardRepository.deleteByDeckId(deckId);
-        deckRepository.delete(deck);
+        deck.setDeletedAt(LocalDateTime.now());
+        deckRepository.save(deck);
     }
 
     @Override
@@ -159,9 +162,18 @@ public class DeckServiceImpl implements DeckService {
     public Boolean toggleFavorite(Long deckId, Long userId) {
         log.debug("toggleFavorite deckId={} userId={}", deckId, userId);
         Deck deck = requireDeckOwnership(deckId, userId);
-        deck.setFavorite(!deck.isFavorite());
+        boolean newState = !deck.isFavorite();
+        if (newState) {
+            deckRepository.findByUserIdAndIsFavoriteTrue(userId)
+                .filter(prev -> !prev.getId().equals(deckId))
+                .ifPresent(prev -> {
+                    prev.setFavorite(false);
+                    deckRepository.save(prev);
+                });
+        }
+        deck.setFavorite(newState);
         deckRepository.save(deck);
-        return deck.isFavorite();
+        return newState;
     }
 
     @Override
@@ -173,7 +185,7 @@ public class DeckServiceImpl implements DeckService {
                 Map<String, Card> cardMap = loadCardMap(deckCards);
                 ValidationResponse validation = deckValidationService.validate(deckCards, cardMap);
                 int total = deckCards.stream().mapToInt(DeckCard::getQuantity).sum();
-                return toDeckResponse(deck, total, validation);
+                return toDeckResponse(deck, total, validation, cardMap);
             })
             .toList();
     }
@@ -211,38 +223,18 @@ public class DeckServiceImpl implements DeckService {
         Map<String, Card> cardMap = loadCardMap(copiedCards);
         ValidationResponse validation = deckValidationService.validate(copiedCards, cardMap);
         int total = copiedCards.stream().mapToInt(DeckCard::getQuantity).sum();
-        return toDeckResponse(copy, total, validation);
+        return toDeckResponse(copy, total, validation, cardMap);
     }
 
     @Override
     @Transactional
     public void assignStarterDecksToUser(Long userId) {
-        List<Deck> starters = deckRepository.findByIsStarterTrue();
-        if (starters.isEmpty()) {
-            throw new IllegalStateException("No starter decks available");
+        List<Card> allCards = cardRepository.findAll();
+        if (allCards.isEmpty()) {
+            throw new IllegalStateException("No cards available to build starter decks");
         }
-        for (Deck starter : starters) {
-            Deck copy = Deck.builder()
-                .userId(userId)
-                .name("Starter Deck - " + starter.getName())
-                .description(starter.getDescription())
-                .isFavorite(false)
-                .isStarter(true)
-                .build();
-            copy = deckRepository.save(copy);
-
-            List<DeckCard> starterCards = deckCardRepository.findByDeckId(starter.getId());
-            final Long copyId = copy.getId();
-            List<DeckCard> copiedCards = starterCards.stream()
-                .map(sc -> DeckCard.builder()
-                    .deckId(copyId)
-                    .cardId(sc.getCardId())
-                    .quantity(sc.getQuantity())
-                    .build())
-                .toList();
-            deckCardRepository.saveAll(copiedCards);
-            log.debug("assignStarterDecksToUser userId={} starterName={}", userId, starter.getName());
-        }
+        starterDeckFactory.createAndPersist(userId, allCards);
+        log.info("assignStarterDecksToUser completed for userId={}", userId);
     }
 
     // --- helpers ---
@@ -277,7 +269,14 @@ public class DeckServiceImpl implements DeckService {
             .collect(Collectors.toMap(Card::getId, c -> c));
     }
 
-    private DeckResponse toDeckResponse(Deck deck, int cardCount, ValidationResponse validation) {
+    private DeckResponse toDeckResponse(Deck deck, int cardCount, ValidationResponse validation,
+                                         Map<String, Card> cardMap) {
+        List<String> previewUrls = cardMap.values().stream()
+            .filter(c -> c.getImageSmallUrl() != null)
+            .map(Card::getImageSmallUrl)
+            .distinct()
+            .limit(4)
+            .toList();
         return new DeckResponse(
             deck.getId(),
             deck.getName(),
@@ -285,7 +284,8 @@ public class DeckServiceImpl implements DeckService {
             deck.isFavorite(),
             deck.isStarter(),
             validation.valid(),
-            validation.errors()
+            validation.errors(),
+            previewUrls
         );
     }
 
@@ -298,7 +298,8 @@ public class DeckServiceImpl implements DeckService {
                 Card card = cardMap.get(dc.getCardId());
                 String cardName = card != null ? card.getName() : dc.getCardId();
                 String rarity = card != null ? card.getRarity() : null;
-                return new DeckDetailResponse.DeckCardDetail(dc.getCardId(), cardName, dc.getQuantity(), rarity);
+                String imageUrl = card != null ? card.getImageSmallUrl() : null;
+                return new DeckDetailResponse.DeckCardDetail(dc.getCardId(), cardName, dc.getQuantity(), rarity, imageUrl);
             })
             .toList();
         return new DeckDetailResponse(

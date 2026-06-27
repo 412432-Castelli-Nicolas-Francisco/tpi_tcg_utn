@@ -1,0 +1,52 @@
+<div class="pve-mode">
+  <div class="mode-header">
+    <button type="button" class="btn-back" (click)="onBack()">{{ 'COMMON.BACK' | translate }}</button>
+  </div>
+
+  <div class="mode-body">
+    <!-- Difficulty -->
+    <div class="field-group">
+      <label class="field-label">{{ 'PVE.DIFFICULTY' | translate }}</label>
+      <div class="difficulty-row">
+        @for (d of difficulties; track d) {
+          <button
+            type="button"
+            class="diff-btn"
+            [class.active]="difficulty() === d"
+            (click)="difficulty.set(d)"
+          >
+            {{ d }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">{{ 'PVE.SELECT_DECK' | translate }}</label>
+      <app-deck-selector
+        [decks]="decks()"
+        [selectedDeckId]="selectedDeckId()"
+        [disabled]="loading()"
+        (deckSelected)="onDeckSelected($event)"
+        (favoriteChanged)="onFavoriteChanged($event)"
+      />
+    </div>
+
+    @if (error()) {
+      <p class="field-error">{{ error() }}</p>
+    }
+
+    <button
+      type="button"
+      class="action-primary"
+      [disabled]="!canPlay()"
+      (click)="onPlay()"
+    >
+      @if (loading()) {
+        {{ 'PVE.STARTING' | translate }}
+      } @else {
+        {{ 'PVE.PLAY' | translate }}
+      }
+    </button>
+  </div>
+</div>

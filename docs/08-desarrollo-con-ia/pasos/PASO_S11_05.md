@@ -1,4 +1,5 @@
 ---
+Estado actual: Done!
 id: PASO_S11_05
 equipo: C
 bloque: 11

@@ -1,0 +1,46 @@
+<button
+  class="toggle"
+  type="button"
+  (click)="toggle()"
+  [attr.aria-expanded]="isOpen()"
+  aria-controls="battle-log-panel"
+  [attr.aria-label]="'GAME.LOG.OPEN' | translate"
+>
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+    <path d="M8 8h8M8 12h8M8 16h5" />
+  </svg>
+</button>
+
+<section
+  id="battle-log-panel"
+  class="panel"
+  [class.panel--open]="isOpen()"
+  [attr.aria-hidden]="!isOpen()"
+  [attr.inert]="isOpen() ? null : ''"
+>
+  <header class="panel__header">
+    <span class="panel__title">{{ 'GAME.LOG.TITLE' | translate }}</span>
+    <button
+      class="close"
+      type="button"
+      (click)="close()"
+      [attr.aria-label]="'GAME.LOG.CLOSE' | translate"
+    >×</button>
+  </header>
+
+  <div class="entries" #entriesContainer aria-live="polite">
+    @for (entry of entries(); track entry.id) {
+      <article
+        class="entry"
+        [class.entry--battle]="entry.tone === 'battle'"
+        [class.entry--system]="entry.tone === 'system'"
+      >
+        <time class="entry__time">{{ entry.time }}</time>
+        <span class="entry__message">{{ entry.message }}</span>
+      </article>
+    } @empty {
+      <p class="empty">{{ 'GAME.LOG.EMPTY' | translate }}</p>
+    }
+  </div>
+</section>

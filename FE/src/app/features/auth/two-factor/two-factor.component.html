@@ -1,0 +1,86 @@
+<div class="auth-bg">
+  <div class="auth-card">
+
+    <!-- Logo -->
+    <div class="logo-area">
+      <div class="logo-emblem">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+          <circle cx="32" cy="32" r="30" stroke="#c9a227" stroke-width="1.5" opacity="0.6"/>
+          <path d="M2 32 Q2 2 32 2 Q62 2 62 32 Z" fill="url(#topGrad2fa)" opacity="0.7"/>
+          <path d="M2 32 Q2 62 32 62 Q62 62 62 32 Z" fill="url(#botGrad2fa)" opacity="0.5"/>
+          <line x1="2" y1="32" x2="62" y2="32" stroke="#c9a227" stroke-width="1" opacity="0.6"/>
+          <circle cx="32" cy="32" r="9" fill="#0a0a0f" stroke="#c9a227" stroke-width="1.5"/>
+          <circle cx="32" cy="32" r="5" fill="url(#centerGrad2fa)" opacity="0.9"/>
+          <circle cx="32" cy="32" r="2" fill="#e8c547" opacity="0.8"/>
+          <defs>
+            <radialGradient id="topGrad2fa" cx="50%" cy="0%" r="80%">
+              <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.8"/>
+              <stop offset="100%" stop-color="#c9a227" stop-opacity="0.2"/>
+            </radialGradient>
+            <radialGradient id="botGrad2fa" cx="50%" cy="100%" r="80%">
+              <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.5"/>
+              <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.1"/>
+            </radialGradient>
+            <radialGradient id="centerGrad2fa" cx="30%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#e8c547"/>
+              <stop offset="100%" stop-color="#8a6e1a"/>
+            </radialGradient>
+          </defs>
+        </svg>
+      </div>
+      <h1 class="logo-title">{{ '2FA.TITLE' | translate }}</h1>
+      <p class="logo-subtitle">{{ '2FA.SUBTITLE' | translate }}</p>
+    </div>
+
+    <!-- 6-digit input -->
+    <div class="digits-row">
+      @for (i of [0,1,2,3,4,5]; track i) {
+        <input
+          #digitInput
+          type="text"
+          inputmode="numeric"
+          maxlength="1"
+          class="digit-box"
+          [class.digit-box--filled]="digits[i]()"
+          [class.digit-box--error]="errorMessage()"
+          [value]="digits[i]()"
+          [disabled]="isLoading()"
+          (input)="onDigitInput(i, $event)"
+          (keydown)="onKeyDown(i, $event)"
+          (paste)="onPaste($event)"
+        />
+      }
+    </div>
+
+    <!-- Code expiry -->
+    <div class="expiry-area">
+      @if (expiryCountdown() > 0) {
+        <span class="expiry-text">{{ '2FA.CODE_EXPIRES_IN' | translate }} {{ expiryMinutes() }}:{{ expirySeconds() }}</span>
+      } @else {
+        <span class="expiry-text expiry-text--expired">{{ '2FA.CODE_EXPIRED' | translate }}</span>
+      }
+    </div>
+
+    <!-- API Error -->
+    @if (errorMessage()) {
+      <div class="api-error" role="alert">⚠ {{ errorMessage() }}</div>
+    }
+
+    <!-- Submit -->
+    <button type="button" class="submit-btn" [disabled]="isLoading()" (click)="onSubmit()">
+      <span class="btn-inner">
+        @if (isLoading()) {
+          <img class="codemon-spinner" src="assets/codemon-loader.svg" alt="">
+          {{ '2FA.VERIFYING' | translate }}
+        } @else {
+          {{ '2FA.SUBMIT' | translate }}
+        }
+      </span>
+    </button>
+
+    <!-- Footer -->
+    <p class="card-footer">
+      <a routerLink="/auth/login" class="footer-link">{{ '2FA.BACK_TO_LOGIN' | translate }}</a>
+    </p>
+  </div>
+</div>

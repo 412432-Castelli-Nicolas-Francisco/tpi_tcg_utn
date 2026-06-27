@@ -1,463 +1,132 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, throwError } from 'rxjs';
-import { delay, map } from 'rxjs/operators';
+import { Observable } from 'rxjs';
+import { map, shareReplay } from 'rxjs/operators';
+import { TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../environments/environment';
 import { Card } from '../models/card.models';
 
-interface CardPage {
+export interface CardPage {
   content: Card[];
   totalElements: number;
   totalPages: number;
 }
 
-export const MOCK_CARDS: Card[] = [
-  {
-    id: 'xy1-1',
-    name: 'Venusaur-EX',
-    supertype: 'Pokémon',
-    subtypes: ['Basic', 'EX'],
-    rarity: 'Ultra Rare',
-    hp: 180,
-    types: ['Grass'],
-    attacks: [
-      {
-        name: 'Poison Impact',
-        cost: ['Grass', 'Colorless', 'Colorless'],
-        convertedEnergyCost: 3,
-        damage: '60',
-        text: "Your opponent's Active Pokémon is now Poisoned."
-      }
-    ],
-    weaknesses: [{ type: 'Fire', value: '×2' }],
-    resistances: [],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/1.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/1_hires.png'
-  },
-  {
-    id: 'xy1-2',
-    name: 'M Venusaur-EX',
-    supertype: 'Pokémon',
-    subtypes: ['MEGA', 'EX'],
-    rarity: 'Ultra Rare',
-    hp: 230,
-    types: ['Grass'],
-    evolvesFrom: 'Venusaur-EX',
-    attacks: [
-      {
-        name: 'Crisis Vine',
-        cost: ['Grass', 'Grass', 'Grass', 'Colorless'],
-        convertedEnergyCost: 4,
-        damage: '120',
-        text: "Your opponent's Active Pokémon is now Paralyzed and Poisoned."
-      }
-    ],
-    weaknesses: [{ type: 'Fire', value: '×2' }],
-    resistances: [],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/2.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/2_hires.png'
-  },
-  {
-    id: 'xy1-11',
-    name: 'Charizard-EX',
-    supertype: 'Pokémon',
-    subtypes: ['Basic', 'EX'],
-    rarity: 'Ultra Rare',
-    hp: 180,
-    types: ['Fire'],
-    attacks: [
-      {
-        name: 'Wing Attack',
-        cost: ['Fire', 'Colorless', 'Colorless'],
-        convertedEnergyCost: 3,
-        damage: '60',
-        text: ''
-      }
-    ],
-    weaknesses: [{ type: 'Water', value: '×2' }],
-    resistances: [],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/11.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/11_hires.png'
-  },
-  {
-    id: 'xy1-12',
-    name: 'M Charizard-EX',
-    supertype: 'Pokémon',
-    subtypes: ['MEGA', 'EX'],
-    rarity: 'Ultra Rare',
-    hp: 230,
-    types: ['Fire'],
-    evolvesFrom: 'Charizard-EX',
-    attacks: [
-      {
-        name: 'Wild Blaze',
-        cost: ['Fire', 'Fire', 'Colorless', 'Colorless'],
-        convertedEnergyCost: 4,
-        damage: '300',
-        text: 'Discard 2 Energy attached to this Pokémon.'
-      }
-    ],
-    weaknesses: [{ type: 'Water', value: '×2' }],
-    resistances: [],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/12.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/12_hires.png'
-  },
-  {
-    id: 'xy1-21',
-    name: 'Blastoise-EX',
-    supertype: 'Pokémon',
-    subtypes: ['Basic', 'EX'],
-    rarity: 'Ultra Rare',
-    hp: 180,
-    types: ['Water'],
-    attacks: [
-      {
-        name: 'Rapid Spin',
-        cost: ['Water', 'Colorless', 'Colorless'],
-        convertedEnergyCost: 3,
-        damage: '60',
-        text: 'Switch this Pokémon with 1 of your Benched Pokémon.'
-      }
-    ],
-    weaknesses: [{ type: 'Grass', value: '×2' }],
-    resistances: [],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/21.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/21_hires.png'
-  },
-  {
-    id: 'xy1-22',
-    name: 'M Blastoise-EX',
-    supertype: 'Pokémon',
-    subtypes: ['MEGA', 'EX'],
-    rarity: 'Ultra Rare',
-    hp: 220,
-    types: ['Water'],
-    evolvesFrom: 'Blastoise-EX',
-    attacks: [
-      {
-        name: 'Hydro Bombard',
-        cost: ['Water', 'Water', 'Water', 'Colorless'],
-        convertedEnergyCost: 4,
-        damage: '120',
-        text: "Does 30 damage to 2 of your opponent's Benched Pokémon."
-      }
-    ],
-    weaknesses: [{ type: 'Grass', value: '×2' }],
-    resistances: [],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/22.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/22_hires.png'
-  },
-  {
-    id: 'xy1-31',
-    name: 'Raichu',
-    supertype: 'Pokémon',
-    subtypes: ['Stage 1'],
-    rarity: 'Rare',
-    hp: 90,
-    types: ['Lightning'],
-    evolvesFrom: 'Pikachu',
-    attacks: [
-      {
-        name: 'Circle Circuit',
-        cost: ['Lightning', 'Colorless'],
-        convertedEnergyCost: 2,
-        damage: '20×',
-        text: 'Does 20 damage times the number of your Benched Pokémon.'
-      }
-    ],
-    weaknesses: [{ type: 'Fighting', value: '×2' }],
-    resistances: [{ type: 'Metal', value: '-20' }],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/31.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/31_hires.png'
-  },
-  {
-    id: 'xy1-40',
-    name: 'Pikachu',
-    supertype: 'Pokémon',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    hp: 60,
-    types: ['Lightning'],
-    attacks: [
-      {
-        name: 'Gnaw',
-        cost: ['Colorless'],
-        convertedEnergyCost: 1,
-        damage: '10',
-        text: ''
-      }
-    ],
-    weaknesses: [{ type: 'Fighting', value: '×2' }],
-    resistances: [{ type: 'Metal', value: '-20' }],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/40.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/40_hires.png'
-  },
-  {
-    id: 'xy1-41',
-    name: 'Nidoran♂',
-    supertype: 'Pokémon',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    hp: 60,
-    types: ['Psychic'],
-    attacks: [
-      {
-        name: 'Peck',
-        cost: ['Colorless'],
-        convertedEnergyCost: 1,
-        damage: '10',
-        text: ''
-      }
-    ],
-    weaknesses: [{ type: 'Psychic', value: '×2' }],
-    resistances: [],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/41.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/41_hires.png'
-  },
-  {
-    id: 'xy1-42',
-    name: 'Nidorino',
-    supertype: 'Pokémon',
-    subtypes: ['Stage 1'],
-    rarity: 'Uncommon',
-    hp: 90,
-    types: ['Psychic'],
-    evolvesFrom: 'Nidoran♂',
-    attacks: [
-      {
-        name: 'Horn Attack',
-        cost: ['Psychic', 'Colorless'],
-        convertedEnergyCost: 2,
-        damage: '30',
-        text: ''
-      }
-    ],
-    weaknesses: [{ type: 'Psychic', value: '×2' }],
-    resistances: [],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/42.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/42_hires.png'
-  },
-  {
-    id: 'xy1-50',
-    name: 'Machop',
-    supertype: 'Pokémon',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    hp: 70,
-    types: ['Fighting'],
-    attacks: [
-      {
-        name: 'Low Kick',
-        cost: ['Fighting'],
-        convertedEnergyCost: 1,
-        damage: '20',
-        text: ''
-      }
-    ],
-    weaknesses: [{ type: 'Psychic', value: '×2' }],
-    resistances: [],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/50.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/50_hires.png'
-  },
-  {
-    id: 'xy1-60',
-    name: 'Geodude',
-    supertype: 'Pokémon',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    hp: 60,
-    types: ['Fighting'],
-    attacks: [
-      {
-        name: 'Rock Throw',
-        cost: ['Fighting', 'Colorless'],
-        convertedEnergyCost: 2,
-        damage: '30',
-        text: ''
-      }
-    ],
-    weaknesses: [{ type: 'Grass', value: '×2' }],
-    resistances: [],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/60.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/60_hires.png'
-  },
-  {
-    id: 'xy1-70',
-    name: 'Pidgey',
-    supertype: 'Pokémon',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    hp: 50,
-    types: ['Colorless'],
-    attacks: [
-      {
-        name: 'Gust',
-        cost: ['Colorless'],
-        convertedEnergyCost: 1,
-        damage: '10',
-        text: ''
-      }
-    ],
-    weaknesses: [{ type: 'Lightning', value: '×2' }],
-    resistances: [{ type: 'Fighting', value: '-20' }],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/70.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/70_hires.png'
-  },
-  {
-    id: 'xy1-80',
-    name: 'Rattata',
-    supertype: 'Pokémon',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    hp: 30,
-    types: ['Colorless'],
-    attacks: [
-      {
-        name: 'Gnaw',
-        cost: ['Colorless'],
-        convertedEnergyCost: 1,
-        damage: '10',
-        text: ''
-      }
-    ],
-    weaknesses: [{ type: 'Fighting', value: '×2' }],
-    resistances: [],
-    abilities: [],
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/80.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/80_hires.png'
-  },
-  {
-    id: 'xy1-90',
-    name: 'Professor Sycamore',
-    supertype: 'Trainer',
-    subtypes: ['Supporter'],
-    rarity: 'Uncommon',
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/90.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/90_hires.png'
-  },
-  {
-    id: 'xy1-91',
-    name: 'Shauna',
-    supertype: 'Trainer',
-    subtypes: ['Supporter'],
-    rarity: 'Uncommon',
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/91.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/91_hires.png'
-  },
-  {
-    id: 'xy1-92',
-    name: 'Tierno',
-    supertype: 'Trainer',
-    subtypes: ['Supporter'],
-    rarity: 'Uncommon',
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/92.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/92_hires.png'
-  },
-  {
-    id: 'xy1-93',
-    name: 'Pokémon Center Lady',
-    supertype: 'Trainer',
-    subtypes: ['Supporter'],
-    rarity: 'Uncommon',
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/93.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/93_hires.png'
-  },
-  {
-    id: 'xy1-96',
-    name: 'Fire Energy',
-    supertype: 'Energy',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/96.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/96_hires.png'
-  },
-  {
-    id: 'xy1-97',
-    name: 'Water Energy',
-    supertype: 'Energy',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/97.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/97_hires.png'
-  },
-  {
-    id: 'xy1-98',
-    name: 'Grass Energy',
-    supertype: 'Energy',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/98.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/98_hires.png'
-  },
-  {
-    id: 'xy1-99',
-    name: 'Lightning Energy',
-    supertype: 'Energy',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/99.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/99_hires.png'
-  },
-  {
-    id: 'xy1-100',
-    name: 'Psychic Energy',
-    supertype: 'Energy',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/100.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/100_hires.png'
-  },
-  {
-    id: 'xy1-101',
-    name: 'Fighting Energy',
-    supertype: 'Energy',
-    subtypes: ['Basic'],
-    rarity: 'Common',
-    imageSmallUrl: 'https://images.pokemontcg.io/xy1/101.png',
-    imageLargeUrl: 'https://images.pokemontcg.io/xy1/101_hires.png'
-  }
-];
+export interface CardSummaryPage {
+  content: Card[];
+  totalElements: number;
+  totalPages: number;
+}
+
+/**
+ * Non-playable collectible card. Deliberately kept separate from {@link Card}:
+ * these are only ever shown in the dedicated "Collectible cards" section, never
+ * in the playable catalog, the collection, or deck building.
+ */
+export interface CollectibleCard {
+  id: number;
+  name: string;
+  imageUrl: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class CardService {
   private readonly http = inject(HttpClient);
+  private readonly translate = inject(TranslateService);
   private readonly apiUrl = `${environment.apiUrl}/cards`;
 
-  getAllCards(): Observable<Card[]> {
-    if (environment.useMocks) {
-      return of([...MOCK_CARDS]).pipe(delay(environment.mockDelayMs));
+  constructor() {
+    this.translate.onLangChange.subscribe(() => {
+      this.invalidateAllCards();
+      this.invalidateCardById();
+    });
+  }
+
+  private collectibleCards$?: Observable<CollectibleCard[]>;
+
+  private allCards$?: Observable<Card[]>;
+  private allCardsSummary$?: Observable<Card[]>;
+  private cardById$ = new Map<string, Observable<Card>>();
+
+  /**
+   * Catalog of non-playable collectible cards. Cached for the session.
+   * These are surfaced only in the dedicated "Collectible cards" section.
+   */
+  getCollectibleCards(): Observable<CollectibleCard[]> {
+    if (!this.collectibleCards$) {
+      this.collectibleCards$ = this.http
+        .get<CollectibleCard[]>(`${this.apiUrl}/collectible`)
+        .pipe(shareReplay({ bufferSize: 1, refCount: false }));
     }
-    return this.http
-      .get<CardPage>(`${this.apiUrl}?size=500`)
-      .pipe(map(page => page.content));
+    return this.collectibleCards$;
+  }
+
+  getAllCards(): Observable<Card[]> {
+    if (!this.allCards$) {
+      this.allCards$ = this.http
+        .get<CardPage>(`${this.apiUrl}?size=500`)
+        .pipe(
+          map(page => page.content),
+          shareReplay({ bufferSize: 1, refCount: false }),
+        );
+    }
+    return this.allCards$;
+  }
+
+  getAllCardsSummary(): Observable<Card[]> {
+    if (!this.allCardsSummary$) {
+      this.allCardsSummary$ = this.http
+        .get<CardSummaryPage>(`${this.apiUrl}/summary?size=500`)
+        .pipe(
+          map(page => page.content),
+          shareReplay({ bufferSize: 1, refCount: false }),
+        );
+    }
+    return this.allCardsSummary$;
+  }
+
+  getCardsPage(page: number, size: number, name?: string, supertype?: string, rarity?: string): Observable<CardPage> {
+    let url = `${this.apiUrl}?page=${page}&size=${size}`;
+    if (name) url += `&name=${encodeURIComponent(name)}`;
+    if (supertype && supertype !== 'ALL') url += `&supertype=${encodeURIComponent(supertype)}`;
+    if (rarity && rarity !== 'ALL') url += `&rarity=${encodeURIComponent(rarity)}`;
+    return this.http.get<CardPage>(url);
+  }
+
+  /**
+   * Lightweight paginated catalog query — same filters as {@link #getCardsPage}
+   * but returns the summary projection. Use for grid/list rendering where
+   * attacks, weaknesses, abilities, etc. are not needed.
+   */
+  getCardsPageSummary(page: number, size: number, name?: string, supertype?: string, rarity?: string): Observable<CardSummaryPage> {
+    let url = `${this.apiUrl}/summary?page=${page}&size=${size}`;
+    if (name) url += `&name=${encodeURIComponent(name)}`;
+    if (supertype && supertype !== 'ALL') url += `&supertype=${encodeURIComponent(supertype)}`;
+    if (rarity && rarity !== 'ALL') url += `&rarity=${encodeURIComponent(rarity)}`;
+    return this.http.get<CardSummaryPage>(url);
   }
 
   getCardById(id: string): Observable<Card> {
-    if (environment.useMocks) {
-      const card = MOCK_CARDS.find(item => item.id === id);
-      if (!card) {
-        return throwError(() => new HttpErrorResponse({
-          status: 404,
-          statusText: 'Not Found',
-          error: { message: 'CARD_NOT_FOUND' },
-        })).pipe(delay(environment.mockDelayMs));
-      }
-      return of({ ...card }).pipe(delay(environment.mockDelayMs));
+    let cached = this.cardById$.get(id);
+    if (!cached) {
+      cached = this.http.get<Card>(`${this.apiUrl}/${id}`).pipe(
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+      this.cardById$.set(id, cached);
     }
-    return this.http.get<Card>(`${this.apiUrl}/${id}`);
+    return cached;
+  }
+
+  invalidateAllCards(): void {
+    this.allCards$ = undefined;
+    this.allCardsSummary$ = undefined;
+  }
+
+  invalidateCardById(id?: string): void {
+    if (id) {
+      this.cardById$.delete(id);
+    } else {
+      this.cardById$.clear();
+    }
   }
 }

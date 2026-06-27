@@ -1,0 +1,27 @@
+:host { display: block; }
+.hand-zone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  min-height: 120px;
+  background: #111827;
+  border-radius: 0.5rem;
+  border: 2px dashed #374151;
+}
+.hand-card { cursor: grab; border-radius: 0.25rem; transition: transform 0.12s; }
+.hand-card:active { cursor: grabbing; }
+.hand-card.playable:hover { transform: translateY(-8px); box-shadow: 0 0 0 2px #3b82f6; }
+.hand-card.card-highlight { box-shadow: 0 0 0 2px #f59e0b; }
+.card-img { width: 72px; height: auto; display: block; border-radius: 0.25rem; }
+.drag-placeholder {
+  width: 72px;
+  height: 100px;
+  background: #1f2937;
+  border: 2px dashed #4b5563;
+  border-radius: 0.25rem;
+}
+.empty-label { color: #6b7280; font-size: 0.8rem; align-self: center; }
+.hand-card--unplayable { opacity: 0.45; filter: grayscale(60%); cursor: not-allowed; }
+.hand-card--unplayable:hover { transform: none !important; box-shadow: none !important; }
+

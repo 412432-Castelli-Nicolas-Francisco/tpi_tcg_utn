@@ -1,0 +1,227 @@
+<div class="collection-page">
+  <div class="collection-banner">
+    <div class="banner-stats">
+      <div class="banner-stat">
+        <span class="banner-stat-label">{{ 'COLLECTION.UNIQUE_CARDS' | translate }}</span>
+        <span class="banner-stat-value">{{ collectionStats() ? ownedCount() + '/' + totalCards() : '—' }}</span>
+      </div>
+      <div class="banner-divider"></div>
+      <div class="banner-stat">
+        <span class="banner-stat-label">{{ 'COLLECTION.TOTAL_COPIES' | translate }}</span>
+        <span class="banner-stat-value">{{ collectionStats() ? totalCopies() : '—' }}</span>
+      </div>
+      <div class="banner-divider"></div>
+      <div class="banner-stat banner-stat--progress">
+        <span class="banner-stat-label">{{ 'COLLECTION.PROGRESS_LABEL' | translate }}</span>
+        <div class="banner-progress-row">
+          <span class="banner-stat-value">{{ collectionStats() ? completionPct() + '%' : '—' }}</span>
+          <div class="banner-progress">
+            <div class="banner-progress-bar" [style.width.%]="collectionStats() ? completionPct() : 0"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="banner-search">
+      <ng-icon name="heroMagnifyingGlass" size="16" class="banner-search-icon" />
+      <input
+        type="text"
+        [placeholder]="'COLLECTION.SEARCH_PLACEHOLDER' | translate"
+        (input)="setSearch($event)"
+      />
+    </div>
+
+    <div class="banner-filters">
+      <button class="filter-chip" [class.on]="showAllCards()" (click)="toggleShowAll()">
+        {{ 'COLLECTION.FILTER_SHOW_ALL' | translate }}
+      </button>
+      <button class="filter-chip" [class.on]="activeFilterType() === 'pokemon'" (click)="setFilter('pokemon')">
+        {{ 'COLLECTION.FILTER_POKEMON' | translate }}
+      </button>
+      <button class="filter-chip" [class.on]="activeFilterType() === 'trainer'" (click)="setFilter('trainer')">
+        {{ 'COLLECTION.FILTER_TRAINER' | translate }}
+      </button>
+      <div class="energy-chip-wrap">
+        <button
+          class="filter-chip energy-chip"
+          [class.on]="activeEnergyType() !== null"
+          (click)="toggleEnergyDropdown($event)"
+        >
+          <span class="energy-preview-icons">
+            @for (et of energyTypes.slice(0, 4); track et.type) {
+              <img [src]="'/energyTypeIconsv3/' + et.icon + '.svg'" [alt]="et.type" class="energy-preview-icon" />
+            }
+          </span>
+          {{ 'COLLECTION.FILTER_ENERGY' | translate }}
+          <ng-icon name="heroChevronDown" size="11" class="energy-chevron" [class.open]="showEnergyDropdown()" />
+        </button>
+
+        @if (showEnergyDropdown()) {
+          <div class="energy-dropdown-panel" (click)="$event.stopPropagation()">
+            @for (et of energyTypes; track et.type) {
+              <button
+                class="energy-type-btn"
+                [class.on]="activeEnergyType() === et.type"
+                [attr.data-energy]="et.type"
+                (click)="setEnergyType(et.type); showEnergyDropdown.set(false)"
+              >
+                <img [src]="'/energyTypeIconsv3/' + et.icon + '.svg'" [alt]="et.type" class="energy-type-icon" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <button
+        class="filter-chip collectible-chip"
+        [class.on]="showCollectible()"
+        (click)="toggleCollectible()"
+      >
+        <ng-icon name="heroSparkles" size="13" />
+        {{ 'COLLECTION.FILTER_COLLECTIBLE' | translate }}
+        @if (!showCollectible()) {
+          <span class="collectible-notif-dot" aria-hidden="true"></span>
+        }
+      </button>
+    </div>
+  </div>
+
+  @if (showCollectible()) {
+    @if (!collectibleLoaded()) {
+      <div class="collection-grid skeleton-grid" aria-busy="true" aria-label="Loading">
+        @for (s of skeletonSlots; track s) {
+          <div class="coll-card skeleton-card"><div class="skeleton-shimmer"></div></div>
+        }
+      </div>
+    } @else if (collectibleCards().length === 0) {
+      <div class="cards-empty">
+        <ng-icon name="heroSparkles" size="32" class="empty-icon" />
+        <p class="empty-title">{{ 'COLLECTION.COLLECTIBLE_EMPTY' | translate }}</p>
+      </div>
+    } @else {
+      <div class="collection-grid collectible-grid">
+        @for (cc of collectibleCards(); track cc.id) {
+          @let layers = holoLayersFor(cc);
+          <figure class="collectible-card">
+            @if (layers) {
+              <!-- Efecto holo foil (motor portado de @simeydotme en styles.css). Una capa
+                   .card__shine por efecto; cada una se recorta a su propia máscara (--mask). -->
+              <div class="card holo-collectible masked">
+                <div class="card__translater">
+                  <div class="card__rotator"
+                       (pointermove)="onHoloMove($event)"
+                       (pointerleave)="onHoloLeave($event)"
+                       (click)="openInspect(cc, layers)">
+                    <img class="card__front" [src]="cc.imageUrl" [alt]="cc.name" draggable="false" />
+                    @for (l of layers; track l.fx) {
+                      <div class="card__shine" [attr.data-fx]="l.fx" [style.--mask]="'url(' + l.mask + ')'"></div>
+                    }
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <img [src]="cc.imageUrl" [alt]="cc.name" loading="lazy" draggable="false" />
+            }
+            <figcaption>{{ cc.name }}</figcaption>
+          </figure>
+        }
+      </div>
+    }
+  } @else if (isLoading()) {
+    <div class="collection-grid skeleton-grid" aria-busy="true" aria-label="Loading">
+      @for (s of skeletonSlots; track s) {
+        <div class="coll-card skeleton-card">
+          <div class="skeleton-shimmer"></div>
+        </div>
+      }
+    </div>
+  } @else if (filteredItems().length === 0) {
+    <div class="cards-empty">
+      <ng-icon name="heroMagnifyingGlass" size="32" class="empty-icon" />
+      <p class="empty-title">{{ 'COLLECTION.EMPTY.TITLE' | translate }}</p>
+      <p class="empty-hint">{{ 'COLLECTION.EMPTY.HINT' | translate }}</p>
+    </div>
+  } @else {
+    <div class="collection-grid" (mouseenter)="showEnergyDropdown.set(false)">
+      @for (item of filteredItems(); track item.card.id; let i = $index) {
+        <app-card-item
+          [card]="item.card"
+          [index]="i"
+          [owned]="item.count > 0"
+          (click)="openSpotlight(item.card, item.count, $event)"
+        />
+      }
+    </div>
+  }
+
+  @if (spotlightCardId(); as id) {
+    <div class="card-detail-backdrop" role="dialog" aria-modal="true">
+      <div class="card-detail-modal" (click)="$event.stopPropagation()">
+        <button class="card-detail-close" (click)="closeSpotlight()" aria-label="Cerrar">
+          <ng-icon name="heroXMark" size="18" />
+        </button>
+        @if (spotlightCount() > 0) {
+          <span class="card-detail-count">×{{ spotlightCount() }}</span>
+        }
+        <app-card-detail displayMode="split" [cardId]="id" (close)="closeSpotlight()" />
+      </div>
+    </div>
+  }
+
+  <!-- Inspección 360° de coleccionable holo: arrastrar para girar, doble click para volver al frente. -->
+  @if (inspecting(); as ins) {
+    <div class="collectible-inspect-backdrop"
+         (click)="onInspectBackdrop()"
+         (mousemove)="onInspectDrag($event)"
+         (mouseup)="onInspectUp()"
+         role="dialog" aria-modal="true">
+      <button class="collectible-inspect-close" (click)="closeInspect()" aria-label="Cerrar">
+        <ng-icon name="heroXMark" size="18" />
+      </button>
+      <div class="collectible-inspect-layout">
+        <div class="spot-card-tilt-wrap holo-tilt-wrap collectible-inspect-wrap" (click)="$event.stopPropagation()">
+          <div class="card holo-card holo-collectible masked" #inspectCard>
+            <div class="card__translater">
+              <div class="card__rotator"
+                   (mousedown)="onInspectDown($event)"
+                   (mousemove)="onInspectHover($event)"
+                   (mouseleave)="onInspectHoverEnd()"
+                   (dblclick)="onInspectReset()">
+                <img class="card__front" [src]="ins.imageUrl" [alt]="ins.name" draggable="false" />
+                @for (l of ins.layers; track l.fx) {
+                  <div class="card__shine" [attr.data-fx]="l.fx" [style.--mask]="'url(' + l.mask + ')'"></div>
+                }
+                <img class="card-back-face" src="/custom-cards/fx/card-back-bleed2.png" alt="" aria-hidden="true" draggable="false" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="collectible-info" (click)="$event.stopPropagation()">
+          <span class="collectible-info-eyebrow">{{ 'COLLECTION.COLLECTIBLE.EYEBROW' | translate }}</span>
+          <h2 class="collectible-info-name">{{ ins.name }}</h2>
+          <div class="collectible-info-tags">
+            <span class="collectible-rarity-badge">{{ inspectRarity(ins.key) | translate }}</span>
+          </div>
+          <p class="collectible-info-desc">{{ 'COLLECTION.COLLECTIBLE.DESC' | translate }}</p>
+          <div class="collectible-info-block">
+            <span class="collectible-info-label">{{ 'COLLECTION.COLLECTIBLE.ATTACKS' | translate }}</span>
+            <ul class="collectible-attacks">
+              @for (atk of attacksFor(ins.key); track atk.nameKey) {
+                <li class="collectible-attack">
+                  <div class="collectible-attack-head">
+                    <span class="collectible-attack-name">{{ atk.nameKey | translate }}</span>
+                    @if (atk.damage) {
+                      <span class="collectible-attack-dmg">{{ atk.damage }}</span>
+                    }
+                  </div>
+                  <p class="collectible-attack-text">{{ atk.textKey | translate }}</p>
+                </li>
+              }
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  }
+</div>

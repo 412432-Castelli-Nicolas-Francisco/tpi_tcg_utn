@@ -1,0 +1,49 @@
+@if (pokemon(); as p) {
+  <div
+    class="pokemon-zone"
+    [class.selected]="selected()"
+    (click)="select.emit(p)"
+  >
+    <img
+      class="card-img"
+      [src]="cardImageUrl(p.cardId)"
+      [alt]="p.name"
+      loading="lazy"
+      draggable="false"
+    />
+    <div class="hp-bar-wrapper">
+      <div
+        class="hp-bar"
+        [style.width.%]="hpPercent(p)"
+        [style.background-color]="hpColor(p)"
+      ></div>
+    </div>
+    <span class="hp-text">{{ p.currentHp }}/{{ p.maxHp }} HP</span>
+
+    @if (p.statusConditions.length > 0) {
+      <div class="status-badges">
+        @for (s of p.statusConditions; track s) {
+          <span
+            class="status-badge"
+            [style.background-color]="statusColor(s)"
+          >{{ statusLabel(s) }}</span>
+        }
+      </div>
+    }
+
+    @if (p.attachedEnergies.length > 0) {
+      <div class="energies">
+        @for (e of p.attachedEnergies; track $index) {
+          <span class="energy-icon">{{ e[0] }}</span>
+        }
+      </div>
+    }
+
+    @if (p.ex) { <span class="badge-ex">EX</span> }
+    @if (p.mega) { <span class="badge-mega">M</span> }
+  </div>
+} @else {
+  <div class="pokemon-zone pokemon-zone--empty">
+    <span class="empty-label">{{ emptyLabel() }}</span>
+  </div>
+}

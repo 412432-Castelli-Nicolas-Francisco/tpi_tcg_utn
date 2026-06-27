@@ -1,0 +1,5 @@
+/* Ensure the root shell fills the viewport so fullscreen routes get 100vh. */
+:host {
+  display: block;
+  height: 100%;
+}

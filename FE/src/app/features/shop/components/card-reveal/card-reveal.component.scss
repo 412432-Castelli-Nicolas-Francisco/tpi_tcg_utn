@@ -1,0 +1,146 @@
+.reveal-card-stack {
+  position: relative;
+  width: 260px;
+  height: 380px;
+  perspective: 1200px;
+  cursor: pointer;
+}
+
+.reveal-card-3d {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.reveal-card-3d.flipped {
+  transform: rotateY(180deg);
+}
+
+.reveal-back,
+.reveal-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.reveal-back {
+  animation: cardBackFloat 3s ease-in-out infinite;
+}
+
+@keyframes cardBackFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.reveal-back-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  border-radius: 12px;
+  filter:
+    drop-shadow(0 22px 28px rgba(0, 0, 0, 0.7))
+    drop-shadow(0 0 12px rgba(0, 0, 0, 0.4));
+}
+
+.reveal-face {
+  --rarity-color: #c9a227;
+  --rarity-glow: rgba(201, 162, 39, 0.4);
+
+  transform: rotateY(180deg);
+
+  &.has-shimmer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.18) 45%,
+      var(--rarity-color) 50%,
+      rgba(255, 255, 255, 0.18) 55%,
+      transparent 70%
+    );
+    background-size: 200% auto;
+    animation: shimmer 3s linear infinite;
+    pointer-events: none;
+    mix-blend-mode: overlay;
+    border-radius: 12px;
+  }
+}
+
+@keyframes shimmer {
+  0% { background-position: -100% center; }
+  100% { background-position: 200% center; }
+}
+
+.reveal-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 12px;
+  animation: cardArtFloat 2.5s ease-in-out infinite;
+  filter:
+    drop-shadow(0 24px 32px rgba(0, 0, 0, 0.7))
+    drop-shadow(0 0 22px var(--rarity-glow, rgba(201, 162, 39, 0.45)));
+}
+
+.reveal-card-emoji {
+  font-size: 120px;
+  line-height: 1;
+  filter: drop-shadow(0 0 28px var(--rarity-color, rgba(201, 162, 39, 0.4)));
+  animation: cardArtFloat 2.5s ease-in-out infinite;
+}
+
+@keyframes cardArtFloat {
+  0%, 100% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.03) translateY(-4px); }
+}
+
+.rarity-burst {
+  position: absolute;
+  inset: -100px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: rarityBurst 1.2s ease-out both;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, var(--rarity-color, #c9a227) 0%, transparent 60%);
+    border-radius: 50%;
+    opacity: 0.5;
+  }
+}
+
+@keyframes rarityBurst {
+  0% { opacity: 0; transform: scale(0); }
+  30% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+.legendary-particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: legParticle 1.5s ease-out both;
+}
+
+@keyframes legParticle {
+  0% { opacity: 0; transform: translate(0, 0) scale(0); }
+  40% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--tx) * 1.5), calc(var(--ty) * 1.5)) scale(0.5); }
+}

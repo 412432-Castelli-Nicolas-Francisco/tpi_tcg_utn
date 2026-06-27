@@ -1,0 +1,8 @@
+# Perfil exclusivo para tests E2E (Playwright).
+# Activa el bypass del step-up 2FA por IP no confiable, para que el navegador
+# automatizado pueda loguear sin el codigo enviado por email.
+# NO usar en produccion. Se activa solo con SPRING_PROFILES_ACTIVE incluyendo `e2e`
+# (ver docker-compose.e2e.yml).
+codemon:
+  auth:
+    skip-untrusted-ip-2fa: true
