@@ -71,7 +71,7 @@ describe('CollectionStatsComponent', () => {
       providers: [
         { provide: CollectionService, useClass: MockCollectionService },
         { provide: CardService, useClass: MockCardService },
-        { provide: AudioService, useValue: jasmine.createSpyObj('AudioService', ['playSfx', 'fadeOutAndStop']) },
+        { provide: AudioService, useValue: jasmine.createSpyObj('AudioService', ['playSfx', 'fadeOutAndStop', 'cancelMutedSfx']) },
       ],
     }).compileComponents();
 

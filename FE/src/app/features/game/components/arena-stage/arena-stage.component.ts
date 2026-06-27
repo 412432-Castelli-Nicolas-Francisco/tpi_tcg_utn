@@ -752,9 +752,10 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         perspective-origin: 50% 46%;
       }
 
-      .stage-tilt {
-        transform: rotateX(5deg);
-      }
+      /* No rotateX here: a 3D transform on .stage-tilt projects card pixels and
+         pointer hitboxes through different rounding paths, breaking drag & drop
+         and hit-testing. The board stays on a flat plane; depth is conveyed by
+         zone sizing, shadows and card animations. */
 
       .stage-mat {
         top: -3%;
