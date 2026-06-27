@@ -1,7 +1,16 @@
-import { buildEnergyMoveAction, energyMovePromptFromState, EnergyMovePrompt } from './energy-move.utils';
+import {
+  buildEnergyMoveAction,
+  energyMoveCardImageUrl,
+  energyMovePromptFromState,
+  EnergyMovePrompt,
+} from './energy-move.utils';
 import { ActionType, GameStateDTO } from './game.models';
 
 describe('energy move helpers', () => {
+  it('builds the card image URL for an offered energy', () => {
+    expect(energyMoveCardImageUrl('xy1-130')).toBe('/api/cards/xy1-130/image/small');
+  });
+
   it('restores the Y Cyclone prompt for the awaiting player', () => {
     const state = {
       awaitingEnergyMoveSelection: true,

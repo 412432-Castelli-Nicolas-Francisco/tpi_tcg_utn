@@ -1,5 +1,9 @@
 import { ActionType, GameAction, GameStateDTO } from './game.models';
 
+export function energyMoveCardImageUrl(cardId: string): string {
+  return `/api/cards/${encodeURIComponent(cardId)}/image/small`;
+}
+
 export interface EnergyMovePrompt {
   attackName: string;
   availableEnergyIndices: number[];

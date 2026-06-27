@@ -81,9 +81,9 @@ import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from '../utils/ga
 import { canAttachEnergy } from '../utils/energy-attach.utils';
 import { isEffectOnlyMove } from '../utils/attack-visual-target.utils';
 import { gsap } from 'gsap';
-import * as THREE from 'three';
 import {
   buildEnergyMoveAction,
+  energyMoveCardImageUrl,
   EnergyMovePrompt,
   energyMovePromptFromState,
 } from './energy-move.utils';
@@ -272,6 +272,7 @@ function validMusicTrackId(id: string | null): MusicTrackId {
   },
 })
 export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly energyMoveCardImageUrl = energyMoveCardImageUrl;
   private readonly destroyRef = inject(DestroyRef);
 
   @ViewChild('myActiveAnchor', { read: ElementRef })
@@ -557,6 +558,16 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   });
 
   readonly isSetup = computed<boolean>(() => this.currentState() === 'SETUP');
+  /** Prevents the reveal animation from running behind the match-start banner. */
+  readonly setupRevealHeld = signal(false);
+
+  /** Keep both players' setup Pokémon concealed until the first turn starts. */
+  readonly setupPokemonFaceDown = computed<boolean>(() => {
+    const state = this.currentState();
+    return this.setupRevealHeld()
+      || state === 'SETUP'
+      || state === 'AWAIT_FIRST_PLAYER_CHOICE';
+  });
 
   readonly iAmCoinFlipWinner = computed<boolean>(() => {
     const state = this.gameState();
@@ -1952,6 +1963,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'GAME_START': {
         const firstPlayerId = p['firstPlayerId'] as number | undefined;
         const isMe = firstPlayerId != null && firstPlayerId === this.myUserId();
+        this.setupRevealHeld.set(true);
         this.playMulliganSound();
         return this.matchStartOverlay.showAndWait({
           firstSide: isMe ? 'me' : 'opponent',
@@ -2930,7 +2942,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         finalDamage,
       });
       await this.delay(4200);
-      // Stop Three.js fire + vibration; audio keeps playing through the projectile
+      // Stop the card aura + vibration; audio keeps playing through the projectile.
       if (this._chargeCleanup) {
         this._chargeCleanup();
         this._chargeCleanup = null;
@@ -2980,6 +2992,17 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       if (bench) return bench.name;
     }
     return this.translate.instant('GAME.DAMAGE_CALC.POKEMON_FALLBACK');
+  }
+
+  private isExOrMegaPokemon(instanceId: string): boolean {
+    const boards = [this.myBoard(), this.opponentBoard()];
+    for (const board of boards) {
+      const pokemon = board?.active?.instanceId === instanceId
+        ? board.active
+        : board?.bench.find(candidate => candidate.instanceId === instanceId);
+      if (pokemon) return pokemon.ex || pokemon.mega;
+    }
+    return false;
   }
 
   private consumeFollowingKO(
@@ -3247,6 +3270,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onMatchStartBannerDone(): void {
     this.matchStartOverlay.acknowledge();
+    // Let Angular remove the full-screen banner first; the following frame
+    // releases the card backs so the flip is actually visible on the board.
+    requestAnimationFrame(() => this.setupRevealHeld.set(false));
   }
 
   onTrainerPlayBannerDone(): void {
@@ -3446,150 +3472,42 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
-  /**
-   * Spawn a glowing energy orb on the card-flight-layer and tween it in an
-   * arc from the attacker's center to the defender's center. The orb fades
-   * out and an impact pulse expands on the defender's slot on arrival. Total
-   * duration ~450ms — synchronizes with the damage floater that the BE
-   * publishes ~150-300ms after the ATTACK_DECLARED.
-   */
+  /** Vibrate and play charge audio for all; mount the aura only for EX/Mega. */
   private startAttackChargeEffect(attackerInstanceId: string): void {
     this.stopAttackChargeEffect();
     const attackerEl = this.findAnyInPlayElement(attackerInstanceId);
     if (!attackerEl) return;
 
-    const rect = attackerEl.getBoundingClientRect();
-    const pad = 22;
-    const w = Math.round(rect.width  + pad * 2);
-    const h = Math.round(rect.height + pad * 2);
+    // Drop-list elements include an 18px interaction pad. Measure the visible
+    // card itself so the aura hugs its artwork instead of the hit target.
+    const visibleCardEl = attackerEl.querySelector<HTMLElement>('.active-card') ?? attackerEl;
+    const rect = visibleCardEl.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
 
-    const canvas = document.createElement('canvas');
-    canvas.style.cssText = [
-      'position:fixed',
-      `top:${rect.top - pad}px`,
-      `left:${rect.left - pad}px`,
-      `width:${w}px`,
-      `height:${h}px`,
-      'pointer-events:none',
-      'z-index:1499',
-    ].join(';');
-    document.body.appendChild(canvas);
+    let aura: HTMLDivElement | null = null;
+    if (this.isExOrMegaPokemon(attackerInstanceId)) {
+      const bleed = 2;
+      aura = document.createElement('div');
+      aura.className = 'attack-charge-aura attack-charge-aura--behind-card';
+      aura.setAttribute('aria-hidden', 'true');
+      aura.style.cssText = [
+        'position:absolute',
+        `inset:-${bleed}px`,
+        'pointer-events:none',
+        'z-index:-1',
+      ].join(';');
+      aura.replaceChildren(
+        Object.assign(document.createElement('span'), { className: 'attack-charge-aura__layer attack-charge-aura__layer--gold' }),
+        Object.assign(document.createElement('span'), { className: 'attack-charge-aura__layer attack-charge-aura__layer--magenta' }),
+        Object.assign(document.createElement('span'), { className: 'attack-charge-aura__layer attack-charge-aura__layer--cyan' }),
+      );
+      visibleCardEl.prepend(aura);
 
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(w, h);
-    renderer.setClearColor(0x000000, 0);
-
-    const scene  = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(0, w, 0, h, -1, 1);
-
-    // Circular soft-disk sprite via an off-screen canvas
-    const diskCanvas = document.createElement('canvas');
-    diskCanvas.width  = 32;
-    diskCanvas.height = 32;
-    const dctx = diskCanvas.getContext('2d')!;
-    const grd = dctx.createRadialGradient(16, 16, 0, 16, 16, 16);
-    grd.addColorStop(0,   'rgba(255,255,255,1)');
-    grd.addColorStop(0.45,'rgba(255,255,255,0.7)');
-    grd.addColorStop(1,   'rgba(255,255,255,0)');
-    dctx.fillStyle = grd;
-    dctx.fillRect(0, 0, 32, 32);
-    const sprite = new THREE.CanvasTexture(diskCanvas);
-
-    const COUNT = 72;
-    const positions = new Float32Array(COUNT * 3);
-    const colors    = new Float32Array(COUNT * 3);
-    const sizes     = new Float32Array(COUNT);
-
-    const px      = new Float32Array(COUNT);
-    const py      = new Float32Array(COUNT);
-    const pvx     = new Float32Array(COUNT);
-    const pvy     = new Float32Array(COUNT);
-    const life    = new Float32Array(COUNT);
-    const maxLife = new Float32Array(COUNT);
-
-    const resetParticle = (i: number) => {
-      // Spawn along bottom 40 % and lower sides of the card area
-      const zone = Math.random();
-      if (zone < 0.55) {
-        px[i]  = pad + rect.width * (0.1 + Math.random() * 0.8);
-        py[i]  = pad + rect.height * (0.62 + Math.random() * 0.38);
-      } else if (zone < 0.78) {
-        px[i]  = pad + rect.width * Math.random() * 0.22;
-        py[i]  = pad + rect.height * (0.38 + Math.random() * 0.62);
-      } else {
-        px[i]  = pad + rect.width * (0.78 + Math.random() * 0.22);
-        py[i]  = pad + rect.height * (0.38 + Math.random() * 0.62);
-      }
-      pvx[i]    = (Math.random() - 0.5) * 0.55;
-      pvy[i]    = 0.7 + Math.random() * 1.2; // upward in screen coords (+y = up in our flip)
-      life[i]   = Math.random(); // stagger initial phase
-      maxLife[i]= 55 + Math.random() * 45;   // frames
-    };
-
-    for (let i = 0; i < COUNT; i++) resetParticle(i);
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('color',    new THREE.BufferAttribute(colors,    3));
-    geo.setAttribute('size',     new THREE.BufferAttribute(sizes,     1));
-
-    const mat = new THREE.PointsMaterial({
-      size: 10,
-      map: sprite,
-      vertexColors: true,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      sizeAttenuation: false,
-    });
-
-    scene.add(new THREE.Points(geo, mat));
-
-    let animId = 0;
-    let alive  = true;
-
-    const tick = () => {
-      if (!alive) return;
-      animId = requestAnimationFrame(tick);
-
-      for (let i = 0; i < COUNT; i++) {
-        life[i] += 1;
-        if (life[i] >= maxLife[i]) { resetParticle(i); life[i] = 0; }
-
-        const t = life[i] / maxLife[i]; // 0 → 1
-        px[i] += pvx[i];
-        py[i] += pvy[i];
-        pvx[i] += (Math.random() - 0.5) * 0.07; // turbulence
-
-        // Y is flipped: ortho camera top=0, bottom=h → particles rise toward top
-        positions[i * 3]     = px[i];
-        positions[i * 3 + 1] = h - py[i];
-        positions[i * 3 + 2] = 0;
-
-        // alpha: ramp in then ramp out
-        const alpha = t < 0.25 ? t / 0.25 : t < 0.65 ? 1 : 1 - (t - 0.65) / 0.35;
-
-        // color bands: gold → amber → orange-red
-        let r: number, g: number, b: number;
-        if (t < 0.30) { r = 1;    g = 0.88; b = 0.28; } // bright gold
-        else if (t < 0.55) { r = 1; g = 0.60; b = 0.08; } // amber
-        else { r = 1; g = Math.max(0, 0.30 - (t - 0.55) * 1.5); b = 0; } // orange → red
-
-        colors[i * 3]     = r * alpha;
-        colors[i * 3 + 1] = g * alpha;
-        colors[i * 3 + 2] = b * alpha;
-
-        // particles shrink as they age and rise
-        sizes[i] = (14 - t * 9) * (0.7 + Math.random() * 0.3);
-      }
-
-      (geo.attributes['position'] as THREE.BufferAttribute).needsUpdate = true;
-      (geo.attributes['color']    as THREE.BufferAttribute).needsUpdate = true;
-      (geo.attributes['size']     as THREE.BufferAttribute).needsUpdate = true;
-      renderer.render(scene, camera);
-    };
-    tick();
+      this.chargingSound.currentTime = 0;
+      this.chargingSound.volume = 0.55;
+      this.chargingSound.loop = false;
+      this.chargingSound.play().catch(() => {});
+    }
 
     const vibTween = gsap.to(attackerEl, {
       keyframes: [
@@ -3602,24 +3520,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       delay: 0.35,
     });
 
-    this.chargingSound.currentTime = 0;
-    this.chargingSound.volume = 0.55;
-    this.chargingSound.loop = false;
-    this.chargingSound.play().catch(() => {});
-
-    // Cleanup stops THREE + vibration only — audio is handled separately
+    // Cleanup removes the aura + vibration only — audio is handled separately.
     this._chargeCleanup = () => {
-      alive = false;
-      cancelAnimationFrame(animId);
       vibTween.kill();
       gsap.killTweensOf(attackerEl);
       gsap.set(attackerEl, { clearProps: 'x,y' });
-      geo.dispose();
-      mat.dispose();
-      sprite.dispose();
-      renderer.forceContextLoss();
-      renderer.dispose();
-      canvas.remove();
+      aura?.remove();
     };
   }
 

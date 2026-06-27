@@ -109,7 +109,10 @@ export interface DamageBreakdown {
     .damage-calc__step--weakness { border-color: rgba(248,113,113,.5); color: #fca5a5; }
     .damage-calc__step--resistance { position: relative; overflow: hidden; border-color: rgba(56,189,248,.65); color: #7dd3fc; background: linear-gradient(135deg, rgba(14,116,144,.22), rgba(30,64,175,.22)); }
     .damage-calc__shield { color: #38bdf8 !important; filter: drop-shadow(0 0 7px #38bdf8); }
-    .damage-calc__equals { padding-left: 8px; color: #64748b; font-size: .8rem; font-weight: 900; line-height: 1; }
+    .damage-calc__equals { position: relative; align-self: center; width: 34px; height: 20px; margin: 1px 0; overflow: hidden; border: 1px solid rgba(96,165,250,.42); border-radius: 6px; background: linear-gradient(145deg, rgba(15,30,52,.96), rgba(30,64,175,.25)); box-shadow: inset 0 1px rgba(255,255,255,.08), 0 0 12px rgba(59,130,246,.16); color: transparent; font-size: 0; clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, 5px 100%, 0 50%); }
+    .damage-calc__equals::before, .damage-calc__equals::after { content: ''; position: absolute; left: 9px; right: 9px; height: 2px; border-radius: 999px; background: linear-gradient(90deg, #60a5fa, #f8fafc 48%, #60a5fa); box-shadow: 0 0 6px rgba(147,197,253,.85); }
+    .damage-calc__equals::before { top: 6px; }
+    .damage-calc__equals::after { bottom: 6px; }
     .damage-calc__final { border-color: rgba(147,197,253,.5); background: rgba(59,130,246,.16); }
     .damage-calc__final strong { font-size: 1.25rem; color: #fff; text-shadow: 0 0 20px rgba(255,255,255,.35); }
     .damage-calc__verdict { margin: 8px 0 0; color: #f8fafc; font-size: .7rem; font-weight: 700; line-height: 1.35; }
