@@ -673,31 +673,87 @@
   height: 36px;
   border-radius: 50%;
   border: 1px solid rgba(255,255,255,0.1);
-  background: rgba(255,255,255,0.03);
+  background: linear-gradient(to top right, rgba(0,0,0,0.6), rgba(0,0,0,0.4));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 6px rgba(0,0,0,0.2);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 6px;
-  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease-out;
+}
+.energy-type-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, transparent, rgba(255,255,255,0.12), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.7s ease-out;
+  border-radius: 50%;
+}
+.energy-type-btn:hover::before {
+  transform: translateX(100%);
 }
 
 .energy-type-btn:hover {
-  border-color: rgba(201,162,39,0.35);
-  background: rgba(201,162,39,0.08);
+  border-color: rgba(255,255,255,0.3);
+  background: linear-gradient(to top right, rgba(255,255,255,0.08), rgba(0,0,0,0.4));
+  box-shadow: 0 8px 20px rgba(255,255,255,0.08);
+  transform: scale(1.1) rotate(3deg);
+}
+
+.energy-type-btn:active {
+  transform: scale(0.95) rotate(0deg);
 }
 
 .energy-type-btn.on {
   border-color: rgba(201,162,39,0.6);
-  background: rgba(201,162,39,0.15);
-  box-shadow: 0 0 8px rgba(201,162,39,0.25);
+  background: linear-gradient(to top right, rgba(201,162,39,0.2), rgba(0,0,0,0.4));
+  box-shadow: 0 8px 20px rgba(201,162,39,0.25), 0 0 8px rgba(201,162,39,0.2);
 }
 
 .energy-type-icon {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  position: relative;
+  z-index: 1;
 }
+
+/* ── Per-energy-type colors ── */
+.energy-type-btn[data-energy="Fire"]:hover      { border-color: rgba(232,80,60,0.5);   background: linear-gradient(to top right, rgba(232,80,60,0.1),   rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(232,80,60,0.3); }
+.energy-type-btn[data-energy="Fire"].on         { border-color: rgba(232,80,60,0.7);   background: linear-gradient(to top right, rgba(232,80,60,0.25),  rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(232,80,60,0.4),   0 0 10px rgba(232,80,60,0.25); }
+
+.energy-type-btn[data-energy="Water"]:hover     { border-color: rgba(60,140,220,0.5);  background: linear-gradient(to top right, rgba(60,140,220,0.1),  rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(60,140,220,0.3); }
+.energy-type-btn[data-energy="Water"].on        { border-color: rgba(60,140,220,0.7);  background: linear-gradient(to top right, rgba(60,140,220,0.25), rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(60,140,220,0.4),  0 0 10px rgba(60,140,220,0.25); }
+
+.energy-type-btn[data-energy="Grass"]:hover     { border-color: rgba(80,185,90,0.5);   background: linear-gradient(to top right, rgba(80,185,90,0.1),   rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(80,185,90,0.3); }
+.energy-type-btn[data-energy="Grass"].on        { border-color: rgba(80,185,90,0.7);   background: linear-gradient(to top right, rgba(80,185,90,0.25),  rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(80,185,90,0.4),   0 0 10px rgba(80,185,90,0.25); }
+
+.energy-type-btn[data-energy="Lightning"]:hover { border-color: rgba(245,197,24,0.5);  background: linear-gradient(to top right, rgba(245,197,24,0.1),  rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(245,197,24,0.3); }
+.energy-type-btn[data-energy="Lightning"].on    { border-color: rgba(245,197,24,0.7);  background: linear-gradient(to top right, rgba(245,197,24,0.25), rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(245,197,24,0.4),  0 0 10px rgba(245,197,24,0.25); }
+
+.energy-type-btn[data-energy="Psychic"]:hover   { border-color: rgba(190,70,210,0.5);  background: linear-gradient(to top right, rgba(190,70,210,0.1),  rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(190,70,210,0.3); }
+.energy-type-btn[data-energy="Psychic"].on      { border-color: rgba(190,70,210,0.7);  background: linear-gradient(to top right, rgba(190,70,210,0.25), rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(190,70,210,0.4),  0 0 10px rgba(190,70,210,0.25); }
+
+.energy-type-btn[data-energy="Fighting"]:hover  { border-color: rgba(195,110,40,0.5);  background: linear-gradient(to top right, rgba(195,110,40,0.1),  rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(195,110,40,0.3); }
+.energy-type-btn[data-energy="Fighting"].on     { border-color: rgba(195,110,40,0.7);  background: linear-gradient(to top right, rgba(195,110,40,0.25), rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(195,110,40,0.4),  0 0 10px rgba(195,110,40,0.25); }
+
+.energy-type-btn[data-energy="Darkness"]:hover  { border-color: rgba(71,85,105,0.5);  background: linear-gradient(to top right, rgba(71,85,105,0.1),  rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(71,85,105,0.3); }
+.energy-type-btn[data-energy="Darkness"].on     { border-color: rgba(71,85,105,0.7);  background: linear-gradient(to top right, rgba(71,85,105,0.25), rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(71,85,105,0.4),  0 0 10px rgba(71,85,105,0.25); }
+
+.energy-type-btn[data-energy="Metal"]:hover     { border-color: rgba(150,165,190,0.5); background: linear-gradient(to top right, rgba(150,165,190,0.1), rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(150,165,190,0.3); }
+.energy-type-btn[data-energy="Metal"].on        { border-color: rgba(150,165,190,0.7); background: linear-gradient(to top right, rgba(150,165,190,0.25),rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(150,165,190,0.4), 0 0 10px rgba(150,165,190,0.25); }
+
+.energy-type-btn[data-energy="Fairy"]:hover     { border-color: rgba(232,120,190,0.5); background: linear-gradient(to top right, rgba(232,120,190,0.1), rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(232,120,190,0.3); }
+.energy-type-btn[data-energy="Fairy"].on        { border-color: rgba(232,120,190,0.7); background: linear-gradient(to top right, rgba(232,120,190,0.25),rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(232,120,190,0.4), 0 0 10px rgba(232,120,190,0.25); }
+
+.energy-type-btn[data-energy="Colorless"]:hover { border-color: rgba(185,170,155,0.5); background: linear-gradient(to top right, rgba(185,170,155,0.1), rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(185,170,155,0.3); }
+.energy-type-btn[data-energy="Colorless"].on    { border-color: rgba(185,170,155,0.7); background: linear-gradient(to top right, rgba(185,170,155,0.25),rgba(0,0,0,0.4)); box-shadow: 0 8px 20px rgba(185,170,155,0.4), 0 0 10px rgba(185,170,155,0.25); }
 
 .card-detail-backdrop {
   position: fixed;
