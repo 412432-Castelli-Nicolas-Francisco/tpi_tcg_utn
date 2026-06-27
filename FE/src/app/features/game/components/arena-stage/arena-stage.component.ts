@@ -385,15 +385,15 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       <div class="ghost ghost--my-deck    ghost--blue"></div>
 
       <!-- ── Layer 3: content slots (interactive zones) ─────────────── -->
-      <div class="zone zone--opp-prizes">     <ng-content select="[slot=opp-prizes]"/></div>
-      <div class="zone zone--opp-bench">      <ng-content select="[slot=opp-bench]"/></div>
-      <div class="zone zone--opp-deck">       <ng-content select="[slot=opp-deck]"/></div>
-      <div class="zone zone--opp-active">     <ng-content select="[slot=opp-active]"/></div>
-      <div class="zone zone--my-active">      <ng-content select="[slot=my-active]"/></div>
-      <div class="zone zone--my-prizes">      <ng-content select="[slot=my-prizes]"/></div>
-      <div class="zone zone--my-bench">       <ng-content select="[slot=my-bench]"/></div>
-      <div class="zone zone--my-deck">        <ng-content select="[slot=my-deck]"/></div>
-      <div class="zone zone--turn-pill">      <ng-content select="[slot=turn-pill]"/></div>
+      <div class="zone zone--opp-prizes">     <div class="slot-content"><ng-content select="[slot=opp-prizes]"/></div></div>
+      <div class="zone zone--opp-bench">      <div class="slot-content"><ng-content select="[slot=opp-bench]"/></div></div>
+      <div class="zone zone--opp-deck">       <div class="slot-content"><ng-content select="[slot=opp-deck]"/></div></div>
+      <div class="zone zone--opp-active">     <div class="slot-content"><ng-content select="[slot=opp-active]"/></div></div>
+      <div class="zone zone--my-active">      <div class="slot-content"><ng-content select="[slot=my-active]"/></div></div>
+      <div class="zone zone--my-prizes">      <div class="slot-content"><ng-content select="[slot=my-prizes]"/></div></div>
+      <div class="zone zone--my-bench">       <div class="slot-content"><ng-content select="[slot=my-bench]"/></div></div>
+      <div class="zone zone--my-deck">        <div class="slot-content"><ng-content select="[slot=my-deck]"/></div></div>
+      <div class="zone zone--turn-pill">      <div class="slot-content"><ng-content select="[slot=turn-pill]"/></div></div>
 
       </div><!-- /stage-tilt -->
 
@@ -406,10 +406,10 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
            tilt the perspective foreshortening pushed it ~1% down).
          · zone--hud-right: action-buttons component uses position:fixed
            descendants which break under any transform ancestor. -->
-      <div class="zone zone--hand">           <ng-content select="[slot=hand]"/></div>
-      <div class="zone zone--opp-hand-count"> <ng-content select="[slot=opp-hand-count]"/></div>
-      <div class="zone zone--bottom-left">    <ng-content select="[slot=bottom-left]"/></div>
-      <div class="zone zone--hud-right">      <ng-content select="[slot=hud-right]"/></div>
+      <div class="zone zone--hand">           <div class="slot-content"><ng-content select="[slot=hand]"/></div></div>
+      <div class="zone zone--opp-hand-count"> <div class="slot-content"><ng-content select="[slot=opp-hand-count]"/></div></div>
+      <div class="zone zone--bottom-left">    <div class="slot-content"><ng-content select="[slot=bottom-left]"/></div></div>
+      <div class="zone zone--hud-right">      <div class="slot-content"><ng-content select="[slot=hud-right]"/></div></div>
 
       <!-- ── Layer 4: static chrome (decorations) ───────────────────── -->
       <button class="chrome chrome--gear" type="button" aria-label="Settings" (click)="gearClicked.emit()">
@@ -422,9 +422,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       <div class="stage-vignette" aria-hidden="true"></div>
 
       <!-- ── Layer 6: overlays / modals / toasts ────────────────────── -->
-      <div class="layer layer--overlays"><ng-content select="[slot=overlays]"/></div>
-      <div class="layer layer--modals">  <ng-content select="[slot=modals]"/></div>
-      <div class="layer layer--toasts">  <ng-content select="[slot=toasts]"/></div>
+      <div class="layer layer--overlays"><div class="slot-content"><ng-content select="[slot=overlays]"/></div></div>
+      <div class="layer layer--modals">  <div class="slot-content"><ng-content select="[slot=modals]"/></div></div>
+      <div class="layer layer--toasts">  <div class="slot-content"><ng-content select="[slot=toasts]"/></div></div>
     </div>
   `,
   styles: [`
@@ -470,14 +470,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     /* ── 3D board tilt ─────────────────────────────────────────────── */
     .stage-tilt {
       position: absolute; inset: 0;
-      /* Rotate around the bottom edge: the player's hand stays anchored
-         at the bottom of the viewport; the opponent's side tilts away.
-         This is the "sitting at the near edge of the table" perspective.
-         transform-origin: center bottom keeps bottom fixed so the hand
-         zone never gets clipped by :host { overflow: hidden }. */
-      transform-origin: center bottom;
-      transform: rotateX(8deg);
-      transform-style: preserve-3d;
+      /* Interactive cards live in this plane. A 3D transform here makes the
+         browser project their painted pixels and pointer hitboxes through
+         different rounding paths, producing dead strips on bench/active.
+         Depth remains expressed by zone sizing, shadows and card animations. */
+      transform: none;
+      transform-style: flat;
     }
 
     /* Layer 0 — outside-mat backdrop: rich deep space.
@@ -577,6 +575,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       display: flex;
       align-items: center;
       justify-content: center;
+      /* A zone is only a layout rectangle. Let pointer hit-testing pass through
+         its transparent area so it cannot cover a card from another zone. */
+      pointer-events: none;
+    }
+    .slot-content {
+      display: contents;
+      pointer-events: auto;
     }
 
     .zone--opp-prizes     { top: calc(var(--hand-zone-h) - var(--deck-prize-offset) - 5vh); left:  2%; width: 12%; height: calc(var(--resource-zone-h) * 0.85); }
@@ -719,7 +724,6 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 
     /* Layer 6 — overlays / modals / toasts. */
     .layer { position: absolute; inset: 0; pointer-events: none; }
-    .layer > * { pointer-events: auto; }
     .layer--overlays { z-index: 30; }
     .layer--modals   { z-index: 40; }
     .layer--toasts   { z-index: 50; }

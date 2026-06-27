@@ -85,6 +85,16 @@ describe('NotificationCenterComponent', () => {
     expect(typeof msg).toBe('string');
   });
 
+  it('playerLabel() usa los nombres reales de ambos jugadores', () => {
+    fixture.componentRef.setInput('myUserId', 10);
+    fixture.componentRef.setInput('myPlayerName', 'Ash');
+    fixture.componentRef.setInput('opponentPlayerName', 'Misty');
+    fixture.detectChanges();
+
+    expect((component as any).playerLabel(10)).toBe('Ash');
+    expect((component as any).playerLabel(20)).toBe('Misty');
+  });
+
   it('messageFor() ENERGY_ATTACHED', () => {
     const msg = (component as any).messageFor(makeEvent('ENERGY_ATTACHED', { playerId: 1 }));
     expect(typeof msg).toBe('string');
@@ -327,12 +337,12 @@ describe('NotificationCenterComponent', () => {
     expect((component as any).laneFor('POKEMON_KO')).toBe('battle');
   });
 
-  it('laneFor() retorna battle para STATUS_APPLIED', () => {
-    expect((component as any).laneFor('STATUS_APPLIED')).toBe('battle');
+  it('laneFor() ubica STATUS_APPLIED junto a los estados del oponente', () => {
+    expect((component as any).laneFor('STATUS_APPLIED')).toBe('action');
   });
 
-  it('laneFor() retorna battle para BETWEEN_TURNS_DAMAGE', () => {
-    expect((component as any).laneFor('BETWEEN_TURNS_DAMAGE')).toBe('battle');
+  it('laneFor() ubica BETWEEN_TURNS_DAMAGE junto a los estados del oponente', () => {
+    expect((component as any).laneFor('BETWEEN_TURNS_DAMAGE')).toBe('action');
   });
 
   it('laneFor() retorna battle para ENERGY_DISCARDED', () => {

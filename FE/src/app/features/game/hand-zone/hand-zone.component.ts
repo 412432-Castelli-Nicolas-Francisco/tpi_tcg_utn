@@ -192,6 +192,10 @@ interface HandCardGroup {
       animation: hand-card-enter 260ms cubic-bezier(.2,.78,.22,1) backwards;
       animation-delay: var(--hand-enter-delay, 0ms);
     }
+    /* The CDK drag host owns selection and dragging. Its image, stack and
+       counters are visual layers, so they must expose one consistent cursor
+       over the complete visible card. Action buttons override this below. */
+    .hand-card * { cursor: inherit; }
     .hand-card::after {
       content: attr(data-tooltip);
       position: absolute;

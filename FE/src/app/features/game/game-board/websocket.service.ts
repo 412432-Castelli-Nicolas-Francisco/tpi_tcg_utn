@@ -8,6 +8,7 @@ import { GameService } from './game.service';
 import { PendingActionService } from '../services/pending-action.service';
 import { OptimisticGameStore } from '../services/optimistic-game-store.service';
 import { AudioService } from '../../../shared/services/audio.service';
+import { EMPTY, Subscription, catchError, exhaustMap, timer } from 'rxjs';
 
 export interface DamageEventVM {
   tick: number;
@@ -73,6 +74,7 @@ export class WebSocketService {
 
   private client: Client | null = null;
   private activeGameId: number | null = null;
+  private fallbackResyncSub: Subscription | null = null;
 
   /**
    * Frente B — Game state lives in OptimisticGameStore now. This signal is a
@@ -146,6 +148,7 @@ export class WebSocketService {
     this._lastEvent.set(null);
     this._events.set([]);
     this.activeGameId = gameId;
+    this.startFallbackResync(gameId);
     const token = localStorage.getItem(ACCESS_TOKEN_KEY) ?? '';
 
     // Bootstrap the board immediately. Waiting for STOMP before the first GET
@@ -166,6 +169,7 @@ export class WebSocketService {
       webSocketFactory: () => new SockJS(environment.wsUrl),
       connectHeaders: { Authorization: `Bearer ${token}` },
       onConnect: () => {
+        this.stopFallbackResync();
         this.client!.subscribe(
           `/topic/game/${gameId}`,
           (msg: IMessage) => this.handleEvent(JSON.parse(msg.body) as GameEvent)
@@ -189,12 +193,19 @@ export class WebSocketService {
         // Frente B — drop any optimistic overlays; the reconnect fetches fresh state.
         this.optimisticStore.clearAllOverlays();
         if (this.activeGameId !== null) {
+          this.startFallbackResync(this.activeGameId);
           this.gameService
             .getState(this.activeGameId)
             .subscribe((s) => this.optimisticStore.setServerState(s));
         }
       },
-      onStompError: (frame) => console.error('[WS Game] STOMP error', frame),
+      onWebSocketClose: () => {
+        if (this.activeGameId !== null) this.startFallbackResync(this.activeGameId);
+      },
+      onStompError: (frame) => {
+        console.error('[WS Game] STOMP error', frame);
+        if (this.activeGameId !== null) this.startFallbackResync(this.activeGameId);
+      },
       reconnectDelay: 5000,
     });
 
@@ -202,9 +213,35 @@ export class WebSocketService {
   }
 
   disconnect(): void {
-    this.client?.deactivate();
+    const client = this.client;
     this.client = null;
     this.activeGameId = null;
+    this.stopFallbackResync();
+    void client?.deactivate();
+  }
+
+  /**
+   * Keeps the board usable when STOMP cannot connect (for example, a LAN origin
+   * rejected during the SockJS handshake). It stops as soon as STOMP connects
+   * and restarts after an unexpected socket close.
+   */
+  private startFallbackResync(gameId: number): void {
+    if (this.fallbackResyncSub && !this.fallbackResyncSub.closed) return;
+    this.fallbackResyncSub = timer(0, 2000).pipe(
+      exhaustMap(() => this.gameService.getState(gameId).pipe(
+        catchError((error) => {
+          console.warn('[WebSocketService] fallback state resync failed', error);
+          return EMPTY;
+        }),
+      )),
+    ).subscribe((state) => {
+      if (this.activeGameId === gameId) this.optimisticStore.setServerState(state);
+    });
+  }
+
+  private stopFallbackResync(): void {
+    this.fallbackResyncSub?.unsubscribe();
+    this.fallbackResyncSub = null;
   }
 
   setState(state: GameStateDTO): void {

@@ -120,6 +120,7 @@ app:
   dev-email: codemon@utn.edu.ar
 
 codemon:
+  frontend-url: ${FRONTEND_URL:http://localhost:8088}
   auth:
     # Step-up 2FA por IP nueva. Default seguro (false). Solo el perfil `e2e` lo pone en true
     # para permitir login automatizado en tests E2E. Producción no lo activa.
@@ -140,7 +141,7 @@ codemon:
     public-url: ${MINIO_PUBLIC_URL:http://localhost:8088/minio}
     enabled: true
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8088}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8088,http://127.0.0.1:8088,http://*:8088}
   mercadopago:
     access-token: ${MP_ACCESS_TOKEN:}
     sandbox: ${MP_SANDBOX:true}

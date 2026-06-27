@@ -1457,6 +1457,7 @@
       "A_POKEMON": "un Pokemon"
     },
     "NOTIFICATION": {
+      "DISMISS": "Descartar notificación",
       "KNOCKED_OUT": "¡Pokemon debilitado!",
       "PLAYED_BENCH": "{{label}} jugó un Pokemon a la Banca.",
       "ATTACHED_ENERGY": "{{label}} asignó una carta de Energía.",
@@ -1484,8 +1485,8 @@
       "CONDITION_PARALYZED": "Paralizado",
       "CONDITION_ASLEEP": "Dormido",
       "CONDITION_CONFUSED": "Confuso",
-      "OPPONENT_LABEL": "Oponente",
-      "YOU_LABEL": "Vos",
+      "OPPONENT_LABEL": "Rival",
+      "YOU_LABEL": "Jugador",
       "CARD_SEARCHED": "¡Encontraste {{cardName}} en tu mazo!"
     }
   },
