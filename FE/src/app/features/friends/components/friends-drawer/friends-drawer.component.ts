@@ -230,6 +230,7 @@ export class FriendsDrawerComponent {
   @HostListener('document:keydown.escape')
   close(): void {
     if (this.chatService.activeFriendshipId()) return;
+    this.playClick();
     this.friendService.closeDrawer();
   }
 
