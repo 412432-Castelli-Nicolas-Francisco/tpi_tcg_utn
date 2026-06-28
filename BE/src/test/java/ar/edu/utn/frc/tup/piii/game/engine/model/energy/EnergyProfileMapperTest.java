@@ -123,6 +123,44 @@ class EnergyProfileMapperTest {
     }
 
     @Test
+    void parse_returns_null_for_non_object_node() throws Exception {
+        // An array node is not an object → parse() should return null → buildLookup skips it
+        Card card = Card.builder().id("xy1-300").name("Bad")
+            .supertype("Energy")
+            .energyProfile(mapper.readTree("[\"Fire\"]"))
+            .build();
+        Map<String, EnergyProfile> lookup = EnergyProfileMapper.buildLookup(Map.of("xy1-300", card));
+        assertThat(lookup).isEmpty();
+    }
+
+    @Test
+    void parse_defaults_kind_to_basic_when_kind_field_absent() throws Exception {
+        Card card = cardWithProfile("xy1-400",
+            "{\"provides\":[\"Water\"],\"units\":1,\"attachToAny\":false,\"providesAny\":false,\"onAttachDamage\":0}");
+        Map<String, EnergyProfile> lookup = EnergyProfileMapper.buildLookup(Map.of("xy1-400", card));
+        assertThat(lookup.get("xy1-400").kind()).isEqualTo(EnergyKind.BASIC);
+    }
+
+    @Test
+    void parse_skips_provides_when_not_an_array() throws Exception {
+        Card card = cardWithProfile("xy1-500",
+            "{\"kind\":\"BASIC\",\"provides\":\"Fire\",\"units\":1,\"attachToAny\":false,\"providesAny\":false,\"onAttachDamage\":0}");
+        Map<String, EnergyProfile> lookup = EnergyProfileMapper.buildLookup(Map.of("xy1-500", card));
+        assertThat(lookup.get("xy1-500").provides()).isEmpty();
+    }
+
+    @Test
+    void buildLookup_skips_card_with_json_null_energy_profile() throws Exception {
+        Card card = Card.builder().id("xy1-600").name("NullProfile")
+            .supertype("Energy")
+            .energyProfile(mapper.readTree("null"))
+            .build();
+        Map<String, Card> map = new java.util.HashMap<>();
+        map.put("xy1-600", card);
+        assertThat(EnergyProfileMapper.buildLookup(map)).isEmpty();
+    }
+
+    @Test
     void buildLookup_provides_array_with_blank_entry_is_skipped() throws Exception {
         Card card = cardWithProfile("xy1-200",
             "{\"kind\":\"BASIC\",\"provides\":[\"\",\"Fire\"],\"units\":1,\"attachToAny\":false,\"providesAny\":false,\"onAttachDamage\":0}");
