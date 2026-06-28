@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RoomService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.lobby.service</a> &gt; <span class="el_source">RoomService.java</span></div><h1>RoomService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.lobby.service;
+
+import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
+import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
+import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
+import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
+import ar.edu.utn.frc.tup.piii.lobby.dto.RoomMemberResponse;
+import ar.edu.utn.frc.tup.piii.lobby.dto.RoomResponse;
+import ar.edu.utn.frc.tup.piii.lobby.entity.GameRoom;
+import ar.edu.utn.frc.tup.piii.lobby.entity.GameRoomPlayer;
+import ar.edu.utn.frc.tup.piii.lobby.repository.GameRoomPlayerRepository;
+import ar.edu.utn.frc.tup.piii.lobby.repository.GameRoomRepository;
+import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.integration.support.locks.LockRegistry;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.locks.Lock;
+
+<span class="fc" id="L33">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class RoomService {
+
+    private static final String CHARS = &quot;ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&quot;;
+    private static final int CODE_LENGTH = 6;
+    private static final int MAX_CODE_RETRIES = 5;
+    private static final long ROOM_TTL_MINUTES = 10L;
+
+    private final GameRoomRepository roomRepository;
+    private final GameRoomPlayerRepository roomPlayerRepository;
+    private final GameCreationService gameCreationService;
+    private final CompetitiveDeckService competitiveDeckService;
+    private final LockRegistry lockRegistry;
+    private final SimpMessagingTemplate messagingTemplate;
+    private final AfterCommitExecutor afterCommitExecutor;
+
+    @Value(&quot;${spring.profiles.active:dev}&quot;)
+    private String profile;
+
+    private final SecureRandom random = new SecureRandom();
+
+    @Transactional
+    public RoomResponse createRoom(Long userId, Long deckId) {
+<span class="fc" id="L58">        competitiveDeckService.requireValidOwnedDeck(userId, deckId);</span>
+<span class="fc" id="L59">        String code = generateUniqueCode();</span>
+<span class="fc" id="L60">        GameRoom room = roomRepository.save(GameRoom.builder()</span>
+<span class="fc" id="L61">            .creatorId(userId)</span>
+<span class="fc" id="L62">            .roomCode(code)</span>
+<span class="fc" id="L63">            .status(&quot;WAITING&quot;)</span>
+<span class="fc" id="L64">            .expiresAt(LocalDateTime.now().plusMinutes(ROOM_TTL_MINUTES))</span>
+<span class="fc" id="L65">            .build());</span>
+
+<span class="fc" id="L67">        roomPlayerRepository.save(GameRoomPlayer.builder()</span>
+<span class="fc" id="L68">            .roomId(room.getId())</span>
+<span class="fc" id="L69">            .userId(userId)</span>
+<span class="fc" id="L70">            .deckId(deckId)</span>
+<span class="fc" id="L71">            .ready(false)</span>
+<span class="fc" id="L72">            .build());</span>
+
+<span class="fc" id="L74">        RoomResponse response = toResponse(room);</span>
+<span class="fc" id="L75">        publishAfterCommit(&quot;ROOM_STATE_CHANGED&quot;, response);</span>
+<span class="fc" id="L76">        log.info(&quot;Room {} created by user {} (expires at {})&quot;, code, userId, room.getExpiresAt());</span>
+<span class="fc" id="L77">        return response;</span>
+    }
+
+    @Transactional
+    public RoomResponse joinRoom(Long userId, Long deckId, String rawRoomCode) {
+<span class="fc" id="L82">        String roomCode = normalizeCode(rawRoomCode);</span>
+<span class="fc" id="L83">        Lock lock = roomLock(roomCode);</span>
+<span class="fc" id="L84">        lock.lock();</span>
+        try {
+<span class="fc" id="L86">            GameRoom room = requireRoom(roomCode);</span>
+<span class="fc" id="L87">            validateRoomOpen(room);</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">            if (room.getCreatorId().equals(userId)) {</span>
+<span class="fc" id="L89">                throw new ResponseStatusException(HttpStatus.CONFLICT,</span>
+                    &quot;Room creator is already a member&quot;);
+            }
+<span class="fc bfc" id="L92" title="All 2 branches covered.">            if (roomPlayerRepository.existsByRoomIdAndUserId(room.getId(), userId)) {</span>
+<span class="fc" id="L93">                return toResponse(room);</span>
+            }
+<span class="fc bfc" id="L95" title="All 2 branches covered.">            if (roomPlayerRepository.countByRoomId(room.getId()) &gt;= room.getMaxPlayers()) {</span>
+<span class="fc" id="L96">                throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;Room is full&quot;);</span>
+            }
+<span class="fc" id="L98">            competitiveDeckService.requireValidOwnedDeck(userId, deckId);</span>
+<span class="fc" id="L99">            roomPlayerRepository.save(GameRoomPlayer.builder()</span>
+<span class="fc" id="L100">                .roomId(room.getId())</span>
+<span class="fc" id="L101">                .userId(userId)</span>
+<span class="fc" id="L102">                .deckId(deckId)</span>
+<span class="fc" id="L103">                .ready(false)</span>
+<span class="fc" id="L104">                .build());</span>
+
+<span class="fc" id="L106">            RoomResponse response = toResponse(room);</span>
+<span class="fc" id="L107">            publishAfterCommit(&quot;ROOM_STATE_CHANGED&quot;, response);</span>
+<span class="fc" id="L108">            log.info(&quot;User {} joined room {}&quot;, userId, roomCode);</span>
+<span class="fc" id="L109">            return response;</span>
+        } finally {
+<span class="fc" id="L111">            lock.unlock();</span>
+        }
+    }
+
+    @Transactional
+    public RoomResponse markReady(Long userId, String rawRoomCode) {
+<span class="fc" id="L117">        String roomCode = normalizeCode(rawRoomCode);</span>
+<span class="fc" id="L118">        Lock lock = roomLock(roomCode);</span>
+<span class="fc" id="L119">        lock.lock();</span>
+        try {
+<span class="fc" id="L121">            GameRoom room = requireRoom(roomCode);</span>
+<span class="pc bpc" id="L122" title="1 of 4 branches missed.">            if (&quot;ACTIVE&quot;.equals(room.getStatus()) &amp;&amp; room.getGameId() != null) {</span>
+<span class="fc" id="L123">                return toResponse(room);</span>
+            }
+<span class="fc" id="L125">            validateRoomOpen(room);</span>
+<span class="fc" id="L126">            List&lt;GameRoomPlayer&gt; players = roomPlayerRepository.findByRoomId(room.getId());</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">            if (players.size() != room.getMaxPlayers()) {</span>
+<span class="fc" id="L128">                throw new ResponseStatusException(HttpStatus.CONFLICT,</span>
+                    &quot;Both players must join before marking ready&quot;);
+            }
+<span class="fc" id="L131">            GameRoomPlayer member = players.stream()</span>
+<span class="fc" id="L132">                .filter(player -&gt; player.getUserId().equals(userId))</span>
+<span class="fc" id="L133">                .findFirst()</span>
+<span class="fc" id="L134">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.FORBIDDEN,</span>
+                    &quot;You are not a member of this room&quot;));
+<span class="fc" id="L136">            competitiveDeckService.requireValidOwnedDeck(member.getUserId(), member.getDeckId());</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">            if (!member.isReady()) {</span>
+<span class="fc" id="L138">                member.setReady(true);</span>
+<span class="fc" id="L139">                roomPlayerRepository.save(member);</span>
+            }
+
+<span class="fc" id="L142">            players = roomPlayerRepository.findByRoomId(room.getId());</span>
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">            if (players.stream().allMatch(GameRoomPlayer::isReady)) {</span>
+<span class="fc" id="L144">                createRoomGame(room, players);</span>
+            }
+
+<span class="fc" id="L147">            RoomResponse response = toResponse(room);</span>
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">            publishAfterCommit(room.getGameId() == null ? &quot;ROOM_STATE_CHANGED&quot; : &quot;ROOM_READY&quot;, response);</span>
+<span class="fc" id="L149">            return response;</span>
+        } finally {
+<span class="fc" id="L151">            lock.unlock();</span>
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public RoomResponse getRoomByCode(Long userId, String rawRoomCode) {
+<span class="fc" id="L157">        GameRoom room = requireRoom(normalizeCode(rawRoomCode));</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (!roomPlayerRepository.existsByRoomIdAndUserId(room.getId(), userId)) {</span>
+<span class="fc" id="L159">            throw new ResponseStatusException(HttpStatus.FORBIDDEN,</span>
+                &quot;You are not a member of this room&quot;);
+        }
+<span class="fc" id="L162">        return toResponse(room);</span>
+    }
+
+    @Transactional
+    public void cancelRoom(Long roomId, Long userId) {
+<span class="fc" id="L167">        GameRoom room = roomRepository.findById(roomId)</span>
+<span class="fc" id="L168">            .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND,</span>
+                &quot;Room not found: &quot; + roomId));
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (!room.getCreatorId().equals(userId)) {</span>
+<span class="fc" id="L171">            throw new ResponseStatusException(HttpStatus.FORBIDDEN,</span>
+                &quot;Only the room creator can cancel it&quot;);
+        }
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        if (&quot;ACTIVE&quot;.equals(room.getStatus())) {</span>
+<span class="fc" id="L175">            throw new ResponseStatusException(HttpStatus.CONFLICT,</span>
+                &quot;An active room cannot be cancelled&quot;);
+        }
+<span class="fc" id="L178">        room.setStatus(&quot;FINISHED&quot;);</span>
+<span class="fc" id="L179">        roomRepository.save(room);</span>
+<span class="fc" id="L180">        RoomResponse response = toResponse(room);</span>
+<span class="fc" id="L181">        publishAfterCommit(&quot;ROOM_CANCELLED&quot;, response);</span>
+<span class="fc" id="L182">        log.info(&quot;Room {} cancelled by creator {}&quot;, room.getRoomCode(), userId);</span>
+<span class="fc" id="L183">    }</span>
+
+    @Scheduled(fixedRate = 60_000)
+    @Transactional
+    public void cleanupExpiredRooms() {
+<span class="fc" id="L188">        List&lt;GameRoom&gt; expired = roomRepository.findByStatusAndExpiresAtBefore(</span>
+<span class="fc" id="L189">            &quot;WAITING&quot;, LocalDateTime.now());</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        if (expired.isEmpty()) {</span>
+<span class="fc" id="L191">            return;</span>
+        }
+<span class="fc" id="L193">        expired.forEach(room -&gt; room.setStatus(&quot;EXPIRED&quot;));</span>
+<span class="fc" id="L194">        roomRepository.saveAll(expired);</span>
+<span class="fc" id="L195">        expired.forEach(room -&gt; publishAfterCommit(&quot;ROOM_EXPIRED&quot;, toResponse(room)));</span>
+<span class="fc" id="L196">        log.info(&quot;Cleanup: marked {} rooms as EXPIRED&quot;, expired.size());</span>
+<span class="fc" id="L197">    }</span>
+
+    private void createRoomGame(GameRoom room, List&lt;GameRoomPlayer&gt; players) {
+<span class="pc bpc" id="L200" title="1 of 2 branches missed.">        if (room.getGameId() != null) {</span>
+<span class="nc" id="L201">            return;</span>
+        }
+<span class="fc" id="L203">        GameRoomPlayer creator = players.stream()</span>
+<span class="fc" id="L204">            .filter(player -&gt; player.getUserId().equals(room.getCreatorId()))</span>
+<span class="fc" id="L205">            .findFirst()</span>
+<span class="pc" id="L206">            .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,</span>
+                &quot;Creator player record not found&quot;));
+<span class="fc" id="L208">        GameRoomPlayer joiner = players.stream()</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">            .filter(player -&gt; !player.getUserId().equals(room.getCreatorId()))</span>
+<span class="fc" id="L210">            .findFirst()</span>
+<span class="fc" id="L211">            .orElseThrow();</span>
+
+<span class="fc" id="L213">        CreateGameResponse game = gameCreationService.createGame(</span>
+<span class="fc" id="L214">            creator.getUserId(),</span>
+            new CreateGameRequest(
+<span class="fc" id="L216">                creator.getDeckId(), &quot;ROOM&quot;, null,</span>
+<span class="fc" id="L217">                joiner.getUserId(), joiner.getDeckId(), room.getRoomCode(), null</span>
+            )
+        );
+<span class="fc" id="L220">        room.setGameId(game.gameId());</span>
+<span class="fc" id="L221">        room.setStatus(&quot;ACTIVE&quot;);</span>
+<span class="fc" id="L222">        roomRepository.save(room);</span>
+<span class="fc" id="L223">        log.info(&quot;Room {} ready; game {} created&quot;, room.getRoomCode(), game.gameId());</span>
+<span class="fc" id="L224">    }</span>
+
+    private GameRoom requireRoom(String roomCode) {
+<span class="fc" id="L227">        return roomRepository.findByRoomCode(roomCode)</span>
+<span class="fc" id="L228">            .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND,</span>
+                &quot;Room not found: &quot; + roomCode));
+    }
+
+    private void validateRoomOpen(GameRoom room) {
+<span class="fc bfc" id="L233" title="All 4 branches covered.">        if (&quot;EXPIRED&quot;.equals(room.getStatus()) || room.getExpiresAt().isBefore(LocalDateTime.now())) {</span>
+<span class="fc" id="L234">            throw new ResponseStatusException(HttpStatus.GONE, &quot;Room has expired&quot;);</span>
+        }
+<span class="fc bfc" id="L236" title="All 4 branches covered.">        if (&quot;ACTIVE&quot;.equals(room.getStatus()) || &quot;FINISHED&quot;.equals(room.getStatus())) {</span>
+<span class="fc" id="L237">            throw new ResponseStatusException(HttpStatus.CONFLICT,</span>
+                &quot;Room is no longer available&quot;);
+        }
+<span class="fc" id="L240">    }</span>
+
+    private RoomResponse toResponse(GameRoom room) {
+<span class="fc" id="L243">        List&lt;RoomMemberResponse&gt; members = roomPlayerRepository.findByRoomId(room.getId()).stream()</span>
+<span class="fc" id="L244">            .map(player -&gt; new RoomMemberResponse(player.getUserId(), player.isReady()))</span>
+<span class="fc" id="L245">            .toList();</span>
+<span class="fc" id="L246">        return new RoomResponse(</span>
+<span class="fc" id="L247">            room.getId(),</span>
+<span class="fc" id="L248">            room.getRoomCode(),</span>
+<span class="fc" id="L249">            room.getStatus(),</span>
+<span class="fc" id="L250">            room.getExpiresAt(),</span>
+<span class="fc" id="L251">            room.getGameId(),</span>
+            members
+        );
+    }
+
+    private void publishAfterCommit(String eventType, RoomResponse room) {
+<span class="fc" id="L257">        Map&lt;String, Object&gt; event = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L258">        event.put(&quot;eventType&quot;, eventType);</span>
+<span class="fc" id="L259">        event.put(&quot;timestamp&quot;, LocalDateTime.now().toInstant(ZoneOffset.UTC).toString());</span>
+<span class="fc" id="L260">        event.put(&quot;payload&quot;, room);</span>
+<span class="fc" id="L261">        afterCommitExecutor.execute(() -&gt;</span>
+<span class="fc" id="L262">            messagingTemplate.convertAndSend(&quot;/topic/room/&quot; + room.code(), event));</span>
+<span class="fc" id="L263">    }</span>
+
+    private Lock roomLock(String roomCode) {
+<span class="fc" id="L266">        return lockRegistry.obtain(profile + &quot;:lock:room:&quot; + roomCode);</span>
+    }
+
+    private String normalizeCode(String code) {
+<span class="pc bpc" id="L270" title="1 of 2 branches missed.">        return code == null ? &quot;&quot; : code.trim().toUpperCase();</span>
+    }
+
+    private String generateUniqueCode() {
+<span class="pc bpc" id="L274" title="1 of 2 branches missed.">        for (int attempt = 0; attempt &lt; MAX_CODE_RETRIES; attempt++) {</span>
+<span class="fc" id="L275">            String code = randomCode();</span>
+<span class="pc bpc" id="L276" title="1 of 2 branches missed.">            if (roomRepository.findByRoomCode(code).isEmpty()) {</span>
+<span class="fc" id="L277">                return code;</span>
+            }
+        }
+<span class="nc" id="L280">        throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,</span>
+            &quot;Unable to generate unique room code; please retry&quot;);
+    }
+
+    private String randomCode() {
+<span class="fc" id="L285">        StringBuilder result = new StringBuilder(CODE_LENGTH);</span>
+<span class="fc bfc" id="L286" title="All 2 branches covered.">        for (int i = 0; i &lt; CODE_LENGTH; i++) {</span>
+<span class="fc" id="L287">            result.append(CHARS.charAt(random.nextInt(CHARS.length())));</span>
+        }
+<span class="fc" id="L289">        return result.toString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

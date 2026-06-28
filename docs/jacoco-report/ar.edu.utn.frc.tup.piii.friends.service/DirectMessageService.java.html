@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DirectMessageService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.friends.service</a> &gt; <span class="el_source">DirectMessageService.java</span></div><h1>DirectMessageService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.friends.service;
+
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.friends.dto.DirectMessageHistoryResponse;
+import ar.edu.utn.frc.tup.piii.friends.dto.DirectMessageNotification;
+import ar.edu.utn.frc.tup.piii.friends.dto.DirectMessageResponse;
+import ar.edu.utn.frc.tup.piii.friends.dto.SocialBroadcastMessage;
+import ar.edu.utn.frc.tup.piii.friends.entity.DirectMessage;
+import ar.edu.utn.frc.tup.piii.friends.entity.Friendship;
+import ar.edu.utn.frc.tup.piii.friends.entity.FriendshipStatus;
+import ar.edu.utn.frc.tup.piii.friends.repository.DirectMessageRepository;
+import ar.edu.utn.frc.tup.piii.friends.repository.FriendshipRepository;
+import ar.edu.utn.frc.tup.piii.shared.ratelimit.RateLimitService;
+import ar.edu.utn.frc.tup.piii.shared.util.MessageSanitizer;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.listener.ChannelTopic;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L39">@Slf4j</span>
+public class DirectMessageService {
+
+    private static final int MAX_MESSAGE_LENGTH = 200;
+
+    private final FriendshipRepository friendshipRepository;
+    private final DirectMessageRepository directMessageRepository;
+    private final UserRepository userRepository;
+    private final RateLimitService rateLimitService;
+    private final StringRedisTemplate stringRedisTemplate;
+    private final ChannelTopic socialEventsTopic;
+    private final ObjectMapper objectMapper;
+
+    @Transactional
+    public DirectMessageResponse sendMessage(Long friendshipId, Long senderId, String rawContent) {
+<span class="fc" id="L54">        Friendship friendship = requireParticipant(friendshipId, senderId);</span>
+
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (!rateLimitService.isAllowed(&quot;direct-chat-&quot; + friendshipId, senderId.toString(), 1, 1)) {</span>
+<span class="fc" id="L57">            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,</span>
+                &quot;Only one chat message per second is allowed&quot;);
+        }
+
+<span class="fc" id="L61">        String content = MessageSanitizer.sanitize(rawContent, MAX_MESSAGE_LENGTH);</span>
+
+<span class="fc" id="L63">        User sender = userRepository.findById(senderId)</span>
+<span class="fc" id="L64">            .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND,</span>
+                &quot;User not found: &quot; + senderId));
+
+<span class="fc" id="L67">        DirectMessage saved = directMessageRepository.save(DirectMessage.builder()</span>
+<span class="fc" id="L68">            .friendshipId(friendshipId)</span>
+<span class="fc" id="L69">            .senderId(senderId)</span>
+<span class="fc" id="L70">            .content(content)</span>
+<span class="fc" id="L71">            .build());</span>
+
+<span class="fc" id="L73">        DirectMessageResponse response = toResponse(saved, sender.getUsername());</span>
+
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        Long otherUserId = friendship.getRequesterId().equals(senderId)</span>
+<span class="fc" id="L76">            ? friendship.getReceiverId()</span>
+<span class="fc" id="L77">            : friendship.getRequesterId();</span>
+
+<span class="fc" id="L79">        broadcast(response, List.of(senderId, otherUserId));</span>
+
+<span class="fc" id="L81">        return response;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public DirectMessageHistoryResponse getHistory(Long friendshipId, Long userId, int page, int size) {
+<span class="fc" id="L86">        Friendship friendship = requireParticipant(friendshipId, userId);</span>
+
+<span class="fc" id="L88">        int safePage = Math.max(0, page);</span>
+<span class="fc" id="L89">        int safeSize = Math.max(1, Math.min(50, size));</span>
+<span class="fc" id="L90">        Page&lt;DirectMessage&gt; result = directMessageRepository.findByFriendshipId(</span>
+            friendshipId,
+<span class="fc" id="L92">            PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, &quot;createdAt&quot;, &quot;id&quot;))</span>
+        );
+
+<span class="fc" id="L95">        Map&lt;Long, String&gt; usernames = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L96">        userRepository.findById(friendship.getRequesterId())</span>
+<span class="fc" id="L97">            .ifPresent(u -&gt; usernames.put(u.getId(), u.getUsername()));</span>
+<span class="fc" id="L98">        userRepository.findById(friendship.getReceiverId())</span>
+<span class="fc" id="L99">            .ifPresent(u -&gt; usernames.put(u.getId(), u.getUsername()));</span>
+
+<span class="fc" id="L101">        List&lt;DirectMessage&gt; chronological = new ArrayList&lt;&gt;(result.getContent());</span>
+<span class="fc" id="L102">        Collections.reverse(chronological);</span>
+<span class="fc" id="L103">        return new DirectMessageHistoryResponse(</span>
+<span class="fc" id="L104">            chronological.stream()</span>
+<span class="fc" id="L105">                .map(m -&gt; toResponse(m, usernames.getOrDefault(m.getSenderId(), &quot;&quot;)))</span>
+<span class="fc" id="L106">                .toList(),</span>
+<span class="fc" id="L107">            result.getNumber(),</span>
+<span class="fc" id="L108">            result.getSize(),</span>
+<span class="fc" id="L109">            result.getTotalElements(),</span>
+<span class="fc" id="L110">            result.getTotalPages()</span>
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public Map&lt;Long, Long&gt; getUnreadCounts(Long userId) {
+<span class="fc" id="L116">        List&lt;Long&gt; friendshipIds = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L117">        friendshipRepository.findByRequesterIdAndStatus(userId, FriendshipStatus.ACCEPTED)</span>
+<span class="fc" id="L118">            .forEach(f -&gt; friendshipIds.add(f.getId()));</span>
+<span class="fc" id="L119">        friendshipRepository.findByReceiverIdAndStatus(userId, FriendshipStatus.ACCEPTED)</span>
+<span class="fc" id="L120">            .forEach(f -&gt; friendshipIds.add(f.getId()));</span>
+
+<span class="fc" id="L122">        Map&lt;Long, Long&gt; result = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        for (Long friendshipId : friendshipIds) {</span>
+<span class="fc" id="L124">            long count = directMessageRepository.countByFriendshipIdAndSenderIdNotAndReadAtIsNull(friendshipId, userId);</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">            if (count &gt; 0) {</span>
+<span class="fc" id="L126">                result.put(friendshipId, count);</span>
+            }
+<span class="fc" id="L128">        }</span>
+<span class="fc" id="L129">        return result;</span>
+    }
+
+    @Transactional
+    public void markAsRead(Long friendshipId, Long userId) {
+<span class="fc" id="L134">        requireParticipant(friendshipId, userId);</span>
+<span class="fc" id="L135">        directMessageRepository.markAsRead(friendshipId, userId, LocalDateTime.now());</span>
+<span class="fc" id="L136">    }</span>
+
+    private void broadcast(DirectMessageResponse message, List&lt;Long&gt; recipientUserIds) {
+<span class="fc" id="L139">        DirectMessageNotification notification = new DirectMessageNotification(&quot;DIRECT_MESSAGE&quot;, message);</span>
+<span class="fc" id="L140">        SocialBroadcastMessage broadcast = new SocialBroadcastMessage(objectMapper.valueToTree(notification), recipientUserIds);</span>
+        try {
+<span class="fc" id="L142">            stringRedisTemplate.convertAndSend(socialEventsTopic.getTopic(), objectMapper.writeValueAsString(broadcast));</span>
+<span class="nc" id="L143">        } catch (JsonProcessingException ex) {</span>
+<span class="nc" id="L144">            log.warn(&quot;Failed to serialize direct message broadcast for friendshipId={}: {}&quot;,</span>
+<span class="nc" id="L145">                message.friendshipId(), ex.getMessage());</span>
+<span class="fc" id="L146">        }</span>
+<span class="fc" id="L147">    }</span>
+
+    private Friendship requireParticipant(Long friendshipId, Long userId) {
+<span class="fc" id="L150">        Friendship friendship = friendshipRepository.findById(friendshipId)</span>
+<span class="fc" id="L151">            .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Friendship not found&quot;));</span>
+<span class="fc bfc" id="L152" title="All 4 branches covered.">        if (!userId.equals(friendship.getRequesterId()) &amp;&amp; !userId.equals(friendship.getReceiverId())) {</span>
+<span class="fc" id="L153">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;You are not part of this friendship&quot;);</span>
+        }
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        if (friendship.getStatus() != FriendshipStatus.ACCEPTED) {</span>
+<span class="fc" id="L156">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Friendship is not accepted&quot;);</span>
+        }
+<span class="fc" id="L158">        return friendship;</span>
+    }
+
+    private DirectMessageResponse toResponse(DirectMessage message, String senderUsername) {
+<span class="fc" id="L162">        return new DirectMessageResponse(</span>
+<span class="fc" id="L163">            message.getId(),</span>
+<span class="fc" id="L164">            message.getFriendshipId(),</span>
+<span class="fc" id="L165">            message.getSenderId(),</span>
+            senderUsername,
+<span class="fc" id="L167">            message.getContent(),</span>
+<span class="fc" id="L168">            message.getCreatedAt()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

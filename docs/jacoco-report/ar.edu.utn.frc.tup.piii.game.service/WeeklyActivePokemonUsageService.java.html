@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WeeklyActivePokemonUsageService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.service</a> &gt; <span class="el_source">WeeklyActivePokemonUsageService.java</span></div><h1>WeeklyActivePokemonUsageService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.service;
+
+import ar.edu.utn.frc.tup.piii.game.dto.WeeklyActivePokemonResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.sql.Array;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+<span class="fc" id="L21">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class WeeklyActivePokemonUsageService {
+
+    private static final long REBUILD_LOCK_ID = 2026061601L;
+<span class="fc" id="L27">    private static final ZoneId REPORT_ZONE = ZoneId.of(&quot;America/Argentina/Cordoba&quot;);</span>
+
+    private final JdbcTemplate jdbcTemplate;
+    private final TransactionTemplate transactionTemplate;
+
+    public void rebuildPreviousClosedWeek() {
+<span class="fc" id="L33">        LocalDate currentWeekStart = LocalDate.now(REPORT_ZONE).with(DayOfWeek.MONDAY);</span>
+<span class="fc" id="L34">        rebuildWeek(currentWeekStart.minusWeeks(1), currentWeekStart);</span>
+<span class="fc" id="L35">    }</span>
+
+    public void rebuildWeek(LocalDate weekStart, LocalDate weekEnd) {
+<span class="fc" id="L38">        boolean lockAcquired = Boolean.TRUE.equals(jdbcTemplate.queryForObject(</span>
+<span class="fc" id="L39">            &quot;SELECT pg_try_advisory_lock(?)&quot;, Boolean.class, REBUILD_LOCK_ID));</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (!lockAcquired) {</span>
+<span class="fc" id="L41">            log.info(&quot;Weekly active Pokemon usage rebuild skipped; another node owns the lock&quot;);</span>
+<span class="fc" id="L42">            return;</span>
+        }
+
+        try {
+<span class="fc" id="L46">            transactionTemplate.executeWithoutResult(status -&gt; rebuildWeekLocked(weekStart, weekEnd));</span>
+        } finally {
+<span class="fc" id="L48">            jdbcTemplate.queryForObject(&quot;SELECT pg_advisory_unlock(?)&quot;, Boolean.class, REBUILD_LOCK_ID);</span>
+        }
+<span class="fc" id="L50">    }</span>
+
+    public Optional&lt;WeeklyActivePokemonResponse&gt; findLatestTopCard() {
+        try {
+<span class="fc" id="L54">            return Optional.ofNullable(jdbcTemplate.queryForObject(&quot;&quot;&quot;</span>
+                SELECT
+                    w.week_start,
+                    w.week_end,
+                    w.card_id,
+                    c.name,
+                    c.image_small_url,
+                    c.image_large_url,
+                    c.supertype,
+                    c.types,
+                    w.uses
+                FROM weekly_active_pokemon_usage w
+                JOIN cards_catalog c ON c.id = w.card_id
+                WHERE w.week_start = (
+                    SELECT MAX(week_start)
+                    FROM weekly_active_pokemon_usage
+                )
+                ORDER BY w.uses DESC, w.card_id ASC
+                LIMIT 1
+<span class="nc" id="L73">                &quot;&quot;&quot;, (rs, rowNum) -&gt; mapTopCard(rs)));</span>
+<span class="fc" id="L74">        } catch (EmptyResultDataAccessException ex) {</span>
+<span class="fc" id="L75">            return Optional.empty();</span>
+        }
+    }
+
+    private void rebuildWeekLocked(LocalDate weekStart, LocalDate weekEnd) {
+<span class="fc" id="L80">        jdbcTemplate.update(&quot;DELETE FROM weekly_active_pokemon_usage WHERE week_start = ?&quot;, weekStart);</span>
+<span class="fc" id="L81">        int inserted = jdbcTemplate.update(&quot;&quot;&quot;</span>
+            INSERT INTO weekly_active_pokemon_usage (week_start, week_end, card_id, uses, calculated_at)
+            SELECT
+                ? AS week_start,
+                ? AS week_end,
+                ge.payload-&gt;&gt;'cardId' AS card_id,
+                COUNT(*) AS uses,
+                CURRENT_TIMESTAMP AS calculated_at
+            FROM game_events ge
+            JOIN cards_catalog c ON c.id = ge.payload-&gt;&gt;'cardId'
+            WHERE ge.event_type = 'ACTIVE_POKEMON_ENTERED'
+              AND ge.created_at &gt;= ?
+              AND ge.created_at &lt; ?
+              AND ge.payload-&gt;&gt;'cardId' IS NOT NULL
+              AND c.supertype IN ('Pokémon', 'Pokemon')
+            GROUP BY ge.payload-&gt;&gt;'cardId'
+            &quot;&quot;&quot;,
+            weekStart,
+            weekEnd,
+<span class="fc" id="L100">            weekStart.atStartOfDay(),</span>
+<span class="fc" id="L101">            weekEnd.atStartOfDay()</span>
+        );
+<span class="fc" id="L103">        log.info(&quot;Weekly active Pokemon usage rebuilt for {}..{} with {} rows&quot;,</span>
+<span class="fc" id="L104">            weekStart, weekEnd, inserted);</span>
+<span class="fc" id="L105">    }</span>
+
+    private WeeklyActivePokemonResponse mapTopCard(ResultSet rs) throws SQLException {
+<span class="nc" id="L108">        return new WeeklyActivePokemonResponse(</span>
+<span class="nc" id="L109">            rs.getObject(&quot;week_start&quot;, LocalDate.class),</span>
+<span class="nc" id="L110">            rs.getObject(&quot;week_end&quot;, LocalDate.class),</span>
+<span class="nc" id="L111">            rs.getString(&quot;card_id&quot;),</span>
+<span class="nc" id="L112">            rs.getString(&quot;name&quot;),</span>
+<span class="nc" id="L113">            rs.getString(&quot;image_small_url&quot;),</span>
+<span class="nc" id="L114">            rs.getString(&quot;image_large_url&quot;),</span>
+<span class="nc" id="L115">            rs.getString(&quot;supertype&quot;),</span>
+<span class="nc" id="L116">            readTextArray(rs.getArray(&quot;types&quot;)),</span>
+<span class="nc" id="L117">            rs.getLong(&quot;uses&quot;)</span>
+        );
+    }
+
+    private List&lt;String&gt; readTextArray(Array array) throws SQLException {
+<span class="nc bnc" id="L122" title="All 2 branches missed.">        if (array == null) {</span>
+<span class="nc" id="L123">            return List.of();</span>
+        }
+<span class="nc" id="L125">        Object raw = array.getArray();</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        if (raw instanceof String[] values) {</span>
+<span class="nc" id="L127">            return Arrays.asList(values);</span>
+        }
+<span class="nc bnc" id="L129" title="All 2 branches missed.">        if (raw instanceof Object[] values) {</span>
+<span class="nc" id="L130">            return Arrays.stream(values).map(String::valueOf).toList();</span>
+        }
+<span class="nc" id="L132">        return List.of();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

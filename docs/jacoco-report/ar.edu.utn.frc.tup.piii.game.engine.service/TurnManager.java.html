@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TurnManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service</a> &gt; <span class="el_source">TurnManager.java</span></div><h1>TurnManager.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
+import org.springframework.stereotype.Service;
+
+/**
+ * Gestor del turno — punto de entrada unificado (patrón Facade) para el ciclo de
+ * turno y las fases del juego de Codemon TCG.
+ *
+ * &lt;p&gt;No reimplementa la lógica de turno: &lt;b&gt;delega&lt;/b&gt; en la máquina de estados que
+ * ya la concentra. Las fases del turno son objetos {@link GameState}
+ * ({@code DrawPhaseState}, {@code MainPhaseState}, {@code AttackPhaseState},
+ * {@code EndPhaseState}, etc., patrón State) y {@link GameContext} mantiene el estado
+ * actual y ejecuta las transiciones ({@code onExit}/{@code onEnter}) y el despacho de
+ * acciones al estado vigente.
+ *
+ * &lt;p&gt;Existe para exponer el manejo de turno bajo el nombre del dominio que usa la
+ * consigna (RNF-02/04) y dar un único lugar desde donde dirigir el turno. La lógica
+ * delegada está cubierta por {@code GameContextTest} y los tests de cada estado de
+ * fase ({@code DrawPhaseStateTest}, {@code MainPhaseStateTest}, etc.).
+ */
+@Service
+<span class="fc" id="L25">public class TurnManager {</span>
+
+    /** Nombre de la fase/estado actual del turno (p. ej. {@code &quot;MAIN_PHASE&quot;}). */
+    public String currentPhase(GameContext context) {
+<span class="fc" id="L29">        return context.getCurrentStateName();</span>
+    }
+
+    /** Número de turno actual de la partida. */
+    public int turnNumber(GameContext context) {
+<span class="fc" id="L34">        return context.getTurnNumber();</span>
+    }
+
+    /**
+     * Transiciona a una nueva fase/estado del turno: ejecuta el {@code onExit} del
+     * estado saliente y el {@code onEnter} del entrante.
+     */
+    public void transitionTo(GameContext context, GameState newState) {
+<span class="fc" id="L42">        context.transitionTo(newState);</span>
+<span class="fc" id="L43">    }</span>
+
+    /** Despacha una acción del jugador al estado de turno vigente para que la resuelva. */
+    public void handleAction(GameContext context, GameAction action) {
+<span class="fc" id="L47">        context.handleAction(action);</span>
+<span class="fc" id="L48">    }</span>
+
+    /**
+     * Reinicia los flags de turno (energía adjuntada, supporter jugado, retirada)
+     * al comenzar un nuevo turno.
+     */
+    public void resetTurnFlags(GameContext context) {
+<span class="fc" id="L55">        context.resetTurnFlags();</span>
+<span class="fc" id="L56">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

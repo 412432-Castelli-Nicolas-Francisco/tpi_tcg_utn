@@ -1,0 +1,1186 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MainPhaseState.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.state</a> &gt; <span class="el_source">MainPhaseState.java</span></div><h1>MainPhaseState.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.state;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.UseAbilityContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.AttackValidationContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlayItemContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlaySupporterContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.RetreatContext;
+import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
+import ar.edu.utn.frc.tup.piii.shared.exception.InvalidActionException;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AbilityDef;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
+import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
+import ar.edu.utn.frc.tup.piii.game.engine.service.KnockOutResolver;
+import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+
+public class MainPhaseState extends AbstractEmptyState {
+
+    private static final int MAX_BENCH_SIZE = 5;
+
+    private final CardMapper cardMapper;
+    private final CardHandlerRegistry handlerRegistry;
+    private final StatusEffectManager statusEffectManager;
+    private final AttackPipeline attackPipeline;
+    private final EnergyRequirementValidator energyRequirementValidator;
+
+    public MainPhaseState() {
+<span class="fc" id="L51">        this(new CardMapper(), new CardHandlerRegistry(List.of()));</span>
+<span class="fc" id="L52">    }</span>
+
+    public MainPhaseState(CardMapper cardMapper, CardHandlerRegistry handlerRegistry) {
+<span class="fc" id="L55">        this(cardMapper, handlerRegistry, new StatusEffectManager(new SecureRandomizer(), handlerRegistry));</span>
+<span class="fc" id="L56">    }</span>
+
+    public MainPhaseState(
+        CardMapper cardMapper,
+        CardHandlerRegistry handlerRegistry,
+        StatusEffectManager statusEffectManager
+    ) {
+<span class="fc" id="L63">        this(cardMapper, handlerRegistry, statusEffectManager, new AttackPipeline(handlerRegistry, null, null));</span>
+<span class="fc" id="L64">    }</span>
+
+    public MainPhaseState(
+        CardMapper cardMapper,
+        CardHandlerRegistry handlerRegistry,
+        StatusEffectManager statusEffectManager,
+        AttackPipeline attackPipeline
+<span class="fc" id="L71">    ) {</span>
+<span class="fc" id="L72">        this.cardMapper = Objects.requireNonNull(cardMapper);</span>
+<span class="fc" id="L73">        this.handlerRegistry = Objects.requireNonNull(handlerRegistry);</span>
+<span class="fc" id="L74">        this.statusEffectManager = Objects.requireNonNull(statusEffectManager);</span>
+<span class="fc" id="L75">        this.attackPipeline = Objects.requireNonNull(attackPipeline);</span>
+<span class="fc" id="L76">        this.energyRequirementValidator = new EnergyRequirementValidator();</span>
+<span class="fc" id="L77">    }</span>
+
+    @Override
+    public String getName() {
+<span class="fc" id="L81">        return &quot;MAIN_PHASE&quot;;</span>
+    }
+
+    @Override
+    public void handleAction(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (ctx.getCurrentTurnPlayerId() == null) {</span>
+<span class="fc" id="L87">            ctx.setLastResult(GameActionResult.failure(&quot;Action is not supported in &quot; + getName()));</span>
+<span class="fc" id="L88">            return;</span>
+        }
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (!ctx.getCurrentTurnPlayerId().equals(action.playerId())) {</span>
+<span class="fc" id="L91">            ctx.setLastResult(GameActionResult.failure(&quot;Not your turn&quot;));</span>
+<span class="fc" id="L92">            return;</span>
+        }
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (ctx.isAwaitingReplacement()) {</span>
+<span class="fc" id="L95">            handleReplaceActiveAfterCassius(ctx, action);</span>
+<span class="fc" id="L96">            return;</span>
+        }
+        try {
+<span class="fc bfc" id="L99" title="All 12 branches covered.">            switch (action.type()) {</span>
+<span class="fc" id="L100">                case PLAY_BASIC_POKEMON -&gt; handlePlayBasicPokemon(ctx, action);</span>
+<span class="fc" id="L101">                case EVOLVE_POKEMON -&gt; handleEvolvePokemon(ctx, action);</span>
+<span class="fc" id="L102">                case ATTACH_ENERGY -&gt; handleAttachEnergy(ctx, action);</span>
+<span class="fc" id="L103">                case PLAY_ITEM -&gt; handlePlayItem(ctx, action);</span>
+<span class="fc" id="L104">                case PLAY_SUPPORTER -&gt; handlePlaySupporter(ctx, action);</span>
+<span class="fc" id="L105">                case PLAY_STADIUM -&gt; handlePlayStadium(ctx, action);</span>
+<span class="fc" id="L106">                case PLAY_TOOL -&gt; handlePlayTool(ctx, action);</span>
+<span class="fc" id="L107">                case RETREAT -&gt; handleRetreat(ctx, action);</span>
+<span class="fc" id="L108">                case USE_ABILITY -&gt; handleUseAbility(ctx, action);</span>
+<span class="fc" id="L109">                case DECLARE_ATTACK -&gt; handleDeclareAttack(ctx, action);</span>
+<span class="fc" id="L110">                case END_TURN -&gt; handleEndTurn(ctx, action);</span>
+<span class="fc" id="L111">                default -&gt; ctx.setLastResult(GameActionResult.failure(</span>
+<span class="fc" id="L112">                    &quot;Action not supported in MAIN_PHASE: &quot; + action.type()));</span>
+            }
+<span class="fc" id="L114">        } catch (GameActionBlockedException e) {</span>
+<span class="fc" id="L115">            ctx.setLastResult(GameActionResult.failure(e.getMessage()));</span>
+<span class="fc" id="L116">        }</span>
+<span class="fc" id="L117">    }</span>
+
+    private void handlePlayBasicPokemon(GameContext ctx, GameAction action) {
+<span class="fc" id="L120">        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L121">        String cardId = action.cardId();</span>
+
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (!pb.getHand().contains(cardId)) {</span>
+<span class="fc" id="L124">            fail(ctx, &quot;Card not in hand: &quot; + cardId);</span>
+<span class="fc" id="L125">            return;</span>
+        }
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (pb.getBench().size() &gt;= MAX_BENCH_SIZE) {</span>
+<span class="fc" id="L128">            fail(ctx, &quot;Bench is full&quot;);</span>
+<span class="fc" id="L129">            return;</span>
+        }
+<span class="fc" id="L131">        Card card = ctx.getCardLookup().get(cardId);</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        if (card == null) {</span>
+<span class="fc" id="L133">            fail(ctx, &quot;Card not found in lookup: &quot; + cardId);</span>
+<span class="fc" id="L134">            return;</span>
+        }
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        if (!isBasicPokemon(card)) {</span>
+<span class="fc" id="L137">            fail(ctx, &quot;Card is not a Basic Pokemon: &quot; + cardId);</span>
+<span class="fc" id="L138">            return;</span>
+        }
+
+<span class="fc" id="L141">        pb.getHand().remove(cardId);</span>
+<span class="fc" id="L142">        InPlayPokemon inPlay = cardMapper.toInPlay(card);</span>
+<span class="fc" id="L143">        inPlay.setTurnsInPlay(0);</span>
+<span class="fc" id="L144">        pb.getBench().add(inPlay);</span>
+
+<span class="fc" id="L146">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L147">            .eventType(&quot;POKEMON_PLAYED&quot;)</span>
+<span class="fc" id="L148">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L149">            .payload(Map.of(&quot;playerId&quot;, action.playerId(), &quot;cardId&quot;, cardId,</span>
+<span class="fc" id="L150">                &quot;pokemonName&quot;, inPlay.getName(), &quot;zone&quot;, &quot;BENCH&quot;))</span>
+<span class="fc" id="L151">            .build());</span>
+
+<span class="fc" id="L153">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L154">    }</span>
+
+    private void handleEvolvePokemon(GameContext ctx, GameAction action) {
+<span class="fc" id="L157">        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L158">        String cardId = action.cardId();</span>
+<span class="fc" id="L159">        String targetId = action.targetPokemonId();</span>
+
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        if (!pb.getHand().contains(cardId)) {</span>
+<span class="fc" id="L162">            fail(ctx, &quot;Card not in hand: &quot; + cardId);</span>
+<span class="fc" id="L163">            return;</span>
+        }
+<span class="fc" id="L165">        Card evolutionCard = ctx.getCardLookup().get(cardId);</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (evolutionCard == null) {</span>
+<span class="fc" id="L167">            fail(ctx, &quot;Card not found in lookup: &quot; + cardId);</span>
+<span class="fc" id="L168">            return;</span>
+        }
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (!isEvolutionPokemon(evolutionCard)) {</span>
+<span class="fc" id="L171">            fail(ctx, &quot;Card is not an evolution Pokemon: &quot; + cardId);</span>
+<span class="fc" id="L172">            return;</span>
+        }
+
+<span class="fc" id="L175">        InPlayPokemon target = findPokemonByInstanceId(pb, targetId);</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (target == null) {</span>
+<span class="fc" id="L177">            fail(ctx, &quot;Target Pokemon not in play: &quot; + targetId);</span>
+<span class="fc" id="L178">            return;</span>
+        }
+<span class="fc bfc" id="L180" title="All 2 branches covered.">        boolean activeEvolution = pb.getActive() != null</span>
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">            &amp;&amp; pb.getActive().getInstanceId().equals(target.getInstanceId());</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        if (target.getTurnsInPlay() &lt; 1) {</span>
+<span class="fc" id="L183">            fail(ctx, &quot;Pokemon must be in play for at least 1 turn before evolving&quot;);</span>
+<span class="fc" id="L184">            return;</span>
+        }
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        if (target.isEvolvedThisTurn()) {</span>
+<span class="fc" id="L187">            fail(ctx, &quot;Pokemon already evolved this turn&quot;);</span>
+<span class="fc" id="L188">            return;</span>
+        }
+<span class="fc" id="L190">        String evolvesFrom = evolutionCard.getEvolvesFrom();</span>
+<span class="fc bfc" id="L191" title="All 4 branches covered.">        if (evolvesFrom == null || !evolvesFrom.equalsIgnoreCase(target.getName())) {</span>
+<span class="fc" id="L192">            fail(ctx, &quot;Cannot evolve &quot; + target.getName() + &quot; with &quot; + evolutionCard.getName());</span>
+<span class="fc" id="L193">            return;</span>
+        }
+<span class="fc bfc" id="L195" title="All 4 branches covered.">        if (hasSubtype(evolutionCard, &quot;MEGA&quot;) &amp;&amp; !target.isEx()) {</span>
+<span class="fc" id="L196">            fail(ctx, &quot;Mega Evolution can only be placed on a Pokemon-EX&quot;);</span>
+<span class="fc" id="L197">            return;</span>
+        }
+
+<span class="fc" id="L200">        pb.getHand().remove(cardId);</span>
+
+<span class="fc" id="L202">        InPlayPokemon evolved = cardMapper.toInPlay(evolutionCard);</span>
+<span class="fc" id="L203">        evolved.setInstanceId(target.getInstanceId());</span>
+<span class="fc" id="L204">        evolved.setTurnsInPlay(target.getTurnsInPlay());</span>
+<span class="fc" id="L205">        evolved.setAttachedEnergies(new ArrayList&lt;&gt;(target.getAttachedEnergies()));</span>
+<span class="fc" id="L206">        evolved.setAttachedTool(target.getAttachedTool());</span>
+<span class="fc" id="L207">        evolved.setDamage(target.getDamage());</span>
+<span class="fc" id="L208">        evolved.setCurrentHp(Math.max(0, evolved.getMaxHp() - target.getDamage()));</span>
+<span class="fc" id="L209">        evolved.setEvolvedThisTurn(true);</span>
+<span class="fc" id="L210">        evolved.getStatusConditions().clear();</span>
+
+<span class="fc bfc" id="L212" title="All 2 branches covered.">        boolean statusRemoved = !target.getStatusConditions().isEmpty();</span>
+
+<span class="fc" id="L214">        replaceInPlay(pb, target, evolved);</span>
+
+<span class="fc" id="L216">        pb.getDiscardPile().add(target.getCardId());</span>
+
+<span class="fc" id="L218">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L219">            .eventType(&quot;POKEMON_EVOLVED&quot;)</span>
+<span class="fc" id="L220">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L221">            .payload(Map.of(&quot;playerId&quot;, action.playerId(), &quot;fromCardId&quot;, target.getCardId(),</span>
+<span class="fc" id="L222">                &quot;toCardId&quot;, cardId, &quot;pokemonName&quot;, evolved.getName()))</span>
+<span class="fc" id="L223">            .build());</span>
+
+<span class="fc bfc" id="L225" title="All 2 branches covered.">        if (statusRemoved) {</span>
+<span class="fc" id="L226">            ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L227">                .eventType(&quot;STATUS_REMOVED&quot;)</span>
+<span class="fc" id="L228">                .gameId(ctx.getGameId())</span>
+<span class="fc" id="L229">                .payload(Map.of(&quot;playerId&quot;, action.playerId(), &quot;pokemonName&quot;, evolved.getName(),</span>
+                    &quot;reason&quot;, &quot;EVOLUTION&quot;))
+<span class="fc" id="L231">                .build());</span>
+        }
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        if (activeEvolution) {</span>
+<span class="fc" id="L234">            ctx.enqueueEvent(ActivePokemonEventFactory.entered(</span>
+<span class="fc" id="L235">                ctx.getGameId(), action.playerId(), evolved, ActivePokemonEventFactory.SOURCE_EVOLUTION_ACTIVE));</span>
+        }
+
+<span class="fc" id="L238">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+
+<span class="fc bfc" id="L240" title="All 2 branches covered.">        if (evolved.isMega()) {</span>
+<span class="fc" id="L241">            ctx.transitionTo(new EndPhaseState(statusEffectManager, handlerRegistry));</span>
+        }
+<span class="fc" id="L243">    }</span>
+
+    private void handleAttachEnergy(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L246" title="All 2 branches covered.">        if (ctx.isEnergyAttachedThisTurn()) {</span>
+<span class="fc" id="L247">            fail(ctx, &quot;Already attached energy this turn&quot;);</span>
+<span class="fc" id="L248">            return;</span>
+        }
+<span class="fc" id="L250">        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L251">        String cardId = action.cardId();</span>
+
+<span class="fc bfc" id="L253" title="All 2 branches covered.">        if (!pb.getHand().contains(cardId)) {</span>
+<span class="fc" id="L254">            fail(ctx, &quot;Card not in hand: &quot; + cardId);</span>
+<span class="fc" id="L255">            return;</span>
+        }
+<span class="fc" id="L257">        Card energyCard = ctx.getCardLookup().get(cardId);</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">        if (energyCard == null) {</span>
+<span class="fc" id="L259">            fail(ctx, &quot;Card not found in lookup: &quot; + cardId);</span>
+<span class="fc" id="L260">            return;</span>
+        }
+<span class="fc bfc" id="L262" title="All 2 branches covered.">        if (!&quot;Energy&quot;.equalsIgnoreCase(energyCard.getSupertype())) {</span>
+<span class="fc" id="L263">            fail(ctx, &quot;Card is not an Energy card: &quot; + cardId);</span>
+<span class="fc" id="L264">            return;</span>
+        }
+
+<span class="fc" id="L267">        EnergyProfile profile = ctx.getEnergyProfileLookup().get(cardId);</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">        if (profile == null) {</span>
+<span class="fc" id="L269">            fail(ctx, &quot;No energy profile found for card: &quot; + cardId);</span>
+<span class="fc" id="L270">            return;</span>
+        }
+
+<span class="fc" id="L273">        String targetId = action.targetPokemonId();</span>
+<span class="fc" id="L274">        InPlayPokemon target = findPokemonByInstanceId(pb, targetId);</span>
+<span class="fc bfc" id="L275" title="All 2 branches covered.">        if (target == null) {</span>
+<span class="fc" id="L276">            target = findPokemonByInstanceIdOrActive(pb, targetId);</span>
+        }
+<span class="fc bfc" id="L278" title="All 2 branches covered.">        if (target == null) {</span>
+<span class="fc" id="L279">            fail(ctx, &quot;Target Pokemon not in play: &quot; + targetId);</span>
+<span class="fc" id="L280">            return;</span>
+        }
+
+<span class="fc" id="L283">        pb.getHand().remove(cardId);</span>
+<span class="fc" id="L284">        target.getAttachedEnergies().add(cardId);</span>
+<span class="fc" id="L285">        ctx.setEnergyAttachedThisTurn(true);</span>
+
+        // Rainbow Energy deals 10 damage to the Pokemon it is attached to
+<span class="fc bfc" id="L288" title="All 2 branches covered.">        if (profile.onAttachDamage() &gt; 0) {</span>
+<span class="fc" id="L289">            target.applyDamage(profile.onAttachDamage());</span>
+        }
+
+<span class="fc" id="L292">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L293">            .eventType(&quot;ENERGY_ATTACHED&quot;)</span>
+<span class="fc" id="L294">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L295">            .payload(Map.of(&quot;playerId&quot;, action.playerId(), &quot;cardId&quot;, cardId,</span>
+<span class="fc" id="L296">                &quot;targetInstanceId&quot;, target.getInstanceId()))</span>
+<span class="fc" id="L297">            .build());</span>
+
+<span class="fc" id="L299">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L300">    }</span>
+
+    private void handlePlayItem(GameContext ctx, GameAction action) {
+<span class="fc" id="L303">        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L304">        String cardId = action.cardId();</span>
+
+<span class="fc bfc" id="L306" title="All 2 branches covered.">        if (!pb.getHand().contains(cardId)) {</span>
+<span class="fc" id="L307">            fail(ctx, &quot;Card not in hand: &quot; + cardId);</span>
+<span class="fc" id="L308">            return;</span>
+        }
+<span class="fc" id="L310">        Card card = ctx.getCardLookup().get(cardId);</span>
+<span class="fc bfc" id="L311" title="All 2 branches covered.">        if (card == null) {</span>
+<span class="fc" id="L312">            fail(ctx, &quot;Card not found in lookup: &quot; + cardId);</span>
+<span class="fc" id="L313">            return;</span>
+        }
+<span class="fc bfc" id="L315" title="All 2 branches covered.">        if (!isItem(card)) {</span>
+<span class="fc" id="L316">            fail(ctx, &quot;Card is not an Item: &quot; + cardId);</span>
+<span class="fc" id="L317">            return;</span>
+        }
+
+<span class="fc" id="L320">        Playability playability = canPlayItem(pb, card, action);</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">        if (!playability.playable()) {</span>
+<span class="fc" id="L322">            fail(ctx, playability.reason());</span>
+<span class="fc" id="L323">            return;</span>
+        }
+
+<span class="fc" id="L326">        PlayItemContext itemCtx = new PlayItemContext(pb, card);</span>
+<span class="fc" id="L327">        List&lt;CardHandler&gt; handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());</span>
+<span class="fc bfc" id="L328" title="All 2 branches covered.">        for (CardHandler h : handlers) {</span>
+<span class="fc" id="L329">            h.onBeforePlayItem(itemCtx, ctx);</span>
+<span class="fc" id="L330">        }</span>
+
+<span class="fc" id="L332">        pb.getHand().remove(cardId);</span>
+        // Keep this event ahead of every event produced by the card effect.
+        // The FE event sequencer blocks on the Trainer reveal before it
+        // dispatches the following effect events (with its own safety timeout).
+<span class="fc" id="L336">        enqueueTrainerPlayed(ctx, action.playerId(), cardId, &quot;ITEM&quot;);</span>
+<span class="fc" id="L337">        applyItemEffect(ctx, pb, card, action);</span>
+<span class="fc" id="L338">        pb.getDiscardPile().add(cardId);</span>
+
+<span class="fc" id="L340">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L341">    }</span>
+
+    private void handlePlaySupporter(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L344" title="All 2 branches covered.">        if (ctx.isSupporterPlayedThisTurn()) {</span>
+<span class="fc" id="L345">            fail(ctx, &quot;Already played a Supporter this turn&quot;);</span>
+<span class="fc" id="L346">            return;</span>
+        }
+<span class="fc" id="L348">        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L349">        String cardId = action.cardId();</span>
+
+<span class="fc bfc" id="L351" title="All 2 branches covered.">        if (!pb.getHand().contains(cardId)) {</span>
+<span class="fc" id="L352">            fail(ctx, &quot;Card not in hand: &quot; + cardId);</span>
+<span class="fc" id="L353">            return;</span>
+        }
+<span class="fc" id="L355">        Card card = ctx.getCardLookup().get(cardId);</span>
+<span class="fc bfc" id="L356" title="All 2 branches covered.">        if (card == null) {</span>
+<span class="fc" id="L357">            fail(ctx, &quot;Card not found in lookup: &quot; + cardId);</span>
+<span class="fc" id="L358">            return;</span>
+        }
+<span class="fc bfc" id="L360" title="All 2 branches covered.">        if (!isSupporter(card)) {</span>
+<span class="fc" id="L361">            fail(ctx, &quot;Card is not a Supporter: &quot; + cardId);</span>
+<span class="fc" id="L362">            return;</span>
+        }
+
+<span class="fc" id="L365">        PlaySupporterContext suppCtx = new PlaySupporterContext(pb, card);</span>
+<span class="fc" id="L366">        List&lt;CardHandler&gt; handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());</span>
+<span class="fc bfc" id="L367" title="All 2 branches covered.">        for (CardHandler h : handlers) {</span>
+<span class="fc" id="L368">            h.onBeforePlaySupporter(suppCtx, ctx);</span>
+<span class="fc" id="L369">        }</span>
+
+<span class="fc" id="L371">        pb.getHand().remove(cardId);</span>
+<span class="fc" id="L372">        enqueueTrainerPlayed(ctx, action.playerId(), cardId, &quot;SUPPORTER&quot;);</span>
+<span class="fc" id="L373">        applySupporterEffect(ctx, pb, card, action);</span>
+<span class="fc" id="L374">        pb.getDiscardPile().add(cardId);</span>
+<span class="fc" id="L375">        ctx.setSupporterPlayedThisTurn(true);</span>
+
+<span class="fc" id="L377">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L378">    }</span>
+
+    private void enqueueTrainerPlayed(GameContext ctx, Long playerId, String cardId, String trainerType) {
+<span class="fc" id="L381">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L382">            .eventType(&quot;TRAINER_PLAYED&quot;)</span>
+<span class="fc" id="L383">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L384">            .payload(Map.of(&quot;playerId&quot;, playerId, &quot;cardId&quot;, cardId,</span>
+                &quot;trainerType&quot;, trainerType))
+<span class="fc" id="L386">            .build());</span>
+<span class="fc" id="L387">    }</span>
+
+    private void handlePlayStadium(GameContext ctx, GameAction action) {
+<span class="fc" id="L390">        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L391">        String cardId = action.cardId();</span>
+
+<span class="fc bfc" id="L393" title="All 2 branches covered.">        if (!pb.getHand().contains(cardId)) {</span>
+<span class="fc" id="L394">            fail(ctx, &quot;Card not in hand: &quot; + cardId);</span>
+<span class="fc" id="L395">            return;</span>
+        }
+<span class="fc" id="L397">        Card card = ctx.getCardLookup().get(cardId);</span>
+<span class="fc bfc" id="L398" title="All 2 branches covered.">        if (card == null) {</span>
+<span class="fc" id="L399">            fail(ctx, &quot;Card not found in lookup: &quot; + cardId);</span>
+<span class="fc" id="L400">            return;</span>
+        }
+<span class="fc bfc" id="L402" title="All 2 branches covered.">        if (!isStadium(card)) {</span>
+<span class="fc" id="L403">            fail(ctx, &quot;Card is not a Stadium: &quot; + cardId);</span>
+<span class="fc" id="L404">            return;</span>
+        }
+<span class="fc bfc" id="L406" title="All 2 branches covered.">        if (cardId.equals(ctx.getBoard().getActiveStadiumCardId())) {</span>
+<span class="fc" id="L407">            fail(ctx, &quot;Stadium already in play: &quot; + card.getName());</span>
+<span class="fc" id="L408">            return;</span>
+        }
+<span class="fc" id="L410">        String currentStadiumCardId = ctx.getBoard().getActiveStadiumCardId();</span>
+<span class="fc bfc" id="L411" title="All 2 branches covered.">        if (currentStadiumCardId != null) {</span>
+<span class="fc" id="L412">            Long currentOwnerId = ctx.getBoard().getActiveStadiumOwnerId();</span>
+<span class="pc bpc" id="L413" title="1 of 2 branches missed.">            if (currentOwnerId != null) {</span>
+<span class="fc" id="L414">                PlayerBoard prevOwnerBoard = safeGetBoard(ctx, currentOwnerId);</span>
+<span class="pc bpc" id="L415" title="1 of 2 branches missed.">                if (prevOwnerBoard != null) {</span>
+<span class="fc" id="L416">                    prevOwnerBoard.getDiscardPile().add(currentStadiumCardId);</span>
+                }
+            }
+        }
+
+<span class="fc" id="L421">        pb.getHand().remove(cardId);</span>
+<span class="fc" id="L422">        ctx.getBoard().setActiveStadiumCardId(cardId);</span>
+<span class="fc" id="L423">        ctx.getBoard().setActiveStadiumOwnerId(action.playerId());</span>
+
+<span class="fc" id="L425">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L426">            .eventType(&quot;TRAINER_PLAYED&quot;)</span>
+<span class="fc" id="L427">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L428">            .payload(Map.of(&quot;playerId&quot;, action.playerId(), &quot;cardId&quot;, cardId,</span>
+                &quot;trainerType&quot;, &quot;STADIUM&quot;))
+<span class="fc" id="L430">            .build());</span>
+
+<span class="fc" id="L432">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L433">    }</span>
+
+    private void handlePlayTool(GameContext ctx, GameAction action) {
+<span class="fc" id="L436">        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L437">        String cardId = action.cardId();</span>
+<span class="fc" id="L438">        String targetId = action.targetPokemonId();</span>
+
+<span class="fc bfc" id="L440" title="All 2 branches covered.">        if (!pb.getHand().contains(cardId)) {</span>
+<span class="fc" id="L441">            fail(ctx, &quot;Card not in hand: &quot; + cardId);</span>
+<span class="fc" id="L442">            return;</span>
+        }
+<span class="fc" id="L444">        Card card = ctx.getCardLookup().get(cardId);</span>
+<span class="fc bfc" id="L445" title="All 2 branches covered.">        if (card == null) {</span>
+<span class="fc" id="L446">            fail(ctx, &quot;Card not found in lookup: &quot; + cardId);</span>
+<span class="fc" id="L447">            return;</span>
+        }
+<span class="fc bfc" id="L449" title="All 2 branches covered.">        if (!isTool(card)) {</span>
+<span class="fc" id="L450">            fail(ctx, &quot;Card is not a Pokemon Tool: &quot; + cardId);</span>
+<span class="fc" id="L451">            return;</span>
+        }
+
+<span class="fc" id="L454">        InPlayPokemon target = findPokemonByInstanceId(pb, targetId);</span>
+<span class="fc bfc" id="L455" title="All 2 branches covered.">        if (target == null) {</span>
+<span class="fc" id="L456">            fail(ctx, &quot;Target Pokemon not in play: &quot; + targetId);</span>
+<span class="fc" id="L457">            return;</span>
+        }
+<span class="fc bfc" id="L459" title="All 2 branches covered.">        if (target.getAttachedTool() != null) {</span>
+<span class="fc" id="L460">            fail(ctx, &quot;Pokemon already has a Tool attached&quot;);</span>
+<span class="fc" id="L461">            return;</span>
+        }
+
+<span class="fc" id="L464">        pb.getHand().remove(cardId);</span>
+<span class="fc" id="L465">        target.setAttachedTool(cardId);</span>
+
+<span class="fc" id="L467">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L468">            .eventType(&quot;TRAINER_PLAYED&quot;)</span>
+<span class="fc" id="L469">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L470">            .payload(Map.of(&quot;playerId&quot;, action.playerId(), &quot;cardId&quot;, cardId,</span>
+<span class="fc" id="L471">                &quot;trainerType&quot;, &quot;TOOL&quot;, &quot;targetInstanceId&quot;, target.getInstanceId()))</span>
+<span class="fc" id="L472">            .build());</span>
+
+<span class="fc" id="L474">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L475">    }</span>
+
+    private void handleRetreat(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L478" title="All 2 branches covered.">        if (ctx.isRetreatedThisTurn()) {</span>
+<span class="fc" id="L479">            fail(ctx, &quot;Already retreated this turn&quot;);</span>
+<span class="fc" id="L480">            return;</span>
+        }
+<span class="fc" id="L482">        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L483">        InPlayPokemon active = pb.getActive();</span>
+<span class="fc bfc" id="L484" title="All 2 branches covered.">        if (active == null) {</span>
+<span class="fc" id="L485">            fail(ctx, &quot;No active Pokemon&quot;);</span>
+<span class="fc" id="L486">            return;</span>
+        }
+<span class="fc bfc" id="L488" title="All 2 branches covered.">        if (active.getStatusConditions().contains(StatusCondition.ASLEEP)) {</span>
+<span class="fc" id="L489">            fail(ctx, &quot;Active Pokemon is Asleep and cannot retreat&quot;);</span>
+<span class="fc" id="L490">            return;</span>
+        }
+<span class="fc bfc" id="L492" title="All 2 branches covered.">        if (active.getStatusConditions().contains(StatusCondition.PARALYZED)) {</span>
+<span class="fc" id="L493">            fail(ctx, &quot;Active Pokemon is Paralyzed and cannot retreat&quot;);</span>
+<span class="fc" id="L494">            return;</span>
+        }
+
+<span class="fc" id="L497">        String replacementId = action.targetPokemonId();</span>
+<span class="fc" id="L498">        InPlayPokemon replacement = findBenchPokemonByInstanceId(pb, replacementId);</span>
+<span class="fc bfc" id="L499" title="All 2 branches covered.">        if (replacement == null) {</span>
+<span class="fc" id="L500">            fail(ctx, &quot;Replacement Pokemon not on bench: &quot; + replacementId);</span>
+<span class="fc" id="L501">            return;</span>
+        }
+
+<span class="fc" id="L504">        RetreatContext retreatCtx = new RetreatContext(pb, active, replacementId);</span>
+<span class="fc" id="L505">        List&lt;CardHandler&gt; handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());</span>
+<span class="fc bfc" id="L506" title="All 2 branches covered.">        for (CardHandler h : handlers) {</span>
+<span class="fc" id="L507">            h.onBeforeRetreat(retreatCtx, ctx);</span>
+<span class="fc" id="L508">        }</span>
+
+<span class="fc bfc" id="L510" title="All 2 branches covered.">        int retreatCost = retreatCtx.getRetreatCostOverride() != null</span>
+<span class="fc" id="L511">            ? retreatCtx.getRetreatCostOverride()</span>
+<span class="fc" id="L512">            : active.getRetreatCost();</span>
+<span class="fc" id="L513">        List&lt;String&gt; energies = active.getAttachedEnergies();</span>
+<span class="fc" id="L514">        List&lt;String&gt; colorlessCost = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L515" title="All 2 branches covered.">        for (int i = 0; i &lt; retreatCost; i++) {</span>
+<span class="fc" id="L516">            colorlessCost.add(EnergyRequirementValidator.COLORLESS);</span>
+        }
+<span class="fc bfc" id="L518" title="All 2 branches covered.">        if (!energyRequirementValidator.canAfford(colorlessCost, energies, ctx.getEnergyProfileLookup())) {</span>
+<span class="fc" id="L519">            fail(ctx, &quot;Insufficient energy to retreat (cost=&quot; + retreatCost + &quot;)&quot;);</span>
+<span class="fc" id="L520">            return;</span>
+        }
+
+        @SuppressWarnings(&quot;unchecked&quot;)
+<span class="fc bfc" id="L524" title="All 2 branches covered.">        List&lt;Integer&gt; energyIndices = action.extra() != null</span>
+<span class="fc" id="L525">            ? (List&lt;Integer&gt;) action.extra().get(&quot;energyIndices&quot;)</span>
+<span class="fc" id="L526">            : null;</span>
+
+<span class="fc bfc" id="L528" title="All 2 branches covered.">        if (retreatCost == 0) {</span>
+            // No energy to pay — skip discard entirely
+<span class="fc bfc" id="L530" title="All 4 branches covered.">        } else if (energyIndices != null &amp;&amp; !energyIndices.isEmpty()) {</span>
+<span class="fc bfc" id="L531" title="All 2 branches covered.">            if (!energyRequirementValidator.validateEnergyIndices(energyIndices, retreatCost, energies, ctx.getEnergyProfileLookup())) {</span>
+<span class="fc" id="L532">                fail(ctx, &quot;Selected energies do not cover retreat cost&quot;);</span>
+<span class="fc" id="L533">                return;</span>
+            }
+<span class="fc" id="L535">            List&lt;Integer&gt; sorted = new ArrayList&lt;&gt;(energyIndices);</span>
+<span class="fc" id="L536">            Collections.sort(sorted, Collections.reverseOrder());</span>
+<span class="fc bfc" id="L537" title="All 2 branches covered.">            for (int idx : sorted) {</span>
+<span class="fc" id="L538">                pb.getDiscardPile().add(energies.remove((int) idx));</span>
+<span class="fc" id="L539">            }</span>
+<span class="fc" id="L540">        } else {</span>
+<span class="fc" id="L541">            int paidUnits = 0;</span>
+<span class="pc bpc" id="L542" title="1 of 4 branches missed.">            while (paidUnits &lt; retreatCost &amp;&amp; !energies.isEmpty()) {</span>
+<span class="fc" id="L543">                String removed = energies.remove(energies.size() - 1);</span>
+<span class="fc" id="L544">                paidUnits += energyRequirementValidator.providedUnits(removed, ctx.getEnergyProfileLookup());</span>
+<span class="fc" id="L545">                pb.getDiscardPile().add(removed);</span>
+<span class="fc" id="L546">            }</span>
+        }
+
+<span class="fc" id="L549">        pb.getBench().remove(replacement);</span>
+<span class="fc" id="L550">        pb.setActive(replacement);</span>
+<span class="fc" id="L551">        pb.getBench().add(active);</span>
+<span class="fc" id="L552">        active.getStatusConditions().clear();</span>
+<span class="fc" id="L553">        ctx.enqueueEvent(ActivePokemonEventFactory.entered(</span>
+<span class="fc" id="L554">            ctx.getGameId(), action.playerId(), replacement, ActivePokemonEventFactory.SOURCE_RETREAT));</span>
+
+<span class="fc" id="L556">        ctx.setRetreatedThisTurn(true);</span>
+
+<span class="fc" id="L558">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L559">            .eventType(&quot;RETREAT&quot;)</span>
+<span class="fc" id="L560">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L561">            .payload(Map.of(&quot;playerId&quot;, action.playerId(),</span>
+<span class="fc" id="L562">                &quot;retreatedInstanceId&quot;, active.getInstanceId(),</span>
+<span class="fc" id="L563">                &quot;newActiveInstanceId&quot;, replacement.getInstanceId()))</span>
+<span class="fc" id="L564">            .build());</span>
+
+<span class="fc" id="L566">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L567">    }</span>
+
+    private void handleUseAbility(GameContext ctx, GameAction action) {
+<span class="fc" id="L570">        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc bfc" id="L571" title="All 2 branches covered.">        String abilityName = action.attackName() != null ? action.attackName() : &quot;&quot;;</span>
+
+<span class="fc" id="L573">        InPlayPokemon targetPokemon = findPokemonByInstanceIdOrActive(pb, action.targetPokemonId());</span>
+
+<span class="fc" id="L575">        AbilityDef ability = targetPokemon.getAbilities().stream()</span>
+<span class="fc" id="L576">            .filter(a -&gt; a.getName().equals(abilityName))</span>
+<span class="fc" id="L577">            .findFirst()</span>
+<span class="fc" id="L578">            .orElseThrow(() -&gt; new InvalidActionException(&quot;Unknown ability: &quot; + abilityName));</span>
+
+<span class="fc bfc" id="L580" title="All 2 branches covered.">        if (!ability.isActivated()) {</span>
+<span class="fc" id="L581">            throw new InvalidActionException(&quot;Passive abilities cannot be activated manually&quot;);</span>
+        }
+<span class="fc bfc" id="L583" title="All 4 branches covered.">        if (ability.isOncePerTurn() &amp;&amp; targetPokemon.getAbilitiesUsedThisTurn().contains(abilityName)) {</span>
+<span class="fc" id="L584">            throw new InvalidActionException(&quot;Ability already used this turn: &quot; + abilityName);</span>
+        }
+<span class="fc" id="L586">        targetPokemon.getAbilitiesUsedThisTurn().add(abilityName);</span>
+
+<span class="fc bfc" id="L588" title="All 2 branches covered.">        Map&lt;String, Object&gt; extra = action.extra() != null ? action.extra() : Map.of();</span>
+<span class="fc" id="L589">        UseAbilityContext abilityCtx = new UseAbilityContext(abilityName, targetPokemon, extra);</span>
+<span class="fc" id="L590">        List&lt;CardHandler&gt; handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());</span>
+<span class="fc bfc" id="L591" title="All 2 branches covered.">        for (CardHandler h : handlers) {</span>
+<span class="fc" id="L592">            h.onBeforeUseAbility(abilityCtx, ctx);</span>
+<span class="fc" id="L593">        }</span>
+
+<span class="fc" id="L595">        checkAbilityKnockOuts(ctx);</span>
+
+<span class="fc" id="L597">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L598">            .eventType(&quot;ABILITY_USED&quot;)</span>
+<span class="fc" id="L599">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L600">            .payload(Map.of(&quot;playerId&quot;, action.playerId(), &quot;abilityName&quot;, abilityName))</span>
+<span class="fc" id="L601">            .build());</span>
+
+<span class="fc" id="L603">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L604">    }</span>
+
+    private void handleDeclareAttack(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L607" title="All 2 branches covered.">        if (ctx.isFirstTurnAttackBlocked()) {</span>
+<span class="fc" id="L608">            fail(ctx, &quot;Cannot attack on the first turn&quot;);</span>
+<span class="fc" id="L609">            return;</span>
+        }
+<span class="fc" id="L611">        PlayerBoard pb = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc bfc" id="L612" title="All 2 branches covered.">        String attackName = action.attackName() != null ? action.attackName() : &quot;&quot;;</span>
+
+<span class="fc" id="L614">        AttackValidationContext attackCtx = new AttackValidationContext(pb, attackName);</span>
+<span class="fc" id="L615">        List&lt;CardHandler&gt; handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());</span>
+<span class="fc bfc" id="L616" title="All 2 branches covered.">        for (CardHandler h : handlers) {</span>
+<span class="fc" id="L617">            h.onBeforeAttackDeclared(attackCtx, ctx);</span>
+<span class="fc" id="L618">        }</span>
+
+        // Prefer the engine-wired pipeline (real AttackEffectRepository) over the local default
+        // (NoOp repo). Without this, secondary attack effects — Poison/Burn/Sleep/Paralyze/Confuse,
+        // direct-counter damage, energy discards — are silently dropped because findByCardId returns [].
+<span class="fc bfc" id="L623" title="All 2 branches covered.">        AttackPipeline pipeline = ctx.getAttackPipeline() != null ? ctx.getAttackPipeline() : attackPipeline;</span>
+<span class="fc" id="L624">        ctx.transitionTo(new AttackPhaseState(action, pipeline, handlerRegistry, statusEffectManager));</span>
+<span class="fc bfc" id="L625" title="All 2 branches covered.">        if (ctx.getLastResult() == null) {</span>
+<span class="fc" id="L626">            ctx.setLastResult(GameActionResult.success(List.of()));</span>
+        }
+<span class="fc" id="L628">    }</span>
+
+    private void handleEndTurn(GameContext ctx, GameAction action) {
+<span class="fc" id="L631">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L632">        ctx.transitionTo(new EndPhaseState(statusEffectManager, handlerRegistry));</span>
+<span class="fc" id="L633">    }</span>
+
+<span class="fc" id="L635">    private record Playability(boolean playable, String reason) {</span>
+<span class="fc" id="L636">        static Playability ok() { return new Playability(true, null); }</span>
+<span class="fc" id="L637">        static Playability no(String reason) { return new Playability(false, reason); }</span>
+    }
+
+    private Playability canPlayItem(PlayerBoard pb, Card card, GameAction action) {
+<span class="fc" id="L641">        String name = card.getName();</span>
+<span class="fc bfc" id="L642" title="All 2 branches covered.">        if (name == null) return Playability.ok();</span>
+<span class="fc bfc" id="L643" title="All 2 branches covered.">        if (name.equalsIgnoreCase(&quot;Potion&quot;)) return canPlayPotion(pb, action);</span>
+<span class="fc bfc" id="L644" title="All 2 branches covered.">        if (name.equalsIgnoreCase(&quot;Super Potion&quot;)) return canPlaySuperPotion(pb, action);</span>
+<span class="fc" id="L645">        return Playability.ok();</span>
+    }
+
+    private Playability canPlayPotion(PlayerBoard pb, GameAction action) {
+<span class="fc" id="L649">        String targetId = action.targetPokemonId();</span>
+<span class="fc bfc" id="L650" title="All 2 branches covered.">        if (targetId != null) {</span>
+<span class="fc" id="L651">            InPlayPokemon target = findPokemonByInstanceId(pb, targetId);</span>
+<span class="fc bfc" id="L652" title="All 2 branches covered.">            if (target == null) return Playability.no(&quot;Invalid target for Potion&quot;);</span>
+<span class="fc bfc" id="L653" title="All 2 branches covered.">            if (target.getDamage() &lt;= 0) return Playability.no(&quot;NO_EFFECT:Target Pokémon has no damage to heal&quot;);</span>
+<span class="fc" id="L654">            return Playability.ok();</span>
+        }
+<span class="fc bfc" id="L656" title="All 2 branches covered.">        boolean anyDamaged = streamMyPokemon(pb).anyMatch(p -&gt; p.getDamage() &gt; 0);</span>
+<span class="fc bfc" id="L657" title="All 2 branches covered.">        if (!anyDamaged) return Playability.no(&quot;NO_EFFECT:No damaged Pokémon to heal&quot;);</span>
+<span class="fc" id="L658">        return Playability.ok();</span>
+    }
+
+    private Playability canPlaySuperPotion(PlayerBoard pb, GameAction action) {
+<span class="fc" id="L662">        String targetId = action.targetPokemonId();</span>
+<span class="fc bfc" id="L663" title="All 2 branches covered.">        if (targetId != null) {</span>
+<span class="fc" id="L664">            InPlayPokemon target = findPokemonByInstanceId(pb, targetId);</span>
+<span class="fc bfc" id="L665" title="All 2 branches covered.">            if (target == null) return Playability.no(&quot;Invalid target for Super Potion&quot;);</span>
+<span class="fc bfc" id="L666" title="All 2 branches covered.">            if (target.getDamage() &lt;= 0) return Playability.no(&quot;NO_EFFECT:Target Pokémon has no damage to heal&quot;);</span>
+<span class="fc bfc" id="L667" title="All 2 branches covered.">            if (target.getAttachedEnergies().isEmpty())</span>
+<span class="fc" id="L668">                return Playability.no(&quot;NO_EFFECT:Target Pokémon has no Energy to discard&quot;);</span>
+<span class="fc" id="L669">            return Playability.ok();</span>
+        }
+<span class="fc" id="L671">        boolean anyValid = streamMyPokemon(pb)</span>
+<span class="pc bpc" id="L672" title="1 of 4 branches missed.">            .anyMatch(p -&gt; p.getDamage() &gt; 0 &amp;&amp; !p.getAttachedEnergies().isEmpty());</span>
+<span class="fc bfc" id="L673" title="All 2 branches covered.">        if (!anyValid) return Playability.no(&quot;NO_EFFECT:No damaged Pokémon with Energy attached&quot;);</span>
+<span class="fc" id="L674">        return Playability.ok();</span>
+    }
+
+    private java.util.stream.Stream&lt;InPlayPokemon&gt; streamMyPokemon(PlayerBoard pb) {
+<span class="fc bfc" id="L678" title="All 2 branches covered.">        java.util.stream.Stream&lt;InPlayPokemon&gt; active = pb.getActive() != null</span>
+<span class="fc" id="L679">            ? java.util.stream.Stream.of(pb.getActive())</span>
+<span class="fc" id="L680">            : java.util.stream.Stream.empty();</span>
+<span class="fc" id="L681">        return java.util.stream.Stream.concat(active, pb.getBench().stream());</span>
+    }
+
+    private void applyItemEffect(GameContext ctx, PlayerBoard pb, Card card, GameAction action) {
+<span class="fc" id="L685">        String name = card.getName();</span>
+<span class="fc bfc" id="L686" title="All 2 branches covered.">        if (name == null) return;</span>
+<span class="fc bfc" id="L687" title="All 2 branches covered.">        if (name.equalsIgnoreCase(&quot;Potion&quot;)) {</span>
+<span class="fc bfc" id="L688" title="All 2 branches covered.">            if (action.targetPokemonId() == null) {</span>
+<span class="fc" id="L689">                fail(ctx, &quot;MISSING_PROMPT:targetInstanceId&quot;);</span>
+<span class="fc" id="L690">                return;</span>
+            }
+<span class="fc" id="L692">            applyPotion(pb, action.targetPokemonId(), 30);</span>
+<span class="fc bfc" id="L693" title="All 2 branches covered.">        } else if (name.equalsIgnoreCase(&quot;Super Potion&quot;)) {</span>
+<span class="fc bfc" id="L694" title="All 2 branches covered.">            if (action.targetPokemonId() == null) {</span>
+<span class="fc" id="L695">                fail(ctx, &quot;MISSING_PROMPT:targetInstanceId&quot;);</span>
+<span class="fc" id="L696">                return;</span>
+            }
+<span class="fc" id="L698">            applySuperPotion(ctx, pb, action.targetPokemonId(), action);</span>
+<span class="fc bfc" id="L699" title="All 2 branches covered.">        } else if (name.equalsIgnoreCase(&quot;Switch&quot;)) {</span>
+<span class="fc bfc" id="L700" title="All 2 branches covered.">            if (action.targetPokemonId() == null) {</span>
+<span class="fc" id="L701">                fail(ctx, &quot;MISSING_PROMPT:targetInstanceId&quot;);</span>
+<span class="fc" id="L702">                return;</span>
+            }
+<span class="fc" id="L704">            applySwitch(ctx, pb, action.targetPokemonId());</span>
+<span class="fc bfc" id="L705" title="All 2 branches covered.">        } else if (name.equalsIgnoreCase(&quot;Evosoda&quot;)) {</span>
+<span class="fc" id="L706">            List&lt;String&gt; ids = getSelectedCardIds(action);</span>
+<span class="fc bfc" id="L707" title="All 2 branches covered.">            if (ids == null) {</span>
+<span class="fc" id="L708">                fail(ctx, &quot;MISSING_PROMPT:selectedCardIds&quot;);</span>
+<span class="fc" id="L709">                return;</span>
+            }
+<span class="fc" id="L711">            applyEvosoda(ctx, pb, ids);</span>
+<span class="fc bfc" id="L712" title="All 2 branches covered.">        } else if (name.equalsIgnoreCase(&quot;Great Ball&quot;)) {</span>
+<span class="fc" id="L713">            List&lt;String&gt; ids = getSelectedCardIds(action);</span>
+<span class="fc bfc" id="L714" title="All 2 branches covered.">            if (ids == null) {</span>
+<span class="fc" id="L715">                fail(ctx, &quot;MISSING_PROMPT:selectedCardIds&quot;);</span>
+<span class="fc" id="L716">                return;</span>
+            }
+<span class="fc" id="L718">            applyGreatBall(ctx, pb, ids);</span>
+<span class="fc bfc" id="L719" title="All 2 branches covered.">        } else if (name.equalsIgnoreCase(&quot;Professor's Letter&quot;)) {</span>
+<span class="fc" id="L720">            List&lt;String&gt; ids = getSelectedCardIds(action);</span>
+<span class="fc bfc" id="L721" title="All 2 branches covered.">            if (ids == null) {</span>
+<span class="fc" id="L722">                fail(ctx, &quot;MISSING_PROMPT:selectedCardIds&quot;);</span>
+<span class="fc" id="L723">                return;</span>
+            }
+<span class="fc" id="L725">            applyProfessorsLetter(ctx, pb, ids);</span>
+<span class="fc bfc" id="L726" title="All 2 branches covered.">        } else if (name.equalsIgnoreCase(&quot;Max Revive&quot;)) {</span>
+<span class="fc" id="L727">            List&lt;String&gt; ids = getSelectedCardIds(action);</span>
+<span class="fc bfc" id="L728" title="All 4 branches covered.">            if (ids == null || ids.isEmpty()) {</span>
+<span class="fc" id="L729">                fail(ctx, &quot;MISSING_PROMPT:selectedCardIds&quot;);</span>
+<span class="fc" id="L730">                return;</span>
+            }
+<span class="fc" id="L732">            applyMaxRevive(ctx, pb, ids.get(0), action.playerId());</span>
+<span class="fc bfc" id="L733" title="All 2 branches covered.">        } else if (name.equalsIgnoreCase(&quot;Red Card&quot;)) {</span>
+<span class="fc" id="L734">            applyRedCard(ctx, action.playerId());</span>
+<span class="fc bfc" id="L735" title="All 2 branches covered.">        } else if (name.equalsIgnoreCase(&quot;Roller Skates&quot;)) {</span>
+<span class="fc" id="L736">            applyRollerSkates(ctx, pb, action.playerId());</span>
+        }
+<span class="fc" id="L738">    }</span>
+
+    @SuppressWarnings(&quot;unchecked&quot;)
+    private List&lt;String&gt; getSelectedCardIds(GameAction action) {
+<span class="fc bfc" id="L742" title="All 2 branches covered.">        if (action.extra() == null) return null;</span>
+<span class="fc" id="L743">        Object raw = action.extra().get(&quot;selectedCardIds&quot;);</span>
+<span class="fc bfc" id="L744" title="All 2 branches covered.">        if (!(raw instanceof List)) return null;</span>
+<span class="fc" id="L745">        return new ArrayList&lt;&gt;((List&lt;String&gt;) raw);</span>
+    }
+
+    private void applyEvosoda(GameContext ctx, PlayerBoard pb, List&lt;String&gt; selectedIds) {
+<span class="fc bfc" id="L749" title="All 2 branches covered.">        if (selectedIds.isEmpty()) {</span>
+            // Player chose to skip — just shuffle and return.
+<span class="fc" id="L751">            java.util.Collections.shuffle(pb.getDeck());</span>
+<span class="fc" id="L752">            return;</span>
+        }
+<span class="fc" id="L754">        String cardId = selectedIds.get(0);</span>
+<span class="fc" id="L755">        Card card = ctx.getCardLookup().get(cardId);</span>
+<span class="pc bpc" id="L756" title="1 of 4 branches missed.">        if (card == null || !isEvolutionPokemon(card)) return;</span>
+<span class="fc bfc" id="L757" title="All 2 branches covered.">        if (!pb.getDeck().remove(cardId)) return;</span>
+<span class="fc" id="L758">        pb.getHand().add(cardId);</span>
+<span class="fc" id="L759">        java.util.Collections.shuffle(pb.getDeck());</span>
+<span class="fc" id="L760">        emitCardSearched(ctx, pb, cardId, &quot;DECK&quot;, card.getName());</span>
+<span class="fc" id="L761">    }</span>
+
+    private void applyGreatBall(GameContext ctx, PlayerBoard pb, List&lt;String&gt; selectedIds) {
+<span class="fc" id="L764">        int peek = Math.min(7, pb.getDeck().size());</span>
+<span class="fc bfc" id="L765" title="All 2 branches covered.">        if (peek == 0) return;</span>
+<span class="fc" id="L766">        List&lt;String&gt; top7 = new ArrayList&lt;&gt;(pb.getDeck().subList(0, peek));</span>
+<span class="fc" id="L767">        pb.getDeck().subList(0, peek).clear();</span>
+
+<span class="fc bfc" id="L769" title="All 2 branches covered.">        String chosenId = selectedIds.isEmpty() ? null : selectedIds.get(0);</span>
+<span class="fc bfc" id="L770" title="All 4 branches covered.">        if (chosenId != null &amp;&amp; top7.contains(chosenId)) {</span>
+<span class="fc" id="L771">            Card chosen = ctx.getCardLookup().get(chosenId);</span>
+<span class="pc bpc" id="L772" title="1 of 4 branches missed.">            if (chosen != null &amp;&amp; isPokemon(chosen)) {</span>
+<span class="fc" id="L773">                pb.getHand().add(chosenId);</span>
+<span class="fc" id="L774">                top7.remove(chosenId);</span>
+<span class="fc" id="L775">                emitCardSearched(ctx, pb, chosenId, &quot;DECK&quot;, chosen.getName());</span>
+            } else {
+                // Invalid selection (not a Pokemon) — return everything.
+<span class="fc" id="L778">                chosenId = null;</span>
+            }
+        }
+        // Everything else goes back to deck and shuffled.
+<span class="fc" id="L782">        pb.getDeck().addAll(top7);</span>
+<span class="fc" id="L783">        java.util.Collections.shuffle(pb.getDeck());</span>
+<span class="fc" id="L784">    }</span>
+
+    private void applyProfessorsLetter(GameContext ctx, PlayerBoard pb, List&lt;String&gt; selectedIds) {
+<span class="fc" id="L787">        int taken = 0;</span>
+<span class="fc bfc" id="L788" title="All 2 branches covered.">        for (String cardId : selectedIds) {</span>
+<span class="fc bfc" id="L789" title="All 2 branches covered.">            if (taken &gt;= 2) break;</span>
+<span class="fc" id="L790">            Card c = ctx.getCardLookup().get(cardId);</span>
+<span class="pc bpc" id="L791" title="1 of 4 branches missed.">            if (c == null || !isBasicEnergy(c)) continue;</span>
+<span class="pc bpc" id="L792" title="1 of 2 branches missed.">            if (!pb.getDeck().remove(cardId)) continue;</span>
+<span class="fc" id="L793">            pb.getHand().add(cardId);</span>
+<span class="fc" id="L794">            taken++;</span>
+<span class="fc" id="L795">        }</span>
+<span class="fc" id="L796">        java.util.Collections.shuffle(pb.getDeck());</span>
+<span class="fc bfc" id="L797" title="All 2 branches covered.">        if (taken &gt; 0) {</span>
+<span class="fc" id="L798">            ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L799">                .eventType(&quot;CARDS_DRAWN&quot;)</span>
+<span class="fc" id="L800">                .gameId(ctx.getGameId())</span>
+<span class="fc" id="L801">                .payload(Map.of(&quot;playerId&quot;, pb.getUserId(), &quot;count&quot;, taken, &quot;source&quot;, &quot;PROFESSORS_LETTER&quot;))</span>
+<span class="fc" id="L802">                .privateEvent(true)</span>
+<span class="fc" id="L803">                .privateTargetUserId(pb.getUserId())</span>
+<span class="fc" id="L804">                .build());</span>
+        }
+<span class="fc" id="L806">    }</span>
+
+    private void applyMaxRevive(GameContext ctx, PlayerBoard pb, String cardId, Long playerId) {
+<span class="fc bfc" id="L809" title="All 2 branches covered.">        if (pb.getBench().size() &gt;= 5) return;</span>
+<span class="fc" id="L810">        Card card = ctx.getCardLookup().get(cardId);</span>
+<span class="pc bpc" id="L811" title="1 of 4 branches missed.">        if (card == null || !isPokemon(card)) return;</span>
+<span class="fc bfc" id="L812" title="All 2 branches covered.">        if (!pb.getDiscardPile().remove(cardId)) return;</span>
+<span class="fc" id="L813">        InPlayPokemon revived = cardMapper.toInPlay(card);</span>
+<span class="fc" id="L814">        revived.setTurnsInPlay(0);</span>
+<span class="fc" id="L815">        pb.getBench().add(revived);</span>
+<span class="fc" id="L816">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L817">            .eventType(&quot;POKEMON_PLAYED&quot;)</span>
+<span class="fc" id="L818">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L819">            .payload(Map.of(</span>
+                &quot;playerId&quot;, playerId,
+                &quot;cardId&quot;, cardId,
+<span class="fc bfc" id="L822" title="All 2 branches covered.">                &quot;pokemonName&quot;, revived.getName() != null ? revived.getName() : &quot;&quot;,</span>
+                &quot;zone&quot;, &quot;BENCH&quot;,
+                &quot;source&quot;, &quot;MAX_REVIVE&quot;
+            ))
+<span class="fc" id="L826">            .build());</span>
+<span class="fc" id="L827">    }</span>
+
+    private void applyTeamFlareGrunt(GameContext ctx, Long playerId) {
+<span class="fc" id="L830">        PlayerBoard opponent = ctx.getOpponentBoard(playerId);</span>
+<span class="fc" id="L831">        InPlayPokemon active = opponent.getActive();</span>
+<span class="pc bpc" id="L832" title="1 of 4 branches missed.">        if (active == null || active.getAttachedEnergies().isEmpty()) return;</span>
+<span class="fc" id="L833">        String discarded = active.getAttachedEnergies().remove(active.getAttachedEnergies().size() - 1);</span>
+<span class="fc" id="L834">        opponent.getDiscardPile().add(discarded);</span>
+<span class="fc" id="L835">    }</span>
+
+    private void applyRollerSkates(GameContext ctx, PlayerBoard pb, Long playerId) {
+<span class="fc bfc" id="L838" title="All 2 branches covered.">        ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult flip = ctx.getRandomizer() != null</span>
+<span class="fc" id="L839">            ? ctx.getRandomizer().flipCoin()</span>
+<span class="fc" id="L840">            : ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult.HEADS;</span>
+<span class="fc" id="L841">        java.util.HashMap&lt;String, Object&gt; payload = new java.util.HashMap&lt;&gt;();</span>
+<span class="fc" id="L842">        payload.put(&quot;context&quot;, &quot;ITEM&quot;);</span>
+<span class="fc" id="L843">        payload.put(&quot;reason&quot;, &quot;ROLLER_SKATES&quot;);</span>
+<span class="fc" id="L844">        payload.put(&quot;playerId&quot;, playerId);</span>
+<span class="fc" id="L845">        payload.put(&quot;result&quot;, flip.name());</span>
+<span class="fc" id="L846">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L847">            .eventType(&quot;COIN_FLIP&quot;)</span>
+<span class="fc" id="L848">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L849">            .payload(payload)</span>
+<span class="fc" id="L850">            .build());</span>
+<span class="fc bfc" id="L851" title="All 2 branches covered.">        if (flip == ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult.HEADS) {</span>
+<span class="fc" id="L852">            drawCards(pb, 3);</span>
+        }
+<span class="fc" id="L854">    }</span>
+
+    private void applyCassius(GameContext ctx, PlayerBoard pb, String targetInstanceId) {
+<span class="fc" id="L857">        InPlayPokemon target = findPokemonByInstanceId(pb, targetInstanceId);</span>
+<span class="fc bfc" id="L858" title="All 2 branches covered.">        if (target == null) return;</span>
+
+<span class="fc" id="L860">        List&lt;String&gt; toShuffle = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L861">        toShuffle.add(target.getCardId());</span>
+<span class="fc" id="L862">        toShuffle.addAll(target.getAttachedEnergies());</span>
+<span class="fc bfc" id="L863" title="All 2 branches covered.">        if (target.getAttachedTool() != null) {</span>
+<span class="fc" id="L864">            toShuffle.add(target.getAttachedTool());</span>
+        }
+
+<span class="pc bpc" id="L867" title="1 of 2 branches missed.">        boolean wasActive = pb.getActive() != null</span>
+<span class="fc bfc" id="L868" title="All 2 branches covered.">            &amp;&amp; pb.getActive().getInstanceId().equals(targetInstanceId);</span>
+
+<span class="fc bfc" id="L870" title="All 2 branches covered.">        if (wasActive) {</span>
+<span class="fc" id="L871">            pb.setActive(null);</span>
+        } else {
+<span class="fc" id="L873">            pb.getBench().removeIf(p -&gt; p.getInstanceId().equals(targetInstanceId));</span>
+        }
+
+<span class="fc" id="L876">        pb.getDeck().addAll(toShuffle);</span>
+<span class="fc" id="L877">        java.util.Collections.shuffle(pb.getDeck());</span>
+
+<span class="fc bfc" id="L879" title="All 2 branches covered.">        if (wasActive) {</span>
+<span class="fc bfc" id="L880" title="All 2 branches covered.">            if (pb.getBench().isEmpty()) {</span>
+<span class="fc" id="L881">                new VictoryConditionChecker().checkNoPokemon(ctx, pb.getUserId());</span>
+            } else {
+<span class="fc" id="L883">                ctx.setAwaitingReplacement(true);</span>
+<span class="fc" id="L884">                ctx.setAwaitingReplacementPlayerId(pb.getUserId());</span>
+<span class="fc" id="L885">                ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L886">                    .eventType(&quot;ACTIVE_REPLACEMENT_REQUIRED&quot;)</span>
+<span class="fc" id="L887">                    .gameId(ctx.getGameId())</span>
+<span class="fc" id="L888">                    .payload(Map.of(&quot;playerId&quot;, pb.getUserId()))</span>
+<span class="fc" id="L889">                    .build());</span>
+            }
+        }
+<span class="fc" id="L892">    }</span>
+
+    private void handleReplaceActiveAfterCassius(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L895" title="All 2 branches covered.">        if (action.type() != ActionType.REPLACE_ACTIVE_AFTER_KO) {</span>
+<span class="fc" id="L896">            fail(ctx, &quot;You must choose a new Active Pokemon first&quot;);</span>
+<span class="fc" id="L897">            return;</span>
+        }
+<span class="fc bfc" id="L899" title="All 2 branches covered.">        if (!action.playerId().equals(ctx.getAwaitingReplacementPlayerId())) {</span>
+<span class="fc" id="L900">            fail(ctx, &quot;You are not the player that must replace the Active Pokemon&quot;);</span>
+<span class="fc" id="L901">            return;</span>
+        }
+
+<span class="fc" id="L904">        PlayerBoard board = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L905">        InPlayPokemon replacement = board.getBench().stream()</span>
+<span class="fc" id="L906">            .filter(pokemon -&gt; Objects.equals(pokemon.getInstanceId(), action.targetPokemonId()))</span>
+<span class="fc" id="L907">            .findFirst()</span>
+<span class="fc" id="L908">            .orElse(null);</span>
+<span class="fc bfc" id="L909" title="All 2 branches covered.">        if (replacement == null) {</span>
+<span class="fc" id="L910">            fail(ctx, &quot;Replacement Pokemon not on bench: &quot; + action.targetPokemonId());</span>
+<span class="fc" id="L911">            return;</span>
+        }
+
+<span class="fc" id="L914">        board.getBench().remove(replacement);</span>
+<span class="fc" id="L915">        board.setActive(replacement);</span>
+<span class="fc" id="L916">        ctx.setAwaitingReplacement(false);</span>
+<span class="fc" id="L917">        ctx.setAwaitingReplacementPlayerId(null);</span>
+<span class="fc" id="L918">        ctx.enqueueEvent(ActivePokemonEventFactory.entered(</span>
+<span class="fc" id="L919">            ctx.getGameId(), action.playerId(), replacement, ActivePokemonEventFactory.SOURCE_REPLACEMENT));</span>
+
+<span class="fc" id="L921">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L922">            .eventType(&quot;ACTIVE_REPLACED&quot;)</span>
+<span class="fc" id="L923">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L924">            .payload(Map.of(</span>
+<span class="fc" id="L925">                &quot;playerId&quot;, action.playerId(),</span>
+<span class="fc" id="L926">                &quot;newActiveInstanceId&quot;, replacement.getInstanceId()</span>
+            ))
+<span class="fc" id="L928">            .build());</span>
+
+<span class="fc" id="L930">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L931">    }</span>
+
+    private void applyRedCard(GameContext ctx, Long playerId) {
+<span class="fc" id="L934">        PlayerBoard opponent = ctx.getOpponentBoard(playerId);</span>
+<span class="fc" id="L935">        opponent.getDeck().addAll(opponent.getHand());</span>
+<span class="fc" id="L936">        opponent.getHand().clear();</span>
+<span class="fc" id="L937">        java.util.Collections.shuffle(opponent.getDeck());</span>
+<span class="fc" id="L938">        drawCards(opponent, 4);</span>
+<span class="fc" id="L939">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L940">            .eventType(&quot;CARDS_DRAWN&quot;)</span>
+<span class="fc" id="L941">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L942">            .payload(Map.of(&quot;playerId&quot;, opponent.getUserId(), &quot;count&quot;, 4, &quot;source&quot;, &quot;RED_CARD&quot;))</span>
+<span class="fc" id="L943">            .privateEvent(true)</span>
+<span class="fc" id="L944">            .privateTargetUserId(opponent.getUserId())</span>
+<span class="fc" id="L945">            .build());</span>
+<span class="fc" id="L946">    }</span>
+
+    private boolean isBasicEnergy(Card card) {
+<span class="fc bfc" id="L949" title="All 2 branches covered.">        if (!&quot;Energy&quot;.equalsIgnoreCase(card.getSupertype())) return false;</span>
+<span class="fc bfc" id="L950" title="All 2 branches covered.">        if (card.getSubtypes() == null) return true; // assume basic if no subtype</span>
+<span class="fc" id="L951">        return card.getSubtypes().stream().anyMatch(s -&gt; &quot;Basic&quot;.equalsIgnoreCase(s));</span>
+    }
+
+    private void emitCardSearched(GameContext ctx, PlayerBoard pb, String cardId, String source, String cardName) {
+<span class="fc" id="L955">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L956">            .eventType(&quot;CARD_SEARCHED&quot;)</span>
+<span class="fc" id="L957">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L958">            .payload(Map.of(</span>
+<span class="fc" id="L959">                &quot;playerId&quot;, pb.getUserId(),</span>
+                &quot;cardId&quot;, cardId,
+<span class="fc bfc" id="L961" title="All 2 branches covered.">                &quot;cardName&quot;, cardName != null ? cardName : &quot;&quot;,</span>
+                &quot;source&quot;, source
+            ))
+<span class="fc" id="L964">            .privateEvent(true)</span>
+<span class="fc" id="L965">            .privateTargetUserId(pb.getUserId())</span>
+<span class="fc" id="L966">            .build());</span>
+<span class="fc" id="L967">    }</span>
+
+    @SuppressWarnings(&quot;unchecked&quot;)
+    private void applySuperPotion(GameContext ctx, PlayerBoard pb, String targetId, GameAction action) {
+<span class="fc" id="L971">        InPlayPokemon target = findPokemonByInstanceId(pb, targetId);</span>
+<span class="pc bpc" id="L972" title="1 of 2 branches missed.">        if (target == null) return;</span>
+<span class="fc bfc" id="L973" title="All 2 branches covered.">        if (target.getAttachedEnergies().isEmpty()) {</span>
+<span class="fc" id="L974">            fail(ctx, &quot;No Energy attached to discard for Super Potion&quot;);</span>
+<span class="fc" id="L975">            return;</span>
+        }
+<span class="fc bfc" id="L977" title="All 2 branches covered.">        List&lt;Integer&gt; energyIndices = action.extra() != null</span>
+<span class="fc" id="L978">            ? (List&lt;Integer&gt;) action.extra().get(&quot;energyIndices&quot;)</span>
+<span class="fc" id="L979">            : null;</span>
+        String discarded;
+<span class="pc bpc" id="L981" title="1 of 4 branches missed.">        if (energyIndices != null &amp;&amp; !energyIndices.isEmpty()) {</span>
+<span class="fc" id="L982">            int idx = energyIndices.get(0);</span>
+<span class="pc bpc" id="L983" title="1 of 4 branches missed.">            if (idx &lt; 0 || idx &gt;= target.getAttachedEnergies().size()) {</span>
+<span class="fc" id="L984">                fail(ctx, &quot;Invalid energy index for Super Potion&quot;);</span>
+<span class="fc" id="L985">                return;</span>
+            }
+<span class="fc" id="L987">            discarded = target.getAttachedEnergies().remove(idx);</span>
+<span class="fc" id="L988">        } else {</span>
+<span class="fc" id="L989">            discarded = target.getAttachedEnergies().remove(target.getAttachedEnergies().size() - 1);</span>
+        }
+<span class="fc" id="L991">        pb.getDiscardPile().add(discarded);</span>
+<span class="fc" id="L992">        int healed = Math.min(target.getDamage(), 60);</span>
+<span class="fc" id="L993">        target.setDamage(target.getDamage() - healed);</span>
+<span class="fc" id="L994">        target.setCurrentHp(Math.min(target.getMaxHp(), target.getCurrentHp() + healed));</span>
+<span class="fc" id="L995">    }</span>
+
+    private void applyPotion(PlayerBoard pb, String targetId, int healAmount) {
+<span class="fc" id="L998">        InPlayPokemon target = findPokemonByInstanceId(pb, targetId);</span>
+<span class="fc bfc" id="L999" title="All 2 branches covered.">        if (target == null) return;</span>
+<span class="fc" id="L1000">        int healed = Math.min(target.getDamage(), healAmount);</span>
+<span class="fc" id="L1001">        target.setDamage(target.getDamage() - healed);</span>
+<span class="fc" id="L1002">        target.setCurrentHp(Math.min(target.getMaxHp(), target.getCurrentHp() + healed));</span>
+<span class="fc" id="L1003">    }</span>
+
+    private void applySwitch(GameContext ctx, PlayerBoard pb, String replacementId) {
+<span class="fc" id="L1006">        InPlayPokemon replacement = findBenchPokemonByInstanceId(pb, replacementId);</span>
+<span class="pc bpc" id="L1007" title="1 of 4 branches missed.">        if (replacement == null || pb.getActive() == null) return;</span>
+<span class="fc" id="L1008">        InPlayPokemon old = pb.getActive();</span>
+<span class="fc" id="L1009">        pb.getBench().remove(replacement);</span>
+<span class="fc" id="L1010">        pb.setActive(replacement);</span>
+<span class="fc" id="L1011">        pb.getBench().add(old);</span>
+<span class="fc" id="L1012">        old.getStatusConditions().clear();</span>
+<span class="fc" id="L1013">        ctx.enqueueEvent(ActivePokemonEventFactory.entered(</span>
+<span class="fc" id="L1014">            ctx.getGameId(), pb.getUserId(), replacement, ActivePokemonEventFactory.SOURCE_SWITCH));</span>
+<span class="fc" id="L1015">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L1016">            .eventType(&quot;STATUS_REMOVED&quot;)</span>
+<span class="fc" id="L1017">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L1018">            .payload(Map.of(&quot;pokemonName&quot;, old.getName(), &quot;reason&quot;, &quot;SWITCH&quot;))</span>
+<span class="fc" id="L1019">            .build());</span>
+<span class="fc" id="L1020">    }</span>
+
+    private void applySupporterEffect(GameContext ctx, PlayerBoard pb, Card card, GameAction action) {
+<span class="fc" id="L1023">        String name = card.getName();</span>
+<span class="fc bfc" id="L1024" title="All 2 branches covered.">        if (name == null) return;</span>
+<span class="pc bpc" id="L1025" title="1 of 4 branches missed.">        if (name.equalsIgnoreCase(&quot;Professor Sycamore&quot;) || name.equalsIgnoreCase(&quot;Professor Juniper&quot;)) {</span>
+<span class="fc" id="L1026">            applyProfessorSycamore(ctx, pb, action.playerId());</span>
+<span class="fc bfc" id="L1027" title="All 2 branches covered.">        } else if (name.equalsIgnoreCase(&quot;Shauna&quot;)) {</span>
+<span class="fc" id="L1028">            applyShauna(ctx, pb, action.playerId());</span>
+<span class="fc bfc" id="L1029" title="All 2 branches covered.">        } else if (name.equalsIgnoreCase(&quot;Cassius&quot;)) {</span>
+<span class="fc bfc" id="L1030" title="All 2 branches covered.">            if (action.targetPokemonId() == null) {</span>
+<span class="fc" id="L1031">                fail(ctx, &quot;MISSING_PROMPT:targetInstanceId&quot;);</span>
+<span class="fc" id="L1032">                return;</span>
+            }
+<span class="fc" id="L1034">            applyCassius(ctx, pb, action.targetPokemonId());</span>
+<span class="pc bpc" id="L1035" title="1 of 2 branches missed.">        } else if (name.equalsIgnoreCase(&quot;Team Flare Grunt&quot;)) {</span>
+<span class="fc" id="L1036">            applyTeamFlareGrunt(ctx, action.playerId());</span>
+        }
+<span class="fc" id="L1038">    }</span>
+
+    private void applyProfessorSycamore(GameContext ctx, PlayerBoard pb, Long playerId) {
+<span class="fc" id="L1041">        List&lt;String&gt; discarded = new ArrayList&lt;&gt;(pb.getHand());</span>
+<span class="fc" id="L1042">        pb.getDiscardPile().addAll(discarded);</span>
+<span class="fc" id="L1043">        pb.getHand().clear();</span>
+<span class="fc" id="L1044">        drawCards(pb, 7);</span>
+<span class="fc" id="L1045">    }</span>
+
+    private void applyShauna(GameContext ctx, PlayerBoard pb, Long playerId) {
+<span class="fc" id="L1048">        pb.getDeck().addAll(pb.getHand());</span>
+<span class="fc" id="L1049">        pb.getHand().clear();</span>
+<span class="fc" id="L1050">        java.util.Collections.shuffle(pb.getDeck());</span>
+<span class="fc" id="L1051">        drawCards(pb, 5);</span>
+<span class="fc" id="L1052">    }</span>
+
+    private void drawCards(PlayerBoard pb, int count) {
+<span class="fc" id="L1055">        int drawn = Math.min(count, pb.getDeck().size());</span>
+<span class="fc bfc" id="L1056" title="All 2 branches covered.">        for (int i = 0; i &lt; drawn; i++) {</span>
+<span class="fc" id="L1057">            pb.getHand().add(pb.getDeck().remove(0));</span>
+        }
+<span class="fc" id="L1059">    }</span>
+
+    private InPlayPokemon findPokemonByInstanceId(PlayerBoard pb, String instanceId) {
+<span class="fc bfc" id="L1062" title="All 2 branches covered.">        if (instanceId == null) return null;</span>
+<span class="fc bfc" id="L1063" title="All 4 branches covered.">        if (pb.getActive() != null &amp;&amp; instanceId.equals(pb.getActive().getInstanceId())) {</span>
+<span class="fc" id="L1064">            return pb.getActive();</span>
+        }
+<span class="fc" id="L1066">        return pb.getBench().stream()</span>
+<span class="fc" id="L1067">            .filter(p -&gt; instanceId.equals(p.getInstanceId()))</span>
+<span class="fc" id="L1068">            .findFirst().orElse(null);</span>
+    }
+
+    private InPlayPokemon findPokemonByInstanceIdOrActive(PlayerBoard pb, String instanceId) {
+<span class="pc bpc" id="L1072" title="1 of 4 branches missed.">        if (instanceId == null &amp;&amp; pb.getActive() != null) return pb.getActive();</span>
+<span class="fc" id="L1073">        return findPokemonByInstanceId(pb, instanceId);</span>
+    }
+
+    private InPlayPokemon findBenchPokemonByInstanceId(PlayerBoard pb, String instanceId) {
+<span class="fc bfc" id="L1077" title="All 2 branches covered.">        if (instanceId == null) return null;</span>
+<span class="fc" id="L1078">        return pb.getBench().stream()</span>
+<span class="fc" id="L1079">            .filter(p -&gt; instanceId.equals(p.getInstanceId()))</span>
+<span class="fc" id="L1080">            .findFirst().orElse(null);</span>
+    }
+
+    private void replaceInPlay(PlayerBoard pb, InPlayPokemon old, InPlayPokemon evolved) {
+<span class="fc bfc" id="L1084" title="All 4 branches covered.">        if (pb.getActive() != null &amp;&amp; pb.getActive().getInstanceId().equals(old.getInstanceId())) {</span>
+<span class="fc" id="L1085">            pb.setActive(evolved);</span>
+        } else {
+<span class="fc" id="L1087">            int idx = -1;</span>
+<span class="fc bfc" id="L1088" title="All 2 branches covered.">            for (int i = 0; i &lt; pb.getBench().size(); i++) {</span>
+<span class="fc bfc" id="L1089" title="All 2 branches covered.">                if (pb.getBench().get(i).getInstanceId().equals(old.getInstanceId())) {</span>
+<span class="fc" id="L1090">                    idx = i;</span>
+<span class="fc" id="L1091">                    break;</span>
+                }
+            }
+<span class="fc bfc" id="L1094" title="All 2 branches covered.">            if (idx &gt;= 0) {</span>
+<span class="fc" id="L1095">                pb.getBench().set(idx, evolved);</span>
+            }
+        }
+<span class="fc" id="L1098">    }</span>
+
+    private boolean isBasicPokemon(Card card) {
+<span class="fc bfc" id="L1101" title="All 2 branches covered.">        return isPokemon(card)</span>
+<span class="fc bfc" id="L1102" title="All 2 branches covered.">            &amp;&amp; hasSubtype(card, &quot;Basic&quot;)</span>
+<span class="fc bfc" id="L1103" title="All 2 branches covered.">            &amp;&amp; !hasSubtype(card, &quot;Restored&quot;)</span>
+<span class="pc bpc" id="L1104" title="1 of 4 branches missed.">            &amp;&amp; (card.getEvolvesFrom() == null || card.getEvolvesFrom().isBlank());</span>
+    }
+
+    private boolean isEvolutionPokemon(Card card) {
+<span class="pc bpc" id="L1108" title="1 of 4 branches missed.">        return isPokemon(card) &amp;&amp; !hasSubtype(card, &quot;Basic&quot;);</span>
+    }
+
+    private boolean isPokemon(Card card) {
+<span class="fc" id="L1112">        String st = card.getSupertype();</span>
+<span class="fc bfc" id="L1113" title="All 4 branches covered.">        return &quot;Pokémon&quot;.equalsIgnoreCase(st) || &quot;Pokemon&quot;.equalsIgnoreCase(st);</span>
+    }
+
+    private boolean isItem(Card card) {
+<span class="pc bpc" id="L1117" title="1 of 4 branches missed.">        return isTrainer(card) &amp;&amp; hasSubtype(card, &quot;Item&quot;);</span>
+    }
+
+    private boolean isSupporter(Card card) {
+<span class="pc bpc" id="L1121" title="1 of 4 branches missed.">        return isTrainer(card) &amp;&amp; hasSubtype(card, &quot;Supporter&quot;);</span>
+    }
+
+    private boolean isStadium(Card card) {
+<span class="pc bpc" id="L1125" title="1 of 4 branches missed.">        return isTrainer(card) &amp;&amp; hasSubtype(card, &quot;Stadium&quot;);</span>
+    }
+
+    private boolean isTool(Card card) {
+<span class="pc bpc" id="L1129" title="1 of 4 branches missed.">        return isTrainer(card) &amp;&amp; hasSubtype(card, &quot;Pokemon Tool&quot;);</span>
+    }
+
+    private boolean isTrainer(Card card) {
+<span class="fc" id="L1133">        return &quot;Trainer&quot;.equalsIgnoreCase(card.getSupertype());</span>
+    }
+
+    private boolean hasSubtype(Card card, String subtype) {
+<span class="pc bpc" id="L1137" title="1 of 2 branches missed.">        return card.getSubtypes() != null</span>
+<span class="fc" id="L1138">            &amp;&amp; card.getSubtypes().stream()</span>
+<span class="fc bfc" id="L1139" title="All 2 branches covered.">                .anyMatch(value -&gt; normalizeCardLabel(subtype).equals(normalizeCardLabel(value)));</span>
+    }
+
+    private String normalizeCardLabel(String value) {
+<span class="fc bfc" id="L1143" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L1144">            return &quot;&quot;;</span>
+        }
+<span class="fc" id="L1146">        return Normalizer.normalize(value, Normalizer.Form.NFD)</span>
+<span class="fc" id="L1147">            .replaceAll(&quot;\\p{M}&quot;, &quot;&quot;)</span>
+<span class="fc" id="L1148">            .toLowerCase(Locale.ROOT);</span>
+    }
+
+    private PlayerBoard safeGetBoard(GameContext ctx, Long playerId) {
+        try {
+<span class="fc" id="L1153">            return ctx.getPlayerBoard(playerId);</span>
+<span class="fc" id="L1154">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L1155">            return null;</span>
+        }
+    }
+
+    private void checkAbilityKnockOuts(GameContext ctx) {
+<span class="pc bpc" id="L1160" title="2 of 4 branches missed.">        if (ctx.isFinished() || ctx.getBoard() == null) {</span>
+<span class="nc" id="L1161">            return;</span>
+        }
+<span class="fc" id="L1163">        KnockOutResolver koResolver = new KnockOutResolver(new VictoryConditionChecker(), handlerRegistry);</span>
+<span class="fc" id="L1164">        List&lt;PlayerBoard&gt; boards = List.of(</span>
+<span class="fc" id="L1165">            ctx.getBoard().getPlayer1Board(),</span>
+<span class="fc" id="L1166">            ctx.getBoard().getPlayer2Board()</span>
+        );
+<span class="fc bfc" id="L1168" title="All 2 branches covered.">        for (PlayerBoard board : boards) {</span>
+<span class="pc bpc" id="L1169" title="1 of 2 branches missed.">            if (ctx.isFinished()) break;</span>
+<span class="fc bfc" id="L1170" title="All 4 branches covered.">            if (board.getActive() != null &amp;&amp; board.getActive().getCurrentHp() &lt;= 0) {</span>
+<span class="fc" id="L1171">                koResolver.resolveIfKnockedOut(ctx, board.getActive(), null);</span>
+            }
+<span class="fc bfc" id="L1173" title="All 2 branches covered.">            for (InPlayPokemon bench : new ArrayList&lt;&gt;(board.getBench())) {</span>
+<span class="pc bpc" id="L1174" title="1 of 2 branches missed.">                if (ctx.isFinished()) break;</span>
+<span class="pc bpc" id="L1175" title="1 of 2 branches missed.">                if (bench.getCurrentHp() &lt;= 0) {</span>
+<span class="fc" id="L1176">                    koResolver.resolveIfKnockedOut(ctx, bench, null);</span>
+                }
+<span class="fc" id="L1178">            }</span>
+<span class="fc" id="L1179">        }</span>
+<span class="fc" id="L1180">    }</span>
+
+    private void fail(GameContext ctx, String message) {
+<span class="fc" id="L1183">        ctx.setLastResult(GameActionResult.failure(message));</span>
+<span class="fc" id="L1184">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

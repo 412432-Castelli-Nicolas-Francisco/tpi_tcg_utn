@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MessageSanitizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.shared.util</a> &gt; <span class="el_source">MessageSanitizer.java</span></div><h1>MessageSanitizer.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.shared.util;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.text.Normalizer;
+
+public final class MessageSanitizer {
+
+    private MessageSanitizer() {
+    }
+
+    public static String sanitize(String rawMessage, int maxLength) {
+<span class="fc bfc" id="L14" title="All 2 branches covered.">        if (rawMessage == null) {</span>
+<span class="fc" id="L15">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Message is required&quot;);</span>
+        }
+<span class="fc" id="L17">        String normalized = Normalizer.normalize(rawMessage, Normalizer.Form.NFKC)</span>
+<span class="fc" id="L18">            .replaceAll(&quot;[\\p{Cc}&amp;&amp;[^\\r\\n\\t]]&quot;, &quot;&quot;)</span>
+<span class="fc" id="L19">            .replaceAll(&quot;\\s+&quot;, &quot; &quot;)</span>
+<span class="fc" id="L20">            .trim();</span>
+<span class="fc bfc" id="L21" title="All 2 branches covered.">        if (normalized.isEmpty()) {</span>
+<span class="fc" id="L22">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Message is required&quot;);</span>
+        }
+<span class="fc bfc" id="L24" title="All 2 branches covered.">        if (normalized.length() &gt; maxLength) {</span>
+<span class="fc" id="L25">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,</span>
+                &quot;Message cannot exceed &quot; + maxLength + &quot; characters&quot;);
+        }
+<span class="fc" id="L28">        return normalized;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

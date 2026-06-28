@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RaichuCircleCircuitHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.cards.xy1</a> &gt; <span class="el_source">RaichuCircleCircuitHandler.java</span></div><h1>RaichuCircleCircuitHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+
+/**
+ * Raichu — xy1-43.
+ *
+ * Circle Circuit:
+ *   &quot;This attack does 20 damage times the number of your Benched Pokémon.&quot;
+ *
+ * The {@code damage} field is {@code &quot;20×&quot;} and the parsed {@link
+ * ar.edu.utn.frc.tup.piii.game.engine.model.DamageType} is {@code TIMES}, so
+ * {@link ar.edu.utn.frc.tup.piii.game.engine.service.DamageCalculator}
+ * computes the final damage as {@code base × bonusDamage = 20 × bonusDamage}.
+ * Without a card-specific handler {@code bonusDamage} stays at its default
+ * (0) and the attack does no damage.
+ *
+ * This handler sets {@code bonusDamage} to the attacker's bench size right
+ * before damage calculation, completing the formula.
+ *
+ * &lt;p&gt;See {@code plan-latencia/06-bug-circle-circuit-bench-damage.md} for the
+ * full story.
+ */
+<span class="fc" id="L26">public class RaichuCircleCircuitHandler extends Xy1CardHandler {</span>
+
+    private static final String CARD_ID = &quot;xy1-43&quot;;
+    private static final String ATTACK_NAME = &quot;Circle Circuit&quot;;
+
+    @Override
+    public String getCardId() {
+<span class="fc" id="L33">        return CARD_ID;</span>
+    }
+
+    @Override
+    public void onBeforeWeaknessCalculation(AttackRequest request, GameContext ctx) {
+<span class="fc bfc" id="L38" title="All 6 branches covered.">        if (!isThisAttack(request, ATTACK_NAME) || ctx == null || ctx.getBoard() == null) {</span>
+<span class="fc" id="L39">            return;</span>
+        }
+<span class="fc" id="L41">        Long attackerId = request.getAttackerPlayerId();</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (attackerId == null) {</span>
+<span class="fc" id="L43">            return;</span>
+        }
+<span class="fc" id="L45">        PlayerBoard attackerBoard = ctx.getBoard().getBoard(attackerId);</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        if (attackerBoard == null) {</span>
+<span class="nc" id="L47">            return;</span>
+        }
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        int benchSize = attackerBoard.getBench() == null ? 0 : attackerBoard.getBench().size();</span>
+<span class="fc" id="L50">        request.setBonusDamage(benchSize);</span>
+<span class="fc" id="L51">        request.getResult().setBonusDamage(benchSize);</span>
+<span class="fc" id="L52">        request.getExtra().put(&quot;narrationSourceKey&quot;, &quot;BENCH_MULTIPLIER&quot;);</span>
+<span class="fc" id="L53">        request.getExtra().put(&quot;narrationCount&quot;, benchSize);</span>
+<span class="fc" id="L54">        request.getExtra().put(&quot;narrationUnitAmount&quot;, request.getBaseDamage());</span>
+<span class="fc" id="L55">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

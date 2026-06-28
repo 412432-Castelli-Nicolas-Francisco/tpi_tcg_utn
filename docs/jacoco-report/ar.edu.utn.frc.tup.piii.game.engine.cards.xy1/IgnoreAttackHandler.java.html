@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>IgnoreAttackHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.cards.xy1</a> &gt; <span class="el_source">IgnoreAttackHandler.java</span></div><h1>IgnoreAttackHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+
+abstract class IgnoreAttackHandler extends Xy1CardHandler {
+
+    private final String cardId;
+    private final String attackName;
+    private final boolean ignoreWeakness;
+    private final boolean ignoreResistance;
+    private final boolean ignoreDefenderEffects;
+
+    protected IgnoreAttackHandler(
+        String cardId,
+        String attackName,
+        boolean ignoreWeakness,
+        boolean ignoreResistance,
+        boolean ignoreDefenderEffects
+<span class="fc" id="L20">    ) {</span>
+<span class="fc" id="L21">        this.cardId = cardId;</span>
+<span class="fc" id="L22">        this.attackName = attackName;</span>
+<span class="fc" id="L23">        this.ignoreWeakness = ignoreWeakness;</span>
+<span class="fc" id="L24">        this.ignoreResistance = ignoreResistance;</span>
+<span class="fc" id="L25">        this.ignoreDefenderEffects = ignoreDefenderEffects;</span>
+<span class="fc" id="L26">    }</span>
+
+    @Override
+    public String getCardId() {
+<span class="fc" id="L30">        return cardId;</span>
+    }
+
+    @Override
+    public void onBeforeWeaknessCalculation(AttackRequest request, GameContext ctx) {
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (!isThisAttack(request, attackName)) {</span>
+<span class="fc" id="L36">            return;</span>
+        }
+<span class="fc" id="L38">        request.setIgnoreWeakness(ignoreWeakness);</span>
+<span class="fc" id="L39">        request.setIgnoreResistance(ignoreResistance);</span>
+<span class="fc" id="L40">        request.setIgnoreDefenderEffects(ignoreDefenderEffects);</span>
+<span class="fc" id="L41">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

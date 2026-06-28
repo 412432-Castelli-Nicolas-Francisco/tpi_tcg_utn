@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DeckServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.decks.service</a> &gt; <span class="el_source">DeckServiceImpl.java</span></div><h1>DeckServiceImpl.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.decks.service;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
+import ar.edu.utn.frc.tup.piii.decks.dto.DeckCreateRequest;
+import ar.edu.utn.frc.tup.piii.decks.dto.DeckDetailResponse;
+import ar.edu.utn.frc.tup.piii.decks.dto.DeckResponse;
+import ar.edu.utn.frc.tup.piii.decks.dto.DeckUpdateRequest;
+import ar.edu.utn.frc.tup.piii.decks.dto.ValidationResponse;
+import ar.edu.utn.frc.tup.piii.decks.entity.Deck;
+import ar.edu.utn.frc.tup.piii.decks.entity.DeckCard;
+import ar.edu.utn.frc.tup.piii.decks.repository.DeckCardRepository;
+import ar.edu.utn.frc.tup.piii.decks.repository.DeckRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L28">@Slf4j</span>
+@Transactional(readOnly = true)
+public class DeckServiceImpl implements DeckService {
+
+    private final DeckRepository deckRepository;
+    private final DeckCardRepository deckCardRepository;
+    private final CardRepository cardRepository;
+    private final DeckValidationService deckValidationService;
+    private final StarterDeckFactory starterDeckFactory;
+
+    private static final int MAX_DECKS_PER_USER = 20;
+
+    @Override
+    @Transactional
+    public DeckResponse createDeck(Long userId, DeckCreateRequest request) {
+<span class="fc" id="L43">        log.debug(&quot;createDeck userId={} name={}&quot;, userId, request.name());</span>
+<span class="fc" id="L44">        long userDeckCount = deckRepository.findByUserId(userId).size();</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (userDeckCount &gt;= MAX_DECKS_PER_USER) {</span>
+<span class="fc" id="L46">            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,</span>
+                &quot;DECK_LIMIT_REACHED: user cannot have more than &quot; + MAX_DECKS_PER_USER + &quot; decks&quot;);
+        }
+<span class="fc" id="L49">        Deck deck = Deck.builder()</span>
+<span class="fc" id="L50">            .userId(userId)</span>
+<span class="fc" id="L51">            .name(request.name())</span>
+<span class="fc" id="L52">            .description(request.description())</span>
+<span class="fc" id="L53">            .isFavorite(false)</span>
+<span class="fc" id="L54">            .isStarter(false)</span>
+<span class="fc" id="L55">            .build();</span>
+<span class="fc" id="L56">        deck = deckRepository.save(deck);</span>
+
+<span class="fc" id="L58">        List&lt;DeckCard&gt; newCards = List.of();</span>
+<span class="pc bpc" id="L59" title="1 of 4 branches missed.">        if (request.cards() != null &amp;&amp; !request.cards().isEmpty()) {</span>
+<span class="fc" id="L60">            final Long savedDeckId = deck.getId();</span>
+<span class="fc" id="L61">            newCards = request.cards().stream()</span>
+<span class="fc" id="L62">                .map(e -&gt; DeckCard.builder()</span>
+<span class="fc" id="L63">                    .deckId(savedDeckId)</span>
+<span class="fc" id="L64">                    .cardId(e.cardId())</span>
+<span class="fc" id="L65">                    .quantity(e.quantity())</span>
+<span class="fc" id="L66">                    .build())</span>
+<span class="fc" id="L67">                .toList();</span>
+<span class="fc" id="L68">            deckCardRepository.saveAll(newCards);</span>
+        }
+
+<span class="fc" id="L71">        int total = newCards.stream().mapToInt(DeckCard::getQuantity).sum();</span>
+<span class="fc" id="L72">        Map&lt;String, Card&gt; cardMap = loadCardMap(newCards);</span>
+<span class="fc" id="L73">        ValidationResponse validation = deckValidationService.validate(newCards, cardMap);</span>
+<span class="fc" id="L74">        return toDeckResponse(deck, total, validation, cardMap);</span>
+    }
+
+    @Override
+    public List&lt;DeckResponse&gt; getDecksByUser(Long userId) {
+<span class="fc" id="L79">        log.debug(&quot;getDecksByUser userId={}&quot;, userId);</span>
+<span class="fc" id="L80">        return deckRepository.findByUserId(userId).stream()</span>
+<span class="fc" id="L81">            .map(deck -&gt; {</span>
+<span class="fc" id="L82">                List&lt;DeckCard&gt; deckCards = deckCardRepository.findByDeckId(deck.getId());</span>
+<span class="fc" id="L83">                Map&lt;String, Card&gt; cardMap = loadCardMap(deckCards);</span>
+<span class="fc" id="L84">                ValidationResponse validation = deckValidationService.validate(deckCards, cardMap);</span>
+<span class="fc" id="L85">                int total = deckCards.stream().mapToInt(DeckCard::getQuantity).sum();</span>
+<span class="fc" id="L86">                return toDeckResponse(deck, total, validation, cardMap);</span>
+            })
+<span class="fc" id="L88">            .sorted((a, b) -&gt; Boolean.compare(b.isFavorite(), a.isFavorite()))</span>
+<span class="fc" id="L89">            .toList();</span>
+    }
+
+    @Override
+    public DeckDetailResponse getDeckById(Long deckId, Long userId) {
+<span class="fc" id="L94">        log.debug(&quot;getDeckById deckId={} userId={}&quot;, deckId, userId);</span>
+<span class="fc" id="L95">        Deck deck = requireDeckReadAccess(deckId, userId);</span>
+<span class="fc" id="L96">        List&lt;DeckCard&gt; deckCards = deckCardRepository.findByDeckId(deckId);</span>
+<span class="fc" id="L97">        Map&lt;String, Card&gt; cardMap = loadCardMap(deckCards);</span>
+<span class="fc" id="L98">        ValidationResponse validation = deckValidationService.validate(deckCards, cardMap);</span>
+<span class="fc" id="L99">        return toDeckDetailResponse(deck, deckCards, cardMap, validation);</span>
+    }
+
+    @Override
+    @Transactional
+    public DeckDetailResponse updateDeck(Long deckId, Long userId, DeckUpdateRequest request) {
+<span class="fc" id="L105">        log.debug(&quot;updateDeck deckId={} userId={}&quot;, deckId, userId);</span>
+<span class="fc" id="L106">        Deck deck = requireDeckOwnership(deckId, userId);</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        if (deck.isStarter()) {</span>
+<span class="nc" id="L108">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;CANNOT_MODIFY_STARTER_DECK&quot;);</span>
+        }
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (request.name() != null) {</span>
+<span class="fc" id="L111">            deck.setName(request.name());</span>
+        }
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (request.description() != null) {</span>
+<span class="fc" id="L114">            deck.setDescription(request.description());</span>
+        }
+<span class="fc" id="L116">        deck = deckRepository.save(deck);</span>
+
+<span class="fc" id="L118">        deckCardRepository.deleteByDeckId(deckId);</span>
+<span class="fc" id="L119">        deckCardRepository.flush();</span>
+
+<span class="fc" id="L121">        List&lt;DeckCard&gt; newCards = List.of();</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (request.cards() != null) {</span>
+<span class="fc" id="L123">            final Long savedDeckId = deck.getId();</span>
+<span class="fc" id="L124">            newCards = request.cards().stream()</span>
+<span class="fc" id="L125">                .map(e -&gt; DeckCard.builder()</span>
+<span class="fc" id="L126">                    .deckId(savedDeckId)</span>
+<span class="fc" id="L127">                    .cardId(e.cardId())</span>
+<span class="fc" id="L128">                    .quantity(e.quantity())</span>
+<span class="fc" id="L129">                    .build())</span>
+<span class="fc" id="L130">                .toList();</span>
+<span class="fc" id="L131">            deckCardRepository.saveAll(newCards);</span>
+        }
+
+<span class="fc" id="L134">        Map&lt;String, Card&gt; cardMap = loadCardMap(newCards);</span>
+<span class="fc" id="L135">        ValidationResponse validation = deckValidationService.validate(newCards, cardMap);</span>
+<span class="fc" id="L136">        return toDeckDetailResponse(deck, newCards, cardMap, validation);</span>
+    }
+
+    @Override
+    @Transactional
+    public void deleteDeck(Long deckId, Long userId) {
+<span class="fc" id="L142">        log.debug(&quot;deleteDeck deckId={} userId={}&quot;, deckId, userId);</span>
+<span class="fc" id="L143">        Deck deck = requireDeckOwnership(deckId, userId);</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (deck.isStarter()) {</span>
+<span class="fc" id="L145">            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, &quot;CANNOT_DELETE_STARTER&quot;);</span>
+        }
+<span class="fc" id="L147">        deck.setDeletedAt(LocalDateTime.now());</span>
+<span class="fc" id="L148">        deckRepository.save(deck);</span>
+<span class="fc" id="L149">    }</span>
+
+    @Override
+    public ValidationResponse validateDeck(Long deckId, Long userId) {
+<span class="fc" id="L153">        log.debug(&quot;validateDeck deckId={} userId={}&quot;, deckId, userId);</span>
+<span class="fc" id="L154">        Deck deck = requireDeckReadAccess(deckId, userId);</span>
+<span class="fc" id="L155">        List&lt;DeckCard&gt; deckCards = deckCardRepository.findByDeckId(deck.getId());</span>
+<span class="fc" id="L156">        Map&lt;String, Card&gt; cardMap = loadCardMap(deckCards);</span>
+<span class="fc" id="L157">        return deckValidationService.validate(deckCards, cardMap);</span>
+    }
+
+    @Override
+    @Transactional
+    public Boolean toggleFavorite(Long deckId, Long userId) {
+<span class="fc" id="L163">        log.debug(&quot;toggleFavorite deckId={} userId={}&quot;, deckId, userId);</span>
+<span class="fc" id="L164">        Deck deck = requireDeckOwnership(deckId, userId);</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        boolean newState = !deck.isFavorite();</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (newState) {</span>
+<span class="fc" id="L167">            deckRepository.findByUserIdAndIsFavoriteTrue(userId)</span>
+<span class="pc bpc" id="L168" title="1 of 2 branches missed.">                .filter(prev -&gt; !prev.getId().equals(deckId))</span>
+<span class="fc" id="L169">                .ifPresent(prev -&gt; {</span>
+<span class="fc" id="L170">                    prev.setFavorite(false);</span>
+<span class="fc" id="L171">                    deckRepository.save(prev);</span>
+<span class="fc" id="L172">                });</span>
+        }
+<span class="fc" id="L174">        deck.setFavorite(newState);</span>
+<span class="fc" id="L175">        deckRepository.save(deck);</span>
+<span class="fc" id="L176">        return newState;</span>
+    }
+
+    @Override
+    public List&lt;DeckResponse&gt; getStarters() {
+<span class="fc" id="L181">        log.debug(&quot;getStarters&quot;);</span>
+<span class="fc" id="L182">        return deckRepository.findByIsStarterTrue().stream()</span>
+<span class="fc" id="L183">            .map(deck -&gt; {</span>
+<span class="fc" id="L184">                List&lt;DeckCard&gt; deckCards = deckCardRepository.findByDeckId(deck.getId());</span>
+<span class="fc" id="L185">                Map&lt;String, Card&gt; cardMap = loadCardMap(deckCards);</span>
+<span class="fc" id="L186">                ValidationResponse validation = deckValidationService.validate(deckCards, cardMap);</span>
+<span class="fc" id="L187">                int total = deckCards.stream().mapToInt(DeckCard::getQuantity).sum();</span>
+<span class="fc" id="L188">                return toDeckResponse(deck, total, validation, cardMap);</span>
+            })
+<span class="fc" id="L190">            .toList();</span>
+    }
+
+    @Override
+    @Transactional
+    public DeckResponse copyStarter(Long starterId, Long userId) {
+<span class="fc" id="L196">        log.debug(&quot;copyStarter starterId={} userId={}&quot;, starterId, userId);</span>
+<span class="fc" id="L197">        Deck starter = deckRepository.findById(starterId)</span>
+<span class="pc" id="L198">            .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;DECK_NOT_FOUND&quot;));</span>
+<span class="pc bpc" id="L199" title="1 of 2 branches missed.">        if (!starter.isStarter()) {</span>
+<span class="nc" id="L200">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;DECK_IS_NOT_STARTER&quot;);</span>
+        }
+
+<span class="fc" id="L203">        Deck copy = Deck.builder()</span>
+<span class="fc" id="L204">            .userId(userId)</span>
+<span class="fc" id="L205">            .name(&quot;Copy of &quot; + starter.getName())</span>
+<span class="fc" id="L206">            .description(starter.getDescription())</span>
+<span class="fc" id="L207">            .isFavorite(false)</span>
+<span class="fc" id="L208">            .isStarter(false)</span>
+<span class="fc" id="L209">            .build();</span>
+<span class="fc" id="L210">        copy = deckRepository.save(copy);</span>
+
+<span class="fc" id="L212">        List&lt;DeckCard&gt; starterCards = deckCardRepository.findByDeckId(starterId);</span>
+<span class="fc" id="L213">        final Long copyId = copy.getId();</span>
+<span class="fc" id="L214">        List&lt;DeckCard&gt; copiedCards = starterCards.stream()</span>
+<span class="fc" id="L215">            .map(sc -&gt; DeckCard.builder()</span>
+<span class="fc" id="L216">                .deckId(copyId)</span>
+<span class="fc" id="L217">                .cardId(sc.getCardId())</span>
+<span class="fc" id="L218">                .quantity(sc.getQuantity())</span>
+<span class="fc" id="L219">                .build())</span>
+<span class="fc" id="L220">            .toList();</span>
+<span class="fc" id="L221">        deckCardRepository.saveAll(copiedCards);</span>
+
+<span class="fc" id="L223">        Map&lt;String, Card&gt; cardMap = loadCardMap(copiedCards);</span>
+<span class="fc" id="L224">        ValidationResponse validation = deckValidationService.validate(copiedCards, cardMap);</span>
+<span class="fc" id="L225">        int total = copiedCards.stream().mapToInt(DeckCard::getQuantity).sum();</span>
+<span class="fc" id="L226">        return toDeckResponse(copy, total, validation, cardMap);</span>
+    }
+
+    @Override
+    @Transactional
+    public void assignStarterDecksToUser(Long userId) {
+<span class="fc" id="L232">        List&lt;Card&gt; allCards = cardRepository.findAll();</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        if (allCards.isEmpty()) {</span>
+<span class="fc" id="L234">            throw new IllegalStateException(&quot;No cards available to build starter decks&quot;);</span>
+        }
+<span class="fc" id="L236">        starterDeckFactory.createAndPersist(userId, allCards);</span>
+<span class="fc" id="L237">        log.info(&quot;assignStarterDecksToUser completed for userId={}&quot;, userId);</span>
+<span class="fc" id="L238">    }</span>
+
+    // --- helpers ---
+
+    private Deck requireDeckExists(Long deckId) {
+<span class="fc" id="L243">        return deckRepository.findById(deckId)</span>
+<span class="pc" id="L244">            .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;DECK_NOT_FOUND&quot;));</span>
+    }
+
+    private Deck requireDeckReadAccess(Long deckId, Long userId) {
+<span class="fc" id="L248">        Deck deck = requireDeckExists(deckId);</span>
+<span class="fc bfc" id="L249" title="All 4 branches covered.">        if (!deck.isStarter() &amp;&amp; !deck.getUserId().equals(userId)) {</span>
+<span class="fc" id="L250">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;DECK_ACCESS_DENIED&quot;);</span>
+        }
+<span class="fc" id="L252">        return deck;</span>
+    }
+
+    private Deck requireDeckOwnership(Long deckId, Long userId) {
+<span class="fc" id="L256">        Deck deck = requireDeckExists(deckId);</span>
+<span class="fc bfc" id="L257" title="All 4 branches covered.">        if (deck.getUserId() == null || !deck.getUserId().equals(userId)) {</span>
+<span class="fc" id="L258">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;DECK_ACCESS_DENIED&quot;);</span>
+        }
+<span class="fc" id="L260">        return deck;</span>
+    }
+
+    private Map&lt;String, Card&gt; loadCardMap(List&lt;DeckCard&gt; deckCards) {
+<span class="fc bfc" id="L264" title="All 2 branches covered.">        if (deckCards.isEmpty()) {</span>
+<span class="fc" id="L265">            return Map.of();</span>
+        }
+<span class="fc" id="L267">        List&lt;String&gt; cardIds = deckCards.stream().map(DeckCard::getCardId).distinct().toList();</span>
+<span class="fc" id="L268">        return cardRepository.findAllById(cardIds).stream()</span>
+<span class="fc" id="L269">            .collect(Collectors.toMap(Card::getId, c -&gt; c));</span>
+    }
+
+    private DeckResponse toDeckResponse(Deck deck, int cardCount, ValidationResponse validation,
+                                         Map&lt;String, Card&gt; cardMap) {
+<span class="fc" id="L274">        List&lt;String&gt; previewUrls = cardMap.values().stream()</span>
+<span class="pc bpc" id="L275" title="1 of 2 branches missed.">            .filter(c -&gt; c.getImageSmallUrl() != null)</span>
+<span class="fc" id="L276">            .map(Card::getImageSmallUrl)</span>
+<span class="fc" id="L277">            .distinct()</span>
+<span class="fc" id="L278">            .limit(4)</span>
+<span class="fc" id="L279">            .toList();</span>
+<span class="fc" id="L280">        return new DeckResponse(</span>
+<span class="fc" id="L281">            deck.getId(),</span>
+<span class="fc" id="L282">            deck.getName(),</span>
+            cardCount,
+<span class="fc" id="L284">            deck.isFavorite(),</span>
+<span class="fc" id="L285">            deck.isStarter(),</span>
+<span class="fc" id="L286">            validation.valid(),</span>
+<span class="fc" id="L287">            validation.errors(),</span>
+            previewUrls
+        );
+    }
+
+    private DeckDetailResponse toDeckDetailResponse(Deck deck, List&lt;DeckCard&gt; deckCards,
+                                                     Map&lt;String, Card&gt; cardMap,
+                                                     ValidationResponse validation) {
+<span class="fc" id="L295">        int total = deckCards.stream().mapToInt(DeckCard::getQuantity).sum();</span>
+<span class="fc" id="L296">        List&lt;DeckDetailResponse.DeckCardDetail&gt; details = deckCards.stream()</span>
+<span class="fc" id="L297">            .map(dc -&gt; {</span>
+<span class="fc" id="L298">                Card card = cardMap.get(dc.getCardId());</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">                String cardName = card != null ? card.getName() : dc.getCardId();</span>
+<span class="fc bfc" id="L300" title="All 2 branches covered.">                String rarity = card != null ? card.getRarity() : null;</span>
+<span class="fc bfc" id="L301" title="All 2 branches covered.">                String imageUrl = card != null ? card.getImageSmallUrl() : null;</span>
+<span class="fc" id="L302">                return new DeckDetailResponse.DeckCardDetail(dc.getCardId(), cardName, dc.getQuantity(), rarity, imageUrl);</span>
+            })
+<span class="fc" id="L304">            .toList();</span>
+<span class="fc" id="L305">        return new DeckDetailResponse(</span>
+<span class="fc" id="L306">            deck.getId(),</span>
+<span class="fc" id="L307">            deck.getName(),</span>
+<span class="fc" id="L308">            deck.getDescription(),</span>
+            total,
+<span class="fc" id="L310">            deck.isFavorite(),</span>
+<span class="fc" id="L311">            deck.isStarter(),</span>
+<span class="fc" id="L312">            validation.valid(),</span>
+<span class="fc" id="L313">            validation.errors(),</span>
+            details
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

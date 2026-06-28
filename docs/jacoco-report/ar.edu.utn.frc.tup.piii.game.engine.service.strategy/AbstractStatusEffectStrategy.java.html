@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AbstractStatusEffectStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service.strategy</a> &gt; <span class="el_source">AbstractStatusEffectStrategy.java</span></div><h1>AbstractStatusEffectStrategy.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
+
+import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+
+/**
+ * Shared base for the 5 status-applying strategies. Each concrete subclass binds
+ * an EffectType (APPLY_*) to its corresponding StatusCondition. The status is
+ * applied to the defender via StatusEffectManager — Slurpuff's Sweet Veil
+ * (handler-based ability) can still intercept and block the application.
+ */
+abstract class AbstractStatusEffectStrategy implements AttackEffectStrategy {
+
+    private final EffectType type;
+    private final StatusCondition condition;
+
+<span class="fc" id="L16">    AbstractStatusEffectStrategy(EffectType type, StatusCondition condition) {</span>
+<span class="fc" id="L17">        this.type = type;</span>
+<span class="fc" id="L18">        this.condition = condition;</span>
+<span class="fc" id="L19">    }</span>
+
+    @Override
+    public final EffectType type() {
+<span class="fc" id="L23">        return type;</span>
+    }
+
+    @Override
+    public final void apply(EffectContext ctx) {
+<span class="fc bfc" id="L28" title="All 4 branches covered.">        if (ctx.defender() == null || ctx.statusManager() == null) {</span>
+<span class="fc" id="L29">            return;</span>
+        }
+<span class="fc" id="L31">        ctx.statusManager().applyStatus(ctx.defender(), condition, ctx.game());</span>
+<span class="fc" id="L32">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

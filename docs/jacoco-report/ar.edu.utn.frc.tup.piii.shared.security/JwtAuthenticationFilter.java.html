@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JwtAuthenticationFilter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.shared.security</a> &gt; <span class="el_source">JwtAuthenticationFilter.java</span></div><h1>JwtAuthenticationFilter.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.shared.security;
+
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.auth.service.JwtBlacklistService;
+import ar.edu.utn.frc.tup.piii.auth.service.JwtTokenProvider;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.time.LocalDateTime;
+
+<span class="fc" id="L22">@Slf4j</span>
+@Component
+@RequiredArgsConstructor
+public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    private final JwtTokenProvider jwtTokenProvider;
+    private final JwtBlacklistService jwtBlacklistService;
+    private final UserRepository userRepository;
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain filterChain) throws ServletException, IOException {
+<span class="fc" id="L35">        String token = extractToken(request);</span>
+
+<span class="fc bfc" id="L37" title="All 4 branches covered.">        if (token != null &amp;&amp; jwtTokenProvider.validateToken(token)) {</span>
+<span class="fc" id="L38">            String jti = jwtTokenProvider.extractJti(token);</span>
+
+<span class="fc bfc" id="L40" title="All 2 branches covered.">            if (jwtBlacklistService.isBlacklisted(jti)) {</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">                if (&quot;DISPLACED&quot;.equals(jwtBlacklistService.getBlacklistReason(jti))) {</span>
+<span class="fc" id="L42">                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);</span>
+<span class="fc" id="L43">                    response.setContentType(&quot;application/json;charset=UTF-8&quot;);</span>
+<span class="fc" id="L44">                    response.getWriter().write(</span>
+<span class="fc" id="L45">                            &quot;{\&quot;timestamp\&quot;:\&quot;&quot; + LocalDateTime.now() + &quot;\&quot;,&quot; +</span>
+                            &quot;\&quot;status\&quot;:401,&quot; +
+                            &quot;\&quot;error\&quot;:\&quot;SESSION_DISPLACED\&quot;,&quot; +
+                            &quot;\&quot;message\&quot;:\&quot;Tu sesión fue cerrada porque iniciaste sesión desde otro dispositivo.\&quot;}&quot;
+                    );
+<span class="fc" id="L50">                    return;</span>
+                }
+                // Otras razones (logout normal): no setear auth, Spring devuelve 401
+            } else {
+                try {
+<span class="fc" id="L55">                    Long userId = jwtTokenProvider.extractUserId(token);</span>
+<span class="fc" id="L56">                    UserDetails user = userRepository.findById(userId).orElse(null);</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">                    if (user != null) {</span>
+<span class="fc" id="L58">                        UsernamePasswordAuthenticationToken auth =</span>
+<span class="fc" id="L59">                                new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());</span>
+<span class="fc" id="L60">                        auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));</span>
+<span class="fc" id="L61">                        SecurityContextHolder.getContext().setAuthentication(auth);</span>
+                    }
+<span class="fc" id="L63">                } catch (Exception e) {</span>
+<span class="fc" id="L64">                    log.debug(&quot;Could not authenticate from JWT: {}&quot;, e.getMessage());</span>
+<span class="fc" id="L65">                }</span>
+            }
+        }
+
+<span class="fc" id="L69">        filterChain.doFilter(request, response);</span>
+<span class="fc" id="L70">    }</span>
+
+    private String extractToken(HttpServletRequest request) {
+<span class="fc" id="L73">        String header = request.getHeader(&quot;Authorization&quot;);</span>
+<span class="fc bfc" id="L74" title="All 4 branches covered.">        if (header != null &amp;&amp; header.startsWith(&quot;Bearer &quot;)) {</span>
+<span class="fc" id="L75">            return header.substring(7);</span>
+        }
+<span class="fc" id="L77">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

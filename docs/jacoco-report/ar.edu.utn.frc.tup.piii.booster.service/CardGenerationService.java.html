@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CardGenerationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.booster.service</a> &gt; <span class="el_source">CardGenerationService.java</span></div><h1>CardGenerationService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.booster.service;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
+import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPack;
+import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPackCard;
+import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackCardRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L23">@Slf4j</span>
+public class CardGenerationService {
+
+    private final BoosterPackCardRepository boosterPackCardRepository;
+    private final CardRepository cardRepository;
+
+    public List&lt;Card&gt; generate(BoosterPack pack) {
+<span class="fc" id="L30">        JsonNode dist = pack.getRarityDistribution();</span>
+<span class="fc" id="L31">        List&lt;Card&gt; result = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L33">        Iterator&lt;Map.Entry&lt;String, JsonNode&gt;&gt; fields = dist.fields();</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        while (fields.hasNext()) {</span>
+<span class="fc" id="L35">            Map.Entry&lt;String, JsonNode&gt; entry = fields.next();</span>
+<span class="fc" id="L36">            String rarity = entry.getKey();</span>
+<span class="fc" id="L37">            int count = entry.getValue().asInt(0);</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">            if (count == 0) continue;</span>
+
+            // Rare Holo cards are not tracked in collection/deck/game, so their slot
+            // falls back to the Rare pool to avoid showing effects with no downstream support.
+<span class="fc bfc" id="L42" title="All 2 branches covered.">            String poolRarity = &quot;Rare Holo&quot;.equals(rarity) ? &quot;Rare&quot; : rarity;</span>
+<span class="fc" id="L43">            List&lt;BoosterPackCard&gt; pool = boosterPackCardRepository.findByBoosterPackIdAndRarity(pack.getId(), poolRarity);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">            if (pool.isEmpty()) {</span>
+<span class="fc" id="L45">                log.debug(&quot;No cards found for rarity {} in pack {}&quot;, rarity, pack.getId());</span>
+<span class="fc" id="L46">                continue;</span>
+            }
+
+            // When redirecting to a shared pool, exclude already-selected cards to avoid duplicates.
+<span class="fc bfc" id="L50" title="All 2 branches covered.">            if (!poolRarity.equals(rarity)) {</span>
+<span class="fc" id="L51">                Set&lt;String&gt; selectedIds = result.stream().map(Card::getId).collect(Collectors.toSet());</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">                pool = pool.stream().filter(bpc -&gt; !selectedIds.contains(bpc.getCardId())).collect(Collectors.toList());</span>
+            }
+
+<span class="fc" id="L55">            Collections.shuffle(pool);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">            for (int i = 0; i &lt; Math.min(count, pool.size()); i++) {</span>
+<span class="fc" id="L57">                cardRepository.findById(pool.get(i).getCardId()).ifPresent(result::add);</span>
+            }
+<span class="fc" id="L59">        }</span>
+
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (result.isEmpty()) {</span>
+<span class="fc" id="L62">            log.warn(&quot;Rarity distribution yielded no cards for pack {} — using random fallback&quot;, pack.getId());</span>
+<span class="fc" id="L63">            List&lt;BoosterPackCard&gt; all = boosterPackCardRepository.findAll().stream()</span>
+<span class="fc" id="L64">                    .filter(bpc -&gt; bpc.getBoosterPackId().equals(pack.getId()))</span>
+<span class="fc" id="L65">                    .collect(java.util.stream.Collectors.toList());</span>
+<span class="fc" id="L66">            Collections.shuffle(all);</span>
+<span class="fc" id="L67">            all.stream()</span>
+<span class="fc" id="L68">                    .limit(pack.getCardsPerPack())</span>
+<span class="fc" id="L69">                    .forEach(bpc -&gt; cardRepository.findById(bpc.getCardId()).ifPresent(result::add));</span>
+        }
+
+<span class="fc" id="L72">        log.debug(&quot;Generated {} cards for pack {}&quot;, result.size(), pack.getId());</span>
+<span class="fc" id="L73">        return result;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

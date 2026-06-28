@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>YveltalYCycloneHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.cards.xy1</a> &gt; <span class="el_source">YveltalYCycloneHandler.java</span></div><h1>YveltalYCycloneHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class YveltalYCycloneHandler extends Xy1CardHandler {
+
+    private static final String ATTACK = &quot;Y Cyclone&quot;;
+    private static final String APPLIED_KEY = &quot;YVELTAL_Y_CYCLONE_APPLIED&quot;;
+    private static final String ENERGY_MOVE_REQUESTED = &quot;ENERGY_MOVE_REQUESTED&quot;;
+    private static final String ENERGY_MOVED = &quot;ENERGY_MOVED&quot;;
+    private static final String ENERGY_MOVE_SKIPPED = &quot;ENERGY_MOVE_SKIPPED&quot;;
+
+    private final String cardId;
+
+<span class="fc" id="L25">    public YveltalYCycloneHandler(String cardId) {</span>
+<span class="fc" id="L26">        this.cardId = cardId;</span>
+<span class="fc" id="L27">    }</span>
+
+    @Override
+    public String getCardId() {
+<span class="fc" id="L31">        return cardId;</span>
+    }
+
+    @Override
+    public void onAfterDamageApplied(AttackRequest request, GameContext ctx) {
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (!isThisAttack(request, ATTACK)</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">            || request.getExtra() == null</span>
+<span class="fc bfc" id="L38" title="All 4 branches covered.">            || request.getExtra().putIfAbsent(APPLIED_KEY, Boolean.TRUE) != null</span>
+            || ctx == null) {
+<span class="fc" id="L40">            return;</span>
+        }
+
+<span class="fc" id="L43">        InPlayPokemon attacker = request.getAttacker();</span>
+<span class="fc" id="L44">        PlayerBoard owner = findOwnerOfPokemon(ctx, attacker);</span>
+<span class="fc" id="L45">        List&lt;Integer&gt; energyIndices = availableEnergyIndices(attacker);</span>
+<span class="fc" id="L46">        List&lt;String&gt; targetIds = availableTargetIds(owner);</span>
+<span class="fc bfc" id="L47" title="All 4 branches covered.">        if (energyIndices.isEmpty() || targetIds.isEmpty()) {</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">            publishSkipped(ctx, request, energyIndices.isEmpty() ? &quot;NO_ENERGY&quot; : &quot;NO_BENCH&quot;);</span>
+<span class="fc" id="L49">            return;</span>
+        }
+
+<span class="pc bpc" id="L52" title="1 of 4 branches missed.">        if (energyIndices.size() == 1 &amp;&amp; targetIds.size() == 1) {</span>
+<span class="fc" id="L53">            moveEnergy(ctx, request.getAttackerPlayerId(), attacker, owner,</span>
+<span class="fc" id="L54">                energyIndices.get(0), targetIds.get(0), ATTACK);</span>
+<span class="fc" id="L55">            return;</span>
+        }
+
+<span class="fc" id="L58">        PendingEnergyMove pending = PendingEnergyMove.builder()</span>
+<span class="fc" id="L59">            .attackerInstanceId(safe(attacker.getInstanceId()))</span>
+<span class="fc" id="L60">            .attackerCardId(request.getAttackerCardId())</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">            .defenderInstanceId(request.getDefender() == null ? &quot;&quot; : safe(request.getDefender().getInstanceId()))</span>
+<span class="fc" id="L62">            .attackName(ATTACK)</span>
+<span class="fc" id="L63">            .availableEnergyIndices(energyIndices)</span>
+<span class="fc" id="L64">            .availableTargetInstanceIds(targetIds)</span>
+<span class="fc" id="L65">            .build();</span>
+<span class="fc" id="L66">        ctx.setAwaitingEnergyMoveSelection(true);</span>
+<span class="fc" id="L67">        ctx.setAwaitingEnergyMovePlayerId(request.getAttackerPlayerId());</span>
+<span class="fc" id="L68">        ctx.setPendingEnergyMove(pending);</span>
+
+<span class="fc" id="L70">        Map&lt;String, Object&gt; payload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L71">        payload.put(&quot;playerId&quot;, request.getAttackerPlayerId());</span>
+<span class="fc" id="L72">        payload.put(&quot;attackerId&quot;, safe(attacker.getInstanceId()));</span>
+<span class="fc" id="L73">        payload.put(&quot;attackName&quot;, ATTACK);</span>
+<span class="fc" id="L74">        payload.put(&quot;availableEnergyIndices&quot;, energyIndices);</span>
+<span class="fc" id="L75">        payload.put(&quot;availableEnergyCardIds&quot;, energyIndices.stream()</span>
+<span class="fc" id="L76">            .map(index -&gt; attacker.getAttachedEnergies().get(index))</span>
+<span class="fc" id="L77">            .toList());</span>
+<span class="fc" id="L78">        payload.put(&quot;availableTargetInstanceIds&quot;, targetIds);</span>
+<span class="fc" id="L79">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L80">            .eventType(ENERGY_MOVE_REQUESTED)</span>
+<span class="fc" id="L81">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L82">            .payload(payload)</span>
+<span class="fc" id="L83">            .build());</span>
+<span class="fc" id="L84">    }</span>
+
+    public static String moveEnergy(
+        GameContext ctx,
+        Long playerId,
+        InPlayPokemon attacker,
+        PlayerBoard owner,
+        int energyIndex,
+        String targetInstanceId,
+        String attackName
+    ) {
+<span class="fc" id="L95">        String energyCardId = attacker.getAttachedEnergies().remove(energyIndex);</span>
+<span class="fc" id="L96">        InPlayPokemon target = owner.getBench().stream()</span>
+<span class="fc" id="L97">            .filter(pokemon -&gt; targetInstanceId.equals(pokemon.getInstanceId()))</span>
+<span class="fc" id="L98">            .findFirst()</span>
+<span class="fc" id="L99">            .orElseThrow();</span>
+<span class="fc" id="L100">        target.getAttachedEnergies().add(energyCardId);</span>
+<span class="fc" id="L101">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L102">            .eventType(ENERGY_MOVED)</span>
+<span class="fc" id="L103">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L104">            .payload(Map.of(</span>
+                &quot;playerId&quot;, playerId,
+                &quot;attackName&quot;, attackName,
+<span class="fc" id="L107">                &quot;fromInstanceId&quot;, safe(attacker.getInstanceId()),</span>
+<span class="fc" id="L108">                &quot;toInstanceId&quot;, safe(target.getInstanceId()),</span>
+                &quot;energyCardId&quot;, energyCardId
+            ))
+<span class="fc" id="L111">            .build());</span>
+<span class="fc" id="L112">        return energyCardId;</span>
+    }
+
+    private List&lt;Integer&gt; availableEnergyIndices(InPlayPokemon attacker) {
+<span class="fc" id="L116">        List&lt;Integer&gt; indices = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L117" title="1 of 4 branches missed.">        if (attacker == null || attacker.getAttachedEnergies() == null) {</span>
+<span class="fc" id="L118">            return indices;</span>
+        }
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        for (int i = 0; i &lt; attacker.getAttachedEnergies().size(); i++) {</span>
+<span class="fc" id="L121">            indices.add(i);</span>
+        }
+<span class="fc" id="L123">        return indices;</span>
+    }
+
+    private List&lt;String&gt; availableTargetIds(PlayerBoard owner) {
+<span class="pc bpc" id="L127" title="2 of 4 branches missed.">        if (owner == null || owner.getBench() == null) {</span>
+<span class="nc" id="L128">            return List.of();</span>
+        }
+<span class="fc" id="L130">        return owner.getBench().stream()</span>
+<span class="pc bpc" id="L131" title="1 of 4 branches missed.">            .filter(pokemon -&gt; pokemon != null &amp;&amp; pokemon.getCurrentHp() &gt; 0)</span>
+<span class="fc" id="L132">            .map(InPlayPokemon::getInstanceId)</span>
+<span class="pc bpc" id="L133" title="1 of 4 branches missed.">            .filter(id -&gt; id != null &amp;&amp; !id.isBlank())</span>
+<span class="fc" id="L134">            .toList();</span>
+    }
+
+    private void publishSkipped(GameContext ctx, AttackRequest request, String reason) {
+<span class="fc" id="L138">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L139">            .eventType(ENERGY_MOVE_SKIPPED)</span>
+<span class="fc" id="L140">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L141">            .payload(Map.of(</span>
+<span class="fc" id="L142">                &quot;playerId&quot;, request.getAttackerPlayerId(),</span>
+                &quot;attackName&quot;, ATTACK,
+                &quot;reason&quot;, reason
+            ))
+<span class="fc" id="L146">            .build());</span>
+<span class="fc" id="L147">    }</span>
+
+    private static String safe(String value) {
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">        return value == null ? &quot;&quot; : value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

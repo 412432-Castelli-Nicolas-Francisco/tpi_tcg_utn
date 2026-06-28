@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EndPhaseState.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.state</a> &gt; <span class="el_source">EndPhaseState.java</span></div><h1>EndPhaseState.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.state;
+
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.EndTurnContext;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+public class EndPhaseState extends AbstractEmptyState {
+
+    private final StatusEffectManager statusEffectManager;
+    private final CardHandlerRegistry registry;
+    private final VictoryConditionChecker victoryConditionChecker;
+    private final CardMapper cardMapper;
+
+    public EndPhaseState() {
+<span class="fc" id="L31">        this(defaultRegistry());</span>
+<span class="fc" id="L32">    }</span>
+
+    private EndPhaseState(CardHandlerRegistry registry) {
+<span class="fc" id="L35">        this(new StatusEffectManager(new SecureRandomizer(), registry), registry);</span>
+<span class="fc" id="L36">    }</span>
+
+    public EndPhaseState(StatusEffectManager statusEffectManager, CardHandlerRegistry registry) {
+<span class="fc" id="L39">        this(statusEffectManager, registry, new VictoryConditionChecker(), new CardMapper());</span>
+<span class="fc" id="L40">    }</span>
+
+    public EndPhaseState(
+        StatusEffectManager statusEffectManager,
+        CardHandlerRegistry registry,
+        VictoryConditionChecker victoryConditionChecker,
+        CardMapper cardMapper
+<span class="fc" id="L47">    ) {</span>
+<span class="fc" id="L48">        this.statusEffectManager = Objects.requireNonNull(statusEffectManager);</span>
+<span class="fc" id="L49">        this.registry = Objects.requireNonNull(registry);</span>
+<span class="fc" id="L50">        this.victoryConditionChecker = Objects.requireNonNull(victoryConditionChecker);</span>
+<span class="fc" id="L51">        this.cardMapper = Objects.requireNonNull(cardMapper);</span>
+<span class="fc" id="L52">    }</span>
+
+    @Override
+    public void onEnter(GameContext context) {
+<span class="fc bfc" id="L56" title="All 4 branches covered.">        if (context == null || context.getBoard() == null) {</span>
+<span class="fc" id="L57">            return;</span>
+        }
+
+<span class="fc" id="L60">        propagateEndTurn(context);</span>
+<span class="fc" id="L61">        statusEffectManager.processBetweenTurns(context);</span>
+<span class="fc" id="L62">        advanceToOpponentTurnIfReady(context);</span>
+<span class="fc" id="L63">    }</span>
+
+    /**
+     * Final step of end-of-turn: hand control to the opponent's DrawPhase.
+     * Bailed out when the match has ended or a KO replacement is still pending; in the
+     * replacement case, handleAction calls this back after the bench swap clears the flag.
+     */
+    private void advanceToOpponentTurnIfReady(GameContext context) {
+<span class="fc bfc" id="L71" title="All 4 branches covered.">        if (context.isFinished() || context.isAwaitingReplacement()) {</span>
+<span class="fc" id="L72">            return;</span>
+        }
+<span class="fc" id="L74">        context.setFirstTurn(false);</span>
+<span class="fc" id="L75">        context.setFirstTurnAttackBlocked(false);</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (context.getCurrentTurnPlayerId() != null) {</span>
+<span class="fc" id="L77">            context.setCurrentTurnPlayerId(context.getOpponentId(context.getCurrentTurnPlayerId()));</span>
+        }
+<span class="fc" id="L79">        context.transitionTo(new DrawPhaseState(</span>
+            victoryConditionChecker,
+            cardMapper,
+            registry,
+            statusEffectManager
+        ));
+<span class="fc" id="L85">    }</span>
+
+    @Override
+    public void handleAction(GameContext context, GameAction action) {
+        // When a KO happens at the very end of a turn, the engine parks here with
+        // awaitingReplacement still pending. AbstractEmptyState would reject every
+        // action — including the bot's REPLACE_ACTIVE_AFTER_KO — leaving the match
+        // stuck in END_PHASE. Accept the replacement, then re-enter to resume the
+        // normal end-of-turn → DrawPhase transition.
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (action != null</span>
+<span class="fc bfc" id="L95" title="All 4 branches covered.">            &amp;&amp; action.type() == ActionType.REPLACE_ACTIVE_AFTER_KO</span>
+            &amp;&amp; context != null
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            &amp;&amp; context.isAwaitingReplacement()</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">            &amp;&amp; Objects.equals(action.playerId(), context.getAwaitingReplacementPlayerId())) {</span>
+<span class="fc" id="L99">            resolveReplacement(context, action);</span>
+<span class="fc" id="L100">            return;</span>
+        }
+<span class="fc" id="L102">        super.handleAction(context, action);</span>
+<span class="fc" id="L103">    }</span>
+
+    private void resolveReplacement(GameContext ctx, GameAction action) {
+<span class="fc" id="L106">        PlayerBoard board = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L107">        InPlayPokemon replacement = board.getBench().stream()</span>
+<span class="fc" id="L108">            .filter(p -&gt; Objects.equals(p.getInstanceId(), action.targetPokemonId()))</span>
+<span class="fc" id="L109">            .findFirst()</span>
+<span class="fc" id="L110">            .orElse(null);</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (replacement == null) {</span>
+<span class="fc" id="L112">            ctx.setLastResult(GameActionResult.failure(</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">                &quot;Replacement Pokemon not on bench: &quot; + (action.targetPokemonId() == null ? &quot;&quot; : action.targetPokemonId())));</span>
+<span class="fc" id="L114">            return;</span>
+        }
+<span class="fc" id="L116">        board.getBench().remove(replacement);</span>
+<span class="fc" id="L117">        board.setActive(replacement);</span>
+<span class="fc" id="L118">        ctx.enqueueEvent(ActivePokemonEventFactory.entered(</span>
+<span class="fc" id="L119">            ctx.getGameId(), action.playerId(), replacement, ActivePokemonEventFactory.SOURCE_REPLACEMENT));</span>
+<span class="fc" id="L120">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L121">            .eventType(&quot;ACTIVE_REPLACED&quot;)</span>
+<span class="fc" id="L122">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L123">            .payload(Map.of(</span>
+<span class="fc" id="L124">                &quot;playerId&quot;, action.playerId(),</span>
+<span class="fc" id="L125">                &quot;newActiveInstanceId&quot;, replacement.getInstanceId()</span>
+            ))
+<span class="fc" id="L127">            .build());</span>
+<span class="fc" id="L128">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (ctx.activateNextPendingReplacement()) {</span>
+<span class="fc" id="L130">            ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L131">                .eventType(&quot;ACTIVE_REPLACEMENT_REQUIRED&quot;)</span>
+<span class="fc" id="L132">                .gameId(ctx.getGameId())</span>
+<span class="fc" id="L133">                .payload(Map.of(&quot;playerId&quot;, ctx.getAwaitingReplacementPlayerId()))</span>
+<span class="fc" id="L134">                .build());</span>
+<span class="fc" id="L135">            return;</span>
+        }
+        // Resume end-of-turn flow: hand control over to the opponent's DrawPhase.
+        // Skip propagateEndTurn / processBetweenTurns — both already ran when the
+        // state was first entered, and re-running would double-tick poison/burn.
+<span class="fc" id="L140">        advanceToOpponentTurnIfReady(ctx);</span>
+<span class="fc" id="L141">    }</span>
+
+    @Override
+    public String getName() {
+<span class="fc" id="L145">        return &quot;END_PHASE&quot;;</span>
+    }
+
+    private void propagateEndTurn(GameContext context) {
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        List&lt;CardHandler&gt; handlers = context.getCurrentTurnPlayerId() == null</span>
+<span class="fc" id="L150">            ? registry.getActiveHandlers(context.getBoard())</span>
+<span class="fc" id="L151">            : registry.getActiveHandlersOrdered(context.getBoard(), context.getCurrentTurnPlayerId());</span>
+
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        PlayerBoard endingBoard = context.getCurrentTurnPlayerId() == null</span>
+<span class="fc" id="L154">            ? null</span>
+<span class="fc" id="L155">            : context.getPlayerBoard(context.getCurrentTurnPlayerId());</span>
+<span class="fc bfc" id="L156" title="All 4 branches covered.">        if (endingBoard == null || endingBoard.getActive() == null) {</span>
+<span class="fc" id="L157">            return;</span>
+        }
+<span class="fc" id="L159">        EndTurnContext endTurnContext = new EndTurnContext(endingBoard.getActive(), endingBoard.getUserId());</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        for (CardHandler handler : handlers) {</span>
+<span class="fc" id="L161">            handler.onEndTurn(endTurnContext, context);</span>
+<span class="fc" id="L162">        }</span>
+<span class="fc" id="L163">    }</span>
+
+    private static CardHandlerRegistry defaultRegistry() {
+<span class="fc" id="L166">        return new CardHandlerRegistry(List.of());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

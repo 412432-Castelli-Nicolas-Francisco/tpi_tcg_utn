@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TwoFactorService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.auth.service</a> &gt; <span class="el_source">TwoFactorService.java</span></div><h1>TwoFactorService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.auth.service;
+
+import ar.edu.utn.frc.tup.piii.auth.entity.TwoFactorChallenge;
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.TwoFactorChallengeRepository;
+import ar.edu.utn.frc.tup.piii.shared.exception.EmailCodeExpiredException;
+import ar.edu.utn.frc.tup.piii.shared.exception.TooManyVerificationAttemptsException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+<span class="fc" id="L22">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class TwoFactorService {
+
+    private static final int CODE_EXPIRY_MINUTES = 5;
+    private static final int MAX_ATTEMPTS = 5;
+    private static final int BLOCK_MINUTES = 15;
+<span class="fc" id="L30">    private static final SecureRandom SECURE_RANDOM = new SecureRandom();</span>
+
+    private final TwoFactorChallengeRepository challengeRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
+
+    @Transactional
+    public String initiateChallenge(User user) {
+<span class="fc" id="L38">        challengeRepository.deleteByUserId(user.getId());</span>
+
+<span class="fc" id="L40">        String rawCode = String.format(&quot;%06d&quot;, SECURE_RANDOM.nextInt(1_000_000));</span>
+<span class="fc" id="L41">        String rawToken = UUID.randomUUID().toString();</span>
+
+<span class="fc" id="L43">        TwoFactorChallenge challenge = TwoFactorChallenge.builder()</span>
+<span class="fc" id="L44">                .user(user)</span>
+<span class="fc" id="L45">                .tokenHash(hashToken(rawToken))</span>
+<span class="fc" id="L46">                .codeHash(passwordEncoder.encode(rawCode))</span>
+<span class="fc" id="L47">                .expiresAt(LocalDateTime.now().plusMinutes(CODE_EXPIRY_MINUTES))</span>
+<span class="fc" id="L48">                .build();</span>
+<span class="fc" id="L49">        challengeRepository.save(challenge);</span>
+
+<span class="fc" id="L51">        emailService.send2FACode(user.getEmail(), rawCode);</span>
+<span class="fc" id="L52">        log.info(&quot;2FA challenge initiated for user id={}&quot;, user.getId());</span>
+<span class="fc" id="L53">        return rawToken;</span>
+    }
+
+    @Transactional(noRollbackFor = {BadCredentialsException.class, TooManyVerificationAttemptsException.class})
+    public User verifyChallenge(String rawToken, String rawCode) {
+<span class="fc" id="L58">        TwoFactorChallenge challenge = challengeRepository</span>
+<span class="fc" id="L59">                .findByTokenHash(hashToken(rawToken))</span>
+<span class="fc" id="L60">                .orElseThrow(() -&gt; new BadCredentialsException(&quot;Invalid or expired 2FA token&quot;));</span>
+
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (challenge.isBlocked()) {</span>
+<span class="fc" id="L63">            throw new TooManyVerificationAttemptsException(</span>
+                    &quot;2FA is temporarily blocked. Please try again later.&quot;);
+        }
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (challenge.isExpired()) {</span>
+<span class="fc" id="L67">            throw new EmailCodeExpiredException(&quot;2FA_CODE_EXPIRED&quot;);</span>
+        }
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (!passwordEncoder.matches(rawCode, challenge.getCodeHash())) {</span>
+<span class="fc" id="L70">            challenge.setAttemptsCount(challenge.getAttemptsCount() + 1);</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            if (challenge.getAttemptsCount() &gt;= MAX_ATTEMPTS) {</span>
+<span class="fc" id="L72">                challenge.setBlockedUntil(LocalDateTime.now().plusMinutes(BLOCK_MINUTES));</span>
+<span class="fc" id="L73">                challengeRepository.save(challenge);</span>
+<span class="fc" id="L74">                throw new TooManyVerificationAttemptsException(&quot;TOO_MANY_2FA_ATTEMPTS&quot;);</span>
+            }
+<span class="fc" id="L76">            challengeRepository.save(challenge);</span>
+<span class="fc" id="L77">            throw new BadCredentialsException(&quot;Invalid 2FA code&quot;);</span>
+        }
+
+<span class="fc" id="L80">        User user = challenge.getUser();</span>
+<span class="fc" id="L81">        challengeRepository.deleteByUserId(user.getId());</span>
+<span class="fc" id="L82">        log.info(&quot;2FA verified for user id={}&quot;, user.getId());</span>
+<span class="fc" id="L83">        return user;</span>
+    }
+
+    private String hashToken(String token) {
+        try {
+<span class="fc" id="L88">            MessageDigest digest = MessageDigest.getInstance(&quot;SHA-256&quot;);</span>
+<span class="fc" id="L89">            byte[] hash = digest.digest(token.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L90">            StringBuilder hex = new StringBuilder();</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            for (byte b : hash) {</span>
+<span class="fc" id="L92">                hex.append(String.format(&quot;%02x&quot;, b));</span>
+            }
+<span class="fc" id="L94">            return hex.toString();</span>
+<span class="nc" id="L95">        } catch (NoSuchAlgorithmException e) {</span>
+<span class="nc" id="L96">            throw new IllegalStateException(&quot;SHA-256 not available&quot;, e);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

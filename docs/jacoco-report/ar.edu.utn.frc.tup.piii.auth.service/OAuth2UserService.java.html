@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OAuth2UserService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.auth.service</a> &gt; <span class="el_source">OAuth2UserService.java</span></div><h1>OAuth2UserService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.auth.service;
+
+import ar.edu.utn.frc.tup.piii.auth.DefaultAvatars;
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.entity.UserOAuthAccount;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserOAuthAccountRepository;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Map;
+import java.util.Random;
+
+<span class="fc" id="L25">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class OAuth2UserService extends DefaultOAuth2UserService {
+
+    private static final String PROVIDER_GOOGLE = &quot;google&quot;;
+    private static final String PROVIDER_GITHUB = &quot;github&quot;;
+
+    private final UserRepository userRepository;
+    private final UserOAuthAccountRepository oAuthAccountRepository;
+    private final DeckService deckService;
+    private final OidcUserService oidcUserService = new OidcUserService();
+
+    public OAuth2User fetchFromProvider(OAuth2UserRequest request) {
+<span class="nc" id="L39">        return super.loadUser(request);</span>
+    }
+
+    @Override
+    @Transactional
+    public OAuth2User loadUser(OAuth2UserRequest request) throws OAuth2AuthenticationException {
+<span class="fc" id="L45">        OAuth2User oAuth2User = fetchFromProvider(request);</span>
+<span class="fc" id="L46">        String provider = request.getClientRegistration().getRegistrationId();</span>
+<span class="fc" id="L47">        Map&lt;String, Object&gt; attributes = oAuth2User.getAttributes();</span>
+<span class="fc" id="L48">        User user = processProviderUser(provider, attributes);</span>
+<span class="fc" id="L49">        return new CustomOAuth2User(user, attributes, provider);</span>
+    }
+
+    @Transactional
+    public OidcUser loadOidcUser(OidcUserRequest request) throws OAuth2AuthenticationException {
+<span class="nc" id="L54">        OidcUser oidcUser = oidcUserService.loadUser(request);</span>
+<span class="nc" id="L55">        String provider = request.getClientRegistration().getRegistrationId();</span>
+<span class="nc" id="L56">        User user = processProviderUser(provider, oidcUser.getAttributes());</span>
+<span class="nc" id="L57">        return new CustomOidcUser(user, oidcUser, provider);</span>
+    }
+
+    private User processProviderUser(String provider, Map&lt;String, Object&gt; attributes) {
+<span class="fc" id="L61">        String email = extractEmail(provider, attributes);</span>
+<span class="fc" id="L62">        String providerId = extractProviderId(provider, attributes);</span>
+<span class="fc" id="L63">        return findOrCreateUser(provider, providerId, email, attributes);</span>
+    }
+
+    private String extractEmail(String provider, Map&lt;String, Object&gt; attributes) {
+<span class="fc" id="L67">        Object emailAttr = attributes.get(&quot;email&quot;);</span>
+<span class="fc bfc" id="L68" title="All 4 branches covered.">        if (emailAttr == null || emailAttr.toString().isBlank()) {</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">            if (PROVIDER_GITHUB.equals(provider)) {</span>
+<span class="fc" id="L70">                throw new OAuth2AuthenticationException(new OAuth2Error(&quot;email_not_found&quot;),</span>
+                        &quot;GitHub account has no public email. Please add a public email in your GitHub settings.&quot;);
+            }
+<span class="fc" id="L73">            throw new OAuth2AuthenticationException(new OAuth2Error(&quot;email_not_found&quot;),</span>
+                    &quot;Could not retrieve email from provider.&quot;);
+        }
+<span class="fc" id="L76">        return emailAttr.toString();</span>
+    }
+
+    private String extractProviderId(String provider, Map&lt;String, Object&gt; attributes) {
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (PROVIDER_GOOGLE.equals(provider)) {</span>
+<span class="fc" id="L81">            return attributes.get(&quot;sub&quot;).toString();</span>
+        }
+<span class="fc" id="L83">        return attributes.get(&quot;id&quot;).toString();</span>
+    }
+
+    private User findOrCreateUser(String provider, String providerId,
+                                   String email, Map&lt;String, Object&gt; attributes) {
+<span class="fc" id="L88">        return oAuthAccountRepository</span>
+<span class="fc" id="L89">                .findByProviderAndProviderId(provider, providerId)</span>
+<span class="fc" id="L90">                .map(account -&gt; userRepository.findById(account.getUser().getId()).orElseThrow())</span>
+<span class="fc" id="L91">                .orElseGet(() -&gt; linkOrCreateUser(provider, providerId, email, attributes));</span>
+    }
+
+    private User linkOrCreateUser(String provider, String providerId,
+                                   String email, Map&lt;String, Object&gt; attributes) {
+<span class="fc" id="L96">        return userRepository.findByEmail(email)</span>
+<span class="fc" id="L97">                .map(existing -&gt; linkAccount(existing, provider, providerId))</span>
+<span class="fc" id="L98">                .orElseGet(() -&gt; createUser(provider, providerId, email, attributes));</span>
+    }
+
+    private User linkAccount(User existing, String provider, String providerId) {
+<span class="fc" id="L102">        UserOAuthAccount account = UserOAuthAccount.builder()</span>
+<span class="fc" id="L103">                .user(existing)</span>
+<span class="fc" id="L104">                .provider(provider)</span>
+<span class="fc" id="L105">                .providerId(providerId)</span>
+<span class="fc" id="L106">                .build();</span>
+<span class="fc" id="L107">        oAuthAccountRepository.save(account);</span>
+<span class="fc" id="L108">        log.info(&quot;Linked {} account to existing user id={}&quot;, provider, existing.getId());</span>
+<span class="fc" id="L109">        return existing;</span>
+    }
+
+    private User createUser(String provider, String providerId,
+                             String email, Map&lt;String, Object&gt; attributes) {
+<span class="fc" id="L114">        String username = generateUniqueUsername(attributes, email);</span>
+<span class="fc" id="L115">        User user = userRepository.save(User.builder()</span>
+<span class="fc" id="L116">                .username(username)</span>
+<span class="fc" id="L117">                .email(email)</span>
+<span class="fc" id="L118">                .emailVerified(true)</span>
+<span class="fc" id="L119">                .avatarUrl(DefaultAvatars.random())</span>
+<span class="fc" id="L120">                .build());</span>
+
+<span class="fc" id="L122">        oAuthAccountRepository.save(UserOAuthAccount.builder()</span>
+<span class="fc" id="L123">                .user(user)</span>
+<span class="fc" id="L124">                .provider(provider)</span>
+<span class="fc" id="L125">                .providerId(providerId)</span>
+<span class="fc" id="L126">                .build());</span>
+
+        try {
+<span class="fc" id="L129">            deckService.assignStarterDecksToUser(user.getId());</span>
+<span class="fc" id="L130">        } catch (Exception e) {</span>
+<span class="fc" id="L131">            log.warn(&quot;Could not assign starter decks to new OAuth user id={}: {}&quot;, user.getId(), e.getMessage());</span>
+<span class="fc" id="L132">        }</span>
+
+<span class="fc" id="L134">        log.info(&quot;Created new user id={} via {} OAuth&quot;, user.getId(), provider);</span>
+<span class="fc" id="L135">        return user;</span>
+    }
+
+    private String generateUniqueUsername(Map&lt;String, Object&gt; attributes, String email) {
+<span class="fc" id="L139">        Object nameAttr = attributes.get(&quot;name&quot;);</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">        String base = nameAttr != null ? nameAttr.toString() : email.split(&quot;@&quot;)[0];</span>
+<span class="fc" id="L141">        String sanitized = base.toLowerCase().replaceAll(&quot;[^a-z0-9_]&quot;, &quot;&quot;);</span>
+<span class="fc" id="L142">        String candidate = sanitized.substring(0, Math.min(sanitized.length(), 18));</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        if (candidate.length() &lt; 3) {</span>
+<span class="fc" id="L144">            candidate = &quot;user&quot;;</span>
+        }
+<span class="fc" id="L146">        String original = candidate;</span>
+<span class="fc" id="L147">        Random random = new Random();</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        while (userRepository.existsByUsername(candidate)) {</span>
+<span class="fc" id="L149">            String suffix = String.valueOf(1000 + random.nextInt(9000));</span>
+<span class="fc" id="L150">            String prefix = original.substring(0, Math.min(original.length(), 50 - suffix.length()));</span>
+<span class="fc" id="L151">            candidate = prefix + suffix;</span>
+<span class="fc" id="L152">        }</span>
+<span class="fc" id="L153">        return candidate;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DealDamageHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.pipeline.handlers</a> &gt; <span class="el_source">DealDamageHandler.java</span></div><h1>DealDamageHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.pipeline.handlers;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackResult;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.service.DamageNarration;
+
+import java.util.HashMap;
+import java.util.Map;
+
+<span class="fc" id="L13">public class DealDamageHandler extends AttackHandler {</span>
+
+    private static final String DAMAGE_DEALT = &quot;DAMAGE_DEALT&quot;;
+
+    @Override
+    public AttackResult handle(AttackRequest request) {
+<span class="fc" id="L19">        int finalDamage = Math.max(0, request.getCurrentDamage());</span>
+<span class="fc" id="L20">        request.getResult().setFinalDamage(finalDamage);</span>
+<span class="fc" id="L21">        request.getResult().setDirect(false);</span>
+
+<span class="fc bfc" id="L23" title="All 2 branches covered.">        if (finalDamage &gt; 0) {</span>
+<span class="fc" id="L24">            request.getDefender().applyDamage(finalDamage);</span>
+<span class="fc" id="L25">            request.markDamaged(request.getDefender());</span>
+        }
+
+        // Emit for any attack that had printed damage, even if reduced to 0 by tools/resistance.
+        // Pure-effect attacks (baseDamage = 0) are excluded to avoid spurious events.
+<span class="fc bfc" id="L30" title="All 4 branches covered.">        if (finalDamage &gt; 0 || request.getBaseDamage() &gt; 0</span>
+<span class="pc bpc" id="L31" title="1 of 2 branches missed.">            || Boolean.TRUE.equals(request.getExtra().get(&quot;narrationPrevented&quot;))) {</span>
+<span class="fc" id="L32">            publishDamageDealt(request, finalDamage, false);</span>
+        }
+<span class="fc" id="L34">        return proceed(request);</span>
+    }
+
+    private void publishDamageDealt(AttackRequest request, int finalDamage, boolean direct) {
+<span class="fc" id="L38">        GameContext context = request.getContext();</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (context == null) {</span>
+<span class="fc" id="L40">            return;</span>
+        }
+<span class="fc" id="L42">        Map&lt;String, Object&gt; payload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L43">        payload.put(&quot;attackerId&quot;, safeValue(request.getAttacker().getInstanceId()));</span>
+<span class="fc" id="L44">        payload.put(&quot;defenderId&quot;, safeValue(request.getDefender().getInstanceId()));</span>
+<span class="fc" id="L45">        payload.put(&quot;baseDamage&quot;, request.getBaseDamage());</span>
+<span class="fc" id="L46">        payload.put(&quot;bonusDamage&quot;, request.getBonusDamage());</span>
+<span class="fc" id="L47">        payload.put(&quot;damageSteps&quot;, DamageNarration.forAttack(request, finalDamage));</span>
+<span class="fc" id="L48">        payload.put(&quot;flatDamageModifier&quot;, request.getFlatDamageModifier());</span>
+<span class="fc" id="L49">        payload.put(&quot;damageBeforeWeaknessResistance&quot;, request.damageBeforeWeaknessAndResistance());</span>
+<span class="fc" id="L50">        payload.put(&quot;weaknessDamageAdded&quot;, numericExtra(request, &quot;weaknessDamageAdded&quot;));</span>
+<span class="fc" id="L51">        payload.put(&quot;resistanceDamageReduced&quot;, numericExtra(request, &quot;resistanceDamageReduced&quot;));</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        payload.put(&quot;modifierSourceCardId&quot;, request.getFlatDamageModifier() != 0</span>
+<span class="fc" id="L53">            ? safeValue(request.getAttacker().getAttachedTool()) : &quot;&quot;);</span>
+<span class="fc" id="L54">        payload.put(&quot;weaknessApplied&quot;, request.getResult().isWeaknessApplied());</span>
+<span class="fc" id="L55">        payload.put(&quot;resistanceApplied&quot;, request.getResult().isResistanceApplied());</span>
+<span class="fc" id="L56">        payload.put(&quot;finalDamage&quot;, finalDamage);</span>
+<span class="fc" id="L57">        payload.put(&quot;direct&quot;, direct);</span>
+<span class="fc" id="L58">        context.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L59">            .eventType(DAMAGE_DEALT)</span>
+<span class="fc" id="L60">            .gameId(context.getGameId())</span>
+<span class="fc" id="L61">            .payload(payload)</span>
+<span class="fc" id="L62">            .build());</span>
+<span class="fc" id="L63">    }</span>
+
+    private int numericExtra(AttackRequest request, String key) {
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        Object value = request.getExtra() == null ? null : request.getExtra().get(key);</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        return value instanceof Number number ? number.intValue() : 0;</span>
+    }
+
+    private String safeValue(String value) {
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        return value == null ? &quot;&quot; : value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

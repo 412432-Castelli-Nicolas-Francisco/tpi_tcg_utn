@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserCollectionServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.cards.service</a> &gt; <span class="el_source">UserCollectionServiceImpl.java</span></div><h1>UserCollectionServiceImpl.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.cards.service;
+
+import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CardSummaryResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.EnergyProfileDto;
+import ar.edu.utn.frc.tup.piii.cards.dto.CollectionItemResponse;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
+import ar.edu.utn.frc.tup.piii.cards.dto.CollectionStatsResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.CollectionViewResponse;
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.cards.entity.UserCollection;
+import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
+import ar.edu.utn.frc.tup.piii.cards.repository.UserCollectionRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L30">@Slf4j</span>
+@Transactional(readOnly = true)
+public class UserCollectionServiceImpl implements UserCollectionService {
+
+    private final UserCollectionRepository userCollectionRepository;
+    private final CardRepository cardRepository;
+
+    @Value(&quot;${codemon.collection.total-cards-in-set:146}&quot;)
+    private int totalCardsInSet;
+
+    @Override
+    public List&lt;CollectionItemResponse&gt; getMyCollection(Long userId) {
+<span class="fc" id="L42">        log.debug(&quot;getMyCollection userId={}&quot;, userId);</span>
+<span class="fc" id="L43">        List&lt;UserCollection&gt; entries = userCollectionRepository.findByUserId(userId);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (entries.isEmpty()) return List.of();</span>
+<span class="fc" id="L45">        List&lt;String&gt; cardIds = entries.stream().map(UserCollection::getCardId).toList();</span>
+<span class="fc" id="L46">        Map&lt;String, Card&gt; cardsById = cardRepository.findAllById(cardIds).stream()</span>
+<span class="fc" id="L47">                .collect(Collectors.toMap(Card::getId, Function.identity()));</span>
+<span class="fc" id="L48">        return entries.stream()</span>
+<span class="fc" id="L49">                .flatMap(uc -&gt; {</span>
+<span class="fc" id="L50">                    Card card = cardsById.get(uc.getCardId());</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                    return card == null ? java.util.stream.Stream.empty() : java.util.stream.Stream.of(</span>
+                            new CollectionItemResponse(
+<span class="fc" id="L53">                                    toCardResponse(card),</span>
+<span class="fc" id="L54">                                    uc.getQuantity(),</span>
+<span class="fc" id="L55">                                    uc.getObtainedDate().toString()));</span>
+                })
+<span class="fc" id="L57">                .toList();</span>
+    }
+
+    @Override
+    public Page&lt;CollectionItemResponse&gt; getMyCollectionPage(Long userId, String collectionFilter, Pageable pageable) {
+<span class="fc" id="L62">        log.debug(&quot;getMyCollectionPage userId={} filter={} page={}&quot;, userId, collectionFilter, pageable.getPageNumber());</span>
+<span class="fc" id="L63">        Page&lt;Card&gt; cards = cardRepository.findAllForCollection(userId, collectionFilter, null, null, pageable);</span>
+<span class="fc" id="L64">        Map&lt;String, UserCollection&gt; ownedMap = userCollectionRepository.findByUserId(userId).stream()</span>
+<span class="fc" id="L65">                .collect(Collectors.toMap(UserCollection::getCardId, Function.identity()));</span>
+<span class="fc" id="L66">        List&lt;CollectionItemResponse&gt; content = cards.getContent().stream()</span>
+<span class="fc" id="L67">                .map(card -&gt; {</span>
+<span class="fc" id="L68">                    UserCollection uc = ownedMap.get(card.getId());</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">                    int quantity = uc != null ? uc.getQuantity() : 0;</span>
+<span class="fc bfc" id="L70" title="All 4 branches covered.">                    String obtainedAt = uc != null &amp;&amp; uc.getObtainedDate() != null</span>
+<span class="fc" id="L71">                            ? uc.getObtainedDate().toString() : null;</span>
+<span class="fc" id="L72">                    return new CollectionItemResponse(toCardResponse(card), quantity, obtainedAt);</span>
+                })
+<span class="fc" id="L74">                .toList();</span>
+<span class="fc" id="L75">        return new PageImpl&lt;&gt;(content, pageable, cards.getTotalElements());</span>
+    }
+
+    @Override
+    public CollectionStatsResponse getCollectionStats(Long userId) {
+<span class="fc" id="L80">        log.debug(&quot;getCollectionStats userId={}&quot;, userId);</span>
+<span class="fc" id="L81">        List&lt;UserCollection&gt; entries = userCollectionRepository.findByUserId(userId);</span>
+
+<span class="fc" id="L83">        int totalUniqueCards = entries.size();</span>
+<span class="fc" id="L84">        int totalCardsWithQuantity = entries.stream().mapToInt(UserCollection::getQuantity).sum();</span>
+<span class="fc" id="L85">        double completionPercentage = Math.round((double) totalUniqueCards / totalCardsInSet * 100 * 100.0) / 100.0;</span>
+
+<span class="fc" id="L87">        List&lt;Object[]&gt; rarityRaw = cardRepository.countByRarityForUser(userId);</span>
+<span class="fc" id="L88">        List&lt;Object[]&gt; supertypeRaw = cardRepository.countBySupertypeForUser(userId);</span>
+
+<span class="fc" id="L90">        List&lt;CollectionStatsResponse.RarityDist&gt; rarityDistribution = rarityRaw.stream()</span>
+<span class="fc" id="L91">                .map(row -&gt; new CollectionStatsResponse.RarityDist(</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">                        row[0] != null ? row[0].toString() : &quot;Unknown&quot;,</span>
+<span class="fc" id="L93">                        ((Number) row[1]).intValue(),</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">                        totalCardsWithQuantity &gt; 0</span>
+<span class="fc" id="L95">                                ? Math.round((double) ((Number) row[1]).intValue() / totalCardsWithQuantity * 1000.0) / 10.0</span>
+<span class="fc" id="L96">                                : 0.0</span>
+                ))
+<span class="fc" id="L98">                .toList();</span>
+
+<span class="fc" id="L100">        List&lt;CollectionStatsResponse.TypeDist&gt; typeDistribution = supertypeRaw.stream()</span>
+<span class="fc" id="L101">                .map(row -&gt; new CollectionStatsResponse.TypeDist(</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">                        row[0] != null ? row[0].toString() : &quot;Unknown&quot;,</span>
+<span class="fc" id="L103">                        ((Number) row[1]).intValue(),</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">                        totalCardsWithQuantity &gt; 0</span>
+<span class="fc" id="L105">                                ? Math.round((double) ((Number) row[1]).intValue() / totalCardsWithQuantity * 1000.0) / 10.0</span>
+<span class="fc" id="L106">                                : 0.0</span>
+                ))
+<span class="fc" id="L108">                .toList();</span>
+
+<span class="fc" id="L110">        List&lt;UserCollection&gt; recentEntries = entries.stream()</span>
+<span class="fc" id="L111">                .sorted((a, b) -&gt; b.getObtainedDate().compareTo(a.getObtainedDate()))</span>
+<span class="fc" id="L112">                .limit(6)</span>
+<span class="fc" id="L113">                .toList();</span>
+<span class="fc" id="L114">        List&lt;String&gt; recentIds = recentEntries.stream().map(UserCollection::getCardId).toList();</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        Map&lt;String, Card&gt; recentCardsById = recentIds.isEmpty()</span>
+<span class="fc" id="L116">                ? Map.of()</span>
+<span class="fc" id="L117">                : cardRepository.findAllById(recentIds).stream()</span>
+<span class="fc" id="L118">                        .collect(Collectors.toMap(Card::getId, Function.identity()));</span>
+<span class="fc" id="L119">        List&lt;CollectionItemResponse&gt; recentlyObtained = recentEntries.stream()</span>
+<span class="fc" id="L120">                .map(uc -&gt; {</span>
+<span class="fc" id="L121">                    Card card = recentCardsById.get(uc.getCardId());</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">                    if (card == null) return null;</span>
+<span class="fc" id="L123">                    return new CollectionItemResponse(toCardResponse(card), uc.getQuantity(), uc.getObtainedDate().toString());</span>
+                })
+<span class="fc" id="L125">                .filter(java.util.Objects::nonNull)</span>
+<span class="fc" id="L126">                .toList();</span>
+
+<span class="fc" id="L128">        return new CollectionStatsResponse(</span>
+                totalUniqueCards,
+                totalCardsInSet,
+                completionPercentage,
+                totalCardsWithQuantity,
+                rarityDistribution,
+                typeDistribution,
+                recentlyObtained
+        );
+    }
+
+    @Override
+    public CollectionViewResponse getCollectionView(Long userId) {
+<span class="fc" id="L141">        log.debug(&quot;getCollectionView userId={}&quot;, userId);</span>
+<span class="fc" id="L142">        List&lt;CardSummaryResponse&gt; cards = cardRepository.findAll().stream()</span>
+<span class="fc" id="L143">                .sorted((a, b) -&gt; a.getName().compareToIgnoreCase(b.getName()))</span>
+<span class="fc" id="L144">                .map(this::toCardSummary)</span>
+<span class="fc" id="L145">                .toList();</span>
+<span class="fc" id="L146">        List&lt;CollectionItemResponse&gt; owned = getMyCollection(userId);</span>
+<span class="fc" id="L147">        CollectionStatsResponse stats = getCollectionStats(userId);</span>
+<span class="fc" id="L148">        return new CollectionViewResponse(cards, owned, stats);</span>
+    }
+
+    private CardSummaryResponse toCardSummary(Card card) {
+<span class="fc" id="L152">        return new CardSummaryResponse(</span>
+<span class="fc" id="L153">                card.getId(),</span>
+<span class="fc" id="L154">                card.getName(),</span>
+<span class="fc" id="L155">                card.getSupertype(),</span>
+<span class="fc" id="L156">                card.getSubtypes(),</span>
+<span class="fc" id="L157">                card.getTypes(),</span>
+<span class="fc" id="L158">                card.getRarity(),</span>
+<span class="fc" id="L159">                card.getHp(),</span>
+<span class="fc" id="L160">                card.getImageSmallUrl(),</span>
+<span class="fc" id="L161">                card.getImageLargeUrl()</span>
+        );
+    }
+
+    private CardResponse toCardResponse(Card card) {
+<span class="fc" id="L166">        return new CardResponse(</span>
+<span class="fc" id="L167">                card.getId(),</span>
+<span class="fc" id="L168">                card.getName(),</span>
+<span class="fc" id="L169">                card.getNumber(),</span>
+<span class="fc" id="L170">                card.getSupertype(),</span>
+<span class="fc" id="L171">                card.getSubtypes(),</span>
+<span class="fc" id="L172">                card.getRarity(),</span>
+<span class="fc" id="L173">                card.getHp(),</span>
+<span class="fc" id="L174">                card.getTypes(),</span>
+<span class="fc" id="L175">                card.getEvolvesFrom(),</span>
+<span class="fc" id="L176">                card.getImageSmallUrl(),</span>
+<span class="fc" id="L177">                card.getImageLargeUrl(),</span>
+<span class="fc" id="L178">                card.getAttacks(),</span>
+<span class="fc" id="L179">                card.getWeaknesses(),</span>
+<span class="fc" id="L180">                card.getResistances(),</span>
+<span class="fc" id="L181">                card.getAbilities(),</span>
+<span class="fc" id="L182">                card.getRetreatCost(),</span>
+<span class="fc" id="L183">                card.getConvertedRetreatCost(),</span>
+<span class="fc" id="L184">                EnergyProfileDto.from(EnergyProfileMapper.forCard(card)),</span>
+<span class="fc" id="L185">                card.getRules(),</span>
+<span class="fc" id="L186">                card.getLegalities(),</span>
+<span class="fc" id="L187">                card.getArtist(),</span>
+<span class="fc" id="L188">                card.getFlavorText(),</span>
+<span class="fc" id="L189">                card.getNationalPokedexNumbers()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

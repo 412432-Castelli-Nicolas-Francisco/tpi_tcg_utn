@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BoosterPackService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.booster.service</a> &gt; <span class="el_source">BoosterPackService.java</span></div><h1>BoosterPackService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.booster.service;
+
+import ar.edu.utn.frc.tup.piii.booster.dto.CooldownStatusResponse;
+import ar.edu.utn.frc.tup.piii.booster.dto.OpenBoosterResult;
+import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.EnergyProfileDto;
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
+import ar.edu.utn.frc.tup.piii.cards.entity.UserCollection;
+import ar.edu.utn.frc.tup.piii.cards.repository.UserCollectionRepository;
+import ar.edu.utn.frc.tup.piii.shop.dto.BoosterPackResponse;
+import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPack;
+import ar.edu.utn.frc.tup.piii.shop.entity.UserBoosterPack;
+import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackRepository;
+import ar.edu.utn.frc.tup.piii.shop.repository.UserBoosterPackRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
+import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L33">@Slf4j</span>
+public class BoosterPackService {
+
+    private static final long COOLDOWN_SECONDS = 86400L;
+
+    private final CardGenerationService cardGenerationService;
+    private final UserCollectionRepository userCollectionRepository;
+    private final BoosterPackRepository boosterPackRepository;
+    private final UserBoosterPackRepository userBoosterPackRepository;
+    private final RedisTemplate&lt;String, String&gt; redisTemplate;
+    private final RedisKeyBuilder redisKeyBuilder;
+    private final CodemonMetrics metrics;
+
+    public List&lt;BoosterPackResponse&gt; listPacks() {
+<span class="fc" id="L47">        return boosterPackRepository.findAll().stream()</span>
+<span class="fc" id="L48">                .map(p -&gt; new BoosterPackResponse(p.getId(), p.getName(), p.getDescription(), p.getPriceCoins(), p.getCardsPerPack(), p.getElementType()))</span>
+<span class="fc" id="L49">                .toList();</span>
+    }
+
+    @Transactional
+    public OpenBoosterResult openBoosterPack(Long userId, Long packId) {
+<span class="fc" id="L54">        BoosterPack pack = boosterPackRepository.findById(packId)</span>
+<span class="fc" id="L55">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Booster pack not found: &quot; + packId));</span>
+
+<span class="fc" id="L57">        String cooldownKey = redisKeyBuilder.build(&quot;booster&quot;, &quot;cooldown&quot;, userId.toString());</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (Boolean.TRUE.equals(redisTemplate.hasKey(cooldownKey))) {</span>
+<span class="fc" id="L59">            Long ttl = redisTemplate.getExpire(cooldownKey, TimeUnit.SECONDS);</span>
+<span class="fc bfc" id="L60" title="All 4 branches covered.">            long hours = ttl != null &amp;&amp; ttl &gt; 0 ? (ttl / 3600) + 1 : 24;</span>
+<span class="fc" id="L61">            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,</span>
+                    &quot;Ya abriste tu sobre hoy. Próximo disponible en &quot; + hours + &quot;h&quot;);
+        }
+
+<span class="fc" id="L65">        List&lt;Card&gt; cards = cardGenerationService.generate(pack);</span>
+<span class="fc" id="L66">        upsertCollection(userId, cards);</span>
+
+<span class="fc" id="L68">        userBoosterPackRepository.save(UserBoosterPack.builder()</span>
+<span class="fc" id="L69">                .userId(userId)</span>
+<span class="fc" id="L70">                .boosterPackId(packId)</span>
+<span class="fc" id="L71">                .obtainedAt(LocalDateTime.now())</span>
+<span class="fc" id="L72">                .openedAt(LocalDateTime.now())</span>
+<span class="fc" id="L73">                .obtainedFrom(&quot;DAILY_OPEN&quot;)</span>
+<span class="fc" id="L74">                .build());</span>
+
+<span class="fc" id="L76">        redisTemplate.opsForValue().set(cooldownKey, &quot;1&quot;, Duration.ofSeconds(COOLDOWN_SECONDS));</span>
+<span class="fc" id="L77">        metrics.recordBoosterOpened();</span>
+<span class="fc" id="L78">        log.info(&quot;User {} opened pack {} — {} cards generated&quot;, userId, packId, cards.size());</span>
+
+<span class="fc" id="L80">        String nextCooldown = LocalDateTime.now().plusSeconds(COOLDOWN_SECONDS).toString();</span>
+<span class="fc" id="L81">        return new OpenBoosterResult(cards.stream().map(this::toCardResponse).toList(), nextCooldown);</span>
+    }
+
+    public CooldownStatusResponse getCooldownStatus(Long userId) {
+<span class="fc" id="L85">        String cooldownKey = redisKeyBuilder.build(&quot;booster&quot;, &quot;cooldown&quot;, userId.toString());</span>
+<span class="fc" id="L86">        Long ttl = redisTemplate.getExpire(cooldownKey, TimeUnit.SECONDS);</span>
+<span class="fc bfc" id="L87" title="All 4 branches covered.">        if (ttl == null || ttl &lt;= 0) {</span>
+<span class="fc" id="L88">            return new CooldownStatusResponse(true, 0L);</span>
+        }
+<span class="fc" id="L90">        return new CooldownStatusResponse(false, ttl);</span>
+    }
+
+    private void upsertCollection(Long userId, List&lt;Card&gt; cards) {
+<span class="fc" id="L94">        List&lt;UserCollection&gt; existing = userCollectionRepository.findByUserId(userId);</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        for (Card card : cards) {</span>
+<span class="fc" id="L96">            existing.stream()</span>
+<span class="fc" id="L97">                    .filter(uc -&gt; uc.getCardId().equals(card.getId()))</span>
+<span class="fc" id="L98">                    .findFirst()</span>
+<span class="fc" id="L99">                    .ifPresentOrElse(</span>
+                            uc -&gt; {
+<span class="fc" id="L101">                                uc.setQuantity(uc.getQuantity() + 1);</span>
+<span class="fc" id="L102">                                userCollectionRepository.save(uc);</span>
+<span class="fc" id="L103">                            },</span>
+<span class="fc" id="L104">                            () -&gt; userCollectionRepository.save(UserCollection.builder()</span>
+<span class="fc" id="L105">                                    .userId(userId)</span>
+<span class="fc" id="L106">                                    .cardId(card.getId())</span>
+<span class="fc" id="L107">                                    .quantity(1)</span>
+<span class="fc" id="L108">                                    .build())</span>
+                    );
+<span class="fc" id="L110">        }</span>
+<span class="fc" id="L111">    }</span>
+
+    private CardResponse toCardResponse(Card card) {
+<span class="fc" id="L114">        return new CardResponse(</span>
+<span class="fc" id="L115">                card.getId(),</span>
+<span class="fc" id="L116">                card.getName(),</span>
+<span class="fc" id="L117">                card.getNumber(),</span>
+<span class="fc" id="L118">                card.getSupertype(),</span>
+<span class="fc" id="L119">                card.getSubtypes(),</span>
+<span class="fc" id="L120">                card.getRarity(),</span>
+<span class="fc" id="L121">                card.getHp(),</span>
+<span class="fc" id="L122">                card.getTypes(),</span>
+<span class="fc" id="L123">                card.getEvolvesFrom(),</span>
+<span class="fc" id="L124">                card.getImageSmallUrl(),</span>
+<span class="fc" id="L125">                card.getImageLargeUrl(),</span>
+<span class="fc" id="L126">                card.getAttacks(),</span>
+<span class="fc" id="L127">                card.getWeaknesses(),</span>
+<span class="fc" id="L128">                card.getResistances(),</span>
+<span class="fc" id="L129">                card.getAbilities(),</span>
+<span class="fc" id="L130">                card.getRetreatCost(),</span>
+<span class="fc" id="L131">                card.getConvertedRetreatCost(),</span>
+<span class="fc" id="L132">                EnergyProfileDto.from(EnergyProfileMapper.forCard(card)),</span>
+<span class="fc" id="L133">                card.getRules(),</span>
+<span class="fc" id="L134">                card.getLegalities(),</span>
+<span class="fc" id="L135">                card.getArtist(),</span>
+<span class="fc" id="L136">                card.getFlavorText(),</span>
+<span class="fc" id="L137">                card.getNationalPokedexNumbers()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

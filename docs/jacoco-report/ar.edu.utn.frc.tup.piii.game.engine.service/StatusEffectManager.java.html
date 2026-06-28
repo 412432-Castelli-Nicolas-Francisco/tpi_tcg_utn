@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StatusEffectManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service</a> &gt; <span class="el_source">StatusEffectManager.java</span></div><h1>StatusEffectManager.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.ApplyStatusContext;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
+
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+public class StatusEffectManager {
+
+    private static final String STATUS_APPLIED = &quot;STATUS_APPLIED&quot;;
+    private static final String STATUS_BLOCKED = &quot;STATUS_BLOCKED&quot;;
+    private static final String STATUS_REMOVED = &quot;STATUS_REMOVED&quot;;
+    private static final String BETWEEN_TURNS_DAMAGE = &quot;BETWEEN_TURNS_DAMAGE&quot;;
+    private static final String COIN_FLIP = &quot;COIN_FLIP&quot;;
+
+<span class="fc" id="L26">    private static final Set&lt;StatusCondition&gt; MUTUALLY_EXCLUSIVE = Set.of(</span>
+        StatusCondition.ASLEEP,
+        StatusCondition.PARALYZED,
+        StatusCondition.CONFUSED
+    );
+
+    private final RandomizerPort randomizer;
+    private final CardHandlerRegistry registry;
+    private final VictoryConditionChecker victoryConditionChecker;
+    private final KnockOutResolver knockOutResolver;
+
+    public StatusEffectManager(RandomizerPort randomizer, CardHandlerRegistry registry) {
+<span class="fc" id="L38">        this(randomizer, registry, new VictoryConditionChecker());</span>
+<span class="fc" id="L39">    }</span>
+
+    public StatusEffectManager(
+        RandomizerPort randomizer,
+        CardHandlerRegistry registry,
+        VictoryConditionChecker victoryConditionChecker
+<span class="fc" id="L45">    ) {</span>
+<span class="fc" id="L46">        this.randomizer = Objects.requireNonNull(randomizer, &quot;randomizer is required&quot;);</span>
+<span class="fc" id="L47">        this.registry = Objects.requireNonNull(registry, &quot;registry is required&quot;);</span>
+<span class="fc" id="L48">        this.victoryConditionChecker = Objects.requireNonNull(</span>
+            victoryConditionChecker,
+            &quot;victoryConditionChecker is required&quot;
+        );
+<span class="fc" id="L52">        this.knockOutResolver = new KnockOutResolver(this.victoryConditionChecker, this.registry);</span>
+<span class="fc" id="L53">    }</span>
+
+    public void applyStatus(InPlayPokemon target, StatusCondition condition, GameContext ctx) {
+<span class="fc" id="L56">        Objects.requireNonNull(target, &quot;target is required&quot;);</span>
+<span class="fc" id="L57">        Objects.requireNonNull(condition, &quot;condition is required&quot;);</span>
+
+<span class="fc" id="L59">        ApplyStatusContext statusCtx = new ApplyStatusContext(target, condition);</span>
+<span class="pc bpc" id="L60" title="1 of 4 branches missed.">        if (ctx != null &amp;&amp; ctx.getBoard() != null) {</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">            for (CardHandler handler : registry.getActiveHandlers(ctx.getBoard())) {</span>
+<span class="fc" id="L62">                handler.onBeforeApplyStatus(statusCtx, ctx);</span>
+<span class="fc" id="L63">            }</span>
+        }
+
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (statusCtx.isBlocked()) {</span>
+<span class="fc" id="L67">            publishStatusBlocked(ctx, target, condition, statusCtx);</span>
+<span class="fc" id="L68">            return;</span>
+        }
+
+<span class="fc bfc" id="L71" title="All 4 branches covered.">        if (condition == StatusCondition.POISONED &amp;&amp; target.getStatusConditions().contains(condition)) {</span>
+<span class="fc" id="L72">            target.setPoisonDamage(target.getPoisonDamage() + 10);</span>
+<span class="fc bfc" id="L73" title="All 4 branches covered.">        } else if (condition == StatusCondition.BURNED &amp;&amp; target.getStatusConditions().contains(condition)) {</span>
+<span class="fc" id="L74">            target.setBurnDamage(target.getBurnDamage() + 20);</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        } else if (MUTUALLY_EXCLUSIVE.contains(condition)) {</span>
+<span class="fc" id="L76">            target.getStatusConditions().removeAll(MUTUALLY_EXCLUSIVE);</span>
+        }
+
+<span class="fc" id="L79">        target.getStatusConditions().add(condition);</span>
+
+<span class="fc bfc" id="L81" title="All 4 branches covered.">        if (condition == StatusCondition.PARALYZED &amp;&amp; ctx != null) {</span>
+<span class="fc" id="L82">            ctx.getParalyzedOnTurn().put(target.getInstanceId(), ctx.getTurnNumber());</span>
+        }
+
+<span class="fc" id="L85">        publishStatusApplied(ctx, target, condition);</span>
+<span class="fc" id="L86">    }</span>
+
+    public void processBetweenTurns(GameContext ctx) {
+<span class="pc bpc" id="L89" title="1 of 4 branches missed.">        if (ctx == null || ctx.getBoard() == null) {</span>
+<span class="fc" id="L90">            return;</span>
+        }
+
+<span class="fc" id="L93">        processActive(ctx, ctx.getBoard().getPlayer1Board());</span>
+<span class="fc" id="L94">        processActive(ctx, ctx.getBoard().getPlayer2Board());</span>
+<span class="fc" id="L95">        processConditionKnockOuts(ctx);</span>
+<span class="fc" id="L96">        victoryConditionChecker.checkAllConditions(ctx);</span>
+<span class="fc" id="L97">    }</span>
+
+    private void processActive(GameContext ctx, PlayerBoard board) {
+<span class="pc bpc" id="L100" title="1 of 4 branches missed.">        if (board == null || board.getActive() == null) {</span>
+<span class="fc" id="L101">            return;</span>
+        }
+
+<span class="fc" id="L104">        InPlayPokemon active = board.getActive();</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (active.getStatusConditions().contains(StatusCondition.POISONED)) {</span>
+<span class="fc" id="L106">            active.applyDamage(active.getPoisonDamage());</span>
+<span class="fc" id="L107">            publishBetweenTurnsDamage(ctx, board.getUserId(), active, StatusCondition.POISONED, active.getPoisonDamage());</span>
+        }
+
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (active.getStatusConditions().contains(StatusCondition.BURNED)) {</span>
+<span class="fc" id="L111">            CoinResult result = randomizer.flipCoin();</span>
+<span class="fc" id="L112">            publishCoinFlip(ctx, board.getUserId(), active, StatusCondition.BURNED, result);</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            if (result == CoinResult.TAILS) {</span>
+<span class="fc" id="L114">                active.applyDamage(active.getBurnDamage());</span>
+<span class="fc" id="L115">                publishBetweenTurnsDamage(ctx, board.getUserId(), active, StatusCondition.BURNED, active.getBurnDamage());</span>
+            } else {
+<span class="fc" id="L117">                publishBetweenTurnsDamage(ctx, board.getUserId(), active, StatusCondition.BURNED, 0);</span>
+            }
+        }
+
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (active.getStatusConditions().contains(StatusCondition.ASLEEP)) {</span>
+<span class="fc" id="L122">            CoinResult result = randomizer.flipCoin();</span>
+<span class="fc" id="L123">            publishCoinFlip(ctx, board.getUserId(), active, StatusCondition.ASLEEP, result);</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            if (result == CoinResult.HEADS) {</span>
+<span class="fc" id="L125">                removeStatus(ctx, board.getUserId(), active, StatusCondition.ASLEEP, &quot;WOKE_UP&quot;);</span>
+            }
+        }
+
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (active.getStatusConditions().contains(StatusCondition.PARALYZED)</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">            &amp;&amp; paralyzedOnCurrentTurn(ctx, active)) {</span>
+<span class="fc" id="L131">            removeStatus(ctx, board.getUserId(), active, StatusCondition.PARALYZED, &quot;PARALYSIS_EXPIRED&quot;);</span>
+<span class="fc" id="L132">            ctx.getParalyzedOnTurn().remove(active.getInstanceId());</span>
+        }
+<span class="fc" id="L134">    }</span>
+
+    private boolean paralyzedOnCurrentTurn(GameContext ctx, InPlayPokemon active) {
+<span class="fc" id="L137">        Integer appliedTurn = ctx.getParalyzedOnTurn().get(active.getInstanceId());</span>
+<span class="fc bfc" id="L138" title="All 4 branches covered.">        return appliedTurn != null &amp;&amp; appliedTurn == ctx.getTurnNumber();</span>
+    }
+
+    private void processConditionKnockOuts(GameContext ctx) {
+<span class="fc" id="L142">        PlayerBoard player1 = ctx.getBoard().getPlayer1Board();</span>
+<span class="fc" id="L143">        PlayerBoard player2 = ctx.getBoard().getPlayer2Board();</span>
+<span class="fc" id="L144">        processConditionKnockOut(ctx, player1);</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        if (!ctx.isFinished()) {</span>
+<span class="fc" id="L146">            processConditionKnockOut(ctx, player2);</span>
+        }
+<span class="fc" id="L148">    }</span>
+
+    private void processConditionKnockOut(GameContext ctx, PlayerBoard ownerBoard) {
+<span class="pc bpc" id="L151" title="1 of 4 branches missed.">        if (ownerBoard == null || ownerBoard.getActive() == null) {</span>
+<span class="fc" id="L152">            return;</span>
+        }
+<span class="fc" id="L154">        knockOutResolver.resolveIfKnockedOutImmediate(ctx, ownerBoard.getActive(), null);</span>
+<span class="fc" id="L155">    }</span>
+
+    private void removeStatus(
+        GameContext ctx,
+        Long playerId,
+        InPlayPokemon pokemon,
+        StatusCondition condition,
+        String reason
+    ) {
+<span class="fc" id="L164">        pokemon.getStatusConditions().remove(condition);</span>
+<span class="fc" id="L165">        publishStatusRemoved(ctx, playerId, pokemon, condition, reason);</span>
+<span class="fc" id="L166">    }</span>
+
+    private void publishStatusApplied(GameContext ctx, InPlayPokemon target, StatusCondition condition) {
+<span class="fc bfc" id="L169" title="All 2 branches covered.">        if (ctx == null) {</span>
+<span class="fc" id="L170">            return;</span>
+        }
+<span class="fc" id="L172">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L173">            .eventType(STATUS_APPLIED)</span>
+<span class="fc" id="L174">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L175">            .payload(Map.of(</span>
+<span class="fc" id="L176">                &quot;targetInstanceId&quot;, target.getInstanceId(),</span>
+<span class="fc" id="L177">                &quot;pokemonName&quot;, safeName(target),</span>
+<span class="fc" id="L178">                &quot;condition&quot;, condition.name()</span>
+            ))
+<span class="fc" id="L180">            .build());</span>
+<span class="fc" id="L181">    }</span>
+
+    private void publishStatusBlocked(
+        GameContext ctx,
+        InPlayPokemon target,
+        StatusCondition condition,
+        ApplyStatusContext statusCtx
+    ) {
+<span class="pc bpc" id="L189" title="1 of 2 branches missed.">        if (ctx == null) {</span>
+<span class="nc" id="L190">            return;</span>
+        }
+<span class="fc" id="L192">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L193">            .eventType(STATUS_BLOCKED)</span>
+<span class="fc" id="L194">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L195">            .payload(Map.of(</span>
+<span class="fc" id="L196">                &quot;targetPokemonId&quot;, target.getInstanceId(),</span>
+<span class="fc" id="L197">                &quot;targetPokemonName&quot;, safeName(target),</span>
+<span class="fc" id="L198">                &quot;attemptedStatus&quot;, condition.name(),</span>
+<span class="fc" id="L199">                &quot;blockingAbilityName&quot;, safeValue(statusCtx.getBlockingAbilityName()),</span>
+<span class="fc" id="L200">                &quot;blockingCardId&quot;, safeValue(statusCtx.getBlockingCardId())</span>
+            ))
+<span class="fc" id="L202">            .build());</span>
+<span class="fc" id="L203">    }</span>
+
+    private void publishStatusRemoved(
+        GameContext ctx,
+        Long playerId,
+        InPlayPokemon pokemon,
+        StatusCondition condition,
+        String reason
+    ) {
+<span class="fc" id="L212">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L213">            .eventType(STATUS_REMOVED)</span>
+<span class="fc" id="L214">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L215">            .payload(Map.of(</span>
+                &quot;playerId&quot;, playerId,
+<span class="fc" id="L217">                &quot;targetInstanceId&quot;, pokemon.getInstanceId(),</span>
+<span class="fc" id="L218">                &quot;pokemonName&quot;, safeName(pokemon),</span>
+<span class="fc" id="L219">                &quot;condition&quot;, condition.name(),</span>
+                &quot;reason&quot;, reason
+            ))
+<span class="fc" id="L222">            .build());</span>
+<span class="fc" id="L223">    }</span>
+
+    private void publishBetweenTurnsDamage(
+        GameContext ctx,
+        Long playerId,
+        InPlayPokemon pokemon,
+        StatusCondition source,
+        int amount
+    ) {
+<span class="fc" id="L232">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L233">            .eventType(BETWEEN_TURNS_DAMAGE)</span>
+<span class="fc" id="L234">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L235">            .payload(Map.of(</span>
+                &quot;playerId&quot;, playerId,
+<span class="fc" id="L237">                &quot;targetInstanceId&quot;, pokemon.getInstanceId(),</span>
+<span class="fc" id="L238">                &quot;pokemonName&quot;, safeName(pokemon),</span>
+<span class="fc" id="L239">                &quot;source&quot;, source.name(),</span>
+<span class="fc" id="L240">                &quot;amount&quot;, amount,</span>
+<span class="fc" id="L241">                &quot;damageSteps&quot;, DamageNarration.direct(source.name(), amount, pokemon.getCardId(), &quot;&quot;)</span>
+            ))
+<span class="fc" id="L243">            .build());</span>
+<span class="fc" id="L244">    }</span>
+
+    private void publishCoinFlip(
+        GameContext ctx,
+        Long playerId,
+        InPlayPokemon pokemon,
+        StatusCondition source,
+        CoinResult result
+    ) {
+<span class="fc" id="L253">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L254">            .eventType(COIN_FLIP)</span>
+<span class="fc" id="L255">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L256">            .payload(Map.of(</span>
+<span class="fc" id="L257">                &quot;context&quot;, source.name(),</span>
+<span class="fc" id="L258">                &quot;reason&quot;, source.name(),</span>
+                &quot;actorPlayerId&quot;, playerId,
+                &quot;playerId&quot;, playerId,
+<span class="fc" id="L261">                &quot;targetInstanceId&quot;, pokemon.getInstanceId(),</span>
+<span class="fc" id="L262">                &quot;source&quot;, source.name(),</span>
+<span class="fc" id="L263">                &quot;result&quot;, result.name()</span>
+            ))
+<span class="fc" id="L265">            .build());</span>
+<span class="fc" id="L266">    }</span>
+
+    private String safeName(InPlayPokemon pokemon) {
+<span class="pc bpc" id="L269" title="1 of 2 branches missed.">        return pokemon.getName() == null ? &quot;&quot; : pokemon.getName();</span>
+    }
+
+    private String safeValue(String value) {
+<span class="fc bfc" id="L273" title="All 2 branches covered.">        return value == null ? &quot;&quot; : value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

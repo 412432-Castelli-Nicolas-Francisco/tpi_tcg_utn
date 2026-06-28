@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StarterDeckFactory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.decks.service</a> &gt; <span class="el_source">StarterDeckFactory.java</span></div><h1>StarterDeckFactory.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.decks.service;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.decks.entity.Deck;
+import ar.edu.utn.frc.tup.piii.decks.entity.DeckCard;
+import ar.edu.utn.frc.tup.piii.decks.repository.DeckCardRepository;
+import ar.edu.utn.frc.tup.piii.decks.repository.DeckRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+
+/**
+ * Single source of truth for starter deck templates.
+ * Creates complete starter decks (Deck + DeckCards) for a given userId.
+ * userId=null → system-level starters; userId=N → personal starters on registration.
+ * No DB lookup for templates — composition is hardcoded here.
+ *
+ * Guarantees per deck:
+ *  - Exactly 60 cards (basic energies absorb any shortfall from Pokemon/Trainer slots)
+ *  - At most 4 copies per card name (tracked by name, not by ID)
+ *  - No ACE SPEC trainers
+ *  - Only Basic Energies (Special Energies excluded)
+ */
+@Component
+@RequiredArgsConstructor
+<span class="fc" id="L33">@Slf4j</span>
+public class StarterDeckFactory {
+
+    static final int TOTAL_CARDS    = 60;
+    static final int POKEMON_COUNT  = 20;
+    static final int TRAINER_COUNT  = 20;
+    static final int MAX_COPIES     = 4;
+
+<span class="fc" id="L41">    record StarterDeckConfig(String name, String description, String typeFilter) {}</span>
+
+<span class="fc" id="L43">    static final List&lt;StarterDeckConfig&gt; CONFIGS = List.of(</span>
+        new StarterDeckConfig(&quot;Starter Deck - Grass&quot;, &quot;Grass-type starter deck&quot;, &quot;Grass&quot;),
+        new StarterDeckConfig(&quot;Starter Deck - Fire&quot;,  &quot;Fire-type starter deck&quot;,  &quot;Fire&quot;),
+        new StarterDeckConfig(&quot;Starter Deck - Water&quot;, &quot;Water-type starter deck&quot;, &quot;Water&quot;)
+    );
+
+    private final DeckRepository deckRepository;
+    private final DeckCardRepository deckCardRepository;
+
+    /**
+     * Creates and persists the 3 starter decks for the given userId.
+     *
+     * @param userId   null for system-level starters, non-null for a registering user
+     * @param allCards full card catalog to pick from
+     */
+    public void createAndPersist(Long userId, List&lt;Card&gt; allCards) {
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        for (StarterDeckConfig config : CONFIGS) {</span>
+<span class="fc" id="L60">            Deck deck = Deck.builder()</span>
+<span class="fc" id="L61">                .userId(userId)</span>
+<span class="fc" id="L62">                .name(config.name())</span>
+<span class="fc" id="L63">                .description(config.description())</span>
+<span class="fc" id="L64">                .isFavorite(false)</span>
+<span class="fc" id="L65">                .isStarter(true)</span>
+<span class="fc" id="L66">                .build();</span>
+<span class="fc" id="L67">            deck = deckRepository.save(deck);</span>
+
+<span class="fc" id="L69">            List&lt;DeckCard&gt; cards = buildCards(deck.getId(), config.typeFilter(), allCards);</span>
+<span class="fc" id="L70">            deckCardRepository.saveAll(cards);</span>
+<span class="fc" id="L71">            int total = cards.stream().mapToInt(DeckCard::getQuantity).sum();</span>
+<span class="fc" id="L72">            log.debug(&quot;StarterDeckFactory created '{}' for userId={} ({} entries, {} total cards)&quot;,</span>
+<span class="fc" id="L73">                config.name(), userId, cards.size(), total);</span>
+<span class="fc" id="L74">        }</span>
+<span class="fc" id="L75">    }</span>
+
+    /**
+     * Repopulates an existing starter deck with fresh cards.
+     * Same Deck entity is kept (same ID), only its DeckCard rows are replaced.
+     * Matches the deck name against CONFIGS to determine the type filter.
+     * If no config matches, logs a warning and skips.
+     */
+    public void repopulateDeck(Deck deck, List&lt;Card&gt; allCards) {
+<span class="fc" id="L84">        StarterDeckConfig config = CONFIGS.stream()</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            .filter(c -&gt; c.name().equals(deck.getName())</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">                || (deck.getName() != null</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">                    &amp;&amp; deck.getName().toLowerCase().contains(c.typeFilter().toLowerCase())))</span>
+<span class="fc" id="L88">            .findFirst()</span>
+<span class="fc" id="L89">            .orElse(null);</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (config == null) {</span>
+<span class="fc" id="L91">            log.warn(&quot;Cannot repopulate deck '{}' (id={}) — no matching config.&quot;, deck.getName(), deck.getId());</span>
+<span class="fc" id="L92">            return;</span>
+        }
+<span class="fc" id="L94">        deckCardRepository.deleteByDeckId(deck.getId());</span>
+<span class="fc" id="L95">        List&lt;DeckCard&gt; newCards = buildCards(deck.getId(), config.typeFilter(), allCards);</span>
+<span class="fc" id="L96">        deckCardRepository.saveAll(newCards);</span>
+<span class="fc" id="L97">        int total = newCards.stream().mapToInt(DeckCard::getQuantity).sum();</span>
+<span class="fc" id="L98">        log.info(&quot;Repopulated deck '{}' (id={}, userId={}) with {} cards.&quot;,</span>
+<span class="fc" id="L99">            deck.getName(), deck.getId(), deck.getUserId(), total);</span>
+<span class="fc" id="L100">    }</span>
+
+    // --- card selection ---
+
+    /**
+     * FIX R-DECK-01: Pokemon y Trainers llenan hasta su cupo (20 c/u).
+     * Las energías básicas absorben cualquier faltante para garantizar exactamente 60 cartas.
+     */
+    private List&lt;DeckCard&gt; buildCards(Long deckId, String typeFilter, List&lt;Card&gt; allCards) {
+<span class="fc" id="L109">        List&lt;Card&gt; pokemon  = pickPokemon(allCards, typeFilter);</span>
+<span class="fc" id="L110">        List&lt;Card&gt; energies = pickEnergies(allCards, typeFilter);</span>
+<span class="fc" id="L111">        List&lt;Card&gt; trainers = pickTrainers(allCards);</span>
+
+<span class="fc" id="L113">        List&lt;DeckCard&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L114">        addCappedCards(result, deckId, pokemon,  POKEMON_COUNT);</span>
+<span class="fc" id="L115">        addCappedCards(result, deckId, trainers, TRAINER_COUNT);</span>
+
+        // Energías cubren el resto hasta 60 (garantiza R-DECK-01 si hay al menos 1 energía básica)
+<span class="fc" id="L118">        int filled      = result.stream().mapToInt(DeckCard::getQuantity).sum();</span>
+<span class="fc" id="L119">        int energySlots = TOTAL_CARDS - filled;</span>
+<span class="fc" id="L120">        addEnergyCards(result, deckId, energies, energySlots);</span>
+
+<span class="fc" id="L122">        int total = result.stream().mapToInt(DeckCard::getQuantity).sum();</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (total != TOTAL_CARDS) {</span>
+<span class="fc" id="L124">            log.warn(&quot;Starter deck for typeFilter='{}' has {} cards instead of {} — catalog may be too small.&quot;,</span>
+<span class="fc" id="L125">                typeFilter, total, TOTAL_CARDS);</span>
+        }
+<span class="fc" id="L127">        return result;</span>
+    }
+
+    private List&lt;Card&gt; pickPokemon(List&lt;Card&gt; allCards, String typeFilter) {
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        Predicate&lt;Card&gt; isBasic = c -&gt; isPokemon(c)</span>
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">            &amp;&amp; c.getSubtypes() != null</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">            &amp;&amp; c.getSubtypes().stream().anyMatch(&quot;Basic&quot;::equalsIgnoreCase);</span>
+<span class="fc" id="L134">        LinkedHashMap&lt;String, Card&gt; selected = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L135">        allCards.stream()</span>
+<span class="fc" id="L136">            .filter(isBasic)</span>
+<span class="pc bpc" id="L137" title="2 of 4 branches missed.">            .filter(c -&gt; typeFilter == null || (c.getTypes() != null</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">                         &amp;&amp; c.getTypes().stream().anyMatch(typeFilter::equalsIgnoreCase)))</span>
+<span class="fc" id="L139">            .forEach(c -&gt; selected.putIfAbsent(c.getId(), c));</span>
+<span class="fc" id="L140">        allCards.stream().filter(isBasic).forEach(c -&gt; selected.putIfAbsent(c.getId(), c));</span>
+<span class="fc" id="L141">        return new ArrayList&lt;&gt;(selected.values());</span>
+    }
+
+    private List&lt;Card&gt; pickEnergies(List&lt;Card&gt; allCards, String typeFilter) {
+<span class="fc" id="L145">        return allCards.stream()</span>
+<span class="fc" id="L146">            .filter(c -&gt; &quot;Energy&quot;.equalsIgnoreCase(c.getSupertype()))</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">            .filter(c -&gt; c.getSubtypes() != null</span>
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">                         &amp;&amp; c.getSubtypes().stream().anyMatch(&quot;Basic&quot;::equalsIgnoreCase))</span>
+<span class="pc bpc" id="L149" title="1 of 2 branches missed.">            .filter(c -&gt; typeFilter == null</span>
+<span class="pc bpc" id="L150" title="1 of 4 branches missed.">                         || (c.getName() != null &amp;&amp; c.getName().toLowerCase().contains(typeFilter.toLowerCase())))</span>
+<span class="fc" id="L151">            .toList();</span>
+    }
+
+    /**
+     * FIX R-DECK-05: excluye cartas ACE SPEC de los trainers del starter.
+     */
+    private List&lt;Card&gt; pickTrainers(List&lt;Card&gt; allCards) {
+<span class="fc" id="L158">        return allCards.stream()</span>
+<span class="fc" id="L159">            .filter(c -&gt; &quot;Trainer&quot;.equalsIgnoreCase(c.getSupertype()))</span>
+<span class="pc bpc" id="L160" title="1 of 2 branches missed.">            .filter(c -&gt; c.getSubtypes() == null</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">                         || c.getSubtypes().stream().noneMatch(&quot;ACE SPEC&quot;::equalsIgnoreCase))</span>
+<span class="fc" id="L162">            .limit(TRAINER_COUNT)</span>
+<span class="fc" id="L163">            .toList();</span>
+    }
+
+    /**
+     * FIX R-DECK-03/06: el límite de 4 copias se aplica por nombre de carta (no por ID),
+     * para que dos reediciones del mismo Pokemon/Trainer no superen el límite juntas.
+     */
+    private void addCappedCards(List&lt;DeckCard&gt; target, Long deckId, List&lt;Card&gt; cards, int required) {
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        if (cards.isEmpty()) {</span>
+<span class="fc" id="L172">            log.warn(&quot;No cards available for starter deck slot (need {}).&quot;, required);</span>
+<span class="fc" id="L173">            return;</span>
+        }
+<span class="fc" id="L175">        Map&lt;String, Integer&gt; usedByName = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L176">        int remaining = required;</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">        for (Card card : cards) {</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">            if (remaining &lt;= 0) break;</span>
+<span class="fc" id="L179">            int alreadyUsed = usedByName.getOrDefault(card.getName(), 0);</span>
+<span class="fc" id="L180">            int canAdd = Math.min(MAX_COPIES - alreadyUsed, remaining);</span>
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">            if (canAdd &lt;= 0) continue;</span>
+<span class="fc" id="L182">            target.add(DeckCard.builder().deckId(deckId).cardId(card.getId()).quantity(canAdd).build());</span>
+<span class="fc" id="L183">            usedByName.put(card.getName(), alreadyUsed + canAdd);</span>
+<span class="fc" id="L184">            remaining -= canAdd;</span>
+<span class="fc" id="L185">        }</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        if (remaining &gt; 0) {</span>
+<span class="fc" id="L187">            log.warn(&quot;Not enough distinct card names to fill starter deck slot (missing {}).&quot;, remaining);</span>
+        }
+<span class="fc" id="L189">    }</span>
+
+    private void addEnergyCards(List&lt;DeckCard&gt; target, Long deckId, List&lt;Card&gt; cards, int required) {
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        if (cards.isEmpty()) {</span>
+<span class="fc" id="L193">            log.warn(&quot;No basic energy cards available (need {} slots).&quot;, required);</span>
+<span class="fc" id="L194">            return;</span>
+        }
+<span class="fc" id="L196">        int perCard   = required / cards.size();</span>
+<span class="fc" id="L197">        int remainder = required % cards.size();</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        for (int i = 0; i &lt; cards.size(); i++) {</span>
+<span class="pc bpc" id="L199" title="1 of 2 branches missed.">            int qty = perCard + (i &lt; remainder ? 1 : 0);</span>
+<span class="pc bpc" id="L200" title="1 of 2 branches missed.">            if (qty &gt; 0) {</span>
+<span class="fc" id="L201">                target.add(DeckCard.builder().deckId(deckId).cardId(cards.get(i).getId()).quantity(qty).build());</span>
+            }
+        }
+<span class="fc" id="L204">    }</span>
+
+    private boolean isPokemon(Card card) {
+<span class="fc bfc" id="L207" title="All 2 branches covered.">        if (card.getSupertype() == null) return false;</span>
+<span class="fc" id="L208">        String s = card.getSupertype();</span>
+<span class="fc bfc" id="L209" title="All 4 branches covered.">        return &quot;Pokémon&quot;.equalsIgnoreCase(s) || &quot;Pokemon&quot;.equalsIgnoreCase(s);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EnergyRequirementValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service</a> &gt; <span class="el_source">EnergyRequirementValidator.java</span></div><h1>EnergyRequirementValidator.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service;
+
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Validates whether a set of attached energy cards can afford an attack or retreat cost.
+ * All logic is driven by EnergyProfile — no card IDs are hardcoded here.
+ * Pure POJO per POJO_REGISTRY.
+ */
+<span class="fc" id="L17">public class EnergyRequirementValidator {</span>
+
+    public static final String COLORLESS = &quot;Colorless&quot;;
+
+    /** Card IDs kept as constants for use in tests that set up fixture data. */
+    public static final String DOUBLE_COLORLESS_ENERGY_ID = &quot;xy1-130&quot;;
+    public static final String RAINBOW_ENERGY_ID = &quot;xy1-131&quot;;
+
+    /**
+     * Returns true if the attached energies can cover the given cost list.
+     * Specific (non-Colorless) costs are paid first; Colorless costs are paid last.
+     */
+    public boolean canAfford(
+            List&lt;String&gt; attackCost,
+            List&lt;String&gt; attachedEnergyCardIds,
+            Map&lt;String, EnergyProfile&gt; profileLookup) {
+
+<span class="fc bfc" id="L34" title="All 4 branches covered.">        if (attackCost == null || attackCost.isEmpty()) {</span>
+<span class="fc" id="L35">            return true;</span>
+        }
+<span class="fc" id="L37">        EnergyPool pool = expand(attachedEnergyCardIds, profileLookup);</span>
+
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        for (String required : attackCost) {</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">            if (isColorless(required)) {</span>
+<span class="fc" id="L41">                continue;</span>
+            }
+<span class="fc bfc" id="L43" title="All 2 branches covered.">            if (!pool.consumeSpecific(required)) {</span>
+<span class="fc" id="L44">                return false;</span>
+            }
+<span class="fc" id="L46">        }</span>
+
+<span class="fc" id="L48">        long colorlessCost = attackCost.stream().filter(this::isColorless).count();</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        return pool.totalRemaining() &gt;= colorlessCost;</span>
+    }
+
+    /**
+     * Returns the number of unpaid cost slots for {@code attackCost} given the energies currently
+     * attached. 0 means the attack is fully payable. Used by bot strategies to decide whether
+     * attaching a candidate energy strictly progresses an attack's payment (i.e. shortfall drops).
+     *
+     * &lt;p&gt;Same payment order as {@link #canAfford}: specific (non-Colorless) costs first, then
+     * Colorless from whatever remains in the pool.
+     */
+    public int unmetCostCount(
+            List&lt;String&gt; attackCost,
+            List&lt;String&gt; attachedEnergyCardIds,
+            Map&lt;String, EnergyProfile&gt; profileLookup) {
+
+<span class="pc bpc" id="L65" title="1 of 4 branches missed.">        if (attackCost == null || attackCost.isEmpty()) {</span>
+<span class="fc" id="L66">            return 0;</span>
+        }
+<span class="fc" id="L68">        EnergyPool pool = expand(attachedEnergyCardIds, profileLookup);</span>
+<span class="fc" id="L69">        int unmet = 0;</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        for (String required : attackCost) {</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            if (isColorless(required)) {</span>
+<span class="fc" id="L72">                continue;</span>
+            }
+<span class="fc bfc" id="L74" title="All 2 branches covered.">            if (!pool.consumeSpecific(required)) {</span>
+<span class="fc" id="L75">                unmet++;</span>
+            }
+<span class="fc" id="L77">        }</span>
+<span class="fc" id="L78">        long colorlessCost = attackCost.stream().filter(this::isColorless).count();</span>
+<span class="fc" id="L79">        int remaining = pool.totalRemaining();</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (remaining &lt; colorlessCost) {</span>
+<span class="fc" id="L81">            unmet += (int) (colorlessCost - remaining);</span>
+        }
+<span class="fc" id="L83">        return unmet;</span>
+    }
+
+    /**
+     * Returns the number of energy units a single energy card provides (DCE = 2, all others = 1).
+     */
+    public int providedUnits(String energyCardId, Map&lt;String, EnergyProfile&gt; profileLookup) {
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        EnergyProfile profile = profileLookup == null ? null : profileLookup.get(energyCardId);</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (profile != null) {</span>
+<span class="fc" id="L92">            return profile.units();</span>
+        }
+<span class="fc" id="L94">        return 1;</span>
+    }
+
+    public boolean validateEnergyIndices(
+            List&lt;Integer&gt; indices,
+            int retreatCost,
+            List&lt;String&gt; attachedEnergies,
+            Map&lt;String, EnergyProfile&gt; profileLookup) {
+<span class="fc bfc" id="L102" title="All 4 branches covered.">        if (indices == null || indices.isEmpty()) {</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">            return retreatCost == 0;</span>
+        }
+<span class="fc" id="L105">        Set&lt;Integer&gt; seen = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        for (int idx : indices) {</span>
+<span class="fc bfc" id="L107" title="All 6 branches covered.">            if (idx &lt; 0 || idx &gt;= attachedEnergies.size() || !seen.add(idx)) {</span>
+<span class="fc" id="L108">                return false;</span>
+            }
+<span class="fc" id="L110">        }</span>
+<span class="fc" id="L111">        int paidUnits = 0;</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        for (int idx : indices) {</span>
+<span class="fc" id="L113">            paidUnits += providedUnits(attachedEnergies.get(idx), profileLookup);</span>
+<span class="fc" id="L114">        }</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        return paidUnits &gt;= retreatCost;</span>
+    }
+
+    private EnergyPool expand(List&lt;String&gt; attachedEnergyCardIds, Map&lt;String, EnergyProfile&gt; profileLookup) {
+<span class="fc" id="L119">        EnergyPool pool = new EnergyPool();</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (attachedEnergyCardIds == null) {</span>
+<span class="fc" id="L121">            return pool;</span>
+        }
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        for (String cardId : attachedEnergyCardIds) {</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">            EnergyProfile profile = profileLookup == null ? null : profileLookup.get(cardId);</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">            if (profile == null) {</span>
+<span class="fc" id="L126">                pool.add(COLORLESS, 1);</span>
+<span class="fc" id="L127">                continue;</span>
+            }
+<span class="fc bfc" id="L129" title="All 2 branches covered.">            if (profile.providesAny()) {</span>
+<span class="fc" id="L130">                pool.addRainbow(profile.units());</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">            } else if (!profile.provides().isEmpty()) {</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">                for (String type : profile.provides()) {</span>
+<span class="fc" id="L133">                    pool.add(type, 1);</span>
+<span class="fc" id="L134">                }</span>
+                // For multi-unit single-type cards that aren't DCE-style, add extra units
+<span class="fc bfc" id="L136" title="All 2 branches covered.">                if (profile.units() &gt; profile.provides().size()) {</span>
+<span class="fc" id="L137">                    pool.add(COLORLESS, profile.units() - profile.provides().size());</span>
+                }
+            } else {
+<span class="nc" id="L140">                pool.add(COLORLESS, profile.units());</span>
+            }
+<span class="fc" id="L142">        }</span>
+<span class="fc" id="L143">        return pool;</span>
+    }
+
+    private boolean isColorless(String value) {
+<span class="fc" id="L147">        return COLORLESS.equalsIgnoreCase(value);</span>
+    }
+
+<span class="fc" id="L150">    private static final class EnergyPool {</span>
+
+<span class="fc" id="L152">        private final Map&lt;String, Integer&gt; typed = new HashMap&lt;&gt;();</span>
+        private int rainbow;
+
+        void add(String type, int count) {
+<span class="fc" id="L156">            String key = normalize(type);</span>
+<span class="fc" id="L157">            typed.merge(key, count, (a, b) -&gt; a + b);</span>
+<span class="fc" id="L158">        }</span>
+
+        void addRainbow(int count) {
+<span class="fc" id="L161">            rainbow += count;</span>
+<span class="fc" id="L162">        }</span>
+
+        boolean consumeSpecific(String type) {
+<span class="fc" id="L165">            String key = normalize(type);</span>
+<span class="fc" id="L166">            int current = typed.getOrDefault(key, 0);</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">            if (current &gt; 0) {</span>
+<span class="fc" id="L168">                typed.put(key, current - 1);</span>
+<span class="fc" id="L169">                return true;</span>
+            }
+<span class="fc bfc" id="L171" title="All 2 branches covered.">            if (rainbow &gt; 0) {</span>
+<span class="fc" id="L172">                rainbow--;</span>
+<span class="fc" id="L173">                return true;</span>
+            }
+<span class="fc" id="L175">            return false;</span>
+        }
+
+        int totalRemaining() {
+<span class="fc" id="L179">            int typedTotal = typed.values().stream().mapToInt(Integer::intValue).sum();</span>
+<span class="fc" id="L180">            return typedTotal + rainbow;</span>
+        }
+
+        private String normalize(String type) {
+<span class="pc bpc" id="L184" title="1 of 2 branches missed.">            return type == null ? &quot;&quot; : type.toLowerCase(Locale.ROOT);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

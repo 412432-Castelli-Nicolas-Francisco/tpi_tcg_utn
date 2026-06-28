@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameContext.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine</a> &gt; <span class="el_source">GameContext.java</span></div><h1>GameContext.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
+import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
+import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.PendingMulliganReveal;
+import ar.edu.utn.frc.tup.piii.game.engine.state.SetupSubPhase;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class GameContext {
+
+    private Long gameId;
+
+    @JsonIgnore
+    private RandomizerPort randomizer;
+
+    /**
+     * Pre-built AttackPipeline wired with the real AttackEffectRepositoryPort.
+     * Set by GameEngine on context initialize/rehydrate. States that need to construct
+     * an AttackPhaseState (MainPhaseState, AttackPhaseState fallback) should prefer
+     * this instance over building a NoOp-backed pipeline locally.
+     */
+    @JsonIgnore
+    private AttackPipeline attackPipeline;
+
+    @JsonIgnore
+    private GameState currentState;
+
+    /** State name persisted in snapshot for reconstruction after load. Updated by transitionTo(). */
+    private String currentStateName;
+    private GameBoard board;
+    private Long player1Id;
+    private Long player2Id;
+    private String matchType;
+    private String botPersonality;
+    private String botDifficulty;
+    private Long currentTurnPlayerId;
+    private int turnNumber;
+    private boolean firstTurn;
+    private boolean firstTurnAttackBlocked;
+    private Long coinFlipWinnerId;
+    private boolean energyAttachedThisTurn;
+    private boolean supporterPlayedThisTurn;
+    private boolean retreatedThisTurn;
+    private boolean awaitingReplacement;
+    private Long awaitingReplacementPlayerId;
+    private boolean awaitingPrize;
+    private Long awaitingPrizePlayerId;
+    private int pendingPrizesCount;
+    @Builder.Default
+    private Map&lt;Long, Integer&gt; pendingPrizesByPlayerId = new LinkedHashMap&lt;&gt;();
+    /**
+     * Set when a KO'd player owes an active-replacement but the prize-take that may end the
+     * game hasn't resolved yet. Resolved (replacement requested or discarded) once the
+     * prize-taking player's win condition is checked, so &quot;You Win&quot; can't race &quot;select active&quot;.
+     */
+    private Long pendingReplacementPlayerId;
+    @Builder.Default
+    private List&lt;Long&gt; pendingReplacementPlayerIds = new ArrayList&lt;&gt;();
+
+    /**
+     * Set while a bench-spread attack is paused waiting for the attacker to pick
+     * targets. The active-target damage has already been applied; the rest of
+     * the attack pipeline (post-damage effects, KO check) only runs once the
+     * SELECT_BENCH_TARGETS action lands.
+     */
+    private boolean awaitingBenchSelection;
+    private Long awaitingBenchSelectionPlayerId;
+    private PendingBenchDamage pendingBenchDamage;
+
+    /**
+     * Set while a &quot;attach Energy from discard&quot; attack (Seafaring) is paused
+     * waiting for the attacker to distribute the rolled energies onto bench
+     * Pokémon. The pipeline has flipped coins, pre-selected discard cards, and
+     * stops before finishing the attack; SELECT_ATTACH_TARGETS reads
+     * pendingDiscardEnergyAttach to perform the attachments and resume.
+     */
+    private boolean awaitingAttachSelection;
+    private Long awaitingAttachSelectionPlayerId;
+    private ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach pendingDiscardEnergyAttach;
+
+    /**
+     * Set while Y Cyclone waits for the attacker to choose one attached Energy
+     * card and one Benched Pokemon. Damage has already been dealt, but knockout
+     * resolution is paused until the mandatory move finishes.
+     */
+    private boolean awaitingEnergyMoveSelection;
+    private Long awaitingEnergyMovePlayerId;
+    private PendingEnergyMove pendingEnergyMove;
+
+    /**
+     * Set while an attack effect (Rapid Spin et al.) has queued one or more bench
+     * switches that the players must resolve before the turn ends. Attack pipeline
+     * pauses post-damage and AttackPhaseState refuses any non-CONCEDE action other
+     * than SELECT_SWITCH_TARGET from the awaiting player. The queue is FIFO so the
+     * attacker resolves first, the opponent second (per official TCG ordering).
+     */
+    private boolean awaitingSwitchSelection;
+    private Long awaitingSwitchPlayerId;
+
+    /**
+     * Set while a &quot;search your deck for a {type} Pokémon&quot; attack (Illumise
+     * Pheromotion) is paused waiting for the attacker to pick one card from the
+     * deck snapshot. SELECT_DECK_SEARCH_TARGET reads pendingDeckSearch to move
+     * the chosen card to the hand, reshuffle the deck, and resume.
+     */
+    private boolean awaitingDeckSearchSelection;
+    private Long awaitingDeckSearchPlayerId;
+    private ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch pendingDeckSearch;
+
+    @Builder.Default
+    private Deque&lt;PendingSwitchRequest&gt; pendingSwitches = new ArrayDeque&lt;&gt;();
+
+    @Builder.Default
+    private Map&lt;String, Integer&gt; paralyzedOnTurn = new HashMap&lt;&gt;();
+
+    private boolean suddenDeath;
+    private boolean finished;
+    private Long winnerId;
+    private Long loserId;
+    private String endReason;
+
+    /** Timestamp when the current turn's DRAW_PHASE started. Used by FE for the turn timer. */
+    private Instant turnStartedAt;
+
+    @Builder.Default
+    private Map&lt;String, Card&gt; cardLookup = new HashMap&lt;&gt;();
+
+    /** Derived from cardLookup — not serialized in snapshots; rebuilt on every context load. */
+    @JsonIgnore
+    @Builder.Default
+    private Map&lt;String, EnergyProfile&gt; energyProfileLookup = new HashMap&lt;&gt;();
+
+    @Builder.Default
+    private Set&lt;Long&gt; setupConfirmedPlayerIds = new HashSet&lt;&gt;();
+
+    @Builder.Default
+    private Map&lt;Long, Integer&gt; mulliganCounts = new HashMap&lt;&gt;();
+
+    /**
+     * Sub-phase inside SETUP. Drives the mulligan-reveal handshake:
+     * INITIAL_DRAW → AWAITING_CLIENT_READY → MULLIGAN_REVEAL_PENDING (zero or more times) → PLACEMENT.
+     * Null is treated as INITIAL_DRAW for backwards-compatible snapshots.
+     */
+    private SetupSubPhase setupSubPhase;
+
+    /**
+     * Players who have sent CLIENT_READY for the current AWAITING_CLIENT_READY round.
+     * Cleared at the start of each new round. When both players are present,
+     * SetupState emits MULLIGAN_REVEAL and transitions to MULLIGAN_REVEAL_PENDING.
+     */
+    @Builder.Default
+    private Set&lt;Long&gt; clientReadyPlayerIds = new HashSet&lt;&gt;();
+
+    /**
+     * Per-player pending mulligan reveal (keyed by the player whose hand is
+     * being revealed). Populated while setupSubPhase == MULLIGAN_REVEAL_PENDING;
+     * cleared after the corresponding redraw runs.
+     */
+    @Builder.Default
+    private Map&lt;Long, PendingMulliganReveal&gt; pendingMulliganReveals = new HashMap&lt;&gt;();
+
+    /** XP earned from knocking out opposing Pokemon, accumulated per player. */
+    @Builder.Default
+    private Map&lt;Long, Integer&gt; koExperienceByPlayerId = new HashMap&lt;&gt;();
+
+    @Builder.Default
+    private Map&lt;Long, Boolean&gt; prizesPlacedByPlayerId = new HashMap&lt;&gt;();
+
+    @Builder.Default
+    private List&lt;GameEvent&gt; pendingEvents = new ArrayList&lt;&gt;();
+
+    private GameActionResult lastResult;
+
+    public void transitionTo(GameState newState) {
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (currentState != null) {</span>
+<span class="fc" id="L203">            currentState.onExit(this);</span>
+        }
+<span class="fc" id="L205">        this.currentState = newState;</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">        this.currentStateName = newState != null ? newState.getName() : null;</span>
+<span class="fc bfc" id="L207" title="All 2 branches covered.">        if (newState != null) {</span>
+<span class="fc" id="L208">            newState.onEnter(this);</span>
+        }
+<span class="fc" id="L210">    }</span>
+
+    public void handleAction(GameAction action) {
+<span class="pc bpc" id="L213" title="1 of 2 branches missed.">        if (currentState == null) {</span>
+<span class="nc" id="L214">            this.lastResult = GameActionResult.failure(&quot;No active state&quot;);</span>
+<span class="nc" id="L215">            return;</span>
+        }
+<span class="fc" id="L217">        currentState.handleAction(this, action);</span>
+<span class="fc" id="L218">    }</span>
+
+    public void enqueueEvent(GameEvent event) {
+<span class="fc" id="L221">        pendingEvents.add(event);</span>
+<span class="fc" id="L222">    }</span>
+
+    public void publishEvent(GameEvent event) {
+<span class="nc" id="L225">        enqueueEvent(event);</span>
+<span class="nc" id="L226">    }</span>
+
+    public List&lt;GameEvent&gt; drainEvents() {
+<span class="fc" id="L229">        List&lt;GameEvent&gt; drained = new ArrayList&lt;&gt;(pendingEvents);</span>
+<span class="fc" id="L230">        pendingEvents.clear();</span>
+<span class="fc" id="L231">        return drained;</span>
+    }
+
+    public Long getOpponentId(Long playerId) {
+<span class="fc bfc" id="L235" title="All 4 branches covered.">        if (playerId != null &amp;&amp; playerId.equals(player1Id)) {</span>
+<span class="fc" id="L236">            return player2Id;</span>
+        }
+<span class="fc bfc" id="L238" title="All 4 branches covered.">        if (playerId != null &amp;&amp; playerId.equals(player2Id)) {</span>
+<span class="fc" id="L239">            return player1Id;</span>
+        }
+<span class="fc" id="L241">        throw new IllegalArgumentException(&quot;Player is not part of this game&quot;);</span>
+    }
+
+    public PlayerBoard getPlayerBoard(Long playerId) {
+<span class="fc" id="L245">        return board.getBoard(playerId);</span>
+    }
+
+    public PlayerBoard getOpponentBoard(Long playerId) {
+<span class="fc" id="L249">        return board.getOpponentBoard(playerId);</span>
+    }
+
+    public void queuePrizeTaking(Long playerId, int prizeCount) {
+<span class="fc bfc" id="L253" title="All 4 branches covered.">        if (playerId == null || prizeCount &lt;= 0) {</span>
+<span class="fc" id="L254">            return;</span>
+        }
+<span class="fc bfc" id="L256" title="All 2 branches covered.">        if (!awaitingPrize) {</span>
+<span class="fc" id="L257">            awaitingPrize = true;</span>
+<span class="fc" id="L258">            awaitingPrizePlayerId = playerId;</span>
+<span class="fc" id="L259">            pendingPrizesCount = prizeCount;</span>
+<span class="fc" id="L260">            return;</span>
+        }
+<span class="fc bfc" id="L262" title="All 2 branches covered.">        if (playerId.equals(awaitingPrizePlayerId)) {</span>
+<span class="fc" id="L263">            pendingPrizesCount += prizeCount;</span>
+<span class="fc" id="L264">            return;</span>
+        }
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">        if (pendingPrizesByPlayerId == null) {</span>
+<span class="nc" id="L267">            pendingPrizesByPlayerId = new LinkedHashMap&lt;&gt;();</span>
+        }
+<span class="pc" id="L269">        pendingPrizesByPlayerId.merge(playerId, prizeCount, (a, b) -&gt; a + b);</span>
+<span class="fc" id="L270">    }</span>
+
+    public boolean activateNextPendingPrize() {
+<span class="pc bpc" id="L273" title="1 of 4 branches missed.">        if (pendingPrizesByPlayerId == null || pendingPrizesByPlayerId.isEmpty()) {</span>
+<span class="fc" id="L274">            awaitingPrize = false;</span>
+<span class="fc" id="L275">            awaitingPrizePlayerId = null;</span>
+<span class="fc" id="L276">            pendingPrizesCount = 0;</span>
+<span class="fc" id="L277">            return false;</span>
+        }
+<span class="fc" id="L279">        Map.Entry&lt;Long, Integer&gt; next = pendingPrizesByPlayerId.entrySet().iterator().next();</span>
+<span class="fc" id="L280">        awaitingPrize = true;</span>
+<span class="fc" id="L281">        awaitingPrizePlayerId = next.getKey();</span>
+<span class="fc" id="L282">        pendingPrizesCount = next.getValue();</span>
+<span class="fc" id="L283">        pendingPrizesByPlayerId.remove(next.getKey());</span>
+<span class="fc" id="L284">        return true;</span>
+    }
+
+    public void clearPendingPrizes() {
+<span class="fc" id="L288">        awaitingPrize = false;</span>
+<span class="fc" id="L289">        awaitingPrizePlayerId = null;</span>
+<span class="fc" id="L290">        pendingPrizesCount = 0;</span>
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">        if (pendingPrizesByPlayerId != null) {</span>
+<span class="fc" id="L292">            pendingPrizesByPlayerId.clear();</span>
+        }
+<span class="fc" id="L294">    }</span>
+
+    public void queuePendingReplacement(Long playerId) {
+<span class="fc bfc" id="L297" title="All 2 branches covered.">        if (playerId == null) {</span>
+<span class="fc" id="L298">            return;</span>
+        }
+<span class="pc bpc" id="L300" title="1 of 2 branches missed.">        if (pendingReplacementPlayerIds == null) {</span>
+<span class="nc" id="L301">            pendingReplacementPlayerIds = new ArrayList&lt;&gt;();</span>
+        }
+<span class="fc bfc" id="L303" title="All 2 branches covered.">        if (playerId.equals(awaitingReplacementPlayerId)</span>
+<span class="pc bpc" id="L304" title="1 of 2 branches missed.">            || playerId.equals(pendingReplacementPlayerId)</span>
+<span class="pc bpc" id="L305" title="1 of 2 branches missed.">            || pendingReplacementPlayerIds.contains(playerId)) {</span>
+<span class="fc" id="L306">            return;</span>
+        }
+<span class="fc" id="L308">        pendingReplacementPlayerIds.add(playerId);</span>
+<span class="fc" id="L309">    }</span>
+
+    public boolean activateNextPendingReplacement() {
+<span class="fc" id="L312">        Long next = pollPendingReplacement();</span>
+<span class="fc bfc" id="L313" title="All 2 branches covered.">        if (next == null) {</span>
+<span class="fc" id="L314">            awaitingReplacement = false;</span>
+<span class="fc" id="L315">            awaitingReplacementPlayerId = null;</span>
+<span class="fc" id="L316">            return false;</span>
+        }
+<span class="fc" id="L318">        awaitingReplacement = true;</span>
+<span class="fc" id="L319">        awaitingReplacementPlayerId = next;</span>
+<span class="fc" id="L320">        return true;</span>
+    }
+
+    public void clearPendingReplacements() {
+<span class="fc" id="L324">        awaitingReplacement = false;</span>
+<span class="fc" id="L325">        awaitingReplacementPlayerId = null;</span>
+<span class="fc" id="L326">        pendingReplacementPlayerId = null;</span>
+<span class="pc bpc" id="L327" title="1 of 2 branches missed.">        if (pendingReplacementPlayerIds != null) {</span>
+<span class="fc" id="L328">            pendingReplacementPlayerIds.clear();</span>
+        }
+<span class="fc" id="L330">    }</span>
+
+    private Long pollPendingReplacement() {
+<span class="pc bpc" id="L333" title="1 of 4 branches missed.">        if (pendingReplacementPlayerIds != null &amp;&amp; !pendingReplacementPlayerIds.isEmpty()) {</span>
+<span class="fc" id="L334">            return pendingReplacementPlayerIds.remove(0);</span>
+        }
+<span class="fc" id="L336">        Long legacy = pendingReplacementPlayerId;</span>
+<span class="fc" id="L337">        pendingReplacementPlayerId = null;</span>
+<span class="fc" id="L338">        return legacy;</span>
+    }
+
+    public void resetTurnFlags() {
+<span class="fc" id="L342">        energyAttachedThisTurn = false;</span>
+<span class="fc" id="L343">        supporterPlayedThisTurn = false;</span>
+<span class="fc" id="L344">        retreatedThisTurn = false;</span>
+<span class="fc" id="L345">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

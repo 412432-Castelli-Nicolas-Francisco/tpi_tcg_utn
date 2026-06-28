@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExecuteAttackEffectHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.pipeline.handlers</a> &gt; <span class="el_source">ExecuteAttackEffectHandler.java</span></div><h1>ExecuteAttackEffectHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.pipeline.handlers;
+
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackResult;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
+import ar.edu.utn.frc.tup.piii.game.engine.service.strategy.EffectStrategyRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.service.strategy.EffectType;
+import ar.edu.utn.frc.tup.piii.game.persistence.entity.AttackEffect;
+
+/**
+ * Step 8 in AttackPipeline — dispatches POST_DAMAGE strategies for every
+ * attack_effects row matching the current attack. Unknown effect_type strings
+ * are skipped silently (logged via parser drift); registered POST_DAMAGE types
+ * always resolve to a strategy because the registry asserts exhaustiveness at
+ * construction.
+ *
+ * BENCH_DAMAGE is registered as a no-op strategy because BenchDamageHandler
+ * (step 9) handles bench-damage rows independently.
+ */
+public class ExecuteAttackEffectHandler extends AttackHandler {
+
+    private final AttackEffectRepositoryPort effectRepository;
+    private final EffectStrategyRegistry strategyRegistry;
+
+    public ExecuteAttackEffectHandler(AttackEffectRepositoryPort effectRepository,
+<span class="fc" id="L27">                                      EffectStrategyRegistry strategyRegistry) {</span>
+<span class="fc" id="L28">        this.effectRepository = effectRepository;</span>
+<span class="fc" id="L29">        this.strategyRegistry = strategyRegistry;</span>
+<span class="fc" id="L30">    }</span>
+
+    @Override
+    public AttackResult handle(AttackRequest request) {
+<span class="fc bfc" id="L34" title="All 4 branches covered.">        if (strategyRegistry != null &amp;&amp; request.getAttack() != null) {</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">            for (AttackEffect effect : effectRepository.findByCardId(request.getAttackerCardId())) {</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">                if (!request.getAttack().getName().equals(effect.getAttackName())) {</span>
+<span class="fc" id="L37">                    continue;</span>
+                }
+                EffectType type;
+                try {
+<span class="fc" id="L41">                    type = EffectType.valueOf(effect.getEffectType());</span>
+<span class="fc" id="L42">                } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L43">                    continue;</span>
+<span class="fc" id="L44">                }</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">                if (type.phase() != EffectType.Phase.POST_DAMAGE) {</span>
+<span class="fc" id="L46">                    continue;</span>
+                }
+<span class="fc" id="L48">                strategyRegistry.resolve(type)</span>
+<span class="fc" id="L49">                    .apply(strategyRegistry.buildContext(request, effect));</span>
+
+<span class="pc bpc" id="L51" title="1 of 4 branches missed.">                if (request.getContext() != null &amp;&amp; request.getContext().isFinished()) {</span>
+<span class="fc" id="L52">                    return request.getResult();</span>
+                }
+<span class="fc" id="L54">            }</span>
+        }
+<span class="fc" id="L56">        return proceed(request);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

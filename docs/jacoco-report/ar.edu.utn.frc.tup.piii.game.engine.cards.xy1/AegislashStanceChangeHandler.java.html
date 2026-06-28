@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AegislashStanceChangeHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.cards.xy1</a> &gt; <span class="el_source">AegislashStanceChangeHandler.java</span></div><h1>AegislashStanceChangeHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.UseAbilityContext;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
+
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.Objects;
+
+public class AegislashStanceChangeHandler extends Xy1CardHandler {
+
+    private static final String ABILITY = &quot;Stance Change&quot;;
+    private static final String SWORD_FORM = &quot;xy1-85&quot;;
+    private static final String SHIELD_FORM = &quot;xy1-86&quot;;
+<span class="fc" id="L22">    private static final CardMapper CARD_MAPPER = new CardMapper();</span>
+
+    private final String cardId;
+
+<span class="fc" id="L26">    public AegislashStanceChangeHandler(String cardId) {</span>
+<span class="fc" id="L27">        this.cardId = cardId;</span>
+<span class="fc" id="L28">    }</span>
+
+    @Override
+    public String getCardId() {
+<span class="fc" id="L32">        return cardId;</span>
+    }
+
+    @Override
+    public void onBeforeUseAbility(UseAbilityContext abilityCtx, GameContext ctx) {
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (!ABILITY.equals(abilityCtx.getAbilityName())) {</span>
+<span class="fc" id="L38">            return;</span>
+        }
+
+<span class="fc" id="L41">        InPlayPokemon current = abilityCtx.getPokemon();</span>
+<span class="fc" id="L42">        PlayerBoard ownerBoard = findOwnerOfPokemon(ctx, current);</span>
+
+<span class="pc bpc" id="L44" title="1 of 4 branches missed.">        if (ownerBoard == null || ownerBoard.getActive() == null</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">                || !Objects.equals(ownerBoard.getActive().getInstanceId(), current.getInstanceId())) {</span>
+<span class="fc" id="L46">            throw new GameActionBlockedException(&quot;Stance Change: Aegislash must be your Active Pokémon.&quot;);</span>
+        }
+
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        String otherFormId = SWORD_FORM.equals(current.getCardId()) ? SHIELD_FORM : SWORD_FORM;</span>
+
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (!ownerBoard.getHand().contains(otherFormId)) {</span>
+<span class="fc" id="L52">            throw new GameActionBlockedException(</span>
+                &quot;Stance Change: the other Aegislash form is not in your hand.&quot;);
+        }
+
+<span class="fc" id="L56">        Card targetCard = ctx.getCardLookup().get(otherFormId);</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (targetCard == null) {</span>
+<span class="fc" id="L58">            throw new GameActionBlockedException(</span>
+                &quot;Stance Change: card data not found for &quot; + otherFormId + &quot;.&quot;);
+        }
+
+<span class="fc" id="L62">        InPlayPokemon newForm = CARD_MAPPER.toInPlay(targetCard);</span>
+
+        // Preserve identity and state across the form change
+<span class="fc" id="L65">        newForm.setInstanceId(current.getInstanceId());</span>
+<span class="fc" id="L66">        newForm.setTurnsInPlay(current.getTurnsInPlay());</span>
+<span class="fc" id="L67">        newForm.setDamage(current.getDamage());</span>
+<span class="fc" id="L68">        newForm.setCurrentHp(Math.max(0, newForm.getMaxHp() - current.getDamage()));</span>
+<span class="fc" id="L69">        newForm.setAttachedEnergies(new ArrayList&lt;&gt;(current.getAttachedEnergies()));</span>
+<span class="fc" id="L70">        newForm.setAttachedTool(current.getAttachedTool());</span>
+<span class="fc" id="L71">        current.getMarker().getMarkers().forEach(e -&gt;</span>
+<span class="fc" id="L72">            newForm.getMarker().addMarker(e.name(), e.sourceCardId()));</span>
+<span class="fc" id="L73">        newForm.getStatusConditions().addAll(current.getStatusConditions());</span>
+        // Prevent using Stance Change again this turn on the new form
+<span class="fc" id="L75">        newForm.getAbilitiesUsedThisTurn().add(ABILITY);</span>
+
+        // Swap: other form leaves hand; current form card ID returns to hand
+<span class="fc" id="L78">        ownerBoard.getHand().remove(otherFormId);</span>
+<span class="fc" id="L79">        ownerBoard.getHand().add(current.getCardId());</span>
+<span class="fc" id="L80">        ownerBoard.setActive(newForm);</span>
+<span class="fc" id="L81">        ctx.enqueueEvent(ActivePokemonEventFactory.entered(</span>
+<span class="fc" id="L82">            ctx.getGameId(), ownerBoard.getUserId(), newForm, ActivePokemonEventFactory.SOURCE_EVOLUTION_ACTIVE));</span>
+
+<span class="fc" id="L84">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L85">            .eventType(&quot;POKEMON_EVOLVED&quot;)</span>
+<span class="fc" id="L86">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L87">            .payload(Map.of(</span>
+<span class="fc" id="L88">                &quot;playerId&quot;, ownerBoard.getUserId(),</span>
+<span class="fc" id="L89">                &quot;fromCardId&quot;, current.getCardId(),</span>
+                &quot;toCardId&quot;, otherFormId,
+<span class="fc bfc" id="L91" title="All 2 branches covered.">                &quot;pokemonName&quot;, newForm.getName() != null ? newForm.getName() : &quot;Aegislash&quot;,</span>
+<span class="fc" id="L92">                &quot;stanceChange&quot;, true</span>
+            ))
+<span class="fc" id="L94">            .build());</span>
+<span class="fc" id="L95">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

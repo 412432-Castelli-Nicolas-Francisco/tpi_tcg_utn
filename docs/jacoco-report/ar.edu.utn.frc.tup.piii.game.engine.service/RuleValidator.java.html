@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RuleValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service</a> &gt; <span class="el_source">RuleValidator.java</span></div><h1>RuleValidator.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.decks.dto.ValidationResponse;
+import ar.edu.utn.frc.tup.piii.decks.entity.DeckCard;
+import ar.edu.utn.frc.tup.piii.decks.service.DeckValidationService;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Validador de reglas del juego — punto de entrada unificado (patrón Facade) para
+ * la validación de jugadas legales de Codemon TCG.
+ *
+ * &lt;p&gt;No reimplementa lógica: &lt;b&gt;delega&lt;/b&gt; en los validadores especializados que ya
+ * concentran y testean cada regla:
+ * &lt;ul&gt;
+ *   &lt;li&gt;{@link DeckValidationService} — reglas de construcción de mazo (60 cartas,
+ *       Pokémon Básico, límite de copias, ACE SPEC, energías especiales).&lt;/li&gt;
+ *   &lt;li&gt;{@link EnergyRequirementValidator} — costo de energía de los ataques.&lt;/li&gt;
+ * &lt;/ul&gt;
+ *
+ * &lt;p&gt;Existe para exponer las reglas bajo el nombre del dominio que usa la consigna
+ * (RNF-02/04) y dar un único lugar desde donde validar reglas. La lógica delegada
+ * está cubierta por {@code DeckValidationServiceTest}, {@code EnergyRequirementValidatorTest}
+ * y {@code ValidateAttackHandlerTest}.
+ */
+@Service
+public class RuleValidator {
+
+    private final DeckValidationService deckValidationService;
+    /** Sin estado de instancia: todos sus métodos reciben los datos por parámetro. */
+<span class="fc" id="L35">    private final EnergyRequirementValidator energyRequirementValidator = new EnergyRequirementValidator();</span>
+
+<span class="fc" id="L37">    public RuleValidator(DeckValidationService deckValidationService) {</span>
+<span class="fc" id="L38">        this.deckValidationService = deckValidationService;</span>
+<span class="fc" id="L39">    }</span>
+
+    // ── Reglas de mazo ─────────────────────────────────────────────
+
+    /**
+     * Valida un mazo contra las reglas oficiales y devuelve el resultado con la
+     * lista de errores (vacía si es legal).
+     */
+    public ValidationResponse validateDeck(List&lt;DeckCard&gt; deckCards, Map&lt;String, Card&gt; cardMap) {
+<span class="fc" id="L48">        return deckValidationService.validate(deckCards, cardMap);</span>
+    }
+
+    /** Atajo booleano: {@code true} si el mazo cumple todas las reglas. */
+    public boolean isDeckLegal(List&lt;DeckCard&gt; deckCards, Map&lt;String, Card&gt; cardMap) {
+<span class="fc" id="L53">        return validateDeck(deckCards, cardMap).valid();</span>
+    }
+
+    // ── Reglas de ataque (energía) ─────────────────────────────────
+
+    /**
+     * Indica si las energías adjuntas alcanzan para pagar el costo del ataque.
+     */
+    public boolean canAffordAttack(List&lt;String&gt; attackCost,
+                                   List&lt;String&gt; attachedEnergyCardIds,
+                                   Map&lt;String, EnergyProfile&gt; profileLookup) {
+<span class="fc" id="L64">        return energyRequirementValidator.canAfford(attackCost, attachedEnergyCardIds, profileLookup);</span>
+    }
+
+    /**
+     * Cantidad de unidades de costo que quedan sin pagar (0 = ataque pagable).
+     */
+    public int attackCostShortfall(List&lt;String&gt; attackCost,
+                                   List&lt;String&gt; attachedEnergyCardIds,
+                                   Map&lt;String, EnergyProfile&gt; profileLookup) {
+<span class="fc" id="L73">        return energyRequirementValidator.unmetCostCount(attackCost, attachedEnergyCardIds, profileLookup);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

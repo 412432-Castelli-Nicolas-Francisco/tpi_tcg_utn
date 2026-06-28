@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CardHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.cards</a> &gt; <span class="el_source">CardHandler.java</span></div><h1>CardHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.cards;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.ApplyStatusContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.AttackValidationContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.EndTurnContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.KnockOutContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlayItemContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlaySupporterContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.RetreatContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.UseAbilityContext;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+
+public interface CardHandler {
+
+    String getCardId();
+
+<span class="nc" id="L18">    default void onBeforePlayItem(PlayItemContext itemCtx, GameContext ctx) {}</span>
+
+<span class="nc" id="L20">    default void onBeforePlaySupporter(PlaySupporterContext supporterCtx, GameContext ctx) {}</span>
+
+<span class="nc" id="L22">    default void onBeforeApplyStatus(ApplyStatusContext statusCtx, GameContext ctx) {}</span>
+
+<span class="nc" id="L24">    default void onBeforeAttackDeclared(AttackValidationContext attackCtx, GameContext ctx) {}</span>
+
+<span class="fc" id="L26">    default void onBeforeWeaknessCalculation(AttackRequest request, GameContext ctx) {}</span>
+
+<span class="fc" id="L28">    default void onBeforeDamageApplied(AttackRequest request, GameContext ctx) {}</span>
+
+<span class="fc" id="L30">    default void onAfterDamageApplied(AttackRequest request, GameContext ctx) {}</span>
+
+<span class="nc" id="L32">    default void onBeforeUseAbility(UseAbilityContext abilityCtx, GameContext ctx) {}</span>
+
+<span class="nc" id="L34">    default void onBeforeRetreat(RetreatContext retreatCtx, GameContext ctx) {}</span>
+
+<span class="fc" id="L36">    default void onEndTurn(EndTurnContext endCtx, GameContext ctx) {}</span>
+
+<span class="fc" id="L38">    default void onKnockedOut(KnockOutContext knockOutCtx, GameContext ctx) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

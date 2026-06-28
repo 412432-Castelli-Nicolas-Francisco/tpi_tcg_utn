@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BoosterPackController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.booster.controller</a> &gt; <span class="el_source">BoosterPackController.java</span></div><h1>BoosterPackController.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.booster.controller;
+
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.booster.dto.CooldownStatusResponse;
+import ar.edu.utn.frc.tup.piii.booster.dto.OpenBoosterResult;
+import ar.edu.utn.frc.tup.piii.booster.service.BoosterPackService;
+import ar.edu.utn.frc.tup.piii.shop.dto.BoosterPackResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequiredArgsConstructor
+public class BoosterPackController {
+
+    private final BoosterPackService boosterPackService;
+
+    @GetMapping(&quot;/booster-packs&quot;)
+    public List&lt;BoosterPackResponse&gt; listPacks() {
+<span class="fc" id="L28">        return boosterPackService.listPacks();</span>
+    }
+
+    @PostMapping(&quot;/users/me/booster-packs/{id}/open&quot;)
+    @PreAuthorize(&quot;isAuthenticated()&quot;)
+    public ResponseEntity&lt;OpenBoosterResult&gt; openPack(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails principal) {
+<span class="fc" id="L36">        Long userId = extractUserId(principal);</span>
+<span class="fc" id="L37">        return ResponseEntity.ok(boosterPackService.openBoosterPack(userId, id));</span>
+    }
+
+    @GetMapping(&quot;/users/me/booster-packs/cooldown&quot;)
+    @PreAuthorize(&quot;isAuthenticated()&quot;)
+    public ResponseEntity&lt;CooldownStatusResponse&gt; getCooldownStatus(
+            @AuthenticationPrincipal UserDetails principal) {
+<span class="fc" id="L44">        Long userId = extractUserId(principal);</span>
+<span class="fc" id="L45">        return ResponseEntity.ok(boosterPackService.getCooldownStatus(userId));</span>
+    }
+
+    private Long extractUserId(UserDetails principal) {
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (principal instanceof User user) {</span>
+<span class="fc" id="L50">            return user.getId();</span>
+        }
+<span class="fc" id="L52">        return Long.parseLong(principal.getUsername());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

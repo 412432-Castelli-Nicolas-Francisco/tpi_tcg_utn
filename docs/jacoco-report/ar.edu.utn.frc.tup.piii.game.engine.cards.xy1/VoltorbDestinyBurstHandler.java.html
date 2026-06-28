@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>VoltorbDestinyBurstHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.cards.xy1</a> &gt; <span class="el_source">VoltorbDestinyBurstHandler.java</span></div><h1>VoltorbDestinyBurstHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.KnockOutContext;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+
+import java.util.Map;
+import java.util.Objects;
+
+<span class="fc" id="L12">public class VoltorbDestinyBurstHandler extends Xy1CardHandler {</span>
+
+    @Override
+    public String getCardId() {
+<span class="fc" id="L16">        return &quot;xy1-44&quot;;</span>
+    }
+
+    @Override
+    public void onKnockedOut(KnockOutContext knockOutCtx, GameContext ctx) {
+<span class="fc bfc" id="L21" title="All 2 branches covered.">        if (!hasCard(knockOutCtx.getKnockedOut(), getCardId())</span>
+<span class="fc bfc" id="L22" title="All 2 branches covered.">            || !isActiveVoltorb(ctx, knockOutCtx)</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">            || knockOutCtx.getAttacker() == null</span>
+<span class="fc bfc" id="L24" title="All 2 branches covered.">            || flipCoin(ctx, &quot;Destiny Burst&quot;) != CoinResult.HEADS) {</span>
+<span class="fc" id="L25">            return;</span>
+        }
+<span class="fc" id="L27">        knockOutCtx.getAttacker().applyDamage(50);</span>
+<span class="fc" id="L28">        publishDamage(ctx, knockOutCtx);</span>
+<span class="fc" id="L29">    }</span>
+
+    private boolean isActiveVoltorb(GameContext ctx, KnockOutContext knockOutCtx) {
+<span class="fc" id="L32">        PlayerBoard owner = findOwnerOfPokemon(ctx, knockOutCtx.getKnockedOut());</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        return owner != null</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">            &amp;&amp; owner.getActive() != null</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">            &amp;&amp; Objects.equals(owner.getActive().getInstanceId(), knockOutCtx.getKnockedOut().getInstanceId());</span>
+    }
+
+    private void publishDamage(GameContext ctx, KnockOutContext knockOutCtx) {
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (ctx == null) {</span>
+<span class="fc" id="L40">            return;</span>
+        }
+<span class="fc" id="L42">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L43">            .eventType(&quot;DAMAGE_DEALT&quot;)</span>
+<span class="fc" id="L44">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L45">            .payload(Map.of(</span>
+<span class="fc" id="L46">                &quot;attackerId&quot;, knockOutCtx.getKnockedOut().getInstanceId(),</span>
+<span class="fc" id="L47">                &quot;defenderId&quot;, knockOutCtx.getAttacker().getInstanceId(),</span>
+<span class="fc" id="L48">                &quot;baseDamage&quot;, 0,</span>
+<span class="fc" id="L49">                &quot;bonusDamage&quot;, 0,</span>
+<span class="fc" id="L50">                &quot;weaknessApplied&quot;, false,</span>
+<span class="fc" id="L51">                &quot;resistanceApplied&quot;, false,</span>
+<span class="fc" id="L52">                &quot;finalDamage&quot;, 50,</span>
+<span class="fc" id="L53">                &quot;direct&quot;, true</span>
+            ))
+<span class="fc" id="L55">            .build());</span>
+<span class="fc" id="L56">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

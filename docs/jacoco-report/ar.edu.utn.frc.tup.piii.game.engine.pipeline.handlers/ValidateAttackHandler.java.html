@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ValidateAttackHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.pipeline.handlers</a> &gt; <span class="el_source">ValidateAttackHandler.java</span></div><h1>ValidateAttackHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.pipeline.handlers;
+
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
+import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
+
+public class ValidateAttackHandler extends AttackHandler {
+
+    private final EnergyRequirementValidator energyRequirementValidator;
+
+<span class="fc" id="L14">    public ValidateAttackHandler(EnergyRequirementValidator energyRequirementValidator) {</span>
+<span class="fc" id="L15">        this.energyRequirementValidator = energyRequirementValidator;</span>
+<span class="fc" id="L16">    }</span>
+
+    @Override
+    public AttackResult handle(AttackRequest request) {
+<span class="fc bfc" id="L20" title="All 2 branches covered.">        if (request.getAttacker() == null) {</span>
+<span class="fc" id="L21">            throw new GameActionBlockedException(&quot;No active Pokemon can attack&quot;);</span>
+        }
+<span class="fc bfc" id="L23" title="All 2 branches covered.">        if (request.getDefender() == null) {</span>
+<span class="fc" id="L24">            throw new GameActionBlockedException(&quot;No defending Pokemon&quot;);</span>
+        }
+<span class="fc bfc" id="L26" title="All 2 branches covered.">        if (request.getAttack() == null) {</span>
+<span class="fc" id="L27">            throw new GameActionBlockedException(&quot;Attack not found&quot;);</span>
+        }
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (request.getAttacker().getStatusConditions().contains(StatusCondition.ASLEEP)) {</span>
+<span class="fc" id="L30">            throw new GameActionBlockedException(&quot;Active Pokemon is Asleep and cannot attack&quot;);</span>
+        }
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (request.getAttacker().getStatusConditions().contains(StatusCondition.PARALYZED)) {</span>
+<span class="fc" id="L33">            throw new GameActionBlockedException(&quot;Active Pokemon is Paralyzed and cannot attack&quot;);</span>
+        }
+<span class="fc bfc" id="L35" title="All 4 branches covered.">        if (request.getContext() != null &amp;&amp; request.getContext().isFirstTurnAttackBlocked()) {</span>
+<span class="fc" id="L36">            throw new GameActionBlockedException(&quot;Cannot attack on the first turn&quot;);</span>
+        }
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (!energyRequirementValidator.canAfford(</span>
+<span class="fc" id="L39">            request.getAttack().getCost(),</span>
+<span class="fc" id="L40">            request.getAttacker().getAttachedEnergies(),</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">            request.getContext() == null ? null : request.getContext().getEnergyProfileLookup()</span>
+        )) {
+<span class="fc" id="L43">            throw new GameActionBlockedException(&quot;Insufficient energy for attack&quot;);</span>
+        }
+<span class="fc" id="L45">        return proceed(request);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GreninjaWaterShurikenHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.cards.xy1</a> &gt; <span class="el_source">GreninjaWaterShurikenHandler.java</span></div><h1>GreninjaWaterShurikenHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.UseAbilityContext;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
+
+import java.util.Map;
+
+<span class="fc" id="L12">public class GreninjaWaterShurikenHandler extends Xy1CardHandler {</span>
+
+    private static final String ABILITY = &quot;Water Shuriken&quot;;
+    private static final int TOTAL_DAMAGE = 30;
+
+    @Override
+    public String getCardId() {
+<span class="fc" id="L19">        return &quot;xy1-41&quot;;</span>
+    }
+
+    @Override
+    public void onBeforeUseAbility(UseAbilityContext abilityCtx, GameContext ctx) {
+<span class="fc bfc" id="L24" title="All 2 branches covered.">        if (!ABILITY.equals(abilityCtx.getAbilityName())) {</span>
+<span class="fc" id="L25">            return;</span>
+        }
+
+<span class="fc" id="L28">        Map&lt;String, Object&gt; extra = abilityCtx.getExtra();</span>
+<span class="fc" id="L29">        String sourceId = (String) extra.get(&quot;sourceInstanceId&quot;);</span>
+<span class="fc" id="L30">        String destId = (String) extra.get(&quot;destinationInstanceId&quot;);</span>
+
+<span class="pc bpc" id="L32" title="1 of 4 branches missed.">        if (sourceId == null || destId == null) {</span>
+<span class="fc" id="L33">            throw new GameActionBlockedException(</span>
+                &quot;Water Shuriken: sourceInstanceId and destinationInstanceId are required.&quot;);
+        }
+
+<span class="fc" id="L37">        PlayerBoard ownerBoard = findOwnerOfPokemon(ctx, abilityCtx.getPokemon());</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (ownerBoard == null) {</span>
+<span class="fc" id="L39">            throw new GameActionBlockedException(&quot;Water Shuriken: ability user board not found.&quot;);</span>
+        }
+<span class="fc" id="L41">        PlayerBoard opponentBoard = opponentOf(ctx, ownerBoard);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (opponentBoard == null) {</span>
+<span class="fc" id="L43">            throw new GameActionBlockedException(&quot;Water Shuriken: opponent board not found.&quot;);</span>
+        }
+
+<span class="fc" id="L46">        InPlayPokemon source = ownerBoard.getAllPokemonInPlay().stream()</span>
+<span class="fc" id="L47">            .filter(p -&gt; sourceId.equals(p.getInstanceId()))</span>
+<span class="fc" id="L48">            .findFirst()</span>
+<span class="fc" id="L49">            .orElseThrow(() -&gt; new GameActionBlockedException(</span>
+                &quot;Water Shuriken: source Pokemon not found on your board.&quot;));
+
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (source.getDamage() &lt; TOTAL_DAMAGE) {</span>
+<span class="fc" id="L53">            throw new GameActionBlockedException(</span>
+                &quot;Water Shuriken: source Pokemon needs at least 3 damage counters to move.&quot;);
+        }
+
+<span class="fc" id="L57">        InPlayPokemon destination = opponentBoard.getAllPokemonInPlay().stream()</span>
+<span class="fc" id="L58">            .filter(p -&gt; destId.equals(p.getInstanceId()))</span>
+<span class="fc" id="L59">            .findFirst()</span>
+<span class="fc" id="L60">            .orElseThrow(() -&gt; new GameActionBlockedException(</span>
+                &quot;Water Shuriken: destination Pokemon not found on opponent's board.&quot;));
+
+<span class="fc" id="L63">        source.heal(TOTAL_DAMAGE);</span>
+<span class="fc" id="L64">        destination.applyDamage(TOTAL_DAMAGE);</span>
+
+<span class="fc" id="L66">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L67">            .eventType(&quot;DAMAGE_COUNTERS_MOVED&quot;)</span>
+<span class="fc" id="L68">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L69">            .payload(Map.of(</span>
+                &quot;sourceInstanceId&quot;, sourceId,
+<span class="fc bfc" id="L71" title="All 2 branches covered.">                &quot;sourcePokemonName&quot;, source.getName() != null ? source.getName() : &quot;&quot;,</span>
+                &quot;destinationInstanceId&quot;, destId,
+<span class="fc bfc" id="L73" title="All 2 branches covered.">                &quot;destinationPokemonName&quot;, destination.getName() != null ? destination.getName() : &quot;&quot;,</span>
+<span class="fc" id="L74">                &quot;counters&quot;, 3</span>
+            ))
+<span class="fc" id="L76">            .build());</span>
+<span class="fc" id="L77">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

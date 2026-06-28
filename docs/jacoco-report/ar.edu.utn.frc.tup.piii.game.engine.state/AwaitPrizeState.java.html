@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AwaitPrizeState.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.state</a> &gt; <span class="el_source">AwaitPrizeState.java</span></div><h1>AwaitPrizeState.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.state;
+
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+public class AwaitPrizeState extends AbstractEmptyState {
+
+    private static final String PRIZE_TAKEN = &quot;PRIZE_TAKEN&quot;;
+    private static final String ACTIVE_REPLACEMENT_REQUIRED = &quot;ACTIVE_REPLACEMENT_REQUIRED&quot;;
+
+    private final StatusEffectManager statusEffectManager;
+    private final CardHandlerRegistry registry;
+    private final VictoryConditionChecker victoryConditionChecker;
+
+    public AwaitPrizeState(StatusEffectManager statusEffectManager, CardHandlerRegistry registry) {
+<span class="fc" id="L27">        this(statusEffectManager, registry, new VictoryConditionChecker());</span>
+<span class="fc" id="L28">    }</span>
+
+    public AwaitPrizeState(
+        StatusEffectManager statusEffectManager,
+        CardHandlerRegistry registry,
+        VictoryConditionChecker victoryConditionChecker
+<span class="fc" id="L34">    ) {</span>
+<span class="fc" id="L35">        this.statusEffectManager = Objects.requireNonNull(statusEffectManager);</span>
+<span class="fc" id="L36">        this.registry = Objects.requireNonNull(registry);</span>
+<span class="fc" id="L37">        this.victoryConditionChecker = Objects.requireNonNull(victoryConditionChecker);</span>
+<span class="fc" id="L38">    }</span>
+
+    @Override
+    public String getName() {
+<span class="fc" id="L42">        return &quot;AWAIT_PRIZE&quot;;</span>
+    }
+
+    @Override
+    public void handleAction(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (action.type() != ActionType.TAKE_PRIZE) {</span>
+<span class="fc" id="L48">            ctx.setLastResult(GameActionResult.failure(&quot;Must take your prize first&quot;));</span>
+<span class="fc" id="L49">            return;</span>
+        }
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (!action.playerId().equals(ctx.getAwaitingPrizePlayerId())) {</span>
+<span class="fc" id="L52">            ctx.setLastResult(GameActionResult.failure(&quot;Only the prize-taking player can take prizes&quot;));</span>
+<span class="fc" id="L53">            return;</span>
+        }
+
+<span class="fc" id="L56">        PlayerBoard prizeBoard = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L57">        int taken = takePrizes(prizeBoard, ctx.getPendingPrizesCount());</span>
+
+<span class="fc" id="L59">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L60">            .eventType(PRIZE_TAKEN)</span>
+<span class="fc" id="L61">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L62">            .payload(Map.of(</span>
+<span class="fc" id="L63">                &quot;playerId&quot;, action.playerId(),</span>
+<span class="fc" id="L64">                &quot;count&quot;, taken,</span>
+<span class="fc" id="L65">                &quot;prizesRemaining&quot;, prizeBoard.getPrizesCount()</span>
+            ))
+<span class="fc" id="L67">            .build());</span>
+
+<span class="fc" id="L69">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+
+<span class="fc" id="L71">        victoryConditionChecker.checkPrizesWon(ctx, action.playerId());</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (ctx.isFinished()) {</span>
+<span class="fc" id="L73">            ctx.clearPendingPrizes();</span>
+<span class="fc" id="L74">            ctx.clearPendingReplacements();</span>
+<span class="fc" id="L75">            return;</span>
+        }
+
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (ctx.activateNextPendingPrize()) {</span>
+<span class="fc" id="L79">            return;</span>
+        }
+
+<span class="fc" id="L82">        resolvePendingReplacement(ctx);</span>
+
+<span class="fc" id="L84">        ctx.transitionTo(new EndPhaseState(statusEffectManager, registry));</span>
+<span class="fc" id="L85">    }</span>
+
+    /**
+     * KO resolution may have deferred an active-replacement prompt for the KO'd player until
+     * we knew whether taking this prize would end the game. Now that the game is confirmed to
+     * continue, request the replacement so &quot;select active&quot; never overlaps &quot;You Win&quot;.
+     */
+    private void resolvePendingReplacement(GameContext ctx) {
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (!ctx.activateNextPendingReplacement()) {</span>
+<span class="fc" id="L94">            return;</span>
+        }
+<span class="fc" id="L96">        Long playerId = ctx.getAwaitingReplacementPlayerId();</span>
+<span class="fc" id="L97">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L98">            .eventType(ACTIVE_REPLACEMENT_REQUIRED)</span>
+<span class="fc" id="L99">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L100">            .payload(Map.of(&quot;playerId&quot;, playerId))</span>
+<span class="fc" id="L101">            .build());</span>
+<span class="fc" id="L102">    }</span>
+
+    private int takePrizes(PlayerBoard board, int count) {
+<span class="fc" id="L105">        int taken = 0;</span>
+<span class="fc bfc" id="L106" title="All 4 branches covered.">        while (taken &lt; count &amp;&amp; board.getPrizesCount() &gt; 0) {</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">            if (!board.getPrizes().isEmpty()) {</span>
+<span class="fc" id="L108">                board.getHand().add(board.getPrizes().remove(0));</span>
+            }
+<span class="fc" id="L110">            board.setPrizesCount(board.getPrizesCount() - 1);</span>
+<span class="fc" id="L111">            taken++;</span>
+        }
+<span class="fc" id="L113">        return taken;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

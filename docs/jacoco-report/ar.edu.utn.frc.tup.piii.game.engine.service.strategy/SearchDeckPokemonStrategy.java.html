@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SearchDeckPokemonStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service.strategy</a> &gt; <span class="el_source">SearchDeckPokemonStrategy.java</span></div><h1>SearchDeckPokemonStrategy.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * &quot;Search your deck for a {type} {supertype}, reveal it, and put it into your
+ * hand. Shuffle your deck afterward.&quot; — Illumise Pheromotion (xy1-9).
+ *
+ * Flow:
+ *   1) Snapshot eligible card IDs from the attacker's deck (filtered by
+ *      supertype + type from params).
+ *   2) If none → emit DECK_SEARCH_NOOP { reason: NO_ELIGIBLE } and proceed.
+ *   3) Stash the snapshot in a PendingDeckSearch, set the pause flag and
+ *      publish DECK_SEARCH_REQUESTED. AttackPhaseState resumes when the
+ *      attacker sends SELECT_DECK_SEARCH_TARGET with the chosen card id.
+ *
+ * The deck is reshuffled by the resume handler, not here.
+ */
+<span class="fc" id="L30">public class SearchDeckPokemonStrategy implements AttackEffectStrategy {</span>
+
+    private static final String DECK_SEARCH_REQUESTED = &quot;DECK_SEARCH_REQUESTED&quot;;
+    private static final String DECK_SEARCH_NOOP = &quot;DECK_SEARCH_NOOP&quot;;
+
+<span class="fc" id="L35">    @Override public EffectType type() { return EffectType.SEARCH_DECK_POKEMON; }</span>
+
+    @Override
+    public void apply(EffectContext ctx) {
+<span class="fc" id="L39">        GameContext game = ctx.game();</span>
+<span class="fc" id="L40">        PlayerBoard board = ctx.attackerBoard();</span>
+<span class="fc" id="L41">        InPlayPokemon attacker = ctx.attacker();</span>
+<span class="pc bpc" id="L42" title="2 of 6 branches missed.">        if (game == null || board == null || attacker == null) return;</span>
+
+<span class="fc" id="L44">        String requiredType = ctx.params().path(&quot;type&quot;).asText(null);</span>
+<span class="fc" id="L45">        String requiredSupertype = ctx.params().path(&quot;supertype&quot;).asText(&quot;Pokémon&quot;);</span>
+<span class="fc" id="L46">        boolean shuffleAfter = ctx.params().path(&quot;shuffleAfter&quot;).asBoolean(true);</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">        String attackName = ctx.request().getAttack() == null</span>
+<span class="pc" id="L48">            ? &quot;&quot; : ctx.request().getAttack().getName();</span>
+
+<span class="fc" id="L50">        List&lt;String&gt; eligible = filterDeck(board.getDeck(), game.getCardLookup(),</span>
+            requiredSupertype, requiredType);
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (eligible.isEmpty()) {</span>
+<span class="fc" id="L53">            Map&lt;String, Object&gt; noopPayload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L54">            noopPayload.put(&quot;playerId&quot;, ctx.attackerPlayerId());</span>
+<span class="fc" id="L55">            noopPayload.put(&quot;attackName&quot;, attackName);</span>
+<span class="fc" id="L56">            noopPayload.put(&quot;reason&quot;, &quot;NO_ELIGIBLE&quot;);</span>
+<span class="fc" id="L57">            noopPayload.put(&quot;requiredType&quot;, requiredType);</span>
+<span class="fc" id="L58">            noopPayload.put(&quot;requiredSupertype&quot;, requiredSupertype);</span>
+<span class="fc" id="L59">            game.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L60">                .eventType(DECK_SEARCH_NOOP)</span>
+<span class="fc" id="L61">                .gameId(game.getGameId())</span>
+<span class="fc" id="L62">                .payload(noopPayload)</span>
+<span class="fc" id="L63">                .build());</span>
+            // Even without a pick the official text says &quot;Shuffle your deck
+            // afterward&quot; — the search action itself counts, so shuffle now.
+<span class="pc bpc" id="L66" title="1 of 4 branches missed.">            if (shuffleAfter &amp;&amp; board.getDeck() != null) {</span>
+<span class="fc" id="L67">                Collections.shuffle(board.getDeck());</span>
+            }
+<span class="fc" id="L69">            return;</span>
+        }
+
+<span class="fc" id="L72">        PendingDeckSearch pending = PendingDeckSearch.builder()</span>
+<span class="fc" id="L73">            .attackerInstanceId(safe(attacker.getInstanceId()))</span>
+<span class="fc" id="L74">            .attackerCardId(ctx.request().getAttackerCardId())</span>
+<span class="fc" id="L75">            .attackName(attackName)</span>
+<span class="fc" id="L76">            .requiredType(requiredType)</span>
+<span class="fc" id="L77">            .requiredSupertype(requiredSupertype)</span>
+<span class="fc" id="L78">            .eligibleCardIds(new ArrayList&lt;&gt;(eligible))</span>
+<span class="fc" id="L79">            .shuffleAfter(shuffleAfter)</span>
+<span class="fc" id="L80">            .build();</span>
+
+<span class="fc" id="L82">        game.setAwaitingDeckSearchSelection(true);</span>
+<span class="fc" id="L83">        game.setAwaitingDeckSearchPlayerId(ctx.attackerPlayerId());</span>
+<span class="fc" id="L84">        game.setPendingDeckSearch(pending);</span>
+
+<span class="fc" id="L86">        Map&lt;String, Object&gt; payload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L87">        payload.put(&quot;playerId&quot;, ctx.attackerPlayerId());</span>
+<span class="fc" id="L88">        payload.put(&quot;attackerId&quot;, safe(attacker.getInstanceId()));</span>
+<span class="fc" id="L89">        payload.put(&quot;attackName&quot;, attackName);</span>
+<span class="fc" id="L90">        payload.put(&quot;requiredType&quot;, requiredType);</span>
+<span class="fc" id="L91">        payload.put(&quot;requiredSupertype&quot;, requiredSupertype);</span>
+<span class="fc" id="L92">        payload.put(&quot;eligibleCardIds&quot;, new ArrayList&lt;&gt;(eligible));</span>
+        // The deck snapshot is sensitive (private to the attacker); only the
+        // owner should see it. The event publisher already routes events with
+        // privateTargetUserId; mark accordingly.
+<span class="fc" id="L96">        game.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L97">            .eventType(DECK_SEARCH_REQUESTED)</span>
+<span class="fc" id="L98">            .gameId(game.getGameId())</span>
+<span class="fc" id="L99">            .payload(payload)</span>
+<span class="fc" id="L100">            .privateEvent(true)</span>
+<span class="fc" id="L101">            .privateTargetUserId(ctx.attackerPlayerId())</span>
+<span class="fc" id="L102">            .build());</span>
+<span class="fc" id="L103">    }</span>
+
+    private List&lt;String&gt; filterDeck(List&lt;String&gt; deck, Map&lt;String, Card&gt; lookup,
+                                    String requiredSupertype, String requiredType) {
+<span class="fc" id="L107">        List&lt;String&gt; matches = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L108" title="1 of 6 branches missed.">        if (deck == null || deck.isEmpty() || lookup == null) return matches;</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        for (String cardId : deck) {</span>
+<span class="fc" id="L110">            Card card = lookup.get(cardId);</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">            if (card == null) continue;</span>
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">            if (requiredSupertype != null</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">                &amp;&amp; !requiredSupertype.equalsIgnoreCase(card.getSupertype())) {</span>
+<span class="fc" id="L114">                continue;</span>
+            }
+<span class="pc bpc" id="L116" title="1 of 4 branches missed.">            if (requiredType != null &amp;&amp; !requiredType.isBlank()) {</span>
+<span class="fc bfc" id="L117" title="All 4 branches covered.">                if (card.getTypes() == null || !card.getTypes().contains(requiredType)) {</span>
+<span class="fc" id="L118">                    continue;</span>
+                }
+            }
+<span class="fc" id="L121">            matches.add(cardId);</span>
+<span class="fc" id="L122">        }</span>
+<span class="fc" id="L123">        return matches;</span>
+    }
+
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">    private String safe(String s) { return s == null ? &quot;&quot; : s; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

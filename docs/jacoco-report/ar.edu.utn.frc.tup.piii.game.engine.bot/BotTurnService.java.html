@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BotTurnService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.bot</a> &gt; <span class="el_source">BotTurnService.java</span></div><h1>BotTurnService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.bot;
+
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+
+import java.security.SecureRandom;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.LongFunction;
+import java.util.random.RandomGenerator;
+
+public class BotTurnService {
+
+    private static final int INITIAL_MIN_DELAY_MS = 1000;
+    private static final int INITIAL_MAX_DELAY_MS = 1700;
+    private static final int BETWEEN_MIN_DELAY_MS = 900;
+    private static final int BETWEEN_MAX_DELAY_MS = 1600;
+    private static final int AFTER_ATTACK_MIN_DELAY_MS = 1900;
+    private static final int AFTER_ATTACK_MAX_DELAY_MS = 2800;
+    private static final int BEFORE_END_TURN_MIN_DELAY_MS = 1300;
+    private static final int BEFORE_END_TURN_MAX_DELAY_MS = 2100;
+    private static final int MAX_ACTIONS_PER_TURN = 16;
+
+    private final BotStrategy strategy;
+    private final BotActionExecutor executor;
+    private final BotDelay delay;
+    private final RandomGenerator random;
+    /** Reloads a fresh GameContext after each persisted action; null = no reload (tests). */
+    private final LongFunction&lt;GameContext&gt; contextReloader;
+
+    public BotTurnService(BotStrategy strategy, BotActionExecutor executor) {
+<span class="nc" id="L36">        this(strategy, executor, new ThreadSleepBotDelay(), new SecureRandom(), null);</span>
+<span class="nc" id="L37">    }</span>
+
+    public BotTurnService(
+        BotStrategy strategy,
+        BotActionExecutor executor,
+        BotDelay delay,
+        RandomGenerator random
+    ) {
+<span class="fc" id="L45">        this(strategy, executor, delay, random, null);</span>
+<span class="fc" id="L46">    }</span>
+
+    public BotTurnService(
+        BotStrategy strategy,
+        BotActionExecutor executor,
+        BotDelay delay,
+        RandomGenerator random,
+        LongFunction&lt;GameContext&gt; contextReloader
+<span class="fc" id="L54">    ) {</span>
+<span class="fc" id="L55">        this.strategy = Objects.requireNonNull(strategy);</span>
+<span class="fc" id="L56">        this.executor = Objects.requireNonNull(executor);</span>
+<span class="fc" id="L57">        this.delay = Objects.requireNonNull(delay);</span>
+<span class="fc" id="L58">        this.random = Objects.requireNonNull(random);</span>
+<span class="fc" id="L59">        this.contextReloader = contextReloader;</span>
+<span class="fc" id="L60">    }</span>
+
+    public GameActionResult executeBotTurn(GameContext context) {
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (context == null) {</span>
+<span class="fc" id="L64">            return GameActionResult.failure(&quot;Bot has no context&quot;);</span>
+        }
+        final Long actingPlayerId;
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (context.isAwaitingBenchSelection()) {</span>
+<span class="fc" id="L68">            actingPlayerId = context.getAwaitingBenchSelectionPlayerId();</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        } else if (context.isAwaitingAttachSelection()) {</span>
+<span class="fc" id="L70">            actingPlayerId = context.getAwaitingAttachSelectionPlayerId();</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        } else if (context.isAwaitingEnergyMoveSelection()) {</span>
+<span class="fc" id="L72">            actingPlayerId = context.getAwaitingEnergyMovePlayerId();</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        } else if (context.isAwaitingSwitchSelection()) {</span>
+<span class="fc" id="L74">            actingPlayerId = context.getAwaitingSwitchPlayerId();</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        } else if (context.isAwaitingDeckSearchSelection()) {</span>
+<span class="fc" id="L76">            actingPlayerId = context.getAwaitingDeckSearchPlayerId();</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        } else if (context.isAwaitingReplacement()) {</span>
+<span class="fc" id="L78">            actingPlayerId = context.getAwaitingReplacementPlayerId();</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        } else if (context.isAwaitingPrize()) {</span>
+<span class="fc" id="L80">            actingPlayerId = context.getAwaitingPrizePlayerId();</span>
+        } else {
+<span class="fc" id="L82">            actingPlayerId = context.getCurrentTurnPlayerId();</span>
+        }
+<span class="fc" id="L84">        GameContext current = context;</span>
+<span class="fc" id="L85">        GameActionResult lastResult = null;</span>
+<span class="fc" id="L86">        GameAction previousAction = null;</span>
+<span class="pc bpc" id="L87" title="1 of 4 branches missed.">        for (int i = 0; i &lt; MAX_ACTIONS_PER_TURN &amp;&amp; shouldContinue(current, actingPlayerId); i++) {</span>
+<span class="fc" id="L88">            GameAction action = selectNextAction(current);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            if (action == null) {</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">                return lastResult == null</span>
+<span class="fc" id="L91">                    ? GameActionResult.failure(&quot;Bot has no valid action&quot;)</span>
+<span class="nc" id="L92">                    : lastResult;</span>
+            }
+
+<span class="fc" id="L95">            delay.delay(nextDelayMillis(i, previousAction, action));</span>
+<span class="fc" id="L96">            lastResult = executor.execute(current, action);</span>
+<span class="fc bfc" id="L97" title="All 4 branches covered.">            if (lastResult == null || !lastResult.success()) {</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">                return lastResult == null ? GameActionResult.failure(&quot;Bot action returned no result&quot;) : lastResult;</span>
+            }
+<span class="fc" id="L100">            previousAction = action;</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">            if (isTurnEndingAction(action)) {</span>
+<span class="fc" id="L102">                return lastResult;</span>
+            }
+
+<span class="fc bfc" id="L105" title="All 2 branches covered.">            if (contextReloader != null) {</span>
+<span class="fc" id="L106">                GameContext refreshed = contextReloader.apply(current.getGameId());</span>
+<span class="pc bpc" id="L107" title="1 of 4 branches missed.">                if (refreshed == null || refreshed.isFinished()) {</span>
+<span class="fc" id="L108">                    return lastResult;</span>
+                }
+<span class="fc" id="L110">                current = refreshed;</span>
+            }
+
+        }
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        return lastResult == null ? GameActionResult.failure(&quot;Bot turn reached action limit&quot;) : lastResult;</span>
+    }
+
+    private boolean shouldContinue(GameContext context, Long actingPlayerId) {
+<span class="pc bpc" id="L118" title="1 of 4 branches missed.">        if (context == null || context.isFinished()) {</span>
+<span class="fc" id="L119">            return false;</span>
+        }
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (context.isAwaitingBenchSelection()) {</span>
+<span class="fc" id="L122">            return Objects.equals(context.getAwaitingBenchSelectionPlayerId(), actingPlayerId);</span>
+        }
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (context.isAwaitingAttachSelection()) {</span>
+<span class="fc" id="L125">            return Objects.equals(context.getAwaitingAttachSelectionPlayerId(), actingPlayerId);</span>
+        }
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (context.isAwaitingEnergyMoveSelection()) {</span>
+<span class="fc" id="L128">            return Objects.equals(context.getAwaitingEnergyMovePlayerId(), actingPlayerId);</span>
+        }
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        if (context.isAwaitingSwitchSelection()) {</span>
+<span class="fc" id="L131">            return Objects.equals(context.getAwaitingSwitchPlayerId(), actingPlayerId);</span>
+        }
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (context.isAwaitingDeckSearchSelection()) {</span>
+<span class="fc" id="L134">            return Objects.equals(context.getAwaitingDeckSearchPlayerId(), actingPlayerId);</span>
+        }
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        if (context.isAwaitingReplacement()) {</span>
+<span class="fc" id="L137">            return Objects.equals(context.getAwaitingReplacementPlayerId(), actingPlayerId);</span>
+        }
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        if (context.isAwaitingPrize()) {</span>
+<span class="fc" id="L140">            return Objects.equals(context.getAwaitingPrizePlayerId(), actingPlayerId);</span>
+        }
+        // Stop if the turn has already passed to the opponent.
+<span class="fc" id="L143">        return Objects.equals(context.getCurrentTurnPlayerId(), actingPlayerId);</span>
+    }
+
+    private GameAction selectNextAction(GameContext context) {
+<span class="fc" id="L147">        List&lt;GameAction&gt; actions = strategy.getAvailableActions(context);</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        if (actions.isEmpty()) {</span>
+<span class="fc" id="L149">            return null;</span>
+        }
+
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if (strategy instanceof BotTacticalStrategy tacticalStrategy) {</span>
+<span class="fc" id="L153">            GameAction tactical = tacticalStrategy.chooseAction(context, actions);</span>
+<span class="pc bpc" id="L154" title="1 of 4 branches missed.">            if (tactical != null &amp;&amp; actions.contains(tactical)) {</span>
+<span class="fc" id="L155">                return tactical;</span>
+            }
+        }
+
+<span class="fc" id="L159">        Optional&lt;GameAction&gt; bench = firstOfType(actions, ActionType.SELECT_BENCH_TARGETS);</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (bench.isPresent()) {</span>
+<span class="fc" id="L161">            return bench.get();</span>
+        }
+
+<span class="fc" id="L164">        Optional&lt;GameAction&gt; switchTarget = firstOfType(actions, ActionType.SELECT_SWITCH_TARGET);</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (switchTarget.isPresent()) {</span>
+<span class="fc" id="L166">            return switchTarget.get();</span>
+        }
+
+<span class="fc" id="L169">        Optional&lt;GameAction&gt; energyMove = firstOfType(actions, ActionType.SELECT_ENERGY_MOVE);</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (energyMove.isPresent()) {</span>
+<span class="fc" id="L171">            return energyMove.get();</span>
+        }
+
+<span class="fc" id="L174">        Optional&lt;GameAction&gt; prize = firstOfType(actions, ActionType.TAKE_PRIZE);</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (prize.isPresent()) {</span>
+<span class="fc" id="L176">            return prize.get();</span>
+        }
+
+<span class="fc" id="L179">        Optional&lt;GameAction&gt; replacement = firstOfType(actions, ActionType.REPLACE_ACTIVE_AFTER_KO);</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">        if (replacement.isPresent()) {</span>
+<span class="fc" id="L181">            return replacement.get();</span>
+        }
+
+<span class="fc" id="L184">        Optional&lt;GameAction&gt; basic = firstOfType(actions, ActionType.PLAY_BASIC_POKEMON);</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">        if (basic.isPresent()) {</span>
+<span class="fc" id="L186">            return basic.get();</span>
+        }
+
+<span class="fc" id="L189">        Optional&lt;GameAction&gt; energy = firstOfType(actions, ActionType.ATTACH_ENERGY);</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        if (energy.isPresent()) {</span>
+<span class="fc" id="L191">            return energy.get();</span>
+        }
+
+<span class="fc" id="L194">        Optional&lt;GameAction&gt; supporter = firstOfType(actions, ActionType.PLAY_SUPPORTER);</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        if (supporter.isPresent()) return supporter.get();</span>
+
+<span class="fc" id="L197">        Optional&lt;GameAction&gt; item = firstOfType(actions, ActionType.PLAY_ITEM);</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        if (item.isPresent()) return item.get();</span>
+
+<span class="fc" id="L200">        Optional&lt;GameAction&gt; tool = firstOfType(actions, ActionType.PLAY_TOOL);</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">        if (tool.isPresent()) return tool.get();</span>
+
+<span class="fc" id="L203">        Optional&lt;GameAction&gt; stadium = firstOfType(actions, ActionType.PLAY_STADIUM);</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">        if (stadium.isPresent()) return stadium.get();</span>
+
+<span class="fc" id="L206">        List&lt;GameAction&gt; attacks = actions.stream()</span>
+<span class="fc bfc" id="L207" title="All 2 branches covered.">            .filter(action -&gt; action.type() == ActionType.DECLARE_ATTACK)</span>
+<span class="fc" id="L208">            .toList();</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">        if (!attacks.isEmpty()) {</span>
+<span class="fc" id="L210">            return attacks.get(random.nextInt(attacks.size()));</span>
+        }
+
+<span class="fc" id="L213">        return firstOfType(actions, ActionType.END_TURN).orElse(actions.get(0));</span>
+    }
+
+    private Optional&lt;GameAction&gt; firstOfType(List&lt;GameAction&gt; actions, ActionType type) {
+<span class="fc" id="L217">        return actions.stream()</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">            .filter(action -&gt; action.type() == type)</span>
+<span class="pc bpc" id="L219" title="1 of 2 branches missed.">            .min(Comparator.comparing(action -&gt; action.cardId() == null ? &quot;&quot; : action.cardId()));</span>
+    }
+
+    private boolean isTurnEndingAction(GameAction action) {
+        // DECLARE_ATTACK is intentionally NOT terminal: after a KO the state becomes
+        // AWAIT_PRIZE for the attacker. If we returned here, the bot would exit the loop
+        // and nobody would re-trigger it to take the prize, leaving the game stuck.
+        // shouldContinue() + the context reload guard stop the loop once the turn passes
+        // to the opponent (currentTurnPlayerId changes) or the game finishes.
+        //
+        // REPLACE_ACTIVE_AFTER_KO is also NOT terminal: EndPhase can hand control straight
+        // back to the bot for its main turn; see comment history for that case.
+<span class="fc bfc" id="L231" title="All 2 branches covered.">        return action.type() == ActionType.END_TURN;</span>
+    }
+
+    private long nextDelayMillis(int actionIndex, GameAction previousAction, GameAction nextAction) {
+<span class="fc bfc" id="L235" title="All 2 branches covered.">        if (actionIndex == 0) {</span>
+<span class="fc" id="L236">            return randomDelay(INITIAL_MIN_DELAY_MS, INITIAL_MAX_DELAY_MS);</span>
+        }
+<span class="pc bpc" id="L238" title="1 of 4 branches missed.">        if (previousAction != null &amp;&amp; previousAction.type() == ActionType.DECLARE_ATTACK) {</span>
+<span class="fc" id="L239">            return randomDelay(AFTER_ATTACK_MIN_DELAY_MS, AFTER_ATTACK_MAX_DELAY_MS);</span>
+        }
+<span class="fc bfc" id="L241" title="All 2 branches covered.">        if (nextAction.type() == ActionType.END_TURN) {</span>
+<span class="fc" id="L242">            return randomDelay(BEFORE_END_TURN_MIN_DELAY_MS, BEFORE_END_TURN_MAX_DELAY_MS);</span>
+        }
+<span class="fc" id="L244">        return randomDelay(BETWEEN_MIN_DELAY_MS, BETWEEN_MAX_DELAY_MS);</span>
+    }
+
+    private long randomDelay(int minMillis, int maxMillis) {
+<span class="fc" id="L248">        return minMillis + random.nextInt(maxMillis - minMillis + 1);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

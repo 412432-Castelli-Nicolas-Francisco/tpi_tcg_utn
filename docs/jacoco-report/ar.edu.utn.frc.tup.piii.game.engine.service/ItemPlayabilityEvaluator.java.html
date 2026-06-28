@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ItemPlayabilityEvaluator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service</a> &gt; <span class="el_source">ItemPlayabilityEvaluator.java</span></div><h1>ItemPlayabilityEvaluator.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/**
+ * Stateless evaluator that determines which Item cards in a player's hand
+ * cannot be played because they would have no effect — per TCG rule:
+ * &quot;You can't play a Trainer card that has no effect.&quot;
+ *
+ * Called during STATE_SYNC construction so the FE can disable unplayable
+ * cards before the user even attempts to play them.
+ */
+public final class ItemPlayabilityEvaluator {
+
+    private ItemPlayabilityEvaluator() {}
+
+    /**
+     * Returns the set of card IDs in {@code hand} that are Item trainers
+     * with no valid play given the current board state.
+     */
+    public static Set&lt;String&gt; unplayableIds(
+            PlayerBoard pb,
+            Map&lt;String, Card&gt; cardLookup) {
+
+<span class="fc" id="L32">        Set&lt;String&gt; result = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        for (String cardId : pb.getHand()) {</span>
+<span class="fc" id="L34">            Card card = cardLookup.get(cardId);</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">            if (card == null) continue;</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">            if (!isItem(card)) continue;</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">            if (!hasEffect(pb, card, cardLookup)) result.add(cardId);</span>
+<span class="fc" id="L38">        }</span>
+<span class="fc" id="L39">        return result;</span>
+    }
+
+    private static boolean hasEffect(PlayerBoard pb, Card card, Map&lt;String, Card&gt; cardLookup) {
+<span class="fc" id="L43">        String name = card.getName();</span>
+<span class="pc bpc" id="L44" title="1 of 2 branches missed.">        if (name == null) return true;</span>
+<span class="fc bfc" id="L45" title="All 7 branches covered.">        return switch (name.toLowerCase(java.util.Locale.ROOT)) {</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">            case &quot;potion&quot;       -&gt; anyMatch(pb, p -&gt; p.getDamage() &gt; 0);</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">            case &quot;super potion&quot; -&gt; anyMatch(pb, p -&gt; p.getDamage() &gt; 0</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">                                                      &amp;&amp; !p.getAttachedEnergies().isEmpty());</span>
+<span class="fc" id="L49">            case &quot;evosoda&quot;          -&gt; deckContains(pb, cardLookup, ItemPlayabilityEvaluator::isEvolution);</span>
+<span class="fc" id="L50">            case &quot;great ball&quot;       -&gt; top7Contains(pb, cardLookup, ItemPlayabilityEvaluator::isPokemon);</span>
+<span class="fc" id="L51">            case &quot;professor's letter&quot; -&gt; deckContains(pb, cardLookup, ItemPlayabilityEvaluator::isBasicEnergy);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">            case &quot;max revive&quot;       -&gt; pb.getBench().size() &lt; 5</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">                                        &amp;&amp; discardContains(pb, cardLookup, ItemPlayabilityEvaluator::isPokemon);</span>
+<span class="fc" id="L54">            default             -&gt; true;</span>
+        };
+    }
+
+    private static boolean deckContains(PlayerBoard pb, Map&lt;String, Card&gt; lookup,
+                                        java.util.function.Predicate&lt;Card&gt; pred) {
+<span class="fc" id="L60">        return pb.getDeck().stream()</span>
+<span class="fc" id="L61">                .map(lookup::get)</span>
+<span class="fc" id="L62">                .filter(java.util.Objects::nonNull)</span>
+<span class="fc" id="L63">                .anyMatch(pred);</span>
+    }
+
+    private static boolean top7Contains(PlayerBoard pb, Map&lt;String, Card&gt; lookup,
+                                        java.util.function.Predicate&lt;Card&gt; pred) {
+<span class="fc" id="L68">        int peek = Math.min(7, pb.getDeck().size());</span>
+<span class="fc" id="L69">        return pb.getDeck().subList(0, peek).stream()</span>
+<span class="fc" id="L70">                .map(lookup::get)</span>
+<span class="fc" id="L71">                .filter(java.util.Objects::nonNull)</span>
+<span class="fc" id="L72">                .anyMatch(pred);</span>
+    }
+
+    private static boolean discardContains(PlayerBoard pb, Map&lt;String, Card&gt; lookup,
+                                           java.util.function.Predicate&lt;Card&gt; pred) {
+<span class="fc" id="L77">        return pb.getDiscardPile().stream()</span>
+<span class="fc" id="L78">                .map(lookup::get)</span>
+<span class="fc" id="L79">                .filter(java.util.Objects::nonNull)</span>
+<span class="fc" id="L80">                .anyMatch(pred);</span>
+    }
+
+    private static boolean isPokemon(Card c) {
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        return &quot;Pokémon&quot;.equalsIgnoreCase(c.getSupertype())</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">            || &quot;Pokemon&quot;.equalsIgnoreCase(c.getSupertype());</span>
+    }
+
+    private static boolean isEvolution(Card c) {
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (!isPokemon(c)) return false;</span>
+<span class="fc" id="L90">        var subs = c.getSubtypes();</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        if (subs == null) return false;</span>
+<span class="fc" id="L92">        return subs.stream().anyMatch(s -&gt;</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">            &quot;Stage 1&quot;.equalsIgnoreCase(s)</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">                || &quot;Stage 2&quot;.equalsIgnoreCase(s)</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">                || &quot;MEGA&quot;.equalsIgnoreCase(s));</span>
+    }
+
+    private static boolean isBasicEnergy(Card c) {
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (!&quot;Energy&quot;.equalsIgnoreCase(c.getSupertype())) return false;</span>
+<span class="fc" id="L100">        var subs = c.getSubtypes();</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (subs == null) return true;</span>
+<span class="fc" id="L102">        return subs.stream().anyMatch(s -&gt; &quot;Basic&quot;.equalsIgnoreCase(s));</span>
+    }
+
+    private static boolean anyMatch(PlayerBoard pb,
+                                    java.util.function.Predicate&lt;InPlayPokemon&gt; pred) {
+<span class="fc" id="L107">        return streamAll(pb).anyMatch(pred);</span>
+    }
+
+    private static Stream&lt;InPlayPokemon&gt; streamAll(PlayerBoard pb) {
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">        Stream&lt;InPlayPokemon&gt; active = pb.getActive() != null</span>
+<span class="pc" id="L112">            ? Stream.of(pb.getActive()) : Stream.empty();</span>
+<span class="fc" id="L113">        return Stream.concat(active, pb.getBench().stream());</span>
+    }
+
+    private static boolean isItem(Card card) {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (!&quot;Trainer&quot;.equalsIgnoreCase(card.getSupertype())) return false;</span>
+<span class="fc" id="L118">        var subs = card.getSubtypes();</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">        return subs != null &amp;&amp; subs.stream()</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">            .anyMatch(s -&gt; &quot;Item&quot;.equalsIgnoreCase(s));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

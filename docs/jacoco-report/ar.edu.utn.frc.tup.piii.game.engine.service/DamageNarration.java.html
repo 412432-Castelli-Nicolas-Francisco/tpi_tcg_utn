@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DamageNarration.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service</a> &gt; <span class="el_source">DamageNarration.java</span></div><h1>DamageNarration.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service;
+
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.DamageStep;
+import ar.edu.utn.frc.tup.piii.game.engine.model.DamageType;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public final class DamageNarration {
+    public static final String DEFENDER_STEPS = &quot;damageDefenderSteps&quot;;
+
+    private DamageNarration() { }
+
+    public static List&lt;DamageStep&gt; forAttack(AttackRequest request, int finalDamage) {
+<span class="fc" id="L17">        List&lt;DamageStep&gt; steps = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L18" title="1 of 2 branches missed.">        String attackName = request.getAttack() == null ? &quot;&quot; : request.getAttack().getName();</span>
+<span class="fc" id="L19">        int base = Math.max(0, intExtra(request, &quot;narrationBaseDamage&quot;, request.getBaseDamage()));</span>
+<span class="fc" id="L20">        steps.add(step(&quot;BASE&quot;, &quot;DAMAGE_BASE&quot;, base, 0, base, request.getAttackerCardId(), attackName));</span>
+<span class="fc" id="L21">        int value = base;</span>
+
+<span class="fc" id="L23">        int bonus = request.getBonusDamage();</span>
+<span class="pc bpc" id="L24" title="1 of 2 branches missed.">        DamageType type = request.getAttack() == null ? null : request.getAttack().getDamageType();</span>
+<span class="pc bpc" id="L25" title="1 of 4 branches missed.">        if (type == DamageType.TIMES &amp;&amp; bonus &gt; 0) {</span>
+<span class="fc" id="L26">            int after = base * bonus;</span>
+<span class="fc" id="L27">            DamageStep multiply = step(&quot;MULTIPLY&quot;, source(request, &quot;ATTACK_MULTIPLIER&quot;), after - value,</span>
+<span class="fc" id="L28">                value, after, request.getAttackerCardId(), attackName);</span>
+<span class="fc" id="L29">            multiply.setFactor(bonus);</span>
+<span class="fc" id="L30">            multiply.setCount(intExtra(request, &quot;narrationCount&quot;, bonus));</span>
+<span class="fc" id="L31">            multiply.setUnitAmount(intExtra(request, &quot;narrationUnitAmount&quot;, base));</span>
+<span class="fc" id="L32">            steps.add(multiply);</span>
+<span class="fc" id="L33">            value = after;</span>
+<span class="pc bpc" id="L34" title="1 of 4 branches missed.">        } else if (type == DamageType.PLUS &amp;&amp; bonus != 0) {</span>
+<span class="fc" id="L35">            int after = Math.max(0, value + bonus);</span>
+<span class="fc" id="L36">            DamageStep add = step(&quot;ADD&quot;, source(request, &quot;ATTACK_BONUS&quot;), after - value,</span>
+<span class="fc" id="L37">                value, after, request.getAttackerCardId(), attackName);</span>
+<span class="fc" id="L38">            applyFormulaMetadata(add, request);</span>
+<span class="fc" id="L39">            steps.add(add);</span>
+<span class="fc" id="L40">            value = after;</span>
+        }
+
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (request.getFlatDamageModifier() != 0) {</span>
+<span class="fc" id="L44">            int after = Math.max(0, value + request.getFlatDamageModifier());</span>
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">            steps.add(step(request.getFlatDamageModifier() &gt; 0 ? &quot;ADD&quot; : &quot;REDUCE&quot;, &quot;TOOL_MODIFIER&quot;,</span>
+<span class="fc" id="L46">                after - value, value, after, request.getAttacker().getAttachedTool(), attackName));</span>
+<span class="fc" id="L47">            value = after;</span>
+        }
+<span class="fc" id="L49">        int weakness = intExtra(request, &quot;weaknessDamageAdded&quot;, 0);</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (weakness &gt; 0) {</span>
+<span class="fc" id="L51">            steps.add(step(&quot;MULTIPLY&quot;, &quot;WEAKNESS&quot;, weakness, value, value + weakness, null, attackName));</span>
+<span class="fc" id="L52">            value += weakness;</span>
+        }
+<span class="fc" id="L54">        int resistance = intExtra(request, &quot;resistanceDamageReduced&quot;, 0);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (resistance &gt; 0) {</span>
+<span class="fc" id="L56">            int after = Math.max(0, value - resistance);</span>
+<span class="fc" id="L57">            steps.add(step(&quot;REDUCE&quot;, &quot;RESISTANCE&quot;, after - value, value, after, null, attackName));</span>
+<span class="fc" id="L58">            value = after;</span>
+        }
+<span class="fc" id="L60">        appendDefenderSteps(request, steps);</span>
+<span class="fc" id="L61">        value = steps.get(steps.size() - 1).getValueAfter();</span>
+<span class="pc bpc" id="L62" title="1 of 4 branches missed.">        if (Boolean.TRUE.equals(request.getExtra().get(&quot;narrationPrevented&quot;)) &amp;&amp; value != finalDamage) {</span>
+<span class="fc" id="L63">            steps.add(step(&quot;PREVENT&quot;, source(request, &quot;COIN_TAILS_FAIL&quot;), finalDamage - value,</span>
+<span class="fc" id="L64">                value, finalDamage, request.getAttackerCardId(), attackName));</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        } else if (value != finalDamage) {</span>
+<span class="pc bpc" id="L66" title="3 of 4 branches missed.">            String kind = finalDamage == 0 ? &quot;PREVENT&quot; : (finalDamage &lt; value ? &quot;REDUCE&quot; : &quot;ADD&quot;);</span>
+<span class="fc" id="L67">            steps.add(step(kind, &quot;OTHER_EFFECT&quot;, finalDamage - value, value, finalDamage, null, attackName));</span>
+        }
+<span class="fc" id="L69">        return steps;</span>
+    }
+
+    public static List&lt;DamageStep&gt; direct(String sourceKey, int amount, String cardId, String attackName) {
+<span class="fc" id="L73">        return List.of(step(&quot;DIRECT&quot;, sourceKey, amount, 0, Math.max(0, amount), cardId, attackName));</span>
+    }
+
+    @SuppressWarnings(&quot;unchecked&quot;)
+    private static void appendDefenderSteps(AttackRequest request, List&lt;DamageStep&gt; target) {
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">        Object raw = request.getExtra() == null ? null : request.getExtra().get(DEFENDER_STEPS);</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (!(raw instanceof List&lt;?&gt; list)) return;</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        for (Object item : list) {</span>
+<span class="pc bpc" id="L81" title="2 of 4 branches missed.">            if (item instanceof DamageStep step &amp;&amp; step.getValueBefore() != step.getValueAfter()) target.add(step);</span>
+<span class="fc" id="L82">        }</span>
+<span class="fc" id="L83">    }</span>
+
+    private static void applyFormulaMetadata(DamageStep step, AttackRequest request) {
+<span class="fc" id="L86">        int count = intExtra(request, &quot;narrationCount&quot;, 0);</span>
+<span class="fc" id="L87">        int unit = intExtra(request, &quot;narrationUnitAmount&quot;, 0);</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (count &gt; 0) step.setCount(count);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (unit &gt; 0) step.setUnitAmount(unit);</span>
+<span class="fc" id="L90">    }</span>
+
+    private static String source(AttackRequest request, String fallback) {
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        Object source = request.getExtra() == null ? null : request.getExtra().get(&quot;narrationSourceKey&quot;);</span>
+<span class="pc bpc" id="L94" title="1 of 4 branches missed.">        return source == null || source.toString().isBlank() ? fallback : source.toString();</span>
+    }
+
+    private static int intExtra(AttackRequest request, String key, int fallback) {
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        Object value = request.getExtra() == null ? null : request.getExtra().get(key);</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        return value instanceof Number number ? number.intValue() : fallback;</span>
+    }
+
+    private static DamageStep step(String kind, String source, int amount, int before, int after,
+                                   String cardId, String attackName) {
+<span class="fc" id="L104">        return DamageStep.builder().kind(kind).sourceKey(source).amount(amount).valueBefore(before)</span>
+<span class="fc" id="L105">            .valueAfter(after).cardId(cardId).attackName(attackName).build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

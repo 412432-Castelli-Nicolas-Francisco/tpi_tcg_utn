@@ -1,0 +1,795 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AttackPhaseState.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.state</a> &gt; <span class="el_source">AttackPhaseState.java</span></div><h1>AttackPhaseState.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.state;
+
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.YveltalYCycloneHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
+import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
+import ar.edu.utn.frc.tup.piii.game.engine.service.KnockOutResolver;
+import ar.edu.utn.frc.tup.piii.game.engine.service.DamageNarration;
+import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
+import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+public class AttackPhaseState extends AbstractEmptyState {
+
+    private static final String ATTACK_DECLARED = &quot;ATTACK_DECLARED&quot;;
+    private static final String COIN_FLIP = &quot;COIN_FLIP&quot;;
+    private static final String DAMAGE_DEALT = &quot;DAMAGE_DEALT&quot;;
+    private static final String ACTIVE_REPLACED = &quot;ACTIVE_REPLACED&quot;;
+    private static final String POKEMON_SWITCHED = &quot;POKEMON_SWITCHED&quot;;
+    private static final String SWITCH_REQUESTED = &quot;SWITCH_REQUESTED&quot;;
+
+    private final GameAction declaredAttackAction;
+    private final AttackPipeline attackPipeline;
+    private final CardHandlerRegistry registry;
+    private final StatusEffectManager statusEffectManager;
+    private final KnockOutResolver knockOutResolver;
+<span class="fc" id="L52">    private final EnergyRequirementValidator energyRequirementValidator = new EnergyRequirementValidator();</span>
+
+    public AttackPhaseState() {
+<span class="fc" id="L55">        this(null, new AttackPipeline(), new CardHandlerRegistry(List.of()), null);</span>
+<span class="fc" id="L56">    }</span>
+
+    public AttackPhaseState(
+        GameAction declaredAttackAction,
+        AttackPipeline attackPipeline,
+        CardHandlerRegistry registry,
+        StatusEffectManager statusEffectManager
+<span class="fc" id="L63">    ) {</span>
+<span class="fc" id="L64">        this.declaredAttackAction = declaredAttackAction;</span>
+<span class="fc" id="L65">        this.attackPipeline = Objects.requireNonNull(attackPipeline);</span>
+<span class="fc" id="L66">        this.registry = Objects.requireNonNull(registry);</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        this.statusEffectManager = statusEffectManager == null</span>
+<span class="fc" id="L68">            ? new StatusEffectManager(new SecureRandomizer(), registry)</span>
+<span class="fc" id="L69">            : statusEffectManager;</span>
+<span class="fc" id="L70">        this.knockOutResolver = new KnockOutResolver(new VictoryConditionChecker(), registry);</span>
+<span class="fc" id="L71">    }</span>
+
+    @Override
+    public void onEnter(GameContext context) {
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (declaredAttackAction == null) {</span>
+<span class="fc" id="L76">            return;</span>
+        }
+<span class="fc" id="L78">        resolveDeclaredAttack(context, declaredAttackAction);</span>
+<span class="fc" id="L79">    }</span>
+
+    @Override
+    public void handleAction(GameContext context, GameAction action) {
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (context.isAwaitingBenchSelection()) {</span>
+<span class="fc" id="L84">            handleSelectBenchTargets(context, action);</span>
+<span class="fc" id="L85">            return;</span>
+        }
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (context.isAwaitingAttachSelection()) {</span>
+<span class="fc" id="L88">            handleSelectAttachTargets(context, action);</span>
+<span class="fc" id="L89">            return;</span>
+        }
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (context.isAwaitingEnergyMoveSelection()) {</span>
+<span class="fc" id="L92">            handleSelectEnergyMove(context, action);</span>
+<span class="fc" id="L93">            return;</span>
+        }
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (context.isAwaitingSwitchSelection()) {</span>
+<span class="fc" id="L96">            handleSelectSwitchTarget(context, action);</span>
+<span class="fc" id="L97">            return;</span>
+        }
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (context.isAwaitingDeckSearchSelection()) {</span>
+<span class="fc" id="L100">            handleSelectDeckSearchTarget(context, action);</span>
+<span class="fc" id="L101">            return;</span>
+        }
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (context.isAwaitingReplacement()) {</span>
+<span class="fc" id="L104">            handleReplaceActiveAfterKnockOut(context, action);</span>
+<span class="fc" id="L105">            return;</span>
+        }
+<span class="fc" id="L107">        super.handleAction(context, action);</span>
+<span class="fc" id="L108">    }</span>
+
+    @Override
+    public String getName() {
+<span class="fc" id="L112">        return &quot;ATTACK_PHASE&quot;;</span>
+    }
+
+    private void resolveDeclaredAttack(GameContext ctx, GameAction action) {
+        try {
+<span class="fc" id="L117">            PlayerBoard attackerBoard = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L118">            PlayerBoard defenderBoard = ctx.getOpponentBoard(action.playerId());</span>
+<span class="fc" id="L119">            InPlayPokemon attacker = attackerBoard.getActive();</span>
+<span class="fc" id="L120">            InPlayPokemon defender = defenderBoard.getActive();</span>
+
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            if (attacker == null) {</span>
+<span class="fc" id="L123">                failAndReturnToMain(ctx, &quot;No active Pokemon can attack&quot;);</span>
+<span class="fc" id="L124">                return;</span>
+            }
+<span class="fc bfc" id="L126" title="All 2 branches covered.">            if (defender == null) {</span>
+<span class="fc" id="L127">                failAndReturnToMain(ctx, &quot;No defending Pokemon&quot;);</span>
+<span class="fc" id="L128">                return;</span>
+            }
+<span class="fc bfc" id="L130" title="All 2 branches covered.">            if (attacker.getStatusConditions().contains(StatusCondition.ASLEEP)) {</span>
+<span class="fc" id="L131">                failAndReturnToMain(ctx, &quot;Active Pokemon is Asleep and cannot attack&quot;);</span>
+<span class="fc" id="L132">                return;</span>
+            }
+<span class="fc bfc" id="L134" title="All 2 branches covered.">            if (attacker.getStatusConditions().contains(StatusCondition.PARALYZED)) {</span>
+<span class="fc" id="L135">                failAndReturnToMain(ctx, &quot;Active Pokemon is Paralyzed and cannot attack&quot;);</span>
+<span class="fc" id="L136">                return;</span>
+            }
+<span class="fc bfc" id="L138" title="All 2 branches covered.">            if (ctx.isFirstTurnAttackBlocked()) {</span>
+<span class="fc" id="L139">                failAndReturnToMain(ctx, &quot;Cannot attack on the first turn&quot;);</span>
+<span class="fc" id="L140">                return;</span>
+            }
+
+<span class="fc" id="L143">            AttackDefinition attack = findAttack(attacker, action.attackName());</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">            if (attack == null) {</span>
+<span class="fc" id="L145">                failAndReturnToMain(ctx, &quot;Attack not found: &quot; + safeValue(action.attackName()));</span>
+<span class="fc" id="L146">                return;</span>
+            }
+
+            // Validate energy BEFORE publishing ATTACK_DECLARED so the FE doesn't
+            // play the attack animation for an attack the engine will reject.
+<span class="fc bfc" id="L151" title="All 2 branches covered.">            if (!energyRequirementValidator.canAfford(</span>
+<span class="fc" id="L152">                attack.getCost(),</span>
+<span class="fc" id="L153">                attacker.getAttachedEnergies(),</span>
+<span class="fc" id="L154">                ctx.getEnergyProfileLookup()</span>
+            )) {
+<span class="fc" id="L156">                failAndReturnToMain(ctx, &quot;Insufficient energy for attack&quot;);</span>
+<span class="fc" id="L157">                return;</span>
+            }
+
+<span class="fc" id="L160">            publishAttackDeclared(ctx, attacker, defender, attack);</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">            if (attacker.getStatusConditions().contains(StatusCondition.CONFUSED)</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">                &amp;&amp; !resolveConfusion(ctx, attacker)) {</span>
+<span class="fc" id="L163">                finishAttack(ctx);</span>
+<span class="fc" id="L164">                return;</span>
+            }
+
+<span class="fc" id="L167">            attackPipeline.process(AttackRequest.builder()</span>
+<span class="fc" id="L168">                .context(ctx)</span>
+<span class="fc" id="L169">                .attackerPlayerId(action.playerId())</span>
+<span class="fc" id="L170">                .attacker(attacker)</span>
+<span class="fc" id="L171">                .defender(defender)</span>
+<span class="fc" id="L172">                .attack(attack)</span>
+<span class="fc" id="L173">                .attackerCardId(attacker.getCardId())</span>
+                // Handlers use this map for per-attack idempotency markers. Bot
+                // actions normally have no extra payload, so never expose the
+                // immutable Map.of() sentinel to the attack pipeline.
+<span class="fc bfc" id="L177" title="All 2 branches covered.">                .extra(action.extra() == null</span>
+<span class="fc" id="L178">                    ? new HashMap&lt;&gt;()</span>
+<span class="fc" id="L179">                    : new HashMap&lt;&gt;(action.extra()))</span>
+<span class="fc" id="L180">                .build());</span>
+
+<span class="fc" id="L182">            ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L183">            finishAttack(ctx);</span>
+<span class="fc" id="L184">        } catch (GameActionBlockedException e) {</span>
+<span class="fc" id="L185">            failAndReturnToMain(ctx, e.getMessage());</span>
+<span class="fc" id="L186">        } catch (RuntimeException e) {</span>
+            // Defense against bugs inside the attack pipeline (NPE, invalid data, etc.):
+            // we don't want a single bad attack to leave the match stuck in ATTACK_PHASE
+            // with un-drained events. Surface a generic message and return control to MAIN.
+<span class="fc" id="L190">            failAndReturnToMain(ctx, &quot;Internal error processing attack: &quot; + e.getMessage());</span>
+<span class="fc" id="L191">        }</span>
+<span class="fc" id="L192">    }</span>
+
+    private boolean resolveConfusion(GameContext ctx, InPlayPokemon attacker) {
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        CoinResult result = ctx.getRandomizer() == null</span>
+<span class="fc" id="L196">            ? new SecureRandomizer().flipCoin()</span>
+<span class="fc" id="L197">            : ctx.getRandomizer().flipCoin();</span>
+<span class="fc" id="L198">        java.util.HashMap&lt;String, Object&gt; confPayload = new java.util.HashMap&lt;&gt;();</span>
+<span class="fc" id="L199">        confPayload.put(&quot;context&quot;, &quot;CONFUSION_CHECK&quot;);</span>
+<span class="fc" id="L200">        confPayload.put(&quot;reason&quot;, &quot;CONFUSION_CHECK&quot;);</span>
+<span class="fc" id="L201">        confPayload.put(&quot;actorPlayerId&quot;, ctx.getCurrentTurnPlayerId());</span>
+<span class="fc" id="L202">        confPayload.put(&quot;targetInstanceId&quot;, safeValue(attacker.getInstanceId()));</span>
+<span class="fc" id="L203">        confPayload.put(&quot;result&quot;, result.name());</span>
+<span class="fc" id="L204">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L205">            .eventType(COIN_FLIP)</span>
+<span class="fc" id="L206">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L207">            .payload(confPayload)</span>
+<span class="fc" id="L208">            .build());</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">        if (result == CoinResult.HEADS) {</span>
+<span class="fc" id="L210">            return true;</span>
+        }
+
+<span class="fc" id="L213">        attacker.applyDamage(30);</span>
+<span class="fc" id="L214">        java.util.HashMap&lt;String, Object&gt; confDmg = new java.util.HashMap&lt;&gt;();</span>
+<span class="fc" id="L215">        confDmg.put(&quot;attackerId&quot;, safeValue(attacker.getInstanceId()));</span>
+<span class="fc" id="L216">        confDmg.put(&quot;defenderId&quot;, safeValue(attacker.getInstanceId()));</span>
+<span class="fc" id="L217">        confDmg.put(&quot;baseDamage&quot;, 0);</span>
+<span class="fc" id="L218">        confDmg.put(&quot;bonusDamage&quot;, 0);</span>
+<span class="fc" id="L219">        confDmg.put(&quot;weaknessApplied&quot;, false);</span>
+<span class="fc" id="L220">        confDmg.put(&quot;resistanceApplied&quot;, false);</span>
+<span class="fc" id="L221">        confDmg.put(&quot;finalDamage&quot;, 30);</span>
+<span class="fc" id="L222">        confDmg.put(&quot;direct&quot;, true);</span>
+<span class="fc" id="L223">        confDmg.put(&quot;selfDamage&quot;, true);</span>
+<span class="fc" id="L224">        confDmg.put(&quot;selfDamageCause&quot;, &quot;CONFUSION&quot;);</span>
+<span class="fc" id="L225">        confDmg.put(&quot;damageSteps&quot;, DamageNarration.direct(&quot;CONFUSION&quot;, 30, attacker.getCardId(), &quot;&quot;));</span>
+<span class="fc" id="L226">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L227">            .eventType(DAMAGE_DEALT)</span>
+<span class="fc" id="L228">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L229">            .payload(confDmg)</span>
+<span class="fc" id="L230">            .build());</span>
+<span class="fc" id="L231">        knockOutResolver.resolveIfKnockedOut(ctx, attacker, attacker);</span>
+<span class="fc" id="L232">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L233">        return false;</span>
+    }
+
+    private void finishAttack(GameContext ctx) {
+<span class="fc bfc" id="L237" title="All 2 branches covered.">        if (ctx.isFinished()) return;</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">        if (ctx.isAwaitingBenchSelection()) return;</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">        if (ctx.isAwaitingAttachSelection()) return;</span>
+<span class="fc bfc" id="L240" title="All 2 branches covered.">        if (ctx.isAwaitingEnergyMoveSelection()) return;</span>
+        // CRITICAL: blocks END_TURN while a Rapid-Spin-style switch is pending.
+        // The TCG rule says the attack must resolve completely (including forced
+        // switches) before the turn passes to the opponent.
+<span class="fc bfc" id="L244" title="All 2 branches covered.">        if (ctx.isAwaitingSwitchSelection()) return;</span>
+<span class="fc bfc" id="L245" title="All 2 branches covered.">        if (ctx.isAwaitingDeckSearchSelection()) return;</span>
+<span class="fc bfc" id="L246" title="All 2 branches covered.">        if (ctx.isAwaitingReplacement()) return;</span>
+<span class="fc bfc" id="L247" title="All 2 branches covered.">        if (ctx.isAwaitingPrize()) {</span>
+<span class="fc" id="L248">            ctx.transitionTo(new AwaitPrizeState(statusEffectManager, registry));</span>
+<span class="fc" id="L249">            return;</span>
+        }
+<span class="fc" id="L251">        ctx.transitionTo(new EndPhaseState(statusEffectManager, registry));</span>
+<span class="fc" id="L252">    }</span>
+
+    private void handleSelectBenchTargets(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L255" title="All 2 branches covered.">        if (action.type() != ActionType.SELECT_BENCH_TARGETS) {</span>
+<span class="fc" id="L256">            fail(ctx, &quot;You must pick the bench targets first&quot;);</span>
+<span class="fc" id="L257">            return;</span>
+        }
+<span class="fc bfc" id="L259" title="All 2 branches covered.">        if (!action.playerId().equals(ctx.getAwaitingBenchSelectionPlayerId())) {</span>
+<span class="fc" id="L260">            fail(ctx, &quot;You are not the player choosing bench targets&quot;);</span>
+<span class="fc" id="L261">            return;</span>
+        }
+<span class="fc" id="L263">        PendingBenchDamage pending = ctx.getPendingBenchDamage();</span>
+<span class="fc bfc" id="L264" title="All 2 branches covered.">        if (pending == null) {</span>
+<span class="fc" id="L265">            fail(ctx, &quot;No pending bench damage to apply&quot;);</span>
+<span class="fc" id="L266">            return;</span>
+        }
+<span class="fc" id="L268">        List&lt;String&gt; selected = extractSelected(action);</span>
+<span class="fc bfc" id="L269" title="All 2 branches covered.">        if (selected.size() != pending.getCount()) {</span>
+<span class="fc" id="L270">            fail(ctx, &quot;You must pick exactly &quot; + pending.getCount() + &quot; bench target(s)&quot;);</span>
+<span class="fc" id="L271">            return;</span>
+        }
+<span class="fc bfc" id="L273" title="All 2 branches covered.">        if (new java.util.HashSet&lt;&gt;(selected).size() != selected.size()) {</span>
+<span class="fc" id="L274">            fail(ctx, &quot;Duplicate bench targets not allowed&quot;);</span>
+<span class="fc" id="L275">            return;</span>
+        }
+
+<span class="fc" id="L278">        PlayerBoard opponentBoard = ctx.getOpponentBoard(action.playerId());</span>
+<span class="fc" id="L279">        List&lt;InPlayPokemon&gt; targets = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L280" title="All 2 branches covered.">        for (String iid : selected) {</span>
+<span class="fc" id="L281">            InPlayPokemon match = opponentBoard.getBench().stream()</span>
+<span class="fc" id="L282">                .filter(b -&gt; Objects.equals(b.getInstanceId(), iid))</span>
+<span class="fc" id="L283">                .findFirst().orElse(null);</span>
+<span class="fc bfc" id="L284" title="All 2 branches covered.">            if (match == null) {</span>
+<span class="fc" id="L285">                fail(ctx, &quot;Selected Pokemon is not on the opponent's bench: &quot; + safeValue(iid));</span>
+<span class="fc" id="L286">                return;</span>
+            }
+<span class="fc" id="L288">            targets.add(match);</span>
+<span class="fc" id="L289">        }</span>
+
+<span class="fc" id="L291">        InPlayPokemon attacker = ctx.getPlayerBoard(action.playerId()).getActive();</span>
+<span class="fc" id="L292">        InPlayPokemon defender = opponentBoard.getActive();</span>
+
+<span class="fc bfc" id="L294" title="All 2 branches covered.">        for (InPlayPokemon target : targets) {</span>
+<span class="fc" id="L295">            target.applyDamage(pending.getAmount());</span>
+<span class="fc" id="L296">            publishBenchDamageDealt(ctx, attacker, target, pending.getAmount());</span>
+<span class="fc" id="L297">        }</span>
+
+        // Clear the pause flags BEFORE running the post-bench tail so finishAttack can transition.
+<span class="fc" id="L300">        ctx.setAwaitingBenchSelection(false);</span>
+<span class="fc" id="L301">        ctx.setAwaitingBenchSelectionPlayerId(null);</span>
+<span class="fc" id="L302">        ctx.setPendingBenchDamage(null);</span>
+
+<span class="fc bfc" id="L304" title="All 2 branches covered.">        AttackPipeline pipeline = ctx.getAttackPipeline() != null ? ctx.getAttackPipeline() : attackPipeline;</span>
+<span class="fc" id="L305">        AttackRequest request = AttackRequest.builder()</span>
+<span class="fc" id="L306">            .context(ctx)</span>
+<span class="fc" id="L307">            .attackerPlayerId(action.playerId())</span>
+<span class="fc" id="L308">            .attacker(attacker)</span>
+<span class="fc" id="L309">            .defender(defender)</span>
+<span class="fc" id="L310">            .attack(AttackDefinition.builder().name(pending.getAttackName()).build())</span>
+<span class="fc" id="L311">            .attackerCardId(pending.getAttackerCardId())</span>
+<span class="fc" id="L312">            .build();</span>
+<span class="fc bfc" id="L313" title="All 2 branches covered.">        for (InPlayPokemon t : targets) {</span>
+<span class="fc" id="L314">            request.markDamaged(t);</span>
+<span class="fc" id="L315">        }</span>
+<span class="fc" id="L316">        pipeline.processPostBenchDamage(request);</span>
+
+<span class="fc" id="L318">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L319">        finishAttack(ctx);</span>
+<span class="fc" id="L320">    }</span>
+
+    private void handleSelectEnergyMove(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L323" title="All 2 branches covered.">        if (action.type() != ActionType.SELECT_ENERGY_MOVE) {</span>
+<span class="fc" id="L324">            fail(ctx, &quot;You must pick the energy and bench target first&quot;);</span>
+<span class="fc" id="L325">            return;</span>
+        }
+<span class="fc bfc" id="L327" title="All 2 branches covered.">        if (!action.playerId().equals(ctx.getAwaitingEnergyMovePlayerId())) {</span>
+<span class="fc" id="L328">            fail(ctx, &quot;You are not the player choosing the energy move&quot;);</span>
+<span class="fc" id="L329">            return;</span>
+        }
+<span class="fc" id="L331">        PendingEnergyMove pending = ctx.getPendingEnergyMove();</span>
+<span class="fc bfc" id="L332" title="All 2 branches covered.">        if (pending == null) {</span>
+<span class="fc" id="L333">            fail(ctx, &quot;No pending energy move to resolve&quot;);</span>
+<span class="fc" id="L334">            return;</span>
+        }
+<span class="fc bfc" id="L336" title="All 2 branches covered.">        Object rawIdx = action.extra() == null ? null : action.extra().get(&quot;energyIndex&quot;);</span>
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        if (rawIdx == null) {</span>
+<span class="fc" id="L338">            fail(ctx, &quot;Missing energyIndex for energy move&quot;);</span>
+<span class="fc" id="L339">            return;</span>
+        }
+<span class="fc" id="L341">        int energyIndex = ((Number) rawIdx).intValue();</span>
+
+<span class="fc" id="L343">        String targetInstanceId = action.targetPokemonId();</span>
+<span class="fc bfc" id="L344" title="All 4 branches covered.">        if (targetInstanceId == null || targetInstanceId.isBlank()) {</span>
+<span class="pc bpc" id="L345" title="1 of 2 branches missed.">            Object rawTarget = action.extra() == null ? null : action.extra().get(&quot;targetPokemonId&quot;);</span>
+<span class="fc bfc" id="L346" title="All 2 branches covered.">            targetInstanceId = rawTarget == null ? null : rawTarget.toString();</span>
+        }
+<span class="fc bfc" id="L348" title="All 4 branches covered.">        if (targetInstanceId == null || targetInstanceId.isBlank()) {</span>
+<span class="fc" id="L349">            fail(ctx, &quot;Missing target bench Pokemon for energy move&quot;);</span>
+<span class="fc" id="L350">            return;</span>
+        }
+
+<span class="fc" id="L353">        PlayerBoard board = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc bfc" id="L354" title="All 2 branches covered.">        InPlayPokemon attacker = board == null ? null : board.getActive();</span>
+<span class="fc bfc" id="L355" title="All 6 branches covered.">        if (attacker == null || energyIndex &lt; 0 || energyIndex &gt;= attacker.getAttachedEnergies().size()) {</span>
+<span class="fc" id="L356">            fail(ctx, &quot;Invalid energy index for energy move&quot;);</span>
+<span class="fc" id="L357">            return;</span>
+        }
+<span class="pc bpc" id="L359" title="1 of 2 branches missed.">        String actualCardId = action.extra() == null ? null : (String) action.extra().get(&quot;energyCardId&quot;);</span>
+<span class="fc" id="L360">        String expectedCardId = attacker.getAttachedEnergies().get(energyIndex);</span>
+<span class="fc bfc" id="L361" title="All 4 branches covered.">        if (actualCardId != null &amp;&amp; !actualCardId.equals(expectedCardId)) {</span>
+<span class="fc" id="L362">            fail(ctx, &quot;Energy card identity mismatch for energy move&quot;);</span>
+<span class="fc" id="L363">            return;</span>
+        }
+<span class="fc bfc" id="L365" title="All 2 branches covered.">        if (!pending.getAvailableTargetInstanceIds().contains(targetInstanceId)) {</span>
+<span class="fc" id="L366">            fail(ctx, &quot;Target is not a valid energy move destination: &quot; + safeValue(targetInstanceId));</span>
+<span class="fc" id="L367">            return;</span>
+        }
+
+<span class="fc" id="L370">        YveltalYCycloneHandler.moveEnergy(ctx, action.playerId(), attacker, board,</span>
+<span class="fc" id="L371">            energyIndex, targetInstanceId, pending.getAttackName());</span>
+
+<span class="fc" id="L373">        ctx.setAwaitingEnergyMoveSelection(false);</span>
+<span class="fc" id="L374">        ctx.setAwaitingEnergyMovePlayerId(null);</span>
+<span class="fc" id="L375">        ctx.setPendingEnergyMove(null);</span>
+
+<span class="fc" id="L377">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L378">        finishAttack(ctx);</span>
+<span class="fc" id="L379">    }</span>
+
+    private void handleSelectAttachTargets(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L382" title="All 2 branches covered.">        if (action.type() != ActionType.SELECT_ATTACH_TARGETS) {</span>
+<span class="fc" id="L383">            fail(ctx, &quot;You must pick where to attach the Energy first&quot;);</span>
+<span class="fc" id="L384">            return;</span>
+        }
+<span class="fc bfc" id="L386" title="All 2 branches covered.">        if (!action.playerId().equals(ctx.getAwaitingAttachSelectionPlayerId())) {</span>
+<span class="fc" id="L387">            fail(ctx, &quot;You are not the player distributing energies&quot;);</span>
+<span class="fc" id="L388">            return;</span>
+        }
+<span class="fc" id="L390">        PendingDiscardEnergyAttach pending = ctx.getPendingDiscardEnergyAttach();</span>
+<span class="fc bfc" id="L391" title="All 2 branches covered.">        if (pending == null) {</span>
+<span class="fc" id="L392">            fail(ctx, &quot;No pending energy attach to apply&quot;);</span>
+<span class="fc" id="L393">            return;</span>
+        }
+<span class="fc" id="L395">        List&lt;String&gt; selected = extractSelected(action);</span>
+<span class="fc bfc" id="L396" title="All 2 branches covered.">        if (selected.size() != pending.getCount()) {</span>
+<span class="fc" id="L397">            fail(ctx, &quot;You must pick exactly &quot; + pending.getCount() + &quot; bench target(s)&quot;);</span>
+<span class="fc" id="L398">            return;</span>
+        }
+<span class="fc bfc" id="L400" title="All 4 branches covered.">        if (pending.isDistinctTargets() &amp;&amp; new java.util.HashSet&lt;&gt;(selected).size() != selected.size()) {</span>
+<span class="fc" id="L401">            fail(ctx, &quot;You must pick different bench Pokemon&quot;);</span>
+<span class="fc" id="L402">            return;</span>
+        }
+<span class="fc" id="L404">        PlayerBoard board = ctx.getPlayerBoard(action.playerId());</span>
+
+        // Resolve each selected instance to a bench Pokémon and apply the attach.
+        // Repetitions are allowed (the official text says &quot;in any way you like&quot;).
+<span class="fc" id="L408">        List&lt;InPlayPokemon&gt; bench = board.getBench();</span>
+<span class="fc" id="L409">        List&lt;String&gt; energyCardIds = pending.getEnergyCardIds();</span>
+<span class="fc" id="L410">        List&lt;Map&lt;String, Object&gt;&gt; attachLog = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L411" title="All 2 branches covered.">        for (int i = 0; i &lt; pending.getCount(); i++) {</span>
+<span class="fc" id="L412">            String iid = selected.get(i);</span>
+<span class="fc" id="L413">            InPlayPokemon target = null;</span>
+<span class="fc bfc" id="L414" title="All 2 branches covered.">            for (InPlayPokemon b : bench) {</span>
+<span class="fc bfc" id="L415" title="All 2 branches covered.">                if (Objects.equals(b.getInstanceId(), iid)) {</span>
+<span class="fc" id="L416">                    target = b;</span>
+<span class="fc" id="L417">                    break;</span>
+                }
+<span class="fc" id="L419">            }</span>
+<span class="fc bfc" id="L420" title="All 2 branches covered.">            if (target == null) {</span>
+                // Roll back the energies we already attached this turn — return them
+                // to the discard pile, then fail. Without this, a malformed action
+                // would leak energies onto the bench and out of the discard.
+<span class="fc" id="L424">                rollbackAttaches(board, energyCardIds, attachLog, pending.getSourceZone());</span>
+<span class="fc" id="L425">                fail(ctx, &quot;Selected Pokemon is not on your bench: &quot; + safeValue(iid));</span>
+<span class="fc" id="L426">                return;</span>
+            }
+<span class="fc" id="L428">            String energyCardId = energyCardIds.get(i);</span>
+<span class="fc" id="L429">            target.getAttachedEnergies().add(energyCardId);</span>
+<span class="fc" id="L430">            Map&lt;String, Object&gt; entry = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L431">            entry.put(&quot;pokemonInstanceId&quot;, safeValue(target.getInstanceId()));</span>
+<span class="fc" id="L432">            entry.put(&quot;energyCardId&quot;, energyCardId);</span>
+<span class="fc" id="L433">            attachLog.add(entry);</span>
+        }
+
+<span class="fc" id="L436">        ctx.setAwaitingAttachSelection(false);</span>
+<span class="fc" id="L437">        ctx.setAwaitingAttachSelectionPlayerId(null);</span>
+<span class="fc" id="L438">        ctx.setPendingDiscardEnergyAttach(null);</span>
+
+<span class="fc bfc" id="L440" title="All 2 branches covered.">        if (&quot;DECK&quot;.equals(pending.getSourceZone())) {</span>
+<span class="fc" id="L441">            java.util.Collections.shuffle(board.getDeck());</span>
+        }
+
+<span class="fc" id="L444">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L445">            .eventType(&quot;ATTACH_FROM_DISCARD_RESOLVED&quot;)</span>
+<span class="fc" id="L446">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L447">            .payload(Map.of(</span>
+<span class="fc" id="L448">                &quot;playerId&quot;, action.playerId(),</span>
+<span class="fc" id="L449">                &quot;attackName&quot;, safeValue(pending.getAttackName()),</span>
+                &quot;attaches&quot;, attachLog
+            ))
+<span class="fc" id="L452">            .build());</span>
+
+<span class="fc" id="L454">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L455">        finishAttack(ctx);</span>
+<span class="fc" id="L456">    }</span>
+
+    private void handleSelectDeckSearchTarget(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L459" title="All 2 branches covered.">        if (action.type() != ActionType.SELECT_DECK_SEARCH_TARGET) {</span>
+<span class="fc" id="L460">            fail(ctx, &quot;You must pick a card from your deck first&quot;);</span>
+<span class="fc" id="L461">            return;</span>
+        }
+<span class="fc bfc" id="L463" title="All 2 branches covered.">        if (!action.playerId().equals(ctx.getAwaitingDeckSearchPlayerId())) {</span>
+<span class="fc" id="L464">            fail(ctx, &quot;You are not the player searching the deck&quot;);</span>
+<span class="fc" id="L465">            return;</span>
+        }
+<span class="fc" id="L467">        PendingDeckSearch pending = ctx.getPendingDeckSearch();</span>
+<span class="fc bfc" id="L468" title="All 2 branches covered.">        if (pending == null) {</span>
+<span class="fc" id="L469">            fail(ctx, &quot;No pending deck search to resolve&quot;);</span>
+<span class="fc" id="L470">            return;</span>
+        }
+<span class="fc" id="L472">        PlayerBoard board = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L473">        String chosen = action.cardId();</span>
+        // Allow &quot;no pick&quot; (skip): if the player intentionally takes nothing,
+        // still shuffle and resume. The strategy already filtered to eligible
+        // cards, so any non-empty pick must match that snapshot.
+<span class="fc" id="L477">        boolean took = false;</span>
+<span class="fc bfc" id="L478" title="All 4 branches covered.">        if (chosen != null &amp;&amp; !chosen.isBlank()) {</span>
+<span class="fc bfc" id="L479" title="All 2 branches covered.">            if (!pending.getEligibleCardIds().contains(chosen)) {</span>
+<span class="fc" id="L480">                fail(ctx, &quot;Selected card is not eligible for this search: &quot; + safeValue(chosen));</span>
+<span class="fc" id="L481">                return;</span>
+            }
+<span class="fc bfc" id="L483" title="All 2 branches covered.">            if (!board.getDeck().remove(chosen)) {</span>
+<span class="fc" id="L484">                fail(ctx, &quot;Selected card is no longer in the deck: &quot; + safeValue(chosen));</span>
+<span class="fc" id="L485">                return;</span>
+            }
+<span class="fc" id="L487">            board.getHand().add(chosen);</span>
+<span class="fc" id="L488">            took = true;</span>
+        }
+
+<span class="fc bfc" id="L491" title="All 4 branches covered.">        if (pending.isShuffleAfter() &amp;&amp; board.getDeck() != null) {</span>
+<span class="fc" id="L492">            java.util.Collections.shuffle(board.getDeck());</span>
+        }
+
+<span class="fc" id="L495">        ctx.setAwaitingDeckSearchSelection(false);</span>
+<span class="fc" id="L496">        ctx.setAwaitingDeckSearchPlayerId(null);</span>
+<span class="fc" id="L497">        ctx.setPendingDeckSearch(null);</span>
+
+<span class="fc" id="L499">        Map&lt;String, Object&gt; payload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L500">        payload.put(&quot;playerId&quot;, action.playerId());</span>
+<span class="fc" id="L501">        payload.put(&quot;attackName&quot;, safeValue(pending.getAttackName()));</span>
+<span class="fc bfc" id="L502" title="All 2 branches covered.">        payload.put(&quot;cardId&quot;, took ? chosen : &quot;&quot;);</span>
+<span class="fc" id="L503">        payload.put(&quot;took&quot;, took);</span>
+<span class="fc" id="L504">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L505">            .eventType(&quot;DECK_SEARCH_RESOLVED&quot;)</span>
+<span class="fc" id="L506">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L507">            .payload(payload)</span>
+<span class="fc" id="L508">            .build());</span>
+
+<span class="fc" id="L510">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L511">        finishAttack(ctx);</span>
+<span class="fc" id="L512">    }</span>
+
+    private void rollbackAttaches(PlayerBoard board, List&lt;String&gt; energyCardIds,
+                                  List&lt;Map&lt;String, Object&gt;&gt; attachLog, String sourceZone) {
+        // attachLog holds the ones already applied. Pop the energy off each and
+        // push it back into the discard pile, preserving the original FIFO order.
+<span class="fc bfc" id="L518" title="All 2 branches covered.">        for (int i = attachLog.size() - 1; i &gt;= 0; i--) {</span>
+<span class="fc" id="L519">            Map&lt;String, Object&gt; entry = attachLog.get(i);</span>
+<span class="fc" id="L520">            String iid = String.valueOf(entry.get(&quot;pokemonInstanceId&quot;));</span>
+<span class="fc" id="L521">            String cardId = String.valueOf(entry.get(&quot;energyCardId&quot;));</span>
+<span class="fc bfc" id="L522" title="All 2 branches covered.">            for (InPlayPokemon b : board.getBench()) {</span>
+<span class="fc bfc" id="L523" title="All 2 branches covered.">                if (Objects.equals(b.getInstanceId(), iid)) {</span>
+                    // Remove last occurrence (the one we appended).
+<span class="fc" id="L525">                    int idx = b.getAttachedEnergies().lastIndexOf(cardId);</span>
+<span class="fc bfc" id="L526" title="All 2 branches covered.">                    if (idx &gt;= 0) b.getAttachedEnergies().remove(idx);</span>
+                    break;
+                }
+<span class="fc" id="L529">            }</span>
+        }
+<span class="fc bfc" id="L531" title="All 2 branches covered.">        for (String cardId : energyCardIds) {</span>
+<span class="fc bfc" id="L532" title="All 2 branches covered.">            if (&quot;DECK&quot;.equals(sourceZone)) board.getDeck().add(cardId);</span>
+<span class="fc" id="L533">            else board.getDiscardPile().add(cardId);</span>
+<span class="fc" id="L534">        }</span>
+<span class="fc" id="L535">    }</span>
+
+    private List&lt;String&gt; extractSelected(GameAction action) {
+<span class="fc bfc" id="L538" title="All 2 branches covered.">        if (action.extra() == null) return List.of();</span>
+<span class="fc" id="L539">        Object raw = action.extra().get(&quot;selectedInstanceIds&quot;);</span>
+<span class="fc bfc" id="L540" title="All 2 branches covered.">        if (raw instanceof List&lt;?&gt; list) {</span>
+<span class="fc" id="L541">            List&lt;String&gt; out = new ArrayList&lt;&gt;(list.size());</span>
+<span class="fc bfc" id="L542" title="All 2 branches covered.">            for (Object o : list) {</span>
+<span class="fc bfc" id="L543" title="All 2 branches covered.">                if (o != null) out.add(o.toString());</span>
+<span class="fc" id="L544">            }</span>
+<span class="fc" id="L545">            return out;</span>
+        }
+<span class="fc" id="L547">        return List.of();</span>
+    }
+
+    private void publishBenchDamageDealt(GameContext ctx, InPlayPokemon attacker, InPlayPokemon target, int amount) {
+<span class="fc" id="L551">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L552">            .eventType(DAMAGE_DEALT)</span>
+<span class="fc" id="L553">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L554">            .payload(Map.of(</span>
+<span class="fc bfc" id="L555" title="All 2 branches covered.">                &quot;attackerId&quot;, attacker == null ? &quot;&quot; : safeValue(attacker.getInstanceId()),</span>
+<span class="fc" id="L556">                &quot;defenderId&quot;, safeValue(target.getInstanceId()),</span>
+<span class="fc" id="L557">                &quot;baseDamage&quot;, amount,</span>
+<span class="fc" id="L558">                &quot;bonusDamage&quot;, 0,</span>
+<span class="fc" id="L559">                &quot;weaknessApplied&quot;, false,</span>
+<span class="fc" id="L560">                &quot;resistanceApplied&quot;, false,</span>
+<span class="fc" id="L561">                &quot;finalDamage&quot;, amount,</span>
+<span class="fc" id="L562">                &quot;damageSteps&quot;, DamageNarration.direct(&quot;BENCH_DAMAGE&quot;, amount,</span>
+<span class="fc bfc" id="L563" title="All 2 branches covered.">                    attacker == null ? &quot;&quot; : attacker.getCardId(), &quot;&quot;),</span>
+<span class="fc" id="L564">                &quot;direct&quot;, true</span>
+            ))
+<span class="fc" id="L566">            .build());</span>
+<span class="fc" id="L567">    }</span>
+
+    /**
+     * Resolves one entry of the pendingSwitches queue. Validates the player, picks
+     * the chosen bench Pokémon, swaps it with the Active slot, preserves attached
+     * energies / damage counters, and clears all status conditions on the Pokémon
+     * that goes to bench (TCG rule: moving away from Active clears Special Conditions).
+     *
+     * &lt;p&gt;Emits POKEMON_SWITCHED. If more entries remain in the queue (defender
+     * follow-up after Rapid Spin), emits a fresh SWITCH_REQUESTED for the next
+     * player and stays in ATTACK_PHASE. If the queue is empty, transitions to
+     * END_PHASE via finishAttack().&lt;/p&gt;
+     */
+    private void handleSelectSwitchTarget(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L581" title="All 2 branches covered.">        if (action.type() != ActionType.SELECT_SWITCH_TARGET) {</span>
+<span class="fc" id="L582">            fail(ctx, &quot;You must pick the bench Pokemon to switch into Active first&quot;);</span>
+<span class="fc" id="L583">            return;</span>
+        }
+<span class="fc bfc" id="L585" title="All 2 branches covered.">        if (!Objects.equals(action.playerId(), ctx.getAwaitingSwitchPlayerId())) {</span>
+<span class="fc" id="L586">            fail(ctx, &quot;You are not the player choosing the switch target&quot;);</span>
+<span class="fc" id="L587">            return;</span>
+        }
+<span class="fc" id="L589">        PendingSwitchRequest pending = ctx.getPendingSwitches().peek();</span>
+<span class="fc bfc" id="L590" title="All 2 branches covered.">        if (pending == null) {</span>
+            // Defensive: stale flag — clear it and resume.
+<span class="fc" id="L592">            ctx.setAwaitingSwitchSelection(false);</span>
+<span class="fc" id="L593">            ctx.setAwaitingSwitchPlayerId(null);</span>
+<span class="fc" id="L594">            finishAttack(ctx);</span>
+<span class="fc" id="L595">            return;</span>
+        }
+
+<span class="fc" id="L598">        String targetInstanceId = extractSwitchTargetInstanceId(action);</span>
+<span class="fc bfc" id="L599" title="All 4 branches covered.">        if (targetInstanceId == null || targetInstanceId.isBlank()) {</span>
+<span class="fc" id="L600">            fail(ctx, &quot;Missing targetInstanceId for switch selection&quot;);</span>
+<span class="fc" id="L601">            return;</span>
+        }
+
+<span class="fc" id="L604">        PlayerBoard board = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc bfc" id="L605" title="All 4 branches covered.">        if (board == null || board.getActive() == null) {</span>
+            // No Active to swap with (KO'd between queue and resolution): drop this
+            // pending entry silently and advance.
+<span class="fc" id="L608">            advanceQueueAfterSwitch(ctx);</span>
+<span class="fc" id="L609">            return;</span>
+        }
+
+<span class="fc" id="L612">        InPlayPokemon chosen = board.getBench().stream()</span>
+<span class="fc" id="L613">            .filter(p -&gt; Objects.equals(p.getInstanceId(), targetInstanceId))</span>
+<span class="fc" id="L614">            .findFirst()</span>
+<span class="fc" id="L615">            .orElse(null);</span>
+<span class="fc bfc" id="L616" title="All 2 branches covered.">        if (chosen == null) {</span>
+<span class="fc" id="L617">            fail(ctx, &quot;Selected Pokemon is not on your bench: &quot; + safeValue(targetInstanceId));</span>
+<span class="fc" id="L618">            return;</span>
+        }
+<span class="fc bfc" id="L620" title="All 2 branches covered.">        if (chosen.getCurrentHp() &lt;= 0) {</span>
+<span class="fc" id="L621">            fail(ctx, &quot;Selected Pokemon is knocked out and cannot become Active&quot;);</span>
+<span class="fc" id="L622">            return;</span>
+        }
+
+<span class="fc" id="L625">        InPlayPokemon oldActive = board.getActive();</span>
+        // Swap: chosen → Active, oldActive → bench (same physical position is fine).
+<span class="fc" id="L627">        board.getBench().remove(chosen);</span>
+<span class="fc" id="L628">        board.setActive(chosen);</span>
+<span class="fc" id="L629">        board.getBench().add(oldActive);</span>
+<span class="fc" id="L630">        ctx.enqueueEvent(ActivePokemonEventFactory.entered(</span>
+<span class="fc" id="L631">            ctx.getGameId(), action.playerId(), chosen, ActivePokemonEventFactory.SOURCE_SWITCH));</span>
+
+        // TCG rule: Special Conditions are removed when a Pokémon leaves the Active slot.
+<span class="fc bfc" id="L634" title="All 2 branches covered.">        if (oldActive.getStatusConditions() != null) {</span>
+<span class="fc" id="L635">            oldActive.getStatusConditions().clear();</span>
+        }
+        // Slot-bound paralyzedOnTurn marker, if it referenced the old Active's instanceId,
+        // is no longer relevant for Active checks but stays in the map; it will be GC'd
+        // by resetTurnFlags() at end-of-turn. No action needed here.
+
+<span class="fc" id="L641">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L642">            .eventType(POKEMON_SWITCHED)</span>
+<span class="fc" id="L643">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L644">            .payload(buildSwitchedPayload(action.playerId(), oldActive, chosen, pending.getReason()))</span>
+<span class="fc" id="L645">            .build());</span>
+
+<span class="fc" id="L647">        advanceQueueAfterSwitch(ctx);</span>
+<span class="fc" id="L648">    }</span>
+
+    private void advanceQueueAfterSwitch(GameContext ctx) {
+<span class="fc" id="L651">        ctx.getPendingSwitches().poll();</span>
+<span class="fc" id="L652">        PendingSwitchRequest next = ctx.getPendingSwitches().peek();</span>
+<span class="fc bfc" id="L653" title="All 2 branches covered.">        if (next == null) {</span>
+<span class="fc" id="L654">            ctx.setAwaitingSwitchSelection(false);</span>
+<span class="fc" id="L655">            ctx.setAwaitingSwitchPlayerId(null);</span>
+<span class="fc" id="L656">            ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L657">            finishAttack(ctx);</span>
+<span class="fc" id="L658">            return;</span>
+        }
+        // More to resolve (typical: attacker done, now defender). Emit fresh prompt.
+<span class="fc" id="L661">        ctx.setAwaitingSwitchPlayerId(next.getPlayerId());</span>
+<span class="fc" id="L662">        PlayerBoard nextBoard = ctx.getPlayerBoard(next.getPlayerId());</span>
+<span class="fc" id="L663">        List&lt;String&gt; available = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L664" title="2 of 4 branches missed.">        if (nextBoard != null &amp;&amp; nextBoard.getBench() != null) {</span>
+<span class="fc bfc" id="L665" title="All 2 branches covered.">            for (InPlayPokemon b : nextBoard.getBench()) {</span>
+<span class="fc bfc" id="L666" title="All 6 branches covered.">                if (b != null &amp;&amp; b.getCurrentHp() &gt; 0 &amp;&amp; b.getInstanceId() != null) {</span>
+<span class="fc" id="L667">                    available.add(b.getInstanceId());</span>
+                }
+<span class="fc" id="L669">            }</span>
+        }
+        // If the next player has no valid bench (KO'd in the meantime), skip them too.
+<span class="fc bfc" id="L672" title="All 2 branches covered.">        if (available.isEmpty()) {</span>
+<span class="fc" id="L673">            advanceQueueAfterSwitch(ctx);</span>
+<span class="fc" id="L674">            return;</span>
+        }
+<span class="fc" id="L676">        Map&lt;String, Object&gt; payload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L677">        payload.put(&quot;playerId&quot;, next.getPlayerId());</span>
+<span class="fc" id="L678">        payload.put(&quot;reason&quot;, next.getReason());</span>
+<span class="fc" id="L679">        payload.put(&quot;sourceCardId&quot;, next.getSourceCardId());</span>
+<span class="fc" id="L680">        payload.put(&quot;sourceAttackName&quot;, next.getSourceAttackName());</span>
+<span class="fc" id="L681">        payload.put(&quot;availableInstanceIds&quot;, available);</span>
+<span class="fc" id="L682">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L683">            .eventType(SWITCH_REQUESTED)</span>
+<span class="fc" id="L684">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L685">            .payload(payload)</span>
+<span class="fc" id="L686">            .build());</span>
+<span class="fc" id="L687">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L688">    }</span>
+
+    private Map&lt;String, Object&gt; buildSwitchedPayload(Long playerId,
+                                                     InPlayPokemon oldActive,
+                                                     InPlayPokemon newActive,
+                                                     String reason) {
+<span class="fc" id="L694">        Map&lt;String, Object&gt; payload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L695">        payload.put(&quot;playerId&quot;, playerId);</span>
+<span class="fc" id="L696">        payload.put(&quot;fromInstanceId&quot;, safeValue(oldActive.getInstanceId()));</span>
+<span class="fc" id="L697">        payload.put(&quot;toInstanceId&quot;, safeValue(newActive.getInstanceId()));</span>
+<span class="fc" id="L698">        payload.put(&quot;reason&quot;, reason);</span>
+<span class="fc" id="L699">        return payload;</span>
+    }
+
+    private String extractSwitchTargetInstanceId(GameAction action) {
+<span class="fc bfc" id="L703" title="All 4 branches covered.">        if (action.targetPokemonId() != null &amp;&amp; !action.targetPokemonId().isBlank()) {</span>
+<span class="fc" id="L704">            return action.targetPokemonId();</span>
+        }
+<span class="fc bfc" id="L706" title="All 2 branches covered.">        if (action.extra() == null) return null;</span>
+<span class="fc" id="L707">        Object raw = action.extra().get(&quot;targetInstanceId&quot;);</span>
+<span class="fc bfc" id="L708" title="All 2 branches covered.">        return raw == null ? null : raw.toString();</span>
+    }
+
+    private void handleReplaceActiveAfterKnockOut(GameContext ctx, GameAction action) {
+<span class="fc bfc" id="L712" title="All 2 branches covered.">        if (action.type() != ActionType.REPLACE_ACTIVE_AFTER_KO) {</span>
+<span class="fc" id="L713">            fail(ctx, &quot;You must choose a new Active Pokemon first&quot;);</span>
+<span class="fc" id="L714">            return;</span>
+        }
+<span class="fc bfc" id="L716" title="All 2 branches covered.">        if (!action.playerId().equals(ctx.getAwaitingReplacementPlayerId())) {</span>
+<span class="fc" id="L717">            fail(ctx, &quot;You are not the player that must replace the Active Pokemon&quot;);</span>
+<span class="fc" id="L718">            return;</span>
+        }
+
+<span class="fc" id="L721">        PlayerBoard board = ctx.getPlayerBoard(action.playerId());</span>
+<span class="fc" id="L722">        InPlayPokemon replacement = board.getBench().stream()</span>
+<span class="fc" id="L723">            .filter(pokemon -&gt; Objects.equals(pokemon.getInstanceId(), action.targetPokemonId()))</span>
+<span class="fc" id="L724">            .findFirst()</span>
+<span class="fc" id="L725">            .orElse(null);</span>
+<span class="fc bfc" id="L726" title="All 2 branches covered.">        if (replacement == null) {</span>
+<span class="fc" id="L727">            fail(ctx, &quot;Replacement Pokemon not on bench: &quot; + safeValue(action.targetPokemonId()));</span>
+<span class="fc" id="L728">            return;</span>
+        }
+
+<span class="fc" id="L731">        board.getBench().remove(replacement);</span>
+<span class="fc" id="L732">        board.setActive(replacement);</span>
+<span class="fc" id="L733">        ctx.enqueueEvent(ActivePokemonEventFactory.entered(</span>
+<span class="fc" id="L734">            ctx.getGameId(), action.playerId(), replacement, ActivePokemonEventFactory.SOURCE_REPLACEMENT));</span>
+<span class="fc" id="L735">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L736">            .eventType(ACTIVE_REPLACED)</span>
+<span class="fc" id="L737">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L738">            .payload(Map.of(</span>
+<span class="fc" id="L739">                &quot;playerId&quot;, action.playerId(),</span>
+<span class="fc" id="L740">                &quot;newActiveInstanceId&quot;, replacement.getInstanceId()</span>
+            ))
+<span class="fc" id="L742">            .build());</span>
+<span class="fc" id="L743">        ctx.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc bfc" id="L744" title="All 2 branches covered.">        if (ctx.activateNextPendingReplacement()) {</span>
+<span class="fc" id="L745">            ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L746">                .eventType(&quot;ACTIVE_REPLACEMENT_REQUIRED&quot;)</span>
+<span class="fc" id="L747">                .gameId(ctx.getGameId())</span>
+<span class="fc" id="L748">                .payload(Map.of(&quot;playerId&quot;, ctx.getAwaitingReplacementPlayerId()))</span>
+<span class="fc" id="L749">                .build());</span>
+<span class="fc" id="L750">            return;</span>
+        }
+<span class="fc" id="L752">        finishAttack(ctx);</span>
+<span class="fc" id="L753">    }</span>
+
+    private AttackDefinition findAttack(InPlayPokemon attacker, String attackName) {
+<span class="fc bfc" id="L756" title="All 2 branches covered.">        if (attackName == null) {</span>
+<span class="fc" id="L757">            return null;</span>
+        }
+<span class="fc" id="L759">        return attacker.getAttacks().stream()</span>
+<span class="fc" id="L760">            .filter(attack -&gt; attackName.equalsIgnoreCase(attack.getName()))</span>
+<span class="fc" id="L761">            .findFirst()</span>
+<span class="fc" id="L762">            .orElse(null);</span>
+    }
+
+    private void publishAttackDeclared(
+        GameContext ctx,
+        InPlayPokemon attacker,
+        InPlayPokemon defender,
+        AttackDefinition attack
+    ) {
+<span class="fc" id="L771">        ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L772">            .eventType(ATTACK_DECLARED)</span>
+<span class="fc" id="L773">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L774">            .payload(Map.of(</span>
+<span class="fc" id="L775">                &quot;attackerId&quot;, safeValue(attacker.getInstanceId()),</span>
+<span class="fc" id="L776">                &quot;defenderId&quot;, safeValue(defender.getInstanceId()),</span>
+<span class="fc" id="L777">                &quot;attackName&quot;, attack.getName()</span>
+            ))
+<span class="fc" id="L779">            .build());</span>
+<span class="fc" id="L780">    }</span>
+
+    private void failAndReturnToMain(GameContext ctx, String message) {
+<span class="fc" id="L783">        fail(ctx, message);</span>
+<span class="fc" id="L784">        ctx.transitionTo(new MainPhaseState(new CardMapper(), registry, statusEffectManager));</span>
+<span class="fc" id="L785">    }</span>
+
+    private void fail(GameContext ctx, String message) {
+<span class="fc" id="L788">        ctx.setLastResult(GameActionResult.failure(message));</span>
+<span class="fc" id="L789">    }</span>
+
+    private String safeValue(String value) {
+<span class="fc bfc" id="L792" title="All 2 branches covered.">        return value == null ? &quot;&quot; : value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

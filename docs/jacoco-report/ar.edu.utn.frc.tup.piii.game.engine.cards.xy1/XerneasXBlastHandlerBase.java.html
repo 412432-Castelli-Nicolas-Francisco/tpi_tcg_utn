@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>XerneasXBlastHandlerBase.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.cards.xy1</a> &gt; <span class="el_source">XerneasXBlastHandlerBase.java</span></div><h1>XerneasXBlastHandlerBase.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.AttackValidationContext;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.EndTurnContext;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.shared.exception.GameActionBlockedException;
+
+abstract class XerneasXBlastHandlerBase extends Xy1CardHandler {
+
+    private static final String EFFECT = &quot;XERNEAS_CANNOT_USE_X_BLAST&quot;;
+    private static final String CLEAR_ONE = &quot;CLEAR_XERNEAS_X_BLAST_1&quot;;
+    private static final String CLEAR_TWO = &quot;CLEAR_XERNEAS_X_BLAST_2&quot;;
+    private final String cardId;
+
+<span class="fc" id="L17">    protected XerneasXBlastHandlerBase(String cardId) {</span>
+<span class="fc" id="L18">        this.cardId = cardId;</span>
+<span class="fc" id="L19">    }</span>
+
+    @Override
+    public String getCardId() {
+<span class="fc" id="L23">        return cardId;</span>
+    }
+
+    @Override
+    public void onAfterDamageApplied(AttackRequest request, GameContext ctx) {
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (!isThisAttack(request, &quot;X Blast&quot;)) {</span>
+<span class="fc" id="L29">            return;</span>
+        }
+<span class="fc" id="L31">        PlayerBoard owner = findOwnerOfPokemon(ctx, request.getAttacker());</span>
+<span class="fc" id="L32">        addNextOwnTurnMarker(owner, request.getAttacker(), EFFECT, CLEAR_ONE, CLEAR_TWO);</span>
+<span class="fc" id="L33">    }</span>
+
+    @Override
+    public void onBeforeAttackDeclared(AttackValidationContext attackCtx, GameContext ctx) {
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (attackCtx.getPlayer().getActive() != null</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">            &amp;&amp; attackCtx.getPlayer().getActive().getMarker().hasMarker(EFFECT, getCardId())</span>
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">            &amp;&amp; &quot;X Blast&quot;.equals(attackCtx.getAttackName())) {</span>
+<span class="fc" id="L40">            throw new GameActionBlockedException(&quot;X Blast: this Pokemon cannot use X Blast this turn.&quot;);</span>
+        }
+<span class="fc" id="L42">    }</span>
+
+    @Override
+    public void onEndTurn(EndTurnContext endCtx, GameContext ctx) {
+<span class="fc" id="L46">        clearNextOwnTurnMarker(endCtx, ctx, EFFECT, CLEAR_ONE, CLEAR_TWO);</span>
+<span class="fc" id="L47">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

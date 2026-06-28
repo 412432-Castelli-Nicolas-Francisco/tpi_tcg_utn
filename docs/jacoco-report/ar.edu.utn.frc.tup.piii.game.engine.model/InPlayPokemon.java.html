@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InPlayPokemon.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.model</a> &gt; <span class="el_source">InPlayPokemon.java</span></div><h1>InPlayPokemon.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.model;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class InPlayPokemon {
+
+    @Builder.Default
+    private String instanceId = UUID.randomUUID().toString();
+
+    private String cardId;
+    private String imageSmallUrl;
+    private String name;
+    private int maxHp;
+    private int currentHp;
+    private int damage;
+
+    @Builder.Default
+    private List&lt;String&gt; types = new ArrayList&lt;&gt;();
+
+    @Builder.Default
+    private List&lt;WeaknessRule&gt; weaknesses = new ArrayList&lt;&gt;();
+
+    @Builder.Default
+    private List&lt;WeaknessRule&gt; resistances = new ArrayList&lt;&gt;();
+
+    private int retreatCost;
+
+    @Builder.Default
+    private List&lt;AttackDefinition&gt; attacks = new ArrayList&lt;&gt;();
+
+    @Builder.Default
+    private List&lt;AbilityDef&gt; abilities = new ArrayList&lt;&gt;();
+
+    @Builder.Default
+    private Set&lt;String&gt; abilitiesUsedThisTurn = new HashSet&lt;&gt;();
+
+    private String evolvesFrom;
+    private boolean ex;
+    private boolean mega;
+
+    @Builder.Default
+    private List&lt;String&gt; attachedEnergies = new ArrayList&lt;&gt;();
+
+    private String attachedTool;
+
+    @Builder.Default
+    private Set&lt;StatusCondition&gt; statusConditions = new HashSet&lt;&gt;();
+
+    private int turnsInPlay;
+    private boolean evolvedThisTurn;
+
+    @Builder.Default
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private Marker marker = new Marker();
+
+    @Builder.Default
+    private int poisonDamage = 10;
+
+    @Builder.Default
+    private int burnDamage = 20;
+
+    public void applyDamage(int amount) {
+<span class="fc" id="L77">        this.damage += amount;</span>
+<span class="fc" id="L78">        this.currentHp = Math.max(0, this.maxHp - this.damage);</span>
+<span class="fc" id="L79">    }</span>
+
+    public void heal(int amount) {
+<span class="fc" id="L82">        this.damage = Math.max(0, this.damage - amount);</span>
+<span class="fc" id="L83">        this.currentHp = this.maxHp - this.damage;</span>
+<span class="fc" id="L84">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

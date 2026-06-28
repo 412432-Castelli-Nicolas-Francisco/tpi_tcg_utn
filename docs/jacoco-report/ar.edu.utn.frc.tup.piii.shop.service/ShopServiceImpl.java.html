@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ShopServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.shop.service</a> &gt; <span class="el_source">ShopServiceImpl.java</span></div><h1>ShopServiceImpl.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.shop.service;
+
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
+import ar.edu.utn.frc.tup.piii.cards.dto.EnergyProfileDto;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.cards.entity.UserCollection;
+import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
+import ar.edu.utn.frc.tup.piii.cards.repository.UserCollectionRepository;
+import ar.edu.utn.frc.tup.piii.shop.dto.BatchPackOpenResult;
+import ar.edu.utn.frc.tup.piii.shop.dto.BoosterPackResponse;
+import ar.edu.utn.frc.tup.piii.shop.dto.PackOpenResult;
+import ar.edu.utn.frc.tup.piii.shop.dto.UserPaymentResponse;
+import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPack;
+import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPackCard;
+import ar.edu.utn.frc.tup.piii.shop.entity.CoinPackage;
+import ar.edu.utn.frc.tup.piii.shop.entity.MpPayment;
+import ar.edu.utn.frc.tup.piii.shop.entity.UserBoosterPack;
+import ar.edu.utn.frc.tup.piii.shop.entity.WalletTransaction;
+import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackCardRepository;
+import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackRepository;
+import ar.edu.utn.frc.tup.piii.shop.repository.CoinPackageRepository;
+import ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentRepository;
+import ar.edu.utn.frc.tup.piii.shop.repository.UserBoosterPackRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
+import ar.edu.utn.frc.tup.piii.shop.repository.WalletTransactionRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import com.fasterxml.jackson.databind.JsonNode;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L49">@Slf4j</span>
+public class ShopServiceImpl implements ShopService {
+
+    private static final String REASON_MP_PURCHASE = &quot;MP_PURCHASE&quot;;
+
+    private static final String REASON_PACK_PURCHASE = &quot;PACK_PURCHASE&quot;;
+<span class="fc" id="L55">    private static final List&lt;String&gt; PAYMENT_REASONS = List.of(REASON_MP_PURCHASE, REASON_PACK_PURCHASE);</span>
+
+    private final BoosterPackRepository boosterPackRepository;
+    private final BoosterPackCardRepository boosterPackCardRepository;
+    private final UserBoosterPackRepository userBoosterPackRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
+    private final UserRepository userRepository;
+    private final UserCollectionRepository userCollectionRepository;
+    private final CardRepository cardRepository;
+    private final MpPaymentRepository mpPaymentRepository;
+    private final CoinPackageRepository coinPackageRepository;
+    private final CodemonMetrics metrics;
+
+    @Override
+    public List&lt;BoosterPackResponse&gt; getPacks() {
+<span class="fc" id="L70">        return boosterPackRepository.findAll().stream()</span>
+<span class="fc" id="L71">                .map(p -&gt; new BoosterPackResponse(p.getId(), p.getName(), p.getDescription(), p.getPriceCoins(), p.getCardsPerPack(), p.getElementType()))</span>
+<span class="fc" id="L72">                .toList();</span>
+    }
+
+    @Override
+    @Transactional
+    public PackOpenResult openPack(Long packId, Long userId) {
+<span class="fc" id="L78">        BoosterPack pack = boosterPackRepository.findById(packId)</span>
+<span class="fc" id="L79">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Pack not found: &quot; + packId));</span>
+
+<span class="fc" id="L81">        User user = userRepository.findById(userId)</span>
+<span class="fc" id="L82">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;User not found: &quot; + userId));</span>
+
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (user.getVirtualCurrencyBalance() &lt; pack.getPriceCoins()) {</span>
+<span class="fc" id="L85">            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, &quot;Insufficient coins&quot;);</span>
+        }
+
+<span class="fc" id="L88">        long newBalance = user.getVirtualCurrencyBalance() - pack.getPriceCoins();</span>
+<span class="fc" id="L89">        user.setVirtualCurrencyBalance(newBalance);</span>
+<span class="fc" id="L90">        userRepository.save(user);</span>
+
+<span class="fc" id="L92">        walletTransactionRepository.save(WalletTransaction.builder()</span>
+<span class="fc" id="L93">                .userId(userId)</span>
+<span class="fc" id="L94">                .delta(-pack.getPriceCoins())</span>
+<span class="fc" id="L95">                .reason(&quot;PACK_PURCHASE&quot;)</span>
+<span class="fc" id="L96">                .refTable(&quot;booster_packs&quot;)</span>
+<span class="fc" id="L97">                .refId(packId)</span>
+<span class="fc" id="L98">                .balanceAfter(newBalance)</span>
+<span class="fc" id="L99">                .description(&quot;Opened pack: &quot; + pack.getName())</span>
+<span class="fc" id="L100">                .build());</span>
+
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        List&lt;CardResponse&gt; selectedCards = pack.getElementType() != null</span>
+<span class="fc" id="L103">                ? selectElementCards(pack)</span>
+<span class="fc" id="L104">                : selectCards(pack);</span>
+
+<span class="fc" id="L106">        upsertCollection(userId, selectedCards);</span>
+
+<span class="fc" id="L108">        userBoosterPackRepository.save(UserBoosterPack.builder()</span>
+<span class="fc" id="L109">                .userId(userId)</span>
+<span class="fc" id="L110">                .boosterPackId(packId)</span>
+<span class="fc" id="L111">                .obtainedAt(LocalDateTime.now())</span>
+<span class="fc" id="L112">                .openedAt(LocalDateTime.now())</span>
+<span class="fc" id="L113">                .obtainedFrom(&quot;PURCHASE&quot;)</span>
+<span class="fc" id="L114">                .build());</span>
+
+<span class="fc" id="L116">        metrics.recordBoosterBought();</span>
+<span class="fc" id="L117">        log.info(&quot;User {} opened pack {} — {} cards, new balance {}&quot;, userId, packId, selectedCards.size(), newBalance);</span>
+<span class="fc" id="L118">        return new PackOpenResult(selectedCards, newBalance);</span>
+    }
+
+    @Override
+    @Transactional
+    public BatchPackOpenResult openPacks(Long packId, Long userId, int quantity) {
+<span class="fc" id="L124">        BoosterPack pack = boosterPackRepository.findById(packId)</span>
+<span class="fc" id="L125">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Pack not found: &quot; + packId));</span>
+
+<span class="fc" id="L127">        User user = userRepository.findById(userId)</span>
+<span class="fc" id="L128">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;User not found: &quot; + userId));</span>
+
+<span class="fc" id="L130">        long totalCost = (long) pack.getPriceCoins() * quantity;</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (user.getVirtualCurrencyBalance() &lt; totalCost) {</span>
+<span class="fc" id="L132">            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, &quot;Insufficient coins&quot;);</span>
+        }
+
+<span class="fc" id="L135">        long newBalance = user.getVirtualCurrencyBalance() - totalCost;</span>
+<span class="fc" id="L136">        user.setVirtualCurrencyBalance(newBalance);</span>
+<span class="fc" id="L137">        userRepository.save(user);</span>
+
+<span class="fc" id="L139">        walletTransactionRepository.save(WalletTransaction.builder()</span>
+<span class="fc" id="L140">                .userId(userId)</span>
+<span class="fc" id="L141">                .delta(-totalCost)</span>
+<span class="fc" id="L142">                .reason(REASON_PACK_PURCHASE)</span>
+<span class="fc" id="L143">                .refTable(&quot;booster_packs&quot;)</span>
+<span class="fc" id="L144">                .refId(packId)</span>
+<span class="fc" id="L145">                .balanceAfter(newBalance)</span>
+<span class="fc" id="L146">                .description(&quot;Opened &quot; + quantity + &quot;x &quot; + pack.getName())</span>
+<span class="fc" id="L147">                .build());</span>
+
+<span class="fc" id="L149">        LocalDateTime now = LocalDateTime.now();</span>
+<span class="fc" id="L150">        List&lt;PackOpenResult&gt; packs = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">        for (int i = 0; i &lt; quantity; i++) {</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">            List&lt;CardResponse&gt; cards = pack.getElementType() != null</span>
+<span class="fc" id="L153">                    ? selectElementCards(pack)</span>
+<span class="fc" id="L154">                    : selectCards(pack);</span>
+
+<span class="fc" id="L156">            upsertCollection(userId, cards);</span>
+
+<span class="fc" id="L158">            userBoosterPackRepository.save(UserBoosterPack.builder()</span>
+<span class="fc" id="L159">                    .userId(userId)</span>
+<span class="fc" id="L160">                    .boosterPackId(packId)</span>
+<span class="fc" id="L161">                    .obtainedAt(now)</span>
+<span class="fc" id="L162">                    .openedAt(now)</span>
+<span class="fc" id="L163">                    .obtainedFrom(&quot;PURCHASE&quot;)</span>
+<span class="fc" id="L164">                    .build());</span>
+
+<span class="fc" id="L166">            metrics.recordBoosterBought();</span>
+<span class="fc" id="L167">            packs.add(new PackOpenResult(cards, newBalance));</span>
+        }
+
+<span class="fc" id="L170">        log.info(&quot;User {} opened {}x pack {} — new balance {}&quot;, userId, quantity, packId, newBalance);</span>
+<span class="fc" id="L171">        return new BatchPackOpenResult(packs, newBalance);</span>
+    }
+
+    @Override
+    @Transactional
+    public long addMpCoins(Long userId, long amount, Long mpPaymentId) {
+<span class="fc" id="L177">        User user = userRepository.findById(userId)</span>
+<span class="fc" id="L178">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;User not found: &quot; + userId));</span>
+
+<span class="fc" id="L180">        long newBalance = user.getVirtualCurrencyBalance() + amount;</span>
+<span class="fc" id="L181">        user.setVirtualCurrencyBalance(newBalance);</span>
+<span class="fc" id="L182">        userRepository.save(user);</span>
+
+<span class="fc" id="L184">        walletTransactionRepository.save(WalletTransaction.builder()</span>
+<span class="fc" id="L185">                .userId(userId)</span>
+<span class="fc" id="L186">                .delta(amount)</span>
+<span class="fc" id="L187">                .reason(REASON_MP_PURCHASE)</span>
+<span class="fc" id="L188">                .refTable(&quot;mp_payments&quot;)</span>
+<span class="fc" id="L189">                .refId(mpPaymentId)</span>
+<span class="fc" id="L190">                .balanceAfter(newBalance)</span>
+<span class="fc" id="L191">                .description(&quot;Mercado Pago purchase: +&quot; + amount + &quot; coins&quot;)</span>
+<span class="fc" id="L192">                .build());</span>
+
+<span class="fc" id="L194">        log.info(&quot;MP coins credited: user={} amount={} mpPaymentId={} newBalance={}&quot;,</span>
+<span class="fc" id="L195">                userId, amount, mpPaymentId, newBalance);</span>
+<span class="fc" id="L196">        return newBalance;</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page&lt;UserPaymentResponse&gt; getPayments(Long userId, Pageable pageable) {
+<span class="fc" id="L202">        Page&lt;WalletTransaction&gt; page = walletTransactionRepository</span>
+<span class="fc" id="L203">                .findByUserIdAndReasonIn(userId, PAYMENT_REASONS, pageable);</span>
+
+<span class="fc" id="L205">        List&lt;Long&gt; mpRefIds = page.getContent().stream()</span>
+<span class="fc bfc" id="L206" title="All 4 branches covered.">                .filter(t -&gt; REASON_MP_PURCHASE.equals(t.getReason()) &amp;&amp; t.getRefId() != null)</span>
+<span class="fc" id="L207">                .map(WalletTransaction::getRefId)</span>
+<span class="fc" id="L208">                .toList();</span>
+
+<span class="fc bfc" id="L210" title="All 2 branches covered.">        Map&lt;Long, MpPayment&gt; mpById = mpRefIds.isEmpty() ? Map.of() :</span>
+<span class="fc" id="L211">                mpPaymentRepository.findAllById(mpRefIds).stream()</span>
+<span class="fc" id="L212">                        .collect(Collectors.toMap(MpPayment::getId, p -&gt; p));</span>
+
+<span class="fc" id="L214">        Map&lt;String, String&gt; pkgNames = coinPackageRepository.findAll().stream()</span>
+<span class="pc" id="L215">                .collect(Collectors.toMap(CoinPackage::getId, CoinPackage::getName, (a, b) -&gt; a));</span>
+
+<span class="fc" id="L217">        return page.map(tx -&gt; toUserPaymentResponse(tx, mpById, pkgNames));</span>
+    }
+
+    private UserPaymentResponse toUserPaymentResponse(
+            WalletTransaction tx,
+            Map&lt;Long, MpPayment&gt; mpById,
+            Map&lt;String, String&gt; pkgNames) {
+
+<span class="fc bfc" id="L225" title="All 4 branches covered.">        if (REASON_MP_PURCHASE.equals(tx.getReason()) &amp;&amp; tx.getRefId() != null) {</span>
+<span class="fc" id="L226">            MpPayment mp = mpById.get(tx.getRefId());</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">            if (mp != null) {</span>
+<span class="fc" id="L228">                String name = pkgNames.getOrDefault(mp.getCoinPackageId(), mp.getCoinPackageId());</span>
+<span class="fc" id="L229">                return new UserPaymentResponse(</span>
+<span class="fc" id="L230">                        tx.getId(),</span>
+<span class="fc" id="L231">                        mp.getPriceArs().longValue(),</span>
+                        &quot;ARS&quot;,
+<span class="fc" id="L233">                        mp.getStatus(),</span>
+<span class="fc" id="L234">                        tx.getCreatedAt(),</span>
+<span class="fc bfc" id="L235" title="All 2 branches covered.">                        mp.getMpPaymentId() != null ? mp.getMpPaymentId().toString() : null,</span>
+<span class="fc" id="L236">                        name + &quot; (&quot; + tx.getDelta() + &quot; coins)&quot;);</span>
+            }
+        }
+
+<span class="fc" id="L240">        return new UserPaymentResponse(</span>
+<span class="fc" id="L241">                tx.getId(),</span>
+<span class="fc" id="L242">                Math.abs(tx.getDelta()),</span>
+                &quot;COINS&quot;,
+                &quot;COMPLETED&quot;,
+<span class="fc" id="L245">                tx.getCreatedAt(),</span>
+                null,
+<span class="fc bfc" id="L247" title="All 2 branches covered.">                tx.getDescription() != null ? tx.getDescription() : &quot;Pack purchase&quot;);</span>
+    }
+
+    @Override
+    public long getBalance(Long userId) {
+<span class="fc" id="L252">        return userRepository.findById(userId)</span>
+<span class="fc" id="L253">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;User not found: &quot; + userId))</span>
+<span class="fc" id="L254">                .getVirtualCurrencyBalance();</span>
+    }
+
+    private List&lt;CardResponse&gt; selectElementCards(BoosterPack pack) {
+<span class="fc" id="L258">        String elementType = pack.getElementType();</span>
+<span class="fc" id="L259">        List&lt;Card&gt; pool = cardRepository.findAll().stream()</span>
+<span class="fc" id="L260">                .filter(card -&gt; {</span>
+<span class="fc" id="L261">                    List&lt;String&gt; types = card.getTypes();</span>
+<span class="fc bfc" id="L262" title="All 4 branches covered.">                    boolean hasType = types != null &amp;&amp; types.contains(elementType);</span>
+<span class="fc bfc" id="L263" title="All 3 branches covered.">                    return switch (card.getSupertype()) {</span>
+<span class="fc" id="L264">                        case &quot;Pokémon&quot;, &quot;Pokemon&quot;, &quot;Energy&quot; -&gt; hasType;</span>
+<span class="fc" id="L265">                        case &quot;Trainer&quot; -&gt; true;</span>
+<span class="fc" id="L266">                        default -&gt; false;</span>
+                    };
+                })
+<span class="fc" id="L269">                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));</span>
+
+<span class="fc bfc" id="L271" title="All 2 branches covered.">        if (pool.size() &lt; pack.getCardsPerPack()) {</span>
+<span class="fc" id="L272">            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,</span>
+                    &quot;Not enough cards for element: &quot; + elementType);
+        }
+
+<span class="fc" id="L276">        Collections.shuffle(pool);</span>
+<span class="fc" id="L277">        return pool.stream()</span>
+<span class="fc" id="L278">                .limit(pack.getCardsPerPack())</span>
+<span class="fc" id="L279">                .map(this::toCardResponse)</span>
+<span class="fc" id="L280">                .toList();</span>
+    }
+
+    private List&lt;CardResponse&gt; selectCards(BoosterPack pack) {
+<span class="fc" id="L284">        JsonNode dist = pack.getRarityDistribution();</span>
+<span class="fc" id="L285">        List&lt;CardResponse&gt; result = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L287">        Iterator&lt;Map.Entry&lt;String, JsonNode&gt;&gt; fields = dist.fields();</span>
+<span class="fc bfc" id="L288" title="All 2 branches covered.">        while (fields.hasNext()) {</span>
+<span class="fc" id="L289">            Map.Entry&lt;String, JsonNode&gt; entry = fields.next();</span>
+<span class="fc" id="L290">            String rarity = entry.getKey();</span>
+<span class="fc" id="L291">            int count = entry.getValue().asInt(0);</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">            if (count == 0) continue;</span>
+
+<span class="fc" id="L294">            List&lt;BoosterPackCard&gt; pool = boosterPackCardRepository.findByBoosterPackIdAndRarity(pack.getId(), rarity);</span>
+<span class="fc bfc" id="L295" title="All 2 branches covered.">            if (pool.isEmpty()) continue;</span>
+
+<span class="fc" id="L297">            Collections.shuffle(pool);</span>
+<span class="fc bfc" id="L298" title="All 2 branches covered.">            for (int i = 0; i &lt; Math.min(count, pool.size()); i++) {</span>
+<span class="fc" id="L299">                cardRepository.findById(pool.get(i).getCardId())</span>
+<span class="fc" id="L300">                        .map(this::toCardResponse)</span>
+<span class="fc" id="L301">                        .ifPresent(result::add);</span>
+            }
+<span class="fc" id="L303">        }</span>
+
+<span class="fc bfc" id="L305" title="All 2 branches covered.">        if (result.isEmpty()) {</span>
+<span class="fc" id="L306">            List&lt;BoosterPackCard&gt; all = boosterPackCardRepository.findAll().stream()</span>
+<span class="fc" id="L307">                    .filter(bpc -&gt; bpc.getBoosterPackId().equals(pack.getId()))</span>
+<span class="fc" id="L308">                    .toList();</span>
+<span class="fc" id="L309">            Collections.shuffle(new ArrayList&lt;&gt;(all));</span>
+<span class="fc" id="L310">            all.stream().limit(pack.getCardsPerPack())</span>
+<span class="fc" id="L311">                    .forEach(bpc -&gt; cardRepository.findById(bpc.getCardId())</span>
+<span class="fc" id="L312">                            .map(this::toCardResponse)</span>
+<span class="fc" id="L313">                            .ifPresent(result::add));</span>
+        }
+
+<span class="fc" id="L316">        return result;</span>
+    }
+
+    private void upsertCollection(Long userId, List&lt;CardResponse&gt; cards) {
+<span class="fc" id="L320">        List&lt;UserCollection&gt; existing = userCollectionRepository.findByUserId(userId);</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">        for (CardResponse card : cards) {</span>
+<span class="fc" id="L322">            existing.stream()</span>
+<span class="fc" id="L323">                    .filter(uc -&gt; uc.getCardId().equals(card.id()))</span>
+<span class="fc" id="L324">                    .findFirst()</span>
+<span class="fc" id="L325">                    .ifPresentOrElse(</span>
+<span class="fc" id="L326">                            uc -&gt; { uc.setQuantity(uc.getQuantity() + 1); userCollectionRepository.save(uc); },</span>
+<span class="fc" id="L327">                            () -&gt; userCollectionRepository.save(UserCollection.builder()</span>
+<span class="fc" id="L328">                                    .userId(userId)</span>
+<span class="fc" id="L329">                                    .cardId(card.id())</span>
+<span class="fc" id="L330">                                    .quantity(1)</span>
+<span class="fc" id="L331">                                    .build())</span>
+                    );
+<span class="fc" id="L333">        }</span>
+<span class="fc" id="L334">    }</span>
+
+    private CardResponse toCardResponse(Card card) {
+<span class="fc" id="L337">        return new CardResponse(</span>
+<span class="fc" id="L338">                card.getId(),</span>
+<span class="fc" id="L339">                card.getName(),</span>
+<span class="fc" id="L340">                card.getNumber(),</span>
+<span class="fc" id="L341">                card.getSupertype(),</span>
+<span class="fc" id="L342">                card.getSubtypes(),</span>
+<span class="fc" id="L343">                card.getRarity(),</span>
+<span class="fc" id="L344">                card.getHp(),</span>
+<span class="fc" id="L345">                card.getTypes(),</span>
+<span class="fc" id="L346">                card.getEvolvesFrom(),</span>
+<span class="fc" id="L347">                card.getImageSmallUrl(),</span>
+<span class="fc" id="L348">                card.getImageLargeUrl(),</span>
+<span class="fc" id="L349">                card.getAttacks(),</span>
+<span class="fc" id="L350">                card.getWeaknesses(),</span>
+<span class="fc" id="L351">                card.getResistances(),</span>
+<span class="fc" id="L352">                card.getAbilities(),</span>
+<span class="fc" id="L353">                card.getRetreatCost(),</span>
+<span class="fc" id="L354">                card.getConvertedRetreatCost(),</span>
+<span class="fc" id="L355">                EnergyProfileDto.from(EnergyProfileMapper.forCard(card)),</span>
+<span class="fc" id="L356">                card.getRules(),</span>
+<span class="fc" id="L357">                card.getLegalities(),</span>
+<span class="fc" id="L358">                card.getArtist(),</span>
+<span class="fc" id="L359">                card.getFlavorText(),</span>
+<span class="fc" id="L360">                card.getNationalPokedexNumbers()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

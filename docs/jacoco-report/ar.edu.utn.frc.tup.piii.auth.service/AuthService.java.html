@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.auth.service</a> &gt; <span class="el_source">AuthService.java</span></div><h1>AuthService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.auth.service;
+
+import ar.edu.utn.frc.tup.piii.auth.DefaultAvatars;
+import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
+import ar.edu.utn.frc.tup.piii.auth.dto.LoginRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
+import ar.edu.utn.frc.tup.piii.auth.dto.RegisterRequest;
+import ar.edu.utn.frc.tup.piii.auth.entity.RefreshToken;
+import ar.edu.utn.frc.tup.piii.auth.entity.TrustedIp;
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository;
+import ar.edu.utn.frc.tup.piii.auth.repository.TrustedIpRepository;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import static ar.edu.utn.frc.tup.piii.auth.service.LoginEventService.METHOD_PASSWORD;
+import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
+import ar.edu.utn.frc.tup.piii.shared.exception.EmailNotVerifiedException;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
+import ar.edu.utn.frc.tup.piii.shared.exception.SessionDisplacedException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+<span class="fc" id="L31">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private static final int TRUSTED_IP_DAYS = 7;
+
+    private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final TrustedIpRepository trustedIpRepository;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final AuthTokenService authTokenService;
+    private final PasswordEncoder passwordEncoder;
+    private final DeckService deckService;
+    private final EmailVerificationService emailVerificationService;
+    private final TwoFactorService twoFactorService;
+    private final JwtBlacklistService jwtBlacklistService;
+    private final LoginEventService loginEventService;
+    private final CodemonMetrics metrics;
+
+    // Solo true en el perfil `e2e`: relaja el step-up 2FA por IP nueva para tests automatizados.
+    // Default false (seguro). Los usuarios con 2FA explicito siguen protegidos igual.
+    @Value(&quot;${codemon.auth.skip-untrusted-ip-2fa:false}&quot;)
+    private boolean skipUntrustedIp2fa;
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request, String registrationIp, String userAgent, String acceptLanguage) {
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (!request.password().equals(request.confirmPassword())) {</span>
+<span class="fc" id="L59">            throw new BadCredentialsException(&quot;Passwords do not match&quot;);</span>
+        }
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (userRepository.existsByEmail(request.email())) {</span>
+<span class="fc" id="L62">            throw new IllegalArgumentException(&quot;Email already registered&quot;);</span>
+        }
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (userRepository.existsByUsername(request.username())) {</span>
+<span class="fc" id="L65">            throw new IllegalArgumentException(&quot;Username already taken&quot;);</span>
+        }
+
+<span class="fc" id="L68">        User user = User.builder()</span>
+<span class="fc" id="L69">                .username(request.username())</span>
+<span class="fc" id="L70">                .email(request.email())</span>
+<span class="fc" id="L71">                .passwordHash(passwordEncoder.encode(request.password()))</span>
+<span class="fc" id="L72">                .emailVerified(false)</span>
+<span class="fc" id="L73">                .registrationIp(registrationIp)</span>
+<span class="fc" id="L74">                .avatarUrl(DefaultAvatars.random())</span>
+<span class="fc" id="L75">                .build();</span>
+<span class="fc" id="L76">        userRepository.save(user);</span>
+<span class="fc" id="L77">        log.info(&quot;Registered new user: {}&quot;, user.getUsername());</span>
+<span class="fc" id="L78">        emailVerificationService.initiateVerification(user);</span>
+<span class="fc" id="L79">        deckService.assignStarterDecksToUser(user.getId());</span>
+<span class="fc" id="L80">        saveTrustedIp(user, registrationIp);</span>
+<span class="fc" id="L81">        loginEventService.record(user, registrationIp, METHOD_PASSWORD, userAgent, acceptLanguage);</span>
+<span class="fc" id="L82">        metrics.recordUserRegistered();</span>
+
+<span class="fc" id="L84">        return authTokenService.issueTokens(user, true);</span>
+    }
+
+    @Transactional
+    public LoginResponse login(LoginRequest request, String clientIp, String userAgent, String acceptLanguage) {
+<span class="fc" id="L89">        User user = resolveUser(request.usernameOrEmail());</span>
+
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (user.getPasswordHash() == null) {</span>
+<span class="fc" id="L92">            throw new BadCredentialsException(&quot;This account uses social login. Please sign in with Google or GitHub.&quot;);</span>
+        }
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {</span>
+<span class="fc" id="L95">            throw new BadCredentialsException(&quot;Invalid credentials&quot;);</span>
+        }
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (!user.isEmailVerified()) {</span>
+<span class="fc" id="L98">            throw new EmailNotVerifiedException(&quot;Email not verified&quot;);</span>
+        }
+
+<span class="fc" id="L101">        boolean ipTrusted = trustedIpRepository</span>
+<span class="fc" id="L102">                .findActiveByUserIdAndIpAddress(user.getId(), clientIp, LocalDateTime.now())</span>
+<span class="fc" id="L103">                .isPresent();</span>
+
+<span class="fc bfc" id="L105" title="All 6 branches covered.">        if (user.isTwoFactorEnabled() || (!ipTrusted &amp;&amp; !skipUntrustedIp2fa)) {</span>
+<span class="fc" id="L106">            String verificationToken = twoFactorService.initiateChallenge(user);</span>
+<span class="fc" id="L107">            log.info(&quot;2FA challenge issued for user: {} (ip trusted: {})&quot;, user.getUsername(), ipTrusted);</span>
+<span class="fc" id="L108">            return LoginResponse.challenge(verificationToken);</span>
+        }
+
+<span class="fc" id="L111">        saveTrustedIp(user, clientIp);</span>
+<span class="fc" id="L112">        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent, acceptLanguage);</span>
+<span class="fc" id="L113">        displaceExistingSessions(user);</span>
+<span class="fc" id="L114">        log.info(&quot;User logged in from trusted IP: {}&quot;, user.getUsername());</span>
+<span class="fc" id="L115">        return LoginResponse.tokens(authTokenService.issueTokens(user, request.rememberMe()));</span>
+    }
+
+    @Transactional
+    public AuthResponse refresh(String rawRefreshToken) {
+<span class="fc" id="L120">        String tokenHash = authTokenService.hashToken(rawRefreshToken);</span>
+<span class="fc" id="L121">        RefreshToken stored = refreshTokenRepository.findByTokenHash(tokenHash)</span>
+<span class="fc" id="L122">                .orElseThrow(() -&gt; new BadCredentialsException(&quot;Refresh token not found&quot;));</span>
+
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (stored.isRevoked()) {</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">            if (RefreshToken.REASON_DISPLACED.equals(stored.getRevocationReason())) {</span>
+<span class="fc" id="L126">                throw new SessionDisplacedException();</span>
+            }
+<span class="fc" id="L128">            throw new BadCredentialsException(&quot;Refresh token has been revoked&quot;);</span>
+        }
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        if (stored.isExpired()) {</span>
+<span class="fc" id="L131">            throw new BadCredentialsException(&quot;Refresh token has expired&quot;);</span>
+        }
+
+<span class="fc" id="L134">        String newAccessToken = jwtTokenProvider.generateAccessToken(stored.getUser());</span>
+<span class="fc" id="L135">        stored.setAccessJti(jwtTokenProvider.extractJti(newAccessToken));</span>
+<span class="fc" id="L136">        refreshTokenRepository.save(stored);</span>
+<span class="fc" id="L137">        return new AuthResponse(newAccessToken, rawRefreshToken,</span>
+<span class="fc" id="L138">                jwtTokenProvider.getExpiryMs() / 1000);</span>
+    }
+
+    @Transactional
+    public void logout(String rawRefreshToken, String rawAccessToken) {
+<span class="fc" id="L143">        String tokenHash = authTokenService.hashToken(rawRefreshToken);</span>
+<span class="fc" id="L144">        refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(token -&gt; {</span>
+<span class="fc" id="L145">            token.setRevokedAt(LocalDateTime.now());</span>
+<span class="fc" id="L146">            refreshTokenRepository.save(token);</span>
+<span class="fc" id="L147">            log.info(&quot;Revoked refresh token for user id: {}&quot;, token.getUser().getId());</span>
+<span class="fc" id="L148">        });</span>
+
+<span class="fc bfc" id="L150" title="All 4 branches covered.">        if (rawAccessToken != null &amp;&amp; jwtTokenProvider.validateToken(rawAccessToken)) {</span>
+<span class="fc" id="L151">            String jti = jwtTokenProvider.extractJti(rawAccessToken);</span>
+<span class="fc" id="L152">            long remainingMs = jwtTokenProvider.extractExpiration(rawAccessToken).getTime() - System.currentTimeMillis();</span>
+<span class="fc" id="L153">            jwtBlacklistService.blacklist(jti, remainingMs);</span>
+        }
+<span class="fc" id="L155">    }</span>
+
+    private User resolveUser(String usernameOrEmail) {
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (usernameOrEmail.contains(&quot;@&quot;)) {</span>
+<span class="fc" id="L159">            return userRepository.findByEmail(usernameOrEmail)</span>
+<span class="fc" id="L160">                    .orElseThrow(() -&gt; new UsernameNotFoundException(&quot;User not found: &quot; + usernameOrEmail));</span>
+        }
+<span class="fc" id="L162">        return userRepository.findByUsername(usernameOrEmail)</span>
+<span class="fc" id="L163">                .orElseThrow(() -&gt; new UsernameNotFoundException(&quot;User not found: &quot; + usernameOrEmail));</span>
+    }
+
+    @Transactional
+    public AuthResponse verify2FA(String rawToken, String rawCode, String clientIp, String userAgent, String acceptLanguage) {
+<span class="fc" id="L168">        User user = twoFactorService.verifyChallenge(rawToken, rawCode);</span>
+<span class="fc" id="L169">        saveTrustedIp(user, clientIp);</span>
+<span class="fc" id="L170">        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent, acceptLanguage);</span>
+<span class="fc" id="L171">        displaceExistingSessions(user);</span>
+<span class="fc" id="L172">        return authTokenService.issueTokens(user, true);</span>
+    }
+
+    @Transactional
+    public AuthResponse issueTokensAndTrustIp(User user, String clientIp, String userAgent, String acceptLanguage) {
+<span class="fc" id="L177">        saveTrustedIp(user, clientIp);</span>
+<span class="fc" id="L178">        loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent, acceptLanguage);</span>
+<span class="fc" id="L179">        return authTokenService.issueTokens(user, true);</span>
+    }
+
+    @Transactional
+    public void trustClientIp(User user, String clientIp) {
+<span class="nc" id="L184">        saveTrustedIp(user, clientIp);</span>
+<span class="nc" id="L185">    }</span>
+
+    @Transactional
+    public AuthResponse issueTokens(User user) {
+<span class="fc" id="L189">        return authTokenService.issueTokens(user, true);</span>
+    }
+
+    private void displaceExistingSessions(User user) {
+<span class="fc" id="L193">        List&lt;RefreshToken&gt; active = refreshTokenRepository.findActiveByUserId(user.getId(), LocalDateTime.now());</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">        if (active.isEmpty()) return;</span>
+<span class="fc" id="L195">        LocalDateTime now = LocalDateTime.now();</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">        for (RefreshToken token : active) {</span>
+<span class="fc" id="L197">            token.setRevokedAt(now);</span>
+<span class="fc" id="L198">            token.setRevocationReason(RefreshToken.REASON_DISPLACED);</span>
+<span class="fc" id="L199">            refreshTokenRepository.save(token);</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">            if (token.getAccessJti() != null) {</span>
+<span class="fc" id="L201">                jwtBlacklistService.blacklist(token.getAccessJti(), jwtTokenProvider.getExpiryMs(), &quot;DISPLACED&quot;);</span>
+            }
+<span class="fc" id="L203">        }</span>
+<span class="fc" id="L204">        log.info(&quot;Displaced {} active session(s) for user id={}&quot;, active.size(), user.getId());</span>
+<span class="fc" id="L205">    }</span>
+
+    private void saveTrustedIp(User user, String clientIp) {
+<span class="fc" id="L208">        LocalDateTime now = LocalDateTime.now();</span>
+<span class="fc" id="L209">        LocalDateTime expiry = now.plusDays(TRUSTED_IP_DAYS);</span>
+<span class="fc" id="L210">        trustedIpRepository.findActiveByUserIdAndIpAddress(user.getId(), clientIp, now)</span>
+<span class="fc" id="L211">                .or(() -&gt; trustedIpRepository.findByUserIdAndIpAddress(user.getId(), clientIp))</span>
+<span class="fc" id="L212">                .ifPresentOrElse(</span>
+                        tip -&gt; {
+<span class="fc" id="L214">                            tip.setLastUsedAt(now);</span>
+<span class="fc" id="L215">                            tip.setExpiresAt(expiry);</span>
+<span class="fc" id="L216">                            trustedIpRepository.save(tip);</span>
+<span class="fc" id="L217">                        },</span>
+<span class="fc" id="L218">                        () -&gt; trustedIpRepository.save(TrustedIp.builder()</span>
+<span class="fc" id="L219">                                .user(user)</span>
+<span class="fc" id="L220">                                .ipAddress(clientIp)</span>
+<span class="fc" id="L221">                                .expiresAt(expiry)</span>
+<span class="fc" id="L222">                                .build())</span>
+                );
+<span class="fc" id="L224">        log.info(&quot;Trusted IP saved for user id={}: {}&quot;, user.getId(), clientIp);</span>
+<span class="fc" id="L225">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

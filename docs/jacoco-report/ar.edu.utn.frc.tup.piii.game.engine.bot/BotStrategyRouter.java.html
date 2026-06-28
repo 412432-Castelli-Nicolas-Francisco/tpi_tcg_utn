@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BotStrategyRouter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.bot</a> &gt; <span class="el_source">BotStrategyRouter.java</span></div><h1>BotStrategyRouter.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.bot;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Selects the correct BotStrategy at runtime based on the game's bot difficulty
+ * stored in GameContext. This allows a single BotTurnService instance (singleton
+ * inside GameEngine) to serve games of different difficulties simultaneously.
+ */
+public class BotStrategyRouter implements BotStrategy, BotTacticalStrategy {
+
+    private final BotStrategy easyStrategy;
+    private final BotStrategy mediumStrategy;
+    private final BotStrategy hardStrategy;
+
+<span class="fc" id="L20">    public BotStrategyRouter(BotStrategy easyStrategy, BotStrategy mediumStrategy, BotStrategy hardStrategy) {</span>
+<span class="fc" id="L21">        this.easyStrategy = Objects.requireNonNull(easyStrategy);</span>
+<span class="fc" id="L22">        this.mediumStrategy = Objects.requireNonNull(mediumStrategy);</span>
+<span class="fc" id="L23">        this.hardStrategy = Objects.requireNonNull(hardStrategy);</span>
+<span class="fc" id="L24">    }</span>
+
+    @Override
+    public List&lt;GameAction&gt; getAvailableActions(GameContext context) {
+<span class="fc" id="L28">        return delegate(context).getAvailableActions(context);</span>
+    }
+
+    @Override
+    public GameAction chooseAction(GameContext context) {
+<span class="fc" id="L33">        return delegate(context).chooseAction(context);</span>
+    }
+
+    @Override
+    public GameAction chooseAction(GameContext context, List&lt;GameAction&gt; availableActions) {
+<span class="fc" id="L38">        BotStrategy selected = delegate(context);</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (selected instanceof BotTacticalStrategy tacticalStrategy) {</span>
+<span class="fc" id="L40">            return tacticalStrategy.chooseAction(context, availableActions);</span>
+        }
+<span class="fc" id="L42">        return null;</span>
+    }
+
+    private BotStrategy delegate(GameContext context) {
+<span class="fc bfc" id="L46" title="All 4 branches covered.">        if (context == null || context.getBotDifficulty() == null) {</span>
+<span class="fc" id="L47">            return easyStrategy;</span>
+        }
+<span class="fc bfc" id="L49" title="All 3 branches covered.">        return switch (context.getBotDifficulty().toUpperCase()) {</span>
+<span class="fc" id="L50">            case &quot;HARD&quot;   -&gt; hardStrategy;</span>
+<span class="fc" id="L51">            case &quot;MEDIUM&quot; -&gt; mediumStrategy;</span>
+<span class="fc" id="L52">            default       -&gt; easyStrategy;</span>
+        };
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
