@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RateLimitInterceptor.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.shared.ratelimit</a> &gt; <span class="el_source">RateLimitInterceptor.java</span></div><h1>RateLimitInterceptor.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.shared.ratelimit;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerInterceptor;
+
+import java.util.Map;
+
+@Component
+@RequiredArgsConstructor
+public class RateLimitInterceptor implements HandlerInterceptor {
+
+    // endpoint label → (limit, windowSeconds)
+<span class="fc" id="L17">    private static final Map&lt;String, int[]&gt; RULES = Map.of(</span>
+        &quot;/api/auth/login&quot;,       new int[]{10, 60},
+        &quot;/api/auth/register&quot;,    new int[]{5,  60},
+        &quot;/api/payments/create&quot;,  new int[]{3,  60}
+    );
+
+    private final RateLimitService rateLimitService;
+
+    @Override
+    public boolean preHandle(HttpServletRequest request,
+                             HttpServletResponse response,
+                             Object handler) throws Exception {
+<span class="fc" id="L29">        String path = request.getRequestURI();</span>
+<span class="fc" id="L30">        int[] rule = RULES.get(path);</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        if (rule == null) return true;</span>
+
+<span class="fc" id="L33">        String ip = resolveClientIp(request);</span>
+<span class="fc" id="L34">        String label = path.substring(path.lastIndexOf('/') + 1); // &quot;login&quot;, &quot;register&quot;, &quot;create&quot;</span>
+
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (!rateLimitService.isAllowed(label, ip, rule[0], rule[1])) {</span>
+<span class="fc" id="L37">            response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());</span>
+<span class="fc" id="L38">            response.setContentType(&quot;application/json&quot;);</span>
+<span class="fc" id="L39">            response.getWriter().write(&quot;{\&quot;error\&quot;:\&quot;Too many requests. Please try again later.\&quot;}&quot;);</span>
+<span class="fc" id="L40">            return false;</span>
+        }
+<span class="fc" id="L42">        return true;</span>
+    }
+
+    private String resolveClientIp(HttpServletRequest request) {
+<span class="fc" id="L46">        String forwarded = request.getHeader(&quot;X-Forwarded-For&quot;);</span>
+<span class="fc bfc" id="L47" title="All 4 branches covered.">        if (forwarded != null &amp;&amp; !forwarded.isBlank()) {</span>
+<span class="fc" id="L48">            return forwarded.split(&quot;,&quot;)[0].trim();</span>
+        }
+<span class="fc" id="L50">        return request.getRemoteAddr();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

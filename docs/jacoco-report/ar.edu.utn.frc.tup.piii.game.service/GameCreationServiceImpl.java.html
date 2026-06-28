@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameCreationServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.service</a> &gt; <span class="el_source">GameCreationServiceImpl.java</span></div><h1>GameCreationServiceImpl.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.service;
+
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.cards.repository.CardRepository;
+import ar.edu.utn.frc.tup.piii.decks.entity.Deck;
+import ar.edu.utn.frc.tup.piii.decks.entity.DeckCard;
+import ar.edu.utn.frc.tup.piii.decks.repository.DeckCardRepository;
+import ar.edu.utn.frc.tup.piii.decks.repository.DeckRepository;
+import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
+import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
+import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
+import ar.edu.utn.frc.tup.piii.game.entity.Game;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
+import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Default GameCreationService implementation.
+ *
+ * PVE flow:
+ *   1. Validate request.
+ *   2. Load the human's deck cards.
+ *   3. Pick a starter deck for the bot.
+ *   4. Persist the Game row (snapshots have an FK to games.id).
+ *   5. Delegate to GameEngine.initializeGame().
+ *
+ * ROOM flow:
+ *   1. Validate request (player2Id, player2DeckId, roomCode required).
+ *   2. Load both human decks.
+ *   3. Persist the Game row with matchType=ROOM and the room code.
+ *   4. Delegate to GameEngine.initializeGame().
+ */
+<span class="fc" id="L49">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class GameCreationServiceImpl implements GameCreationService {
+
+    /**
+     * Bot personalities allowed by the {@code chk_g_pers} CHECK on the games
+     * table. Picked at random on PVE creation so that until the personality
+     * affects bot strategy the column is at least populated (and there's no
+     * silent flat-default that biases later analytics).
+     */
+<span class="fc" id="L60">    private static final String[] BOT_PERSONALITIES = {</span>
+        &quot;HERNAN&quot;, &quot;SANTORO&quot;, &quot;RAMIRO&quot;, &quot;JOAQUIN&quot;, &quot;FABIO&quot;, &quot;JUANSE&quot;, &quot;MARTIN&quot;
+    };
+
+    private final DeckRepository deckRepository;
+    private final DeckCardRepository deckCardRepository;
+    private final CardRepository cardRepository;
+    private final GameRepository gameRepository;
+    private final GameEngine gameEngine;
+    private final UserRepository userRepository;
+    private final CodemonMetrics metrics;
+    private final CompetitiveDeckService competitiveDeckService;
+    private final BotChatService botChatService;
+    private final AfterCommitExecutor afterCommitExecutor;
+
+    private final SecureRandom random = new SecureRandom();
+
+    /** Resolved at startup: difficulty (EASY/MEDIUM/HARD) → bot user id. */
+    private Map&lt;String, Long&gt; botUserIdByDifficulty;
+
+    @PostConstruct
+    void resolveBotUserIds() {
+<span class="fc" id="L82">        botUserIdByDifficulty = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        for (String difficulty : new String[]{&quot;EASY&quot;, &quot;MEDIUM&quot;, &quot;HARD&quot;}) {</span>
+<span class="fc" id="L84">            String username = &quot;codemon_bot_&quot; + difficulty.toLowerCase();</span>
+<span class="fc" id="L85">            Long id = userRepository.findByUsername(username)</span>
+<span class="fc" id="L86">                .map(u -&gt; u.getId())</span>
+<span class="fc" id="L87">                .orElseThrow(() -&gt; new IllegalStateException(</span>
+                    &quot;Bot user '&quot; + username + &quot;' not found in DB — check Flyway migrations&quot;));
+<span class="fc" id="L89">            botUserIdByDifficulty.put(difficulty, id);</span>
+        }
+<span class="fc" id="L91">        log.info(&quot;Bot users resolved: {}&quot;, botUserIdByDifficulty);</span>
+<span class="fc" id="L92">    }</span>
+
+    @Override
+    @Transactional
+    public CreateGameResponse createGame(Long userId, CreateGameRequest request) {
+<span class="fc bfc" id="L97" title="All 6 branches covered.">        if (request == null || request.deckId() == null || request.matchType() == null) {</span>
+<span class="fc" id="L98">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,</span>
+                &quot;deckId and matchType are required&quot;);
+        }
+
+<span class="fc bfc" id="L102" title="All 4 branches covered.">        return switch (request.matchType()) {</span>
+<span class="fc" id="L103">            case &quot;PVE&quot;   -&gt; createPveGame(userId, request);</span>
+<span class="fc" id="L104">            case &quot;ROOM&quot;  -&gt; createRoomGame(userId, request);</span>
+<span class="fc" id="L105">            case &quot;QUEUE&quot; -&gt; createQueueGame(userId, request);</span>
+<span class="fc" id="L106">            default      -&gt; throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,</span>
+<span class="fc" id="L107">                &quot;matchType '&quot; + request.matchType() + &quot;' is not supported in this version&quot;);</span>
+        };
+    }
+
+    // -------------------------------------------------------------------------
+    // PVE
+    // -------------------------------------------------------------------------
+
+<span class="fc" id="L115">    private static final java.util.Set&lt;String&gt; ALLOWED_DIFFICULTIES =</span>
+<span class="fc" id="L116">        java.util.Set.of(&quot;EASY&quot;, &quot;MEDIUM&quot;, &quot;HARD&quot;);</span>
+
+    private CreateGameResponse createPveGame(Long userId, CreateGameRequest request) {
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        String difficulty = request.botDifficulty() != null ? request.botDifficulty() : &quot;EASY&quot;;</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (!ALLOWED_DIFFICULTIES.contains(difficulty)) {</span>
+<span class="fc" id="L121">            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,</span>
+                &quot;Unsupported bot difficulty '&quot; + difficulty + &quot;'. Allowed: &quot; + ALLOWED_DIFFICULTIES);
+        }
+<span class="fc" id="L124">        Long botUserId = botUserIdByDifficulty.get(difficulty);</span>
+<span class="fc" id="L125">        Deck humanDeck = loadDeck(request.deckId(), userId);</span>
+<span class="fc" id="L126">        List&lt;Card&gt; humanCards = expandDeck(humanDeck.getId());</span>
+
+<span class="fc" id="L128">        List&lt;Deck&gt; botStarters = deckRepository.findByUserIdAndIsStarterTrue(botUserId);</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (botStarters.isEmpty()) {</span>
+<span class="fc" id="L130">            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,</span>
+                &quot;No decks available for bot difficulty &quot; + difficulty);
+        }
+<span class="fc" id="L133">        Deck botDeck = botStarters.get(random.nextInt(botStarters.size()));</span>
+<span class="fc" id="L134">        List&lt;Card&gt; botCards = expandDeck(botDeck.getId());</span>
+
+<span class="fc" id="L136">        String personality = BOT_PERSONALITIES[random.nextInt(BOT_PERSONALITIES.length)];</span>
+<span class="pc bpc" id="L137" title="1 of 2 branches missed.">        String language = &quot;en&quot;.equalsIgnoreCase(request.language()) ? &quot;en&quot; : &quot;es&quot;;</span>
+<span class="fc" id="L138">        Game game = gameRepository.save(Game.builder()</span>
+<span class="fc" id="L139">            .matchType(&quot;PVE&quot;)</span>
+<span class="fc" id="L140">            .player1Id(userId)</span>
+<span class="fc" id="L141">            .player1DeckId(humanDeck.getId())</span>
+<span class="fc" id="L142">            .player2Id(botUserId)</span>
+<span class="fc" id="L143">            .player2DeckId(botDeck.getId())</span>
+<span class="fc" id="L144">            .botDifficulty(difficulty)</span>
+<span class="fc" id="L145">            .botPersonality(personality)</span>
+<span class="fc" id="L146">            .botLanguage(language)</span>
+<span class="fc" id="L147">            .status(&quot;ACTIVE&quot;)</span>
+<span class="fc" id="L148">            .turnNumber(0)</span>
+<span class="fc" id="L149">            .startedAt(LocalDateTime.now())</span>
+<span class="fc" id="L150">            .build());</span>
+
+<span class="fc" id="L152">        gameEngine.initializeGame(game.getId(), userId, botUserId, &quot;PVE&quot;, personality, difficulty,</span>
+            humanCards, botCards);
+<span class="fc" id="L154">        afterCommitExecutor.execute(() -&gt; botChatService.onGameCreated(game));</span>
+
+<span class="fc" id="L156">        metrics.recordGameStarted(&quot;PVE&quot;);</span>
+<span class="fc" id="L157">        log.info(&quot;Created PVE game {} for user {} (deck {} vs bot deck {})&quot;,</span>
+<span class="fc" id="L158">            game.getId(), userId, humanDeck.getId(), botDeck.getId());</span>
+
+<span class="fc" id="L160">        return new CreateGameResponse(game.getId(), game.getStatus());</span>
+    }
+
+    // -------------------------------------------------------------------------
+    // ROOM
+    // -------------------------------------------------------------------------
+
+    private CreateGameResponse createRoomGame(Long userId, CreateGameRequest request) {
+<span class="fc bfc" id="L168" title="All 6 branches covered.">        if (request.player2Id() == null || request.player2DeckId() == null || request.roomCode() == null) {</span>
+<span class="fc" id="L169">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,</span>
+                &quot;player2Id, player2DeckId, and roomCode are required for ROOM matches&quot;);
+        }
+
+<span class="fc" id="L173">        Deck player1Deck = competitiveDeckService.requireValidOwnedDeck(userId, request.deckId());</span>
+<span class="fc" id="L174">        List&lt;Card&gt; player1Cards = expandDeck(player1Deck.getId());</span>
+
+<span class="fc" id="L176">        Deck player2Deck = competitiveDeckService.requireValidOwnedDeck(</span>
+<span class="fc" id="L177">            request.player2Id(), request.player2DeckId());</span>
+<span class="fc" id="L178">        List&lt;Card&gt; player2Cards = expandDeck(player2Deck.getId());</span>
+
+<span class="fc" id="L180">        Game game = gameRepository.save(Game.builder()</span>
+<span class="fc" id="L181">            .matchType(&quot;ROOM&quot;)</span>
+<span class="fc" id="L182">            .roomCode(request.roomCode())</span>
+<span class="fc" id="L183">            .player1Id(userId)</span>
+<span class="fc" id="L184">            .player1DeckId(player1Deck.getId())</span>
+<span class="fc" id="L185">            .player2Id(request.player2Id())</span>
+<span class="fc" id="L186">            .player2DeckId(player2Deck.getId())</span>
+<span class="fc" id="L187">            .status(&quot;ACTIVE&quot;)</span>
+<span class="fc" id="L188">            .turnNumber(0)</span>
+<span class="fc" id="L189">            .startedAt(LocalDateTime.now())</span>
+<span class="fc" id="L190">            .build());</span>
+
+<span class="fc" id="L192">        gameEngine.initializeGame(game.getId(), userId, request.player2Id(), &quot;ROOM&quot;,</span>
+            player1Cards, player2Cards);
+
+<span class="fc" id="L195">        metrics.recordGameStarted(&quot;ROOM&quot;);</span>
+<span class="fc" id="L196">        log.info(&quot;Created ROOM game {} for users {} vs {} (room {})&quot;,</span>
+<span class="fc" id="L197">            game.getId(), userId, request.player2Id(), request.roomCode());</span>
+
+<span class="fc" id="L199">        return new CreateGameResponse(game.getId(), game.getStatus());</span>
+    }
+
+    // -------------------------------------------------------------------------
+    // QUEUE
+    // -------------------------------------------------------------------------
+
+    private CreateGameResponse createQueueGame(Long userId, CreateGameRequest request) {
+<span class="fc bfc" id="L207" title="All 4 branches covered.">        if (request.player2Id() == null || request.player2DeckId() == null) {</span>
+<span class="fc" id="L208">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,</span>
+                &quot;player2Id and player2DeckId are required for QUEUE matches&quot;);
+        }
+
+<span class="fc" id="L212">        Deck player1Deck = competitiveDeckService.requireValidOwnedDeck(userId, request.deckId());</span>
+<span class="fc" id="L213">        List&lt;Card&gt; player1Cards = expandDeck(player1Deck.getId());</span>
+
+<span class="fc" id="L215">        Deck player2Deck = competitiveDeckService.requireValidOwnedDeck(</span>
+<span class="fc" id="L216">            request.player2Id(), request.player2DeckId());</span>
+<span class="fc" id="L217">        List&lt;Card&gt; player2Cards = expandDeck(player2Deck.getId());</span>
+
+<span class="fc" id="L219">        Game game = gameRepository.save(Game.builder()</span>
+<span class="fc" id="L220">            .matchType(&quot;QUEUE&quot;)</span>
+<span class="fc" id="L221">            .player1Id(userId)</span>
+<span class="fc" id="L222">            .player1DeckId(player1Deck.getId())</span>
+<span class="fc" id="L223">            .player2Id(request.player2Id())</span>
+<span class="fc" id="L224">            .player2DeckId(player2Deck.getId())</span>
+<span class="fc" id="L225">            .status(&quot;ACTIVE&quot;)</span>
+<span class="fc" id="L226">            .turnNumber(0)</span>
+<span class="fc" id="L227">            .startedAt(LocalDateTime.now())</span>
+<span class="fc" id="L228">            .build());</span>
+
+<span class="fc" id="L230">        gameEngine.initializeGame(game.getId(), userId, request.player2Id(), &quot;QUEUE&quot;,</span>
+            player1Cards, player2Cards);
+
+<span class="fc" id="L233">        metrics.recordGameStarted(&quot;QUEUE&quot;);</span>
+<span class="fc" id="L234">        log.info(&quot;Created QUEUE game {} for users {} vs {}&quot;,</span>
+<span class="fc" id="L235">            game.getId(), userId, request.player2Id());</span>
+
+<span class="fc" id="L237">        return new CreateGameResponse(game.getId(), game.getStatus());</span>
+    }
+
+    // -------------------------------------------------------------------------
+    // Shared helpers
+    // -------------------------------------------------------------------------
+
+    private Deck loadDeck(Long deckId, Long userId) {
+<span class="fc" id="L245">        Deck deck = deckRepository.findById(deckId)</span>
+<span class="fc" id="L246">            .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND,</span>
+                &quot;Deck not found: &quot; + deckId));
+<span class="fc bfc" id="L248" title="All 4 branches covered.">        if (deck.getUserId() != null &amp;&amp; !deck.getUserId().equals(userId)) {</span>
+<span class="fc" id="L249">            throw new ResponseStatusException(HttpStatus.FORBIDDEN,</span>
+                &quot;Deck does not belong to this user&quot;);
+        }
+<span class="fc" id="L252">        return deck;</span>
+    }
+
+    List&lt;Card&gt; expandDeck(Long deckId) {
+<span class="fc" id="L256">        List&lt;DeckCard&gt; entries = deckCardRepository.findByDeckId(deckId);</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">        if (entries.isEmpty()) {</span>
+<span class="fc" id="L258">            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,</span>
+                &quot;Deck &quot; + deckId + &quot; has no cards&quot;);
+        }
+<span class="fc" id="L261">        List&lt;String&gt; cardIds = entries.stream().map(DeckCard::getCardId).distinct().toList();</span>
+<span class="fc" id="L262">        Map&lt;String, Card&gt; byId = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L263">        cardRepository.findAllById(cardIds).forEach(c -&gt; byId.put(c.getId(), c));</span>
+
+<span class="fc" id="L265">        List&lt;Card&gt; flat = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L266" title="All 2 branches covered.">        for (DeckCard dc : entries) {</span>
+<span class="fc" id="L267">            Card card = byId.get(dc.getCardId());</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">            if (card == null) {</span>
+<span class="fc" id="L269">                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,</span>
+<span class="fc" id="L270">                    &quot;Card &quot; + dc.getCardId() + &quot; referenced by deck &quot; + deckId + &quot; not found&quot;);</span>
+            }
+<span class="fc bfc" id="L272" title="All 2 branches covered.">            for (int i = 0; i &lt; dc.getQuantity(); i++) {</span>
+<span class="fc" id="L273">                flat.add(card);</span>
+            }
+<span class="fc" id="L275">        }</span>
+<span class="fc" id="L276">        return flat;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

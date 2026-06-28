@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EffectStrategyRegistry.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service.strategy</a> &gt; <span class="el_source">EffectStrategyRegistry.java</span></div><h1>EffectStrategyRegistry.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
+
+import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
+import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.game.persistence.entity.AttackEffect;
+import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
+import com.fasterxml.jackson.databind.JsonNode;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Maps EffectType → AttackEffectStrategy. Throws IllegalStateException both
+ * when an unregistered type is requested and when a registry is constructed
+ * with missing types (enforces exhaustiveness at boot).
+ *
+ * Single instance per AttackPipeline / GameEngine — strategies are stateless.
+ */
+public class EffectStrategyRegistry {
+
+    private final Map&lt;EffectType, AttackEffectStrategy&gt; strategies;
+    private final StatusEffectManager statusManager;
+    private final RandomizerPort randomizer;
+
+    public EffectStrategyRegistry(List&lt;AttackEffectStrategy&gt; all,
+                                  StatusEffectManager statusManager,
+<span class="fc" id="L27">                                  RandomizerPort randomizer) {</span>
+<span class="fc" id="L28">        this.statusManager = statusManager;</span>
+<span class="pc bpc" id="L29" title="1 of 2 branches missed.">        this.randomizer = randomizer == null ? new SecureRandomizer() : randomizer;</span>
+<span class="fc" id="L30">        EnumMap&lt;EffectType, AttackEffectStrategy&gt; map = new EnumMap&lt;&gt;(EffectType.class);</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        for (AttackEffectStrategy s : all) {</span>
+<span class="fc" id="L32">            EffectType t = s.type();</span>
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">            if (t == null) {</span>
+<span class="nc" id="L34">                throw new IllegalStateException(&quot;Strategy &quot; + s.getClass().getSimpleName() + &quot; has null type()&quot;);</span>
+            }
+<span class="fc bfc" id="L36" title="All 2 branches covered.">            if (map.put(t, s) != null) {</span>
+<span class="fc" id="L37">                throw new IllegalStateException(&quot;Duplicate strategy registered for &quot; + t);</span>
+            }
+<span class="fc" id="L39">        }</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        for (EffectType t : EffectType.values()) {</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">            if (!map.containsKey(t)) {</span>
+<span class="fc" id="L42">                throw new IllegalStateException(&quot;No strategy registered for EffectType.&quot; + t);</span>
+            }
+        }
+<span class="fc" id="L45">        this.strategies = Map.copyOf(map);</span>
+<span class="fc" id="L46">    }</span>
+
+    /** Builds the registry with all default POJO strategies. */
+    public static EffectStrategyRegistry defaultRegistry(StatusEffectManager statusManager,
+                                                         RandomizerPort randomizer) {
+<span class="fc" id="L51">        return new EffectStrategyRegistry(List.of(</span>
+            // status (POST_DAMAGE)
+            new PoisonEffectStrategy(),
+            new BurnEffectStrategy(),
+            new SleepEffectStrategy(),
+            new ParalyzeEffectStrategy(),
+            new ConfuseEffectStrategy(),
+            // damage (POST_DAMAGE)
+            new DirectDamageCountersStrategy(),
+            new BenchDamageStrategy(),
+            new RecoilDamageStrategy(),
+            new FlipTailsSelfDamageStrategy(),
+            // healing
+            new HealSelfStrategy(),
+            new HealOwnPokemonStrategy(),
+            // energy
+            new DiscardEnergySelfStrategy(),
+            new DiscardEnergyDefenderStrategy(),
+            // utility
+            new DrawCardsStrategy(),
+            new SwitchSelfWithBenchStrategy(),
+            new AttachDiscardEnergyStrategy(),
+            new AttachDiscardEnergyOnFlipStrategy(),
+            new SearchDeckPokemonStrategy(),
+            // pre-damage flags
+            new IgnoreWeaknessStrategy(),
+            new IgnoreResistanceStrategy(),
+            new IgnoreDefenderEffectsStrategy(),
+            // pre-damage damage modifiers
+            new FlipHeadsBonusDamageStrategy(),
+            new FlipTailsFailStrategy(),
+            new FlipCoinsTimesDamageStrategy(),
+            new DamagePerOwnEnergyStrategy(),
+            new DamagePerOwnBenchStrategy(),
+            new BonusIfDefenderIsExStrategy()
+        ), statusManager, randomizer);
+    }
+
+    public AttackEffectStrategy resolve(EffectType type) {
+<span class="fc" id="L90">        AttackEffectStrategy s = strategies.get(type);</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        if (s == null) {</span>
+<span class="nc" id="L92">            throw new IllegalStateException(&quot;No strategy registered for EffectType.&quot; + type);</span>
+        }
+<span class="fc" id="L94">        return s;</span>
+    }
+
+    /**
+     * Looks up a strategy by string name from the attack_effects table. Unknown
+     * names raise IllegalStateException to surface schema/code drift early.
+     */
+    public AttackEffectStrategy resolve(String typeName) {
+        try {
+<span class="nc" id="L103">            return resolve(EffectType.valueOf(typeName));</span>
+<span class="fc" id="L104">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L105">            throw new IllegalStateException(&quot;Unknown effect_type in attack_effects: &quot; + typeName, e);</span>
+        }
+    }
+
+    /** Builds an EffectContext for the given AttackEffect and request. */
+    public EffectContext buildContext(ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest request,
+                                      AttackEffect effect) {
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">        JsonNode params = effect == null ? null : effect.getParams();</span>
+<span class="fc" id="L113">        return new EffectContext(request, params, statusManager, randomizer);</span>
+    }
+
+<span class="nc" id="L116">    public StatusEffectManager statusManager() { return statusManager; }</span>
+<span class="nc" id="L117">    public RandomizerPort randomizer() { return randomizer; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

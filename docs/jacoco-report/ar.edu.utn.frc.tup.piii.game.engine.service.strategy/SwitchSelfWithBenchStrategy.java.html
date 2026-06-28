@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SwitchSelfWithBenchStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service.strategy</a> &gt; <span class="el_source">SwitchSelfWithBenchStrategy.java</span></div><h1>SwitchSelfWithBenchStrategy.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Queues bench-switch decisions onto the GameContext so the AttackPhaseState
+ * pauses the turn until the attacker (and, when {@code forceOpponentSwitch=true},
+ * the defender) pick which benched Pokémon take the Active slot.
+ *
+ * &lt;p&gt;Official ordering (Rapid Spin): the attacker resolves their switch first,
+ * THEN the opponent. We enqueue both at apply-time but only emit the prompt
+ * for the head of the queue — the defender's prompt fires once the attacker
+ * confirms (see AttackPhaseState.handleSelectSwitchTarget).&lt;/p&gt;
+ *
+ * &lt;p&gt;Edge cases:
+ * &lt;ul&gt;
+ *   &lt;li&gt;Attacker's bench empty → skip attacker leg silently.&lt;/li&gt;
+ *   &lt;li&gt;Defender's bench empty → skip defender leg silently.&lt;/li&gt;
+ *   &lt;li&gt;Attacker KO'd by recoil before this strategy runs → its Active is null,
+ *       so we skip the attacker leg.&lt;/li&gt;
+ *   &lt;li&gt;Defender KO'd by the damage before this strategy runs → its Active is null,
+ *       so we skip the defender leg; the standard REPLACE_ACTIVE_AFTER_KO flow
+ *       takes over.&lt;/li&gt;
+ * &lt;/ul&gt;&lt;/p&gt;
+ */
+<span class="fc" id="L35">public class SwitchSelfWithBenchStrategy implements AttackEffectStrategy {</span>
+
+    private static final String SWITCH_REQUESTED = &quot;SWITCH_REQUESTED&quot;;
+
+<span class="fc" id="L39">    @Override public EffectType type() { return EffectType.SWITCH_SELF_WITH_BENCH; }</span>
+
+    @Override
+    public void apply(EffectContext ctx) {
+<span class="fc" id="L43">        GameContext game = ctx.game();</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (game == null) return;</span>
+
+<span class="fc" id="L46">        PlayerBoard attackerBoard = ctx.attackerBoard();</span>
+<span class="fc" id="L47">        PlayerBoard defenderBoard = ctx.defenderBoard();</span>
+<span class="fc" id="L48">        boolean forceOpponentRequested = ctx.params().path(&quot;forceOpponentSwitch&quot;).asBoolean(false);</span>
+
+<span class="fc" id="L50">        String sourceCardId = ctx.request().getAttackerCardId();</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        String sourceAttackName = ctx.request().getAttack() == null</span>
+<span class="nc" id="L52">            ? null</span>
+<span class="fc" id="L53">            : ctx.request().getAttack().getName();</span>
+
+<span class="fc" id="L55">        boolean skipSelf = ctx.params().path(&quot;skipSelf&quot;).asBoolean(false);</span>
+<span class="fc bfc" id="L56" title="All 4 branches covered.">        boolean attackerCanSwitch = !skipSelf &amp;&amp; canSwitch(attackerBoard);</span>
+<span class="fc bfc" id="L57" title="All 4 branches covered.">        boolean defenderCanSwitch = forceOpponentRequested &amp;&amp; canSwitch(defenderBoard);</span>
+
+<span class="fc bfc" id="L59" title="All 4 branches covered.">        if (!attackerCanSwitch &amp;&amp; !defenderCanSwitch) {</span>
+<span class="fc" id="L60">            return;</span>
+        }
+
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (attackerCanSwitch) {</span>
+<span class="fc" id="L64">            game.getPendingSwitches().add(PendingSwitchRequest.builder()</span>
+<span class="fc" id="L65">                .playerId(ctx.attackerPlayerId())</span>
+<span class="fc" id="L66">                .reason(&quot;ATTACK&quot;)</span>
+<span class="fc" id="L67">                .sourceCardId(sourceCardId)</span>
+<span class="fc" id="L68">                .sourceAttackName(sourceAttackName)</span>
+<span class="fc" id="L69">                .build());</span>
+        }
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (defenderCanSwitch) {</span>
+<span class="fc" id="L72">            game.getPendingSwitches().add(PendingSwitchRequest.builder()</span>
+<span class="fc" id="L73">                .playerId(defenderBoard.getUserId())</span>
+<span class="fc" id="L74">                .reason(&quot;FORCED_BY_OPPONENT&quot;)</span>
+<span class="fc" id="L75">                .sourceCardId(sourceCardId)</span>
+<span class="fc" id="L76">                .sourceAttackName(sourceAttackName)</span>
+<span class="fc" id="L77">                .build());</span>
+        }
+
+        // Activate the pause flag and emit a prompt for the head of the queue.
+<span class="fc" id="L81">        PendingSwitchRequest head = game.getPendingSwitches().peek();</span>
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">        if (head == null) return;</span>
+<span class="fc" id="L83">        game.setAwaitingSwitchSelection(true);</span>
+<span class="fc" id="L84">        game.setAwaitingSwitchPlayerId(head.getPlayerId());</span>
+<span class="fc" id="L85">        emitPrompt(game, head, boardForPlayer(game, head.getPlayerId()));</span>
+<span class="fc" id="L86">    }</span>
+
+    private boolean canSwitch(PlayerBoard board) {
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">        if (board == null) return false;</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (board.getActive() == null) return false;             // KO'd before this point</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        if (board.getBench() == null) return false;</span>
+        // At least one bench Pokémon with HP &gt; 0.
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        for (InPlayPokemon b : board.getBench()) {</span>
+<span class="pc bpc" id="L94" title="2 of 4 branches missed.">            if (b != null &amp;&amp; b.getCurrentHp() &gt; 0) return true;</span>
+<span class="nc" id="L95">        }</span>
+<span class="fc" id="L96">        return false;</span>
+    }
+
+    private PlayerBoard boardForPlayer(GameContext game, Long playerId) {
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        if (playerId == null) return null;</span>
+<span class="fc" id="L101">        return game.getPlayerBoard(playerId);</span>
+    }
+
+    private void emitPrompt(GameContext game, PendingSwitchRequest req, PlayerBoard board) {
+<span class="fc" id="L105">        List&lt;String&gt; available = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L106" title="2 of 4 branches missed.">        if (board != null &amp;&amp; board.getBench() != null) {</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">            for (InPlayPokemon b : board.getBench()) {</span>
+<span class="pc bpc" id="L108" title="3 of 6 branches missed.">                if (b != null &amp;&amp; b.getCurrentHp() &gt; 0 &amp;&amp; b.getInstanceId() != null) {</span>
+<span class="fc" id="L109">                    available.add(b.getInstanceId());</span>
+                }
+<span class="fc" id="L111">            }</span>
+        }
+<span class="fc" id="L113">        Map&lt;String, Object&gt; payload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L114">        payload.put(&quot;playerId&quot;, req.getPlayerId());</span>
+<span class="fc" id="L115">        payload.put(&quot;reason&quot;, req.getReason());</span>
+<span class="fc" id="L116">        payload.put(&quot;sourceCardId&quot;, req.getSourceCardId());</span>
+<span class="fc" id="L117">        payload.put(&quot;sourceAttackName&quot;, req.getSourceAttackName());</span>
+<span class="fc" id="L118">        payload.put(&quot;availableInstanceIds&quot;, available);</span>
+<span class="fc" id="L119">        game.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L120">            .eventType(SWITCH_REQUESTED)</span>
+<span class="fc" id="L121">            .gameId(game.getGameId())</span>
+<span class="fc" id="L122">            .payload(payload)</span>
+<span class="fc" id="L123">            .build());</span>
+<span class="fc" id="L124">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

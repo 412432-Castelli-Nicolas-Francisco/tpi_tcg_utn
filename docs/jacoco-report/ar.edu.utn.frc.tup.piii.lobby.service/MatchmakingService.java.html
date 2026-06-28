@@ -1,0 +1,379 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MatchmakingService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.lobby.service</a> &gt; <span class="el_source">MatchmakingService.java</span></div><h1>MatchmakingService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.lobby.service;
+
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
+import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
+import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
+import ar.edu.utn.frc.tup.piii.game.progression.ProgressionCalculator;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchFoundPayload;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchOpponentPayload;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchmakingEventResponse;
+import ar.edu.utn.frc.tup.piii.lobby.dto.MatchmakingEventType;
+import ar.edu.utn.frc.tup.piii.lobby.dto.QueueStatusResponse;
+import ar.edu.utn.frc.tup.piii.lobby.entity.QueueEntry;
+import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
+import ar.edu.utn.frc.tup.piii.lobby.repository.QueueEntryRepository;
+import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
+import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
+import ar.edu.utn.frc.tup.piii.shared.util.AfterCommitExecutor;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.integration.support.locks.LockRegistry;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.locks.Lock;
+
+<span class="fc" id="L43">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class MatchmakingService {
+
+    private static final int WINDOW_BASE          = 100;
+    private static final int WINDOW_STEP          = 50;
+    private static final int WINDOW_STEP_INTERVAL = 5;
+    private static final int WINDOW_MAX           = 300;
+    private static final int ELO_K_FACTOR         = 32;
+    private static final int ELO_DEFAULT          = ProgressionCalculator.INITIAL_RATING;
+
+    private final QueueEntryRepository queueEntryRepo;
+    private final SkillRatingRepository skillRatingRepo;
+    private final GameCreationService gameCreationService;
+    private final LockRegistry lockRegistry;
+    private final SimpMessagingTemplate messagingTemplate;
+    private final StringRedisTemplate redisTemplate;
+    private final RedisKeyBuilder keyBuilder;
+    private final CodemonMetrics metrics;
+    private final CompetitiveDeckService competitiveDeckService;
+    private final UserRepository userRepository;
+    private final AfterCommitExecutor afterCommitExecutor;
+    private final GameRepository gameRepository;
+
+    @Value(&quot;${spring.profiles.active:dev}&quot;)
+    private String profile;
+
+    @Value(&quot;${codemon.matchmaking.timeout-seconds:300}&quot;)
+    private int timeoutSeconds;
+
+    // -------------------------------------------------------------------------
+    // Public API
+    // -------------------------------------------------------------------------
+
+    @Transactional
+    public QueueEntry joinQueue(Long userId, Long deckId) {
+<span class="fc" id="L80">        competitiveDeckService.requireValidOwnedDeck(userId, deckId);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (!queueEntryRepo.findAllByUserIdAndStatus(userId, &quot;WAITING&quot;).isEmpty()) {</span>
+<span class="fc" id="L82">            throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;User is already in queue&quot;);</span>
+        }
+
+<span class="fc" id="L85">        SkillRating rating = skillRatingRepo.findByUserId(userId)</span>
+<span class="fc" id="L86">            .orElseGet(() -&gt; skillRatingRepo.save(SkillRating.builder()</span>
+<span class="fc" id="L87">                .userId(userId)</span>
+<span class="fc" id="L88">                .currentRating(ELO_DEFAULT)</span>
+<span class="fc" id="L89">                .peakRating(ELO_DEFAULT)</span>
+<span class="fc" id="L90">                .wins(0).losses(0).totalGames(0)</span>
+<span class="fc" id="L91">                .updatedAt(LocalDateTime.now())</span>
+<span class="fc" id="L92">                .build()));</span>
+
+<span class="fc" id="L94">        QueueEntry entry = queueEntryRepo.save(QueueEntry.builder()</span>
+<span class="fc" id="L95">            .userId(userId)</span>
+<span class="fc" id="L96">            .deckId(deckId)</span>
+<span class="fc" id="L97">            .skillRating(rating.getCurrentRating())</span>
+<span class="fc" id="L98">            .joinTime(LocalDateTime.now())</span>
+<span class="fc" id="L99">            .status(&quot;WAITING&quot;)</span>
+<span class="fc" id="L100">            .build());</span>
+
+<span class="fc" id="L102">        redisTemplate.opsForZSet().add(</span>
+<span class="fc" id="L103">            keyBuilder.build(&quot;matchmaking&quot;, &quot;queue&quot;),</span>
+<span class="fc" id="L104">            userId.toString(),</span>
+<span class="fc" id="L105">            rating.getCurrentRating()</span>
+        );
+<span class="fc" id="L107">        redisTemplate.opsForValue().set(</span>
+<span class="fc" id="L108">            keyBuilder.build(&quot;matchmaking&quot;, &quot;timestamp&quot;, userId.toString()),</span>
+<span class="fc" id="L109">            String.valueOf(System.currentTimeMillis()),</span>
+<span class="fc" id="L110">            Duration.ofMinutes(10)</span>
+        );
+
+<span class="fc" id="L113">        metrics.recordUserJoinedQueue();</span>
+<span class="fc" id="L114">        log.info(&quot;User {} joined matchmaking queue (ELO={})&quot;, userId, rating.getCurrentRating());</span>
+<span class="fc" id="L115">        return entry;</span>
+    }
+
+    @Transactional
+    public void leaveQueue(Long userId) {
+<span class="fc" id="L120">        dequeueFromRedis(userId);</span>
+<span class="fc" id="L121">        queueEntryRepo.findAllByUserIdAndStatus(userId, &quot;WAITING&quot;).forEach(e -&gt; {</span>
+<span class="fc" id="L122">            e.setStatus(&quot;CANCELLED&quot;);</span>
+<span class="fc" id="L123">            queueEntryRepo.save(e);</span>
+<span class="fc" id="L124">        });</span>
+<span class="fc" id="L125">        metrics.recordUserLeftQueue();</span>
+<span class="fc" id="L126">        log.info(&quot;User {} left matchmaking queue&quot;, userId);</span>
+<span class="fc" id="L127">    }</span>
+
+    @Transactional(readOnly = true)
+    public QueueStatusResponse getStatus(Long userId) {
+<span class="fc" id="L131">        Optional&lt;QueueEntry&gt; waiting = queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(userId, &quot;WAITING&quot;);</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        if (waiting.isPresent()) {</span>
+<span class="fc" id="L133">            long secondsWaiting = calculateSecondsWaiting(userId);</span>
+<span class="fc" id="L134">            int position = estimatePosition(userId, waiting.get().getSkillRating());</span>
+<span class="fc" id="L135">            return QueueStatusResponse.queued(position, (int) secondsWaiting);</span>
+        }
+<span class="fc" id="L137">        Optional&lt;QueueEntry&gt; matched =</span>
+<span class="fc" id="L138">            queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeDesc(userId, &quot;MATCHED&quot;);</span>
+<span class="pc bpc" id="L139" title="1 of 4 branches missed.">        if (matched.isPresent() &amp;&amp; matched.get().getGameId() != null) {</span>
+<span class="fc" id="L140">            var gameOpt = gameRepository.findById(matched.get().getGameId())</span>
+<span class="pc bpc" id="L141" title="1 of 4 branches missed.">                .filter(game -&gt; &quot;ACTIVE&quot;.equals(game.getStatus()) || &quot;SETUP&quot;.equals(game.getStatus()));</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">            if (gameOpt.isPresent()) {</span>
+<span class="fc" id="L143">                var game = gameOpt.get();</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">                Long opponentId = userId.equals(game.getPlayer1Id()) ? game.getPlayer2Id() : game.getPlayer1Id();</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">                if (opponentId == null) {</span>
+<span class="nc" id="L146">                    throw new IllegalStateException(&quot;Matched game has no opponent for user &quot; + userId);</span>
+                }
+<span class="fc" id="L148">                String opponentUsername = userRepository.findById(opponentId)</span>
+<span class="fc" id="L149">                    .map(u -&gt; u.getUsername())</span>
+<span class="fc" id="L150">                    .orElse(&quot;Player &quot; + opponentId);</span>
+<span class="fc" id="L151">                int opponentRating = currentRatingOrDefault(opponentId);</span>
+<span class="fc" id="L152">                return QueueStatusResponse.matched(</span>
+<span class="fc" id="L153">                    matched.get().getGameId(),</span>
+                    opponentUsername,
+                    opponentRating
+                );
+            }
+        }
+<span class="fc" id="L159">        return QueueStatusResponse.idle();</span>
+    }
+
+    @Scheduled(fixedRate = 3000)
+    public void findMatches() {
+<span class="fc" id="L164">        Lock lock = lockRegistry.obtain(profile + &quot;:lock:matchmaking:tick&quot;);</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (!lock.tryLock()) {</span>
+<span class="fc" id="L166">            return;</span>
+        }
+        try {
+<span class="fc" id="L169">            processQueue();</span>
+        } finally {
+<span class="fc" id="L171">            lock.unlock();</span>
+        }
+<span class="fc" id="L173">    }</span>
+
+    // -------------------------------------------------------------------------
+    // ELO update — wired by PASO_S09_01
+    // -------------------------------------------------------------------------
+
+    @Transactional
+    public void updateEloAfterMatch(Long winnerId, Long loserId) {
+<span class="fc" id="L181">        SkillRating winner = getOrCreateRating(winnerId);</span>
+<span class="fc" id="L182">        SkillRating loser  = getOrCreateRating(loserId);</span>
+
+<span class="fc" id="L184">        double winnerNew = computeNewElo(winner.getCurrentRating(), loser.getCurrentRating(), 1.0);</span>
+<span class="fc" id="L185">        double loserNew  = computeNewElo(loser.getCurrentRating(), winner.getCurrentRating(), 0.0);</span>
+
+<span class="fc" id="L187">        winner.setCurrentRating((int) Math.round(winnerNew));</span>
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">        if (winner.getCurrentRating() &gt; winner.getPeakRating()) {</span>
+<span class="fc" id="L189">            winner.setPeakRating(winner.getCurrentRating());</span>
+        }
+<span class="fc" id="L191">        winner.setWins(winner.getWins() + 1);</span>
+<span class="fc" id="L192">        winner.setTotalGames(winner.getTotalGames() + 1);</span>
+<span class="fc" id="L193">        winner.setUpdatedAt(LocalDateTime.now());</span>
+
+<span class="fc" id="L195">        loser.setCurrentRating(Math.max(0, (int) Math.round(loserNew)));</span>
+<span class="fc" id="L196">        loser.setLosses(loser.getLosses() + 1);</span>
+<span class="fc" id="L197">        loser.setTotalGames(loser.getTotalGames() + 1);</span>
+<span class="fc" id="L198">        loser.setUpdatedAt(LocalDateTime.now());</span>
+
+<span class="fc" id="L200">        skillRatingRepo.save(winner);</span>
+<span class="fc" id="L201">        skillRatingRepo.save(loser);</span>
+
+<span class="fc" id="L203">        log.info(&quot;ELO updated: winner {} {} -&gt; {}, loser {} {} -&gt; {}&quot;,</span>
+<span class="fc" id="L204">            winnerId, (int) Math.round(winnerNew - ELO_K_FACTOR), winner.getCurrentRating(),</span>
+<span class="fc" id="L205">            loserId,  (int) Math.round(loserNew  + ELO_K_FACTOR), loser.getCurrentRating());</span>
+<span class="fc" id="L206">    }</span>
+
+    // -------------------------------------------------------------------------
+    // Package-visible for unit tests
+    // -------------------------------------------------------------------------
+
+    public int calculateWindow(int secondsWaiting) {
+<span class="fc" id="L213">        return Math.min(WINDOW_BASE + (secondsWaiting / WINDOW_STEP_INTERVAL) * WINDOW_STEP, WINDOW_MAX);</span>
+    }
+
+    // -------------------------------------------------------------------------
+    // Queue processing
+    // -------------------------------------------------------------------------
+
+    private void processQueue() {
+<span class="fc" id="L221">        String queueKey = keyBuilder.build(&quot;matchmaking&quot;, &quot;queue&quot;);</span>
+<span class="fc" id="L222">        Set&lt;String&gt; members = redisTemplate.opsForZSet().range(queueKey, 0, -1);</span>
+<span class="pc bpc" id="L223" title="2 of 4 branches missed.">        if (members == null || members.isEmpty()) return;</span>
+
+<span class="fc" id="L225">        Set&lt;Long&gt; processed = new HashSet&lt;&gt;();</span>
+
+<span class="fc bfc" id="L227" title="All 2 branches covered.">        for (String member : members) {</span>
+<span class="fc" id="L228">            Long userId = Long.parseLong(member);</span>
+<span class="fc bfc" id="L229" title="All 2 branches covered.">            if (processed.contains(userId)) continue;</span>
+
+<span class="fc" id="L231">            long secondsWaiting = calculateSecondsWaiting(userId);</span>
+
+<span class="fc bfc" id="L233" title="All 2 branches covered.">            if (secondsWaiting &gt;= timeoutSeconds) {</span>
+<span class="fc" id="L234">                handleTimeout(userId, queueKey);</span>
+<span class="fc" id="L235">                processed.add(userId);</span>
+<span class="fc" id="L236">                continue;</span>
+            }
+
+<span class="fc" id="L239">            Double score = redisTemplate.opsForZSet().score(queueKey, member);</span>
+<span class="pc bpc" id="L240" title="1 of 2 branches missed.">            if (score == null) continue;</span>
+
+<span class="fc" id="L242">            int window = calculateWindow((int) secondsWaiting);</span>
+<span class="fc" id="L243">            Set&lt;String&gt; candidates = redisTemplate.opsForZSet()</span>
+<span class="fc" id="L244">                .rangeByScore(queueKey, score - window, score + window);</span>
+
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">            if (candidates == null) continue;</span>
+
+<span class="fc" id="L248">            Optional&lt;Long&gt; opponent = candidates.stream()</span>
+<span class="fc" id="L249">                .map(Long::parseLong)</span>
+<span class="pc bpc" id="L250" title="1 of 4 branches missed.">                .filter(id -&gt; !id.equals(userId) &amp;&amp; !processed.contains(id))</span>
+<span class="fc" id="L251">                .findFirst();</span>
+
+<span class="pc bpc" id="L253" title="1 of 2 branches missed.">            if (opponent.isPresent()) {</span>
+<span class="fc" id="L254">                createMatch(userId, opponent.get(), queueKey);</span>
+<span class="fc" id="L255">                processed.add(userId);</span>
+<span class="fc" id="L256">                processed.add(opponent.get());</span>
+            }
+<span class="fc" id="L258">        }</span>
+<span class="fc" id="L259">    }</span>
+
+    private void handleTimeout(Long userId, String queueKey) {
+<span class="fc" id="L262">        redisTemplate.opsForZSet().remove(queueKey, userId.toString());</span>
+<span class="fc" id="L263">        redisTemplate.delete(keyBuilder.build(&quot;matchmaking&quot;, &quot;timestamp&quot;, userId.toString()));</span>
+
+<span class="fc" id="L265">        queueEntryRepo.findAllByUserIdAndStatus(userId, &quot;WAITING&quot;).forEach(e -&gt; {</span>
+<span class="fc" id="L266">            e.setStatus(&quot;TIMEOUT&quot;);</span>
+<span class="fc" id="L267">            queueEntryRepo.save(e);</span>
+<span class="fc" id="L268">        });</span>
+
+<span class="fc" id="L270">        String timestamp = LocalDateTime.now().toInstant(ZoneOffset.UTC).toString();</span>
+<span class="fc" id="L271">        MatchmakingEventResponse&lt;Map&lt;String, Object&gt;&gt; timeoutEvent =</span>
+<span class="fc" id="L272">            new MatchmakingEventResponse&lt;&gt;(MatchmakingEventType.QUEUE_TIMEOUT, timestamp, Map.of());</span>
+<span class="fc" id="L273">        afterCommitExecutor.execute(() -&gt;</span>
+<span class="fc" id="L274">            messagingTemplate.convertAndSendToUser(</span>
+<span class="fc" id="L275">                userId.toString(), &quot;/queue/matchmaking&quot;, timeoutEvent));</span>
+<span class="fc" id="L276">        metrics.recordQueueTimeout();</span>
+<span class="fc" id="L277">        log.info(&quot;User {} timed out from matchmaking queue&quot;, userId);</span>
+<span class="fc" id="L278">    }</span>
+
+    private void createMatch(Long user1Id, Long user2Id, String queueKey) {
+<span class="fc" id="L281">        QueueEntry entry1 = queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(user1Id, &quot;WAITING&quot;)</span>
+<span class="pc" id="L282">            .orElseThrow(() -&gt; new IllegalStateException(&quot;QueueEntry not found for user &quot; + user1Id));</span>
+<span class="fc" id="L283">        QueueEntry entry2 = queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(user2Id, &quot;WAITING&quot;)</span>
+<span class="pc" id="L284">            .orElseThrow(() -&gt; new IllegalStateException(&quot;QueueEntry not found for user &quot; + user2Id));</span>
+
+<span class="fc" id="L286">        CreateGameResponse gameResponse = gameCreationService.createGame(user1Id,</span>
+<span class="fc" id="L287">            new CreateGameRequest(entry1.getDeckId(), &quot;QUEUE&quot;, null, user2Id, entry2.getDeckId(), null, null));</span>
+
+<span class="fc" id="L289">        entry1.setStatus(&quot;MATCHED&quot;);</span>
+<span class="fc" id="L290">        entry2.setStatus(&quot;MATCHED&quot;);</span>
+<span class="fc" id="L291">        entry1.setGameId(gameResponse.gameId());</span>
+<span class="fc" id="L292">        entry2.setGameId(gameResponse.gameId());</span>
+<span class="fc" id="L293">        queueEntryRepo.save(entry1);</span>
+<span class="fc" id="L294">        queueEntryRepo.save(entry2);</span>
+
+<span class="fc" id="L296">        redisTemplate.opsForZSet().remove(queueKey, user1Id.toString(), user2Id.toString());</span>
+<span class="fc" id="L297">        redisTemplate.delete(keyBuilder.build(&quot;matchmaking&quot;, &quot;timestamp&quot;, user1Id.toString()));</span>
+<span class="fc" id="L298">        redisTemplate.delete(keyBuilder.build(&quot;matchmaking&quot;, &quot;timestamp&quot;, user2Id.toString()));</span>
+
+<span class="fc" id="L300">        String timestamp = LocalDateTime.now().toInstant(ZoneOffset.UTC).toString();</span>
+<span class="fc" id="L301">        MatchmakingEventResponse&lt;MatchFoundPayload&gt; event = new MatchmakingEventResponse&lt;&gt;(</span>
+            MatchmakingEventType.MATCH_FOUND,
+            timestamp,
+<span class="fc" id="L304">            matchPayload(gameResponse.gameId(), user2Id, entry2.getSkillRating())</span>
+        );
+<span class="fc" id="L306">        MatchmakingEventResponse&lt;MatchFoundPayload&gt; event2 = new MatchmakingEventResponse&lt;&gt;(</span>
+            MatchmakingEventType.MATCH_FOUND,
+            timestamp,
+<span class="fc" id="L309">            matchPayload(gameResponse.gameId(), user1Id, entry1.getSkillRating())</span>
+        );
+<span class="fc" id="L311">        afterCommitExecutor.execute(() -&gt; {</span>
+<span class="fc" id="L312">            messagingTemplate.convertAndSendToUser(</span>
+<span class="fc" id="L313">                user1Id.toString(), &quot;/queue/matchmaking&quot;, event);</span>
+<span class="fc" id="L314">            messagingTemplate.convertAndSendToUser(</span>
+<span class="fc" id="L315">                user2Id.toString(), &quot;/queue/matchmaking&quot;, event2);</span>
+<span class="fc" id="L316">        });</span>
+
+<span class="fc" id="L318">        Duration waitTime = Duration.between(entry1.getJoinTime(), LocalDateTime.now());</span>
+<span class="fc" id="L319">        metrics.recordMatchFound(waitTime);</span>
+<span class="fc" id="L320">        log.info(&quot;Match created: game {} — users {} vs {}&quot;, gameResponse.gameId(), user1Id, user2Id);</span>
+<span class="fc" id="L321">    }</span>
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
+
+    private long calculateSecondsWaiting(Long userId) {
+<span class="fc" id="L328">        String val = redisTemplate.opsForValue()</span>
+<span class="fc" id="L329">            .get(keyBuilder.build(&quot;matchmaking&quot;, &quot;timestamp&quot;, userId.toString()));</span>
+<span class="fc bfc" id="L330" title="All 2 branches covered.">        if (val == null) return 0;</span>
+<span class="fc" id="L331">        long joinEpoch = Long.parseLong(val);</span>
+<span class="fc" id="L332">        return (System.currentTimeMillis() - joinEpoch) / 1000;</span>
+    }
+
+    private int estimatePosition(Long userId, int skillRating) {
+<span class="fc" id="L336">        String queueKey = keyBuilder.build(&quot;matchmaking&quot;, &quot;queue&quot;);</span>
+<span class="fc" id="L337">        Long rank = redisTemplate.opsForZSet().rank(queueKey, userId.toString());</span>
+<span class="pc bpc" id="L338" title="1 of 2 branches missed.">        return rank != null ? rank.intValue() + 1 : 1;</span>
+    }
+
+    private void dequeueFromRedis(Long userId) {
+<span class="fc" id="L342">        redisTemplate.opsForZSet().remove(</span>
+<span class="fc" id="L343">            keyBuilder.build(&quot;matchmaking&quot;, &quot;queue&quot;), userId.toString()</span>
+        );
+<span class="fc" id="L345">        redisTemplate.delete(keyBuilder.build(&quot;matchmaking&quot;, &quot;timestamp&quot;, userId.toString()));</span>
+<span class="fc" id="L346">    }</span>
+
+    private SkillRating getOrCreateRating(Long userId) {
+<span class="fc" id="L349">        return skillRatingRepo.findByUserId(userId)</span>
+<span class="pc" id="L350">            .orElseGet(() -&gt; skillRatingRepo.save(SkillRating.builder()</span>
+<span class="nc" id="L351">                .userId(userId)</span>
+<span class="nc" id="L352">                .currentRating(ELO_DEFAULT).peakRating(ELO_DEFAULT)</span>
+<span class="nc" id="L353">                .wins(0).losses(0).totalGames(0)</span>
+<span class="nc" id="L354">                .updatedAt(LocalDateTime.now())</span>
+<span class="nc" id="L355">                .build()));</span>
+    }
+
+    private int currentRatingOrDefault(Long userId) {
+<span class="fc" id="L359">        return skillRatingRepo.findByUserId(userId)</span>
+<span class="fc" id="L360">            .map(SkillRating::getCurrentRating)</span>
+<span class="fc" id="L361">            .orElse(ELO_DEFAULT);</span>
+    }
+
+    private double computeNewElo(int selfRating, int opponentRating, double result) {
+<span class="fc" id="L365">        double expected = 1.0 / (1.0 + Math.pow(10, (opponentRating - selfRating) / 400.0));</span>
+<span class="fc" id="L366">        return selfRating + ELO_K_FACTOR * (result - expected);</span>
+    }
+
+    private MatchFoundPayload matchPayload(Long gameId, Long opponentId, int rating) {
+<span class="fc" id="L370">        String username = userRepository.findById(opponentId)</span>
+<span class="fc" id="L371">            .map(user -&gt; user.getUsername())</span>
+<span class="fc" id="L372">            .orElse(&quot;Player &quot; + opponentId);</span>
+<span class="fc" id="L373">        return new MatchFoundPayload(</span>
+            gameId,
+<span class="fc" id="L375">            MatchOpponentPayload.from(opponentId, username, rating)</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

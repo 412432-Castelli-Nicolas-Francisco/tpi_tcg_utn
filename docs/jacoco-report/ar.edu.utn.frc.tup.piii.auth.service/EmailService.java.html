@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EmailService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.auth.service</a> &gt; <span class="el_source">EmailService.java</span></div><h1>EmailService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.auth.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+<span class="fc" id="L12">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class EmailService {
+
+    private final JavaMailSender mailSender;
+
+    @Value(&quot;${spring.mail.username}&quot;)
+    private String fromAddress;
+
+    @Async
+    public void send2FACode(String toEmail, String code) {
+        try {
+<span class="fc" id="L25">            SimpleMailMessage message = new SimpleMailMessage();</span>
+<span class="fc" id="L26">            message.setFrom(fromAddress);</span>
+<span class="fc" id="L27">            message.setTo(toEmail);</span>
+<span class="fc" id="L28">            message.setSubject(&quot;Your Codemon login code&quot;);</span>
+<span class="fc" id="L29">            message.setText(</span>
+                    &quot;Codemon TCG — Two-Factor Authentication\n\n&quot; +
+                    &quot;Your login code is: &quot; + code + &quot;\n\n&quot; +
+                    &quot;This code expires in 5 minutes and can only be used once.\n&quot; +
+                    &quot;If you did not attempt to log in, please change your password immediately.&quot;
+            );
+<span class="fc" id="L35">            mailSender.send(message);</span>
+<span class="fc" id="L36">            log.info(&quot;2FA email sent to {}&quot;, toEmail);</span>
+<span class="fc" id="L37">        } catch (MailException e) {</span>
+<span class="fc" id="L38">            log.error(&quot;Failed to send 2FA email to {}: {}&quot;, toEmail, e.getMessage());</span>
+<span class="fc" id="L39">        }</span>
+<span class="fc" id="L40">    }</span>
+
+    @Async
+    public void sendPasswordResetCode(String toEmail, String username, String code) {
+        try {
+<span class="fc" id="L45">            SimpleMailMessage message = new SimpleMailMessage();</span>
+<span class="fc" id="L46">            message.setFrom(fromAddress);</span>
+<span class="fc" id="L47">            message.setTo(toEmail);</span>
+<span class="fc" id="L48">            message.setSubject(&quot;Codemon — Password Reset Code&quot;);</span>
+<span class="fc" id="L49">            message.setText(</span>
+                    &quot;Hi &quot; + username + &quot;,\n\n&quot; +
+                    &quot;Your password reset code is: &quot; + code + &quot;\n\n&quot; +
+                    &quot;This code expires in 30 minutes.\n&quot; +
+                    &quot;If you did not request this, please ignore this email.&quot;
+            );
+<span class="fc" id="L55">            mailSender.send(message);</span>
+<span class="fc" id="L56">            log.info(&quot;Password reset email sent to {}&quot;, toEmail);</span>
+<span class="fc" id="L57">        } catch (MailException e) {</span>
+<span class="fc" id="L58">            log.error(&quot;Failed to send password reset email to {}: {}&quot;, toEmail, e.getMessage());</span>
+<span class="fc" id="L59">        }</span>
+<span class="fc" id="L60">    }</span>
+
+    @Async
+    public void sendVerificationCode(String toEmail, String code) {
+        try {
+<span class="fc" id="L65">            SimpleMailMessage message = new SimpleMailMessage();</span>
+<span class="fc" id="L66">            message.setFrom(fromAddress);</span>
+<span class="fc" id="L67">            message.setTo(toEmail);</span>
+<span class="fc" id="L68">            message.setSubject(&quot;Your Codemon verification code&quot;);</span>
+<span class="fc" id="L69">            message.setText(</span>
+                    &quot;Welcome to Codemon TCG!\n\n&quot; +
+                    &quot;Your verification code is: &quot; + code + &quot;\n\n&quot; +
+                    &quot;This code expires in 30 minutes.\n&quot; +
+                    &quot;If you did not create an account, please ignore this email.&quot;
+            );
+<span class="fc" id="L75">            mailSender.send(message);</span>
+<span class="fc" id="L76">            log.info(&quot;Verification email sent to {}&quot;, toEmail);</span>
+<span class="fc" id="L77">        } catch (MailException e) {</span>
+<span class="fc" id="L78">            log.error(&quot;Failed to send verification email to {}: {}&quot;, toEmail, e.getMessage());</span>
+<span class="fc" id="L79">        }</span>
+<span class="fc" id="L80">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

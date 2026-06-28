@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PresenceServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.friends.service</a> &gt; <span class="el_source">PresenceServiceImpl.java</span></div><h1>PresenceServiceImpl.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.friends.service;
+
+import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L13">@Slf4j</span>
+public class PresenceServiceImpl implements PresenceService {
+
+    private static final String ONLINE = &quot;ONLINE&quot;;
+    private static final long TTL_SECONDS = 90L;
+
+    private final StringRedisTemplate redisTemplate;
+    private final RedisKeyBuilder redisKeyBuilder;
+
+    @Override
+    public void setOnline(Long userId) {
+<span class="fc" id="L24">        String key = key(userId);</span>
+<span class="fc" id="L25">        redisTemplate.opsForValue().set(key, ONLINE, Duration.ofSeconds(TTL_SECONDS));</span>
+<span class="fc" id="L26">        log.debug(&quot;Presence ONLINE set for userId={}&quot;, userId);</span>
+<span class="fc" id="L27">    }</span>
+
+    @Override
+    public void setOffline(Long userId) {
+<span class="fc" id="L31">        redisTemplate.delete(key(userId));</span>
+<span class="fc" id="L32">        log.debug(&quot;Presence key deleted for userId={}&quot;, userId);</span>
+<span class="fc" id="L33">    }</span>
+
+    @Override
+    public void renewPresence(Long userId) {
+<span class="fc" id="L37">        String key = key(userId);</span>
+<span class="fc" id="L38">        redisTemplate.opsForValue().set(key, ONLINE, Duration.ofSeconds(TTL_SECONDS));</span>
+<span class="fc" id="L39">        log.debug(&quot;Presence TTL renewed for userId={}&quot;, userId);</span>
+<span class="fc" id="L40">    }</span>
+
+    @Override
+    public String getPresence(Long userId) {
+<span class="fc" id="L44">        String value = redisTemplate.opsForValue().get(key(userId));</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        return value != null ? value : &quot;OFFLINE&quot;;</span>
+    }
+
+    private String key(Long userId) {
+<span class="fc" id="L49">        return redisKeyBuilder.build(&quot;presence&quot;, userId.toString());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

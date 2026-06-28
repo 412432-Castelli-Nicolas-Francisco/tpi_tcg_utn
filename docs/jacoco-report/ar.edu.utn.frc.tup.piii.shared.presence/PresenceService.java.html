@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PresenceService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.shared.presence</a> &gt; <span class="el_source">PresenceService.java</span></div><h1>PresenceService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.shared.presence;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Redis-backed presence tracker con dos namespaces de clave, con propósitos distintos:
+ *
+ * &lt;ul&gt;
+ *   &lt;li&gt;&lt;b&gt;{@code {env}:presence:{userId}}&lt;/b&gt; — marcador de &quot;conectado&quot; usado por el juego
+ *       (ventana de reconexión, ver {@link PresenceConstants#PRESENCE_TTL_SECONDS}) y por el
+ *       módulo de amigos (estado online). Solo importa su &lt;b&gt;existencia&lt;/b&gt;, no su valor.&lt;/li&gt;
+ *   &lt;li&gt;&lt;b&gt;{@code {env}:hbstate:{userId}}&lt;/b&gt; — estado de presencia para el dashboard,
+ *       reportado por el heartbeat del frontend: {@code active} / {@code away} / {@code in_game}.
+ *       Es la única fuente de las métricas, así que online/ausente/en-partida quedan disjuntos
+ *       y no se contaminan con los writers del juego/amigos.&lt;/li&gt;
+ * &lt;/ul&gt;
+ */
+@Service
+@RequiredArgsConstructor
+public class PresenceService {
+
+    private final StringRedisTemplate redis;
+
+    @Value(&quot;${spring.profiles.active:dev}&quot;)
+    private String env;
+
+<span class="fc" id="L37">    private static final Set&lt;String&gt; VALID_STATES =</span>
+<span class="fc" id="L38">            Set.of(PresenceConstants.STATE_ACTIVE, PresenceConstants.STATE_AWAY, PresenceConstants.STATE_IN_GAME);</span>
+
+    // ── Marcador de conexión (juego / amigos) ──────────────────────────────
+
+    public void markOnline(Long userId) {
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (userId == null) return;</span>
+<span class="fc" id="L44">        redis.opsForValue().set(presenceKey(userId), &quot;1&quot;, Duration.ofSeconds(PresenceConstants.PRESENCE_TTL_SECONDS));</span>
+<span class="fc" id="L45">    }</span>
+
+    public void markOffline(Long userId) {
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (userId == null) return;</span>
+<span class="fc" id="L49">        redis.delete(presenceKey(userId));</span>
+<span class="fc" id="L50">    }</span>
+
+    public boolean isOnline(Long userId) {
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (userId == null) return false;</span>
+<span class="fc" id="L54">        return Boolean.TRUE.equals(redis.hasKey(presenceKey(userId)));</span>
+    }
+
+    // ── Estado de heartbeat para el dashboard ──────────────────────────────
+
+    /**
+     * Registra el estado de presencia reportado por el heartbeat del frontend y renueva el TTL.
+     *
+     * @param state {@code active} / {@code away} / {@code in_game}; cualquier otro se trata como {@code active}.
+     */
+    public void recordHeartbeat(Long userId, String state) {
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (userId == null) return;</span>
+<span class="fc bfc" id="L66" title="All 4 branches covered.">        String value = state != null &amp;&amp; VALID_STATES.contains(state) ? state : PresenceConstants.STATE_ACTIVE;</span>
+<span class="fc" id="L67">        redis.opsForValue().set(hbKey(userId), value, Duration.ofSeconds(PresenceConstants.PRESENCE_TTL_SECONDS));</span>
+<span class="fc" id="L68">    }</span>
+
+    /**
+     * Cuenta cuántos usuarios reportaron el estado pedido en su último heartbeat. Usa {@code SCAN}
+     * (no {@code KEYS}) para no bloquear Redis, y un único {@code MGET} para leer los valores.
+     */
+    public long countHeartbeatState(String... states) {
+<span class="fc" id="L75">        Set&lt;String&gt; wanted = Set.of(states);</span>
+<span class="fc" id="L76">        List&lt;String&gt; keys = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L77">        ScanOptions options = ScanOptions.scanOptions().match(env + &quot;:hbstate:*&quot;).count(500).build();</span>
+<span class="fc" id="L78">        try (Cursor&lt;String&gt; cursor = redis.scan(options)) {</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            while (cursor.hasNext()) {</span>
+<span class="fc" id="L80">                keys.add(cursor.next());</span>
+            }
+        }
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (keys.isEmpty()) return 0;</span>
+<span class="fc" id="L84">        List&lt;String&gt; values = redis.opsForValue().multiGet(keys);</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (values == null) return 0;</span>
+<span class="fc" id="L86">        return values.stream().filter(wanted::contains).count();</span>
+    }
+
+    private String presenceKey(Long userId) {
+<span class="fc" id="L90">        return env + &quot;:presence:&quot; + userId;</span>
+    }
+
+    /**
+     * Lee el último heartbeat registrado para un usuario.
+     *
+     * @return {@code &quot;active&quot;}, {@code &quot;away&quot;}, {@code &quot;in_game&quot;}, o {@code &quot;active&quot;} si no existe.
+     */
+    public String getHeartbeatState(Long userId) {
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (userId == null) return PresenceConstants.STATE_ACTIVE;</span>
+<span class="fc" id="L100">        String val = redis.opsForValue().get(hbKey(userId));</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        return val != null ? val : PresenceConstants.STATE_ACTIVE;</span>
+    }
+
+    private String hbKey(Long userId) {
+<span class="fc" id="L105">        return env + &quot;:hbstate:&quot; + userId;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DiscardEnergySelfStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service.strategy</a> &gt; <span class="el_source">DiscardEnergySelfStrategy.java</span></div><h1>DiscardEnergySelfStrategy.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Discards attached energy from attacker to owner's discard pile.
+ * params: count (int|&quot;all&quot;), energyType (string or &quot;ANY&quot;).
+ */
+<span class="fc" id="L14">public class DiscardEnergySelfStrategy implements AttackEffectStrategy {</span>
+    private static final String ENERGY_DISCARDED = &quot;ENERGY_DISCARDED&quot;;
+
+<span class="fc" id="L17">    @Override public EffectType type() { return EffectType.DISCARD_ENERGY_SELF; }</span>
+
+    @Override
+    public void apply(EffectContext ctx) {
+<span class="fc" id="L21">        InPlayPokemon attacker = ctx.attacker();</span>
+<span class="fc" id="L22">        PlayerBoard board = ctx.attackerBoard();</span>
+<span class="fc bfc" id="L23" title="All 4 branches covered.">        if (attacker == null || board == null) return;</span>
+<span class="fc" id="L24">        List&lt;String&gt; attached = attacker.getAttachedEnergies();</span>
+<span class="fc bfc" id="L25" title="All 4 branches covered.">        if (attached == null || attached.isEmpty()) return;</span>
+
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        boolean discardAll = ctx.params().path(&quot;count&quot;).isTextual()</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">            &amp;&amp; &quot;all&quot;.equalsIgnoreCase(ctx.params().path(&quot;count&quot;).asText());</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        int toDiscard = discardAll ? attached.size() : ctx.params().path(&quot;count&quot;).asInt(0);</span>
+<span class="fc bfc" id="L30" title="All 4 branches covered.">        if (!discardAll &amp;&amp; toDiscard &lt;= 0) return;</span>
+
+<span class="fc" id="L32">        List&lt;String&gt; discarded = EnergyDiscardSelector.discardMatching(</span>
+            attached,
+            toDiscard,
+            discardAll,
+<span class="fc" id="L36">            ctx.params().path(&quot;energyType&quot;).asText(&quot;ANY&quot;),</span>
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">            ctx.game() == null ? null : ctx.game().getEnergyProfileLookup());</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (discarded.isEmpty()) return;</span>
+
+<span class="fc" id="L40">        board.getDiscardPile().addAll(discarded);</span>
+
+<span class="pc bpc" id="L42" title="1 of 2 branches missed.">        if (ctx.game() != null) {</span>
+<span class="fc" id="L43">            ctx.game().enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L44">                .eventType(ENERGY_DISCARDED)</span>
+<span class="fc" id="L45">                .gameId(ctx.game().getGameId())</span>
+<span class="fc" id="L46">                .payload(Map.of(</span>
+<span class="fc" id="L47">                    &quot;playerId&quot;, ctx.attackerPlayerId(),</span>
+<span class="fc" id="L48">                    &quot;pokemonInstanceId&quot;, attacker.getInstanceId(),</span>
+                    &quot;cardIds&quot;, discarded))
+<span class="fc" id="L50">                .build());</span>
+        }
+<span class="fc" id="L52">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

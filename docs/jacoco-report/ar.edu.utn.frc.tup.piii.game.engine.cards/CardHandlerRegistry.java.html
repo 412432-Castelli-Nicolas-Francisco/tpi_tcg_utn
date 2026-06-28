@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CardHandlerRegistry.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.cards</a> &gt; <span class="el_source">CardHandlerRegistry.java</span></div><h1>CardHandlerRegistry.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.cards;
+
+import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+public class CardHandlerRegistry {
+
+    private final Map&lt;String, List&lt;CardHandler&gt;&gt; handlersByCardId;
+
+<span class="fc" id="L18">    public CardHandlerRegistry(List&lt;CardHandler&gt; allHandlers) {</span>
+<span class="fc" id="L19">        this.handlersByCardId = allHandlers.stream()</span>
+<span class="fc bfc" id="L20" title="All 4 branches covered.">            .filter(h -&gt; h.getCardId() != null &amp;&amp; !h.getCardId().isBlank())</span>
+<span class="fc" id="L21">            .collect(Collectors.groupingBy(CardHandler::getCardId));</span>
+<span class="fc" id="L22">    }</span>
+
+    public CardHandler getHandler(String cardId) {
+<span class="fc" id="L25">        List&lt;CardHandler&gt; handlers = handlersByCardId.get(cardId);</span>
+<span class="pc bpc" id="L26" title="1 of 4 branches missed.">        return handlers == null || handlers.isEmpty() ? NoOpCardHandler.INSTANCE : handlers.get(0);</span>
+    }
+
+    /**
+     * Returns active handlers in stable order: attacker board first, then defender board.
+     * Includes active, bench, active stadium and attached tools.
+     * NoOp handlers are filtered out.
+     */
+    public List&lt;CardHandler&gt; getActiveHandlers(GameBoard board) {
+<span class="fc" id="L35">        return distinctByIdentity(board.getAllCardsInPlay().stream()</span>
+<span class="fc" id="L36">            .flatMap(cardId -&gt; getHandlers(cardId).stream())</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">            .filter(h -&gt; !(h instanceof NoOpCardHandler))</span>
+<span class="fc" id="L38">            .collect(Collectors.toList()));</span>
+    }
+
+    /**
+     * Returns active handlers for a given player board first, then the opponent board.
+     * Enables attacker-before-defender ordering when the current player is known.
+     */
+    public List&lt;CardHandler&gt; getActiveHandlersOrdered(GameBoard board, Long activePlayerId) {
+<span class="fc" id="L46">        List&lt;String&gt; orderedIds = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L47">        PlayerBoard attacker = safeGetBoard(board, activePlayerId);</span>
+<span class="fc" id="L48">        PlayerBoard defender = safeGetOpponentBoard(board, activePlayerId);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (attacker != null) {</span>
+<span class="fc" id="L50">            collectCardIds(attacker, orderedIds);</span>
+        }
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (defender != null) {</span>
+<span class="fc" id="L53">            collectCardIds(defender, orderedIds);</span>
+        }
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (board.getActiveStadiumCardId() != null) {</span>
+<span class="fc" id="L56">            orderedIds.add(board.getActiveStadiumCardId());</span>
+        }
+<span class="fc" id="L58">        return distinctByIdentity(orderedIds.stream()</span>
+<span class="fc" id="L59">            .flatMap(cardId -&gt; getHandlers(cardId).stream())</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">            .filter(h -&gt; !(h instanceof NoOpCardHandler))</span>
+<span class="fc" id="L61">            .collect(Collectors.toList()));</span>
+    }
+
+    private List&lt;CardHandler&gt; distinctByIdentity(List&lt;CardHandler&gt; handlers) {
+<span class="fc" id="L65">        Set&lt;CardHandler&gt; seen = Collections.newSetFromMap(new IdentityHashMap&lt;&gt;());</span>
+<span class="fc" id="L66">        return handlers.stream().filter(seen::add).toList();</span>
+    }
+
+    private List&lt;CardHandler&gt; getHandlers(String cardId) {
+<span class="fc" id="L70">        return handlersByCardId.getOrDefault(cardId, List.of(NoOpCardHandler.INSTANCE));</span>
+    }
+
+    private void collectCardIds(PlayerBoard pb, List&lt;String&gt; out) {
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (pb.getActive() != null) {</span>
+<span class="fc" id="L75">            out.add(pb.getActive().getCardId());</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">            if (pb.getActive().getAttachedTool() != null) {</span>
+<span class="fc" id="L77">                out.add(pb.getActive().getAttachedTool());</span>
+            }
+        }
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        for (InPlayPokemon bench : pb.getBench()) {</span>
+<span class="fc" id="L81">            out.add(bench.getCardId());</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">            if (bench.getAttachedTool() != null) {</span>
+<span class="fc" id="L83">                out.add(bench.getAttachedTool());</span>
+            }
+<span class="fc" id="L85">        }</span>
+<span class="fc" id="L86">    }</span>
+
+    private PlayerBoard safeGetBoard(GameBoard board, Long playerId) {
+        try {
+<span class="fc" id="L90">            return board.getBoard(playerId);</span>
+<span class="fc" id="L91">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L92">            return null;</span>
+        }
+    }
+
+    private PlayerBoard safeGetOpponentBoard(GameBoard board, Long playerId) {
+        try {
+<span class="fc" id="L98">            return board.getOpponentBoard(playerId);</span>
+<span class="fc" id="L99">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L100">            return null;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

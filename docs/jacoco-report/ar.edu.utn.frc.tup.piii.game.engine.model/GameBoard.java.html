@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameBoard.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.model</a> &gt; <span class="el_source">GameBoard.java</span></div><h1>GameBoard.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.model;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class GameBoard {
+
+    private PlayerBoard player1Board;
+    private PlayerBoard player2Board;
+    private String activeStadiumCardId;
+    private Long activeStadiumOwnerId;
+
+    public PlayerBoard getBoard(Long playerId) {
+<span class="fc bfc" id="L23" title="All 4 branches covered.">        if (player1Board != null &amp;&amp; playerId.equals(player1Board.getUserId())) {</span>
+<span class="fc" id="L24">            return player1Board;</span>
+        }
+<span class="fc bfc" id="L26" title="All 4 branches covered.">        if (player2Board != null &amp;&amp; playerId.equals(player2Board.getUserId())) {</span>
+<span class="fc" id="L27">            return player2Board;</span>
+        }
+<span class="fc" id="L29">        throw new IllegalArgumentException(&quot;Player is not part of this game&quot;);</span>
+    }
+
+    public PlayerBoard getOpponentBoard(Long playerId) {
+<span class="pc bpc" id="L33" title="1 of 4 branches missed.">        if (player1Board != null &amp;&amp; playerId.equals(player1Board.getUserId())) {</span>
+<span class="fc" id="L34">            return player2Board;</span>
+        }
+<span class="pc bpc" id="L36" title="1 of 4 branches missed.">        if (player2Board != null &amp;&amp; playerId.equals(player2Board.getUserId())) {</span>
+<span class="fc" id="L37">            return player1Board;</span>
+        }
+<span class="fc" id="L39">        throw new IllegalArgumentException(&quot;Player is not part of this game&quot;);</span>
+    }
+
+    public List&lt;String&gt; getAllCardsInPlay() {
+<span class="fc" id="L43">        List&lt;String&gt; cardIds = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L44">        addCardsInPlay(cardIds, player1Board);</span>
+<span class="fc" id="L45">        addCardsInPlay(cardIds, player2Board);</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (activeStadiumCardId != null) {</span>
+<span class="fc" id="L47">            cardIds.add(activeStadiumCardId);</span>
+        }
+<span class="fc" id="L49">        return cardIds;</span>
+    }
+
+    private void addCardsInPlay(List&lt;String&gt; cardIds, PlayerBoard board) {
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        if (board == null) {</span>
+<span class="nc" id="L54">            return;</span>
+        }
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        for (InPlayPokemon pokemon : board.getAllPokemonInPlay()) {</span>
+<span class="fc" id="L57">            cardIds.add(pokemon.getCardId());</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">            if (pokemon.getAttachedTool() != null) {</span>
+<span class="fc" id="L59">                cardIds.add(pokemon.getAttachedTool());</span>
+            }
+<span class="fc" id="L61">        }</span>
+<span class="fc" id="L62">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

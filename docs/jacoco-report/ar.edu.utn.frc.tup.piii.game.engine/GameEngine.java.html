@@ -1,0 +1,1591 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameEngine.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine</a> &gt; <span class="el_source">GameEngine.java</span></div><h1>GameEngine.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine;
+
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotEasyStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotHardStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotMediumStrategy;
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotStrategyRouter;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.bot.BotTurnService;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
+import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
+import ar.edu.utn.frc.tup.piii.game.engine.port.EventPublisherPort;
+import ar.edu.utn.frc.tup.piii.game.engine.port.MatchClosurePort;
+import ar.edu.utn.frc.tup.piii.game.engine.port.SnapshotRepositoryPort;
+import ar.edu.utn.frc.tup.piii.game.entity.Game;
+import ar.edu.utn.frc.tup.piii.game.progression.PlayerMatchResult;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import ar.edu.utn.frc.tup.piii.game.engine.service.DamageCalculator;
+import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
+import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
+import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
+import ar.edu.utn.frc.tup.piii.game.engine.state.AttackPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.AwaitFirstPlayerChoiceState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.AwaitPrizeState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.DrawPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.EndPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.GameState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.MainPhaseState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.PendingMulliganReveal;
+import ar.edu.utn.frc.tup.piii.game.engine.state.SetupState;
+import ar.edu.utn.frc.tup.piii.game.engine.state.SetupSubPhase;
+import ar.edu.utn.frc.tup.piii.shared.exception.InvalidActionException;
+import ar.edu.utn.frc.tup.piii.shared.exception.NotYourTurnException;
+import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.integration.support.locks.LockRegistry;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.locks.Lock;
+import org.springframework.scheduling.TaskScheduler;
+
+/**
+ * The ONLY @Service in the game engine core.
+ * Facade pattern — entry point for all game actions.
+ * All POJO services (DamageCalculator, etc.) are instantiated here and passed by constructor.
+ */
+<span class="fc" id="L57">@Slf4j</span>
+@Service
+public class GameEngine {
+
+    /** Per-turn deadline used by TurnTimeoutJob and the FE timer overlay. */
+    public static final int TURN_LIMIT_SECONDS = 120;
+    /** Visible hard cap for a player turn. Expiry counts toward auto-concede. */
+    public static final int TURN_ACTION_LIMIT_SECONDS = 90;
+
+    /**
+     * After this many consecutive turn timeouts a player is auto-CONCEDED.
+     * This is the only mechanism that retires PVE games abandoned silently
+     * (closing the tab on a bot match never fires a disconnect — there is no
+     * opponent to escalate it) and keeps the timeout job from forever pumping
+     * STATE_SYNC / TURN_STARTED events at the user's other sessions.
+     *
+     * At {@link #TURN_ACTION_LIMIT_SECONDS} = 90s, the third consecutive
+     * expired turn ends the game automatically.
+     */
+    public static final int CONSECUTIVE_TIMEOUTS_FOR_CONCEDE = 3;
+
+    /**
+     * How long a game stuck in SETUP must remain past its {@code next_timeout_at}
+     * before we mark it as FINISHED. Generous because real users do sometimes
+     * pause during deck/board placement.
+     */
+    public static final int SETUP_ABANDON_GRACE_MINUTES = 30;
+
+    // --- Spring-managed dependencies (injected by constructor) ---
+    @Getter
+    private final CardHandlerRegistry registry;
+    private final SnapshotRepositoryPort snapshotRepo;
+    private final EventPublisherPort eventPublisher;
+    private final LockRegistry lockRegistry;
+    private final AttackEffectRepositoryPort attackEffectRepo;
+    private final MatchClosurePort matchClosurePort;
+    private final GameRepository gameRepository;
+    private final TaskScheduler taskScheduler;
+    private final String lockPrefix;
+    private final String timeoutLockKey;
+
+    /** In-memory map of revealId → scheduled auto-ACK future for mulligan timeouts. */
+<span class="fc" id="L99">    private final Map&lt;String, ScheduledFuture&lt;?&gt;&gt; pendingRevealTimers = new ConcurrentHashMap&lt;&gt;();</span>
+
+    // --- POJO services (created here, no @Component) ---
+    @Getter
+    private final DamageCalculator damageCalculator;
+    @Getter
+    private final StatusEffectManager statusEffectManager;
+    private final VictoryConditionChecker victoryChecker;
+    private final EnergyRequirementValidator energyValidator;
+
+    // --- Bot ---
+    private final BotTurnService botTurnService;
+
+    public GameEngine(
+            CardHandlerRegistry registry,
+            SnapshotRepositoryPort snapshotRepo,
+            EventPublisherPort eventPublisher,
+            LockRegistry lockRegistry,
+            AttackEffectRepositoryPort attackEffectRepo,
+            MatchClosurePort matchClosurePort,
+            GameRepository gameRepository,
+            TaskScheduler taskScheduler,
+<span class="fc" id="L121">            @Value(&quot;${spring.profiles.active:dev}&quot;) String profile) {</span>
+
+<span class="fc" id="L123">        this.registry = registry;</span>
+<span class="fc" id="L124">        this.snapshotRepo = snapshotRepo;</span>
+<span class="fc" id="L125">        this.eventPublisher = eventPublisher;</span>
+<span class="fc" id="L126">        this.lockRegistry = lockRegistry;</span>
+<span class="fc" id="L127">        this.attackEffectRepo = attackEffectRepo;</span>
+<span class="fc" id="L128">        this.matchClosurePort = matchClosurePort;</span>
+<span class="fc" id="L129">        this.gameRepository = gameRepository;</span>
+<span class="fc" id="L130">        this.taskScheduler = taskScheduler;</span>
+<span class="fc" id="L131">        this.lockPrefix = profile + &quot;:lock:game:&quot;;</span>
+<span class="fc" id="L132">        this.timeoutLockKey = profile + &quot;:lock:timeout:tick&quot;;</span>
+
+        // Build POJO core services
+<span class="fc" id="L135">        this.damageCalculator = new DamageCalculator(registry);</span>
+<span class="fc" id="L136">        this.statusEffectManager = new StatusEffectManager(new SecureRandomizer(), registry);</span>
+<span class="fc" id="L137">        this.victoryChecker = new VictoryConditionChecker();</span>
+<span class="fc" id="L138">        this.energyValidator = new EnergyRequirementValidator();</span>
+
+        // Bot executor calls processActionInternal() via lambda — self-reference is safe after
+        // construction. triggerBot=false prevents each bot action from spawning another async
+        // bot turn (the BotTurnService loop already drives the whole turn).
+<span class="fc" id="L143">        this.botTurnService = new BotTurnService(</span>
+            new BotStrategyRouter(
+                new BotEasyStrategy(new java.security.SecureRandom(), energyValidator, registry),
+                new BotMediumStrategy(new java.security.SecureRandom(), energyValidator, registry),
+                new BotHardStrategy(new java.security.SecureRandom(), energyValidator, registry)
+            ),
+            (ctx2, action) -&gt; {
+                Long actingId;
+<span class="pc bpc" id="L151" title="1 of 2 branches missed.">                if (ctx2.isAwaitingBenchSelection()) actingId = ctx2.getAwaitingBenchSelectionPlayerId();</span>
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">                else if (ctx2.isAwaitingAttachSelection()) actingId = ctx2.getAwaitingAttachSelectionPlayerId();</span>
+<span class="pc bpc" id="L153" title="1 of 2 branches missed.">                else if (ctx2.isAwaitingEnergyMoveSelection()) actingId = ctx2.getAwaitingEnergyMovePlayerId();</span>
+<span class="pc bpc" id="L154" title="1 of 2 branches missed.">                else if (ctx2.isAwaitingSwitchSelection()) actingId = ctx2.getAwaitingSwitchPlayerId();</span>
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">                else if (ctx2.isAwaitingDeckSearchSelection()) actingId = ctx2.getAwaitingDeckSearchPlayerId();</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">                else if (ctx2.isAwaitingReplacement()) actingId = ctx2.getAwaitingReplacementPlayerId();</span>
+<span class="pc bpc" id="L157" title="1 of 2 branches missed.">                else if (ctx2.isAwaitingPrize()) actingId = ctx2.getAwaitingPrizePlayerId();</span>
+<span class="fc" id="L158">                else actingId = ctx2.getCurrentTurnPlayerId();</span>
+<span class="fc" id="L159">                return this.processActionInternal(ctx2.getGameId(), actingId, action, false);</span>
+            },
+            new ar.edu.utn.frc.tup.piii.game.engine.bot.ThreadSleepBotDelay(),
+            new java.security.SecureRandom(),
+            this::loadContextForBot
+        );
+<span class="fc" id="L165">    }</span>
+
+    // -------------------------------------------------------------------------
+    // Public API
+    // -------------------------------------------------------------------------
+
+    /**
+     * Processes a player action under a Redis distributed lock.
+     * Order: lock → load → validate turn → handle → drain events → publish → save snapshot → unlock → trigger bot.
+     */
+    public GameActionResult processAction(Long gameId, Long playerId, GameAction action) {
+<span class="fc" id="L176">        return processActionInternal(gameId, playerId, action, true);</span>
+    }
+
+    /**
+     * @param triggerBot when true, fires the bot turn (if PVE) after the lock is released.
+     *                   Bot-originated actions pass false to avoid stacking async bot turns.
+     */
+    private GameActionResult processActionInternal(Long gameId, Long playerId, GameAction action, boolean triggerBot) {
+<span class="fc" id="L184">        Lock lock = lockRegistry.obtain(lockPrefix + gameId);</span>
+<span class="fc" id="L185">        lock.lock();</span>
+        GameActionResult result;
+        try {
+<span class="fc" id="L188">            GameContext ctx = loadContext(gameId);</span>
+
+<span class="fc bfc" id="L190" title="All 2 branches covered.">            if (ctx.isFinished()) {</span>
+<span class="fc" id="L191">                return GameActionResult.failure(&quot;Game is already finished&quot;);</span>
+            }
+
+            try {
+<span class="fc bfc" id="L195" title="All 2 branches covered.">                if (action.type() == ActionType.CONCEDE) {</span>
+<span class="fc" id="L196">                    victoryChecker.declareWinner(ctx, ctx.getOpponentId(playerId), &quot;CONCEDED&quot;);</span>
+                } else {
+<span class="fc" id="L198">                    validateTurn(ctx, playerId, action);</span>
+<span class="fc" id="L199">                    ctx.handleAction(action);</span>
+                }
+<span class="fc" id="L201">            } catch (NotYourTurnException | InvalidActionException ex) {</span>
+                // Frente B — notify the originating client so optimistic overlays can
+                // roll back and the pending lock is released. The HTTP layer still
+                // returns the error via GlobalExceptionHandler.
+<span class="fc" id="L205">                publishActionRejected(gameId, playerId, action, ex.getMessage());</span>
+<span class="fc" id="L206">                throw ex;</span>
+<span class="fc" id="L207">            }</span>
+
+            // A real player move resets that player's consecutive-timeout counter.
+            // We exclude END_TURN and CONCEDE: the timeout job calls processAction
+            // with END_TURN itself, so resetting on END_TURN would cancel the auto-
+            // CONCEDE escalation; CONCEDE retires the game anyway.
+<span class="fc bfc" id="L213" title="All 4 branches covered.">            if (action.type() != ActionType.END_TURN &amp;&amp; action.type() != ActionType.CONCEDE) {</span>
+<span class="fc" id="L214">                resetConsecutiveTimeoutCounterFor(gameId, playerId);</span>
+            }
+
+            // Drain events and publish — clients notified first, then persistence
+<span class="fc" id="L218">            List&lt;GameEvent&gt; events = ctx.drainEvents();</span>
+<span class="fc" id="L219">            events.forEach(eventPublisher::publish);</span>
+
+<span class="fc" id="L221">            snapshotRepo.save(gameId, ctx);</span>
+<span class="fc" id="L222">            syncMulliganRevealTimers(gameId, ctx);</span>
+
+<span class="fc" id="L224">            resolvePveBotSetupCeremony(gameId, ctx);</span>
+
+            // PVE fast-path: if the game just entered AWAIT_FIRST_PLAYER_CHOICE and the bot won
+            // the coin flip, resolve the choice synchronously while we still hold the lock.
+            // This avoids the async driveBot timing window that can leave the game stuck.
+<span class="fc bfc" id="L229" title="All 2 branches covered.">            if (&quot;PVE&quot;.equals(ctx.getMatchType())</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">                &amp;&amp; &quot;AWAIT_FIRST_PLAYER_CHOICE&quot;.equals(ctx.getCurrentStateName())</span>
+<span class="pc bpc" id="L231" title="1 of 2 branches missed.">                &amp;&amp; ctx.getPlayer2Id() != null</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">                &amp;&amp; ctx.getPlayer2Id().equals(ctx.getCoinFlipWinnerId())) {</span>
+<span class="fc" id="L233">                ctx.handleAction(new GameAction(</span>
+<span class="fc" id="L234">                    ActionType.CHOOSE_FIRST_PLAYER, ctx.getPlayer2Id(), null, null, null,</span>
+<span class="fc" id="L235">                    Map.of(&quot;goesFirst&quot;, false)));</span>
+<span class="fc" id="L236">                ctx.drainEvents().forEach(eventPublisher::publish);</span>
+<span class="fc" id="L237">                snapshotRepo.save(gameId, ctx);</span>
+            }
+
+            // PVE fast-path: if the bot must pick bench targets (its own attack triggered
+            // BENCH_TARGETS_REQUESTED), resolve synchronously while we still hold the lock.
+<span class="fc bfc" id="L242" title="All 2 branches covered.">            if (&quot;PVE&quot;.equals(ctx.getMatchType())</span>
+<span class="fc bfc" id="L243" title="All 2 branches covered.">                &amp;&amp; ctx.isAwaitingBenchSelection()</span>
+<span class="pc bpc" id="L244" title="1 of 2 branches missed.">                &amp;&amp; ctx.getPlayer2Id() != null</span>
+<span class="fc bfc" id="L245" title="All 2 branches covered.">                &amp;&amp; ctx.getPlayer2Id().equals(ctx.getAwaitingBenchSelectionPlayerId())) {</span>
+<span class="fc" id="L246">                GameAction botPick = buildBotBenchSelection(ctx);</span>
+<span class="fc bfc" id="L247" title="All 2 branches covered.">                if (botPick != null) {</span>
+<span class="fc" id="L248">                    ctx.handleAction(botPick);</span>
+<span class="fc" id="L249">                    ctx.drainEvents().forEach(eventPublisher::publish);</span>
+<span class="fc" id="L250">                    snapshotRepo.save(gameId, ctx);</span>
+                }
+            }
+
+            // PVE fast-path: if the bot's own attack (Seafaring et al.) paused for
+            // ATTACH_ENERGY_TARGETS_REQUESTED, resolve synchronously under the lock.
+<span class="fc bfc" id="L256" title="All 2 branches covered.">            if (&quot;PVE&quot;.equals(ctx.getMatchType())</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">                &amp;&amp; ctx.isAwaitingAttachSelection()</span>
+<span class="pc bpc" id="L258" title="1 of 2 branches missed.">                &amp;&amp; ctx.getPlayer2Id() != null</span>
+<span class="fc bfc" id="L259" title="All 2 branches covered.">                &amp;&amp; ctx.getPlayer2Id().equals(ctx.getAwaitingAttachSelectionPlayerId())) {</span>
+<span class="fc" id="L260">                GameAction botPick = buildBotAttachSelection(ctx);</span>
+<span class="pc bpc" id="L261" title="1 of 2 branches missed.">                if (botPick != null) {</span>
+<span class="nc" id="L262">                    ctx.handleAction(botPick);</span>
+<span class="nc" id="L263">                    ctx.drainEvents().forEach(eventPublisher::publish);</span>
+<span class="nc" id="L264">                    snapshotRepo.save(gameId, ctx);</span>
+                }
+            }
+
+            // PVE fast-path: drain pending bench-switch decisions (Rapid Spin et al.)
+            // assigned to the bot. The queue may contain attacker + defender entries
+            // in either order, so loop until the head no longer belongs to the bot
+            // (or the queue is empty). Done synchronously under the lock so the turn
+            // does not appear paused to the human player.
+<span class="fc bfc" id="L273" title="All 2 branches covered.">            while (&quot;PVE&quot;.equals(ctx.getMatchType())</span>
+<span class="fc bfc" id="L274" title="All 2 branches covered.">                &amp;&amp; ctx.isAwaitingSwitchSelection()</span>
+<span class="pc bpc" id="L275" title="1 of 2 branches missed.">                &amp;&amp; ctx.getPlayer2Id() != null</span>
+<span class="fc bfc" id="L276" title="All 2 branches covered.">                &amp;&amp; ctx.getPlayer2Id().equals(ctx.getAwaitingSwitchPlayerId())) {</span>
+<span class="fc" id="L277">                GameAction botSwitch = buildBotSwitchSelection(ctx);</span>
+<span class="pc bpc" id="L278" title="1 of 2 branches missed.">                if (botSwitch == null) break;</span>
+<span class="nc" id="L279">                ctx.handleAction(botSwitch);</span>
+<span class="nc" id="L280">                ctx.drainEvents().forEach(eventPublisher::publish);</span>
+<span class="nc" id="L281">                snapshotRepo.save(gameId, ctx);</span>
+<span class="nc" id="L282">            }</span>
+
+            // PVE fast-path: if the bot's Active was knocked out and it has a Benched
+            // replacement, choose it synchronously. This can happen after a player's
+            // attack or during between-turns status damage; relying only on the async
+            // bot trigger leaves a visible &quot;waiting for opponent&quot; stall if that trigger
+            // races or the state is also waiting for the human prize.
+<span class="fc bfc" id="L289" title="All 2 branches covered.">            if (&quot;PVE&quot;.equals(ctx.getMatchType())</span>
+<span class="fc bfc" id="L290" title="All 2 branches covered.">                &amp;&amp; ctx.isAwaitingReplacement()</span>
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">                &amp;&amp; ctx.getPlayer2Id() != null</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">                &amp;&amp; ctx.getPlayer2Id().equals(ctx.getAwaitingReplacementPlayerId())) {</span>
+<span class="fc" id="L293">                GameAction botReplacement = buildBotReplacement(ctx);</span>
+<span class="fc bfc" id="L294" title="All 2 branches covered.">                if (botReplacement != null) {</span>
+<span class="fc" id="L295">                    ctx.handleAction(botReplacement);</span>
+<span class="fc" id="L296">                    ctx.drainEvents().forEach(eventPublisher::publish);</span>
+<span class="fc" id="L297">                    snapshotRepo.save(gameId, ctx);</span>
+                }
+            }
+
+            // PVE fast-path: if the game just entered AWAIT_PRIZE and it's the bot that must take
+            // it, resolve synchronously while we still hold the lock. Mirrors the
+            // AWAIT_FIRST_PLAYER_CHOICE fast-path and eliminates the async driveBot timing window.
+<span class="fc bfc" id="L304" title="All 2 branches covered.">            if (&quot;PVE&quot;.equals(ctx.getMatchType())</span>
+<span class="fc bfc" id="L305" title="All 2 branches covered.">                &amp;&amp; ctx.isAwaitingPrize()</span>
+<span class="pc bpc" id="L306" title="1 of 2 branches missed.">                &amp;&amp; ctx.getPlayer2Id() != null</span>
+<span class="fc bfc" id="L307" title="All 2 branches covered.">                &amp;&amp; ctx.getPlayer2Id().equals(ctx.getAwaitingPrizePlayerId())) {</span>
+<span class="fc" id="L308">                ctx.handleAction(new GameAction(</span>
+<span class="fc" id="L309">                    ActionType.TAKE_PRIZE, ctx.getPlayer2Id(), null, null, null, null));</span>
+<span class="fc" id="L310">                ctx.drainEvents().forEach(eventPublisher::publish);</span>
+<span class="fc" id="L311">                snapshotRepo.save(gameId, ctx);</span>
+            }
+
+<span class="pc bpc" id="L314" title="2 of 6 branches missed.">            if (ctx.isFinished() &amp;&amp; ctx.getWinnerId() != null &amp;&amp; ctx.getLoserId() != null) {</span>
+<span class="fc" id="L315">                Map&lt;Long, PlayerMatchResult&gt; matchResults = matchClosurePort.closeMatch(</span>
+                    gameId,
+<span class="fc" id="L317">                    ctx.getWinnerId(),</span>
+<span class="fc" id="L318">                    ctx.getLoserId(),</span>
+<span class="fc" id="L319">                    ctx.getMatchType(),</span>
+<span class="fc" id="L320">                    ctx.isSuddenDeath(),</span>
+<span class="fc" id="L321">                    ctx.getEndReason(),</span>
+<span class="fc" id="L322">                    ctx.getKoExperienceByPlayerId());</span>
+<span class="fc" id="L323">                matchResults.values().forEach(matchResult -&gt; publishMatchResult(gameId, matchResult));</span>
+            }
+
+<span class="fc" id="L326">            persistTurnDeadline(ctx);</span>
+
+            // Frente A — emit private STATE_SYNC to each player so the FE can refresh
+            // its state without an HTTP GET /state round-trip.
+            // Frente C — echo the client-supplied txId (action.extra[&quot;txId&quot;]) so the
+            // FE can release its pending lock when the matching STATE_SYNC arrives.
+<span class="fc" id="L332">            String txId = extractTxId(action);</span>
+<span class="fc" id="L333">            publishStateSyncToBothPlayers(ctx, txId);</span>
+
+<span class="fc bfc" id="L335" title="All 2 branches covered.">            result = ctx.getLastResult() != null</span>
+<span class="fc" id="L336">                ? ctx.getLastResult()</span>
+<span class="fc" id="L337">                : GameActionResult.success(events);</span>
+
+        } finally {
+<span class="fc" id="L340">            lock.unlock();</span>
+        }
+
+        // Lock released — fire-and-forget the bot turn if this is a PVE game
+        // and the bot is now to move. Runs in a separate thread so the HTTP
+        // response returns immediately.
+<span class="fc bfc" id="L346" title="All 2 branches covered.">        if (triggerBot) {</span>
+<span class="fc" id="L347">            triggerBotTurnIfPve(gameId);</span>
+        }
+
+<span class="fc" id="L350">        return result;</span>
+    }
+
+    /**
+     * Returns the sanitized game state for the requesting player.
+     * The opponent's hand, both decks and both prizes arrays are hidden.
+     */
+    public GameStateDTO getState(Long gameId, Long viewerId) {
+<span class="fc" id="L358">        GameContext ctx = loadContext(gameId);</span>
+<span class="fc" id="L359">        return sanitizeForPlayer(ctx, viewerId);</span>
+    }
+
+    /**
+     * Creates the initial GameContext for a new game and saves the first snapshot.
+     * Called by GameController when creating a PVE game.
+     */
+    public GameContext initializeGame(Long gameId, Long player1Id, Long player2Id,
+                                      String matchType, List&lt;ar.edu.utn.frc.tup.piii.cards.entity.Card&gt; player1Deck,
+                                      List&lt;ar.edu.utn.frc.tup.piii.cards.entity.Card&gt; player2Deck) {
+<span class="fc" id="L369">        return initializeGame(gameId, player1Id, player2Id, matchType, null, player1Deck, player2Deck);</span>
+    }
+
+    public GameContext initializeGame(Long gameId, Long player1Id, Long player2Id,
+                                      String matchType, String botPersonality,
+                                      List&lt;ar.edu.utn.frc.tup.piii.cards.entity.Card&gt; player1Deck,
+                                      List&lt;ar.edu.utn.frc.tup.piii.cards.entity.Card&gt; player2Deck) {
+<span class="fc" id="L376">        return initializeGame(gameId, player1Id, player2Id, matchType, botPersonality, null, player1Deck, player2Deck);</span>
+    }
+
+    public GameContext initializeGame(Long gameId, Long player1Id, Long player2Id,
+                                      String matchType, String botPersonality, String botDifficulty,
+                                      List&lt;ar.edu.utn.frc.tup.piii.cards.entity.Card&gt; player1Deck,
+                                      List&lt;ar.edu.utn.frc.tup.piii.cards.entity.Card&gt; player2Deck) {
+<span class="fc" id="L383">        GameContext ctx = GameContext.builder()</span>
+<span class="fc" id="L384">            .gameId(gameId)</span>
+<span class="fc" id="L385">            .player1Id(player1Id)</span>
+<span class="fc" id="L386">            .player2Id(player2Id)</span>
+<span class="fc" id="L387">            .matchType(matchType)</span>
+<span class="fc" id="L388">            .botPersonality(botPersonality)</span>
+<span class="fc" id="L389">            .botDifficulty(botDifficulty)</span>
+<span class="fc" id="L390">            .build();</span>
+
+        // Build and link player boards
+<span class="fc" id="L393">        var board = ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard.builder()</span>
+<span class="fc" id="L394">            .player1Board(ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard.builder()</span>
+<span class="fc" id="L395">                .userId(player1Id).build())</span>
+<span class="fc" id="L396">            .player2Board(ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard.builder()</span>
+<span class="fc" id="L397">                .userId(player2Id).build())</span>
+<span class="fc" id="L398">            .build();</span>
+<span class="fc" id="L399">        board.getBoard(player1Id).setDeck(new java.util.ArrayList&lt;&gt;(</span>
+<span class="fc" id="L400">            player1Deck.stream().map(ar.edu.utn.frc.tup.piii.cards.entity.Card::getId).toList()));</span>
+<span class="fc" id="L401">        board.getBoard(player2Id).setDeck(new java.util.ArrayList&lt;&gt;(</span>
+<span class="fc" id="L402">            player2Deck.stream().map(ar.edu.utn.frc.tup.piii.cards.entity.Card::getId).toList()));</span>
+<span class="fc" id="L403">        ctx.setBoard(board);</span>
+
+        // Populate card lookup
+<span class="fc" id="L406">        player1Deck.forEach(c -&gt; ctx.getCardLookup().put(c.getId(), c));</span>
+<span class="fc" id="L407">        player2Deck.forEach(c -&gt; ctx.getCardLookup().put(c.getId(), c));</span>
+
+        // Build energy profile lookup from card data
+<span class="fc" id="L410">        ctx.setEnergyProfileLookup(EnergyProfileMapper.buildLookup(ctx.getCardLookup()));</span>
+
+        // Inject randomizer and AttackPipeline (with real effect repo) so secondary attack effects
+        // fire end-to-end during the very first turn — see rehydrateContext for parity.
+<span class="fc" id="L414">        ctx.setRandomizer(new SecureRandomizer());</span>
+<span class="fc" id="L415">        ctx.setAttackPipeline(new ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline(</span>
+            registry, attackEffectRepo, new SecureRandomizer()));
+<span class="fc" id="L417">        ctx.transitionTo(new SetupState(new SecureRandomizer(), new CardMapper()));</span>
+
+        // Drain and publish initialization events (GAME_START, CARD_DRAWN, etc.)
+<span class="fc" id="L420">        ctx.drainEvents().forEach(eventPublisher::publish);</span>
+
+<span class="fc" id="L422">        snapshotRepo.save(gameId, ctx);</span>
+<span class="fc" id="L423">        syncMulliganRevealTimers(gameId, ctx);</span>
+
+        // Frente A — emit STATE_SYNC so the FE has the initial board without an
+        // extra HTTP GET /state on game creation.
+<span class="fc" id="L427">        publishStateSyncToBothPlayers(ctx);</span>
+
+<span class="fc" id="L429">        persistTurnDeadline(ctx);</span>
+
+        // In PVE the bot performs its own setup (place active + bench + confirm)
+        // immediately so the human only has to set up their own side.
+<span class="fc" id="L433">        triggerBotTurnIfPve(gameId);</span>
+<span class="fc" id="L434">        return ctx;</span>
+    }
+
+    // -------------------------------------------------------------------------
+    // Package-visible for tests
+    // -------------------------------------------------------------------------
+
+    GameContext loadContext(Long gameId) {
+<span class="fc" id="L442">        GameContext ctx = snapshotRepo.loadLatest(gameId)</span>
+<span class="fc" id="L443">            .orElseThrow(() -&gt; new InvalidActionException(&quot;Game not found: &quot; + gameId));</span>
+<span class="fc" id="L444">        rehydrateContext(ctx);</span>
+<span class="fc" id="L445">        return ctx;</span>
+    }
+
+    /** Re-injects all @JsonIgnore fields that are not persisted in the snapshot. */
+    private void rehydrateContext(GameContext ctx) {
+<span class="fc" id="L450">        ctx.setRandomizer(new SecureRandomizer());</span>
+        // AttackPipeline must be wired with the real AttackEffectRepositoryPort so attack-defined
+        // secondary effects (status conditions, direct damage counters, energy discards) actually fire.
+        // States transitioning to AttackPhaseState read this from the context.
+<span class="fc" id="L454">        ctx.setAttackPipeline(new ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline(</span>
+            registry, attackEffectRepo, new SecureRandomizer()));
+<span class="pc bpc" id="L456" title="1 of 4 branches missed.">        if (ctx.getCurrentState() == null &amp;&amp; ctx.getCurrentStateName() != null) {</span>
+<span class="fc" id="L457">            ctx.setCurrentState(buildStateByName(ctx.getCurrentStateName()));</span>
+        }
+<span class="fc" id="L459">        ctx.setEnergyProfileLookup(EnergyProfileMapper.buildLookup(ctx.getCardLookup()));</span>
+<span class="fc" id="L460">    }</span>
+
+    // -------------------------------------------------------------------------
+    // Private helpers
+    // -------------------------------------------------------------------------
+
+    private void validateTurn(GameContext ctx, Long playerId, GameAction action) {
+        // During SETUP there is no current turn yet — both players place their own
+        // Pokemon and confirm independently. SetupState enforces that each action
+        // only affects the acting player's board (via action.playerId()).
+<span class="fc bfc" id="L470" title="All 2 branches covered.">        if (&quot;SETUP&quot;.equals(ctx.getCurrentStateName())) {</span>
+<span class="fc bfc" id="L471" title="All 4 branches covered.">            if (!playerId.equals(ctx.getPlayer1Id()) &amp;&amp; !playerId.equals(ctx.getPlayer2Id())) {</span>
+<span class="fc" id="L472">                throw new NotYourTurnException();</span>
+            }
+<span class="fc bfc" id="L474" title="All 2 branches covered.">            if (SetupSubPhase.AWAITING_CLIENT_READY.equals(ctx.getSetupSubPhase())</span>
+<span class="fc bfc" id="L475" title="All 2 branches covered.">                    &amp;&amp; action.type() != ActionType.CLIENT_READY) {</span>
+<span class="fc" id="L476">                throw new InvalidActionException(&quot;Must send CLIENT_READY before placing Pokémon&quot;);</span>
+            }
+<span class="fc bfc" id="L478" title="All 2 branches covered.">            if (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())</span>
+<span class="fc bfc" id="L479" title="All 2 branches covered.">                    &amp;&amp; action.type() != ActionType.MULLIGAN_ACK) {</span>
+<span class="fc" id="L480">                throw new InvalidActionException(&quot;Must acknowledge mulligan reveal before placing Pokémon&quot;);</span>
+            }
+<span class="fc" id="L482">            return;</span>
+        }
+<span class="fc bfc" id="L484" title="All 2 branches covered.">        if (&quot;AWAIT_FIRST_PLAYER_CHOICE&quot;.equals(ctx.getCurrentStateName())) {</span>
+<span class="fc bfc" id="L485" title="All 2 branches covered.">            if (!playerId.equals(ctx.getCoinFlipWinnerId())) {</span>
+<span class="fc" id="L486">                throw new NotYourTurnException(&quot;Waiting for coin flip winner to choose who goes first&quot;);</span>
+            }
+<span class="fc" id="L488">            return;</span>
+        }
+<span class="fc bfc" id="L490" title="All 2 branches covered.">        if (ctx.isAwaitingBenchSelection()) {</span>
+<span class="fc bfc" id="L491" title="All 2 branches covered.">            if (!playerId.equals(ctx.getAwaitingBenchSelectionPlayerId())) {</span>
+<span class="fc" id="L492">                throw new NotYourTurnException(&quot;Waiting for bench targets from player &quot;</span>
+<span class="fc" id="L493">                    + ctx.getAwaitingBenchSelectionPlayerId());</span>
+            }
+<span class="fc bfc" id="L495" title="All 2 branches covered.">            if (action.type() != ActionType.SELECT_BENCH_TARGETS) {</span>
+<span class="fc" id="L496">                throw new InvalidActionException(&quot;Must pick bench targets first&quot;);</span>
+            }
+<span class="fc bfc" id="L498" title="All 2 branches covered.">        } else if (ctx.isAwaitingAttachSelection()) {</span>
+<span class="fc bfc" id="L499" title="All 2 branches covered.">            if (!playerId.equals(ctx.getAwaitingAttachSelectionPlayerId())) {</span>
+<span class="fc" id="L500">                throw new NotYourTurnException(&quot;Waiting for energy-attach targets from player &quot;</span>
+<span class="fc" id="L501">                    + ctx.getAwaitingAttachSelectionPlayerId());</span>
+            }
+<span class="fc bfc" id="L503" title="All 2 branches covered.">            if (action.type() != ActionType.SELECT_ATTACH_TARGETS) {</span>
+<span class="fc" id="L504">                throw new InvalidActionException(&quot;Must pick where to attach the Energy first&quot;);</span>
+            }
+<span class="fc bfc" id="L506" title="All 2 branches covered.">        } else if (ctx.isAwaitingEnergyMoveSelection()) {</span>
+<span class="fc bfc" id="L507" title="All 2 branches covered.">            if (!playerId.equals(ctx.getAwaitingEnergyMovePlayerId())) {</span>
+<span class="fc" id="L508">                throw new NotYourTurnException(&quot;Waiting for an Energy move from player &quot;</span>
+<span class="fc" id="L509">                    + ctx.getAwaitingEnergyMovePlayerId());</span>
+            }
+<span class="pc bpc" id="L511" title="1 of 2 branches missed.">            if (action.type() != ActionType.SELECT_ENERGY_MOVE) {</span>
+<span class="fc" id="L512">                throw new InvalidActionException(&quot;Must choose the Energy and Benched Pokemon first&quot;);</span>
+            }
+<span class="fc bfc" id="L514" title="All 2 branches covered.">        } else if (ctx.isAwaitingSwitchSelection()) {</span>
+<span class="fc bfc" id="L515" title="All 2 branches covered.">            if (!playerId.equals(ctx.getAwaitingSwitchPlayerId())) {</span>
+<span class="fc" id="L516">                throw new NotYourTurnException(&quot;Waiting for switch target from player &quot;</span>
+<span class="fc" id="L517">                    + ctx.getAwaitingSwitchPlayerId());</span>
+            }
+<span class="fc bfc" id="L519" title="All 2 branches covered.">            if (action.type() != ActionType.SELECT_SWITCH_TARGET) {</span>
+<span class="fc" id="L520">                throw new InvalidActionException(&quot;Must pick the bench Pokemon to switch into Active first&quot;);</span>
+            }
+<span class="fc bfc" id="L522" title="All 2 branches covered.">        } else if (ctx.isAwaitingDeckSearchSelection()) {</span>
+<span class="fc bfc" id="L523" title="All 2 branches covered.">            if (!playerId.equals(ctx.getAwaitingDeckSearchPlayerId())) {</span>
+<span class="fc" id="L524">                throw new NotYourTurnException(&quot;Waiting for deck search from player &quot;</span>
+<span class="fc" id="L525">                    + ctx.getAwaitingDeckSearchPlayerId());</span>
+            }
+<span class="pc bpc" id="L527" title="1 of 2 branches missed.">            if (action.type() != ActionType.SELECT_DECK_SEARCH_TARGET) {</span>
+<span class="fc" id="L528">                throw new InvalidActionException(&quot;Must pick a card from your deck first&quot;);</span>
+            }
+<span class="fc bfc" id="L530" title="All 2 branches covered.">        } else if (ctx.isAwaitingReplacement()) {</span>
+<span class="fc bfc" id="L531" title="All 2 branches covered.">            if (!playerId.equals(ctx.getAwaitingReplacementPlayerId())) {</span>
+<span class="fc" id="L532">                throw new NotYourTurnException(&quot;Waiting for replacement from player &quot;</span>
+<span class="fc" id="L533">                    + ctx.getAwaitingReplacementPlayerId());</span>
+            }
+<span class="fc bfc" id="L535" title="All 2 branches covered.">            if (action.type() != ActionType.REPLACE_ACTIVE_AFTER_KO) {</span>
+<span class="fc" id="L536">                throw new InvalidActionException(&quot;Must choose a replacement Pokemon first&quot;);</span>
+            }
+<span class="fc bfc" id="L538" title="All 2 branches covered.">        } else if (ctx.isAwaitingPrize()) {</span>
+<span class="fc bfc" id="L539" title="All 2 branches covered.">            if (!playerId.equals(ctx.getAwaitingPrizePlayerId())) {</span>
+<span class="fc" id="L540">                throw new NotYourTurnException(&quot;Waiting for prize from player &quot;</span>
+<span class="fc" id="L541">                    + ctx.getAwaitingPrizePlayerId());</span>
+            }
+<span class="fc bfc" id="L543" title="All 2 branches covered.">            if (action.type() != ActionType.TAKE_PRIZE) {</span>
+<span class="fc" id="L544">                throw new InvalidActionException(&quot;Must take your prize first&quot;);</span>
+            }
+<span class="fc bfc" id="L546" title="All 2 branches covered.">        } else if (!playerId.equals(ctx.getCurrentTurnPlayerId())) {</span>
+<span class="fc" id="L547">            throw new NotYourTurnException();</span>
+        }
+<span class="fc" id="L549">    }</span>
+
+    /** Triggers bot setup / turn asynchronously AFTER the lock is released. */
+    void triggerBotTurnIfPve(Long gameId) {
+<span class="fc" id="L553">        CompletableFuture.runAsync(() -&gt; {</span>
+            try {
+<span class="fc" id="L555">                driveBot(gameId);</span>
+<span class="nc" id="L556">            } catch (Exception e) {</span>
+<span class="nc" id="L557">                log.error(&quot;Bot turn failed for game {}: {}&quot;, gameId, e.getMessage(), e);</span>
+<span class="fc" id="L558">            }</span>
+<span class="fc" id="L559">        });</span>
+<span class="fc" id="L560">    }</span>
+
+    /** Drives the bot through setup (if pending) and then its turn (if it's the bot's). */
+    private void driveBot(Long gameId) {
+<span class="fc" id="L564">        GameContext ctx = snapshotRepo.loadLatest(gameId).orElse(null);</span>
+<span class="fc bfc" id="L565" title="All 6 branches covered.">        if (ctx == null || ctx.isFinished() || !&quot;PVE&quot;.equals(ctx.getMatchType())) {</span>
+<span class="fc" id="L566">            return;</span>
+        }
+<span class="fc" id="L568">        Long botId = ctx.getPlayer2Id();</span>
+
+        // 0a) AWAITING_CLIENT_READY — bot has no deal ceremony, so it signals ready immediately.
+<span class="fc bfc" id="L571" title="All 2 branches covered.">        if (&quot;SETUP&quot;.equals(ctx.getCurrentStateName())</span>
+<span class="fc bfc" id="L572" title="All 2 branches covered.">            &amp;&amp; SetupSubPhase.AWAITING_CLIENT_READY.equals(ctx.getSetupSubPhase())</span>
+<span class="pc bpc" id="L573" title="1 of 2 branches missed.">            &amp;&amp; !ctx.getClientReadyPlayerIds().contains(botId)) {</span>
+<span class="fc" id="L574">            processActionInternal(gameId, botId, new GameAction(</span>
+                ActionType.CLIENT_READY, botId, null, null, null, null), false);
+<span class="fc" id="L576">            ctx = snapshotRepo.loadLatest(gameId).orElse(null);</span>
+<span class="pc bpc" id="L577" title="3 of 4 branches missed.">            if (ctx == null || ctx.isFinished()) return;</span>
+        }
+
+        // 0b) MULLIGAN_REVEAL_PENDING — bot auto-ACKs any reveal it owes (i.e. the
+        //    human player's hand is being shown to the bot). If after the bot ACKs
+        //    the game is still pending (waiting for the human's ACK of the bot's
+        //    own reveal), bail out; the human's ACK will re-trigger this method.
+<span class="fc bfc" id="L584" title="All 2 branches covered.">        if (&quot;SETUP&quot;.equals(ctx.getCurrentStateName())</span>
+<span class="fc bfc" id="L585" title="All 2 branches covered.">            &amp;&amp; SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())) {</span>
+<span class="fc" id="L586">            runBotMulliganAck(gameId, ctx, botId);</span>
+<span class="fc" id="L587">            ctx = snapshotRepo.loadLatest(gameId).orElse(null);</span>
+<span class="pc bpc" id="L588" title="2 of 4 branches missed.">            if (ctx == null || ctx.isFinished()) return;</span>
+<span class="fc bfc" id="L589" title="All 2 branches covered.">            if (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())) {</span>
+<span class="fc" id="L590">                return; // still waiting for human's ACK — will be re-triggered</span>
+            }
+        }
+
+        // 1) SETUP — place active + bench + confirm if the bot hasn't yet.
+<span class="fc bfc" id="L595" title="All 2 branches covered.">        if (&quot;SETUP&quot;.equals(ctx.getCurrentStateName())</span>
+<span class="pc bpc" id="L596" title="1 of 2 branches missed.">            &amp;&amp; !ctx.getSetupConfirmedPlayerIds().contains(botId)) {</span>
+<span class="fc" id="L597">            runBotSetup(gameId, ctx, botId);</span>
+<span class="fc" id="L598">            ctx = snapshotRepo.loadLatest(gameId).orElse(null);</span>
+<span class="pc bpc" id="L599" title="2 of 4 branches missed.">            if (ctx == null || ctx.isFinished()) {</span>
+<span class="nc" id="L600">                return;</span>
+            }
+        }
+
+        // 1b) AWAIT_FIRST_PLAYER_CHOICE — bot auto-chooses second (simpler for T1 no-attack rule)
+<span class="fc bfc" id="L605" title="All 2 branches covered.">        if (&quot;AWAIT_FIRST_PLAYER_CHOICE&quot;.equals(ctx.getCurrentStateName())</span>
+<span class="pc bpc" id="L606" title="1 of 2 branches missed.">            &amp;&amp; botId.equals(ctx.getCoinFlipWinnerId())) {</span>
+<span class="fc" id="L607">            processAction(gameId, botId, new GameAction(</span>
+<span class="fc" id="L608">                ActionType.CHOOSE_FIRST_PLAYER, botId, null, null, null, Map.of(&quot;goesFirst&quot;, false)));</span>
+<span class="fc" id="L609">            ctx = snapshotRepo.loadLatest(gameId).orElse(null);</span>
+<span class="pc bpc" id="L610" title="3 of 4 branches missed.">            if (ctx == null || ctx.isFinished()) {</span>
+<span class="fc" id="L611">                return;</span>
+            }
+        }
+
+        // 2) TURN — only act if it is now the bot's move.
+        boolean botToMove;
+<span class="fc bfc" id="L617" title="All 2 branches covered.">        if (ctx.isAwaitingBenchSelection()) {</span>
+<span class="fc" id="L618">            botToMove = botId.equals(ctx.getAwaitingBenchSelectionPlayerId());</span>
+<span class="fc bfc" id="L619" title="All 2 branches covered.">        } else if (ctx.isAwaitingAttachSelection()) {</span>
+<span class="fc" id="L620">            botToMove = botId.equals(ctx.getAwaitingAttachSelectionPlayerId());</span>
+<span class="fc bfc" id="L621" title="All 2 branches covered.">        } else if (ctx.isAwaitingEnergyMoveSelection()) {</span>
+<span class="fc" id="L622">            botToMove = botId.equals(ctx.getAwaitingEnergyMovePlayerId());</span>
+<span class="fc bfc" id="L623" title="All 2 branches covered.">        } else if (ctx.isAwaitingSwitchSelection()) {</span>
+<span class="fc" id="L624">            botToMove = botId.equals(ctx.getAwaitingSwitchPlayerId());</span>
+<span class="fc bfc" id="L625" title="All 2 branches covered.">        } else if (ctx.isAwaitingDeckSearchSelection()) {</span>
+<span class="fc" id="L626">            botToMove = botId.equals(ctx.getAwaitingDeckSearchPlayerId());</span>
+<span class="fc bfc" id="L627" title="All 2 branches covered.">        } else if (ctx.isAwaitingReplacement()) {</span>
+<span class="fc" id="L628">            botToMove = botId.equals(ctx.getAwaitingReplacementPlayerId());</span>
+<span class="fc bfc" id="L629" title="All 2 branches covered.">        } else if (ctx.isAwaitingPrize()) {</span>
+<span class="fc" id="L630">            botToMove = botId.equals(ctx.getAwaitingPrizePlayerId());</span>
+        } else {
+<span class="fc" id="L632">            botToMove = botId.equals(ctx.getCurrentTurnPlayerId());</span>
+        }
+<span class="fc bfc" id="L634" title="All 4 branches covered.">        if (!botToMove || &quot;SETUP&quot;.equals(ctx.getCurrentStateName())) {</span>
+<span class="fc" id="L635">            return;</span>
+        }
+
+<span class="fc" id="L638">        rehydrateContext(ctx);</span>
+<span class="fc" id="L639">        botTurnService.executeBotTurn(ctx);</span>
+<span class="fc" id="L640">    }</span>
+
+    /**
+     * Picks the {@code count} benched Pokémon with the lowest current HP — maximises
+     * the chance of an immediate KO. Returns null when no selection is required.
+     */
+    private GameAction buildBotBenchSelection(GameContext ctx) {
+<span class="pc bpc" id="L647" title="1 of 4 branches missed.">        if (!ctx.isAwaitingBenchSelection() || ctx.getPendingBenchDamage() == null) {</span>
+<span class="fc" id="L648">            return null;</span>
+        }
+<span class="fc" id="L650">        Long botId = ctx.getAwaitingBenchSelectionPlayerId();</span>
+<span class="fc" id="L651">        int count = ctx.getPendingBenchDamage().getCount();</span>
+<span class="fc" id="L652">        List&lt;String&gt; picks = ctx.getOpponentBoard(botId).getBench().stream()</span>
+<span class="fc" id="L653">            .sorted(java.util.Comparator.comparingInt(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getCurrentHp))</span>
+<span class="fc" id="L654">            .limit(count)</span>
+<span class="fc" id="L655">            .map(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getInstanceId)</span>
+<span class="fc" id="L656">            .toList();</span>
+<span class="fc" id="L657">        return new GameAction(ActionType.SELECT_BENCH_TARGETS, botId, null, null, null,</span>
+<span class="fc" id="L658">            Map.of(&quot;selectedInstanceIds&quot;, picks));</span>
+    }
+
+    /**
+     * Distributes the rolled Energy cards onto the bot's bench. Strategy: pick the
+     * lowest-HP benched Pokémon for each attach (round-robins when count &gt; bench
+     * size, since the official text allows the same target to receive multiple
+     * energies). Returns null when no selection is required.
+     */
+    private GameAction buildBotAttachSelection(GameContext ctx) {
+<span class="pc bpc" id="L668" title="1 of 4 branches missed.">        if (!ctx.isAwaitingAttachSelection() || ctx.getPendingDiscardEnergyAttach() == null) {</span>
+<span class="fc" id="L669">            return null;</span>
+        }
+<span class="fc" id="L671">        Long botId = ctx.getAwaitingAttachSelectionPlayerId();</span>
+<span class="fc" id="L672">        int count = ctx.getPendingDiscardEnergyAttach().getCount();</span>
+<span class="fc" id="L673">        var bench = ctx.getPlayerBoard(botId).getBench();</span>
+<span class="pc bpc" id="L674" title="2 of 4 branches missed.">        if (bench == null || bench.isEmpty()) return null;</span>
+<span class="nc" id="L675">        List&lt;ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon&gt; sorted = bench.stream()</span>
+<span class="nc" id="L676">            .sorted(java.util.Comparator.comparingInt(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getCurrentHp))</span>
+<span class="nc" id="L677">            .toList();</span>
+<span class="nc" id="L678">        List&lt;String&gt; picks = new java.util.ArrayList&lt;&gt;(count);</span>
+<span class="nc bnc" id="L679" title="All 2 branches missed.">        for (int i = 0; i &lt; count; i++) {</span>
+<span class="nc" id="L680">            picks.add(sorted.get(i % sorted.size()).getInstanceId());</span>
+        }
+<span class="nc" id="L682">        return new GameAction(ActionType.SELECT_ATTACH_TARGETS, botId, null, null, null,</span>
+<span class="nc" id="L683">            Map.of(&quot;selectedInstanceIds&quot;, picks));</span>
+    }
+
+    /**
+     * Picks a live benched Pokémon for the bot to swap into Active when a Rapid-Spin
+     * style attack queued a pending switch. Strategy: highest current HP (survives
+     * longer in the front line). Returns null when no live bench is available; the
+     * AttackPhaseState handler treats that as &quot;drop the queue head and continue&quot;.
+     */
+    private GameAction buildBotSwitchSelection(GameContext ctx) {
+<span class="pc bpc" id="L693" title="1 of 2 branches missed.">        if (!ctx.isAwaitingSwitchSelection()) return null;</span>
+<span class="fc" id="L694">        Long botId = ctx.getAwaitingSwitchPlayerId();</span>
+<span class="pc bpc" id="L695" title="1 of 2 branches missed.">        if (botId == null) return null;</span>
+<span class="fc" id="L696">        var board = ctx.getPlayerBoard(botId);</span>
+<span class="pc bpc" id="L697" title="1 of 4 branches missed.">        if (board == null || board.getBench() == null) return null;</span>
+<span class="fc" id="L698">        return board.getBench().stream()</span>
+<span class="pc bpc" id="L699" title="2 of 4 branches missed.">            .filter(p -&gt; p != null &amp;&amp; p.getCurrentHp() &gt; 0)</span>
+<span class="fc" id="L700">            .max(java.util.Comparator.comparingInt(</span>
+                ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getCurrentHp))
+<span class="pc" id="L702">            .map(pokemon -&gt; new GameAction(</span>
+                ActionType.SELECT_SWITCH_TARGET,
+                botId,
+                null,
+<span class="nc" id="L706">                pokemon.getInstanceId(),</span>
+                null,
+<span class="nc" id="L708">                Map.of(&quot;targetInstanceId&quot;, pokemon.getInstanceId())</span>
+            ))
+<span class="fc" id="L710">            .orElse(null);</span>
+    }
+
+    /** Picks the first available Benched Pokemon as the bot's new Active after KO. */
+    private GameAction buildBotReplacement(GameContext ctx) {
+<span class="pc bpc" id="L715" title="1 of 2 branches missed.">        if (!ctx.isAwaitingReplacement()) {</span>
+<span class="nc" id="L716">            return null;</span>
+        }
+<span class="fc" id="L718">        Long botId = ctx.getAwaitingReplacementPlayerId();</span>
+<span class="fc" id="L719">        var board = ctx.getPlayerBoard(botId);</span>
+<span class="fc" id="L720">        return board.getBench().stream()</span>
+<span class="fc" id="L721">            .findFirst()</span>
+<span class="fc" id="L722">            .map(pokemon -&gt; new GameAction(</span>
+                ActionType.REPLACE_ACTIVE_AFTER_KO,
+                botId,
+                null,
+<span class="fc" id="L726">                pokemon.getInstanceId(),</span>
+                null,
+                null
+            ))
+<span class="fc" id="L730">            .orElse(null);</span>
+    }
+
+    /**
+     * Setup ceremony actions are UI acknowledgements, not tactical choices. In PVE the bot should
+     * press them immediately so the human never waits for the 30s mulligan reveal safety timer.
+     */
+    private void resolvePveBotSetupCeremony(Long gameId, GameContext ctx) {
+<span class="fc bfc" id="L738" title="All 2 branches covered.">        if (!&quot;PVE&quot;.equals(ctx.getMatchType())</span>
+<span class="fc bfc" id="L739" title="All 2 branches covered.">            || !&quot;SETUP&quot;.equals(ctx.getCurrentStateName())</span>
+<span class="pc bpc" id="L740" title="1 of 2 branches missed.">            || ctx.getPlayer2Id() == null) {</span>
+<span class="fc" id="L741">            return;</span>
+        }
+
+<span class="fc" id="L744">        Long botId = ctx.getPlayer2Id();</span>
+<span class="fc" id="L745">        int guard = 0;</span>
+        boolean acted;
+        do {
+<span class="fc" id="L748">            acted = false;</span>
+<span class="fc bfc" id="L749" title="All 2 branches covered.">            if (SetupSubPhase.AWAITING_CLIENT_READY.equals(ctx.getSetupSubPhase())</span>
+<span class="fc bfc" id="L750" title="All 2 branches covered.">                &amp;&amp; !ctx.getClientReadyPlayerIds().contains(botId)) {</span>
+<span class="fc" id="L751">                ctx.handleAction(new GameAction(ActionType.CLIENT_READY, botId, null, null, null, null));</span>
+<span class="fc" id="L752">                ctx.drainEvents().forEach(eventPublisher::publish);</span>
+<span class="fc" id="L753">                snapshotRepo.save(gameId, ctx);</span>
+<span class="fc" id="L754">                syncMulliganRevealTimers(gameId, ctx);</span>
+<span class="fc" id="L755">                acted = true;</span>
+            }
+
+<span class="fc bfc" id="L758" title="All 2 branches covered.">            if (SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())</span>
+<span class="fc bfc" id="L759" title="All 2 branches covered.">                &amp;&amp; ackPendingMulliganRevealsForBot(ctx, botId)) {</span>
+<span class="fc" id="L760">                ctx.drainEvents().forEach(eventPublisher::publish);</span>
+<span class="fc" id="L761">                snapshotRepo.save(gameId, ctx);</span>
+<span class="fc" id="L762">                syncMulliganRevealTimers(gameId, ctx);</span>
+<span class="fc" id="L763">                acted = true;</span>
+            }
+<span class="pc bpc" id="L765" title="1 of 4 branches missed.">        } while (acted &amp;&amp; ++guard &lt; 20);</span>
+<span class="fc" id="L766">    }</span>
+
+    private boolean ackPendingMulliganRevealsForBot(GameContext ctx, Long botId) {
+<span class="pc bpc" id="L769" title="2 of 4 branches missed.">        if (ctx.getPendingMulliganReveals() == null || ctx.getPendingMulliganReveals().isEmpty()) {</span>
+<span class="nc" id="L770">            return false;</span>
+        }
+<span class="fc" id="L772">        boolean acted = false;</span>
+<span class="fc bfc" id="L773" title="All 2 branches covered.">        for (PendingMulliganReveal pending : List.copyOf(ctx.getPendingMulliganReveals().values())) {</span>
+<span class="fc bfc" id="L774" title="All 4 branches covered.">            if (!pending.isAcknowledged() &amp;&amp; botId.equals(ctx.getOpponentId(pending.getPlayerId()))) {</span>
+<span class="fc" id="L775">                ctx.handleAction(new GameAction(</span>
+                    ActionType.MULLIGAN_ACK, botId, null, null, null,
+<span class="fc" id="L777">                    Map.of(&quot;revealId&quot;, pending.getRevealId())</span>
+                ));
+<span class="fc" id="L779">                acted = true;</span>
+            }
+<span class="fc" id="L781">        }</span>
+<span class="fc" id="L782">        return acted;</span>
+    }
+
+    /**
+     * Sends MULLIGAN_ACK for every pending reveal where the bot is the expected
+     * acknowledger (i.e. the human player's hand is being shown to the bot).
+     * Uses the string literal for the revealId field to avoid a cross-package
+     * dependency on SetupState's package-private MulliganAckFields constant.
+     */
+    private void runBotMulliganAck(Long gameId, GameContext ctx, Long botId) {
+<span class="fc bfc" id="L792" title="All 2 branches covered.">        if (ctx.getPendingMulliganReveals() == null) return;</span>
+<span class="fc bfc" id="L793" title="All 2 branches covered.">        for (PendingMulliganReveal pending : ctx.getPendingMulliganReveals().values()) {</span>
+<span class="fc bfc" id="L794" title="All 4 branches covered.">            if (!pending.isAcknowledged() &amp;&amp; botId.equals(ctx.getOpponentId(pending.getPlayerId()))) {</span>
+<span class="fc" id="L795">                processActionInternal(gameId, botId, new GameAction(</span>
+                    ActionType.MULLIGAN_ACK, botId, null, null, null,
+<span class="fc" id="L797">                    Map.of(&quot;revealId&quot;, pending.getRevealId())</span>
+                ), false);
+            }
+<span class="fc" id="L800">        }</span>
+<span class="fc" id="L801">    }</span>
+
+    /** Picks one Basic as Active, benches the rest (up to 5), and confirms setup. */
+    private void runBotSetup(Long gameId, GameContext ctx, Long botId) {
+<span class="fc" id="L805">        var board = ctx.getPlayerBoard(botId);</span>
+<span class="fc" id="L806">        List&lt;String&gt; basics = board.getHand().stream()</span>
+<span class="fc" id="L807">            .filter(cardId -&gt; isBasicPokemon(ctx.getCardLookup().get(cardId)))</span>
+<span class="fc" id="L808">            .toList();</span>
+<span class="fc bfc" id="L809" title="All 2 branches covered.">        if (basics.isEmpty()) {</span>
+<span class="fc" id="L810">            log.error(&quot;Bot has no Basic Pokemon to set up in game {}&quot;, gameId);</span>
+<span class="fc" id="L811">            return;</span>
+        }
+
+<span class="pc bpc" id="L814" title="1 of 2 branches missed.">        if (board.getActive() == null) {</span>
+<span class="fc" id="L815">            processActionInternal(gameId, botId,</span>
+<span class="fc" id="L816">                new GameAction(ActionType.PLACE_ACTIVE, botId, basics.get(0), null, null, null), false);</span>
+        }
+<span class="pc bpc" id="L818" title="1 of 4 branches missed.">        for (int i = 1; i &lt; basics.size() &amp;&amp; i &lt;= 5; i++) {</span>
+<span class="fc" id="L819">            processActionInternal(gameId, botId,</span>
+<span class="fc" id="L820">                new GameAction(ActionType.PLACE_BENCH, botId, basics.get(i), null, null, null), false);</span>
+        }
+<span class="fc" id="L822">        processActionInternal(gameId, botId,</span>
+            new GameAction(ActionType.CONFIRM_SETUP, botId, null, null, null, null), false);
+<span class="fc" id="L824">    }</span>
+
+    private boolean isBasicPokemon(ar.edu.utn.frc.tup.piii.cards.entity.Card card) {
+<span class="fc bfc" id="L827" title="All 2 branches covered.">        if (card == null) {</span>
+<span class="fc" id="L828">            return false;</span>
+        }
+<span class="pc bpc" id="L830" title="1 of 2 branches missed.">        boolean pokemon = &quot;Pokémon&quot;.equalsIgnoreCase(card.getSupertype())</span>
+<span class="fc bfc" id="L831" title="All 2 branches covered.">            || &quot;Pokemon&quot;.equalsIgnoreCase(card.getSupertype());</span>
+<span class="fc bfc" id="L832" title="All 2 branches covered.">        boolean basic = card.getSubtypes() != null</span>
+<span class="fc bfc" id="L833" title="All 2 branches covered.">            &amp;&amp; card.getSubtypes().stream().anyMatch(&quot;Basic&quot;::equalsIgnoreCase);</span>
+<span class="fc bfc" id="L834" title="All 2 branches covered.">        boolean restored = card.getSubtypes() != null</span>
+<span class="fc bfc" id="L835" title="All 2 branches covered.">            &amp;&amp; card.getSubtypes().stream().anyMatch(&quot;Restored&quot;::equalsIgnoreCase);</span>
+<span class="fc bfc" id="L836" title="All 2 branches covered.">        boolean noPreEvolution = card.getEvolvesFrom() == null</span>
+<span class="fc bfc" id="L837" title="All 2 branches covered.">            || card.getEvolvesFrom().isBlank();</span>
+<span class="fc bfc" id="L838" title="All 8 branches covered.">        return pokemon &amp;&amp; basic &amp;&amp; !restored &amp;&amp; noPreEvolution;</span>
+    }
+
+    /** Loads a fresh context with non-serializable fields re-injected, for the bot loop. */
+    private GameContext loadContextForBot(long gameId) {
+<span class="fc" id="L843">        GameContext ctx = snapshotRepo.loadLatest(gameId).orElse(null);</span>
+<span class="fc bfc" id="L844" title="All 2 branches covered.">        if (ctx == null) {</span>
+<span class="fc" id="L845">            return null;</span>
+        }
+<span class="fc" id="L847">        rehydrateContext(ctx);</span>
+<span class="fc" id="L848">        return ctx;</span>
+    }
+
+    private GameState buildStateByName(String name) {
+<span class="fc bfc" id="L852" title="All 8 branches covered.">        return switch (name) {</span>
+<span class="fc" id="L853">            case &quot;SETUP&quot; -&gt; new SetupState(new SecureRandomizer(), new CardMapper());</span>
+<span class="fc" id="L854">            case &quot;DRAW_PHASE&quot; -&gt; new DrawPhaseState(</span>
+                victoryChecker, new CardMapper(), registry, statusEffectManager);
+<span class="fc" id="L856">            case &quot;MAIN_PHASE&quot; -&gt; new MainPhaseState(</span>
+                new CardMapper(), registry, statusEffectManager);
+<span class="fc" id="L858">            case &quot;ATTACK_PHASE&quot; -&gt; new AttackPhaseState(</span>
+                null,
+                new AttackPipeline(registry, attackEffectRepo, new SecureRandomizer()),
+                registry,
+                statusEffectManager);
+<span class="fc" id="L863">            case &quot;END_PHASE&quot; -&gt; new EndPhaseState(statusEffectManager, registry);</span>
+<span class="fc" id="L864">            case &quot;AWAIT_PRIZE&quot; -&gt; new AwaitPrizeState(statusEffectManager, registry);</span>
+<span class="fc" id="L865">            case &quot;AWAIT_FIRST_PLAYER_CHOICE&quot; -&gt; new AwaitFirstPlayerChoiceState();</span>
+            default -&gt; {
+<span class="fc" id="L867">                log.warn(&quot;Unknown state name '{}' — defaulting to MAIN_PHASE&quot;, name);</span>
+<span class="fc" id="L868">                yield new MainPhaseState(new CardMapper(), registry, statusEffectManager);</span>
+            }
+        };
+    }
+
+    /**
+     * Frente A — Publishes a private STATE_SYNC event to each player carrying the
+     * sanitized GameStateDTO for their viewpoint. Lets the FE refresh its game state
+     * without doing an HTTP GET /state after every WS event.
+     *
+     * Sanitization is per-viewer (opponent hand/decks/prizes are hidden), so we emit
+     * one private event per player. STOMP discards messages for users without an active
+     * subscription, so emitting to the PVE bot is harmless.
+     *
+     * Frente C — When {@code txId} is non-null it is echoed in the payload so the FE
+     * can correlate the response with the originating action and release its pending lock.
+     */
+    private void publishStateSyncToBothPlayers(GameContext ctx) {
+<span class="fc" id="L886">        publishStateSyncToBothPlayers(ctx, null);</span>
+<span class="fc" id="L887">    }</span>
+
+    private void publishStateSyncToBothPlayers(GameContext ctx, String txId) {
+<span class="pc bpc" id="L890" title="1 of 2 branches missed.">        if (ctx.getPlayer1Id() != null) {</span>
+<span class="fc" id="L891">            publishStateSync(ctx, ctx.getPlayer1Id(), txId);</span>
+        }
+<span class="pc bpc" id="L893" title="1 of 2 branches missed.">        if (ctx.getPlayer2Id() != null) {</span>
+<span class="fc" id="L894">            publishStateSync(ctx, ctx.getPlayer2Id(), txId);</span>
+        }
+<span class="fc" id="L896">    }</span>
+
+    private void publishStateSync(GameContext ctx, Long viewerId, String txId) {
+<span class="fc" id="L899">        GameStateDTO state = sanitizeForPlayer(ctx, viewerId);</span>
+<span class="fc" id="L900">        java.util.Map&lt;String, Object&gt; payload = new java.util.HashMap&lt;&gt;();</span>
+<span class="fc" id="L901">        payload.put(&quot;state&quot;, state);</span>
+<span class="fc bfc" id="L902" title="All 2 branches covered.">        if (txId != null) {</span>
+<span class="fc" id="L903">            payload.put(&quot;txId&quot;, txId);</span>
+        }
+<span class="fc" id="L905">        GameEvent event = new GameEvent();</span>
+<span class="fc" id="L906">        event.setEventType(&quot;STATE_SYNC&quot;);</span>
+<span class="fc" id="L907">        event.setGameId(ctx.getGameId());</span>
+<span class="fc" id="L908">        event.setPayload(payload);</span>
+<span class="fc" id="L909">        event.setPrivateEvent(true);</span>
+<span class="fc" id="L910">        event.setPrivateTargetUserId(viewerId);</span>
+<span class="fc" id="L911">        eventPublisher.publish(event);</span>
+<span class="fc" id="L912">    }</span>
+
+    /** Extracts the optional Frente C correlation id from an action's extras map. */
+    private String extractTxId(GameAction action) {
+<span class="pc bpc" id="L916" title="1 of 4 branches missed.">        if (action == null || action.extra() == null) return null;</span>
+<span class="fc" id="L917">        Object raw = action.extra().get(&quot;txId&quot;);</span>
+<span class="fc bfc" id="L918" title="All 2 branches covered.">        return raw == null ? null : raw.toString();</span>
+    }
+
+    /**
+     * Frente B — Privately notifies the originating player that an action was
+     * rejected (validation failed, etc.) so its optimistic overlay can be rolled
+     * back and the pending UI lock released. Payload carries the same txId the
+     * client supplied plus a human-readable reason.
+     */
+    private void publishActionRejected(Long gameId, Long playerId, GameAction action, String reason) {
+<span class="pc bpc" id="L928" title="1 of 2 branches missed.">        if (playerId == null) return;</span>
+<span class="fc" id="L929">        String txId = extractTxId(action);</span>
+<span class="fc" id="L930">        java.util.Map&lt;String, Object&gt; payload = new java.util.HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L931" title="All 2 branches covered.">        if (txId != null) payload.put(&quot;txId&quot;, txId);</span>
+<span class="pc bpc" id="L932" title="1 of 2 branches missed.">        if (reason != null) payload.put(&quot;reason&quot;, reason);</span>
+<span class="pc bpc" id="L933" title="2 of 4 branches missed.">        if (action != null &amp;&amp; action.type() != null) {</span>
+<span class="fc" id="L934">            payload.put(&quot;actionType&quot;, action.type().name());</span>
+        }
+<span class="fc" id="L936">        GameEvent ev = new GameEvent();</span>
+<span class="fc" id="L937">        ev.setEventType(&quot;ACTION_REJECTED&quot;);</span>
+<span class="fc" id="L938">        ev.setGameId(gameId);</span>
+<span class="fc" id="L939">        ev.setPayload(payload);</span>
+<span class="fc" id="L940">        ev.setPrivateEvent(true);</span>
+<span class="fc" id="L941">        ev.setPrivateTargetUserId(playerId);</span>
+<span class="fc" id="L942">        eventPublisher.publish(ev);</span>
+<span class="fc" id="L943">    }</span>
+
+    private void publishMatchResult(Long gameId, PlayerMatchResult result) {
+<span class="fc" id="L946">        GameEvent event = new GameEvent();</span>
+<span class="fc" id="L947">        event.setEventType(&quot;MATCH_RESULT&quot;);</span>
+<span class="fc" id="L948">        event.setGameId(gameId);</span>
+<span class="fc" id="L949">        event.setPayload(result.toPayload());</span>
+<span class="fc" id="L950">        event.setPrivateEvent(true);</span>
+<span class="fc" id="L951">        event.setPrivateTargetUserId(result.userId());</span>
+<span class="fc" id="L952">        eventPublisher.publish(event);</span>
+<span class="fc" id="L953">    }</span>
+
+    private GameStateDTO sanitizeForPlayer(GameContext ctx, Long viewerId) {
+<span class="fc" id="L956">        GameStateDTO dto = GameStateDTO.fromContext(ctx);</span>
+<span class="fc" id="L957">        enrichTurnTimeoutState(dto, ctx);</span>
+
+        // Hide opponent hand; show only hand count
+<span class="pc bpc" id="L960" title="1 of 4 branches missed.">        if (ctx.getPlayer1Id() != null &amp;&amp; !ctx.getPlayer1Id().equals(viewerId)) {</span>
+<span class="pc bpc" id="L961" title="1 of 2 branches missed.">            int count = ctx.getBoard() != null</span>
+<span class="pc" id="L962">                ? ctx.getBoard().getBoard(ctx.getPlayer1Id()).getHand().size() : 0;</span>
+<span class="fc" id="L963">            dto.getPlayer1().setHand(null);</span>
+<span class="fc" id="L964">            dto.getPlayer1().setHandCount(count);</span>
+        }
+        // Deck: own deck visible to the owner (needed by Evosoda/Great Ball/Professor's
+        // Letter browser); always hidden for the opponent. Prizes always hidden.
+<span class="pc bpc" id="L968" title="2 of 4 branches missed.">        if (ctx.getBoard() != null &amp;&amp; ctx.getPlayer1Id() != null) {</span>
+<span class="fc bfc" id="L969" title="All 2 branches covered.">            if (!ctx.getPlayer1Id().equals(viewerId)) {</span>
+<span class="fc" id="L970">                dto.getPlayer1().setDeck(null);</span>
+            }
+<span class="fc" id="L972">            dto.getPlayer1().setDeckSize(ctx.getBoard().getBoard(ctx.getPlayer1Id()).getDeck().size());</span>
+<span class="fc" id="L973">            dto.getPlayer1().setPrizes(null);</span>
+<span class="fc" id="L974">            dto.getPlayer1().setPrizesCount(ctx.getBoard().getBoard(ctx.getPlayer1Id()).getPrizes().size());</span>
+        }
+
+<span class="pc bpc" id="L977" title="1 of 4 branches missed.">        if (ctx.getPlayer2Id() != null &amp;&amp; !ctx.getPlayer2Id().equals(viewerId)) {</span>
+<span class="pc bpc" id="L978" title="1 of 2 branches missed.">            int count = ctx.getBoard() != null</span>
+<span class="pc" id="L979">                ? ctx.getBoard().getBoard(ctx.getPlayer2Id()).getHand().size() : 0;</span>
+<span class="fc" id="L980">            dto.getPlayer2().setHand(null);</span>
+<span class="fc" id="L981">            dto.getPlayer2().setHandCount(count);</span>
+        }
+<span class="pc bpc" id="L983" title="2 of 4 branches missed.">        if (ctx.getBoard() != null &amp;&amp; ctx.getPlayer2Id() != null) {</span>
+<span class="fc bfc" id="L984" title="All 2 branches covered.">            if (!ctx.getPlayer2Id().equals(viewerId)) {</span>
+<span class="fc" id="L985">                dto.getPlayer2().setDeck(null);</span>
+            }
+<span class="fc" id="L987">            dto.getPlayer2().setDeckSize(ctx.getBoard().getBoard(ctx.getPlayer2Id()).getDeck().size());</span>
+<span class="fc" id="L988">            dto.getPlayer2().setPrizes(null);</span>
+<span class="fc" id="L989">            dto.getPlayer2().setPrizesCount(ctx.getBoard().getBoard(ctx.getPlayer2Id()).getPrizes().size());</span>
+        }
+
+        // Mulligan reveals: null out handCards for the mulligan player (they already see
+        // their own hand in player1/player2.hand); the opponent keeps the full list.
+<span class="fc bfc" id="L994" title="All 2 branches covered.">        if (dto.getPendingMulliganReveals() != null) {</span>
+<span class="fc" id="L995">            dto.getPendingMulliganReveals().forEach(r -&gt; {</span>
+<span class="fc bfc" id="L996" title="All 2 branches covered.">                if (viewerId.equals(r.getPlayerId())) {</span>
+<span class="fc" id="L997">                    r.setHandCards(null);</span>
+                }
+<span class="fc" id="L999">            });</span>
+        }
+
+<span class="pc bpc" id="L1002" title="1 of 2 branches missed.">        if (dto.getAwaitingDeckSearchPlayerId() == null</span>
+<span class="nc bnc" id="L1003" title="All 2 branches missed.">            || !dto.getAwaitingDeckSearchPlayerId().equals(viewerId)) {</span>
+<span class="fc" id="L1004">            dto.setPendingDeckSearch(null);</span>
+        }
+<span class="fc bfc" id="L1006" title="All 2 branches covered.">        if (dto.getAwaitingAttachSelectionPlayerId() == null</span>
+<span class="fc bfc" id="L1007" title="All 2 branches covered.">            || !dto.getAwaitingAttachSelectionPlayerId().equals(viewerId)) {</span>
+<span class="fc" id="L1008">            dto.setPendingDiscardEnergyAttach(null);</span>
+        }
+
+        // Annotate viewer's own board with unplayable item card IDs so the FE can
+        // disable them before the user attempts to play them (TCG &quot;no effect&quot; rule).
+<span class="pc bpc" id="L1013" title="2 of 4 branches missed.">        if (ctx.getBoard() != null &amp;&amp; ctx.getCardLookup() != null) {</span>
+<span class="pc bpc" id="L1014" title="1 of 4 branches missed.">            if (viewerId.equals(ctx.getPlayer1Id()) &amp;&amp; dto.getPlayer1() != null) {</span>
+<span class="fc" id="L1015">                dto.getPlayer1().setUnplayableItemCardIds(</span>
+                    ar.edu.utn.frc.tup.piii.game.engine.service.ItemPlayabilityEvaluator
+<span class="fc" id="L1017">                        .unplayableIds(ctx.getBoard().getBoard(ctx.getPlayer1Id()), ctx.getCardLookup()));</span>
+<span class="pc bpc" id="L1018" title="2 of 4 branches missed.">            } else if (viewerId.equals(ctx.getPlayer2Id()) &amp;&amp; dto.getPlayer2() != null) {</span>
+<span class="fc" id="L1019">                dto.getPlayer2().setUnplayableItemCardIds(</span>
+                    ar.edu.utn.frc.tup.piii.game.engine.service.ItemPlayabilityEvaluator
+<span class="fc" id="L1021">                        .unplayableIds(ctx.getBoard().getBoard(ctx.getPlayer2Id()), ctx.getCardLookup()));</span>
+            }
+        }
+
+<span class="fc" id="L1025">        return dto;</span>
+    }
+
+    private void enrichTurnTimeoutState(GameStateDTO dto, GameContext ctx) {
+<span class="fc" id="L1029">        dto.setTurnLimitSeconds(TURN_LIMIT_SECONDS);</span>
+<span class="fc" id="L1030">        dto.setTurnActionLimitSeconds(TURN_ACTION_LIMIT_SECONDS);</span>
+<span class="fc" id="L1031">        dto.setConsecutiveTimeoutLimit(CONSECUTIVE_TIMEOUTS_FOR_CONCEDE);</span>
+<span class="pc bpc" id="L1032" title="2 of 4 branches missed.">        if (ctx == null || ctx.getGameId() == null) {</span>
+<span class="nc" id="L1033">            dto.setConsecutiveTimeouts(Map.of());</span>
+<span class="nc" id="L1034">            return;</span>
+        }
+        try {
+<span class="fc" id="L1037">            Game game = gameRepository.findById(ctx.getGameId()).orElse(null);</span>
+<span class="fc bfc" id="L1038" title="All 2 branches covered.">            if (game == null) {</span>
+<span class="fc" id="L1039">                dto.setConsecutiveTimeouts(Map.of());</span>
+<span class="fc" id="L1040">                return;</span>
+            }
+<span class="fc bfc" id="L1042" title="All 2 branches covered.">            if (game.getNextTimeoutAt() != null) {</span>
+<span class="fc" id="L1043">                dto.setTurnTimeoutAt(game.getNextTimeoutAt()</span>
+<span class="fc" id="L1044">                    .atZone(ZoneId.systemDefault())</span>
+<span class="fc" id="L1045">                    .toInstant());</span>
+            }
+<span class="fc bfc" id="L1047" title="All 2 branches covered.">            if (game.getTurnDeadlineAt() != null) {</span>
+<span class="fc" id="L1048">                dto.setTurnActionDeadlineAt(game.getTurnDeadlineAt()</span>
+<span class="fc" id="L1049">                    .atZone(ZoneId.systemDefault())</span>
+<span class="fc" id="L1050">                    .toInstant());</span>
+<span class="pc bpc" id="L1051" title="1 of 4 branches missed.">            } else if (ctx.getTurnStartedAt() != null &amp;&amp; !ctx.isFinished()) {</span>
+<span class="nc" id="L1052">                dto.setTurnActionDeadlineAt(ctx.getTurnStartedAt().plusSeconds(TURN_ACTION_LIMIT_SECONDS));</span>
+            }
+<span class="fc" id="L1054">            java.util.Map&lt;Long, Integer&gt; timeouts = new java.util.HashMap&lt;&gt;();</span>
+<span class="pc bpc" id="L1055" title="1 of 2 branches missed.">            if (game.getPlayer1Id() != null) {</span>
+<span class="fc" id="L1056">                timeouts.put(game.getPlayer1Id(),</span>
+<span class="fc bfc" id="L1057" title="All 2 branches covered.">                    game.getConsecutiveTimeoutsP1() == null ? 0 : game.getConsecutiveTimeoutsP1());</span>
+            }
+<span class="pc bpc" id="L1059" title="1 of 2 branches missed.">            if (game.getPlayer2Id() != null) {</span>
+<span class="fc" id="L1060">                timeouts.put(game.getPlayer2Id(),</span>
+<span class="pc bpc" id="L1061" title="1 of 2 branches missed.">                    game.getConsecutiveTimeoutsP2() == null ? 0 : game.getConsecutiveTimeoutsP2());</span>
+            }
+<span class="fc" id="L1063">            dto.setConsecutiveTimeouts(timeouts);</span>
+<span class="fc" id="L1064">        } catch (RuntimeException ex) {</span>
+<span class="fc" id="L1065">            dto.setConsecutiveTimeouts(Map.of());</span>
+<span class="fc" id="L1066">            log.warn(&quot;Could not enrich timeout state for game {}: {}&quot;, ctx.getGameId(), ex.getMessage());</span>
+<span class="fc" id="L1067">        }</span>
+<span class="fc" id="L1068">    }</span>
+
+    // -------------------------------------------------------------------------
+    // Mulligan reveal timeout
+    // -------------------------------------------------------------------------
+
+    /**
+     * Schedules authoritative 10-second timers for any unacknowledged mulligan
+     * reveals in ctx. Also cancels timers for reveals that were already acknowledged.
+     * Called after every snapshot save during SETUP.
+     */
+    private void syncMulliganRevealTimers(Long gameId, GameContext ctx) {
+<span class="fc bfc" id="L1080" title="All 2 branches covered.">        if (!SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(ctx.getSetupSubPhase())) {</span>
+<span class="fc" id="L1081">            return;</span>
+        }
+<span class="fc" id="L1083">        Map&lt;Long, PendingMulliganReveal&gt; pendings = ctx.getPendingMulliganReveals();</span>
+<span class="pc bpc" id="L1084" title="1 of 2 branches missed.">        if (pendings == null) return;</span>
+<span class="fc bfc" id="L1085" title="All 2 branches covered.">        for (PendingMulliganReveal pending : pendings.values()) {</span>
+<span class="fc bfc" id="L1086" title="All 2 branches covered.">            if (pending.isAcknowledged()) {</span>
+<span class="fc" id="L1087">                cancelMulliganRevealTimer(pending.getRevealId());</span>
+<span class="pc bpc" id="L1088" title="1 of 2 branches missed.">            } else if (!pendingRevealTimers.containsKey(pending.getRevealId())</span>
+<span class="fc bfc" id="L1089" title="All 2 branches covered.">                       &amp;&amp; pending.getDeadlineEpochMs() &gt; 0) {</span>
+<span class="fc" id="L1090">                scheduleRevealTimer(gameId, pending.getRevealId(), pending.getDeadlineEpochMs());</span>
+            }
+<span class="fc" id="L1092">        }</span>
+<span class="fc" id="L1093">    }</span>
+
+    private void scheduleRevealTimer(Long gameId, String revealId, long deadlineEpochMs) {
+<span class="fc" id="L1096">        ScheduledFuture&lt;?&gt; future = taskScheduler.schedule(</span>
+<span class="nc" id="L1097">            () -&gt; processMulliganTimeout(gameId, revealId),</span>
+<span class="fc" id="L1098">            Instant.ofEpochMilli(deadlineEpochMs));</span>
+<span class="fc bfc" id="L1099" title="All 2 branches covered.">        if (future != null) {</span>
+<span class="fc" id="L1100">            pendingRevealTimers.put(revealId, future);</span>
+        }
+<span class="fc" id="L1102">    }</span>
+
+    private void cancelMulliganRevealTimer(String revealId) {
+<span class="fc" id="L1105">        ScheduledFuture&lt;?&gt; future = pendingRevealTimers.remove(revealId);</span>
+<span class="pc bpc" id="L1106" title="1 of 2 branches missed.">        if (future != null) {</span>
+<span class="nc" id="L1107">            future.cancel(false);</span>
+        }
+<span class="fc" id="L1109">    }</span>
+
+    /**
+     * Called by the scheduled timer when a mulligan reveal acknowledgement times out.
+     * Loads the snapshot to find the expected acknowledger and auto-sends MULLIGAN_ACK
+     * on their behalf so the ceremony can advance.
+     */
+    public void processMulliganTimeout(Long gameId, String revealId) {
+<span class="fc" id="L1117">        pendingRevealTimers.remove(revealId);</span>
+<span class="fc" id="L1118">        GameContext peek = snapshotRepo.loadLatest(gameId).orElse(null);</span>
+<span class="fc bfc" id="L1119" title="All 4 branches covered.">        if (peek == null || peek.isFinished()) return;</span>
+<span class="fc bfc" id="L1120" title="All 2 branches covered.">        if (!SetupSubPhase.MULLIGAN_REVEAL_PENDING.equals(peek.getSetupSubPhase())) return;</span>
+<span class="fc" id="L1121">        Map&lt;Long, PendingMulliganReveal&gt; pendings = peek.getPendingMulliganReveals();</span>
+<span class="fc bfc" id="L1122" title="All 2 branches covered.">        if (pendings == null) return;</span>
+<span class="fc" id="L1123">        PendingMulliganReveal pending = pendings.values().stream()</span>
+<span class="fc bfc" id="L1124" title="All 4 branches covered.">            .filter(p -&gt; revealId.equals(p.getRevealId()) &amp;&amp; !p.isAcknowledged())</span>
+<span class="fc" id="L1125">            .findFirst().orElse(null);</span>
+<span class="fc bfc" id="L1126" title="All 2 branches covered.">        if (pending == null) return;</span>
+<span class="fc" id="L1127">        Long ackerId = peek.getOpponentId(pending.getPlayerId());</span>
+<span class="fc bfc" id="L1128" title="All 2 branches covered.">        if (ackerId == null) return;</span>
+<span class="fc" id="L1129">        log.info(&quot;Mulligan reveal timeout: auto-ACKing revealId={} game={}&quot;, revealId, gameId);</span>
+<span class="fc" id="L1130">        processActionInternal(gameId, ackerId, new GameAction(</span>
+            ActionType.MULLIGAN_ACK, ackerId, null, null, null,
+<span class="fc" id="L1132">            Map.of(&quot;revealId&quot;, revealId)</span>
+        ), true);
+<span class="fc" id="L1134">    }</span>
+
+    // -------------------------------------------------------------------------
+    // Turn timeout handling
+    // -------------------------------------------------------------------------
+
+    /**
+     * Persists timeout deadlines to the games table so TurnTimeoutJob can pick
+     * expired turns up. Called after every successful action and on game initialization.
+     *
+     * Rules:
+     *  - Game finished → clear deadlines.
+     *  - No active turn player → clear deadlines.
+     *  - next_timeout_at is the anti-stall safety window and renews after each valid action.
+     *  - turn_deadline_at is the visible 90s hard turn cap and is based on turnStartedAt.
+     */
+    private void persistTurnDeadline(GameContext ctx) {
+<span class="pc bpc" id="L1151" title="2 of 4 branches missed.">        if (ctx == null || ctx.getGameId() == null) {</span>
+<span class="nc" id="L1152">            return;</span>
+        }
+        try {
+<span class="fc" id="L1155">            Game game = gameRepository.findById(ctx.getGameId()).orElse(null);</span>
+<span class="fc bfc" id="L1156" title="All 2 branches covered.">            if (game == null) {</span>
+<span class="fc" id="L1157">                return;</span>
+            }
+<span class="fc bfc" id="L1159" title="All 4 branches covered.">            if (ctx.isFinished() || ctx.getCurrentTurnPlayerId() == null) {</span>
+<span class="fc" id="L1160">                game.setNextTimeoutAt(null);</span>
+<span class="fc" id="L1161">                game.setTurnDeadlineAt(null);</span>
+            } else {
+<span class="fc" id="L1163">                game.setNextTimeoutAt(java.time.LocalDateTime.now().plusSeconds(TURN_LIMIT_SECONDS));</span>
+<span class="fc bfc" id="L1164" title="All 2 branches covered.">                if (ctx.getTurnStartedAt() != null) {</span>
+<span class="fc" id="L1165">                    game.setTurnDeadlineAt(java.time.LocalDateTime.ofInstant(</span>
+<span class="fc" id="L1166">                        ctx.getTurnStartedAt().plusSeconds(TURN_ACTION_LIMIT_SECONDS),</span>
+<span class="fc" id="L1167">                        ZoneId.systemDefault()));</span>
+                } else {
+<span class="fc" id="L1169">                    game.setTurnDeadlineAt(null);</span>
+                }
+            }
+<span class="fc" id="L1172">            game.setCurrentTurnPlayerId(ctx.getCurrentTurnPlayerId());</span>
+<span class="fc" id="L1173">            game.setTurnNumber(ctx.getTurnNumber());</span>
+<span class="fc" id="L1174">            gameRepository.save(game);</span>
+<span class="fc" id="L1175">        } catch (RuntimeException ex) {</span>
+            // Defensive: never let timeout-tracking break gameplay.
+<span class="fc" id="L1177">            log.warn(&quot;persistTurnDeadline failed for game {}: {}&quot;, ctx.getGameId(), ex.getMessage());</span>
+<span class="fc" id="L1178">        }</span>
+<span class="fc" id="L1179">    }</span>
+
+    /**
+     * Closes games stuck in SETUP whose deadline expired more than
+     * {@link #SETUP_ABANDON_GRACE_MINUTES} ago. These are usually rows the user
+     * created and never finished placing (closing the tab before CONFIRM_SETUP).
+     *
+     * The regular {@link #processTurnTimeouts()} cannot retire them because it
+     * skips rows with {@code currentTurnPlayerId == null}, which is exactly the
+     * shape of a stuck SETUP game.
+     *
+     * Each closure is its own transaction — one row failing doesn't poison the
+     * batch. We don't send STATE_SYNC / GAME_OVER on cleanup: the game is dead
+     * silently and no one is listening anymore.
+     */
+    public int cleanupAbandonedSetupGames() {
+<span class="fc" id="L1195">        java.time.LocalDateTime cutoff = java.time.LocalDateTime.now()</span>
+<span class="fc" id="L1196">            .minusMinutes(SETUP_ABANDON_GRACE_MINUTES);</span>
+        List&lt;Game&gt; stuck;
+        try {
+<span class="fc" id="L1199">            stuck = gameRepository</span>
+<span class="fc" id="L1200">                .findByStatusAndTurnNumberAndCurrentTurnPlayerIdIsNullAndNextTimeoutAtLessThan(</span>
+                    &quot;ACTIVE&quot;, 0, cutoff);
+<span class="fc" id="L1202">        } catch (RuntimeException ex) {</span>
+<span class="fc" id="L1203">            log.warn(&quot;cleanupAbandonedSetupGames query failed: {}&quot;, ex.getMessage());</span>
+<span class="fc" id="L1204">            return 0;</span>
+<span class="fc" id="L1205">        }</span>
+<span class="fc" id="L1206">        int closed = 0;</span>
+<span class="fc bfc" id="L1207" title="All 2 branches covered.">        for (Game g : stuck) {</span>
+            try {
+                // status = ABANDONED is a distinct terminal state in the
+                // chk_g_status constraint. We use it instead of FINISHED so
+                // leaderboard / ELO / stats queries that filter by FINISHED
+                // never pick these up — they represent matches that never
+                // actually started, not real games. end_reason stays null
+                // because the chk_g_reason CHECK does not include a SETUP-
+                // specific reason and the status alone is unambiguous.
+<span class="fc" id="L1216">                g.setStatus(&quot;ABANDONED&quot;);</span>
+<span class="fc" id="L1217">                g.setEndedAt(java.time.LocalDateTime.now());</span>
+<span class="fc" id="L1218">                g.setNextTimeoutAt(null);</span>
+<span class="fc" id="L1219">                g.setTurnDeadlineAt(null);</span>
+<span class="fc" id="L1220">                gameRepository.save(g);</span>
+<span class="fc" id="L1221">                closed++;</span>
+<span class="fc" id="L1222">            } catch (RuntimeException ex) {</span>
+<span class="fc" id="L1223">                log.warn(&quot;Failed to close abandoned setup game {}: {}&quot;, g.getId(), ex.getMessage());</span>
+<span class="fc" id="L1224">            }</span>
+<span class="fc" id="L1225">        }</span>
+<span class="fc bfc" id="L1226" title="All 2 branches covered.">        if (closed &gt; 0) {</span>
+<span class="fc" id="L1227">            log.info(&quot;Closed {} abandoned SETUP games (cutoff={})&quot;, closed, cutoff);</span>
+        }
+<span class="fc" id="L1229">        return closed;</span>
+    }
+
+    /**
+     * Called by TurnTimeoutJob every few seconds. Acquires the singleton timeout
+     * lock, ends turns whose visible 90s clock expired, then applies the 120s
+     * anti-stall timeout for games still stuck after valid-action renewal.
+     */
+    public void processTurnTimeouts() {
+<span class="fc" id="L1238">        Lock lock = lockRegistry.obtain(timeoutLockKey);</span>
+<span class="fc bfc" id="L1239" title="All 2 branches covered.">        if (!lock.tryLock()) {</span>
+<span class="fc" id="L1240">            return; // another instance is processing</span>
+        }
+        try {
+<span class="fc" id="L1243">            processExpiredTurnDeadlines();</span>
+<span class="fc" id="L1244">            processExpiredAntiStallTimeouts();</span>
+        } finally {
+<span class="fc" id="L1246">            lock.unlock();</span>
+        }
+<span class="fc" id="L1248">    }</span>
+
+    private void processExpiredTurnDeadlines() {
+<span class="fc" id="L1251">        List&lt;Game&gt; expired = gameRepository.findByStatusAndTurnDeadlineAtLessThanEqual(</span>
+<span class="fc" id="L1252">            &quot;ACTIVE&quot;, java.time.LocalDateTime.now());</span>
+<span class="fc bfc" id="L1253" title="All 2 branches covered.">        for (Game game : expired) {</span>
+<span class="fc" id="L1254">            Long currentPlayerId = game.getCurrentTurnPlayerId();</span>
+<span class="pc bpc" id="L1255" title="1 of 2 branches missed.">            if (currentPlayerId == null) {</span>
+<span class="nc" id="L1256">                continue;</span>
+            }
+            try {
+<span class="fc" id="L1259">                forceEndTurnOnTurnDeadline(game, currentPlayerId);</span>
+<span class="nc" id="L1260">            } catch (RuntimeException ex) {</span>
+<span class="nc" id="L1261">                log.warn(&quot;Turn deadline force-end failed for game {}: {}&quot;, game.getId(), ex.getMessage());</span>
+<span class="fc" id="L1262">            }</span>
+<span class="fc" id="L1263">        }</span>
+<span class="fc" id="L1264">    }</span>
+
+    private void processExpiredAntiStallTimeouts() {
+<span class="fc" id="L1267">        List&lt;Game&gt; expired = gameRepository.findByStatusAndNextTimeoutAtLessThanEqual(</span>
+<span class="fc" id="L1268">            &quot;ACTIVE&quot;, java.time.LocalDateTime.now());</span>
+<span class="fc bfc" id="L1269" title="All 2 branches covered.">        for (Game game : expired) {</span>
+<span class="fc" id="L1270">            Long currentPlayerId = game.getCurrentTurnPlayerId();</span>
+<span class="fc bfc" id="L1271" title="All 2 branches covered.">            if (currentPlayerId == null) {</span>
+                // No active turn (e.g. SETUP or AWAIT_FIRST_PLAYER_CHOICE).
+                // If a player's reconnection window just expired, auto-concede them
+                // so the waiting player gets their win instead of being stuck forever.
+<span class="fc" id="L1275">                Long disconnectedPlayerId = game.getDisconnectedPlayerId();</span>
+<span class="pc bpc" id="L1276" title="1 of 2 branches missed.">                if (disconnectedPlayerId != null) {</span>
+<span class="nc" id="L1277">                    log.info(&quot;Reconnection window expired during pre-turn phase: CONCEDE game={} player={}&quot;,</span>
+<span class="nc" id="L1278">                        game.getId(), disconnectedPlayerId);</span>
+<span class="nc" id="L1279">                    game.setNextTimeoutAt(null);</span>
+<span class="nc" id="L1280">                    game.setTurnDeadlineAt(null);</span>
+<span class="nc" id="L1281">                    gameRepository.save(game);</span>
+                    try {
+<span class="nc" id="L1283">                        processAction(game.getId(), disconnectedPlayerId,</span>
+                            new GameAction(ActionType.CONCEDE, disconnectedPlayerId, null, null, null, null));
+<span class="nc" id="L1285">                    } catch (RuntimeException ex) {</span>
+<span class="nc" id="L1286">                        log.warn(&quot;Pre-turn CONCEDE failed for game {} player {}: {}&quot;,</span>
+<span class="nc" id="L1287">                            game.getId(), disconnectedPlayerId, ex.getMessage());</span>
+<span class="nc" id="L1288">                        game.setNextTimeoutAt(java.time.LocalDateTime.now().plusSeconds(30));</span>
+<span class="nc" id="L1289">                        gameRepository.save(game);</span>
+<span class="nc" id="L1290">                    }</span>
+                }
+                continue;
+            }
+            try {
+<span class="fc" id="L1295">                forceEndTurnOnTimeout(game, currentPlayerId);</span>
+<span class="fc" id="L1296">            } catch (RuntimeException ex) {</span>
+<span class="fc" id="L1297">                log.warn(&quot;Timeout force-end failed for game {}: {}&quot;, game.getId(), ex.getMessage());</span>
+<span class="fc" id="L1298">            }</span>
+<span class="fc" id="L1299">        }</span>
+<span class="fc" id="L1300">    }</span>
+
+    /**
+     * Clears the consecutive-timeout counter for the player who just made a
+     * real move. Without this, the counter only grows turn after turn and
+     * eventually CONCEDEs an engaged player. Side-effects on the games table
+     * are best-effort: never let counter bookkeeping break gameplay.
+     */
+    private void resetConsecutiveTimeoutCounterFor(Long gameId, Long playerId) {
+<span class="pc bpc" id="L1309" title="2 of 4 branches missed.">        if (gameId == null || playerId == null) {</span>
+<span class="nc" id="L1310">            return;</span>
+        }
+        try {
+<span class="fc" id="L1313">            Game game = gameRepository.findById(gameId).orElse(null);</span>
+<span class="fc bfc" id="L1314" title="All 2 branches covered.">            if (game == null) {</span>
+<span class="fc" id="L1315">                return;</span>
+            }
+<span class="fc" id="L1317">            boolean dirty = false;</span>
+<span class="fc bfc" id="L1318" title="All 2 branches covered.">            if (playerId.equals(game.getPlayer1Id())</span>
+<span class="fc bfc" id="L1319" title="All 2 branches covered.">                &amp;&amp; game.getConsecutiveTimeoutsP1() != null</span>
+<span class="fc bfc" id="L1320" title="All 2 branches covered.">                &amp;&amp; game.getConsecutiveTimeoutsP1() &gt; 0) {</span>
+<span class="fc" id="L1321">                game.setConsecutiveTimeoutsP1(0);</span>
+<span class="fc" id="L1322">                dirty = true;</span>
+<span class="fc bfc" id="L1323" title="All 2 branches covered.">            } else if (playerId.equals(game.getPlayer2Id())</span>
+<span class="pc bpc" id="L1324" title="1 of 2 branches missed.">                &amp;&amp; game.getConsecutiveTimeoutsP2() != null</span>
+<span class="fc bfc" id="L1325" title="All 2 branches covered.">                &amp;&amp; game.getConsecutiveTimeoutsP2() &gt; 0) {</span>
+<span class="fc" id="L1326">                game.setConsecutiveTimeoutsP2(0);</span>
+<span class="fc" id="L1327">                dirty = true;</span>
+            }
+<span class="fc bfc" id="L1329" title="All 2 branches covered.">            if (dirty) {</span>
+<span class="fc" id="L1330">                gameRepository.save(game);</span>
+            }
+<span class="nc" id="L1332">        } catch (RuntimeException ex) {</span>
+<span class="nc" id="L1333">            log.warn(&quot;resetConsecutiveTimeoutCounterFor failed for game {} player {}: {}&quot;,</span>
+<span class="nc" id="L1334">                gameId, playerId, ex.getMessage());</span>
+<span class="fc" id="L1335">        }</span>
+<span class="fc" id="L1336">    }</span>
+
+    private void forceEndTurnOnTimeout(Game game, Long currentPlayerId) {
+<span class="fc" id="L1339">        forceEndTurnAfterExpiredDeadline(game, currentPlayerId, true);</span>
+<span class="fc" id="L1340">    }</span>
+
+    private void forceEndTurnOnTurnDeadline(Game game, Long currentPlayerId) {
+<span class="fc" id="L1343">        forceEndTurnAfterExpiredDeadline(game, currentPlayerId, false);</span>
+<span class="fc" id="L1344">    }</span>
+
+    private void forceEndTurnAfterExpiredDeadline(Game game, Long currentPlayerId, boolean antiStallTimeout) {
+<span class="fc" id="L1347">        Long gameId = game.getId();</span>
+
+        // Reconnection-window expiry: if the timed-out player is the disconnected one
+        // and they haven't come back within the grace window, they lose by CONCEDE.
+<span class="fc bfc" id="L1351" title="All 2 branches covered.">        boolean disconnectedExpired = game.getDisconnectedPlayerId() != null</span>
+<span class="pc bpc" id="L1352" title="1 of 2 branches missed.">            &amp;&amp; game.getDisconnectedPlayerId().equals(currentPlayerId);</span>
+
+<span class="fc bfc" id="L1354" title="All 4 branches covered.">        if (antiStallTimeout &amp;&amp; disconnectedExpired) {</span>
+<span class="fc" id="L1355">            log.info(&quot;Reconnection window expired: CONCEDE game={} player={}&quot;, gameId, currentPlayerId);</span>
+<span class="fc" id="L1356">            game.setNextTimeoutAt(null);</span>
+<span class="fc" id="L1357">            game.setTurnDeadlineAt(null);</span>
+<span class="fc" id="L1358">            gameRepository.save(game);</span>
+<span class="fc" id="L1359">            processAction(gameId, currentPlayerId,</span>
+                new GameAction(ActionType.CONCEDE, currentPlayerId, null, null, null, null));
+<span class="fc" id="L1361">            return;</span>
+        }
+
+        // If the timed-out player owes a bench-target selection, auto-pick at random
+        // so the pipeline can finish. END_TURN cannot fire while awaitingBenchSelection
+        // is set — the next tick will pick up the (now-resumed) turn and force END_TURN.
+<span class="fc" id="L1367">        GameContext ctxSnapshot = snapshotRepo.loadLatest(gameId).orElse(null);</span>
+<span class="pc bpc" id="L1368" title="1 of 2 branches missed.">        if (ctxSnapshot != null</span>
+<span class="fc bfc" id="L1369" title="All 2 branches covered.">            &amp;&amp; ctxSnapshot.isAwaitingBenchSelection()</span>
+<span class="pc bpc" id="L1370" title="1 of 2 branches missed.">            &amp;&amp; currentPlayerId.equals(ctxSnapshot.getAwaitingBenchSelectionPlayerId())</span>
+<span class="pc bpc" id="L1371" title="1 of 2 branches missed.">            &amp;&amp; ctxSnapshot.getPendingBenchDamage() != null) {</span>
+<span class="fc" id="L1372">            List&lt;ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon&gt; bench =</span>
+<span class="fc" id="L1373">                ctxSnapshot.getOpponentBoard(currentPlayerId).getBench();</span>
+<span class="fc" id="L1374">            int count = ctxSnapshot.getPendingBenchDamage().getCount();</span>
+<span class="fc" id="L1375">            List&lt;ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon&gt; shuffled =</span>
+                new java.util.ArrayList&lt;&gt;(bench);
+<span class="fc" id="L1377">            java.util.Collections.shuffle(shuffled);</span>
+<span class="fc" id="L1378">            List&lt;String&gt; picks = shuffled.stream()</span>
+<span class="fc" id="L1379">                .limit(count)</span>
+<span class="fc" id="L1380">                .map(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getInstanceId)</span>
+<span class="fc" id="L1381">                .toList();</span>
+<span class="fc" id="L1382">            log.info(&quot;{}: auto-picking bench targets for game={} player={}&quot;,</span>
+<span class="pc bpc" id="L1383" title="1 of 2 branches missed.">                antiStallTimeout ? &quot;Turn timeout&quot; : &quot;Turn deadline&quot;, gameId, currentPlayerId);</span>
+<span class="fc" id="L1384">            processAction(gameId, currentPlayerId, new GameAction(</span>
+                ActionType.SELECT_BENCH_TARGETS, currentPlayerId, null, null, null,
+<span class="fc" id="L1386">                Map.of(&quot;selectedInstanceIds&quot;, picks)));</span>
+<span class="fc" id="L1387">            return;</span>
+        }
+
+        // Symmetric path for a pending Seafaring-style attach: auto-distribute
+        // randomly so the pipeline can finish and the turn can end.
+<span class="pc bpc" id="L1392" title="1 of 2 branches missed.">        if (ctxSnapshot != null</span>
+<span class="fc bfc" id="L1393" title="All 2 branches covered.">            &amp;&amp; ctxSnapshot.isAwaitingAttachSelection()</span>
+<span class="pc bpc" id="L1394" title="1 of 2 branches missed.">            &amp;&amp; currentPlayerId.equals(ctxSnapshot.getAwaitingAttachSelectionPlayerId())</span>
+<span class="pc bpc" id="L1395" title="1 of 2 branches missed.">            &amp;&amp; ctxSnapshot.getPendingDiscardEnergyAttach() != null) {</span>
+<span class="fc" id="L1396">            var ownBench = ctxSnapshot.getPlayerBoard(currentPlayerId).getBench();</span>
+<span class="fc" id="L1397">            int count = ctxSnapshot.getPendingDiscardEnergyAttach().getCount();</span>
+<span class="pc bpc" id="L1398" title="2 of 6 branches missed.">            if (ownBench != null &amp;&amp; !ownBench.isEmpty() &amp;&amp; count &gt; 0) {</span>
+<span class="fc" id="L1399">                List&lt;ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon&gt; shuffled =</span>
+                    new java.util.ArrayList&lt;&gt;(ownBench);
+<span class="fc" id="L1401">                java.util.Collections.shuffle(shuffled);</span>
+<span class="fc" id="L1402">                List&lt;String&gt; picks = new java.util.ArrayList&lt;&gt;(count);</span>
+<span class="fc bfc" id="L1403" title="All 2 branches covered.">                for (int i = 0; i &lt; count; i++) {</span>
+<span class="fc" id="L1404">                    picks.add(shuffled.get(i % shuffled.size()).getInstanceId());</span>
+                }
+<span class="fc" id="L1406">                log.info(&quot;{}: auto-picking attach targets for game={} player={}&quot;,</span>
+<span class="pc bpc" id="L1407" title="1 of 2 branches missed.">                    antiStallTimeout ? &quot;Turn timeout&quot; : &quot;Turn deadline&quot;, gameId, currentPlayerId);</span>
+<span class="pc" id="L1408">                processAction(gameId, currentPlayerId, new GameAction(</span>
+                    ActionType.SELECT_ATTACH_TARGETS, currentPlayerId, null, null, null,
+<span class="fc" id="L1410">                    Map.of(&quot;selectedInstanceIds&quot;, picks)));</span>
+<span class="nc" id="L1411">                return;</span>
+            }
+        }
+
+        // Symmetric path for a pending switch (Rapid Spin et al.): auto-pick a
+        // random live bench Pokémon so the queue drains and the turn can end.
+<span class="pc bpc" id="L1417" title="1 of 2 branches missed.">        if (ctxSnapshot != null</span>
+<span class="fc bfc" id="L1418" title="All 2 branches covered.">            &amp;&amp; ctxSnapshot.isAwaitingSwitchSelection()</span>
+<span class="pc bpc" id="L1419" title="1 of 2 branches missed.">            &amp;&amp; currentPlayerId.equals(ctxSnapshot.getAwaitingSwitchPlayerId())) {</span>
+<span class="fc" id="L1420">            var ownBench = ctxSnapshot.getPlayerBoard(currentPlayerId).getBench();</span>
+<span class="fc" id="L1421">            List&lt;ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon&gt; alive =</span>
+                new java.util.ArrayList&lt;&gt;();
+<span class="fc bfc" id="L1423" title="All 2 branches covered.">            for (var p : ownBench) {</span>
+<span class="pc bpc" id="L1424" title="1 of 4 branches missed.">                if (p != null &amp;&amp; p.getCurrentHp() &gt; 0) alive.add(p);</span>
+<span class="fc" id="L1425">            }</span>
+<span class="fc bfc" id="L1426" title="All 2 branches covered.">            if (!alive.isEmpty()) {</span>
+<span class="fc" id="L1427">                java.util.Collections.shuffle(alive);</span>
+<span class="fc" id="L1428">                String picked = alive.get(0).getInstanceId();</span>
+<span class="fc" id="L1429">                log.info(&quot;{}: auto-picking switch target for game={} player={}&quot;,</span>
+<span class="pc bpc" id="L1430" title="1 of 2 branches missed.">                    antiStallTimeout ? &quot;Turn timeout&quot; : &quot;Turn deadline&quot;, gameId, currentPlayerId);</span>
+<span class="fc" id="L1431">                processAction(gameId, currentPlayerId, new GameAction(</span>
+                    ActionType.SELECT_SWITCH_TARGET, currentPlayerId, null, picked, null,
+<span class="fc" id="L1433">                    Map.of(&quot;targetInstanceId&quot;, picked)));</span>
+<span class="fc" id="L1434">                return;</span>
+            }
+            // Defensive: nothing live to pick. Force the queue to drop the head
+            // (engine's handleSelectSwitchTarget would have done the same) via a
+            // best-effort save; next tick will fall through to force END_TURN.
+<span class="fc" id="L1439">            log.warn(&quot;Turn timeout with awaitingSwitchSelection but no live bench: clearing queue game={} player={}&quot;,</span>
+                gameId, currentPlayerId);
+<span class="fc" id="L1441">            ctxSnapshot.getPendingSwitches().poll();</span>
+<span class="fc bfc" id="L1442" title="All 2 branches covered.">            if (ctxSnapshot.getPendingSwitches().isEmpty()) {</span>
+<span class="fc" id="L1443">                ctxSnapshot.setAwaitingSwitchSelection(false);</span>
+<span class="fc" id="L1444">                ctxSnapshot.setAwaitingSwitchPlayerId(null);</span>
+            } else {
+<span class="fc" id="L1446">                ctxSnapshot.setAwaitingSwitchPlayerId(ctxSnapshot.getPendingSwitches().peek().getPlayerId());</span>
+            }
+<span class="fc" id="L1448">            snapshotRepo.save(gameId, ctxSnapshot);</span>
+<span class="fc" id="L1449">            return;</span>
+        }
+
+        // Bump consecutive-timeout counter on the player who timed out
+        int updatedCount;
+<span class="fc bfc" id="L1454" title="All 2 branches covered.">        if (currentPlayerId.equals(game.getPlayer1Id())) {</span>
+<span class="fc bfc" id="L1455" title="All 2 branches covered.">            updatedCount = (game.getConsecutiveTimeoutsP1() == null ? 0 : game.getConsecutiveTimeoutsP1()) + 1;</span>
+<span class="fc" id="L1456">            game.setConsecutiveTimeoutsP1(updatedCount);</span>
+<span class="fc bfc" id="L1457" title="All 2 branches covered.">        } else if (currentPlayerId.equals(game.getPlayer2Id())) {</span>
+<span class="fc bfc" id="L1458" title="All 2 branches covered.">            updatedCount = (game.getConsecutiveTimeoutsP2() == null ? 0 : game.getConsecutiveTimeoutsP2()) + 1;</span>
+<span class="fc" id="L1459">            game.setConsecutiveTimeoutsP2(updatedCount);</span>
+        } else {
+<span class="fc" id="L1461">            updatedCount = 0;</span>
+        }
+        // Clear the deadline before processing so a slow END_TURN doesn't get
+        // re-picked-up by the next tick.
+<span class="fc" id="L1465">        game.setNextTimeoutAt(null);</span>
+<span class="fc" id="L1466">        game.setTurnDeadlineAt(null);</span>
+<span class="fc" id="L1467">        gameRepository.save(game);</span>
+
+        // After CONSECUTIVE_TIMEOUTS_FOR_CONCEDE consecutive timeouts, retire
+        // the game by CONCEDE. Closes silently-abandoned PVE matches (closing
+        // the tab on a bot game never triggers a disconnect, so without this
+        // they stayed ACTIVE forever and the timeout tick kept pumping
+        // STATE_SYNC events into the user's other sessions — that's the bug
+        // reproduced in bugCodemon.mov, with PVE zombies cross-talking).
+<span class="fc bfc" id="L1475" title="All 2 branches covered.">        if (updatedCount &gt;= CONSECUTIVE_TIMEOUTS_FOR_CONCEDE) {</span>
+<span class="fc" id="L1476">            log.info(&quot;Turn timeout: {} consecutive — auto-CONCEDE game={} player={}&quot;,</span>
+<span class="fc" id="L1477">                updatedCount, gameId, currentPlayerId);</span>
+<span class="fc" id="L1478">            processAction(gameId, currentPlayerId,</span>
+                new GameAction(ActionType.CONCEDE, currentPlayerId, null, null, null, null));
+<span class="fc" id="L1480">            return;</span>
+        }
+
+<span class="fc" id="L1483">        log.info(&quot;Turn timeout: forcing END_TURN for game={} player={} (consecutive={})&quot;,</span>
+<span class="fc" id="L1484">            gameId, currentPlayerId, updatedCount);</span>
+
+<span class="fc" id="L1486">        eventPublisher.publish(GameEvent.builder()</span>
+<span class="fc" id="L1487">            .eventType(&quot;TURN_TIMEOUT&quot;)</span>
+<span class="fc" id="L1488">            .gameId(gameId)</span>
+<span class="fc" id="L1489">            .payload(Map.of(</span>
+                &quot;playerId&quot;, currentPlayerId,
+<span class="fc" id="L1491">                &quot;consecutiveTimeouts&quot;, updatedCount,</span>
+<span class="fc" id="L1492">                &quot;consecutiveTimeoutLimit&quot;, CONSECUTIVE_TIMEOUTS_FOR_CONCEDE</span>
+            ))
+<span class="fc" id="L1494">            .build());</span>
+
+<span class="fc" id="L1496">        GameAction endTurn = new GameAction(</span>
+            ActionType.END_TURN, currentPlayerId, null, null, null, null);
+<span class="nc" id="L1498">        processAction(gameId, currentPlayerId, endTurn);</span>
+<span class="nc" id="L1499">    }</span>
+
+    // -------------------------------------------------------------------------
+    // Reconnection handling
+    // -------------------------------------------------------------------------
+
+    /**
+     * Called when a player disconnects. Under the game lock:
+     *  - Records {@code disconnectedPlayerId} + {@code disconnectStartedAt}.
+     *  - Saves the remaining-turn-time so we can restore it on reconnect.
+     *  - Caps {@code nextTimeoutAt} at {@code now + grace window} — within that
+     *    window the player can reconnect; if not, the timeout job CONCEDEs them.
+     *  - Emits {@code PLAYER_DISCONNECTED}.
+     */
+    public void handleDisconnection(Long gameId, Long playerId) {
+<span class="fc bfc" id="L1514" title="All 4 branches covered.">        if (gameId == null || playerId == null) return;</span>
+<span class="fc" id="L1515">        Lock lock = lockRegistry.obtain(lockPrefix + gameId);</span>
+<span class="fc" id="L1516">        lock.lock();</span>
+        try {
+<span class="fc" id="L1518">            Game game = gameRepository.findById(gameId).orElse(null);</span>
+<span class="fc bfc" id="L1519" title="All 4 branches covered.">            if (game == null || !&quot;ACTIVE&quot;.equals(game.getStatus())) return;</span>
+<span class="pc bpc" id="L1520" title="1 of 4 branches missed.">            if (!playerId.equals(game.getPlayer1Id()) &amp;&amp; !playerId.equals(game.getPlayer2Id())) return;</span>
+<span class="fc bfc" id="L1521" title="All 2 branches covered.">            if (playerId.equals(game.getDisconnectedPlayerId())) return; // already marked</span>
+
+<span class="fc" id="L1523">            java.time.LocalDateTime now = java.time.LocalDateTime.now();</span>
+<span class="fc" id="L1524">            java.time.LocalDateTime graceDeadline = now.plusSeconds(</span>
+                ar.edu.utn.frc.tup.piii.shared.presence.PresenceConstants.PRESENCE_TTL_SECONDS);
+
+<span class="fc" id="L1527">            game.setDisconnectedPlayerId(playerId);</span>
+<span class="fc" id="L1528">            game.setDisconnectStartedAt(now);</span>
+            // Cap the timeout at the reconnection window — if it was sooner, leave it.
+<span class="fc bfc" id="L1530" title="All 4 branches covered.">            if (game.getNextTimeoutAt() == null || game.getNextTimeoutAt().isAfter(graceDeadline)) {</span>
+<span class="fc" id="L1531">                game.setNextTimeoutAt(graceDeadline);</span>
+            }
+<span class="fc" id="L1533">            gameRepository.save(game);</span>
+
+<span class="fc" id="L1535">            eventPublisher.publish(GameEvent.builder()</span>
+<span class="fc" id="L1536">                .eventType(&quot;PLAYER_DISCONNECTED&quot;)</span>
+<span class="fc" id="L1537">                .gameId(gameId)</span>
+<span class="fc" id="L1538">                .payload(Map.of(</span>
+                    &quot;playerId&quot;, playerId,
+<span class="fc" id="L1540">                    &quot;graceSeconds&quot;, ar.edu.utn.frc.tup.piii.shared.presence.PresenceConstants.PRESENCE_TTL_SECONDS))</span>
+<span class="fc" id="L1541">                .build());</span>
+<span class="fc" id="L1542">        } catch (RuntimeException ex) {</span>
+<span class="fc" id="L1543">            log.warn(&quot;handleDisconnection failed for game {} player {}: {}&quot;, gameId, playerId, ex.getMessage());</span>
+        } finally {
+<span class="fc" id="L1545">            lock.unlock();</span>
+        }
+<span class="fc" id="L1547">    }</span>
+
+    /**
+     * Called when a disconnected player comes back. Under the game lock:
+     *  - Clears {@code disconnectedPlayerId} + {@code disconnectStartedAt}.
+     *  - Restores the per-turn deadline based on remaining time of the active turn
+     *    (the briefing requires the turn timer to resume, not restart).
+     *  - Emits {@code PLAYER_RECONNECTED}.
+     */
+    public void handleReconnection(Long gameId, Long playerId) {
+<span class="fc bfc" id="L1557" title="All 4 branches covered.">        if (gameId == null || playerId == null) return;</span>
+<span class="fc" id="L1558">        Lock lock = lockRegistry.obtain(lockPrefix + gameId);</span>
+<span class="fc" id="L1559">        lock.lock();</span>
+        try {
+<span class="fc" id="L1561">            Game game = gameRepository.findById(gameId).orElse(null);</span>
+<span class="fc bfc" id="L1562" title="All 4 branches covered.">            if (game == null || !&quot;ACTIVE&quot;.equals(game.getStatus())) return;</span>
+<span class="fc bfc" id="L1563" title="All 2 branches covered.">            if (!playerId.equals(game.getDisconnectedPlayerId())) return;</span>
+
+<span class="fc" id="L1565">            game.setDisconnectedPlayerId(null);</span>
+<span class="fc" id="L1566">            game.setDisconnectStartedAt(null);</span>
+
+            // Resume the turn timer: the player is on their turn → new deadline is
+            // now + TURN_LIMIT_SECONDS, but only if the timer is currently capped at
+            // the grace window (i.e. the player came back). If the original deadline
+            // is still in the future and later than now + TURN_LIMIT_SECONDS we keep
+            // the soonest. In practice handleDisconnection always caps at the grace
+            // window, so we always extend back to a full turn here.
+<span class="fc bfc" id="L1574" title="All 2 branches covered.">            if (playerId.equals(game.getCurrentTurnPlayerId())) {</span>
+<span class="fc" id="L1575">                game.setNextTimeoutAt(java.time.LocalDateTime.now().plusSeconds(TURN_LIMIT_SECONDS));</span>
+            }
+<span class="fc" id="L1577">            gameRepository.save(game);</span>
+
+<span class="fc" id="L1579">            eventPublisher.publish(GameEvent.builder()</span>
+<span class="fc" id="L1580">                .eventType(&quot;PLAYER_RECONNECTED&quot;)</span>
+<span class="fc" id="L1581">                .gameId(gameId)</span>
+<span class="fc" id="L1582">                .payload(Map.of(&quot;playerId&quot;, playerId))</span>
+<span class="fc" id="L1583">                .build());</span>
+<span class="fc" id="L1584">        } catch (RuntimeException ex) {</span>
+<span class="fc" id="L1585">            log.warn(&quot;handleReconnection failed for game {} player {}: {}&quot;, gameId, playerId, ex.getMessage());</span>
+        } finally {
+<span class="fc" id="L1587">            lock.unlock();</span>
+        }
+<span class="fc" id="L1589">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CardMapper.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.model</a> &gt; <span class="el_source">CardMapper.java</span></div><h1>CardMapper.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.model;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import com.fasterxml.jackson.databind.JsonNode;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+<span class="fc" id="L10">public class CardMapper {</span>
+
+    public InPlayPokemon toInPlay(Card card) {
+<span class="fc" id="L13">        validateIsPokemon(card);</span>
+<span class="fc" id="L14">        int hp = parseHp(card.getHp());</span>
+<span class="fc" id="L15">        return InPlayPokemon.builder()</span>
+<span class="fc" id="L16">            .cardId(card.getId())</span>
+<span class="fc" id="L17">            .imageSmallUrl(card.getImageSmallUrl())</span>
+<span class="fc" id="L18">            .name(card.getName())</span>
+<span class="fc" id="L19">            .maxHp(hp)</span>
+<span class="fc" id="L20">            .currentHp(hp)</span>
+<span class="fc" id="L21">            .types(orEmpty(card.getTypes()))</span>
+<span class="fc" id="L22">            .weaknesses(parseWeaknesses(card.getWeaknesses()))</span>
+<span class="fc" id="L23">            .resistances(parseResistances(card.getResistances()))</span>
+<span class="fc" id="L24">            .retreatCost(orZero(card.getConvertedRetreatCost()))</span>
+<span class="fc" id="L25">            .attacks(parseAttacks(card.getAttacks()))</span>
+<span class="fc" id="L26">            .abilities(parseAbilities(card.getAbilities()))</span>
+<span class="fc" id="L27">            .evolvesFrom(card.getEvolvesFrom())</span>
+<span class="fc" id="L28">            .ex(hasSubtype(card, &quot;EX&quot;))</span>
+<span class="fc" id="L29">            .mega(hasSubtype(card, &quot;MEGA&quot;))</span>
+<span class="fc" id="L30">            .marker(new Marker())</span>
+<span class="fc" id="L31">            .build();</span>
+    }
+
+    public DeckCardView toDeckView(Card card) {
+<span class="fc" id="L35">        return new DeckCardView(</span>
+<span class="fc" id="L36">            card.getId(),</span>
+<span class="fc" id="L37">            card.getName(),</span>
+<span class="fc" id="L38">            card.getSupertype(),</span>
+<span class="fc" id="L39">            orEmpty(card.getSubtypes()),</span>
+<span class="fc" id="L40">            isBasicPokemon(card)</span>
+        );
+    }
+
+    private void validateIsPokemon(Card card) {
+<span class="fc" id="L45">        String s = card.getSupertype();</span>
+<span class="fc bfc" id="L46" title="All 4 branches covered.">        boolean ok = &quot;Pokémon&quot;.equalsIgnoreCase(s) || &quot;Pokemon&quot;.equalsIgnoreCase(s);</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (!ok) {</span>
+<span class="fc" id="L48">            throw new IllegalArgumentException(&quot;Card is not a Pokemon&quot;);</span>
+        }
+<span class="fc" id="L50">    }</span>
+
+    private boolean isBasicPokemon(Card card) {
+<span class="fc" id="L53">        String s = card.getSupertype();</span>
+<span class="fc bfc" id="L54" title="All 4 branches covered.">        return (&quot;Pokémon&quot;.equalsIgnoreCase(s) || &quot;Pokemon&quot;.equalsIgnoreCase(s))</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">            &amp;&amp; hasSubtype(card, &quot;Basic&quot;)</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">            &amp;&amp; !hasSubtype(card, &quot;Restored&quot;);</span>
+    }
+
+    private boolean hasSubtype(Card card, String subtype) {
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        return card.getSubtypes() != null</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">            &amp;&amp; card.getSubtypes().stream().anyMatch(value -&gt; subtype.equalsIgnoreCase(value));</span>
+    }
+
+    private int parseHp(String hp) {
+<span class="fc bfc" id="L65" title="All 4 branches covered.">        if (hp == null || hp.isBlank()) {</span>
+<span class="fc" id="L66">            return 0;</span>
+        }
+<span class="fc" id="L68">        return Integer.parseInt(hp.replaceAll(&quot;[^0-9]&quot;, &quot;&quot;));</span>
+    }
+
+    private List&lt;WeaknessRule&gt; parseWeaknesses(JsonNode raw) {
+<span class="fc" id="L72">        return parseRules(raw, true);</span>
+    }
+
+    private List&lt;WeaknessRule&gt; parseResistances(JsonNode raw) {
+<span class="fc" id="L76">        return parseRules(raw, false);</span>
+    }
+
+    private List&lt;WeaknessRule&gt; parseRules(JsonNode raw, boolean multiplier) {
+<span class="pc bpc" id="L80" title="1 of 4 branches missed.">        if (raw == null || !raw.isArray()) {</span>
+<span class="fc" id="L81">            return List.of();</span>
+        }
+<span class="fc" id="L83">        List&lt;WeaknessRule&gt; rules = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        for (JsonNode node : raw) {</span>
+<span class="fc" id="L85">            String type = node.path(&quot;type&quot;).asText(null);</span>
+<span class="fc" id="L86">            String value = node.path(&quot;value&quot;).asText(&quot;&quot;);</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">            if (type != null) {</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">                rules.add(new WeaknessRule(type, multiplier ? parseMultiplier(value) : parseResistanceValue(value)));</span>
+            }
+<span class="fc" id="L90">        }</span>
+<span class="fc" id="L91">        return rules;</span>
+    }
+
+    private List&lt;AbilityDef&gt; parseAbilities(JsonNode raw) {
+<span class="pc bpc" id="L95" title="1 of 4 branches missed.">        if (raw == null || !raw.isArray()) {</span>
+<span class="fc" id="L96">            return List.of();</span>
+        }
+<span class="fc" id="L98">        List&lt;AbilityDef&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        for (JsonNode node : raw) {</span>
+<span class="fc" id="L100">            String name = node.path(&quot;name&quot;).asText(&quot;&quot;);</span>
+<span class="fc" id="L101">            String text = node.path(&quot;text&quot;).asText(&quot;&quot;);</span>
+<span class="fc bfc" id="L102" title="All 4 branches covered.">            boolean activated = text.contains(&quot;Once during your turn&quot;) || text.contains(&quot;you may&quot;);</span>
+<span class="fc" id="L103">            result.add(AbilityDef.builder()</span>
+<span class="fc" id="L104">                .name(name)</span>
+<span class="fc" id="L105">                .text(text)</span>
+<span class="fc" id="L106">                .activated(activated)</span>
+<span class="fc" id="L107">                .oncePerTurn(activated)</span>
+<span class="fc" id="L108">                .build());</span>
+<span class="fc" id="L109">        }</span>
+<span class="fc" id="L110">        return result;</span>
+    }
+
+    private List&lt;AttackDefinition&gt; parseAttacks(JsonNode raw) {
+<span class="pc bpc" id="L114" title="1 of 4 branches missed.">        if (raw == null || !raw.isArray()) {</span>
+<span class="fc" id="L115">            return List.of();</span>
+        }
+<span class="fc" id="L117">        List&lt;AttackDefinition&gt; attacks = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        for (JsonNode node : raw) {</span>
+<span class="fc" id="L119">            DamageFormula formula = parseDamageFormula(node.path(&quot;damage&quot;).asText(&quot;&quot;));</span>
+<span class="fc" id="L120">            attacks.add(AttackDefinition.builder()</span>
+<span class="fc" id="L121">                .name(node.path(&quot;name&quot;).asText(&quot;&quot;))</span>
+<span class="fc" id="L122">                .cost(parseCost(node.path(&quot;cost&quot;)))</span>
+<span class="fc" id="L123">                .convertedEnergyCost(node.path(&quot;convertedEnergyCost&quot;).asInt(0))</span>
+<span class="fc" id="L124">                .damage(node.path(&quot;damage&quot;).asText(&quot;&quot;))</span>
+<span class="fc" id="L125">                .baseDamage(formula.base())</span>
+<span class="fc" id="L126">                .damageType(formula.type())</span>
+<span class="fc" id="L127">                .text(node.path(&quot;text&quot;).asText(&quot;&quot;))</span>
+<span class="fc" id="L128">                .build());</span>
+<span class="fc" id="L129">        }</span>
+<span class="fc" id="L130">        return attacks;</span>
+    }
+
+    private List&lt;String&gt; parseCost(JsonNode raw) {
+<span class="pc bpc" id="L134" title="1 of 4 branches missed.">        if (raw == null || !raw.isArray()) {</span>
+<span class="fc" id="L135">            return List.of();</span>
+        }
+<span class="fc" id="L137">        List&lt;String&gt; cost = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L138">        raw.forEach(node -&gt; cost.add(node.asText()));</span>
+<span class="fc" id="L139">        return cost;</span>
+    }
+
+    private DamageFormula parseDamageFormula(String damage) {
+<span class="pc bpc" id="L143" title="2 of 4 branches missed.">        if (damage == null || damage.isBlank()) {</span>
+<span class="nc" id="L144">            return new DamageFormula(0, DamageType.NONE);</span>
+        }
+<span class="fc" id="L146">        String normalized = damage.trim().toLowerCase(Locale.ROOT).replace('×', 'x');</span>
+<span class="fc" id="L147">        int base = Integer.parseInt(normalized.replaceAll(&quot;[^0-9]&quot;, &quot;&quot;));</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        if (normalized.endsWith(&quot;+&quot;)) {</span>
+<span class="fc" id="L149">            return new DamageFormula(base, DamageType.PLUS);</span>
+        }
+<span class="fc bfc" id="L151" title="All 2 branches covered.">        if (normalized.endsWith(&quot;x&quot;)) {</span>
+<span class="fc" id="L152">            return new DamageFormula(base, DamageType.TIMES);</span>
+        }
+<span class="fc" id="L154">        return new DamageFormula(base, DamageType.FIXED);</span>
+    }
+
+    private int parseMultiplier(String value) {
+<span class="fc" id="L158">        return Integer.parseInt(value.replaceAll(&quot;[^0-9]&quot;, &quot;&quot;));</span>
+    }
+
+    private int parseResistanceValue(String value) {
+<span class="fc" id="L162">        return Integer.parseInt(value.replaceAll(&quot;[^\\-0-9]&quot;, &quot;&quot;));</span>
+    }
+
+    private int orZero(Integer value) {
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        return value == null ? 0 : value;</span>
+    }
+
+    private List&lt;String&gt; orEmpty(List&lt;String&gt; value) {
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        return value == null ? new ArrayList&lt;&gt;() : new ArrayList&lt;&gt;(value);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

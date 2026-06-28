@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FlipTailsSelfDamageStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service.strategy</a> &gt; <span class="el_source">FlipTailsSelfDamageStrategy.java</span></div><h1>FlipTailsSelfDamageStrategy.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.service.DamageNarration;
+
+import java.util.HashMap;
+import java.util.Map;
+
+<span class="fc" id="L11">public class FlipTailsSelfDamageStrategy implements AttackEffectStrategy {</span>
+    private static final String COIN_FLIP = &quot;COIN_FLIP&quot;;
+    private static final String DAMAGE_DEALT = &quot;DAMAGE_DEALT&quot;;
+
+<span class="fc" id="L15">    @Override public EffectType type() { return EffectType.FLIP_TAILS_SELF_DAMAGE; }</span>
+
+    @Override
+    public void apply(EffectContext ctx) {
+<span class="fc" id="L19">        CoinResult result = ctx.randomizer().flipCoin();</span>
+<span class="fc" id="L20">        int amount = ctx.params().path(&quot;amount&quot;).asInt(0);</span>
+<span class="fc bfc" id="L21" title="All 2 branches covered.">        if (ctx.game() != null) {</span>
+<span class="fc" id="L22">            Map&lt;String, Object&gt; payload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L23">            payload.put(&quot;context&quot;, &quot;ATTACK_EFFECT&quot;);</span>
+<span class="fc" id="L24">            payload.put(&quot;reason&quot;, &quot;FLIP_TAILS_SELF_DAMAGE&quot;);</span>
+<span class="fc" id="L25">            payload.put(&quot;actorPlayerId&quot;, ctx.attackerPlayerId());</span>
+<span class="pc bpc" id="L26" title="1 of 2 branches missed.">            payload.put(&quot;attackName&quot;, ctx.request().getAttack() != null ? ctx.request().getAttack().getName() : null);</span>
+<span class="fc" id="L27">            payload.put(&quot;result&quot;, result.name());</span>
+<span class="fc" id="L28">            payload.put(&quot;selfDamage&quot;, amount);</span>
+<span class="fc" id="L29">            ctx.game().enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L30">                .eventType(COIN_FLIP)</span>
+<span class="fc" id="L31">                .gameId(ctx.game().getGameId())</span>
+<span class="fc" id="L32">                .payload(payload)</span>
+<span class="fc" id="L33">                .build());</span>
+        }
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (result != CoinResult.TAILS) return;</span>
+<span class="fc" id="L36">        InPlayPokemon attacker = ctx.attacker();</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (attacker == null) return;</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (amount &lt;= 0) return;</span>
+<span class="fc" id="L39">        attacker.applyDamage(amount);</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (ctx.game() != null) {</span>
+<span class="fc" id="L41">            Map&lt;String, Object&gt; dmgPayload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L42">            dmgPayload.put(&quot;attackerId&quot;, attacker.getInstanceId());</span>
+<span class="fc" id="L43">            dmgPayload.put(&quot;defenderId&quot;, attacker.getInstanceId());</span>
+<span class="fc" id="L44">            dmgPayload.put(&quot;baseDamage&quot;, 0);</span>
+<span class="fc" id="L45">            dmgPayload.put(&quot;bonusDamage&quot;, 0);</span>
+<span class="fc" id="L46">            dmgPayload.put(&quot;weaknessApplied&quot;, false);</span>
+<span class="fc" id="L47">            dmgPayload.put(&quot;resistanceApplied&quot;, false);</span>
+<span class="fc" id="L48">            dmgPayload.put(&quot;finalDamage&quot;, amount);</span>
+<span class="fc" id="L49">            dmgPayload.put(&quot;direct&quot;, true);</span>
+<span class="fc" id="L50">            dmgPayload.put(&quot;selfDamage&quot;, true);</span>
+<span class="fc" id="L51">            dmgPayload.put(&quot;selfDamageCause&quot;, &quot;FLIP_TAILS_SELF_DAMAGE&quot;);</span>
+<span class="fc" id="L52">            dmgPayload.put(&quot;damageSteps&quot;, DamageNarration.direct(&quot;FLIP_TAILS_SELF_DAMAGE&quot;, amount,</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">                ctx.request().getAttackerCardId(), ctx.request().getAttack() == null ? &quot;&quot; : ctx.request().getAttack().getName()));</span>
+<span class="fc" id="L54">            ctx.game().enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L55">                .eventType(DAMAGE_DEALT)</span>
+<span class="fc" id="L56">                .gameId(ctx.game().getGameId())</span>
+<span class="fc" id="L57">                .payload(dmgPayload)</span>
+<span class="fc" id="L58">                .build());</span>
+        }
+<span class="fc" id="L60">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

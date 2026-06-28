@@ -39,6 +39,11 @@ services:
       REDIS_PORT: "6379"
       MINIO_HOST: minio
       MINIO_PORT: "9000"
+    # En la primera corrida el CardSeedRunner descarga ~292 imágenes de pokemontcg.io
+    # y las sube a MinIO. Con descargas en paralelo tarda ~1-2 min; se amplía
+    # el start_period para que Docker no marque la API como unhealthy mientras seedea.
+    healthcheck:
+      start_period: 600s
     depends_on:
       postgres:
         condition: service_healthy
@@ -46,6 +51,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      minio_setup:
+        condition: service_completed_successfully
 
   # ─────────────────────────────────────────
   # Override del front: nginx que proxea MinIO

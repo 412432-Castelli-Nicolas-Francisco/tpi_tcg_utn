@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Xy1CardHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.cards.xy1</a> &gt; <span class="el_source">Xy1CardHandler.java</span></div><h1>Xy1CardHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.context.EndTurnContext;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+
+import java.util.List;
+import java.util.Objects;
+
+<span class="fc" id="L16">abstract class Xy1CardHandler implements CardHandler {</span>
+
+    protected static final String COIN_FLIP = &quot;COIN_FLIP&quot;;
+
+    protected boolean isThisAttack(AttackRequest request, String attackName) {
+<span class="fc bfc" id="L21" title="All 2 branches covered.">        return request != null</span>
+<span class="fc bfc" id="L22" title="All 2 branches covered.">            &amp;&amp; Objects.equals(getCardId(), request.getAttackerCardId())</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">            &amp;&amp; request.getAttack() != null</span>
+<span class="fc bfc" id="L24" title="All 2 branches covered.">            &amp;&amp; Objects.equals(attackName, request.getAttack().getName());</span>
+    }
+
+    protected boolean isAttackByCard(AttackRequest request, String cardId, String attackName) {
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        return request != null</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">            &amp;&amp; Objects.equals(cardId, request.getAttackerCardId())</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">            &amp;&amp; request.getAttack() != null</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">            &amp;&amp; Objects.equals(attackName, request.getAttack().getName());</span>
+    }
+
+    protected boolean hasCard(InPlayPokemon pokemon, String cardId) {
+<span class="fc bfc" id="L35" title="All 4 branches covered.">        return pokemon != null &amp;&amp; Objects.equals(cardId, pokemon.getCardId());</span>
+    }
+
+    protected PlayerBoard findOwnerOfCard(GameContext ctx, String cardId) {
+<span class="fc bfc" id="L39" title="All 4 branches covered.">        if (ctx == null || ctx.getBoard() == null) {</span>
+<span class="fc" id="L40">            return null;</span>
+        }
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        for (PlayerBoard board : boards(ctx)) {</span>
+<span class="pc bpc" id="L43" title="1 of 2 branches missed.">            if (board == null) {</span>
+<span class="nc" id="L44">                continue;</span>
+            }
+<span class="fc bfc" id="L46" title="All 2 branches covered.">            for (InPlayPokemon pokemon : board.getAllPokemonInPlay()) {</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">                if (hasCard(pokemon, cardId)) {</span>
+<span class="fc" id="L48">                    return board;</span>
+                }
+<span class="fc" id="L50">            }</span>
+<span class="fc" id="L51">        }</span>
+<span class="fc" id="L52">        return null;</span>
+    }
+
+    protected PlayerBoard findOwnerOfPokemon(GameContext ctx, InPlayPokemon target) {
+<span class="fc bfc" id="L56" title="All 6 branches covered.">        if (ctx == null || ctx.getBoard() == null || target == null) {</span>
+<span class="fc" id="L57">            return null;</span>
+        }
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        for (PlayerBoard board : boards(ctx)) {</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">            if (board == null) {</span>
+<span class="nc" id="L61">                continue;</span>
+            }
+<span class="fc bfc" id="L63" title="All 2 branches covered.">            for (InPlayPokemon pokemon : board.getAllPokemonInPlay()) {</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">                if (Objects.equals(pokemon.getInstanceId(), target.getInstanceId())) {</span>
+<span class="fc" id="L65">                    return board;</span>
+                }
+<span class="fc" id="L67">            }</span>
+<span class="fc" id="L68">        }</span>
+<span class="fc" id="L69">        return null;</span>
+    }
+
+    protected PlayerBoard opponentOf(GameContext ctx, PlayerBoard board) {
+<span class="fc bfc" id="L73" title="All 6 branches covered.">        if (ctx == null || board == null || board.getUserId() == null) {</span>
+<span class="fc" id="L74">            return null;</span>
+        }
+<span class="fc" id="L76">        return ctx.getOpponentBoard(board.getUserId());</span>
+    }
+
+    protected boolean isActive(PlayerBoard board, String cardId) {
+<span class="fc bfc" id="L80" title="All 4 branches covered.">        return board != null &amp;&amp; hasCard(board.getActive(), cardId);</span>
+    }
+
+    protected void addNextOpponentTurnMarker(
+        GameContext ctx,
+        PlayerBoard owner,
+        InPlayPokemon target,
+        String effectMarker,
+        String clearMarker
+    ) {
+<span class="fc bfc" id="L90" title="All 6 branches covered.">        if (ctx == null || owner == null || target == null) {</span>
+<span class="fc" id="L91">            return;</span>
+        }
+<span class="fc" id="L93">        PlayerBoard opponent = opponentOf(ctx, owner);</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (opponent == null) {</span>
+<span class="fc" id="L95">            return;</span>
+        }
+<span class="fc" id="L97">        target.getMarker().addMarker(effectMarker, getCardId());</span>
+<span class="fc" id="L98">        opponent.getMarker().addMarker(clearMarker, getCardId());</span>
+<span class="fc" id="L99">    }</span>
+
+    protected void clearNextOpponentTurnMarker(
+        EndTurnContext endCtx,
+        GameContext ctx,
+        String effectMarker,
+        String clearMarker
+    ) {
+<span class="fc" id="L107">        PlayerBoard endingBoard = boardForEndTurn(endCtx, ctx);</span>
+<span class="fc bfc" id="L108" title="All 4 branches covered.">        if (endingBoard == null || !endingBoard.getMarker().hasMarker(clearMarker, getCardId())) {</span>
+<span class="fc" id="L109">            return;</span>
+        }
+<span class="fc" id="L111">        endingBoard.getMarker().removeMarker(clearMarker, getCardId());</span>
+<span class="fc" id="L112">        PlayerBoard owner = opponentOf(ctx, endingBoard);</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        if (owner != null) {</span>
+<span class="fc" id="L114">            owner.getAllPokemonInPlay()</span>
+<span class="fc" id="L115">                .forEach(pokemon -&gt; pokemon.getMarker().removeMarker(effectMarker, getCardId()));</span>
+        }
+<span class="fc" id="L117">    }</span>
+
+    protected void clearNextOpponentTurnMarkerFromEndingBoard(
+        EndTurnContext endCtx,
+        GameContext ctx,
+        String effectMarker,
+        String clearMarker
+    ) {
+<span class="fc" id="L125">        PlayerBoard endingBoard = boardForEndTurn(endCtx, ctx);</span>
+<span class="fc bfc" id="L126" title="All 4 branches covered.">        if (endingBoard == null || !endingBoard.getMarker().hasMarker(clearMarker, getCardId())) {</span>
+<span class="fc" id="L127">            return;</span>
+        }
+<span class="fc" id="L129">        endingBoard.getMarker().removeMarker(clearMarker, getCardId());</span>
+<span class="fc" id="L130">        endingBoard.getAllPokemonInPlay()</span>
+<span class="fc" id="L131">            .forEach(pokemon -&gt; pokemon.getMarker().removeMarker(effectMarker, getCardId()));</span>
+<span class="fc" id="L132">    }</span>
+
+    protected void addNextOwnTurnMarker(
+        PlayerBoard owner,
+        InPlayPokemon target,
+        String effectMarker,
+        String clearOneMarker,
+        String clearTwoMarker
+    ) {
+<span class="fc bfc" id="L141" title="All 4 branches covered.">        if (owner == null || target == null) {</span>
+<span class="fc" id="L142">            return;</span>
+        }
+<span class="fc" id="L144">        target.getMarker().addMarker(effectMarker, getCardId());</span>
+<span class="fc" id="L145">        owner.getMarker().addMarker(clearOneMarker, getCardId());</span>
+<span class="fc" id="L146">        owner.getMarker().addMarker(clearTwoMarker, getCardId());</span>
+<span class="fc" id="L147">    }</span>
+
+    protected void clearNextOwnTurnMarker(
+        EndTurnContext endCtx,
+        GameContext ctx,
+        String effectMarker,
+        String clearOneMarker,
+        String clearTwoMarker
+    ) {
+<span class="fc" id="L156">        PlayerBoard endingBoard = boardForEndTurn(endCtx, ctx);</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        if (endingBoard == null) {</span>
+<span class="fc" id="L158">            return;</span>
+        }
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (endingBoard.getMarker().hasMarker(clearOneMarker, getCardId())) {</span>
+<span class="fc" id="L161">            endingBoard.getMarker().removeMarker(clearOneMarker, getCardId());</span>
+<span class="fc" id="L162">            return;</span>
+        }
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (endingBoard.getMarker().hasMarker(clearTwoMarker, getCardId())) {</span>
+<span class="fc" id="L165">            endingBoard.getMarker().removeMarker(clearTwoMarker, getCardId());</span>
+<span class="fc" id="L166">            clearMarkerFromAllPokemon(ctx, effectMarker);</span>
+        }
+<span class="fc" id="L168">    }</span>
+
+    protected PlayerBoard boardForEndTurn(EndTurnContext endCtx, GameContext ctx) {
+<span class="fc bfc" id="L171" title="All 6 branches covered.">        if (endCtx == null || ctx == null || endCtx.getOwner() == null) {</span>
+<span class="fc" id="L172">            return null;</span>
+        }
+<span class="fc" id="L174">        return ctx.getPlayerBoard(endCtx.getOwner());</span>
+    }
+
+    protected void clearMarkerFromAllPokemon(GameContext ctx, String marker) {
+<span class="fc bfc" id="L178" title="All 4 branches covered.">        if (ctx == null || ctx.getBoard() == null) {</span>
+<span class="fc" id="L179">            return;</span>
+        }
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        for (PlayerBoard board : boards(ctx)) {</span>
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">            if (board == null) {</span>
+<span class="nc" id="L183">                continue;</span>
+            }
+<span class="fc" id="L185">            board.getAllPokemonInPlay()</span>
+<span class="fc" id="L186">                .forEach(pokemon -&gt; pokemon.getMarker().removeMarker(marker, getCardId()));</span>
+<span class="fc" id="L187">        }</span>
+<span class="fc" id="L188">    }</span>
+
+    protected CoinResult flipCoin(GameContext ctx, String attackName) {
+<span class="fc bfc" id="L191" title="All 4 branches covered.">        CoinResult result = ctx != null &amp;&amp; ctx.getRandomizer() != null</span>
+<span class="fc" id="L192">            ? ctx.getRandomizer().flipCoin()</span>
+<span class="fc" id="L193">            : CoinResult.HEADS;</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">        if (ctx != null) {</span>
+<span class="fc" id="L195">            java.util.HashMap&lt;String, Object&gt; payload = new java.util.HashMap&lt;&gt;();</span>
+<span class="fc" id="L196">            payload.put(&quot;context&quot;, &quot;ATTACK_EFFECT&quot;);</span>
+<span class="fc" id="L197">            payload.put(&quot;reason&quot;, &quot;XY1_HANDLER&quot;);</span>
+<span class="fc" id="L198">            payload.put(&quot;attackName&quot;, attackName);</span>
+<span class="fc" id="L199">            payload.put(&quot;cardId&quot;, getCardId());</span>
+<span class="fc" id="L200">            payload.put(&quot;result&quot;, result.name());</span>
+<span class="fc" id="L201">            ctx.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L202">                .eventType(COIN_FLIP)</span>
+<span class="fc" id="L203">                .gameId(ctx.getGameId())</span>
+<span class="fc" id="L204">                .payload(payload)</span>
+<span class="fc" id="L205">                .build());</span>
+        }
+<span class="fc" id="L207">        return result;</span>
+    }
+
+    protected boolean hasFairyEnergy(InPlayPokemon pokemon, GameContext ctx) {
+<span class="fc bfc" id="L211" title="All 2 branches covered.">        if (pokemon == null) {</span>
+<span class="fc" id="L212">            return false;</span>
+        }
+<span class="fc bfc" id="L214" title="All 2 branches covered.">        for (String energy : pokemon.getAttachedEnergies()) {</span>
+<span class="fc bfc" id="L215" title="All 4 branches covered.">            if (&quot;Fairy&quot;.equalsIgnoreCase(energy) || &quot;Fairy Energy&quot;.equalsIgnoreCase(energy)) {</span>
+<span class="fc" id="L216">                return true;</span>
+            }
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">            Card card = ctx == null ? null : ctx.getCardLookup().get(energy);</span>
+<span class="fc bfc" id="L219" title="All 4 branches covered.">            if (card != null &amp;&amp; card.getTypes() != null</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">                &amp;&amp; card.getTypes().stream().anyMatch(&quot;Fairy&quot;::equalsIgnoreCase)) {</span>
+<span class="fc" id="L221">                return true;</span>
+            }
+<span class="fc" id="L223">        }</span>
+<span class="fc" id="L224">        return false;</span>
+    }
+
+    private List&lt;PlayerBoard&gt; boards(GameContext ctx) {
+<span class="fc" id="L228">        return List.of(ctx.getBoard().getPlayer1Board(), ctx.getBoard().getPlayer2Board());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

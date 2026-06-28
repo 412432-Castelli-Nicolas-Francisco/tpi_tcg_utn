@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProgressionCalculator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.progression</a> &gt; <span class="el_source">ProgressionCalculator.java</span></div><h1>ProgressionCalculator.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.progression;
+
+public final class ProgressionCalculator {
+
+    public static final int INITIAL_RATING = 1000;
+    public static final int ELO_K = 32;
+    public static final int DAILY_XP_CAP = 1000;
+    public static final int SILVER_MIN_RATING    = 1100;
+    public static final int GOLD_MIN_RATING      = 1250;
+    public static final int DIAMOND_MIN_RATING   = 1450;
+    public static final int CRIMSON_MIN_RATING   = 1700;
+    public static final int IRIDESCENT_MIN_RATING = 2000;
+
+    private ProgressionCalculator() {
+    }
+
+    public static RatingChange calculateWinnerRating(int winnerRating, int loserRating) {
+<span class="fc" id="L18">        double winnerExpected = 1.0 / (1.0 + Math.pow(10.0, (loserRating - winnerRating) / 400.0));</span>
+<span class="fc" id="L19">        int newWinner = Math.max(0, (int) Math.round(winnerRating + ELO_K * (1.0 - winnerExpected)));</span>
+<span class="fc" id="L20">        int newLoser = Math.max(0, (int) Math.round(loserRating - ELO_K * (1.0 - winnerExpected)));</span>
+<span class="fc" id="L21">        return new RatingChange(newWinner, newLoser);</span>
+    }
+
+    public static String leagueFor(int rating) {
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (rating &gt;= IRIDESCENT_MIN_RATING) return &quot;IRIDESCENT&quot;;</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">        if (rating &gt;= CRIMSON_MIN_RATING)    return &quot;CRIMSON&quot;;</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (rating &gt;= DIAMOND_MIN_RATING)    return &quot;DIAMOND&quot;;</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (rating &gt;= GOLD_MIN_RATING)       return &quot;GOLD&quot;;</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (rating &gt;= SILVER_MIN_RATING)     return &quot;SILVER&quot;;</span>
+<span class="fc" id="L30">        return &quot;BRONZE&quot;;</span>
+    }
+
+    public static int pointsToNextLeague(int rating) {
+<span class="fc bfc" id="L34" title="All 6 branches covered.">        return switch (leagueFor(rating)) {</span>
+<span class="fc" id="L35">            case &quot;BRONZE&quot;     -&gt; SILVER_MIN_RATING    - rating;</span>
+<span class="fc" id="L36">            case &quot;SILVER&quot;     -&gt; GOLD_MIN_RATING      - rating;</span>
+<span class="fc" id="L37">            case &quot;GOLD&quot;       -&gt; DIAMOND_MIN_RATING   - rating;</span>
+<span class="fc" id="L38">            case &quot;DIAMOND&quot;    -&gt; CRIMSON_MIN_RATING   - rating;</span>
+<span class="fc" id="L39">            case &quot;CRIMSON&quot;    -&gt; IRIDESCENT_MIN_RATING - rating;</span>
+<span class="fc" id="L40">            default           -&gt; 0;</span>
+        };
+    }
+
+    public static int baseXp(String matchType, boolean won, String endReason) {
+<span class="fc bfc" id="L45" title="All 4 branches covered.">        if (!won &amp;&amp; isAbandonment(endReason)) {</span>
+<span class="fc" id="L46">            return 0;</span>
+        }
+<span class="pc bpc" id="L48" title="2 of 6 branches missed.">        return switch (matchType == null ? &quot;&quot; : matchType) {</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">            case &quot;QUEUE&quot; -&gt; won ? 100 : 40;</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">            case &quot;ROOM&quot; -&gt; won ? 50 : 20;</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">            case &quot;PVE&quot; -&gt; won ? 30 : 15;</span>
+<span class="nc" id="L52">            default -&gt; 0;</span>
+        };
+    }
+
+    public static int levelFor(long totalXp) {
+<span class="fc" id="L57">        long remaining = Math.max(0, totalXp);</span>
+<span class="fc" id="L58">        int level = 1;</span>
+<span class="fc" id="L59">        long nextCost = 500;</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        while (remaining &gt;= nextCost) {</span>
+<span class="fc" id="L61">            remaining -= nextCost;</span>
+<span class="fc" id="L62">            level++;</span>
+<span class="fc" id="L63">            nextCost += 100;</span>
+        }
+<span class="fc" id="L65">        return level;</span>
+    }
+
+    private static boolean isAbandonment(String endReason) {
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if (endReason == null) {</span>
+<span class="nc" id="L70">            return false;</span>
+        }
+<span class="fc" id="L72">        String normalized = endReason.toUpperCase();</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        return normalized.contains(&quot;CONCE&quot;)</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">            || normalized.contains(&quot;TIMEOUT&quot;)</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">            || normalized.contains(&quot;DISCONNECT&quot;)</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">            || normalized.contains(&quot;ABANDON&quot;)</span>
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">            || normalized.contains(&quot;RECONNECT_EXPIRED&quot;);</span>
+    }
+
+<span class="fc" id="L80">    public record RatingChange(int winnerRating, int loserRating) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

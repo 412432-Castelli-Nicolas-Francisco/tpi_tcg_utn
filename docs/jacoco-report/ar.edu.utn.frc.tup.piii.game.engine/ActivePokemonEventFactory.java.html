@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ActivePokemonEventFactory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine</a> &gt; <span class="el_source">ActivePokemonEventFactory.java</span></div><h1>ActivePokemonEventFactory.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine;
+
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+
+import java.util.Map;
+
+public final class ActivePokemonEventFactory {
+
+    public static final String EVENT_TYPE = &quot;ACTIVE_POKEMON_ENTERED&quot;;
+
+    public static final String SOURCE_SETUP = &quot;SETUP&quot;;
+    public static final String SOURCE_REPLACEMENT = &quot;REPLACEMENT&quot;;
+    public static final String SOURCE_RETREAT = &quot;RETREAT&quot;;
+    public static final String SOURCE_SWITCH = &quot;SWITCH&quot;;
+    public static final String SOURCE_EVOLUTION_ACTIVE = &quot;EVOLUTION_ACTIVE&quot;;
+
+    private ActivePokemonEventFactory() {
+    }
+
+    public static GameEvent entered(Long gameId, Long playerId, InPlayPokemon pokemon, String source) {
+<span class="fc" id="L21">        return GameEvent.builder()</span>
+<span class="fc" id="L22">            .eventType(EVENT_TYPE)</span>
+<span class="fc" id="L23">            .gameId(gameId)</span>
+<span class="fc" id="L24">            .payload(Map.of(</span>
+                &quot;playerId&quot;, playerId,
+<span class="fc" id="L26">                &quot;cardId&quot;, safe(pokemon.getCardId()),</span>
+<span class="fc" id="L27">                &quot;pokemonName&quot;, safe(pokemon.getName()),</span>
+<span class="fc" id="L28">                &quot;instanceId&quot;, safe(pokemon.getInstanceId()),</span>
+                &quot;source&quot;, source
+            ))
+<span class="fc" id="L31">            .build();</span>
+    }
+
+    private static String safe(String value) {
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        return value == null ? &quot;&quot; : value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

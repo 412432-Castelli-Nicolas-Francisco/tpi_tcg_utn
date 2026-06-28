@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RateLimitService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.shared.ratelimit</a> &gt; <span class="el_source">RateLimitService.java</span></div><h1>RateLimitService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.shared.ratelimit;
+
+import ar.edu.utn.frc.tup.piii.shared.redis.RedisKeyBuilder;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+
+<span class="fc" id="L11">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class RateLimitService {
+
+    private final StringRedisTemplate redisTemplate;
+    private final RedisKeyBuilder keyBuilder;
+
+    /**
+     * Increments the request counter for the given endpoint+ip pair.
+     *
+     * @param endpoint short label (e.g. &quot;login&quot;, &quot;register&quot;, &quot;payments&quot;)
+     * @param ip       client IP address
+     * @param limit    max requests allowed in the window
+     * @param windowSeconds sliding window duration in seconds
+     * @return true if the request is allowed, false if the limit is exceeded
+     */
+    public boolean isAllowed(String endpoint, String ip, int limit, int windowSeconds) {
+<span class="fc" id="L29">        String key = keyBuilder.build(&quot;ratelimit&quot;, endpoint, ip);</span>
+<span class="fc" id="L30">        Long count = redisTemplate.opsForValue().increment(key);</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        if (count == null) return true;</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (count == 1) {</span>
+<span class="fc" id="L33">            redisTemplate.expire(key, Duration.ofSeconds(windowSeconds));</span>
+        }
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (count &gt; limit) {</span>
+<span class="fc" id="L36">            log.warn(&quot;Rate limit exceeded: endpoint={} ip={} count={}&quot;, endpoint, ip, count);</span>
+<span class="fc" id="L37">            return false;</span>
+        }
+<span class="fc" id="L39">        return true;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

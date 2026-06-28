@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MpPaymentController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.shop.controller</a> &gt; <span class="el_source">MpPaymentController.java</span></div><h1>MpPaymentController.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.shop.controller;
+
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.shop.dto.CoinPackageResponse;
+import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceRequest;
+import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceResponse;
+import ar.edu.utn.frc.tup.piii.shop.dto.PaymentHistoryResponse;
+import ar.edu.utn.frc.tup.piii.shop.service.MpPaymentService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/payments&quot;)
+@RequiredArgsConstructor
+<span class="fc" id="L31">@Slf4j</span>
+public class MpPaymentController {
+
+    private final MpPaymentService mpPaymentService;
+
+    @GetMapping(&quot;/coin-packages&quot;)
+    public List&lt;CoinPackageResponse&gt; getCoinPackages() {
+<span class="fc" id="L38">        return mpPaymentService.getCoinPackages();</span>
+    }
+
+    @PostMapping(&quot;/preference&quot;)
+    @PreAuthorize(&quot;isAuthenticated()&quot;)
+    public CreatePreferenceResponse createPreference(
+            @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody CreatePreferenceRequest request) {
+<span class="fc" id="L46">        return mpPaymentService.createPreference(extractUserId(principal), request.coinPackageId());</span>
+    }
+
+    /**
+     * Mercado Pago IPN webhook — must remain public (no JWT).
+     * MP sends: POST /api/payments/webhook?type=payment&amp;data.id=&lt;paymentId&gt;
+     */
+    @PostMapping(&quot;/webhook&quot;)
+    public ResponseEntity&lt;Void&gt; webhook(
+            @RequestParam(value = &quot;type&quot;, required = false) String type,
+            @RequestParam(value = &quot;data.id&quot;, required = false) String dataId) {
+
+<span class="fc" id="L58">        log.info(&quot;MP webhook received: type={} dataId={}&quot;, type, dataId);</span>
+
+<span class="fc bfc" id="L60" title="All 4 branches covered.">        if (&quot;payment&quot;.equals(type) &amp;&amp; dataId != null) {</span>
+            try {
+<span class="fc" id="L62">                mpPaymentService.handleWebhook(Long.parseLong(dataId));</span>
+<span class="fc" id="L63">            } catch (NumberFormatException e) {</span>
+<span class="fc" id="L64">                log.warn(&quot;Invalid MP payment id in webhook: {}&quot;, dataId);</span>
+<span class="fc" id="L65">            }</span>
+        }
+
+        // Always return 200 so MP does not retry
+<span class="fc" id="L69">        return ResponseEntity.ok().build();</span>
+    }
+
+    /**
+     * Fallback for local/dev environments where Mercado Pago cannot reach the
+     * localhost webhook. Mercado Pago redirects back with payment_id after
+     * checkout, and the authenticated client can ask the API to verify it.
+     */
+    @PostMapping(&quot;/confirm&quot;)
+    @PreAuthorize(&quot;isAuthenticated()&quot;)
+    public ResponseEntity&lt;Void&gt; confirmPayment(
+            @RequestParam(&quot;paymentId&quot;) Long paymentId) {
+<span class="fc" id="L81">        mpPaymentService.handleWebhook(paymentId);</span>
+<span class="fc" id="L82">        return ResponseEntity.ok().build();</span>
+    }
+
+    @PostMapping(&quot;/confirm-pending&quot;)
+    @PreAuthorize(&quot;isAuthenticated()&quot;)
+    public ResponseEntity&lt;Void&gt; confirmPending(
+            @AuthenticationPrincipal UserDetails principal,
+            @RequestParam(&quot;localPaymentId&quot;) Long localPaymentId) {
+<span class="fc" id="L90">        mpPaymentService.confirmByExternalRef(extractUserId(principal), localPaymentId);</span>
+<span class="fc" id="L91">        return ResponseEntity.ok().build();</span>
+    }
+
+    @GetMapping(&quot;/history&quot;)
+    @PreAuthorize(&quot;isAuthenticated()&quot;)
+    public Page&lt;PaymentHistoryResponse&gt; getPaymentHistory(
+            @AuthenticationPrincipal UserDetails principal,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size) {
+<span class="fc" id="L100">        Pageable pageable = PageRequest.of(page, size);</span>
+<span class="fc" id="L101">        return mpPaymentService.getPaymentHistory(extractUserId(principal), pageable);</span>
+    }
+
+    private Long extractUserId(UserDetails principal) {
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">        if (principal instanceof User user) {</span>
+<span class="nc" id="L106">            return user.getId();</span>
+        }
+<span class="fc" id="L108">        return Long.parseLong(principal.getUsername());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

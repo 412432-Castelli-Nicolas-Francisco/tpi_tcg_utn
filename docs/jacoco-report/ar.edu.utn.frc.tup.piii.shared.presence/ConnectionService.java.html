@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConnectionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.shared.presence</a> &gt; <span class="el_source">ConnectionService.java</span></div><h1>ConnectionService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.shared.presence;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameEngine;
+import ar.edu.utn.frc.tup.piii.game.entity.Game;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+/**
+ * Notifies the {@link GameEngine} when a player's STOMP session disconnects,
+ * so it can start the grace window and handle potential reconnection.
+ *
+ * Called from {@link WebSocketSessionListener} for STOMP DISCONNECT.
+ */
+<span class="fc" id="L16">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class ConnectionService {
+
+    private final GameRepository gameRepository;
+    private final GameEngine gameEngine;
+
+    public void onConnect(Long userId) {
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (userId == null) return;</span>
+<span class="fc" id="L26">    }</span>
+
+    public void onDisconnect(Long userId) {
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (userId == null) return;</span>
+
+<span class="fc" id="L31">        gameRepository</span>
+<span class="fc" id="L32">            .findFirstByStatusAndPlayer1IdOrStatusAndPlayer2IdOrderByStartedAtDescIdDesc(</span>
+                &quot;ACTIVE&quot;, userId, &quot;ACTIVE&quot;, userId)
+<span class="fc" id="L34">            .ifPresent(game -&gt; runSafely(</span>
+<span class="fc" id="L35">                game, userId, () -&gt; gameEngine.handleDisconnection(game.getId(), userId)));</span>
+<span class="fc" id="L36">    }</span>
+
+    private void runSafely(Game game, Long userId, Runnable action) {
+        try {
+<span class="fc" id="L40">            action.run();</span>
+<span class="fc" id="L41">        } catch (RuntimeException ex) {</span>
+<span class="fc" id="L42">            log.warn(&quot;ConnectionService action failed for game {} user {}: {}&quot;,</span>
+<span class="fc" id="L43">                game.getId(), userId, ex.getMessage());</span>
+<span class="fc" id="L44">        }</span>
+<span class="fc" id="L45">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

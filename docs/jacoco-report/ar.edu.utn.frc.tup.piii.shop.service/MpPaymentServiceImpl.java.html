@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MpPaymentServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.shop.service</a> &gt; <span class="el_source">MpPaymentServiceImpl.java</span></div><h1>MpPaymentServiceImpl.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.shop.service;
+
+import ar.edu.utn.frc.tup.piii.shop.dto.CoinPackageResponse;
+import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceResponse;
+import ar.edu.utn.frc.tup.piii.shop.dto.PaymentHistoryResponse;
+import ar.edu.utn.frc.tup.piii.shop.entity.CoinPackage;
+import ar.edu.utn.frc.tup.piii.shop.entity.MpPayment;
+import ar.edu.utn.frc.tup.piii.shop.repository.CoinPackageRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
+import ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentRepository;
+import com.mercadopago.client.payment.PaymentClient;
+import com.mercadopago.client.preference.PreferenceBackUrlsRequest;
+import com.mercadopago.client.preference.PreferenceClient;
+import com.mercadopago.client.preference.PreferenceItemRequest;
+import com.mercadopago.client.preference.PreferenceRequest;
+import com.mercadopago.core.MPRequestOptions;
+import com.mercadopago.exceptions.MPApiException;
+import com.mercadopago.exceptions.MPException;
+import com.mercadopago.resources.payment.Payment;
+import com.mercadopago.resources.preference.Preference;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L42">@Slf4j</span>
+public class MpPaymentServiceImpl implements MpPaymentService {
+
+    private static final String STATUS_PENDING = &quot;PENDING&quot;;
+    private static final String STATUS_APPROVED = &quot;APPROVED&quot;;
+    private static final String STATUS_REJECTED = &quot;REJECTED&quot;;
+    private static final String MP_STATUS_APPROVED = &quot;approved&quot;;
+
+    private final CoinPackageRepository coinPackageRepository;
+    private final MpPaymentRepository mpPaymentRepository;
+    private final ShopService shopService;
+    private final CodemonMetrics metrics;
+
+    @Value(&quot;${codemon.mercadopago.access-token}&quot;)
+    private String accessToken;
+
+    @Value(&quot;${codemon.mercadopago.sandbox:true}&quot;)
+    private boolean sandbox;
+
+    // Must point to the FRONTEND origin (e.g. http://localhost:4200), not the backend.
+    // MP redirects the browser here after checkout — Spring Boot has no /shop route.
+    @Value(&quot;${codemon.mercadopago.back-url-base:http://localhost:4200}&quot;)
+    private String backUrlBase;
+
+    @Override
+    public List&lt;CoinPackageResponse&gt; getCoinPackages() {
+<span class="fc" id="L68">        return coinPackageRepository.findAllByActiveTrue().stream()</span>
+<span class="fc" id="L69">                .map(p -&gt; new CoinPackageResponse(p.getId(), p.getName(), p.getCoins(), p.getPriceArs()))</span>
+<span class="fc" id="L70">                .toList();</span>
+    }
+
+    @Override
+    @Transactional
+    public CreatePreferenceResponse createPreference(Long userId, String coinPackageId) {
+<span class="fc" id="L76">        CoinPackage pkg = coinPackageRepository.findById(coinPackageId)</span>
+<span class="fc" id="L77">                .filter(CoinPackage::isActive)</span>
+<span class="fc" id="L78">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND,</span>
+                        &quot;Coin package not found: &quot; + coinPackageId));
+
+<span class="fc" id="L81">        MpPayment pending = mpPaymentRepository.save(MpPayment.builder()</span>
+<span class="fc" id="L82">                .userId(userId)</span>
+<span class="fc" id="L83">                .coinPackageId(pkg.getId())</span>
+<span class="fc" id="L84">                .status(STATUS_PENDING)</span>
+<span class="fc" id="L85">                .coinsAmount(pkg.getCoins())</span>
+<span class="fc" id="L86">                .priceArs(pkg.getPriceArs())</span>
+<span class="fc" id="L87">                .build());</span>
+
+        try {
+<span class="fc" id="L90">            MPRequestOptions options = MPRequestOptions.builder()</span>
+<span class="fc" id="L91">                    .accessToken(accessToken)</span>
+<span class="fc" id="L92">                    .build();</span>
+
+<span class="fc" id="L94">            PreferenceItemRequest item = PreferenceItemRequest.builder()</span>
+<span class="fc" id="L95">                    .title(pkg.getName() + &quot; — &quot; + pkg.getCoins() + &quot; coins&quot;)</span>
+<span class="fc" id="L96">                    .quantity(1)</span>
+<span class="fc" id="L97">                    .unitPrice(pkg.getPriceArs())</span>
+<span class="fc" id="L98">                    .currencyId(&quot;ARS&quot;)</span>
+<span class="fc" id="L99">                    .build();</span>
+
+<span class="fc" id="L101">            PreferenceBackUrlsRequest backUrls = PreferenceBackUrlsRequest.builder()</span>
+<span class="fc" id="L102">                    .success(backUrlBase + &quot;/shop?payment=success&quot;)</span>
+<span class="fc" id="L103">                    .pending(backUrlBase + &quot;/shop?payment=pending&quot;)</span>
+<span class="fc" id="L104">                    .failure(backUrlBase + &quot;/shop?payment=failure&quot;)</span>
+<span class="fc" id="L105">                    .build();</span>
+
+<span class="fc" id="L107">            PreferenceRequest request = PreferenceRequest.builder()</span>
+<span class="fc" id="L108">                    .items(List.of(item))</span>
+<span class="fc" id="L109">                    .backUrls(backUrls)</span>
+<span class="fc" id="L110">                    .externalReference(pending.getId().toString())</span>
+<span class="fc" id="L111">                    .build();</span>
+
+<span class="fc" id="L113">            PreferenceClient client = new PreferenceClient();</span>
+<span class="nc" id="L114">            Preference preference = client.create(request, options);</span>
+
+<span class="nc" id="L116">            pending.setMpPreferenceId(preference.getId());</span>
+<span class="nc" id="L117">            mpPaymentRepository.save(pending);</span>
+
+<span class="nc bnc" id="L119" title="All 2 branches missed.">            String checkoutUrl = sandbox</span>
+<span class="nc" id="L120">                    ? preference.getSandboxInitPoint()</span>
+<span class="nc" id="L121">                    : preference.getInitPoint();</span>
+
+<span class="nc" id="L123">            log.info(&quot;MP preference created for user={} package={} preferenceId={}&quot;,</span>
+<span class="nc" id="L124">                    userId, coinPackageId, preference.getId());</span>
+
+<span class="nc" id="L126">            return new CreatePreferenceResponse(checkoutUrl, pending.getId());</span>
+
+<span class="fc" id="L128">        } catch (MPApiException e) {</span>
+<span class="fc" id="L129">            String detail = mercadoPagoErrorDetail(e);</span>
+<span class="fc" id="L130">            log.error(&quot;Failed to create MP preference for user={} package={}: {}&quot;,</span>
+                    userId, coinPackageId, detail);
+<span class="fc" id="L132">            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,</span>
+                    &quot;Could not create payment preference: &quot; + detail);
+<span class="nc" id="L134">        } catch (MPException e) {</span>
+<span class="nc" id="L135">            log.error(&quot;Failed to create MP preference for user={} package={}: {}&quot;,</span>
+<span class="nc" id="L136">                    userId, coinPackageId, e.getMessage());</span>
+<span class="nc" id="L137">            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,</span>
+<span class="nc" id="L138">                    &quot;Could not create payment preference: &quot; + e.getMessage());</span>
+        }
+    }
+
+    @Override
+    @Transactional
+    public void handleWebhook(Long mpPaymentId) {
+<span class="fc" id="L145">        if (mpPaymentRepository.findByMpPaymentId(mpPaymentId)</span>
+<span class="fc" id="L146">                .filter(r -&gt; STATUS_APPROVED.equals(r.getStatus()))</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">                .isPresent()) {</span>
+<span class="fc" id="L148">            log.info(&quot;MP payment id={} already approved, skipping&quot;, mpPaymentId);</span>
+<span class="fc" id="L149">            return;</span>
+        }
+
+        try {
+<span class="nc" id="L153">            MPRequestOptions options = MPRequestOptions.builder()</span>
+<span class="nc" id="L154">                    .accessToken(accessToken)</span>
+<span class="nc" id="L155">                    .build();</span>
+
+<span class="nc" id="L157">            PaymentClient paymentClient = new PaymentClient();</span>
+<span class="nc" id="L158">            Payment payment = paymentClient.get(mpPaymentId, options);</span>
+
+<span class="nc bnc" id="L160" title="All 2 branches missed.">            if (payment == null) {</span>
+<span class="nc" id="L161">                log.warn(&quot;Webhook received for unknown MP payment id={}&quot;, mpPaymentId);</span>
+<span class="nc" id="L162">                return;</span>
+            }
+
+            // externalReference holds our internal MpPayment.id (set during preference creation)
+<span class="nc" id="L166">            MpPayment record = mpPaymentRepository.findByMpPaymentId(mpPaymentId)</span>
+<span class="nc" id="L167">                    .or(() -&gt; {</span>
+<span class="nc" id="L168">                        String extRef = payment.getExternalReference();</span>
+<span class="nc bnc" id="L169" title="All 2 branches missed.">                        if (extRef == null) return java.util.Optional.empty();</span>
+                        try {
+<span class="nc" id="L171">                            return mpPaymentRepository.findById(Long.parseLong(extRef));</span>
+<span class="nc" id="L172">                        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L173">                            return java.util.Optional.empty();</span>
+                        }
+                    })
+<span class="nc" id="L176">                    .orElseGet(() -&gt; {</span>
+<span class="nc" id="L177">                        log.warn(&quot;No local record for MP payment id={} externalRef={}&quot;,</span>
+<span class="nc" id="L178">                                mpPaymentId, payment.getExternalReference());</span>
+<span class="nc" id="L179">                        return null;</span>
+                    });
+
+<span class="nc bnc" id="L182" title="All 2 branches missed.">            if (record == null) {</span>
+<span class="nc" id="L183">                return;</span>
+            }
+
+<span class="nc bnc" id="L186" title="All 2 branches missed.">            if (STATUS_APPROVED.equals(record.getStatus())) {</span>
+<span class="nc" id="L187">                log.info(&quot;MP payment id={} already approved, skipping&quot;, mpPaymentId);</span>
+<span class="nc" id="L188">                return;</span>
+            }
+
+<span class="nc" id="L191">            record.setMpPaymentId(mpPaymentId);</span>
+
+<span class="nc bnc" id="L193" title="All 2 branches missed.">            if (MP_STATUS_APPROVED.equals(payment.getStatus())) {</span>
+<span class="nc" id="L194">                record.setStatus(STATUS_APPROVED);</span>
+<span class="nc" id="L195">                mpPaymentRepository.save(record);</span>
+<span class="nc" id="L196">                shopService.addMpCoins(record.getUserId(), record.getCoinsAmount(), record.getId());</span>
+<span class="nc" id="L197">                metrics.recordCoinsPurchased(record.getCoinsAmount());</span>
+<span class="nc" id="L198">                metrics.recordRevenueArs(record.getPriceArs().doubleValue());</span>
+<span class="nc" id="L199">                log.info(&quot;MP payment approved: user={} coins={} paymentId={}&quot;,</span>
+<span class="nc" id="L200">                        record.getUserId(), record.getCoinsAmount(), mpPaymentId);</span>
+            } else {
+<span class="nc" id="L202">                record.setStatus(STATUS_REJECTED);</span>
+<span class="nc" id="L203">                mpPaymentRepository.save(record);</span>
+<span class="nc" id="L204">                log.info(&quot;MP payment not approved: status={} paymentId={}&quot;,</span>
+<span class="nc" id="L205">                        payment.getStatus(), mpPaymentId);</span>
+            }
+
+<span class="nc" id="L208">        } catch (MPApiException e) {</span>
+<span class="nc" id="L209">            String detail = mercadoPagoErrorDetail(e);</span>
+<span class="nc" id="L210">            log.error(&quot;Error processing webhook for MP payment id={}: {}&quot;, mpPaymentId, detail);</span>
+<span class="nc" id="L211">            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,</span>
+                    &quot;Webhook processing failed: &quot; + detail);
+<span class="nc" id="L213">        } catch (MPException e) {</span>
+<span class="nc" id="L214">            log.error(&quot;Error processing webhook for MP payment id={}: {}&quot;, mpPaymentId, e.getMessage());</span>
+<span class="nc" id="L215">            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,</span>
+<span class="nc" id="L216">                    &quot;Webhook processing failed: &quot; + e.getMessage());</span>
+<span class="nc" id="L217">        }</span>
+<span class="nc" id="L218">    }</span>
+
+    @Override
+    @Transactional
+    public void confirmByExternalRef(Long userId, Long localPaymentId) {
+<span class="fc" id="L223">        MpPayment record = mpPaymentRepository.findById(localPaymentId)</span>
+<span class="fc" id="L224">                .filter(p -&gt; p.getUserId().equals(userId))</span>
+<span class="fc" id="L225">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Payment not found&quot;));</span>
+
+<span class="fc bfc" id="L227" title="All 2 branches covered.">        if (STATUS_APPROVED.equals(record.getStatus())) {</span>
+<span class="fc" id="L228">            log.info(&quot;Local payment id={} already approved&quot;, localPaymentId);</span>
+<span class="fc" id="L229">            return;</span>
+        }
+
+<span class="pc bpc" id="L232" title="1 of 2 branches missed.">        if (record.getMpPaymentId() != null) {</span>
+<span class="fc" id="L233">            handleWebhook(record.getMpPaymentId());</span>
+<span class="fc" id="L234">            return;</span>
+        }
+
+        try {
+<span class="nc" id="L238">            String url = &quot;https://api.mercadopago.com/v1/payments/search?external_reference=&quot; + localPaymentId;</span>
+<span class="nc" id="L239">            HttpClient httpClient = HttpClient.newHttpClient();</span>
+<span class="nc" id="L240">            HttpRequest req = HttpRequest.newBuilder()</span>
+<span class="nc" id="L241">                    .uri(URI.create(url))</span>
+<span class="nc" id="L242">                    .header(&quot;Authorization&quot;, &quot;Bearer &quot; + accessToken)</span>
+<span class="nc" id="L243">                    .GET()</span>
+<span class="nc" id="L244">                    .build();</span>
+<span class="nc" id="L245">            HttpResponse&lt;String&gt; response = httpClient.send(req, HttpResponse.BodyHandlers.ofString());</span>
+
+<span class="nc" id="L247">            JsonNode root = new ObjectMapper().readTree(response.body());</span>
+<span class="nc" id="L248">            JsonNode results = root.get(&quot;results&quot;);</span>
+
+<span class="nc bnc" id="L250" title="All 4 branches missed.">            if (results == null || results.isEmpty()) {</span>
+<span class="nc" id="L251">                log.warn(&quot;No MP payment found yet for localPaymentId={}&quot;, localPaymentId);</span>
+<span class="nc" id="L252">                throw new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Payment not found in Mercado Pago yet&quot;);</span>
+            }
+
+<span class="nc" id="L255">            long mpPaymentId = results.get(0).get(&quot;id&quot;).asLong();</span>
+<span class="nc" id="L256">            handleWebhook(mpPaymentId);</span>
+
+<span class="nc" id="L258">        } catch (ResponseStatusException e) {</span>
+<span class="nc" id="L259">            throw e;</span>
+<span class="nc" id="L260">        } catch (Exception e) {</span>
+<span class="nc" id="L261">            log.error(&quot;Error searching MP payment for localPaymentId={}: {}&quot;, localPaymentId, e.getMessage());</span>
+<span class="nc" id="L262">            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, &quot;Could not search payment: &quot; + e.getMessage());</span>
+<span class="nc" id="L263">        }</span>
+<span class="nc" id="L264">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public List&lt;PaymentHistoryResponse&gt; getPaymentHistory(Long userId) {
+<span class="fc" id="L269">        java.util.Map&lt;String, String&gt; packageNames = buildPackageNameMap();</span>
+<span class="fc" id="L270">        return mpPaymentRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, STATUS_APPROVED)</span>
+<span class="fc" id="L271">                .stream()</span>
+<span class="fc" id="L272">                .map(p -&gt; toHistoryResponse(p, packageNames))</span>
+<span class="fc" id="L273">                .toList();</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page&lt;PaymentHistoryResponse&gt; getPaymentHistory(Long userId, Pageable pageable) {
+<span class="fc" id="L279">        java.util.Map&lt;String, String&gt; packageNames = buildPackageNameMap();</span>
+<span class="fc" id="L280">        return mpPaymentRepository</span>
+<span class="fc" id="L281">                .findByUserIdAndStatusOrderByCreatedAtDesc(userId, STATUS_APPROVED, pageable)</span>
+<span class="fc" id="L282">                .map(p -&gt; toHistoryResponse(p, packageNames));</span>
+    }
+
+    private java.util.Map&lt;String, String&gt; buildPackageNameMap() {
+<span class="fc" id="L286">        return coinPackageRepository.findAll().stream()</span>
+<span class="fc" id="L287">                .collect(java.util.stream.Collectors.toMap(</span>
+                        CoinPackage::getId,
+                        CoinPackage::getName,
+<span class="fc" id="L290">                        (a, b) -&gt; a));</span>
+    }
+
+    private PaymentHistoryResponse toHistoryResponse(MpPayment p, java.util.Map&lt;String, String&gt; packageNames) {
+<span class="fc" id="L294">        return new PaymentHistoryResponse(</span>
+<span class="fc" id="L295">                p.getId(),</span>
+<span class="fc" id="L296">                packageNames.getOrDefault(p.getCoinPackageId(), p.getCoinPackageId()),</span>
+<span class="fc" id="L297">                p.getCoinsAmount(),</span>
+<span class="fc" id="L298">                p.getPriceArs(),</span>
+<span class="fc" id="L299">                p.getCreatedAt());</span>
+    }
+
+    private String mercadoPagoErrorDetail(MPApiException e) {
+<span class="pc bpc" id="L303" title="1 of 2 branches missed.">        String content = e.getApiResponse() != null ? e.getApiResponse().getContent() : null;</span>
+<span class="pc bpc" id="L304" title="2 of 4 branches missed.">        if (content == null || content.isBlank()) {</span>
+<span class="nc" id="L305">            return e.getMessage();</span>
+        }
+<span class="fc" id="L307">        return &quot;status &quot; + e.getStatusCode() + &quot; - &quot; + content;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

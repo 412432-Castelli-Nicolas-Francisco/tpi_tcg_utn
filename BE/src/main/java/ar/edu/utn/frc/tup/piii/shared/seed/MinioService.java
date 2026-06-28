@@ -2,6 +2,7 @@ package ar.edu.utn.frc.tup.piii.shared.seed;
 
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
+import io.minio.StatObjectArgs;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -68,6 +69,30 @@ public class MinioService {
         } catch (Exception ex) {
             log.error("Failed to upload {} to MinIO: {}", objectName, ex.getMessage());
             return null;
+        }
+    }
+
+    /**
+     * Returns true if the object already exists in MinIO.
+     * Used by the seed runner to skip re-downloading images on partial reruns.
+     *
+     * @param objectName object key inside the bucket
+     * @return true if the object exists
+     */
+    public boolean objectExists(String objectName) {
+        if (!minioEnabled || minioClient.isEmpty()) {
+            return false;
+        }
+        try {
+            minioClient.get().statObject(
+                StatObjectArgs.builder()
+                    .bucket(bucket)
+                    .object(objectName)
+                    .build()
+            );
+            return true;
+        } catch (Exception ex) {
+            return false;
         }
     }
 

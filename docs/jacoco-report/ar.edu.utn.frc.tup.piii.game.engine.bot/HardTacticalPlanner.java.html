@@ -1,0 +1,411 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HardTacticalPlanner.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.bot</a> &gt; <span class="el_source">HardTacticalPlanner.java</span></div><h1>HardTacticalPlanner.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.bot;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Chooses among already-generated HARD actions. It never creates a new action,
+ * so card legality and the existing energy/trainer heuristics remain the source
+ * of truth.
+ */
+<span class="fc" id="L25">public class HardTacticalPlanner {</span>
+
+    private static final int SELECTION_SCORE = 20_000;
+    private static final int WINNING_SCORE = 15_000;
+    private static final int KO_SCORE = 10_000;
+
+<span class="fc" id="L31">    private final EnergyRequirementValidator energyValidator = new EnergyRequirementValidator();</span>
+
+    public GameAction choose(GameContext context, List&lt;GameAction&gt; actions) {
+<span class="fc bfc" id="L34" title="All 4 branches covered.">        if (actions == null || actions.isEmpty()) {</span>
+<span class="fc" id="L35">            return null;</span>
+        }
+<span class="fc" id="L37">        return actions.stream()</span>
+<span class="fc" id="L38">            .max(Comparator</span>
+<span class="fc" id="L39">                .comparingInt((GameAction action) -&gt; score(context, action, actions))</span>
+<span class="pc bnc" id="L40" title="All 2 branches missed.">                .thenComparing(action -&gt; action.cardId() == null ? &quot;&quot; : action.cardId()))</span>
+<span class="fc" id="L41">            .orElse(actions.get(0));</span>
+    }
+
+    private int score(GameContext context, GameAction action, List&lt;GameAction&gt; actions) {
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">        if (action == null) {</span>
+<span class="nc" id="L46">            return Integer.MIN_VALUE;</span>
+        }
+<span class="pc bpc" id="L48" title="1 of 10 branches missed.">        return switch (action.type()) {</span>
+            case SELECT_BENCH_TARGETS, SELECT_ATTACH_TARGETS, SELECT_ENERGY_MOVE,
+                 SELECT_SWITCH_TARGET, SELECT_DECK_SEARCH_TARGET, TAKE_PRIZE,
+<span class="fc" id="L51">                 REPLACE_ACTIVE_AFTER_KO -&gt; SELECTION_SCORE + selectionScore(action);</span>
+<span class="fc" id="L52">            case DECLARE_ATTACK -&gt; attackScore(context, action);</span>
+<span class="fc" id="L53">            case PLAY_SUPPORTER -&gt; supporterScore(context, action, actions);</span>
+<span class="fc" id="L54">            case PLAY_ITEM -&gt; itemScore(context, action, actions);</span>
+<span class="fc" id="L55">            case PLAY_TOOL -&gt; toolScore(context, action, actions);</span>
+<span class="fc" id="L56">            case PLAY_STADIUM -&gt; stadiumScore(context, action);</span>
+<span class="fc" id="L57">            case ATTACH_ENERGY -&gt; attachScore(context, action);</span>
+<span class="fc" id="L58">            case PLAY_BASIC_POKEMON -&gt; basicScore(context, action);</span>
+<span class="fc" id="L59">            case END_TURN -&gt; -1_000;</span>
+<span class="nc" id="L60">            default -&gt; 0;</span>
+        };
+    }
+
+    private int selectionScore(GameAction action) {
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (action.type() == ActionType.TAKE_PRIZE) return 500;</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (action.type() == ActionType.REPLACE_ACTIVE_AFTER_KO) return 350;</span>
+<span class="fc" id="L67">        return 250;</span>
+    }
+
+    private int attackScore(GameContext context, GameAction action) {
+<span class="fc" id="L71">        PlayerBoard bot = ownBoard(context, action.playerId());</span>
+<span class="fc" id="L72">        PlayerBoard opponent = opponentBoard(context, action.playerId());</span>
+<span class="pc bpc" id="L73" title="4 of 8 branches missed.">        if (bot == null || bot.getActive() == null || opponent == null || opponent.getActive() == null) {</span>
+<span class="nc" id="L74">            return 5_000;</span>
+        }
+
+<span class="fc" id="L77">        int damage = estimateAttackDamage(context, bot.getActive(), opponent.getActive(), action.attackName());</span>
+<span class="fc" id="L78">        int score = 5_000 + damage * 20;</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (damage &gt;= opponent.getActive().getCurrentHp()) {</span>
+<span class="fc" id="L80">            score += KO_SCORE;</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            score += isEx(opponent.getActive()) ? 1_500 : 700;</span>
+<span class="pc bpc" id="L82" title="1 of 4 branches missed.">            if (opponent.getPrizes().size() &lt;= (isEx(opponent.getActive()) ? 2 : 1)) {</span>
+<span class="fc" id="L83">                score += WINNING_SCORE;</span>
+            }
+        }
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (&quot;Evil Ball&quot;.equalsIgnoreCase(action.attackName())) {</span>
+<span class="fc" id="L87">            score += 900;</span>
+        }
+<span class="pc bpc" id="L89" title="1 of 4 branches missed.">        if (&quot;Y Cyclone&quot;.equalsIgnoreCase(action.attackName()) &amp;&amp; hasUsefulBenchTarget(bot)) {</span>
+<span class="fc" id="L90">            score += 700;</span>
+        }
+<span class="pc bpc" id="L92" title="1 of 4 branches missed.">        if (&quot;Oblivion Wing&quot;.equalsIgnoreCase(action.attackName()) &amp;&amp; hasDarknessInDiscard(context, bot)) {</span>
+<span class="fc" id="L93">            score += 550;</span>
+        }
+<span class="fc" id="L95">        return score;</span>
+    }
+
+    private int supporterScore(GameContext context, GameAction action, List&lt;GameAction&gt; actions) {
+<span class="fc" id="L99">        String name = cardName(context, action.cardId());</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (&quot;Team Flare Grunt&quot;.equalsIgnoreCase(name)) {</span>
+<span class="fc" id="L101">            PlayerBoard opponent = opponentBoard(context, action.playerId());</span>
+<span class="pc bpc" id="L102" title="2 of 4 branches missed.">            int opponentActiveEnergy = opponent != null &amp;&amp; opponent.getActive() != null</span>
+<span class="fc" id="L103">                ? energyUnits(context, opponent.getActive())</span>
+<span class="pc" id="L104">                : 0;</span>
+<span class="fc" id="L105">            return 8_200 + opponentActiveEnergy * 500;</span>
+        }
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (&quot;Professor Sycamore&quot;.equalsIgnoreCase(name)) {</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">            if (hasKoAttack(context, actions, action.playerId())) {</span>
+<span class="fc" id="L109">                return 1_000;</span>
+            }
+<span class="fc" id="L111">            return 6_100 + handPressureScore(context, action.playerId());</span>
+        }
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        if (&quot;Shauna&quot;.equalsIgnoreCase(name)) {</span>
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">            if (hasKoAttack(context, actions, action.playerId())) {</span>
+<span class="fc" id="L115">                return 900;</span>
+            }
+<span class="nc" id="L117">            return 5_700 + handPressureScore(context, action.playerId());</span>
+        }
+<span class="nc" id="L119">        return 5_000;</span>
+    }
+
+    private int itemScore(GameContext context, GameAction action, List&lt;GameAction&gt; actions) {
+<span class="fc" id="L123">        String name = cardName(context, action.cardId());</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (&quot;Professor's Letter&quot;.equalsIgnoreCase(name)) {</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">            return hasAttach(actions) ? 4_800 : 7_600;</span>
+        }
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (&quot;Great Ball&quot;.equalsIgnoreCase(name)) {</span>
+<span class="fc" id="L128">            return 7_200 + selectedCardThreatScore(context, action);</span>
+        }
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        if (&quot;Evosoda&quot;.equalsIgnoreCase(name)) {</span>
+<span class="nc" id="L131">            return 7_000 + selectedCardThreatScore(context, action);</span>
+        }
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (&quot;Red Card&quot;.equalsIgnoreCase(name)) {</span>
+<span class="fc" id="L134">            PlayerBoard opponent = opponentBoard(context, action.playerId());</span>
+<span class="pc bpc" id="L135" title="2 of 4 branches missed.">            int handSize = opponent == null || opponent.getHand() == null ? 0 : opponent.getHand().size();</span>
+<span class="fc" id="L136">            return 6_400 + Math.max(0, handSize - 4) * 500;</span>
+        }
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        if (&quot;Super Potion&quot;.equalsIgnoreCase(name)) {</span>
+<span class="fc" id="L139">            return 6_200 + targetDamageScore(context, action);</span>
+        }
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">        if (&quot;Max Revive&quot;.equalsIgnoreCase(name)) {</span>
+<span class="fc" id="L142">            return 5_900 + selectedCardThreatScore(context, action);</span>
+        }
+<span class="nc" id="L144">        return 5_000;</span>
+    }
+
+    private int toolScore(GameContext context, GameAction action, List&lt;GameAction&gt; actions) {
+<span class="fc" id="L148">        String name = cardName(context, action.cardId());</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        if (&quot;Muscle Band&quot;.equalsIgnoreCase(name)) {</span>
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">            return hasNearKoAttack(context, actions, action.playerId(), 20) ? 8_000 : 6_000;</span>
+        }
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">        if (&quot;Hard Charm&quot;.equalsIgnoreCase(name)) {</span>
+<span class="fc" id="L153">            return 5_800 + targetHpScore(context, action);</span>
+        }
+<span class="nc" id="L155">        return 5_000;</span>
+    }
+
+    private int stadiumScore(GameContext context, GameAction action) {
+<span class="fc" id="L159">        String name = cardName(context, action.cardId());</span>
+<span class="pc bpc" id="L160" title="1 of 2 branches missed.">        if (&quot;Shadow Circle&quot;.equalsIgnoreCase(name)) {</span>
+<span class="fc" id="L161">            return 5_700 + darknessEnergyInPlayScore(context, action.playerId());</span>
+        }
+<span class="nc" id="L163">        return 5_000;</span>
+    }
+
+    private int attachScore(GameContext context, GameAction action) {
+<span class="fc" id="L167">        PlayerBoard bot = ownBoard(context, action.playerId());</span>
+<span class="pc bpc" id="L168" title="1 of 2 branches missed.">        if (bot == null) {</span>
+<span class="nc" id="L169">            return 4_000;</span>
+        }
+<span class="fc" id="L171">        InPlayPokemon target = findPokemon(bot, action.targetPokemonId());</span>
+<span class="pc bpc" id="L172" title="1 of 2 branches missed.">        if (target == null) {</span>
+<span class="nc" id="L173">            return 4_000;</span>
+        }
+<span class="fc" id="L175">        int score = 6_600 + progressGain(context, target, action.cardId()) * 700;</span>
+<span class="pc bpc" id="L176" title="1 of 4 branches missed.">        if (bot.getActive() != null &amp;&amp; Objects.equals(target.getInstanceId(), bot.getActive().getInstanceId())) {</span>
+<span class="fc" id="L177">            score += 500;</span>
+        }
+<span class="fc bfc" id="L179" title="All 2 branches covered.">        if (isYveltalEx(target)) {</span>
+<span class="fc" id="L180">            score += 350;</span>
+        }
+<span class="fc" id="L182">        return score;</span>
+    }
+
+    private int basicScore(GameContext context, GameAction action) {
+<span class="fc" id="L186">        Card card = card(context, action.cardId());</span>
+<span class="pc bpc" id="L187" title="1 of 2 branches missed.">        if (card == null) {</span>
+<span class="nc" id="L188">            return 4_500;</span>
+        }
+<span class="fc" id="L190">        int score = 4_700;</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        if (&quot;Yveltal-EX&quot;.equalsIgnoreCase(card.getName())) score += 1_200;</span>
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">        if (&quot;Yveltal&quot;.equalsIgnoreCase(card.getName())) score += 900;</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">        if (&quot;Zorua&quot;.equalsIgnoreCase(card.getName())) score += 700;</span>
+<span class="pc bpc" id="L194" title="1 of 2 branches missed.">        if (&quot;Sableye&quot;.equalsIgnoreCase(card.getName())) score += 200;</span>
+<span class="fc" id="L195">        score += parseHp(card) / 10;</span>
+<span class="fc" id="L196">        return score;</span>
+    }
+
+    private int estimateAttackDamage(
+        GameContext context,
+        InPlayPokemon attacker,
+        InPlayPokemon defender,
+        String attackName
+    ) {
+<span class="fc" id="L205">        AttackDefinition attack = attacker.getAttacks().stream()</span>
+<span class="fc" id="L206">            .filter(candidate -&gt; Objects.equals(candidate.getName(), attackName))</span>
+<span class="fc" id="L207">            .findFirst()</span>
+<span class="fc" id="L208">            .orElse(null);</span>
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">        if (attack == null) {</span>
+<span class="nc" id="L210">            return 0;</span>
+        }
+<span class="fc" id="L212">        int damage = attack.getBaseDamage();</span>
+<span class="fc bfc" id="L213" title="All 2 branches covered.">        if (&quot;Evil Ball&quot;.equalsIgnoreCase(attackName)) {</span>
+<span class="fc" id="L214">            damage += 20 * (energyUnits(context, attacker) + energyUnits(context, defender));</span>
+        }
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">        if (&quot;Muscle Band&quot;.equalsIgnoreCase(attachedToolName(context, attacker))) {</span>
+<span class="nc" id="L217">            damage += 20;</span>
+        }
+<span class="fc" id="L219">        return Math.max(0, damage);</span>
+    }
+
+    private boolean hasKoAttack(GameContext context, List&lt;GameAction&gt; actions, Long playerId) {
+<span class="fc" id="L223">        return bestAttackDamage(context, actions, playerId)</span>
+<span class="fc" id="L224">            .map(damage -&gt; {</span>
+<span class="fc" id="L225">                PlayerBoard opponent = opponentBoard(context, playerId);</span>
+<span class="pc bpc" id="L226" title="2 of 4 branches missed.">                return opponent != null &amp;&amp; opponent.getActive() != null</span>
+<span class="pc bpc" id="L227" title="1 of 2 branches missed.">                    &amp;&amp; damage &gt;= opponent.getActive().getCurrentHp();</span>
+            })
+<span class="fc" id="L229">            .orElse(false);</span>
+    }
+
+    private boolean hasNearKoAttack(GameContext context, List&lt;GameAction&gt; actions, Long playerId, int extraDamage) {
+<span class="fc" id="L233">        return bestAttackDamage(context, actions, playerId)</span>
+<span class="fc" id="L234">            .map(damage -&gt; {</span>
+<span class="fc" id="L235">                PlayerBoard opponent = opponentBoard(context, playerId);</span>
+<span class="pc bpc" id="L236" title="2 of 4 branches missed.">                return opponent != null &amp;&amp; opponent.getActive() != null</span>
+<span class="pc bpc" id="L237" title="1 of 2 branches missed.">                    &amp;&amp; damage + extraDamage &gt;= opponent.getActive().getCurrentHp();</span>
+            })
+<span class="fc" id="L239">            .orElse(false);</span>
+    }
+
+    private Optional&lt;Integer&gt; bestAttackDamage(GameContext context, List&lt;GameAction&gt; actions, Long playerId) {
+<span class="fc" id="L243">        PlayerBoard bot = ownBoard(context, playerId);</span>
+<span class="fc" id="L244">        PlayerBoard opponent = opponentBoard(context, playerId);</span>
+<span class="pc bpc" id="L245" title="4 of 8 branches missed.">        if (bot == null || bot.getActive() == null || opponent == null || opponent.getActive() == null) {</span>
+<span class="nc" id="L246">            return Optional.empty();</span>
+        }
+<span class="fc" id="L248">        return actions.stream()</span>
+<span class="fc bfc" id="L249" title="All 2 branches covered.">            .filter(action -&gt; action.type() == ActionType.DECLARE_ATTACK)</span>
+<span class="fc" id="L250">            .map(action -&gt; estimateAttackDamage(context, bot.getActive(), opponent.getActive(), action.attackName()))</span>
+<span class="fc" id="L251">            .max(Integer::compareTo);</span>
+    }
+
+    private int progressGain(GameContext context, InPlayPokemon target, String candidateCardId) {
+<span class="pc bpc" id="L255" title="3 of 6 branches missed.">        if (context == null || target == null || candidateCardId == null) {</span>
+<span class="nc" id="L256">            return 0;</span>
+        }
+<span class="fc" id="L258">        Map&lt;String, EnergyProfile&gt; profiles = context.getEnergyProfileLookup();</span>
+<span class="fc" id="L259">        List&lt;String&gt; simulated = new java.util.ArrayList&lt;&gt;(target.getAttachedEnergies());</span>
+<span class="fc" id="L260">        simulated.add(candidateCardId);</span>
+<span class="fc" id="L261">        int total = 0;</span>
+<span class="fc bfc" id="L262" title="All 2 branches covered.">        for (AttackDefinition attack : target.getAttacks()) {</span>
+<span class="fc" id="L263">            int before = energyValidator.unmetCostCount(</span>
+<span class="fc" id="L264">                attack.getCost(), target.getAttachedEnergies(), profiles);</span>
+<span class="fc" id="L265">            int after = energyValidator.unmetCostCount(</span>
+<span class="fc" id="L266">                attack.getCost(), simulated, profiles);</span>
+<span class="fc" id="L267">            total += Math.max(0, before - after);</span>
+<span class="fc" id="L268">        }</span>
+<span class="fc" id="L269">        return total;</span>
+    }
+
+    private boolean hasAttach(List&lt;GameAction&gt; actions) {
+<span class="pc bpc" id="L273" title="1 of 2 branches missed.">        return actions.stream().anyMatch(action -&gt; action.type() == ActionType.ATTACH_ENERGY);</span>
+    }
+
+    private int handPressureScore(GameContext context, Long playerId) {
+<span class="fc" id="L277">        PlayerBoard bot = ownBoard(context, playerId);</span>
+<span class="pc bpc" id="L278" title="2 of 4 branches missed.">        int handSize = bot == null || bot.getHand() == null ? 0 : bot.getHand().size();</span>
+<span class="fc" id="L279">        return Math.max(0, 5 - handSize) * 250;</span>
+    }
+
+    private int selectedCardThreatScore(GameContext context, GameAction action) {
+<span class="pc bpc" id="L283" title="1 of 2 branches missed.">        if (action.extra() == null) return 0;</span>
+<span class="fc" id="L284">        Object raw = action.extra().get(&quot;selectedCardIds&quot;);</span>
+<span class="pc bpc" id="L285" title="2 of 4 branches missed.">        if (!(raw instanceof List&lt;?&gt; selected) || selected.isEmpty()) return 0;</span>
+<span class="fc" id="L286">        return selected.stream()</span>
+<span class="fc" id="L287">            .filter(String.class::isInstance)</span>
+<span class="fc" id="L288">            .map(String.class::cast)</span>
+<span class="fc" id="L289">            .map(context.getCardLookup()::get)</span>
+<span class="fc" id="L290">            .filter(Objects::nonNull)</span>
+<span class="fc" id="L291">            .mapToInt(card -&gt; {</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">                if (&quot;Yveltal-EX&quot;.equalsIgnoreCase(card.getName())) return 900;</span>
+<span class="fc bfc" id="L293" title="All 2 branches covered.">                if (&quot;Yveltal&quot;.equalsIgnoreCase(card.getName())) return 700;</span>
+<span class="pc bpc" id="L294" title="1 of 2 branches missed.">                if (&quot;Zoroark&quot;.equalsIgnoreCase(card.getName())) return 650;</span>
+<span class="nc bnc" id="L295" title="All 2 branches missed.">                if (&quot;Darkness Energy&quot;.equalsIgnoreCase(card.getName())) return 350;</span>
+<span class="nc" id="L296">                return parseHp(card) / 5;</span>
+            })
+<span class="fc" id="L298">            .sum();</span>
+    }
+
+    private int targetDamageScore(GameContext context, GameAction action) {
+<span class="fc" id="L302">        PlayerBoard bot = ownBoard(context, action.playerId());</span>
+<span class="pc bpc" id="L303" title="1 of 2 branches missed.">        InPlayPokemon target = bot == null ? null : findPokemon(bot, action.targetPokemonId());</span>
+<span class="pc bpc" id="L304" title="1 of 2 branches missed.">        return target == null ? 0 : target.getDamage() * 10;</span>
+    }
+
+    private int targetHpScore(GameContext context, GameAction action) {
+<span class="fc" id="L308">        PlayerBoard bot = ownBoard(context, action.playerId());</span>
+<span class="pc bpc" id="L309" title="1 of 2 branches missed.">        InPlayPokemon target = bot == null ? null : findPokemon(bot, action.targetPokemonId());</span>
+<span class="pc bpc" id="L310" title="1 of 2 branches missed.">        return target == null ? 0 : target.getMaxHp() * 4;</span>
+    }
+
+    private int darknessEnergyInPlayScore(GameContext context, Long playerId) {
+<span class="fc" id="L314">        PlayerBoard bot = ownBoard(context, playerId);</span>
+<span class="pc bpc" id="L315" title="1 of 2 branches missed.">        if (bot == null) return 0;</span>
+<span class="fc" id="L316">        return bot.getAllPokemonInPlay().stream()</span>
+<span class="fc" id="L317">            .mapToInt(pokemon -&gt; (int) pokemon.getAttachedEnergies().stream()</span>
+<span class="pc bpc" id="L318" title="1 of 2 branches missed.">                .filter(cardId -&gt; &quot;Darkness Energy&quot;.equalsIgnoreCase(cardName(context, cardId))</span>
+<span class="pc bnc" id="L319" title="All 2 branches missed.">                    || energyProvides(context, cardId, &quot;Darkness&quot;))</span>
+<span class="fc" id="L320">                .count())</span>
+<span class="fc" id="L321">            .sum() * 250;</span>
+    }
+
+    private boolean hasUsefulBenchTarget(PlayerBoard bot) {
+<span class="pc bpc" id="L325" title="2 of 4 branches missed.">        return bot != null &amp;&amp; bot.getBench() != null &amp;&amp; bot.getBench().stream()</span>
+<span class="pc bpc" id="L326" title="3 of 6 branches missed.">            .anyMatch(pokemon -&gt; pokemon != null &amp;&amp; pokemon.getCurrentHp() &gt; 0);</span>
+    }
+
+    private boolean hasDarknessInDiscard(GameContext context, PlayerBoard bot) {
+<span class="pc bpc" id="L330" title="2 of 4 branches missed.">        return bot != null &amp;&amp; bot.getDiscardPile() != null &amp;&amp; bot.getDiscardPile().stream()</span>
+<span class="pc bpc" id="L331" title="2 of 4 branches missed.">            .anyMatch(cardId -&gt; &quot;Darkness Energy&quot;.equalsIgnoreCase(cardName(context, cardId))</span>
+<span class="pc bnc" id="L332" title="All 2 branches missed.">                || energyProvides(context, cardId, &quot;Darkness&quot;));</span>
+    }
+
+    private int energyUnits(GameContext context, InPlayPokemon pokemon) {
+<span class="pc bpc" id="L336" title="3 of 6 branches missed.">        if (context == null || pokemon == null || pokemon.getAttachedEnergies() == null) {</span>
+<span class="nc" id="L337">            return 0;</span>
+        }
+<span class="fc" id="L339">        return pokemon.getAttachedEnergies().stream()</span>
+<span class="fc" id="L340">            .mapToInt(cardId -&gt; energyValidator.providedUnits(cardId, context.getEnergyProfileLookup()))</span>
+<span class="fc" id="L341">            .sum();</span>
+    }
+
+    private boolean energyProvides(GameContext context, String cardId, String type) {
+<span class="nc bnc" id="L345" title="All 4 branches missed.">        if (context == null || cardId == null) return false;</span>
+<span class="nc" id="L346">        EnergyProfile profile = context.getEnergyProfileLookup().get(cardId);</span>
+<span class="nc bnc" id="L347" title="All 4 branches missed.">        return profile != null &amp;&amp; profile.provides() != null</span>
+<span class="nc bnc" id="L348" title="All 2 branches missed.">            &amp;&amp; profile.provides().stream().anyMatch(type::equalsIgnoreCase);</span>
+    }
+
+    private PlayerBoard ownBoard(GameContext context, Long playerId) {
+<span class="pc bpc" id="L352" title="2 of 4 branches missed.">        if (context == null || playerId == null) return null;</span>
+        try {
+<span class="fc" id="L354">            return context.getPlayerBoard(playerId);</span>
+<span class="nc" id="L355">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L356">            return null;</span>
+        }
+    }
+
+    private PlayerBoard opponentBoard(GameContext context, Long playerId) {
+<span class="pc bpc" id="L361" title="2 of 4 branches missed.">        if (context == null || playerId == null) return null;</span>
+        try {
+<span class="fc" id="L363">            return context.getOpponentBoard(playerId);</span>
+<span class="nc" id="L364">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L365">            return null;</span>
+        }
+    }
+
+    private InPlayPokemon findPokemon(PlayerBoard board, String instanceId) {
+<span class="pc bpc" id="L370" title="2 of 4 branches missed.">        if (board == null || instanceId == null) return null;</span>
+<span class="pc bpc" id="L371" title="1 of 4 branches missed.">        if (board.getActive() != null &amp;&amp; instanceId.equals(board.getActive().getInstanceId())) {</span>
+<span class="fc" id="L372">            return board.getActive();</span>
+        }
+<span class="fc" id="L374">        return board.getBench().stream()</span>
+<span class="fc" id="L375">            .filter(pokemon -&gt; instanceId.equals(pokemon.getInstanceId()))</span>
+<span class="fc" id="L376">            .findFirst()</span>
+<span class="fc" id="L377">            .orElse(null);</span>
+    }
+
+    private String cardName(GameContext context, String cardId) {
+<span class="fc" id="L381">        Card card = card(context, cardId);</span>
+<span class="pc bpc" id="L382" title="1 of 4 branches missed.">        return card == null || card.getName() == null ? &quot;&quot; : card.getName();</span>
+    }
+
+    private String attachedToolName(GameContext context, InPlayPokemon pokemon) {
+<span class="pc bpc" id="L386" title="1 of 2 branches missed.">        return pokemon == null ? &quot;&quot; : cardName(context, pokemon.getAttachedTool());</span>
+    }
+
+    private Card card(GameContext context, String cardId) {
+<span class="pc bpc" id="L390" title="1 of 4 branches missed.">        return context == null || cardId == null ? null : context.getCardLookup().get(cardId);</span>
+    }
+
+    private boolean isYveltalEx(InPlayPokemon pokemon) {
+<span class="pc bpc" id="L394" title="1 of 4 branches missed.">        return pokemon != null &amp;&amp; &quot;Yveltal-EX&quot;.equalsIgnoreCase(pokemon.getName());</span>
+    }
+
+    private boolean isEx(InPlayPokemon pokemon) {
+<span class="pc bpc" id="L398" title="1 of 4 branches missed.">        return pokemon != null &amp;&amp; (pokemon.isEx()</span>
+<span class="pc bpc" id="L399" title="2 of 4 branches missed.">            || pokemon.getName() != null &amp;&amp; pokemon.getName().toLowerCase(Locale.ROOT).contains(&quot;-ex&quot;));</span>
+    }
+
+    private int parseHp(Card card) {
+<span class="pc bpc" id="L403" title="2 of 4 branches missed.">        if (card == null || card.getHp() == null) return 0;</span>
+        try {
+<span class="fc" id="L405">            return Integer.parseInt(card.getHp().trim());</span>
+<span class="nc" id="L406">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L407">            return 0;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FlipCoinsTimesDamageStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service.strategy</a> &gt; <span class="el_source">FlipCoinsTimesDamageStrategy.java</span></div><h1>FlipCoinsTimesDamageStrategy.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Counts heads from N coin flips (or until tails). Sets bonusDamage to
+ * either heads*perHeads (PLUS damage cards) or heads count (TIMES damage cards).
+ * Detection is by attack.damageType — if TIMES, bonusDamage IS the count;
+ * if PLUS or FIXED, bonusDamage = heads * perHeads.
+ */
+<span class="fc" id="L17">public class FlipCoinsTimesDamageStrategy implements AttackEffectStrategy {</span>
+    private static final String COIN_FLIP = &quot;COIN_FLIP&quot;;
+
+<span class="fc" id="L20">    @Override public EffectType type() { return EffectType.FLIP_COINS_TIMES_DAMAGE; }</span>
+
+    @Override
+    public void apply(EffectContext ctx) {
+<span class="fc" id="L24">        int coins = ctx.params().path(&quot;coins&quot;).asInt(0);</span>
+<span class="fc" id="L25">        int perHeads = ctx.params().path(&quot;perHeads&quot;).asInt(0);</span>
+<span class="fc" id="L26">        boolean untilTails = ctx.params().path(&quot;untilTails&quot;).asBoolean(false);</span>
+
+<span class="fc" id="L28">        int heads = 0;</span>
+<span class="fc" id="L29">        List&lt;String&gt; results = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (untilTails) {</span>
+            while (true) {
+<span class="fc" id="L32">                CoinResult r = ctx.randomizer().flipCoin();</span>
+<span class="fc" id="L33">                results.add(r.name());</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">                if (r == CoinResult.HEADS) heads++; else break;</span>
+<span class="fc" id="L35">            }</span>
+        } else {
+<span class="fc bfc" id="L37" title="All 2 branches covered.">            for (int i = 0; i &lt; coins; i++) {</span>
+<span class="fc" id="L38">                CoinResult r = ctx.randomizer().flipCoin();</span>
+<span class="fc" id="L39">                results.add(r.name());</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">                if (r == CoinResult.HEADS) heads++;</span>
+            }
+        }
+<span class="fc" id="L43">        publishFlips(ctx, results, heads, coins, perHeads, untilTails);</span>
+
+        // Pre-damage formula uses bonusDamage. For TIMES attacks the bonus IS the multiplier.
+        // For PLUS / FIXED attacks the bonus is the heads*perHeads bonus.
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        boolean isTimes = ctx.request().getAttack() != null</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">            &amp;&amp; ctx.request().getAttack().getDamageType() != null</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">            &amp;&amp; ctx.request().getAttack().getDamageType().name().equals(&quot;TIMES&quot;);</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        ctx.request().setBonusDamage(isTimes ? heads : heads * perHeads);</span>
+<span class="fc" id="L51">        ctx.request().getExtra().put(&quot;narrationSourceKey&quot;, &quot;COIN_HEADS_DAMAGE&quot;);</span>
+<span class="fc" id="L52">        ctx.request().getExtra().put(&quot;narrationCount&quot;, heads);</span>
+<span class="fc" id="L53">        ctx.request().getExtra().put(&quot;narrationUnitAmount&quot;, perHeads);</span>
+<span class="fc" id="L54">    }</span>
+
+    private void publishFlips(EffectContext ctx, List&lt;String&gt; results, int heads,
+                              int coins, int perHeads, boolean untilTails) {
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (ctx.game() == null) return;</span>
+<span class="fc" id="L59">        Map&lt;String, Object&gt; payload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L60">        payload.put(&quot;context&quot;, &quot;ATTACK_EFFECT&quot;);</span>
+<span class="fc" id="L61">        payload.put(&quot;reason&quot;, &quot;FLIP_COINS_TIMES_DAMAGE&quot;);</span>
+<span class="fc" id="L62">        payload.put(&quot;actorPlayerId&quot;, ctx.attackerPlayerId());</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        payload.put(&quot;attackName&quot;, ctx.request().getAttack() != null ? ctx.request().getAttack().getName() : null);</span>
+<span class="fc" id="L64">        payload.put(&quot;results&quot;, results);</span>
+<span class="fc" id="L65">        payload.put(&quot;headsCount&quot;, heads);</span>
+<span class="fc" id="L66">        payload.put(&quot;coins&quot;, coins);</span>
+<span class="fc" id="L67">        payload.put(&quot;perHeads&quot;, perHeads);</span>
+<span class="fc" id="L68">        payload.put(&quot;untilTails&quot;, untilTails);</span>
+<span class="fc" id="L69">        ctx.game().enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L70">            .eventType(COIN_FLIP)</span>
+<span class="fc" id="L71">            .gameId(ctx.game().getGameId())</span>
+<span class="fc" id="L72">            .payload(payload)</span>
+<span class="fc" id="L73">            .build());</span>
+<span class="fc" id="L74">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

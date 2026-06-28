@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.auth.controller</a> &gt; <span class="el_source">UserController.java</span></div><h1>UserController.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.auth.controller;
+
+import ar.edu.utn.frc.tup.piii.auth.dto.Toggle2FARequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.UpdateAvatarRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.UpdateUsernameRequest;
+import ar.edu.utn.frc.tup.piii.auth.dto.UserResponse;
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.game.progression.ProgressionCalculator;
+import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
+import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping(&quot;/api/users&quot;)
+@RequiredArgsConstructor
+public class UserController {
+
+    private final UserRepository userRepository;
+    private final SkillRatingRepository skillRatingRepository;
+
+    @GetMapping(&quot;/me&quot;)
+    public ResponseEntity&lt;UserResponse&gt; getMe(@AuthenticationPrincipal User principal) {
+<span class="fc" id="L36">        User user = userRepository.findById(principal.getId()).orElseThrow();</span>
+<span class="fc" id="L37">        int rating = currentRatingFor(user.getId());</span>
+<span class="fc" id="L38">        return ResponseEntity.ok(new UserResponse(</span>
+<span class="fc" id="L39">                user.getId(),</span>
+<span class="fc" id="L40">                user.getUsername(),</span>
+<span class="fc" id="L41">                user.getEmail(),</span>
+<span class="fc" id="L42">                user.isEmailVerified(),</span>
+<span class="fc" id="L43">                user.isTwoFactorEnabled(),</span>
+<span class="fc" id="L44">                user.getVirtualCurrencyBalance(),</span>
+                rating,
+<span class="fc" id="L46">                user.getWins(),</span>
+<span class="fc" id="L47">                user.getLosses(),</span>
+<span class="fc" id="L48">                user.getDraws(),</span>
+<span class="fc" id="L49">                user.getExperienceTotal(),</span>
+<span class="fc" id="L50">                ProgressionCalculator.levelFor(user.getExperienceTotal()),</span>
+<span class="fc" id="L51">                ProgressionCalculator.leagueFor(rating),</span>
+<span class="fc" id="L52">                user.getAvatarUrl()</span>
+        ));
+    }
+
+    @PatchMapping(&quot;/me/username&quot;)
+    @Transactional
+    public ResponseEntity&lt;UserResponse&gt; updateUsername(
+            @AuthenticationPrincipal User principal,
+            @Valid @RequestBody UpdateUsernameRequest request) {
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (userRepository.existsByUsername(request.username()) &amp;&amp;</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">                !request.username().equals(principal.getUsername())) {</span>
+<span class="fc" id="L63">            throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;Username already taken&quot;);</span>
+        }
+<span class="fc" id="L65">        User user = userRepository.findById(principal.getId()).orElseThrow();</span>
+<span class="fc" id="L66">        user.setUsername(request.username());</span>
+<span class="fc" id="L67">        userRepository.save(user);</span>
+<span class="fc" id="L68">        int rating = currentRatingFor(user.getId());</span>
+<span class="fc" id="L69">        return ResponseEntity.ok(new UserResponse(</span>
+<span class="fc" id="L70">                user.getId(), user.getUsername(), user.getEmail(),</span>
+<span class="fc" id="L71">                user.isEmailVerified(), user.isTwoFactorEnabled(),</span>
+<span class="fc" id="L72">                user.getVirtualCurrencyBalance(), rating,</span>
+<span class="fc" id="L73">                user.getWins(), user.getLosses(), user.getDraws(),</span>
+<span class="fc" id="L74">                user.getExperienceTotal(),</span>
+<span class="fc" id="L75">                ProgressionCalculator.levelFor(user.getExperienceTotal()),</span>
+<span class="fc" id="L76">                ProgressionCalculator.leagueFor(rating),</span>
+<span class="fc" id="L77">                user.getAvatarUrl()</span>
+        ));
+    }
+
+    @PatchMapping(&quot;/me/avatar&quot;)
+    @Transactional
+    public ResponseEntity&lt;Void&gt; updateAvatar(
+            @AuthenticationPrincipal User principal,
+            @Valid @RequestBody UpdateAvatarRequest request) {
+<span class="fc" id="L86">        User user = userRepository.findById(principal.getId()).orElseThrow();</span>
+<span class="fc" id="L87">        user.setAvatarUrl(request.avatarDataUrl());</span>
+<span class="fc" id="L88">        userRepository.save(user);</span>
+<span class="fc" id="L89">        return ResponseEntity.noContent().build();</span>
+    }
+
+    @PostMapping(&quot;/me/2fa&quot;)
+    @Transactional
+    public ResponseEntity&lt;Void&gt; toggle2FA(
+            @AuthenticationPrincipal User principal,
+            @Valid @RequestBody Toggle2FARequest request) {
+<span class="fc" id="L97">        User user = userRepository.findById(principal.getId())</span>
+<span class="fc" id="L98">                .orElseThrow();</span>
+<span class="fc" id="L99">        user.setTwoFactorEnabled(request.enabled());</span>
+<span class="fc" id="L100">        userRepository.save(user);</span>
+<span class="fc" id="L101">        return ResponseEntity.ok().build();</span>
+    }
+
+    private int currentRatingFor(Long userId) {
+<span class="fc" id="L105">        return skillRatingRepository.findByUserId(userId)</span>
+<span class="fc" id="L106">            .map(SkillRating::getCurrentRating)</span>
+<span class="fc" id="L107">            .orElse(ProgressionCalculator.INITIAL_RATING);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

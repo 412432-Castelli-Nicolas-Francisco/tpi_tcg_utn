@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MatchClosureAdapter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.persistence</a> &gt; <span class="el_source">MatchClosureAdapter.java</span></div><h1>MatchClosureAdapter.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.persistence;
+
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.game.engine.port.MatchClosurePort;
+import ar.edu.utn.frc.tup.piii.game.entity.Game;
+import ar.edu.utn.frc.tup.piii.game.progression.ExperienceTransaction;
+import ar.edu.utn.frc.tup.piii.game.progression.ExperienceTransactionRepository;
+import ar.edu.utn.frc.tup.piii.game.progression.PlayerMatchResult;
+import ar.edu.utn.frc.tup.piii.game.progression.ProgressionCalculator;
+import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
+import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
+import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
+import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+<span class="fc" id="L29">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class MatchClosureAdapter implements MatchClosurePort {
+
+    /**
+     * How many of the most recent snapshots to keep for a finished game. The
+     * engine no longer needs them once the match is closed; we retain a small
+     * tail purely so that we can inspect the final state if a post-mortem is
+     * ever needed.
+     */
+    private static final int FINISHED_GAME_SNAPSHOT_TAIL = 3;
+
+    private final GameRepository gameRepository;
+    private final UserRepository userRepository;
+    private final SkillRatingRepository skillRatingRepository;
+    private final ExperienceTransactionRepository experienceTransactionRepository;
+    private final JdbcTemplate jdbcTemplate;
+    private final GameStateSnapshotRepository snapshotRepository;
+
+    private final CodemonMetrics metrics;
+
+    @Override
+    @Transactional
+    public Map&lt;Long, PlayerMatchResult&gt; closeMatch(
+        Long gameId,
+        Long winnerId,
+        Long loserId,
+        String matchType,
+        boolean suddenDeath,
+        String endReason,
+        Map&lt;Long, Integer&gt; koExperienceByPlayerId
+    ) {
+<span class="fc" id="L62">        Game game = gameRepository.findByIdForUpdate(gameId)</span>
+<span class="fc" id="L63">            .orElseThrow(() -&gt; new EntityNotFoundException(&quot;Game not found: &quot; + gameId));</span>
+
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (&quot;FINISHED&quot;.equals(game.getStatus())) {</span>
+<span class="fc" id="L66">            return loadExistingResults(gameId, winnerId, loserId);</span>
+        }
+
+<span class="fc" id="L69">        User winner = findUser(winnerId, &quot;Winner&quot;);</span>
+<span class="fc" id="L70">        User loser = findUser(loserId, &quot;Loser&quot;);</span>
+
+<span class="fc" id="L72">        game.setStatus(&quot;FINISHED&quot;);</span>
+<span class="fc" id="L73">        game.setWinnerId(winnerId);</span>
+<span class="fc" id="L74">        game.setEndedAt(LocalDateTime.now(ZoneOffset.UTC));</span>
+<span class="fc bfc" id="L75" title="All 4 branches covered.">        game.setEndReason(endReason == null || endReason.isBlank() ? &quot;TIMEOUT&quot; : endReason);</span>
+<span class="fc" id="L76">        game.setNextTimeoutAt(null);</span>
+<span class="fc" id="L77">        game.setDisconnectedPlayerId(null);</span>
+<span class="fc" id="L78">        game.setDisconnectStartedAt(null);</span>
+<span class="fc" id="L79">        gameRepository.save(game);</span>
+
+<span class="fc" id="L81">        pruneOldSnapshots(gameId);</span>
+
+<span class="fc" id="L83">        winner.setWins(winner.getWins() + 1);</span>
+<span class="fc" id="L84">        loser.setLosses(loser.getLosses() + 1);</span>
+
+<span class="fc" id="L86">        SkillRating winnerRating = null;</span>
+<span class="fc" id="L87">        SkillRating loserRating = null;</span>
+<span class="fc" id="L88">        int winnerRatingBefore = currentRatingFor(winnerId);</span>
+<span class="fc" id="L89">        int loserRatingBefore = currentRatingFor(loserId);</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (&quot;QUEUE&quot;.equals(matchType)) {</span>
+<span class="fc" id="L91">            winnerRating = getOrCreateRating(winnerId);</span>
+<span class="fc" id="L92">            loserRating = getOrCreateRating(loserId);</span>
+<span class="fc" id="L93">            winnerRatingBefore = winnerRating.getCurrentRating();</span>
+<span class="fc" id="L94">            loserRatingBefore = loserRating.getCurrentRating();</span>
+<span class="fc" id="L95">            updateRankedRatings(winnerRating, loserRating);</span>
+        }
+
+<span class="fc" id="L98">        Map&lt;Long, PlayerMatchResult&gt; results = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L99">        addHumanResult(results, game, matchType, winner, true, winnerRatingBefore,</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">            winnerRating == null ? winnerRatingBefore : winnerRating.getCurrentRating(), koExperienceByPlayerId);</span>
+<span class="fc" id="L101">        addHumanResult(results, game, matchType, loser, false, loserRatingBefore,</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">            loserRating == null ? loserRatingBefore : loserRating.getCurrentRating(), koExperienceByPlayerId);</span>
+
+<span class="fc" id="L104">        userRepository.save(winner);</span>
+<span class="fc" id="L105">        userRepository.save(loser);</span>
+
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (&quot;QUEUE&quot;.equals(matchType)) {</span>
+<span class="fc" id="L108">            jdbcTemplate.execute(&quot;REFRESH MATERIALIZED VIEW CONCURRENTLY leaderboard&quot;);</span>
+        }
+
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        Duration duration = game.getStartedAt() != null</span>
+<span class="fc" id="L112">            ? Duration.between(game.getStartedAt(), game.getEndedAt())</span>
+<span class="fc" id="L113">            : Duration.ZERO;</span>
+<span class="fc" id="L114">        metrics.recordGameFinished(duration);</span>
+
+
+<span class="fc" id="L117">        log.info(&quot;Game {} closed: winner={} loser={} matchType={}&quot;, gameId, winnerId, loserId, matchType);</span>
+<span class="fc" id="L118">        return results;</span>
+    }
+
+    private User findUser(Long userId, String label) {
+<span class="fc" id="L122">        return userRepository.findByIdForUpdate(userId)</span>
+<span class="fc" id="L123">            .orElseThrow(() -&gt; new EntityNotFoundException(label + &quot; not found: &quot; + userId));</span>
+    }
+
+    private SkillRating getOrCreateRating(Long userId) {
+<span class="fc" id="L127">        return skillRatingRepository.findByUserId(userId).orElseGet(() -&gt;</span>
+<span class="fc" id="L128">            SkillRating.builder()</span>
+<span class="fc" id="L129">                .userId(userId)</span>
+<span class="fc" id="L130">                .currentRating(ProgressionCalculator.INITIAL_RATING)</span>
+<span class="fc" id="L131">                .peakRating(ProgressionCalculator.INITIAL_RATING)</span>
+<span class="fc" id="L132">                .wins(0)</span>
+<span class="fc" id="L133">                .losses(0)</span>
+<span class="fc" id="L134">                .totalGames(0)</span>
+<span class="fc" id="L135">                .updatedAt(LocalDateTime.now(ZoneOffset.UTC))</span>
+<span class="fc" id="L136">                .build()</span>
+        );
+    }
+
+    private void updateRankedRatings(SkillRating winner, SkillRating loser) {
+<span class="fc" id="L141">        ProgressionCalculator.RatingChange change = ProgressionCalculator.calculateWinnerRating(</span>
+<span class="fc" id="L142">            winner.getCurrentRating(),</span>
+<span class="fc" id="L143">            loser.getCurrentRating()</span>
+        );
+<span class="fc" id="L145">        winner.setCurrentRating(change.winnerRating());</span>
+<span class="fc" id="L146">        winner.setPeakRating(Math.max(winner.getPeakRating(), change.winnerRating()));</span>
+<span class="fc" id="L147">        winner.setWins(winner.getWins() + 1);</span>
+<span class="fc" id="L148">        winner.setTotalGames(winner.getTotalGames() + 1);</span>
+<span class="fc" id="L149">        winner.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));</span>
+
+<span class="fc" id="L151">        loser.setCurrentRating(change.loserRating());</span>
+<span class="fc" id="L152">        loser.setPeakRating(Math.max(loser.getPeakRating(), change.loserRating()));</span>
+<span class="fc" id="L153">        loser.setLosses(loser.getLosses() + 1);</span>
+<span class="fc" id="L154">        loser.setTotalGames(loser.getTotalGames() + 1);</span>
+<span class="fc" id="L155">        loser.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));</span>
+
+<span class="fc" id="L157">        skillRatingRepository.save(winner);</span>
+<span class="fc" id="L158">        skillRatingRepository.save(loser);</span>
+<span class="fc" id="L159">    }</span>
+
+    private void addHumanResult(
+        Map&lt;Long, PlayerMatchResult&gt; results,
+        Game game,
+        String matchType,
+        User user,
+        boolean won,
+        int ratingBefore,
+        int ratingAfter,
+        Map&lt;Long, Integer&gt; koExperienceByPlayerId
+    ) {
+<span class="fc bfc" id="L171" title="All 4 branches covered.">        if (&quot;PVE&quot;.equals(matchType) &amp;&amp; user.getId().equals(game.getPlayer2Id())) {</span>
+<span class="fc" id="L172">            return;</span>
+        }
+
+<span class="fc" id="L175">        ExperienceTransaction existing = experienceTransactionRepository</span>
+<span class="fc" id="L176">            .findByUserIdAndGameId(user.getId(), game.getId())</span>
+<span class="fc" id="L177">            .orElse(null);</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">        if (existing != null) {</span>
+<span class="fc" id="L179">            results.put(user.getId(), toResult(existing));</span>
+<span class="fc" id="L180">            return;</span>
+        }
+
+<span class="fc" id="L183">        int baseXp = ProgressionCalculator.baseXp(matchType, won, game.getEndReason());</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        int koXp = koExperienceByPlayerId == null</span>
+<span class="fc" id="L185">            ? 0</span>
+<span class="fc" id="L186">            : Math.max(0, koExperienceByPlayerId.getOrDefault(user.getId(), 0));</span>
+<span class="fc" id="L187">        int requestedXp = baseXp + koXp;</span>
+
+<span class="fc" id="L189">        LocalDate utcDate = LocalDate.now(ZoneOffset.UTC);</span>
+<span class="fc" id="L190">        LocalDateTime dayStart = utcDate.atStartOfDay();</span>
+<span class="fc" id="L191">        long alreadyEarned = experienceTransactionRepository.sumAppliedXpForDay(</span>
+<span class="fc" id="L192">            user.getId(),</span>
+            dayStart,
+<span class="fc" id="L194">            dayStart.plusDays(1)</span>
+        );
+<span class="fc" id="L196">        int awardedXp = (int) Math.min(requestedXp,</span>
+<span class="fc" id="L197">            Math.max(0, ProgressionCalculator.DAILY_XP_CAP - alreadyEarned));</span>
+
+<span class="fc" id="L199">        long experienceBefore = user.getExperienceTotal();</span>
+<span class="fc" id="L200">        long experienceAfter = experienceBefore + awardedXp;</span>
+<span class="fc" id="L201">        int levelBefore = ProgressionCalculator.levelFor(experienceBefore);</span>
+<span class="fc" id="L202">        int levelAfter = ProgressionCalculator.levelFor(experienceAfter);</span>
+<span class="fc" id="L203">        int dailyXp = (int) Math.min(ProgressionCalculator.DAILY_XP_CAP, alreadyEarned + awardedXp);</span>
+
+<span class="fc" id="L205">        ExperienceTransaction transaction = ExperienceTransaction.builder()</span>
+<span class="fc" id="L206">            .userId(user.getId())</span>
+<span class="fc" id="L207">            .gameId(game.getId())</span>
+<span class="fc" id="L208">            .matchType(matchType)</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">            .result(won ? &quot;WIN&quot; : &quot;LOSS&quot;)</span>
+<span class="fc" id="L210">            .baseXp(baseXp)</span>
+<span class="fc" id="L211">            .koXp(koXp)</span>
+<span class="fc" id="L212">            .requestedXp(requestedXp)</span>
+<span class="fc" id="L213">            .appliedXp(awardedXp)</span>
+<span class="fc" id="L214">            .experienceBefore(experienceBefore)</span>
+<span class="fc" id="L215">            .experienceAfter(experienceAfter)</span>
+<span class="fc" id="L216">            .levelBefore(levelBefore)</span>
+<span class="fc" id="L217">            .levelAfter(levelAfter)</span>
+<span class="fc" id="L218">            .dailyEarnedAfter(dailyXp)</span>
+<span class="fc" id="L219">            .ratingBefore(ratingBefore)</span>
+<span class="fc" id="L220">            .ratingAfter(ratingAfter)</span>
+<span class="fc" id="L221">            .leagueBefore(ProgressionCalculator.leagueFor(ratingBefore))</span>
+<span class="fc" id="L222">            .leagueAfter(ProgressionCalculator.leagueFor(ratingAfter))</span>
+<span class="fc" id="L223">            .build();</span>
+<span class="fc" id="L224">        experienceTransactionRepository.save(transaction);</span>
+<span class="fc" id="L225">        user.setExperienceTotal(experienceAfter);</span>
+<span class="fc" id="L226">        results.put(user.getId(), toResult(transaction));</span>
+<span class="fc" id="L227">    }</span>
+
+    private int currentRatingFor(Long userId) {
+<span class="fc" id="L230">        return skillRatingRepository.findByUserId(userId)</span>
+<span class="fc" id="L231">            .map(SkillRating::getCurrentRating)</span>
+<span class="fc" id="L232">            .orElse(ProgressionCalculator.INITIAL_RATING);</span>
+    }
+
+    private Map&lt;Long, PlayerMatchResult&gt; loadExistingResults(Long gameId, Long winnerId, Long loserId) {
+<span class="fc" id="L236">        Map&lt;Long, PlayerMatchResult&gt; results = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L237">        experienceTransactionRepository.findByUserIdAndGameId(winnerId, gameId)</span>
+<span class="fc" id="L238">            .map(this::toResult)</span>
+<span class="fc" id="L239">            .ifPresent(result -&gt; results.put(winnerId, result));</span>
+<span class="fc" id="L240">        experienceTransactionRepository.findByUserIdAndGameId(loserId, gameId)</span>
+<span class="fc" id="L241">            .map(this::toResult)</span>
+<span class="pc" id="L242">            .ifPresent(result -&gt; results.put(loserId, result));</span>
+<span class="fc" id="L243">        return results;</span>
+    }
+
+    /**
+     * Best-effort: never let snapshot pruning break match closure. If the
+     * DELETE fails (lock contention, transient DB error) the row stays and the
+     * next scheduled cleanup — if we ever add one — will catch it.
+     */
+    private void pruneOldSnapshots(Long gameId) {
+        try {
+<span class="fc" id="L253">            int deleted = snapshotRepository.deleteOldSnapshotsKeepingLatest(</span>
+                gameId, FINISHED_GAME_SNAPSHOT_TAIL);
+<span class="pc bpc" id="L255" title="1 of 2 branches missed.">            if (deleted &gt; 0) {</span>
+<span class="nc" id="L256">                log.debug(&quot;Pruned {} old snapshots for finished game {}&quot;, deleted, gameId);</span>
+            }
+<span class="fc" id="L258">        } catch (RuntimeException ex) {</span>
+<span class="fc" id="L259">            log.warn(&quot;Snapshot pruning failed for game {}: {}&quot;, gameId, ex.getMessage());</span>
+<span class="fc" id="L260">        }</span>
+<span class="fc" id="L261">    }</span>
+
+    private PlayerMatchResult toResult(ExperienceTransaction transaction) {
+<span class="fc" id="L264">        return new PlayerMatchResult(</span>
+<span class="fc" id="L265">            transaction.getUserId(),</span>
+<span class="fc" id="L266">            transaction.getResult(),</span>
+<span class="fc" id="L267">            transaction.getRatingBefore(),</span>
+<span class="fc" id="L268">            transaction.getRatingAfter(),</span>
+<span class="fc" id="L269">            transaction.getLeagueBefore(),</span>
+<span class="fc" id="L270">            transaction.getLeagueAfter(),</span>
+<span class="fc" id="L271">            transaction.getBaseXp(),</span>
+<span class="fc" id="L272">            transaction.getKoXp(),</span>
+<span class="fc" id="L273">            transaction.getRequestedXp(),</span>
+<span class="fc" id="L274">            transaction.getAppliedXp(),</span>
+<span class="fc" id="L275">            transaction.getDailyEarnedAfter(),</span>
+            ProgressionCalculator.DAILY_XP_CAP,
+<span class="fc" id="L277">            transaction.getExperienceBefore(),</span>
+<span class="fc" id="L278">            transaction.getExperienceAfter(),</span>
+<span class="fc" id="L279">            transaction.getLevelBefore(),</span>
+<span class="fc" id="L280">            transaction.getLevelAfter()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

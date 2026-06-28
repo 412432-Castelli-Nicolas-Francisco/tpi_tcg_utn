@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameStateDTO.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine</a> &gt; <span class="el_source">GameStateDTO.java</span></div><h1>GameStateDTO.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine;
+
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Sanitized game state DTO returned by GameEngine.getState().
+ * Hand, deck and prizes fields are nulled out per privacy rules before returning.
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class GameStateDTO {
+
+    private Long gameId;
+    private String currentStateName;
+    private Long currentTurnPlayerId;
+    private int turnNumber;
+    private boolean awaitingReplacement;
+    private Long awaitingReplacementPlayerId;
+    private boolean awaitingPrize;
+    private Long awaitingPrizePlayerId;
+    /**
+     * True while a Rapid-Spin-style attack effect has queued one or more bench
+     * switches that must be resolved before END_TURN can fire. FE uses this on
+     * reconnect/STATE_SYNC to re-show the switch prompt overlay.
+     */
+    private boolean awaitingSwitchSelection;
+    private Long awaitingSwitchPlayerId;
+    private boolean awaitingEnergyMoveSelection;
+    private Long awaitingEnergyMovePlayerId;
+    private PendingEnergyMove pendingEnergyMove;
+    private boolean awaitingAttachSelection;
+    private Long awaitingAttachSelectionPlayerId;
+    private PendingDiscardEnergyAttach pendingDiscardEnergyAttach;
+    /**
+     * True while Illumise Pheromotion-style attacks are waiting for the owner to
+     * pick a card from their deck. Included in STATE_SYNC so reconnects or missed
+     * private events can rebuild the deck-search modal.
+     */
+    private boolean awaitingDeckSearchSelection;
+    private Long awaitingDeckSearchPlayerId;
+    private PendingDeckSearch pendingDeckSearch;
+    private boolean finished;
+    private Long winnerId;
+    /**
+     * Reason the game ended (e.g. CONCEDE, prize-out, no-Pokémon). Mirrors the
+     * GAME_OVER event payload so a client that reconnects to an already-finished
+     * match — or one that missed the live GAME_OVER event in a wire race — can
+     * rebuild the winner modal straight from the state, without depending on the
+     * timing of the live event. Null while the game is in progress.
+     */
+    private String endReason;
+    private String matchType;
+    private String botPersonality;
+    private boolean firstTurnAttackBlocked;
+    private Long coinFlipWinnerId;
+    private Set&lt;Long&gt; setupConfirmedPlayerIds;
+    /**
+     * Current sub-phase within SETUP (INITIAL_DRAW / AWAITING_CLIENT_READY /
+     * MULLIGAN_REVEAL_PENDING / PLACEMENT). Exposed so the FE knows when to
+     * send CLIENT_READY after the deal ceremony.
+     */
+    private String setupSubPhase;
+    /**
+     * Per-player count of redraws during SETUP. Persisted so clients that
+     * connect after the live MULLIGAN events were emitted can still replay
+     * the ceremony from the snapshot (turnNumber=0 gate on the FE).
+     */
+    private Map&lt;Long, Integer&gt; mulliganCounts;
+    private boolean energyAttachedThisTurn;
+    private boolean supporterPlayedThisTurn;
+    private boolean retreatedThisTurn;
+
+    /**
+     * Reveals pending while setupSubPhase == MULLIGAN_REVEAL_PENDING. Populated
+     * so clients that reconnect mid-reveal can rebuild modal/overlay using the
+     * original server deadline (no timer restart on reconnect). handCards is
+     * nulled for the viewer who is the mulligan player (they already see their
+     * hand in player1/player2.hand); opponent sees the full card list.
+     */
+    private List&lt;PendingMulliganRevealDTO&gt; pendingMulliganReveals;
+
+    /** ISO-8601 instant when the current turn started (set in DRAW_PHASE). Null before first turn. */
+    private Instant turnStartedAt;
+    /** ISO-8601 instant when the current player's turn/action window times out. */
+    private Instant turnTimeoutAt;
+    /** Turn timeout duration in seconds. Exposed so clients do not hardcode it. */
+    private int turnLimitSeconds;
+    /** ISO-8601 instant when the visible per-turn clock expires. */
+    private Instant turnActionDeadlineAt;
+    /** Visible per-turn clock duration in seconds. */
+    private int turnActionLimitSeconds;
+    /** Consecutive timeout counters by player id for this match. */
+    private Map&lt;Long, Integer&gt; consecutiveTimeouts;
+    /** Consecutive timeouts required before the player loses by timeout. */
+    private int consecutiveTimeoutLimit;
+
+    private String activeStadiumCardId;
+    private Long activeStadiumOwnerId;
+
+    private PlayerStateDTO player1;
+    private PlayerStateDTO player2;
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PendingMulliganRevealDTO {
+        private String revealId;
+        private Long playerId;
+        private int mulliganCount;
+        /** Null when the viewer is the player who mulliganed (they already see their own hand). */
+        private List&lt;String&gt; handCards;
+        private long deadlineEpochMs;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PlayerStateDTO {
+        private Long userId;
+
+        /** Null if viewer is the opponent — only own hand is visible. */
+        private List&lt;String&gt; hand;
+        private int handCount;
+
+        /** Always null — deck order is never revealed. Only deckSize is sent. */
+        private List&lt;String&gt; deck;
+        private int deckSize;
+
+        /** Always null — prize count only, not which cards. */
+        private List&lt;String&gt; prizes;
+        private int prizesCount;
+
+        private InPlayPokemon active;
+        private List&lt;InPlayPokemon&gt; bench;
+        private List&lt;String&gt; discardPile;
+
+        /** Rich summaries of energies on the active Pokemon; computed from energyProfileLookup. */
+        private List&lt;AttachedEnergySummary&gt; activeEnergySummaries;
+
+        /** Rich energy summaries for each benched Pokemon, keyed by Pokemon instance id. */
+        private Map&lt;String, List&lt;AttachedEnergySummary&gt;&gt; benchEnergySummaries;
+
+        /**
+         * Card IDs in this player's hand that cannot be played right now because
+         * they would have no effect (TCG rule: &quot;you can't play a Trainer that has no effect&quot;).
+         * Only populated for the viewer's own board; null for the opponent.
+         */
+        private Set&lt;String&gt; unplayableItemCardIds;
+    }
+
+    /** Builds a fully populated (unsanitized) DTO from GameContext. */
+    public static GameStateDTO fromContext(GameContext ctx) {
+<span class="fc" id="L172">        PlayerStateDTO p1 = null;</span>
+<span class="fc" id="L173">        PlayerStateDTO p2 = null;</span>
+<span class="fc" id="L174">        Map&lt;String, EnergyProfile&gt; profiles = ctx.getEnergyProfileLookup();</span>
+
+<span class="fc" id="L176">        List&lt;PendingMulliganRevealDTO&gt; pendingReveals = null;</span>
+<span class="fc bfc" id="L177" title="All 4 branches covered.">        if (ctx.getPendingMulliganReveals() != null &amp;&amp; !ctx.getPendingMulliganReveals().isEmpty()) {</span>
+<span class="fc" id="L178">            pendingReveals = ctx.getPendingMulliganReveals().values().stream()</span>
+<span class="fc" id="L179">                .map(r -&gt; PendingMulliganRevealDTO.builder()</span>
+<span class="fc" id="L180">                    .revealId(r.getRevealId())</span>
+<span class="fc" id="L181">                    .playerId(r.getPlayerId())</span>
+<span class="fc" id="L182">                    .mulliganCount(r.getMulliganCount())</span>
+<span class="fc" id="L183">                    .handCards(new ArrayList&lt;&gt;(r.getHandCards()))</span>
+<span class="fc" id="L184">                    .deadlineEpochMs(r.getDeadlineEpochMs())</span>
+<span class="fc" id="L185">                    .build())</span>
+<span class="fc" id="L186">                .toList();</span>
+        }
+
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        if (ctx.getBoard() != null) {</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">            if (ctx.getPlayer1Id() != null) {</span>
+<span class="fc" id="L191">                p1 = fromBoard(ctx.getBoard().getBoard(ctx.getPlayer1Id()), profiles, ctx.getCardLookup());</span>
+            }
+<span class="fc bfc" id="L193" title="All 2 branches covered.">            if (ctx.getPlayer2Id() != null) {</span>
+<span class="fc" id="L194">                p2 = fromBoard(ctx.getBoard().getBoard(ctx.getPlayer2Id()), profiles, ctx.getCardLookup());</span>
+            }
+        }
+
+<span class="fc" id="L198">        return GameStateDTO.builder()</span>
+<span class="fc" id="L199">            .gameId(ctx.getGameId())</span>
+<span class="fc" id="L200">            .currentStateName(ctx.getCurrentStateName())</span>
+<span class="fc" id="L201">            .currentTurnPlayerId(ctx.getCurrentTurnPlayerId())</span>
+<span class="fc" id="L202">            .turnNumber(ctx.getTurnNumber())</span>
+<span class="fc" id="L203">            .awaitingReplacement(ctx.isAwaitingReplacement())</span>
+<span class="fc" id="L204">            .awaitingReplacementPlayerId(ctx.getAwaitingReplacementPlayerId())</span>
+<span class="fc" id="L205">            .awaitingPrize(ctx.isAwaitingPrize())</span>
+<span class="fc" id="L206">            .awaitingPrizePlayerId(ctx.getAwaitingPrizePlayerId())</span>
+<span class="fc" id="L207">            .awaitingSwitchSelection(ctx.isAwaitingSwitchSelection())</span>
+<span class="fc" id="L208">            .awaitingSwitchPlayerId(ctx.getAwaitingSwitchPlayerId())</span>
+<span class="fc" id="L209">            .awaitingEnergyMoveSelection(ctx.isAwaitingEnergyMoveSelection())</span>
+<span class="fc" id="L210">            .awaitingEnergyMovePlayerId(ctx.getAwaitingEnergyMovePlayerId())</span>
+<span class="fc" id="L211">            .pendingEnergyMove(ctx.getPendingEnergyMove())</span>
+<span class="fc" id="L212">            .awaitingAttachSelection(ctx.isAwaitingAttachSelection())</span>
+<span class="fc" id="L213">            .awaitingAttachSelectionPlayerId(ctx.getAwaitingAttachSelectionPlayerId())</span>
+<span class="fc" id="L214">            .pendingDiscardEnergyAttach(ctx.getPendingDiscardEnergyAttach())</span>
+<span class="fc" id="L215">            .awaitingDeckSearchSelection(ctx.isAwaitingDeckSearchSelection())</span>
+<span class="fc" id="L216">            .awaitingDeckSearchPlayerId(ctx.getAwaitingDeckSearchPlayerId())</span>
+<span class="fc" id="L217">            .pendingDeckSearch(ctx.getPendingDeckSearch())</span>
+<span class="fc" id="L218">            .finished(ctx.isFinished())</span>
+<span class="fc" id="L219">            .winnerId(ctx.getWinnerId())</span>
+<span class="fc" id="L220">            .endReason(ctx.getEndReason())</span>
+<span class="fc" id="L221">            .matchType(ctx.getMatchType())</span>
+<span class="fc" id="L222">            .botPersonality(ctx.getBotPersonality())</span>
+<span class="fc" id="L223">            .firstTurnAttackBlocked(ctx.isFirstTurnAttackBlocked())</span>
+<span class="fc" id="L224">            .coinFlipWinnerId(ctx.getCoinFlipWinnerId())</span>
+<span class="fc" id="L225">            .setupConfirmedPlayerIds(ctx.getSetupConfirmedPlayerIds())</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">            .setupSubPhase(ctx.getSetupSubPhase() != null ? ctx.getSetupSubPhase().name() : null)</span>
+<span class="fc" id="L227">            .mulliganCounts(ctx.getMulliganCounts())</span>
+<span class="fc" id="L228">            .energyAttachedThisTurn(ctx.isEnergyAttachedThisTurn())</span>
+<span class="fc" id="L229">            .supporterPlayedThisTurn(ctx.isSupporterPlayedThisTurn())</span>
+<span class="fc" id="L230">            .retreatedThisTurn(ctx.isRetreatedThisTurn())</span>
+<span class="fc" id="L231">            .turnStartedAt(ctx.getTurnStartedAt())</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">            .activeStadiumCardId(ctx.getBoard() != null ? ctx.getBoard().getActiveStadiumCardId() : null)</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">            .activeStadiumOwnerId(ctx.getBoard() != null ? ctx.getBoard().getActiveStadiumOwnerId() : null)</span>
+<span class="fc" id="L234">            .pendingMulliganReveals(pendingReveals)</span>
+<span class="fc" id="L235">            .player1(p1)</span>
+<span class="fc" id="L236">            .player2(p2)</span>
+<span class="fc" id="L237">            .build();</span>
+    }
+
+    private static PlayerStateDTO fromBoard(
+            PlayerBoard board,
+            Map&lt;String, EnergyProfile&gt; profiles,
+            Map&lt;String, ar.edu.utn.frc.tup.piii.cards.entity.Card&gt; cardLookup) {
+<span class="fc" id="L244">        return fromBoard(board, profiles, cardLookup, null);</span>
+    }
+
+    static PlayerStateDTO fromBoard(
+            PlayerBoard board,
+            Map&lt;String, EnergyProfile&gt; profiles,
+            Map&lt;String, ar.edu.utn.frc.tup.piii.cards.entity.Card&gt; cardLookup,
+            Set&lt;String&gt; unplayableItemCardIds) {
+<span class="fc bfc" id="L252" title="All 2 branches covered.">        if (board == null) return null;</span>
+<span class="fc" id="L253">        return PlayerStateDTO.builder()</span>
+<span class="fc" id="L254">            .userId(board.getUserId())</span>
+<span class="fc" id="L255">            .hand(board.getHand())</span>
+<span class="fc" id="L256">            .handCount(board.getHand().size())</span>
+<span class="fc" id="L257">            .deck(board.getDeck())</span>
+<span class="fc" id="L258">            .deckSize(board.getDeck().size())</span>
+<span class="fc" id="L259">            .prizes(board.getPrizes())</span>
+<span class="fc" id="L260">            .prizesCount(board.getPrizes().size())</span>
+<span class="fc" id="L261">            .active(board.getActive())</span>
+<span class="fc" id="L262">            .bench(board.getBench())</span>
+<span class="fc" id="L263">            .discardPile(board.getDiscardPile())</span>
+<span class="fc" id="L264">            .activeEnergySummaries(buildSummaries(board.getActive(), profiles, cardLookup))</span>
+<span class="fc" id="L265">            .benchEnergySummaries(buildBenchSummaries(board.getBench(), profiles, cardLookup))</span>
+<span class="fc" id="L266">            .unplayableItemCardIds(unplayableItemCardIds)</span>
+<span class="fc" id="L267">            .build();</span>
+    }
+
+    private static Map&lt;String, List&lt;AttachedEnergySummary&gt;&gt; buildBenchSummaries(
+            List&lt;InPlayPokemon&gt; bench,
+            Map&lt;String, EnergyProfile&gt; profiles,
+            Map&lt;String, ar.edu.utn.frc.tup.piii.cards.entity.Card&gt; cardLookup) {
+<span class="fc bfc" id="L274" title="All 4 branches covered.">        if (bench == null || bench.isEmpty()) {</span>
+<span class="fc" id="L275">            return Map.of();</span>
+        }
+<span class="fc" id="L277">        return bench.stream()</span>
+<span class="pc bpc" id="L278" title="2 of 4 branches missed.">            .filter(pokemon -&gt; pokemon != null &amp;&amp; pokemon.getInstanceId() != null)</span>
+<span class="fc" id="L279">            .collect(java.util.stream.Collectors.toMap(</span>
+                InPlayPokemon::getInstanceId,
+<span class="fc" id="L281">                pokemon -&gt; buildSummaries(pokemon, profiles, cardLookup),</span>
+<span class="nc" id="L282">                (first, ignored) -&gt; first,</span>
+                java.util.LinkedHashMap::new));
+    }
+
+    private static List&lt;AttachedEnergySummary&gt; buildSummaries(
+            InPlayPokemon pokemon,
+            Map&lt;String, EnergyProfile&gt; profiles,
+            Map&lt;String, ar.edu.utn.frc.tup.piii.cards.entity.Card&gt; cardLookup) {
+<span class="fc bfc" id="L290" title="All 4 branches covered.">        if (pokemon == null || pokemon.getAttachedEnergies() == null) {</span>
+<span class="fc" id="L291">            return List.of();</span>
+        }
+<span class="fc" id="L293">        List&lt;AttachedEnergySummary&gt; summaries = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L294" title="All 2 branches covered.">        for (String cardId : pokemon.getAttachedEnergies()) {</span>
+<span class="fc bfc" id="L295" title="All 2 branches covered.">            EnergyProfile profile = profiles == null ? null : profiles.get(cardId);</span>
+            ar.edu.utn.frc.tup.piii.cards.entity.Card card =
+<span class="fc bfc" id="L297" title="All 2 branches covered.">                cardLookup == null ? null : cardLookup.get(cardId);</span>
+<span class="fc bfc" id="L298" title="All 2 branches covered.">            String name = card != null ? card.getName() : cardId;</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">            if (profile != null) {</span>
+<span class="fc" id="L300">                summaries.add(new AttachedEnergySummary(</span>
+<span class="fc" id="L301">                    cardId, name, profile.kind().name(),</span>
+<span class="fc" id="L302">                    profile.provides(), profile.units(), profile.providesAny()));</span>
+            } else {
+<span class="fc" id="L304">                summaries.add(new AttachedEnergySummary(</span>
+<span class="fc" id="L305">                    cardId, name, &quot;UNKNOWN&quot;, List.of(), 1, false));</span>
+            }
+<span class="fc" id="L307">        }</span>
+<span class="fc" id="L308">        return summaries;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

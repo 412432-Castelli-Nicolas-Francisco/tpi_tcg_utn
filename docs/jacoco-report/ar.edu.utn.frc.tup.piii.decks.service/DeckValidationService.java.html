@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DeckValidationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.decks.service</a> &gt; <span class="el_source">DeckValidationService.java</span></div><h1>DeckValidationService.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.decks.service;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.decks.dto.ValidationResponse;
+import ar.edu.utn.frc.tup.piii.decks.entity.DeckCard;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+<span class="fc" id="L15">@Slf4j</span>
+<span class="fc" id="L16">public class DeckValidationService {</span>
+
+    private static final int REQUIRED_TOTAL = 60;
+    private static final int MAX_COPIES_PER_NAME = 4;
+    private static final int MAX_ACE_SPEC = 1;
+
+    public ValidationResponse validate(List&lt;DeckCard&gt; deckCards, Map&lt;String, Card&gt; cardMap) {
+<span class="fc" id="L23">        List&lt;String&gt; errors = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L25">        int totalCards = deckCards.stream().mapToInt(DeckCard::getQuantity).sum();</span>
+
+        // R-DECK-01: exactly 60 cards
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (totalCards != REQUIRED_TOTAL) {</span>
+<span class="fc" id="L29">            errors.add(&quot;DECK_SIZE_INVALID: deck must have exactly 60 cards (current: &quot; + totalCards + &quot;)&quot;);</span>
+        }
+
+        // Build name-based aggregation for copy-limit rules
+<span class="fc" id="L33">        Map&lt;String, Integer&gt; countByName = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L34">        boolean hasBasicPokemon = false;</span>
+<span class="fc" id="L35">        int aceSpecCount = 0;</span>
+
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        for (DeckCard dc : deckCards) {</span>
+<span class="fc" id="L38">            Card card = cardMap.get(dc.getCardId());</span>
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">            if (card == null) {</span>
+<span class="nc" id="L40">                log.warn(&quot;Card not found in map: {}&quot;, dc.getCardId());</span>
+<span class="nc" id="L41">                continue;</span>
+            }
+
+<span class="pc bpc" id="L44" title="1 of 2 branches missed.">            List&lt;String&gt; subtypes = card.getSubtypes() != null ? card.getSubtypes() : List.of();</span>
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">            String supertype = card.getSupertype() != null ? card.getSupertype() : &quot;&quot;;</span>
+
+<span class="fc bfc" id="L47" title="All 2 branches covered.">            boolean isBasicEnergy = &quot;Energy&quot;.equalsIgnoreCase(supertype)</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">                &amp;&amp; subtypes.stream().anyMatch(s -&gt; &quot;Basic&quot;.equalsIgnoreCase(s));</span>
+<span class="pc bpc" id="L49" title="1 of 4 branches missed.">            boolean isPokemon = &quot;Pokémon&quot;.equalsIgnoreCase(supertype) || &quot;Pokemon&quot;.equalsIgnoreCase(supertype);</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">            boolean isBasicPokemon = isPokemon</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                &amp;&amp; subtypes.stream().anyMatch(s -&gt; &quot;Basic&quot;.equalsIgnoreCase(s))</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">                &amp;&amp; subtypes.stream().noneMatch(s -&gt; &quot;Restored&quot;.equalsIgnoreCase(s));</span>
+<span class="fc" id="L53">            boolean isAceSpec = subtypes.stream().anyMatch(s -&gt; &quot;ACE SPEC&quot;.equalsIgnoreCase(s));</span>
+
+            // R-DECK-02: track Basic Pokemon
+<span class="fc bfc" id="L56" title="All 2 branches covered.">            if (isBasicPokemon) {</span>
+<span class="fc" id="L57">                hasBasicPokemon = true;</span>
+            }
+
+            // R-DECK-05: track ACE SPEC
+<span class="fc bfc" id="L61" title="All 2 branches covered.">            if (isAceSpec) {</span>
+<span class="fc" id="L62">                aceSpecCount += dc.getQuantity();</span>
+            }
+
+            // Basic energies are unlimited; every other card, including each Special Energy name,
+            // is subject to the general four-copies-per-name rule.
+<span class="fc bfc" id="L67" title="All 2 branches covered.">            if (!isBasicEnergy) {</span>
+<span class="pc" id="L68">                countByName.merge(card.getName(), dc.getQuantity(), (a, b) -&gt; a + b);</span>
+            }
+<span class="fc" id="L70">        }</span>
+
+        // R-DECK-02
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (!hasBasicPokemon) {</span>
+<span class="fc" id="L74">            errors.add(&quot;NO_BASIC_POKEMON: deck must contain at least 1 Basic Pokemon&quot;);</span>
+        }
+
+        // R-DECK-03 / R-DECK-06: max 4 copies per card name
+<span class="fc" id="L78">        countByName.forEach((name, count) -&gt; {</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (count &gt; MAX_COPIES_PER_NAME) {</span>
+<span class="fc" id="L80">                errors.add(&quot;TOO_MANY_COPIES: card \&quot;&quot; + name + &quot;\&quot; appears &quot; + count + &quot; times (max &quot; + MAX_COPIES_PER_NAME + &quot;)&quot;);</span>
+            }
+<span class="fc" id="L82">        });</span>
+
+        // R-DECK-05: max 1 ACE SPEC
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (aceSpecCount &gt; MAX_ACE_SPEC) {</span>
+<span class="fc" id="L86">            errors.add(&quot;TOO_MANY_ACE_SPEC: deck can only contain 1 ACE SPEC card (current: &quot; + aceSpecCount + &quot;)&quot;);</span>
+        }
+
+<span class="fc" id="L89">        return new ValidationResponse(errors.isEmpty(), errors);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DiscardEnergyDefenderStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.service.strategy</a> &gt; <span class="el_source">DiscardEnergyDefenderStrategy.java</span></div><h1>DiscardEnergyDefenderStrategy.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
+
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+
+import java.util.List;
+import java.util.Map;
+
+<span class="fc" id="L11">public class DiscardEnergyDefenderStrategy implements AttackEffectStrategy {</span>
+    private static final String ENERGY_DISCARDED = &quot;ENERGY_DISCARDED&quot;;
+    private static final String COIN_FLIP = &quot;COIN_FLIP&quot;;
+
+<span class="fc" id="L15">    @Override public EffectType type() { return EffectType.DISCARD_ENERGY_DEFENDER; }</span>
+
+    @Override
+    public void apply(EffectContext ctx) {
+<span class="fc bfc" id="L19" title="All 2 branches covered.">        if (ctx.params().path(&quot;requireFlip&quot;).asBoolean(false)) {</span>
+<span class="fc" id="L20">            CoinResult r = ctx.randomizer().flipCoin();</span>
+<span class="fc bfc" id="L21" title="All 2 branches covered.">            if (ctx.game() != null) {</span>
+<span class="fc" id="L22">                java.util.HashMap&lt;String, Object&gt; payload = new java.util.HashMap&lt;&gt;();</span>
+<span class="fc" id="L23">                payload.put(&quot;context&quot;, &quot;ATTACK_EFFECT&quot;);</span>
+<span class="fc" id="L24">                payload.put(&quot;reason&quot;, &quot;DISCARD_ENERGY_DEFENDER&quot;);</span>
+<span class="fc" id="L25">                payload.put(&quot;actorPlayerId&quot;, ctx.attackerPlayerId());</span>
+<span class="pc bpc" id="L26" title="1 of 2 branches missed.">                payload.put(&quot;attackName&quot;, ctx.request().getAttack() != null ? ctx.request().getAttack().getName() : null);</span>
+<span class="fc" id="L27">                payload.put(&quot;result&quot;, r.name());</span>
+<span class="fc" id="L28">                ctx.game().enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L29">                    .eventType(COIN_FLIP)</span>
+<span class="fc" id="L30">                    .gameId(ctx.game().getGameId())</span>
+<span class="fc" id="L31">                    .payload(payload)</span>
+<span class="fc" id="L32">                    .build());</span>
+            }
+<span class="fc bfc" id="L34" title="All 2 branches covered.">            if (r != CoinResult.HEADS) return;</span>
+        }
+<span class="fc" id="L36">        InPlayPokemon defender = ctx.defender();</span>
+<span class="fc" id="L37">        PlayerBoard defBoard = ctx.defenderBoard();</span>
+<span class="fc bfc" id="L38" title="All 4 branches covered.">        if (defender == null || defBoard == null) return;</span>
+<span class="fc" id="L39">        List&lt;String&gt; attached = defender.getAttachedEnergies();</span>
+<span class="fc bfc" id="L40" title="All 4 branches covered.">        if (attached == null || attached.isEmpty()) return;</span>
+
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        boolean discardAll = ctx.params().path(&quot;count&quot;).isTextual()</span>
+<span class="pc bpc" id="L43" title="1 of 2 branches missed.">            &amp;&amp; &quot;all&quot;.equalsIgnoreCase(ctx.params().path(&quot;count&quot;).asText());</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        int toDiscard = discardAll ? attached.size() : ctx.params().path(&quot;count&quot;).asInt(1);</span>
+<span class="pc bpc" id="L45" title="1 of 4 branches missed.">        if (!discardAll &amp;&amp; toDiscard &lt;= 0) return;</span>
+
+<span class="fc" id="L47">        List&lt;String&gt; discarded = EnergyDiscardSelector.discardMatching(</span>
+            attached,
+            toDiscard,
+            discardAll,
+<span class="fc" id="L51">            ctx.params().path(&quot;energyType&quot;).asText(&quot;ANY&quot;),</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">            ctx.game() == null ? null : ctx.game().getEnergyProfileLookup());</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (discarded.isEmpty()) return;</span>
+
+<span class="fc" id="L55">        defBoard.getDiscardPile().addAll(discarded);</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (ctx.game() != null) {</span>
+<span class="fc" id="L57">            ctx.game().enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L58">                .eventType(ENERGY_DISCARDED)</span>
+<span class="fc" id="L59">                .gameId(ctx.game().getGameId())</span>
+<span class="fc" id="L60">                .payload(Map.of(</span>
+<span class="fc" id="L61">                    &quot;playerId&quot;, defBoard.getUserId(),</span>
+<span class="fc" id="L62">                    &quot;pokemonInstanceId&quot;, defender.getInstanceId(),</span>
+                    &quot;cardIds&quot;, discarded))
+<span class="fc" id="L64">                .build());</span>
+        }
+<span class="fc" id="L66">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

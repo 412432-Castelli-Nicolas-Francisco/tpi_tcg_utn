@@ -1,0 +1,549 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SetupState.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.state</a> &gt; <span class="el_source">SetupState.java</span></div><h1>SetupState.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.state;
+
+import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
+import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
+import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
+import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
+import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+public class SetupState extends AbstractEmptyState {
+
+    private static final int DECK_SIZE = 60;
+    private static final int INITIAL_HAND_SIZE = 7;
+    private static final int NORMAL_PRIZES = 6;
+    private static final int SUDDEN_DEATH_PRIZES = 1;
+    private static final int BENCH_LIMIT = 5;
+    private static final int MULLIGAN_LIMIT = 30;
+    /**
+     * How long the opponent has to acknowledge a mulligan reveal before the BE auto-ACKs.
+     * 30s is intentional: CLIENT_READY guarantees players are already watching when
+     * the timer starts, so 30s is more than enough for any reasonable interaction.
+     */
+    static final long MULLIGAN_REVEAL_TIMEOUT_MS = 30_000L;
+
+    private static final String CARD_DRAWN = &quot;CARD_DRAWN&quot;;
+    private static final String INITIAL_HAND_DEALT = &quot;INITIAL_HAND_DEALT&quot;;
+    private static final String MULLIGAN = &quot;MULLIGAN&quot;;
+    private static final String MULLIGAN_REVEAL = &quot;MULLIGAN_REVEAL&quot;;
+    private static final String PRIZES_SET = &quot;PRIZES_SET&quot;;
+    private static final String COIN_FLIP = &quot;COIN_FLIP&quot;;
+    // Field names of the MULLIGAN_REVEAL event payload. Centralized here so the
+    // single producer (publishMulliganReveal) and any future consumer/test stay
+    // in sync; FE mirrors these in a typed interface.
+    static final class MulliganRevealFields {
+        static final String PLAYER_ID = &quot;playerId&quot;;
+        static final String MULLIGAN_COUNT = &quot;mulliganCount&quot;;
+        static final String HAND_CARDS = &quot;handCards&quot;;
+        static final String REVEAL_ID = &quot;revealId&quot;;
+        static final String DEADLINE_EPOCH_MS = &quot;deadlineEpochMs&quot;;
+        static final String TIMEOUT_MS = &quot;timeoutMs&quot;;
+        private MulliganRevealFields() {}
+    }
+
+    // Field name of the MULLIGAN_ACK inbound action's `extra` map.
+    static final class MulliganAckFields {
+        static final String REVEAL_ID = &quot;revealId&quot;;
+        private MulliganAckFields() {}
+    }
+
+    private final RandomizerPort randomizer;
+    private final CardMapper cardMapper;
+
+<span class="fc" id="L65">    public SetupState(RandomizerPort randomizer, CardMapper cardMapper) {</span>
+<span class="fc" id="L66">        this.randomizer = Objects.requireNonNull(randomizer, &quot;randomizer is required&quot;);</span>
+<span class="fc" id="L67">        this.cardMapper = Objects.requireNonNull(cardMapper, &quot;cardMapper is required&quot;);</span>
+<span class="fc" id="L68">    }</span>
+
+    @Override
+    public void onEnter(GameContext context) {
+<span class="fc" id="L72">        validateContext(context);</span>
+<span class="fc" id="L73">        prepareBoard(context, context.getPlayer1Id());</span>
+<span class="fc" id="L74">        prepareBoard(context, context.getPlayer2Id());</span>
+<span class="fc" id="L75">        drawInitialHand(context, context.getPlayer1Id());</span>
+<span class="fc" id="L76">        drawInitialHand(context, context.getPlayer2Id());</span>
+<span class="fc" id="L77">        publishInitialHandDealt(context, context.getPlayer1Id());</span>
+<span class="fc" id="L78">        publishInitialHandDealt(context, context.getPlayer2Id());</span>
+<span class="fc" id="L79">        resolveMulligans(context);</span>
+<span class="fc" id="L80">    }</span>
+
+    @Override
+    public void handleAction(GameContext context, GameAction action) {
+<span class="fc bfc" id="L84" title="All 4 branches covered.">        if (action == null || action.type() == null) {</span>
+<span class="fc" id="L85">            fail(context, &quot;Setup action is required&quot;);</span>
+<span class="fc" id="L86">            return;</span>
+        }
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (action.playerId() == null) {</span>
+<span class="fc" id="L89">            fail(context, &quot;Player id is required&quot;);</span>
+<span class="fc" id="L90">            return;</span>
+        }
+
+        try {
+<span class="fc bfc" id="L94" title="All 6 branches covered.">            switch (action.type()) {</span>
+<span class="fc" id="L95">                case PLACE_ACTIVE -&gt; placeActive(context, action);</span>
+<span class="fc" id="L96">                case PLACE_BENCH -&gt; placeBench(context, action);</span>
+<span class="fc" id="L97">                case CONFIRM_SETUP -&gt; confirmSetup(context, action.playerId());</span>
+<span class="fc" id="L98">                case MULLIGAN_ACK -&gt; handleMulliganAck(context, action);</span>
+<span class="fc" id="L99">                case CLIENT_READY -&gt; handleClientReady(context, action);</span>
+<span class="fc" id="L100">                default -&gt; fail(context, &quot;Action is not supported in SETUP&quot;);</span>
+            }
+<span class="fc" id="L102">        } catch (IllegalArgumentException | IllegalStateException ex) {</span>
+<span class="fc" id="L103">            fail(context, ex.getMessage());</span>
+<span class="fc" id="L104">        }</span>
+<span class="fc" id="L105">    }</span>
+
+    @Override
+    public String getName() {
+<span class="fc" id="L109">        return &quot;SETUP&quot;;</span>
+    }
+
+    private void validateContext(GameContext context) {
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (context.getBoard() == null) {</span>
+<span class="fc" id="L114">            throw new IllegalStateException(&quot;Game board is required for setup&quot;);</span>
+        }
+<span class="fc bfc" id="L116" title="All 4 branches covered.">        if (context.getCardLookup() == null || context.getCardLookup().isEmpty()) {</span>
+<span class="fc" id="L117">            throw new IllegalStateException(&quot;Card lookup is required for setup&quot;);</span>
+        }
+<span class="fc" id="L119">        context.getPlayerBoard(context.getPlayer1Id());</span>
+<span class="fc" id="L120">        context.getPlayerBoard(context.getPlayer2Id());</span>
+<span class="fc" id="L121">    }</span>
+
+    private void prepareBoard(GameContext context, Long playerId) {
+<span class="fc" id="L124">        PlayerBoard board = context.getPlayerBoard(playerId);</span>
+<span class="fc bfc" id="L125" title="All 4 branches covered.">        if (board.getDeck() == null || board.getDeck().size() != DECK_SIZE) {</span>
+<span class="fc" id="L126">            throw new IllegalStateException(&quot;Deck must have exactly 60 cards&quot;);</span>
+        }
+
+<span class="fc" id="L129">        board.setDeck(new ArrayList&lt;&gt;(board.getDeck()));</span>
+<span class="fc" id="L130">        randomizer.shuffle(board.getDeck());</span>
+<span class="fc" id="L131">        board.setHand(new ArrayList&lt;&gt;());</span>
+<span class="fc" id="L132">        board.setPrizes(new ArrayList&lt;&gt;());</span>
+<span class="fc" id="L133">        board.setDiscardPile(new ArrayList&lt;&gt;());</span>
+<span class="fc" id="L134">        board.setPrizesCount(0);</span>
+<span class="fc" id="L135">        board.setActive(null);</span>
+<span class="fc" id="L136">        board.setBench(new ArrayList&lt;&gt;());</span>
+<span class="fc" id="L137">        context.getSetupConfirmedPlayerIds().remove(playerId);</span>
+<span class="fc" id="L138">        context.getMulliganCounts().remove(playerId);</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        if (context.getPendingMulliganReveals() != null) {</span>
+<span class="fc" id="L140">            context.getPendingMulliganReveals().remove(playerId);</span>
+        }
+<span class="fc" id="L142">        context.getPrizesPlacedByPlayerId().put(playerId, false);</span>
+<span class="fc" id="L143">    }</span>
+
+    private void drawInitialHand(GameContext context, Long playerId) {
+<span class="fc" id="L146">        drawCards(context, context.getPlayerBoard(playerId), INITIAL_HAND_SIZE, true);</span>
+<span class="fc" id="L147">    }</span>
+
+    /**
+     * Public companion of the 7 private CARD_DRAWN events emitted during the
+     * very first hand deal: lets both clients (player and opponent) drive the
+     * initial-deal ceremony — the opponent can't observe the private draws.
+     * Not emitted on mulligan redraws (those have their own ceremony).
+     */
+    private void publishInitialHandDealt(GameContext context, Long playerId) {
+<span class="fc" id="L156">        context.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L157">            .eventType(INITIAL_HAND_DEALT)</span>
+<span class="fc" id="L158">            .gameId(context.getGameId())</span>
+<span class="fc" id="L159">            .payload(Map.of(&quot;playerId&quot;, playerId, &quot;count&quot;, INITIAL_HAND_SIZE))</span>
+<span class="fc" id="L160">            .build());</span>
+<span class="fc" id="L161">    }</span>
+
+    private void resolveMulligans(GameContext context) {
+<span class="fc" id="L164">        context.setSetupSubPhase(SetupSubPhase.INITIAL_DRAW);</span>
+<span class="fc" id="L165">        advanceMulligan(context);</span>
+<span class="fc" id="L166">    }</span>
+
+    /**
+     * Checks whether any player still needs a mulligan. If yes, transitions to
+     * AWAITING_CLIENT_READY and waits for both players to send CLIENT_READY before
+     * emitting MULLIGAN_REVEAL. If no mulligan is needed, transitions to PLACEMENT.
+     *
+     * &lt;p&gt;Called from {@link #resolveMulligans} on the initial draw and resumed
+     * from {@link #handleMulliganAck} once all pending reveals are acknowledged.
+     */
+    private void advanceMulligan(GameContext context) {
+<span class="fc" id="L177">        int maxCount = context.getMulliganCounts().values().stream()</span>
+<span class="fc" id="L178">            .mapToInt(Integer::intValue).max().orElse(0);</span>
+<span class="fc bfc" id="L179" title="All 2 branches covered.">        if (maxCount &gt; MULLIGAN_LIMIT) {</span>
+<span class="fc" id="L180">            throw new IllegalStateException(&quot;Unable to find Basic Pokemon during setup&quot;);</span>
+        }
+<span class="fc" id="L182">        List&lt;Long&gt; needsMulligan = detectMulliganNeeded(context);</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">        if (needsMulligan.isEmpty()) {</span>
+<span class="fc" id="L184">            context.setSetupSubPhase(SetupSubPhase.PLACEMENT);</span>
+<span class="fc" id="L185">            return;</span>
+        }
+        // Suspend here: wait for both clients to signal they are ready before
+        // emitting MULLIGAN_REVEAL. Resumes via handleClientReady → emitReveals.
+<span class="fc" id="L189">        context.setSetupSubPhase(SetupSubPhase.AWAITING_CLIENT_READY);</span>
+<span class="fc" id="L190">        context.getClientReadyPlayerIds().clear();</span>
+<span class="fc" id="L191">    }</span>
+
+    private List&lt;Long&gt; detectMulliganNeeded(GameContext context) {
+<span class="fc" id="L194">        List&lt;Long&gt; result = new ArrayList&lt;&gt;(2);</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        if (!hasBasicPokemon(context, context.getPlayerBoard(context.getPlayer1Id()).getHand())) {</span>
+<span class="fc" id="L196">            result.add(context.getPlayer1Id());</span>
+        }
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        if (!hasBasicPokemon(context, context.getPlayerBoard(context.getPlayer2Id()).getHand())) {</span>
+<span class="fc" id="L199">            result.add(context.getPlayer2Id());</span>
+        }
+<span class="fc" id="L201">        return result;</span>
+    }
+
+    private void emitReveals(GameContext context, List&lt;Long&gt; playerIds) {
+<span class="fc" id="L205">        context.setSetupSubPhase(SetupSubPhase.MULLIGAN_REVEAL_PENDING);</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">        if (context.getPendingMulliganReveals() == null) {</span>
+<span class="fc" id="L207">            context.setPendingMulliganReveals(new HashMap&lt;&gt;());</span>
+        }
+<span class="fc bfc" id="L209" title="All 2 branches covered.">        for (Long playerId : playerIds) {</span>
+<span class="fc" id="L210">            int upcomingCount = context.getMulliganCounts().getOrDefault(playerId, 0) + 1;</span>
+<span class="fc" id="L211">            PlayerBoard board = context.getPlayerBoard(playerId);</span>
+<span class="fc" id="L212">            PendingMulliganReveal pending = PendingMulliganReveal.builder()</span>
+<span class="fc" id="L213">                .revealId(UUID.randomUUID().toString())</span>
+<span class="fc" id="L214">                .playerId(playerId)</span>
+<span class="fc" id="L215">                .mulliganCount(upcomingCount)</span>
+<span class="fc" id="L216">                .handCards(new ArrayList&lt;&gt;(board.getHand()))</span>
+<span class="fc" id="L217">                .deadlineEpochMs(System.currentTimeMillis() + MULLIGAN_REVEAL_TIMEOUT_MS)</span>
+<span class="fc" id="L218">                .acknowledged(false)</span>
+<span class="fc" id="L219">                .build();</span>
+<span class="fc" id="L220">            context.getPendingMulliganReveals().put(playerId, pending);</span>
+<span class="fc" id="L221">            publishMulliganReveal(context, pending);</span>
+<span class="fc" id="L222">        }</span>
+<span class="fc" id="L223">    }</span>
+
+    /**
+     * Executes the redraw for every pending reveal, publishes MULLIGAN events,
+     * and (in Case B only) gives the opponent their extra cards. Clears the
+     * pending map at the end so the outer loop can detect the next round.
+     */
+    private void executeRedraws(GameContext context) {
+<span class="fc bfc" id="L231" title="All 4 branches covered.">        if (context.getPendingMulliganReveals() == null || context.getPendingMulliganReveals().isEmpty()) {</span>
+<span class="fc" id="L232">            return;</span>
+        }
+        // Snapshot before iterating: we may clear it as we go and Case A vs B
+        // is determined by the *initial* size of this round.
+<span class="fc" id="L236">        List&lt;PendingMulliganReveal&gt; roundPendings = new ArrayList&lt;&gt;(context.getPendingMulliganReveals().values());</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">        boolean isCaseA = roundPendings.size() == 2;</span>
+
+<span class="fc" id="L239">        Long extrasOpponentId = null;</span>
+<span class="fc" id="L240">        int extrasToDraw = 0;</span>
+
+<span class="fc bfc" id="L242" title="All 2 branches covered.">        for (PendingMulliganReveal pending : roundPendings) {</span>
+<span class="fc" id="L243">            Long playerId = pending.getPlayerId();</span>
+<span class="fc" id="L244">            PlayerBoard board = context.getPlayerBoard(playerId);</span>
+<span class="fc" id="L245">            returnHandToDeck(board);</span>
+<span class="fc" id="L246">            randomizer.shuffle(board.getDeck());</span>
+<span class="fc" id="L247">            drawInitialHand(context, playerId);</span>
+
+<span class="fc" id="L249">            int cumulativeCount = context.getMulliganCounts().getOrDefault(playerId, 0) + 1;</span>
+<span class="fc" id="L250">            context.getMulliganCounts().merge(playerId, 1, (a, b) -&gt; a + b);</span>
+
+<span class="fc" id="L252">            boolean nowHasBasic = hasBasicPokemon(context, board.getHand());</span>
+
+<span class="fc bfc" id="L254" title="All 2 branches covered.">            if (isCaseA) {</span>
+                // Case A (both lacked basic): no extra cards drawn this round,
+                // regardless of whether the new hand has a basic or not.
+<span class="fc" id="L257">                publishMulligan(context, playerId, cumulativeCount, nowHasBasic, 0);</span>
+            } else {
+                // Case B (single player mulliganed): on the final redraw the
+                // opponent draws 1 extra card per cumulative mulligan.
+<span class="fc bfc" id="L261" title="All 2 branches covered.">                int extras = nowHasBasic ? cumulativeCount : 0;</span>
+<span class="fc" id="L262">                publishMulligan(context, playerId, cumulativeCount, nowHasBasic, extras);</span>
+<span class="pc bpc" id="L263" title="1 of 4 branches missed.">                if (nowHasBasic &amp;&amp; extras &gt; 0) {</span>
+<span class="fc" id="L264">                    extrasOpponentId = context.getOpponentId(playerId);</span>
+<span class="fc" id="L265">                    extrasToDraw = extras;</span>
+                }
+            }
+<span class="fc" id="L268">        }</span>
+
+<span class="pc bpc" id="L270" title="1 of 4 branches missed.">        if (extrasOpponentId != null &amp;&amp; extrasToDraw &gt; 0) {</span>
+<span class="fc" id="L271">            drawCards(context, context.getPlayerBoard(extrasOpponentId), extrasToDraw, true);</span>
+        }
+
+<span class="fc" id="L274">        context.getPendingMulliganReveals().clear();</span>
+<span class="fc" id="L275">    }</span>
+
+    /**
+     * Received when a client finishes its deal ceremony and is ready to watch the
+     * mulligan reveal. Once both players have sent CLIENT_READY, emits MULLIGAN_REVEAL
+     * events and transitions to MULLIGAN_REVEAL_PENDING.
+     *
+     * &lt;p&gt;Idempotent: if the subphase is no longer AWAITING_CLIENT_READY (e.g. a
+     * duplicate CLIENT_READY arrived after the transition), the action is silently ignored.
+     */
+    private void handleClientReady(GameContext context, GameAction action) {
+<span class="fc bfc" id="L286" title="All 2 branches covered.">        if (!SetupSubPhase.AWAITING_CLIENT_READY.equals(context.getSetupSubPhase())) {</span>
+<span class="fc" id="L287">            succeed(context);</span>
+<span class="fc" id="L288">            return;</span>
+        }
+<span class="fc" id="L290">        context.getClientReadyPlayerIds().add(action.playerId());</span>
+<span class="fc bfc" id="L291" title="All 2 branches covered.">        boolean bothReady = context.getClientReadyPlayerIds().contains(context.getPlayer1Id())</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">            &amp;&amp; context.getClientReadyPlayerIds().contains(context.getPlayer2Id());</span>
+<span class="fc bfc" id="L293" title="All 2 branches covered.">        if (bothReady) {</span>
+<span class="fc" id="L294">            List&lt;Long&gt; needsMulligan = detectMulliganNeeded(context);</span>
+<span class="fc" id="L295">            emitReveals(context, needsMulligan);</span>
+        }
+<span class="fc" id="L297">        succeed(context);</span>
+<span class="fc" id="L298">    }</span>
+
+    private void handleMulliganAck(GameContext context, GameAction action) {
+<span class="fc" id="L301">        String revealId = extractRevealId(action);</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">        if (revealId == null) {</span>
+<span class="fc" id="L303">            fail(context, &quot;revealId is required for MULLIGAN_ACK&quot;);</span>
+<span class="fc" id="L304">            return;</span>
+        }
+
+<span class="fc" id="L307">        Map&lt;Long, PendingMulliganReveal&gt; pendings = context.getPendingMulliganReveals();</span>
+<span class="fc bfc" id="L308" title="All 2 branches covered.">        PendingMulliganReveal pending = pendings == null ? null : pendings.values().stream()</span>
+<span class="fc" id="L309">            .filter(p -&gt; revealId.equals(p.getRevealId()))</span>
+<span class="fc" id="L310">            .findFirst()</span>
+<span class="fc" id="L311">            .orElse(null);</span>
+
+<span class="fc bfc" id="L313" title="All 2 branches covered.">        if (pending == null) {</span>
+            // Stale ACK (unknown or already-processed revealId) — ignore gracefully.
+<span class="fc" id="L315">            succeed(context);</span>
+<span class="fc" id="L316">            return;</span>
+        }
+
+<span class="fc" id="L319">        Long expectedAckerId = context.getOpponentId(pending.getPlayerId());</span>
+<span class="fc bfc" id="L320" title="All 2 branches covered.">        if (!expectedAckerId.equals(action.playerId())) {</span>
+<span class="fc" id="L321">            fail(context, &quot;MULLIGAN_ACK must come from the opponent of the revealed player&quot;);</span>
+<span class="fc" id="L322">            return;</span>
+        }
+
+<span class="fc" id="L325">        pending.setAcknowledged(true);</span>
+
+<span class="pc bpc" id="L327" title="1 of 4 branches missed.">        boolean allAcked = pendings != null &amp;&amp; pendings.values().stream().allMatch(PendingMulliganReveal::isAcknowledged);</span>
+<span class="fc bfc" id="L328" title="All 2 branches covered.">        if (allAcked) {</span>
+<span class="fc" id="L329">            executeRedraws(context);</span>
+<span class="fc" id="L330">            advanceMulligan(context);</span>
+        }
+
+<span class="fc" id="L333">        succeed(context);</span>
+<span class="fc" id="L334">    }</span>
+
+    private String extractRevealId(GameAction action) {
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        if (action.extra() == null) return null;</span>
+<span class="fc" id="L338">        Object raw = action.extra().get(MulliganAckFields.REVEAL_ID);</span>
+<span class="fc bfc" id="L339" title="All 2 branches covered.">        return raw == null ? null : raw.toString();</span>
+    }
+
+    private void returnHandToDeck(PlayerBoard board) {
+<span class="fc" id="L343">        board.getDeck().addAll(board.getHand());</span>
+<span class="fc" id="L344">        board.getHand().clear();</span>
+<span class="fc" id="L345">    }</span>
+
+    private void placeActive(GameContext context, GameAction action) {
+<span class="fc" id="L348">        PlayerBoard board = context.getPlayerBoard(action.playerId());</span>
+<span class="fc bfc" id="L349" title="All 2 branches covered.">        if (board.getActive() != null) {</span>
+<span class="fc" id="L350">            throw new IllegalStateException(&quot;Active Pokemon is already placed&quot;);</span>
+        }
+<span class="fc" id="L352">        Card card = requireBasicCardInHand(context, board, action.cardId());</span>
+<span class="fc" id="L353">        board.getHand().remove(action.cardId());</span>
+<span class="fc" id="L354">        InPlayPokemon active = cardMapper.toInPlay(card);</span>
+<span class="fc" id="L355">        board.setActive(active);</span>
+<span class="fc" id="L356">        context.enqueueEvent(ActivePokemonEventFactory.entered(</span>
+<span class="fc" id="L357">            context.getGameId(), action.playerId(), active, ActivePokemonEventFactory.SOURCE_SETUP));</span>
+<span class="fc" id="L358">        succeed(context);</span>
+<span class="fc" id="L359">    }</span>
+
+    private void placeBench(GameContext context, GameAction action) {
+<span class="fc" id="L362">        PlayerBoard board = context.getPlayerBoard(action.playerId());</span>
+<span class="fc bfc" id="L363" title="All 2 branches covered.">        if (board.getActive() == null) {</span>
+<span class="fc" id="L364">            throw new IllegalStateException(&quot;Active Pokemon must be placed before bench&quot;);</span>
+        }
+<span class="fc bfc" id="L366" title="All 2 branches covered.">        if (board.getBench().size() &gt;= BENCH_LIMIT) {</span>
+<span class="fc" id="L367">            throw new IllegalStateException(&quot;Bench is full&quot;);</span>
+        }
+<span class="fc" id="L369">        Card card = requireBasicCardInHand(context, board, action.cardId());</span>
+<span class="fc" id="L370">        board.getHand().remove(action.cardId());</span>
+<span class="fc" id="L371">        board.getBench().add(cardMapper.toInPlay(card));</span>
+<span class="fc" id="L372">        succeed(context);</span>
+<span class="fc" id="L373">    }</span>
+
+    private void confirmSetup(GameContext context, Long playerId) {
+<span class="fc" id="L376">        PlayerBoard board = context.getPlayerBoard(playerId);</span>
+<span class="fc bfc" id="L377" title="All 2 branches covered.">        if (board.getActive() == null) {</span>
+<span class="fc" id="L378">            throw new IllegalStateException(&quot;Active Pokemon is required before confirming setup&quot;);</span>
+        }
+<span class="fc" id="L380">        context.getSetupConfirmedPlayerIds().add(playerId);</span>
+<span class="fc bfc" id="L381" title="All 2 branches covered.">        if (context.getSetupConfirmedPlayerIds().contains(context.getPlayer1Id())</span>
+<span class="fc bfc" id="L382" title="All 2 branches covered.">            &amp;&amp; context.getSetupConfirmedPlayerIds().contains(context.getPlayer2Id())) {</span>
+<span class="fc" id="L383">            completeSetup(context);</span>
+<span class="fc" id="L384">            succeed(context);</span>
+<span class="fc" id="L385">            return;</span>
+        }
+<span class="fc" id="L387">        succeed(context);</span>
+<span class="fc" id="L388">    }</span>
+
+    private Card requireBasicCardInHand(GameContext context, PlayerBoard board, String cardId) {
+<span class="fc bfc" id="L391" title="All 4 branches covered.">        if (cardId == null || !board.getHand().contains(cardId)) {</span>
+<span class="fc" id="L392">            throw new IllegalArgumentException(&quot;Card must be in hand&quot;);</span>
+        }
+<span class="fc" id="L394">        Card card = requireCard(context, cardId);</span>
+<span class="fc bfc" id="L395" title="All 2 branches covered.">        if (!isBasicPokemon(card)) {</span>
+<span class="fc" id="L396">            throw new IllegalArgumentException(&quot;Card must be a Basic Pokemon&quot;);</span>
+        }
+<span class="fc" id="L398">        return card;</span>
+    }
+
+    private void completeSetup(GameContext context) {
+<span class="fc" id="L402">        takePrizes(context, context.getPlayer1Id());</span>
+<span class="fc" id="L403">        takePrizes(context, context.getPlayer2Id());</span>
+<span class="fc" id="L404">        validateSetupInvariant(context, context.getPlayer1Id());</span>
+<span class="fc" id="L405">        validateSetupInvariant(context, context.getPlayer2Id());</span>
+
+<span class="fc" id="L407">        CoinResult result = randomizer.flipCoin();</span>
+<span class="fc bfc" id="L408" title="All 2 branches covered.">        Long winnerId = result == CoinResult.HEADS ? context.getPlayer1Id() : context.getPlayer2Id();</span>
+<span class="fc" id="L409">        context.setCoinFlipWinnerId(winnerId);</span>
+<span class="fc" id="L410">        publishCoinFlip(context, result, winnerId);</span>
+<span class="fc" id="L411">        context.transitionTo(new AwaitFirstPlayerChoiceState());</span>
+<span class="fc" id="L412">    }</span>
+
+    private void takePrizes(GameContext context, Long playerId) {
+<span class="fc bfc" id="L415" title="All 2 branches covered.">        if (Boolean.TRUE.equals(context.getPrizesPlacedByPlayerId().get(playerId))) {</span>
+<span class="fc" id="L416">            return;</span>
+        }
+<span class="fc bfc" id="L418" title="All 2 branches covered.">        int prizeCount = context.isSuddenDeath() ? SUDDEN_DEATH_PRIZES : NORMAL_PRIZES;</span>
+<span class="fc" id="L419">        PlayerBoard board = context.getPlayerBoard(playerId);</span>
+<span class="fc bfc" id="L420" title="All 2 branches covered.">        if (board.getDeck().size() &lt; prizeCount) {</span>
+<span class="fc" id="L421">            throw new IllegalStateException(&quot;Deck does not have enough cards for prizes&quot;);</span>
+        }
+<span class="fc" id="L423">        List&lt;String&gt; prizes = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L424" title="All 2 branches covered.">        for (int i = 0; i &lt; prizeCount; i++) {</span>
+<span class="fc" id="L425">            prizes.add(board.getDeck().remove(0));</span>
+        }
+<span class="fc" id="L427">        board.setPrizes(prizes);</span>
+<span class="fc" id="L428">        board.setPrizesCount(prizes.size());</span>
+<span class="fc" id="L429">        context.getPrizesPlacedByPlayerId().put(playerId, true);</span>
+<span class="fc" id="L430">        context.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L431">            .eventType(PRIZES_SET)</span>
+<span class="fc" id="L432">            .gameId(context.getGameId())</span>
+<span class="fc" id="L433">            .payload(Map.of(&quot;playerId&quot;, playerId, &quot;count&quot;, prizeCount))</span>
+<span class="fc" id="L434">            .build());</span>
+<span class="fc" id="L435">    }</span>
+
+    private void validateSetupInvariant(GameContext context, Long playerId) {
+<span class="fc" id="L438">        PlayerBoard board = context.getPlayerBoard(playerId);</span>
+<span class="fc bfc" id="L439" title="All 2 branches covered.">        int inPlayCount = (board.getActive() == null ? 0 : 1) + board.getBench().size();</span>
+<span class="fc" id="L440">        int total = board.getDeck().size() + board.getHand().size() + board.getPrizes().size() + inPlayCount;</span>
+<span class="fc bfc" id="L441" title="All 2 branches covered.">        if (total != DECK_SIZE) {</span>
+<span class="fc" id="L442">            throw new IllegalStateException(&quot;Setup card zones must contain exactly 60 cards&quot;);</span>
+        }
+<span class="fc" id="L444">    }</span>
+
+    private void drawCards(GameContext context, PlayerBoard board, int count, boolean privateEvent) {
+<span class="fc bfc" id="L447" title="All 4 branches covered.">        for (int i = 0; i &lt; count &amp;&amp; !board.getDeck().isEmpty(); i++) {</span>
+<span class="fc" id="L448">            String cardId = board.getDeck().remove(0);</span>
+<span class="fc" id="L449">            board.getHand().add(cardId);</span>
+<span class="fc bfc" id="L450" title="All 2 branches covered.">            if (privateEvent) {</span>
+<span class="fc" id="L451">                publishCardDrawn(context, board.getUserId(), cardId, board.getDeck().size());</span>
+            }
+        }
+<span class="fc" id="L454">    }</span>
+
+    private boolean hasBasicPokemon(GameContext context, List&lt;String&gt; hand) {
+<span class="fc" id="L457">        return hand.stream()</span>
+<span class="fc" id="L458">            .map(cardId -&gt; context.getCardLookup().get(cardId))</span>
+<span class="fc" id="L459">            .filter(Objects::nonNull)</span>
+<span class="fc" id="L460">            .anyMatch(this::isBasicPokemon);</span>
+    }
+
+    private boolean isBasicPokemon(Card card) {
+<span class="fc bfc" id="L464" title="All 2 branches covered.">        return isPokemon(card)</span>
+<span class="fc bfc" id="L465" title="All 2 branches covered.">            &amp;&amp; hasSubtype(card, &quot;Basic&quot;)</span>
+<span class="fc bfc" id="L466" title="All 2 branches covered.">            &amp;&amp; !hasSubtype(card, &quot;Restored&quot;)</span>
+<span class="fc bfc" id="L467" title="All 4 branches covered.">            &amp;&amp; (card.getEvolvesFrom() == null || card.getEvolvesFrom().isBlank());</span>
+    }
+
+    private boolean isPokemon(Card card) {
+<span class="fc bfc" id="L471" title="All 2 branches covered.">        if (card.getSupertype() == null) return false;</span>
+<span class="fc" id="L472">        String s = card.getSupertype();</span>
+<span class="fc bfc" id="L473" title="All 4 branches covered.">        return &quot;Pokémon&quot;.equalsIgnoreCase(s) || &quot;Pokemon&quot;.equalsIgnoreCase(s);</span>
+    }
+
+    private boolean hasSubtype(Card card, String subtype) {
+<span class="fc bfc" id="L477" title="All 2 branches covered.">        return card.getSubtypes() != null</span>
+<span class="fc bfc" id="L478" title="All 2 branches covered.">            &amp;&amp; card.getSubtypes().stream().anyMatch(value -&gt; subtype.equalsIgnoreCase(value));</span>
+    }
+
+    private Card requireCard(GameContext context, String cardId) {
+<span class="fc" id="L482">        Card card = context.getCardLookup().get(cardId);</span>
+<span class="fc bfc" id="L483" title="All 2 branches covered.">        if (card == null) {</span>
+<span class="fc" id="L484">            throw new IllegalArgumentException(&quot;Card is not available in lookup&quot;);</span>
+        }
+<span class="fc" id="L486">        return card;</span>
+    }
+
+    private void publishCardDrawn(GameContext context, Long playerId, String cardId, int deckRemaining) {
+<span class="fc" id="L490">        context.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L491">            .eventType(CARD_DRAWN)</span>
+<span class="fc" id="L492">            .gameId(context.getGameId())</span>
+<span class="fc" id="L493">            .payload(Map.of(&quot;playerId&quot;, playerId, &quot;cardId&quot;, cardId, &quot;deckRemaining&quot;, deckRemaining))</span>
+<span class="fc" id="L494">            .privateEvent(true)</span>
+<span class="fc" id="L495">            .privateTargetUserId(playerId)</span>
+<span class="fc" id="L496">            .build());</span>
+<span class="fc" id="L497">    }</span>
+
+    /**
+     * Sole producer of MULLIGAN_REVEAL events. Centralizing the construction
+     * here (paired with the {@link MulliganRevealFields} constants) keeps the
+     * payload shape consistent and grep-able without introducing a typed DTO.
+     */
+    private void publishMulliganReveal(GameContext context, PendingMulliganReveal pending) {
+<span class="fc" id="L505">        Map&lt;String, Object&gt; payload = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L506">        payload.put(MulliganRevealFields.REVEAL_ID, pending.getRevealId());</span>
+<span class="fc" id="L507">        payload.put(MulliganRevealFields.PLAYER_ID, pending.getPlayerId());</span>
+<span class="fc" id="L508">        payload.put(MulliganRevealFields.MULLIGAN_COUNT, pending.getMulliganCount());</span>
+<span class="fc" id="L509">        payload.put(MulliganRevealFields.HAND_CARDS, new ArrayList&lt;&gt;(pending.getHandCards()));</span>
+<span class="fc" id="L510">        payload.put(MulliganRevealFields.DEADLINE_EPOCH_MS, pending.getDeadlineEpochMs());</span>
+<span class="fc" id="L511">        context.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L512">            .eventType(MULLIGAN_REVEAL)</span>
+<span class="fc" id="L513">            .gameId(context.getGameId())</span>
+<span class="fc" id="L514">            .payload(payload)</span>
+<span class="fc" id="L515">            .build());</span>
+<span class="fc" id="L516">    }</span>
+
+    private void publishMulligan(GameContext context,
+                                 Long playerId,
+                                 int mulliganCount,
+                                 boolean includeExtraCards,
+                                 int extraCards) {
+<span class="fc bfc" id="L523" title="All 2 branches covered.">        Map&lt;String, Object&gt; payload = includeExtraCards</span>
+<span class="fc" id="L524">            ? Map.of(&quot;playerId&quot;, playerId, &quot;mulliganCount&quot;, mulliganCount, &quot;extraCardsDrawn&quot;, extraCards)</span>
+<span class="fc" id="L525">            : Map.of(&quot;playerId&quot;, playerId, &quot;mulliganCount&quot;, mulliganCount);</span>
+<span class="fc" id="L526">        context.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L527">            .eventType(MULLIGAN)</span>
+<span class="fc" id="L528">            .gameId(context.getGameId())</span>
+<span class="fc" id="L529">            .payload(payload)</span>
+<span class="fc" id="L530">            .build());</span>
+<span class="fc" id="L531">    }</span>
+
+    private void publishCoinFlip(GameContext context, CoinResult result, Long winnerId) {
+<span class="fc" id="L534">        context.enqueueEvent(GameEvent.builder()</span>
+<span class="fc" id="L535">            .eventType(COIN_FLIP)</span>
+<span class="fc" id="L536">            .gameId(context.getGameId())</span>
+<span class="fc" id="L537">            .payload(Map.of(&quot;context&quot;, &quot;FIRST_TURN&quot;, &quot;reason&quot;, &quot;FIRST_TURN&quot;, &quot;result&quot;, result.name(), &quot;winnerPlayerId&quot;, winnerId))</span>
+<span class="fc" id="L538">            .build());</span>
+<span class="fc" id="L539">    }</span>
+
+    private void succeed(GameContext context) {
+<span class="fc" id="L542">        context.setLastResult(GameActionResult.success(List.of()));</span>
+<span class="fc" id="L543">    }</span>
+
+    private void fail(GameContext context, String message) {
+<span class="fc" id="L546">        context.setLastResult(GameActionResult.failure(message));</span>
+<span class="fc" id="L547">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

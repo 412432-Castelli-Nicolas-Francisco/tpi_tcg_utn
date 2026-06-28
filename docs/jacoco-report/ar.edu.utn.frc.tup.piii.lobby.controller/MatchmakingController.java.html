@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MatchmakingController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.lobby.controller</a> &gt; <span class="el_source">MatchmakingController.java</span></div><h1>MatchmakingController.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.lobby.controller;
+
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.lobby.dto.JoinQueueRequest;
+import ar.edu.utn.frc.tup.piii.lobby.dto.QueueStatusResponse;
+import ar.edu.utn.frc.tup.piii.lobby.service.MatchmakingService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping(&quot;/api/matchmaking&quot;)
+@RequiredArgsConstructor
+@PreAuthorize(&quot;isAuthenticated()&quot;)
+public class MatchmakingController {
+
+    private final MatchmakingService matchmakingService;
+
+    @PostMapping(&quot;/queue&quot;)
+    @ResponseStatus(HttpStatus.CREATED)
+    public QueueStatusResponse join(@AuthenticationPrincipal UserDetails principal,
+                                    @RequestBody JoinQueueRequest request) {
+<span class="fc" id="L32">        Long userId = extractUserId(principal);</span>
+<span class="fc" id="L33">        matchmakingService.joinQueue(userId, request.deckId());</span>
+<span class="fc" id="L34">        return matchmakingService.getStatus(userId);</span>
+    }
+
+    @DeleteMapping(&quot;/queue&quot;)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void leave(@AuthenticationPrincipal UserDetails principal) {
+<span class="fc" id="L40">        matchmakingService.leaveQueue(extractUserId(principal));</span>
+<span class="fc" id="L41">    }</span>
+
+    @GetMapping(&quot;/status&quot;)
+    public QueueStatusResponse status(@AuthenticationPrincipal UserDetails principal) {
+<span class="fc" id="L45">        return matchmakingService.getStatus(extractUserId(principal));</span>
+    }
+
+    // -------------------------------------------------------------------------
+
+    private Long extractUserId(UserDetails principal) {
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (principal instanceof User user) {</span>
+<span class="fc" id="L52">            return user.getId();</span>
+        }
+<span class="fc" id="L54">        return Long.parseLong(principal.getUsername());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApplyAttackerEffectsHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">POKEMON</a> &gt; <a href="index.source.html" class="el_package">ar.edu.utn.frc.tup.piii.game.engine.pipeline.handlers</a> &gt; <span class="el_source">ApplyAttackerEffectsHandler.java</span></div><h1>ApplyAttackerEffectsHandler.java</h1><pre class="source lang-java linenums">package ar.edu.utn.frc.tup.piii.game.engine.pipeline.handlers;
+
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
+import ar.edu.utn.frc.tup.piii.game.engine.model.AttackResult;
+import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackHandler;
+import ar.edu.utn.frc.tup.piii.game.engine.port.AttackEffectRepositoryPort;
+import ar.edu.utn.frc.tup.piii.game.engine.service.strategy.EffectStrategyRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.service.strategy.EffectType;
+import ar.edu.utn.frc.tup.piii.game.persistence.entity.AttackEffect;
+
+import java.util.List;
+
+/**
+ * Step 3 in AttackPipeline — runs PRE_DAMAGE effect strategies and CardHandler
+ * onBeforeWeaknessCalculation hooks. After this step, the request carries:
+ *   - final ignoreWeakness / ignoreResistance / ignoreDefenderEffects flags
+ *   - final bonusDamage (from coin flips, energy/bench multipliers, conditional bonuses)
+ *
+ * Strict ordering: PRE_DAMAGE strategies run BEFORE CardHandler hooks so handler
+ * logic (e.g. Greninja Mist Slash bypass) sees the up-to-date flags.
+ */
+public class ApplyAttackerEffectsHandler extends AttackHandler {
+
+    private final CardHandlerRegistry registry;
+    private final AttackEffectRepositoryPort effectRepository;
+    private final EffectStrategyRegistry strategyRegistry;
+
+    public ApplyAttackerEffectsHandler(CardHandlerRegistry registry,
+                                       AttackEffectRepositoryPort effectRepository,
+<span class="fc" id="L32">                                       EffectStrategyRegistry strategyRegistry) {</span>
+<span class="fc" id="L33">        this.registry = registry;</span>
+<span class="fc" id="L34">        this.effectRepository = effectRepository;</span>
+<span class="fc" id="L35">        this.strategyRegistry = strategyRegistry;</span>
+<span class="fc" id="L36">    }</span>
+
+    @Override
+    public AttackResult handle(AttackRequest request) {
+<span class="fc" id="L40">        applyPreDamageStrategies(request);</span>
+
+<span class="fc bfc" id="L42" title="All 4 branches covered.">        if (request.getContext() != null &amp;&amp; request.getContext().getBoard() != null) {</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">            List&lt;CardHandler&gt; handlers = request.getAttackerPlayerId() == null</span>
+<span class="fc" id="L44">                ? registry.getActiveHandlers(request.getContext().getBoard())</span>
+<span class="fc" id="L45">                : registry.getActiveHandlersOrdered(request.getContext().getBoard(), request.getAttackerPlayerId());</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">            for (CardHandler handler : handlers) {</span>
+<span class="fc" id="L47">                handler.onBeforeWeaknessCalculation(request, request.getContext());</span>
+<span class="fc" id="L48">            }</span>
+        }
+<span class="fc" id="L50">        request.setCurrentDamage(request.damageBeforeWeaknessAndResistance());</span>
+<span class="fc" id="L51">        request.getResult().setBonusDamage(request.getBonusDamage());</span>
+<span class="fc" id="L52">        return proceed(request);</span>
+    }
+
+    private void applyPreDamageStrategies(AttackRequest request) {
+<span class="pc bpc" id="L56" title="1 of 4 branches missed.">        if (strategyRegistry == null || request.getAttack() == null) {</span>
+<span class="fc" id="L57">            return;</span>
+        }
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        for (AttackEffect effect : effectRepository.findByCardId(request.getAttackerCardId())) {</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">            if (!request.getAttack().getName().equals(effect.getAttackName())) {</span>
+<span class="fc" id="L61">                continue;</span>
+            }
+            EffectType type;
+            try {
+<span class="fc" id="L65">                type = EffectType.valueOf(effect.getEffectType());</span>
+<span class="fc" id="L66">            } catch (IllegalArgumentException e) {</span>
+                // Unknown type in DB — log and skip rather than abort the attack.
+<span class="fc" id="L68">                continue;</span>
+<span class="fc" id="L69">            }</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">            if (type.phase() != EffectType.Phase.PRE_DAMAGE) {</span>
+<span class="fc" id="L71">                continue;</span>
+            }
+<span class="fc" id="L73">            strategyRegistry.resolve(type)</span>
+<span class="fc" id="L74">                .apply(strategyRegistry.buildContext(request, effect));</span>
+<span class="fc" id="L75">        }</span>
+<span class="fc" id="L76">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
