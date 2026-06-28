@@ -117,13 +117,15 @@ describe('ChatWindowComponent (friends)', () => {
   });
 
   it('formatDateLabel() retorna Hoy para la fecha de hoy', () => {
-    const now = new Date().toISOString().substring(0, 23);
+    const todayAr = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+    const now = `${todayAr}T12:00:00.000`;
     const label = component.formatDateLabel(now);
     expect(label).toBe('Hoy');
   });
 
   it('formatDateLabel() retorna Ayer para ayer', () => {
-    const yesterday = new Date(Date.now() - 86_400_000).toISOString().substring(0, 23);
+    const yesterdayAr = new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+    const yesterday = `${yesterdayAr}T12:00:00.000`;
     const label = component.formatDateLabel(yesterday);
     expect(label).toBe('Ayer');
   });

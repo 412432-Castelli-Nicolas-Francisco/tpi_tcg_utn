@@ -379,10 +379,10 @@ describe('FriendsDrawerComponent', () => {
 
   // ── close() con chat activo ───────────────────────────────────────────────
 
-  it('close() no llama closeDrawer si hay un chat activo', () => {
+  it('close() llama closeDrawer incluso si hay un chat activo o minimizado', () => {
     activeFriendshipIdSignal.set(42);
     component.close();
-    expect(friendSpy.closeDrawer).not.toHaveBeenCalled();
+    expect(friendSpy.closeDrawer).toHaveBeenCalled();
   });
 
   // ── acceptRequest / declineRequest ────────────────────────────────────────
