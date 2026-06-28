@@ -1,4 +1,8 @@
-# Codemon TCG
+<p align="center">
+  <img src="docs/assets/banner.jpg" alt="Codemon TCG" width="100%" />
+</p>
+
+<h1 align="center">CODEMON TCG</h1>
 
 Codemon TCG es un juego de cartas coleccionables online inspirado en Pokemon TCG, construido como Trabajo Practico Integrador de Programacion III - UTN-FRC.
 
