@@ -552,7 +552,7 @@
         "PVP": "Player vs Player",
         "PVE": "Player vs CPU",
         "RANKED": "Ranked",
-        "QUEUE": "Quick Match",
+        "QUEUE": "Ranked",
         "ROOM": "Private Room",
         "TOURNAMENT": "Tournament"
       },

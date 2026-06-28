@@ -552,7 +552,7 @@
         "PVP": "Jugador vs Jugador",
         "PVE": "Jugador vs CPU",
         "RANKED": "Clasificatoria",
-        "QUEUE": "Partida Rápida",
+        "QUEUE": "Clasificatoria",
         "ROOM": "Sala Privada",
         "TOURNAMENT": "Torneo"
       },
