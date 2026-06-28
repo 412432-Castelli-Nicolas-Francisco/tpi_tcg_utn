@@ -15,6 +15,8 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -35,10 +37,19 @@ public class CardGenerationService {
             int count = entry.getValue().asInt(0);
             if (count == 0) continue;
 
-            List<BoosterPackCard> pool = boosterPackCardRepository.findByBoosterPackIdAndRarity(pack.getId(), rarity);
+            // Rare Holo cards are not tracked in collection/deck/game, so their slot
+            // falls back to the Rare pool to avoid showing effects with no downstream support.
+            String poolRarity = "Rare Holo".equals(rarity) ? "Rare" : rarity;
+            List<BoosterPackCard> pool = boosterPackCardRepository.findByBoosterPackIdAndRarity(pack.getId(), poolRarity);
             if (pool.isEmpty()) {
                 log.debug("No cards found for rarity {} in pack {}", rarity, pack.getId());
                 continue;
+            }
+
+            // When redirecting to a shared pool, exclude already-selected cards to avoid duplicates.
+            if (!poolRarity.equals(rarity)) {
+                Set<String> selectedIds = result.stream().map(Card::getId).collect(Collectors.toSet());
+                pool = pool.stream().filter(bpc -> !selectedIds.contains(bpc.getCardId())).collect(Collectors.toList());
             }
 
             Collections.shuffle(pool);
