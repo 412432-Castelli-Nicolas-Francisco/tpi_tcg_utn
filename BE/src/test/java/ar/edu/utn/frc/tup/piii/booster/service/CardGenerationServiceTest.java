@@ -203,6 +203,60 @@ class CardGenerationServiceTest {
         assertThat(result).hasSize(1);
     }
 
+    // ── generate (Rare Holo redirection) ────────────────────────────────
+
+    @Test
+    void generate_redirectsRareHoloSlotToRarePool() throws Exception {
+        JsonNode dist = MAPPER.readTree("{\"Rare\":1,\"Rare Holo\":1}");
+        BoosterPack pack = BoosterPack.builder()
+                .id(1L).name("Holo Pack").cardsPerPack(2)
+                .rarityDistribution(dist)
+                .build();
+
+        BoosterPackCard rareCard   = BoosterPackCard.builder().id(1L).boosterPackId(1L).cardId("xy1-10").rarity("Rare").build();
+        BoosterPackCard rareCard2  = BoosterPackCard.builder().id(2L).boosterPackId(1L).cardId("xy1-11").rarity("Rare").build();
+
+        Card card10 = Card.builder().id("xy1-10").rarity("Rare").build();
+        Card card11 = Card.builder().id("xy1-11").rarity("Rare").build();
+
+        when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "Rare"))
+                .thenReturn(new ArrayList<>(List.of(rareCard, rareCard2)));
+        when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "Rare Holo"))
+                .thenReturn(new ArrayList<>());
+        when(cardRepository.findById("xy1-10")).thenReturn(Optional.of(card10));
+        when(cardRepository.findById("xy1-11")).thenReturn(Optional.of(card11));
+
+        List<Card> result = service.generate(pack);
+
+        assertThat(result).hasSize(2);
+        assertThat(result).extracting(Card::getRarity).containsOnly("Rare");
+        assertThat(result).extracting(Card::getId).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void generate_rareHoloSlot_excludesAlreadySelectedCards() throws Exception {
+        JsonNode dist = MAPPER.readTree("{\"Rare\":1,\"Rare Holo\":1}");
+        BoosterPack pack = BoosterPack.builder()
+                .id(1L).name("Holo Pack").cardsPerPack(2)
+                .rarityDistribution(dist)
+                .build();
+
+        BoosterPackCard onlyRareCard = BoosterPackCard.builder().id(1L).boosterPackId(1L).cardId("xy1-10").rarity("Rare").build();
+        Card card10 = Card.builder().id("xy1-10").rarity("Rare").build();
+
+        // Pool has only one Rare card — the redirected Rare Holo slot must not duplicate it
+        when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "Rare"))
+                .thenReturn(new ArrayList<>(List.of(onlyRareCard)));
+        when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "Rare Holo"))
+                .thenReturn(new ArrayList<>());
+        when(cardRepository.findById("xy1-10")).thenReturn(Optional.of(card10));
+
+        List<Card> result = service.generate(pack);
+
+        assertThat(result).hasSize(1);
+        assertThat(result).extracting(Card::getId).doesNotHaveDuplicates();
+    }
+
     // ── generate (card not found in repository) ─────────────────────────
 
     @Test

@@ -30,7 +30,7 @@ Incluye:
 |---|---|
 | Backend | Java 21 · Spring Boot 3.x · Spring Security · WebSocket STOMP |
 | Frontend | Angular 21+ · TypeScript strict · Tailwind CSS 3 · SockJS/StompJS |
-| Base de datos | PostgreSQL 16 · Flyway (58 migraciones) · Redis 7 |
+| Base de datos | PostgreSQL 16 · Flyway (60 migraciones) · Redis 7 |
 | Almacenamiento | MinIO · imagenes de cartas (small + large) |
 | Gateway | Nginx · local `http://localhost:8088` · produccion `http://capa8.servidin.net.ar` (HTTP:80; HTTPS pendiente) |
 | Monitoreo | Prometheus · Grafana |
@@ -80,18 +80,59 @@ El entorno local usa Nginx como gateway unico en `http://localhost:8088`. El des
 
 ---
 
-## Arranque rapido
+## Quick Start — Evaluacion / Demo
+
+Forma recomendada para **levantar el proyecto completo en una sola maquina** (todo
+local: API, frontend, PostgreSQL, Redis, MinIO y monitoreo), sin tunnel ni servidor
+remoto. Pensada para evaluadores.
+
+**Requisitos:** Docker Desktop instalado y corriendo.
 
 ```bash
-# 1. Variables de entorno
-cp .env.example .env
-# Editar .env: completar MP_ACCESS_TOKEN, EMAIL_USERNAME, EMAIL_PASSWORD
+# 1. Colocar el archivo .env (que entregamos aparte) en la raiz del repo.
+#    Ya viene completo con las credenciales de la demo: NO hay que editar nada.
 
-# 2. Levantar el stack completo
-docker compose up -d --build
+# 2. Un solo comando: construye y levanta TODO el stack
+./start-demo.sh
 
-# 3. Abrir la aplicacion
+# 3. Abrir la aplicacion (esperar ~2-3 min a que arranque la JVM)
 open http://localhost:8088
+```
+
+> El `.env` de la demo ya incluye una casilla de email del proyecto (para los codigos
+> de verificacion) y un token de Mercado Pago **en modo sandbox** (no mueve dinero real).
+> El evaluador no necesita cuentas ni tokens propios.
+
+**Que hace `start-demo.sh`:** valida que exista el `.env` y que Docker este corriendo,
+y luego levanta el stack con el overlay de demo:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .env up -d --build
+```
+
+El overlay `docker-compose.demo.yml` agrega los contenedores locales de **PostgreSQL,
+Redis y MinIO** (en el `docker-compose.yml` base estan desactivados porque el equipo de
+desarrollo los consume desde un servidor remoto via tunnel) y reconfigura la API para
+conectarse a ellos dentro de la red Docker. Las credenciales (email, OAuth, Mercado Pago)
+salen del `.env` local — **nada sensible vive en el repositorio**.
+
+Flujo de registro para probar la app:
+
+1. Ir a http://localhost:8088 → **Registrarse**.
+2. Revisar el email → llega un codigo de verificacion de 6 digitos.
+3. Ingresar el codigo en la app → login habilitado → acceso a juego, mazos y tienda.
+
+Comandos utiles del stack de demo:
+
+```bash
+# Estado de los contenedores
+docker compose -f docker-compose.yml -f docker-compose.demo.yml ps
+
+# Logs de la API en vivo
+docker compose -f docker-compose.yml -f docker-compose.demo.yml logs -f api
+
+# Detener y limpiar
+docker compose -f docker-compose.yml -f docker-compose.demo.yml down
 ```
 
 Verificacion rapida:
@@ -101,7 +142,9 @@ curl http://localhost:8088/actuator/health
 curl http://localhost:8088/api/cards?size=3
 ```
 
-Si vas a desarrollar o necesitas mas comandos, lee [CONTRIBUTING.md](CONTRIBUTING.md).
+> **Desarrollo:** el equipo usa `docker compose up -d --build` (sin overlay) apuntando a
+> la infraestructura compartida via `tunnel.sh`. Si vas a desarrollar o necesitas mas
+> comandos, lee [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -145,8 +188,10 @@ codemon/
 ├── infra/monitoring/            Prometheus + Grafana
 ├── scripts/                     Tooling de verificacion, trazabilidad y sync
 ├── docs/                        Documentacion completa del proyecto
-├── docker-compose.yml           Stack completo local
+├── docker-compose.yml           Stack base (DB/Redis/MinIO via tunnel remoto)
+├── docker-compose.demo.yml      Overlay de demo/evaluacion (infra 100% local)
 ├── docker-compose.server.yml    Overlay de produccion (HTTP:80, infra propia)
+├── start-demo.sh                Levanta la demo completa con un comando
 ├── .env.example                 Plantilla de variables de entorno
 └── CONTRIBUTING.md              Guia para desarrolladores
 ```

@@ -599,6 +599,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly showGameOver = signal(false);
   readonly gameOverPayload = signal<{ winnerId: number; reason: string } | null>(null);
+
+  /** Grace-window handle for the finished→lobby fallback navigation. */
+  private _finishedNavTimer: ReturnType<typeof setTimeout> | null = null;
   readonly matchResult = signal<MatchResultPayload | null>(null);
   private victorySoundPlayed = false;
   readonly matchStarted = signal(false);
@@ -1362,19 +1365,63 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.deckSearchPrompt.set(restored);
       this.openDeckSearchBrowser(eligibleCardIds);
     });
-    // Navigate away only if game finished without a GAME_OVER event (e.g. reconnect to finished game).
-    // STATE_SYNC is applied immediately, but GAME_OVER goes through the event sequencer with animation
-    // delays. If GAME_OVER is already in the WS queue we know the modal will fire once the sequencer
-    // drains — don't navigate to lobby in that window or the user misses the winner screen.
+    // Game-over handling. The winner modal is the ONLY way out of a finished
+    // game — we never auto-navigate to the lobby, so the player can never be
+    // ejected mid-finish. The live GAME_OVER event drives the modal with full
+    // KO/prize animations; this effect is a self-healing fallback that rebuilds
+    // the modal straight from the finished STATE when the live event is missing
+    // (reconnect to an already-ended match) or lost a wire race against the
+    // STATE_SYNC that carried finished=true.
     effect(() => {
-      if (this.gameFinished() && !this.gameOverPayload()) {
-        this.gameService.clearActiveGame();
-        const hasPendingGameOver = this.wsService
-          .events()
-          .some((e) => e.eventType === 'GAME_OVER');
-        if (hasPendingGameOver) return;
-        this.lobbyTransition.navigateToLobby();
+      const finished = this.gameFinished();
+
+      if (!finished) {
+        if (this._finishedNavTimer !== null) {
+          clearTimeout(this._finishedNavTimer);
+          this._finishedNavTimer = null;
+        }
+        return;
       }
+
+      this.gameService.clearActiveGame();
+
+      // Modal already up, or the live GAME_OVER has arrived and the sequencer
+      // will surface it with animations — nothing to recover, drop any pending
+      // fallback so we don't preempt the animated path.
+      if (this.showGameOver()
+          || this.gameOverPayload() !== null
+          || this.wsService.events().some((e) => e.eventType === 'GAME_OVER')) {
+        if (this._finishedNavTimer !== null) {
+          clearTimeout(this._finishedNavTimer);
+          this._finishedNavTimer = null;
+        }
+        return;
+      }
+
+      // Finished but no GAME_OVER yet. Give the live event a grace window to
+      // land (it may be milliseconds behind the finished STATE_SYNC); when it
+      // does, the branch above cancels this. If it never comes, derive the
+      // winner modal from the state so the player still sees their result.
+      if (this._finishedNavTimer !== null) return;
+      this._finishedNavTimer = setTimeout(() => {
+        this._finishedNavTimer = null;
+        untracked(() => {
+          if (this.showGameOver()
+              || this.gameOverPayload() !== null
+              || this.wsService.events().some((e) => e.eventType === 'GAME_OVER')) {
+            return;
+          }
+          const state = this.gameState();
+          const winnerId = state?.winnerId;
+          if (!state?.finished || winnerId == null) return;
+          this.gameOverPayload.set({ winnerId, reason: state.endReason ?? '' });
+          this.showGameOver.set(true);
+          if (!this.victorySoundPlayed && winnerId === this.myUserId()) {
+            this.victorySoundPlayed = true;
+            this.playVictorySound();
+          }
+        });
+      }, 2000);
     });
     // Surface combat feedback: attack announcement + damage modifiers as a transient banner.
     // combatBanner is now driven directly from the sequenced dispatcher
@@ -2052,6 +2099,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this._finishedNavTimer !== null) {
+      clearTimeout(this._finishedNavTimer);
+      this._finishedNavTimer = null;
+    }
     this.wsService.disconnect();
     // Stop and rewind ALL audio elements so navigating away (e.g. to lobby
     // after a win) doesn't leave the victory music — or any cached effect —
@@ -3390,6 +3441,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const targetEl = this.findInPlayElement(targetInstanceId);
     if (!targetEl) return;
 
+    // Subscribe before the pre-flight animation. A fast STATE_SYNC can arrive
+    // during the 420 ms arc; registering afterwards loses that commit and leaves
+    // the ceremony waiting for awaitOutcome's 12 s safety timeout.
+    const outcomeP = this.pendingAction.awaitOutcome(txId);
+
     // Consume the stash captured by the call site (drop or tap handler) — it
     // holds the from-rect + image needed for the pre-flight arc. Cleared
     // immediately so a subsequent action doesn't reuse stale info.
@@ -3431,7 +3487,6 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       fromInfo?.subtypes,
     );
     const buildup = new Promise<void>(r => setTimeout(r, 320));
-    const outcomeP = this.pendingAction.awaitOutcome(txId);
 
     try {
       const [outcome] = await Promise.all([outcomeP, buildup]);

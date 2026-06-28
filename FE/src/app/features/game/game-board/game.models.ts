@@ -197,6 +197,8 @@ export interface GameStateDTO {
   pendingDeckSearch?: PendingDeckSearchDTO | null;
   finished: boolean;
   winnerId: number | null;
+  /** Reason the game ended (CONCEDE, prize-out, …). Null while in progress. */
+  endReason?: string | null;
   matchType: string;
   botPersonality?: string | null;
   firstTurnAttackBlocked: boolean;

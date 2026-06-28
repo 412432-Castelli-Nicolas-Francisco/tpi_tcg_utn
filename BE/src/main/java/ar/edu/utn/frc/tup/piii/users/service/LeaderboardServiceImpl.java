@@ -6,6 +6,7 @@ import ar.edu.utn.frc.tup.piii.decks.repository.DeckRepository;
 import ar.edu.utn.frc.tup.piii.game.entity.Game;
 import ar.edu.utn.frc.tup.piii.game.progression.ProgressionCalculator;
 import ar.edu.utn.frc.tup.piii.game.repository.GameRepository;
+import ar.edu.utn.frc.tup.piii.lobby.entity.SkillRating;
 import ar.edu.utn.frc.tup.piii.lobby.repository.SkillRatingRepository;
 import ar.edu.utn.frc.tup.piii.users.dto.LeaderboardEntryResponse;
 import ar.edu.utn.frc.tup.piii.users.dto.RecentGameResponse;
@@ -81,15 +82,16 @@ public class LeaderboardServiceImpl implements LeaderboardService {
         LeaderboardViewEntry entry = leaderboardRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId));
 
-        int rankingPoints = skillRatingRepository.findByUserId(userId)
-                .map(sr -> sr.getCurrentRating())
-                .orElse(entry.getSkillRating());
+        SkillRating sr = skillRatingRepository.findByUserId(userId).orElse(null);
+        int wins = sr != null ? sr.getWins() : entry.getWins();
+        int losses = sr != null ? sr.getLosses() : entry.getLosses();
+        int rankingPoints = sr != null ? sr.getCurrentRating() : entry.getSkillRating();
 
         return new UserStatsResponse(
-                entry.getWins(),
-                entry.getLosses(),
+                wins,
+                losses,
                 entry.getDraws(),
-                computeWinRate(entry.getWins(), entry.getLosses()),
+                computeWinRate(wins, losses),
                 entry.getSkillRating(),
                 rankingPoints,
                 ProgressionCalculator.leagueFor(rankingPoints)

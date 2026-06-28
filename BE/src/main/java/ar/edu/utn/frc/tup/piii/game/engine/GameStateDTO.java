@@ -58,6 +58,14 @@ public class GameStateDTO {
     private PendingDeckSearch pendingDeckSearch;
     private boolean finished;
     private Long winnerId;
+    /**
+     * Reason the game ended (e.g. CONCEDE, prize-out, no-Pokémon). Mirrors the
+     * GAME_OVER event payload so a client that reconnects to an already-finished
+     * match — or one that missed the live GAME_OVER event in a wire race — can
+     * rebuild the winner modal straight from the state, without depending on the
+     * timing of the live event. Null while the game is in progress.
+     */
+    private String endReason;
     private String matchType;
     private String botPersonality;
     private boolean firstTurnAttackBlocked;
@@ -209,6 +217,7 @@ public class GameStateDTO {
             .pendingDeckSearch(ctx.getPendingDeckSearch())
             .finished(ctx.isFinished())
             .winnerId(ctx.getWinnerId())
+            .endReason(ctx.getEndReason())
             .matchType(ctx.getMatchType())
             .botPersonality(ctx.getBotPersonality())
             .firstTurnAttackBlocked(ctx.isFirstTurnAttackBlocked())

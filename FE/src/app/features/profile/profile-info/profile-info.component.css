@@ -995,7 +995,7 @@
 
 .pi-history-row {
   display: grid;
-  grid-template-columns: 36px auto 1fr auto 1fr auto;
+  grid-template-columns: 36px 2fr 1.5fr 150px;
   align-items: center;
   gap: 12px;
   padding: 10px 14px 10px 16px;
@@ -1088,7 +1088,7 @@
   font-family: 'Montserrat', sans-serif;
   font-size: 12px;
   color: var(--gold);
-  grid-column: 4;
+  grid-column: 3;
 }
 
 .pi-deck-label {
@@ -1118,7 +1118,7 @@
   align-items: flex-end;
   gap: 2px;
   flex-shrink: 0;
-  grid-column: 6;
+  grid-column: 4;
 }
 
 .pi-history-mode {

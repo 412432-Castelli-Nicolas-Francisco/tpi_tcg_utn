@@ -163,6 +163,113 @@ class BenchDamageHandlerTest {
         assertThat(bench1.getCurrentHp()).isEqualTo(100);
     }
 
+    @Test
+    void null_context_in_request_returns_without_error() {
+        AttackEffect effect = effectWithParams("{\"amount\":20}");
+        when(effectRepository.findByCardIdAndAttackNameAndEffectType(anyString(), anyString(), anyString()))
+            .thenReturn(Optional.of(effect));
+
+        AttackRequest req = AttackRequest.builder()
+            .context(null).attackerPlayerId(P1)
+            .attacker(pkmn("a")).defender(pkmn("d"))
+            .attackerCardId("xy1-test")
+            .attack(AttackDefinition.builder().name("Smash").baseDamage(50).damageType(DamageType.FIXED).build())
+            .build();
+        // should not throw
+        handler().handle(req);
+    }
+
+    @Test
+    void null_attacker_player_id_returns_without_error() {
+        AttackEffect effect = effectWithParams("{\"amount\":20}");
+        when(effectRepository.findByCardIdAndAttackNameAndEffectType(anyString(), anyString(), anyString()))
+            .thenReturn(Optional.of(effect));
+
+        InPlayPokemon bench1 = pkmn("b1");
+        GameContext ctx = ctxWithBench(pkmn("atk"), pkmn("def"), List.of(bench1));
+        AttackRequest req = AttackRequest.builder()
+            .context(ctx).attackerPlayerId(null)
+            .attacker(pkmn("a")).defender(pkmn("d"))
+            .attackerCardId("xy1-test")
+            .attack(AttackDefinition.builder().name("Smash").baseDamage(50).damageType(DamageType.FIXED).build())
+            .build();
+        handler().handle(req);
+        // bench should not be hit
+        assertThat(bench1.getCurrentHp()).isEqualTo(100);
+    }
+
+    @Test
+    void apply_wr_via_applyWeaknessResistance_field_calls_damage_calculator() {
+        AttackEffect effect = effectWithParams("{\"amount\":20,\"applyWeaknessResistance\":true}");
+        when(effectRepository.findByCardIdAndAttackNameAndEffectType(anyString(), anyString(), anyString()))
+            .thenReturn(Optional.of(effect));
+        when(damageCalculator.calculate(any())).thenReturn(40);
+
+        InPlayPokemon bench1 = pkmn("b1");
+        GameContext ctx = ctxWithBench(pkmn("atk"), pkmn("def"), List.of(bench1));
+        AttackRequest req = request(ctx, pkmn("atk"), pkmn("def"));
+        handler().handle(req);
+
+        // damageCalculator was called and applied modified damage
+        assertThat(bench1.getCurrentHp()).isEqualTo(60); // 100 - 40
+    }
+
+    @Test
+    void apply_wr_via_applyWR_alias_field_calls_damage_calculator() {
+        AttackEffect effect = effectWithParams("{\"amount\":20,\"applyWR\":true}");
+        when(effectRepository.findByCardIdAndAttackNameAndEffectType(anyString(), anyString(), anyString()))
+            .thenReturn(Optional.of(effect));
+        when(damageCalculator.calculate(any())).thenReturn(30);
+
+        InPlayPokemon bench1 = pkmn("b1");
+        GameContext ctx = ctxWithBench(pkmn("atk"), pkmn("def"), List.of(bench1));
+        AttackRequest req = request(ctx, pkmn("atk"), pkmn("def"));
+        handler().handle(req);
+
+        assertThat(bench1.getCurrentHp()).isEqualTo(70); // 100 - 30
+    }
+
+    @Test
+    void null_randomizer_still_picks_first_n_bench_pokemon() {
+        AttackEffect effect = effectWithParams("{\"amount\":10,\"count\":1,\"random\":true}");
+        when(effectRepository.findByCardIdAndAttackNameAndEffectType(anyString(), anyString(), anyString()))
+            .thenReturn(Optional.of(effect));
+
+        InPlayPokemon bench1 = pkmn("b1");
+        InPlayPokemon bench2 = pkmn("b2");
+        // Build context without randomizer (null)
+        PlayerBoard p1 = PlayerBoard.builder().userId(P1).active(pkmn("atk")).build();
+        PlayerBoard p2 = PlayerBoard.builder().userId(P2).active(pkmn("def"))
+            .bench(new ArrayList<>(List.of(bench1, bench2))).build();
+        GameContext ctx = GameContext.builder().gameId(1L).player1Id(P1).player2Id(P2)
+            .board(ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard.builder()
+                .player1Board(p1).player2Board(p2).build())
+            .currentTurnPlayerId(P1).randomizer(null).build();
+
+        AttackRequest req = request(ctx, pkmn("atk"), pkmn("def"));
+        handler().handle(req);
+
+        int hits = (bench1.getCurrentHp() < 100 ? 1 : 0) + (bench2.getCurrentHp() < 100 ? 1 : 0);
+        assertThat(hits).isEqualTo(1);
+    }
+
+    @Test
+    void json_null_count_is_treated_as_hit_all() {
+        AttackEffect effect = effectWithParams("{\"amount\":10,\"count\":null}");
+        when(effectRepository.findByCardIdAndAttackNameAndEffectType(anyString(), anyString(), anyString()))
+            .thenReturn(Optional.of(effect));
+
+        InPlayPokemon bench1 = pkmn("b1");
+        InPlayPokemon bench2 = pkmn("b2");
+        GameContext ctx = ctxWithBench(pkmn("atk"), pkmn("def"), List.of(bench1, bench2));
+        AttackRequest req = request(ctx, pkmn("atk"), pkmn("def"));
+        handler().handle(req);
+
+        // null count means "hit all" — both bench pokemon take damage
+        assertThat(bench1.getCurrentHp()).isEqualTo(90);
+        assertThat(bench2.getCurrentHp()).isEqualTo(90);
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private AttackEffect effectWithParams(String json) {

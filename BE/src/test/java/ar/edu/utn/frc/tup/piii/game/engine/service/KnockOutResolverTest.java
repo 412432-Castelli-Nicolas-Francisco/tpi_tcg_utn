@@ -171,6 +171,91 @@ class KnockOutResolverTest {
         assertThat(ctx.getPendingReplacementPlayerIds()).isNotEmpty();
     }
 
+    @Test
+    void returns_false_when_board_is_null() {
+        GameContext ctx = GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)
+            .board(null).build();
+        assertThat(resolver().resolveIfKnockedOut(ctx, pkmn("p", 0), null)).isFalse();
+    }
+
+    @Test
+    void immediate_resolve_with_active_and_bench_triggers_replacement() {
+        InPlayPokemon ko = pkmn("ko", 0);
+        InPlayPokemon bench = pkmn("bench", 60);
+        PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(ko)
+            .bench(new ArrayList<>(List.of(bench)))
+            .prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
+        PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(pkmn("opp", 60))
+            .prizesCount(2).prizes(new ArrayList<>(List.of("p1","p2"))).discardPile(new ArrayList<>()).build();
+        GameContext ctx = GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)
+            .board(GameBoard.builder().player1Board(p1).player2Board(p2).build()).build();
+
+        resolver().resolveIfKnockedOutImmediate(ctx, ko, null);
+
+        assertThat(ctx.drainEvents())
+            .anyMatch(e -> "ACTIVE_REPLACEMENT_REQUIRED".equals(e.getEventType()));
+    }
+
+    @Test
+    void immediate_resolve_sets_finished_when_last_prize_taken() {
+        InPlayPokemon ko = pkmn("ko", 0);
+        PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(ko)
+            .bench(new ArrayList<>())
+            .prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
+        PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(pkmn("opp", 60))
+            .prizesCount(1).prizes(new ArrayList<>(List.of("p1"))).discardPile(new ArrayList<>()).build();
+        GameContext ctx = GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)
+            .board(GameBoard.builder().player1Board(p1).player2Board(p2).build()).build();
+
+        boolean result = resolver().resolveIfKnockedOutImmediate(ctx, ko, null);
+
+        assertThat(result).isTrue();
+        assertThat(ctx.isFinished()).isTrue();
+    }
+
+    @Test
+    void immediate_resolve_taken_zero_when_no_prizes_left() {
+        InPlayPokemon ko = pkmn("ko", 0);
+        PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(ko)
+            .bench(new ArrayList<>())
+            .prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
+        PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(pkmn("opp", 60))
+            .prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
+        GameContext ctx = GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)
+            .board(GameBoard.builder().player1Board(p1).player2Board(p2).build()).build();
+
+        resolver().resolveIfKnockedOutImmediate(ctx, ko, null);
+
+        // no PRIZE_TAKEN event because taken=0
+        assertThat(ctx.drainEvents()).noneMatch(e -> "PRIZE_TAKEN".equals(e.getEventType()));
+    }
+
+    @Test
+    void second_replacement_request_queued_when_first_already_active() {
+        InPlayPokemon ko1 = pkmn("ko1", 0);
+        InPlayPokemon bench1 = pkmn("b1", 60);
+        InPlayPokemon ko2 = pkmn("ko2", 0);
+        InPlayPokemon bench2 = pkmn("b2", 60);
+
+        // P1 needs 2 prizes so taking 1 doesn't immediately trigger victory
+        PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(ko1)
+            .bench(new ArrayList<>(List.of(bench1)))
+            .prizesCount(2).prizes(new ArrayList<>(List.of("pp1","pp2"))).discardPile(new ArrayList<>()).build();
+        PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(ko2)
+            .bench(new ArrayList<>(List.of(bench2)))
+            .prizesCount(5).prizes(new ArrayList<>(List.of("p1","p2","p3","p4","p5"))).discardPile(new ArrayList<>()).build();
+        GameContext ctx = GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)
+            .board(GameBoard.builder().player1Board(p1).player2Board(p2).build()).build();
+
+        KnockOutResolver resolver = resolver();
+        // First immediate resolve: P2 takes prize for ko1, requestReplacement(ctx, 1L) called
+        resolver.resolveIfKnockedOutImmediate(ctx, ko1, null);
+        // Second immediate resolve: P1 takes prize for ko2 (doesn't win), requestReplacement(ctx, 2L) queued
+        resolver.resolveIfKnockedOutImmediate(ctx, ko2, null);
+
+        assertThat(ctx.getPendingReplacementPlayerIds()).contains(2L);
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────
 
     private InPlayPokemon pkmn(String id, int hp) {

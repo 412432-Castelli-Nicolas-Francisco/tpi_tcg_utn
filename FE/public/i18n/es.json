@@ -504,7 +504,7 @@
     "INFO": {
       "TITLE": "Perfil del Entrenador",
       "DESC": "Acá vas a poder ver tu información y estadísticas pronto.",
-      "LOADING": "Cargando perfil…",
+      "LOADING": "Cargando perfil",
       "CHANGE_PHOTO": "Cambiar foto",
       "AVATAR_MODAL": {
         "TITLE": "Elegí tu avatar",
@@ -552,7 +552,7 @@
         "PVP": "Jugador vs Jugador",
         "PVE": "Jugador vs CPU",
         "RANKED": "Clasificatoria",
-        "QUEUE": "Partida Rápida",
+        "QUEUE": "Clasificatoria",
         "ROOM": "Sala Privada",
         "TOURNAMENT": "Torneo"
       },
@@ -891,7 +891,7 @@
   },
   "LEADERBOARD": {
     "TITLE": "Tabla de Posiciones",
-    "LOADING": "Cargando ranking…",
+    "LOADING": "Cargando ranking",
     "SUBTITLE": "Mejores entrenadores según su rating de habilidad",
     "TRAINERS_COUNT": "{{count}} entrenadores",
     "TRAINERS_COUNT_ONE": "{{count}} entrenador",
