@@ -4,24 +4,31 @@
 #
 # Requisitos:
 #   - Docker Desktop instalado y corriendo.
-#   - Un archivo .env en esta misma carpeta (te lo pasamos aparte).
+#   - (Opcional) Un archivo .env con credenciales propias. Si no existe,
+#     el script lo genera automáticamente desde .env.example con valores
+#     de demo que funcionan sin configuración adicional.
 #
 # Uso:
 #   ./start-demo.sh
 #
-# Eso es todo. El script carga el .env local, construye y levanta
+# Eso es todo. El script genera el .env si falta, construye y levanta
 # api · front · postgres · redis · minio · monitoreo.
 # ═══════════════════════════════════════════════════════════════════
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
-# ── 1. Validar que exista el .env ──
+# ── 1. Asegurar que exista el .env ──
 if [[ ! -f .env ]]; then
-  echo "✖ No se encontró el archivo .env en $(pwd)"
-  echo "  Copiá el .env que te compartimos a esta carpeta y volvé a ejecutar."
-  echo "  (o partí de la plantilla: cp .env.example .env y completá los valores)"
-  exit 1
+  if [[ -f .env.example ]]; then
+    cp .env.example .env
+    echo "▶ .env creado automáticamente desde .env.example con los valores por defecto."
+    echo "  (email, OAuth y Mercado Pago opcionales — la app funciona sin ellos en demo)"
+  else
+    echo "✖ No se encontró el archivo .env ni .env.example en $(pwd)"
+    echo "  Contactá al equipo para obtener el .env de demo."
+    exit 1
+  fi
 fi
 
 # ── 2. Verificar que Docker esté corriendo ──
@@ -32,11 +39,19 @@ fi
 
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.demo.yml --env-file .env)
 
-echo "▶ Construyendo y levantando el stack (puede tardar 2-3 min la primera vez)..."
+echo "▶ Construyendo y levantando el stack..."
 "${COMPOSE[@]}" up -d --build
 
 echo
-echo "✔ Stack levantado. Esperá ~2-3 min a que la API termine de iniciar (JVM)."
+echo "✔ Contenedores iniciados."
+echo
+echo "  ⚠  PRIMERA CORRIDA: la API descarga las imágenes de las cartas (~292 archivos)"
+echo "     y las sube a MinIO local. Esto puede tardar 5-10 min según la conexión."
+echo "     Corridas siguientes arrancan en ~1-2 min (las imágenes ya están en MinIO)."
+echo
+echo "  Podés ver el progreso con:"
+echo "    docker compose -f docker-compose.yml -f docker-compose.demo.yml logs -f api"
+echo "  La app está lista cuando aparezca: 'X cards loaded successfully'"
 echo
 echo "  App:        http://localhost:8088"
 echo "  Swagger:    http://localhost:8088/swagger-ui.html"
@@ -44,5 +59,4 @@ echo "  Grafana:    http://localhost:3000  (admin / admin)"
 echo "  Prometheus: http://localhost:9090"
 echo
 echo "  Estado:  docker compose -f docker-compose.yml -f docker-compose.demo.yml ps"
-echo "  Logs:    docker compose -f docker-compose.yml -f docker-compose.demo.yml logs -f api"
 echo "  Parar:   docker compose -f docker-compose.yml -f docker-compose.demo.yml down"

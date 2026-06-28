@@ -17,11 +17,18 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Seeds the cards_catalog table from classpath:seed/cards.json (146 XY1 cards).
  * Runs only once — idempotent if cards already exist.
  * Excluded from the "test" profile to avoid hitting the DB in unit/integration tests.
+ *
+ * When MinIO is enabled, images are downloaded from pokemontcg.io in parallel and
+ * uploaded to MinIO. Already-uploaded images are skipped on partial reruns.
  */
 @Component
 @Order(1)
@@ -33,6 +40,7 @@ public class CardSeedRunner implements CommandLineRunner {
     private static final int LOG_INTERVAL = 10;
     private static final int RETRY_COUNT = 3;
     private static final int CONNECT_TIMEOUT_MS = 10_000;
+    private static final int IMAGE_THREADS = 20;
 
     @Value("classpath:seed/cards.json")
     private Resource cardsJson;
@@ -60,19 +68,35 @@ public class CardSeedRunner implements CommandLineRunner {
         log.warn("Card count mismatch: DB has {}, expected {}. Upserting all cards from JSON...",
             cardRepository.count(), expectedCount);
 
-        RestTemplate restTemplate = buildRestTemplate();
-        for (int i = 0; i < expectedCount; i++) {
-            CardSeedDto dto = dtos.get(i);
-            try {
-                Card card = mapToEntity(dto, restTemplate);
-                cardRepository.save(card);
-            } catch (Exception ex) {
-                log.warn("Failed to seed card {} ({}): {}", dto.id(), i + 1, ex.getMessage());
-            }
-            if ((i + 1) % LOG_INTERVAL == 0) {
-                log.info("Seeding card {}/{}", i + 1, expectedCount);
-            }
+        if (minioEnabled) {
+            log.info("MinIO enabled — downloading images in parallel ({} threads).", IMAGE_THREADS);
         }
+
+        RestTemplate restTemplate = buildRestTemplate();
+        AtomicInteger done = new AtomicInteger(0);
+        ExecutorService executor = Executors.newFixedThreadPool(IMAGE_THREADS);
+
+        try {
+            List<CompletableFuture<Void>> futures = dtos.stream()
+                .map(dto -> CompletableFuture.runAsync(() -> {
+                    try {
+                        Card card = mapToEntity(dto, restTemplate);
+                        cardRepository.save(card);
+                        int n = done.incrementAndGet();
+                        if (n % LOG_INTERVAL == 0) {
+                            log.info("Seeded {}/{} cards", n, expectedCount);
+                        }
+                    } catch (Exception ex) {
+                        log.warn("Failed to seed card {}: {}", dto.id(), ex.getMessage());
+                    }
+                }, executor))
+                .toList();
+
+            CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+        } finally {
+            executor.shutdown();
+        }
+
         log.info("{} cards loaded successfully.", expectedCount);
     }
 
@@ -122,9 +146,14 @@ public class CardSeedRunner implements CommandLineRunner {
             ? dto.id().split("-")[0] + "/small/" + dto.id() + ".png"
             : dto.id().split("-")[0] + "/large/" + dto.id() + ".png";
 
+        // Skip download if image is already in MinIO (partial reseed scenario)
+        if (minioService.objectExists(objectName)) {
+            return minioService.getPublicUrl(objectName);
+        }
+
         byte[] imageBytes = downloadWithRetry(restTemplate, externalUrl);
         if (imageBytes == null) {
-            log.warn("Could not download image for {} — using external URL", dto.id());
+            log.warn("Could not download image for {} — using external URL as fallback", dto.id());
             return externalUrl;
         }
         String uploaded = minioService.uploadFile(objectName, imageBytes, "image/png");

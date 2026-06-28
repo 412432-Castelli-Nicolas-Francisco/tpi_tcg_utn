@@ -221,8 +221,6 @@ class CardGenerationServiceTest {
 
         when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "Rare"))
                 .thenReturn(new ArrayList<>(List.of(rareCard, rareCard2)));
-        when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "Rare Holo"))
-                .thenReturn(new ArrayList<>());
         when(cardRepository.findById("xy1-10")).thenReturn(Optional.of(card10));
         when(cardRepository.findById("xy1-11")).thenReturn(Optional.of(card11));
 
@@ -247,8 +245,6 @@ class CardGenerationServiceTest {
         // Pool has only one Rare card — the redirected Rare Holo slot must not duplicate it
         when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "Rare"))
                 .thenReturn(new ArrayList<>(List.of(onlyRareCard)));
-        when(boosterPackCardRepository.findByBoosterPackIdAndRarity(1L, "Rare Holo"))
-                .thenReturn(new ArrayList<>());
         when(cardRepository.findById("xy1-10")).thenReturn(Optional.of(card10));
 
         List<Card> result = service.generate(pack);
