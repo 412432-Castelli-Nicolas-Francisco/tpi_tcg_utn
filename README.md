@@ -89,9 +89,8 @@ remoto. Pensada para evaluadores.
 **Requisitos:** Docker Desktop instalado y corriendo.
 
 ```bash
-# 1. Colocar el archivo .env en la raiz del repo.
-#    (se entrega aparte; o partir de la plantilla y completar credenciales)
-cp .env.example .env      # editar EMAIL_USERNAME, EMAIL_PASSWORD, MP_ACCESS_TOKEN
+# 1. Colocar el archivo .env (que entregamos aparte) en la raiz del repo.
+#    Ya viene completo con las credenciales de la demo: NO hay que editar nada.
 
 # 2. Un solo comando: construye y levanta TODO el stack
 ./start-demo.sh
@@ -99,6 +98,10 @@ cp .env.example .env      # editar EMAIL_USERNAME, EMAIL_PASSWORD, MP_ACCESS_TOK
 # 3. Abrir la aplicacion (esperar ~2-3 min a que arranque la JVM)
 open http://localhost:8088
 ```
+
+> El `.env` de la demo ya incluye una casilla de email del proyecto (para los codigos
+> de verificacion) y un token de Mercado Pago **en modo sandbox** (no mueve dinero real).
+> El evaluador no necesita cuentas ni tokens propios.
 
 **Que hace `start-demo.sh`:** valida que exista el `.env` y que Docker este corriendo,
 y luego levanta el stack con el overlay de demo:
