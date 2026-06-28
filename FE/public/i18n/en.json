@@ -504,7 +504,7 @@
     "INFO": {
       "TITLE": "Trainer Profile",
       "DESC": "You will be able to see your information and statistics here soon.",
-      "LOADING": "Loading profile…",
+      "LOADING": "Loading profile",
       "CHANGE_PHOTO": "Change photo",
       "AVATAR_MODAL": {
         "TITLE": "Choose your avatar",
@@ -892,7 +892,7 @@
   },
   "LEADERBOARD": {
     "TITLE": "Leaderboard",
-    "LOADING": "Loading ranking…",
+    "LOADING": "Loading ranking",
     "SUBTITLE": "Top trainers ranked by skill rating",
     "TRAINERS_COUNT": "{{count}} trainers",
     "TRAINERS_COUNT_ONE": "{{count}} trainer",
